@@ -121,6 +121,37 @@ export interface StudentAccount {
   // PD.1.6 mapper exposes "last set" attribution for the revision UX.
   openingBalanceLastSetAt?: string
   openingBalanceLastSetBy?: string
+  // Read-time enrichment from academics — NOT stored on the account row.
+  // `studentName` above is a snapshot written as `firstName + ' ' + lastName`
+  // at account creation, so it drops middle names and never follows a later
+  // edit of the student record. These two are resolved per request and are
+  // therefore current, but sparse: both are absent when academics is
+  // unreachable, so always fall back to `studentName` / render grade as "—".
+  studentFullName?: string
+  gradeLevel?: string
+}
+
+/**
+ * School-wide account aggregates for the Student Accounts header.
+ *
+ * The list endpoint is cursor-paginated with no count, so counting loaded
+ * rows only ever describes the pages fetched so far — which is why the
+ * header reads "50+ students" and climbs as the operator pages. These come
+ * from `GET /finance/schools/:schoolId/student-accounts/summary` and cover
+ * the whole school.
+ *
+ * `totalOutstanding` includes opening balances (previous dues), so it is
+ * deliberately NOT the finance dashboard's invoice-derived `outstanding`.
+ */
+export interface StudentAccountSummary {
+  totalAccounts: number
+  accountsWithBalance: number
+  /** Settled AFTER paying something — excludes never-invoiced students. */
+  accountsFullyPaid: number
+  totalOutstanding: number
+  totalPaid: number
+  /** True when the server-side scan hit its ceiling; figures are partial. */
+  truncated: boolean
 }
 
 /**

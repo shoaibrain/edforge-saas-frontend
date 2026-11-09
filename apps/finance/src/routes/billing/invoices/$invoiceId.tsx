@@ -26,6 +26,7 @@ import {
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import {
   CancelInvoiceDialog,
@@ -148,7 +149,16 @@ export default function InvoiceDetailPage() {
         issuePending={issueMutation.isPending}
         onCancel={() => setShowCancelDialog(true)}
         onRecordPayment={() => setRecordPaymentOpen(true)}
-        onSendReminder={() => setReminderOpen(true)}
+        // D2 backend not built — see notifyComingSoon. Restore
+        // `setReminderOpen(true)` when it ships.
+        onSendReminder={() =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('invoices.sendReminder'),
+            }),
+          )
+        }
       />
 
       <InvoiceSummaryBand

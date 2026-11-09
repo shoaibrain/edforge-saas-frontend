@@ -11,6 +11,7 @@ import type {
   GenerateInvoiceDto,
   UpdateInvoiceDto,
   StudentAccount,
+  StudentAccountSummary,
   StudentLedgerEntry,
   InvoiceProvenance,
 } from '@edforge/types'
@@ -138,6 +139,21 @@ export async function getStudentAccounts(
     FinancePaginatedResponse<StudentAccount> | StudentAccount[]
   >(`/finance/schools/${schoolId}/student-accounts`, params as Record<string, unknown>)
   return normalizeFinanceListResponse(response)
+}
+
+/**
+ * School-wide account aggregates for the Student Accounts header.
+ *
+ * Separate from the list call on purpose: the list is cursor-paginated and
+ * carries no count, so header figures derived from loaded rows only ever
+ * describe the pages fetched so far.
+ */
+export async function getStudentAccountSummary(
+  schoolId: string,
+): Promise<StudentAccountSummary> {
+  return apiGet<StudentAccountSummary>(
+    `/finance/schools/${schoolId}/student-accounts/summary`,
+  )
 }
 
 export async function getStudentLedger(

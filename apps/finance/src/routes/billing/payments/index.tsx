@@ -55,6 +55,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDate, formatDateDual } from '../../../utils/format-date'
 import { FinanceStatusChip, ExportCsvButton } from '../../../components/shared'
 import { BulkVoidPaymentsDrawer } from '../../../components/billing/BulkVoidPaymentsDrawer'
+import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 
@@ -867,7 +868,15 @@ export default function PaymentsPage() {
         icon: <Receipt className="h-3.5 w-3.5" />,
         applicableIds: receiptedCompletedIds,
         disabledReason: t('paymentsList.selection.noneCompleted'),
-        onAction: (ids) => setBulkReceiptTarget(rowsFor(ids)),
+        // D1 backend not built — see notifyComingSoon. Restore the
+        // `setBulkReceiptTarget(<selected rows>)` call when it ships.
+        onAction: () =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('paymentsList.sendReceipt'),
+            }),
+          ),
       },
       {
         id: 'pdf-export',

@@ -71,7 +71,11 @@ jobs:
   # Non-required while the suite beds in; flip to required after a week green.
   e2e-smoke:
     name: e2e smoke (@smoke, mocked)
-    runs-on: ubuntu-latest
+    # Pinned, not `ubuntu-latest`: that label rolled to Ubuntu 26.04, which the
+    # pinned Playwright cannot install chromium on ("Playwright does not support
+    # chromium on ubuntu26.04-x64") — the job failed at browser install, before
+    # any test ran. Unpin only alongside a Playwright upgrade supporting it.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
