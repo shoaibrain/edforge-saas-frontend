@@ -33,6 +33,7 @@ import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
 import {
   useStudentAccounts,
+  useStudentAccountSummary,
   useStudentLedger,
   useInvoices,
   buildServerPaginationProps,
@@ -42,6 +43,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { FinanceStatusChip } from '../../../components/shared'
 import { formatDate, formatDateDual } from '../../../utils/format-date'
+import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendStatementsDrawer'
 import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
 import type { RowSelectionState } from '@tanstack/react-table'
@@ -494,10 +496,33 @@ function buildColumns(
       const account = row.original
       return (
         <IdentityCell
-          name={account.studentName ?? ''}
+          // `studentFullName` is the academics-resolved name (includes the
+          // middle name); `studentName` is the account's own snapshot and
+          // the only thing available when academics is unreachable.
+          name={account.studentFullName ?? account.studentName ?? ''}
           avatarSrc={getAvatarUrl(account.studentId)}
           fallback={<UuidBadge value={account.studentId ?? ''} />}
         />
+      )
+    },
+  },
+  {
+    accessorKey: 'gradeLevel',
+    header: t('studentAccount.columns.grade'),
+    size: 90,
+    enableSorting: false,
+    cell: ({ row }) => {
+      // School's local grade code verbatim (PG / UKG / 9), matching the
+      // Academics roster chip. Sparse by design — an em-dash when academics
+      // enrichment is unavailable, rather than implying "no grade".
+      const grade = row.original.gradeLevel
+      if (!grade) {
+        return <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
+      }
+      return (
+        <span className="inline-grid h-6 min-w-8 place-items-center rounded-[7px] bg-[rgb(var(--accent-academics)/0.12)] px-2 text-xs font-semibold tabular-nums text-[rgb(var(--accent-academics-text))]">
+          {grade}
+        </span>
       )
     },
   },
@@ -584,18 +609,36 @@ export default function StudentAccountsPage() {
 
   const accountList: StudentAccount[] = useMemo(() => accounts ?? [], [accounts])
 
+  // School-wide totals come from the summary endpoint, NOT the loaded rows:
+  // the list is cursor-paginated, so row-derived figures describe only the
+  // pages fetched so far and climb as the operator pages ("50+" → "607").
+  // The row-derived values stay as the fallback for the window before the
+  // summary resolves, and if it fails outright — a partial number beats an
+  // empty header, and `isPartial` marks it as such.
+  const { data: summary } = useStudentAccountSummary(schoolId ?? '')
+
   const kpi = useMemo(() => {
-    const totalStudents = accountList.length
-    const totalOutstanding = accountList.reduce(
-      (sum, a) => sum + (a.balance > 0 ? a.balance : 0),
-      0,
-    )
-    const fullyPaidCount = accountList.filter(
-      (a) => a.balance <= 0 && a.totalPaid > 0,
-    ).length
-    const overdueCount = accountList.filter((a) => a.balance > 0).length
-    return { totalStudents, totalOutstanding, fullyPaidCount, overdueCount }
-  }, [accountList])
+    if (summary) {
+      return {
+        totalStudents: summary.totalAccounts,
+        totalOutstanding: summary.totalOutstanding,
+        fullyPaidCount: summary.accountsFullyPaid,
+        overdueCount: summary.accountsWithBalance,
+        isPartial: summary.truncated,
+      }
+    }
+    return {
+      totalStudents: accountList.length,
+      totalOutstanding: accountList.reduce(
+        (sum, a) => sum + (a.balance > 0 ? a.balance : 0),
+        0,
+      ),
+      fullyPaidCount: accountList.filter((a) => a.balance <= 0 && a.totalPaid > 0)
+        .length,
+      overdueCount: accountList.filter((a) => a.balance > 0).length,
+      isPartial: true,
+    }
+  }, [summary, accountList])
 
   // Both bulk actions drive real drawers backed by the D1–D4 finance
   // async-job framework (PR #339): D3 send-statement (#231) and D4
@@ -614,9 +657,8 @@ export default function StudentAccountsPage() {
   }, [rowSelection, accountList])
 
   const selectionActions = useMemo<SelectionAction[]>(() => {
-    const byId = new Map(selectedAccounts.map((a) => [a.id, a]))
-    const rowsFor = (ids: string[]) =>
-      ids.map((id) => byId.get(id)).filter((a): a is StudentAccount => !!a)
+    // No `rowsFor` helper while both actions are gated behind
+    // notifyComingSoon — restore it with the drawer wiring (D3/D4).
     const allIds = selectedAccounts.map((a) => a.id)
     return [
       {
@@ -624,14 +666,30 @@ export default function StudentAccountsPage() {
         label: t('studentAccount.actions.sendStatement'),
         icon: <Mail className="h-3.5 w-3.5" />,
         applicableIds: allIds,
-        onAction: (ids) => setBulkStatementsTarget(rowsFor(ids)),
+        // D3 backend not built — see notifyComingSoon. Restore the
+        // `setBulkStatementsTarget(<selected rows>)` call when it ships.
+        onAction: () =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('studentAccount.actions.sendStatement'),
+            }),
+          ),
       },
       {
         id: 'adjust-balance',
         label: t('studentAccount.actions.adjustBalance'),
         icon: <Pencil className="h-3.5 w-3.5" />,
         applicableIds: allIds,
-        onAction: (ids) => setBulkAdjustTarget(rowsFor(ids)),
+        // D4 backend not built — see notifyComingSoon. Restore the
+        // `setBulkAdjustTarget(<selected rows>)` call when it ships.
+        onAction: () =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('studentAccount.actions.adjustBalance'),
+            }),
+          ),
       },
     ]
   }, [selectedAccounts, t])

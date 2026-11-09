@@ -28,6 +28,7 @@ import {
   bulkIssueInvoices,
   downloadInvoicePdf,
   getBulkPreview,
+  getStudentAccountSummary,
 } from '../services/invoices.service'
 import type {
   BulkGenerateInvoiceDto,
@@ -327,6 +328,22 @@ export function useStudentAccounts(
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
+}
+
+/**
+ * School-wide account totals for the Student Accounts header.
+ *
+ * Deliberately NOT derived from `useStudentAccounts` — that hook is
+ * cursor-paginated, so totals computed from its rows describe only the
+ * pages loaded so far and climb as the operator pages through.
+ */
+export function useStudentAccountSummary(schoolId: string) {
+  return useQuery({
+    queryKey: [...paymentKeys.studentAccounts(schoolId), 'summary'] as const,
+    queryFn: () => getStudentAccountSummary(schoolId),
+    enabled: !!schoolId,
+    staleTime: 60_000,
+  })
 }
 
 export { useStudentAccountsInfinite } from './useStudentAccountsInfinite'

@@ -63,6 +63,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
 import { StudentSearchInput } from '../../../components/billing/StudentSearchInput'
+import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
 import { AgreementActiveDialog } from '../../../components/billing/AgreementActiveDialog'
@@ -485,7 +486,15 @@ export default function InvoicesPage() {
         icon: <Clock className="h-3.5 w-3.5" />,
         applicableIds: remindableIds,
         disabledReason: t('invoices.selection.noneRemindable'),
-        onAction: (ids) => setBulkReminderTarget(rowsFor(ids)),
+        // D2 backend not built — see notifyComingSoon. Restore the
+        // `setBulkReminderTarget(<selected rows>)` call when it ships.
+        onAction: () =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('invoices.sendReminder'),
+            }),
+          ),
       },
       {
         id: 'pdf-export',

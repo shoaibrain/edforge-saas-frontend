@@ -23,3 +23,5 @@ export type { FinanceDrawerShellProps } from './FinanceDrawerShell'
 
 export { ActionsMenu } from './ActionsMenu'
 export type { ActionsMenuProps, ActionsMenuItem } from './ActionsMenu'
+
+export { notifyComingSoon } from './coming-soon'

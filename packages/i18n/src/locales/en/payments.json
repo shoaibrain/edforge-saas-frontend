@@ -1150,6 +1150,10 @@
       "cancel": "Cancel",
       "close": "Close"
     },
+    "comingSoon": {
+      "title": "Coming soon",
+      "body": "{{feature}} isn’t available yet — we’ll let you know the moment it ships."
+    },
     "progress": {
       "queued": "Queued - waiting for a worker to pick up the job.",
       "processed": "{{done}} / {{total}} processed",
@@ -1457,6 +1461,7 @@
     "columns": {
       "student": "Student",
       "studentName": "Student Name",
+      "grade": "Grade",
       "date": "Date",
       "type": "Type",
       "description": "Description",
