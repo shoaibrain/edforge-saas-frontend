@@ -16,7 +16,17 @@ export interface FinanceListQueryParams {
 }
 
 export interface StudentAccountListParams extends FinanceListQueryParams {
-  /** Backend filters by student name (partial match). Not studentId — see B-2. */
+  /**
+   * Resolve one student's account by key. The backend answers this with a
+   * single GetItem — independent of page size and alphabetical position —
+   * so prefer it over `searchTerm` whenever the caller holds a studentId.
+   */
+  studentId?: string
+  /**
+   * Partial name match, applied by the backend only to the rows in the
+   * CURRENT page. It cannot find a student beyond the page already fetched,
+   * so it is a browse aid, not a lookup.
+   */
   searchTerm?: string
   hasOutstandingBalance?: boolean
 }

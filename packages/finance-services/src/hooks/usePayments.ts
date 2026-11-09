@@ -315,7 +315,7 @@ export function usePaymentReceipt(
 
 export function useStudentAccounts(
   schoolId: string,
-  filters?: { searchTerm?: string; hasOutstandingBalance?: boolean },
+  filters?: { studentId?: string; searchTerm?: string; hasOutstandingBalance?: boolean },
 ) {
   const paginated = useStudentAccountsInfinite(schoolId, filters)
   return {

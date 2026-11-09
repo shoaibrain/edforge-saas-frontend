@@ -603,9 +603,6 @@ export default function StudentAccountsPage() {
     isFetchingNextPage,
   })
 
-  // Counts below are computed over the rows loaded so far. While the server
-  // holds more, they are a lower bound and have to read as one.
-  const countSuffix = hasMore ? '+' : ''
 
   const accountList: StudentAccount[] = useMemo(() => accounts ?? [], [accounts])
 
@@ -639,6 +636,14 @@ export default function StudentAccountsPage() {
       isPartial: true,
     }
   }, [summary, accountList])
+
+  // The tiles read school-wide totals, so the lower-bound marker must track
+  // the SUMMARY's completeness, not the list's `hasMore`. Keying it off the
+  // list would append "+" to an exact figure — "607+" — which is a worse lie
+  // than the "50+" it replaced. `isPartial` is true only while the summary
+  // is still loading (tiles fall back to loaded rows) or when the server
+  // flagged its scan as truncated.
+  const countSuffix = kpi.isPartial ? '+' : ''
 
   // Both bulk actions drive real drawers backed by the D1–D4 finance
   // async-job framework (PR #339): D3 send-statement (#231) and D4
