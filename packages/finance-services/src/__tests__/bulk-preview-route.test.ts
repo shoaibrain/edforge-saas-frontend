@@ -102,17 +102,45 @@ describe('bulkGenerateInvoices — Phase 1 customLineItems + skipZeroTotal', () 
       feeStructureIds: ['fs1'],
       dueDate: '2026-08-15',
       customLineItems: [
-        { name: 'Annual picnic', amount: 500 },
-        { name: 'Stationery', amount: 100 },
+        { name: 'Annual picnic', amount: 500, feeType: 'miscellaneous' },
+        { name: 'Stationery', amount: 100, feeType: 'library' },
       ],
     })
     const [, body] = mockApiPost.mock.calls[0]
     expect(body).toMatchObject({
       customLineItems: [
-        { name: 'Annual picnic', amount: 500 },
-        { name: 'Stationery', amount: 100 },
+        { name: 'Annual picnic', amount: 500, feeType: 'miscellaneous' },
+        { name: 'Stationery', amount: 100, feeType: 'library' },
       ],
     })
+  })
+
+  /**
+   * `feeType` is REQUIRED by the backend (`adHocFeeTypeEnum`). An ad-hoc line
+   * used to be free text plus an amount, which is how a receivable could be
+   * billed as revenue — "Previous dues — 22,550" on the Kartik invoice. A
+   * declared revenue type makes that inexpressible: the enum has no arrears
+   * member. Dropping the field on the wire would 400 the whole run, so pin it
+   * separately from the verbatim-forwarding case above.
+   */
+  it('carries feeType on every ad-hoc line', async () => {
+    await bulkGenerateInvoices(SCHOOL, {
+      selectionMode: 'students',
+      studentIds: ['s1'],
+      academicYear: '2026',
+      feeStructureIds: ['fs1'],
+      dueDate: '2026-08-15',
+      customLineItems: [{ name: 'Lost library book', amount: 500, feeType: 'library' }],
+    })
+    const [, body] = mockApiPost.mock.calls[0]
+    const lines = (body as { customLineItems: Array<Record<string, unknown>> })
+      .customLineItems
+    expect(lines).toHaveLength(1)
+    for (const line of lines) {
+      expect(typeof line.feeType).toBe('string')
+      expect(line.feeType).not.toBe('')
+      expect(line.feeType).not.toBe('custom')
+    }
   })
 
   it('forwards skipZeroTotal flag in the POST body', async () => {

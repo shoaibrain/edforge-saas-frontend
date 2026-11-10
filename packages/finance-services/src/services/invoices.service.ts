@@ -14,6 +14,7 @@ import type {
   StudentAccountSummary,
   StudentLedgerEntry,
   InvoiceProvenance,
+  AccountStatement,
 } from '@edforge/types'
 import type {
   FinanceListQueryParams,
@@ -235,7 +236,7 @@ export interface BulkGenerateInvoiceDto {
   dueDate: string
   notes?: string
   /** Sprint C Phase 1 — operator-supplied ad-hoc line items. Cap 10 BE-side. */
-  customLineItems?: Array<{ name: string; amount: number }>
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
   /** Sprint C Phase 1 — when true, BE pre-filter drops zero-total students. */
   skipZeroTotal?: boolean
 }
@@ -427,6 +428,70 @@ export async function downloadInvoicePdf(
   }
 }
 
+// ============================================================================
+// STATEMENT OF ACCOUNT
+// ============================================================================
+
+/**
+ * Statement of account for a period. Omit `from`/`to` and the server
+ * defaults to the current month through today.
+ *
+ * This is the only document that carries a previous balance — an invoice
+ * never does, because EdForge bills open-item and re-charging arrears would
+ * demand the same money on two documents.
+ */
+export async function getAccountStatement(
+  schoolId: string,
+  accountId: string,
+  params?: { from?: string; to?: string },
+): Promise<AccountStatement> {
+  return apiGet<AccountStatement>(
+    `/finance/schools/${schoolId}/student-accounts/${accountId}/statement`,
+    params,
+  )
+}
+
+/**
+ * The same statement as a PDF.
+ *
+ * `Accept: application/pdf` is required, not cosmetic: API Gateway only
+ * base64-decodes a Lambda proxy response body when the request names a
+ * binary media type. Without it the browser receives base64 text.
+ */
+export async function downloadStatementPdf(
+  schoolId: string,
+  accountId: string,
+  params?: { from?: string; to?: string },
+): Promise<Blob> {
+  try {
+    const response = await api.get(
+      `/finance/schools/${schoolId}/student-accounts/${accountId}/statement/pdf`,
+      { params, responseType: 'blob', headers: { Accept: 'application/pdf' } },
+    )
+    if (!response.data || !(response.data instanceof Blob)) {
+      throw new Error('Server returned an invalid response for statement PDF')
+    }
+    return response.data
+  } catch (error: any) {
+    // An error response on a blob request arrives AS a blob, so the server's
+    // actual message is unreadable until it is decoded back to text.
+    if (error?.response?.data instanceof Blob) {
+      const text = await error.response.data.text()
+      let parsedMessage: string | undefined
+      try {
+        const parsed = JSON.parse(text)
+        if (typeof parsed?.message === 'string') parsedMessage = parsed.message
+      } catch {
+        // not JSON
+      }
+      throw new Error(parsedMessage || text || 'Failed to download statement PDF')
+    }
+    throw error instanceof Error
+      ? error
+      : new Error('Failed to download statement PDF')
+  }
+}
+
 export const invoicesService = {
   getInvoices,
   getInvoice,
@@ -437,6 +502,8 @@ export const invoicesService = {
   cancelInvoice,
   getStudentAccounts,
   getStudentLedger,
+  getAccountStatement,
+  downloadStatementPdf,
   bulkGenerateInvoices,
   bulkIssueInvoices,
   downloadInvoicePdf,

@@ -29,6 +29,8 @@ import {
   downloadInvoicePdf,
   getBulkPreview,
   getStudentAccountSummary,
+  getAccountStatement,
+  downloadStatementPdf,
 } from '../services/invoices.service'
 import type {
   BulkGenerateInvoiceDto,
@@ -343,6 +345,88 @@ export function useStudentAccountSummary(schoolId: string) {
     queryFn: () => getStudentAccountSummary(schoolId),
     enabled: !!schoolId,
     staleTime: 60_000,
+  })
+}
+
+/**
+ * Statement of account for a period. Omit the period and the server defaults
+ * to the current month through today.
+ */
+export function useAccountStatement(
+  schoolId: string,
+  accountId: string,
+  params?: { from?: string; to?: string },
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: [
+      ...paymentKeys.studentAccounts(schoolId),
+      accountId,
+      'statement',
+      params?.from ?? null,
+      params?.to ?? null,
+    ] as const,
+    queryFn: () => getAccountStatement(schoolId, accountId, params),
+    enabled: (options?.enabled ?? true) && !!schoolId && !!accountId,
+    staleTime: 60_000,
+  })
+}
+
+/**
+ * Download the statement PDF.
+ *
+ * Mirrors `useDownloadReceiptPdf`, including the explicit application/pdf
+ * Blob wrap — Safari and Edge honour the .pdf extension on save from the
+ * client-side MIME, independent of what the server sent.
+ */
+export function useDownloadStatementPdf() {
+  const showPdfError = usePdfErrorToast()
+  return useMutation({
+    mutationFn: (vars: {
+      schoolId: string
+      accountId: string
+      from?: string
+      to?: string
+      studentName?: string
+    }) => {
+      trackPdfDownloadStarted({ docType: 'statement', schoolId: vars.schoolId })
+      return downloadStatementPdf(vars.schoolId, vars.accountId, {
+        from: vars.from,
+        to: vars.to,
+      })
+    },
+    onSuccess: (blob, vars) => {
+      trackPdfDownloadSucceeded({
+        docType: 'statement',
+        schoolId: vars.schoolId,
+        byteSize: blob.size,
+      })
+      // Name it after the student when we have one — an operator saving
+      // statements for several families needs to tell them apart.
+      const who = vars.studentName
+        ? vars.studentName.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+        : vars.accountId.slice(0, 8)
+      const filename = `statement-${who}${vars.to ? `-${vars.to}` : ''}.pdf`
+      const pdfBlob = new Blob([blob], { type: 'application/pdf' })
+      const url = URL.createObjectURL(pdfBlob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.style.display = 'none'
+      document.body.appendChild(a)
+      a.click()
+      setTimeout(() => {
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+      }, 100)
+    },
+    onError: (error, vars) => {
+      trackPdfDownloadFailed({ docType: 'statement', schoolId: vars.schoolId, error })
+      showPdfError(error, 'statement')
+      throw error instanceof Error
+        ? error
+        : new Error('Failed to download statement PDF')
+    },
   })
 }
 

@@ -887,7 +887,8 @@
       "partialCoverage": "{{covered}} of {{total}} · {{skipped}} skipped",
       "customLineItems": "Custom line items",
       "addLine": "Add line",
-      "customLineHelp": "Optional one-off charges added to every selected student's invoice (e.g., Annual picnic - voluntary).",
+      "customLineHelp": "Optional one-off charges added to every selected student's invoice (e.g., Annual picnic - voluntary). A previous balance is not a charge — generate a statement of account for that.",
+      "customLineType": "Charge type",
       "customLinePlaceholder": "e.g. Annual picnic - voluntary",
       "customLineFallback": "Custom line item",
       "removeLine": "Remove line"
@@ -1500,6 +1501,17 @@
     "error": {
       "ledgerLoadFailed": "Failed to load ledger entries.",
       "unknown": "Unknown error"
+    },
+    "statement": {
+      "from": "From",
+      "to": "To",
+      "download": "Download statement",
+      "hint": "Shows the previous balance, this period's charges and payments, and the total due. Arrears are restated here, not re-billed — pay against the original invoices.",
+      "invalidPeriod": "The start date must be on or before the end date.",
+      "previousBalance": "Previous balance",
+      "periodCharges": "Charges this period",
+      "periodPayments": "Payments received",
+      "totalDue": "Total due"
     }
   },
   "currency": {

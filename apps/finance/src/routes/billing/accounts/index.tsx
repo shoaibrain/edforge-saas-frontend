@@ -14,6 +14,7 @@ import {
   Wallet,
   Mail,
   Pencil,
+  FileText,
 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -28,6 +29,7 @@ import {
   type ColumnDef,
   StatBand,
   type StatMetric,
+  DateInput,
 } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
@@ -36,6 +38,8 @@ import {
   useStudentAccountSummary,
   useStudentLedger,
   useInvoices,
+  useAccountStatement,
+  useDownloadStatementPdf,
   buildServerPaginationProps,
 } from '@edforge/finance-services'
 import type { StudentAccount, StudentLedgerEntry, Invoice } from '@edforge/types'
@@ -369,6 +373,147 @@ function OpeningBalanceCard({
   )
 }
 
+/**
+ * Statement of account for a chosen period: the running figures, and a PDF.
+ *
+ * The period defaults to the current month as a starting point and is then
+ * adjusted by the operator. `DateInput` shows it in the tenant's own calendar
+ * — Bikram Sambat for this pilot — so an operator billing Kartik picks Kartik's
+ * boundaries rather than November's, while the wire stays Gregorian ISO.
+ *
+ * Dates are built from local calendar parts, not `toISOString()`. Nepal is
+ * UTC+05:45, so a UTC-derived "today" is still yesterday until 05:45 local —
+ * which would silently shift the default period, and on the 1st of a month
+ * would default to the whole of the *previous* month.
+ *
+ * This is the only place arrears are restated. The invoices themselves stay
+ * open-item and unchanged — see the backend's StatementsService for why
+ * charging arrears onto a new invoice would bill the same money twice.
+ */
+function localIsoDate(d: Date = new Date()): string {
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${day}`
+}
+
+function StatementPanel({
+  account,
+  schoolId,
+}: {
+  account: StudentAccount
+  schoolId: string
+}) {
+  const { t } = useTranslation('payments')
+  const settings = useFinanceSettings()
+  const { format } = useCurrency(settings)
+  const today = localIsoDate()
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`)
+  const [to, setTo] = useState(today)
+  const download = useDownloadStatementPdf()
+
+  const invalidPeriod = from > to
+
+  // The figures the PDF will carry, shown before the operator commits to a
+  // download — they are the answer to "what does this family owe?", and an
+  // operator at a counter should not have to open a file to read them.
+  const { data: statement, isLoading: statementLoading } = useAccountStatement(
+    schoolId,
+    account.id,
+    { from, to },
+    { enabled: !invalidPeriod },
+  )
+
+  const hintId = `statement-hint-${account.id}`
+
+  return (
+    <div className="bg-[rgb(var(--background-primary))] rounded-lg p-3 border border-[rgb(var(--border-primary))]">
+      <div className="flex flex-wrap items-end gap-3">
+        <DateInput
+          value={from}
+          onChange={setFrom}
+          label={t('studentAccount.statement.from')}
+          calendarSystem={settings.calendarSystem}
+        />
+        <DateInput
+          value={to}
+          onChange={setTo}
+          label={t('studentAccount.statement.to')}
+          calendarSystem={settings.calendarSystem}
+        />
+        <button
+          type="button"
+          disabled={invalidPeriod || download.isPending}
+          aria-describedby={hintId}
+          onClick={() => {
+            download.mutate({
+              schoolId,
+              accountId: account.id,
+              from,
+              to,
+              studentName: account.studentFullName ?? account.studentName,
+            })
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium border border-[rgb(var(--border-primary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {download.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <FileText className="w-4 h-4" />
+          )}
+          {t('studentAccount.statement.download')}
+        </button>
+      </div>
+
+      {!invalidPeriod && statement && !statementLoading && (
+        <div className="mt-3 flex flex-wrap gap-6">
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.previousBalance')}
+            </p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {format(statement.previousBalance)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.periodCharges')}
+            </p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {format(statement.periodCharges)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.periodPayments')}
+            </p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {format(statement.periodPayments)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.totalDue')}
+            </p>
+            <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+              {format(statement.closingBalance)}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <p
+        id={hintId}
+        className="mt-2 text-xs text-[rgb(var(--text-tertiary))]"
+        {...(invalidPeriod ? { role: 'alert' as const } : {})}
+      >
+        {invalidPeriod
+          ? t('studentAccount.statement.invalidPeriod')
+          : t('studentAccount.statement.hint')}
+      </p>
+    </div>
+  )
+}
+
 function AccountDetail({
   account,
   schoolId,
@@ -394,6 +539,8 @@ function AccountDetail({
           settings={detailSettings}
         />
       )}
+
+      <StatementPanel account={account} schoolId={schoolId} />
 
       {/* Summary Header */}
       <div className="grid grid-cols-3 gap-4">
@@ -826,7 +973,7 @@ export default function StudentAccountsPage() {
           title: t('studentAccount.empty.noAccounts'),
           description: t('studentAccount.empty.noAccountsDescription'),
         }}
-        maxHeight="calc(100vh - 22rem)"
+        maxHeight="calc(100vh - 18rem)"
         className="min-h-96"
       />
 

@@ -129,6 +129,8 @@ export {
   usePaymentReceipt,
   useStudentAccounts,
   useStudentAccountSummary,
+  useAccountStatement,
+  useDownloadStatementPdf,
   useStudentAccountsInfinite,
   useStudentLedger,
   useStudentLedgerInfinite,
