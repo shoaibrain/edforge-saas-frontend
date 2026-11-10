@@ -333,6 +333,15 @@ export interface BulkPreviewResponse {
 }
 
 /**
+ * The ids travel in the query string, and API Gateway rejects a request whose
+ * request line plus headers exceed 10,240 bytes. An id costs 37 bytes; the JWT,
+ * cookies and the Vercel proxy's headers take most of the rest. 50 ids keeps
+ * a chunk near 2 KB.
+ */
+export const PREVIEW_CHUNK_SIZE = 50
+const PREVIEW_CONCURRENCY = 3
+
+/**
  * GET /finance/schools/:schoolId/invoices/bulk-preview
  *
  * Read-only — same resolution + duplicate-detection as bulk-generate but
@@ -340,9 +349,66 @@ export interface BulkPreviewResponse {
  * to keep the route shape consistent with the BE's CSV-based parser.
  *
  * Empty / undefined fields are omitted from the URL so the BE sees only
- * the explicitly-supplied filters.
+ * the explicitly-supplied filters. A selection larger than one chunk is
+ * previewed chunk by chunk and merged (see `mergeBulkPreviews`).
  */
 export async function getBulkPreview(
+  schoolId: string,
+  params: BulkPreviewParams,
+): Promise<BulkPreviewResponse> {
+  const ids = params.studentIds ?? []
+  if (params.selectionMode === 'grades' || ids.length <= PREVIEW_CHUNK_SIZE) {
+    return fetchBulkPreview(schoolId, params)
+  }
+
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += PREVIEW_CHUNK_SIZE) {
+    chunks.push(ids.slice(i, i + PREVIEW_CHUNK_SIZE))
+  }
+  const parts: BulkPreviewResponse[] = new Array(chunks.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(PREVIEW_CONCURRENCY, chunks.length) }, async () => {
+      while (next < chunks.length) {
+        const i = next++
+        parts[i] = await fetchBulkPreview(schoolId, { ...params, studentIds: chunks[i] })
+      }
+    }),
+  )
+  return mergeBulkPreviews(parts)
+}
+
+/**
+ * Combine previews of disjoint student chunks.
+ *
+ * Only fields that are per-student counts or rows over the chunk's own ids add
+ * up. The three segment counters do not: the server derives them from
+ * school-wide reads truncated by a `Limit` that depends on the chunk size, so
+ * summing them would report a number no single preview would. They are left
+ * undefined, which the wizard renders as "—".
+ */
+export function mergeBulkPreviews(parts: BulkPreviewResponse[]): BulkPreviewResponse {
+  const sum = (pick: (p: BulkPreviewResponse) => number) => parts.reduce((n, p) => n + pick(p), 0)
+  const eligibleCount = sum((p) => p.eligibleCount)
+  const everyHasStudents = parts.every((p) => p.students !== undefined)
+  const everyHasNoApplicable = parts.every((p) => p.noApplicableFeesCount !== undefined)
+  return {
+    studentCount: sum((p) => p.studentCount),
+    eligibleCount,
+    duplicateCount: sum((p) => p.duplicateCount),
+    // The server's own estimate: ~0.3s per eligible student.
+    estimatedDurationSec: Math.max(1, Math.ceil(Math.max(eligibleCount, 0) * 0.3)),
+    ...(everyHasStudents
+      ? {
+          students: parts.flatMap((p) => p.students ?? []),
+          agreementBlockedCount: sum((p) => p.agreementBlockedCount ?? 0),
+        }
+      : {}),
+    ...(everyHasNoApplicable ? { noApplicableFeesCount: sum((p) => p.noApplicableFeesCount ?? 0) } : {}),
+  }
+}
+
+async function fetchBulkPreview(
   schoolId: string,
   params: BulkPreviewParams,
 ): Promise<BulkPreviewResponse> {
