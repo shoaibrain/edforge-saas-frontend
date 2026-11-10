@@ -32,7 +32,13 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 
 export interface Step2FeeStructuresProps {
   students: StudentSearchResult[]
+  /** Only the structures billable in `academicYear`. */
   fees: FeeStructure[]
+  academicYear: string
+  academicYears: string[]
+  onAcademicYearChange: (academicYear: string) => void
+  /** Selected fees dropped by the last year change. */
+  removedFeeCount: number
   selectedFees: SelectedFeesMap
   setSelectedFees: (next: SelectedFeesMap) => void
   customLines: CustomLine[]
@@ -42,6 +48,10 @@ export interface Step2FeeStructuresProps {
 export function Step2FeeStructures({
   students,
   fees,
+  academicYear,
+  academicYears,
+  onAcademicYearChange,
+  removedFeeCount,
   selectedFees,
   setSelectedFees,
   customLines,
@@ -67,6 +77,31 @@ export function Step2FeeStructures({
         <p className="text-sm text-[rgb(var(--text-secondary))]">
           {t('bulkGenerate.step2.coverageIntro', { count: students.length })}
         </p>
+
+        {/* The year is chosen again in Step 3; it is here too so that a year
+            with no fee structures is not a dead end. */}
+        <label className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
+          {t('bulkGenerate.step2.feesForYear')}
+          <select
+            value={academicYear}
+            onChange={(e) => onAcademicYearChange(e.target.value)}
+            className="px-2 py-1 text-sm rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--accent-strong))]"
+          >
+            {academicYears.map(ay => (
+              <option key={ay} value={ay}>{ay}</option>
+            ))}
+          </select>
+        </label>
+        {removedFeeCount > 0 && (
+          <p role="status" className="text-xs text-[rgb(var(--state-warning-fg))]">
+            {t('bulkGenerate.feesRemovedForYear', { count: removedFeeCount, year: academicYear })}
+          </p>
+        )}
+        {fees.length === 0 && (
+          <p className="text-sm text-[rgb(var(--text-tertiary))]">
+            {t('bulkGenerate.step2.noFeesForYear', { year: academicYear })}
+          </p>
+        )}
 
         {groups.map(group => (
           <FeeGroup

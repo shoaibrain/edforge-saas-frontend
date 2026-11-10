@@ -197,7 +197,7 @@ vi.mock('@edforge/finance-services', async () => {
     }),
     useFeeStructures: () => ({
       data: [
-        { id: 'fee-1', name: 'Tuition', amount: 1000, applicableGrades: [] },
+        { id: 'fee-1', name: 'Tuition', amount: 1000, gradeLevels: [], academicYear: '2026-27', isActive: true },
       ],
       isLoading: false,
     }),

@@ -67,7 +67,7 @@ import {
   type WizardStep,
   type SelectionState,
 } from './types'
-import { buildNumberPreview, resolveCustomLineItems } from './compute'
+import { buildNumberPreview, isBillableFee, resolveCustomLineItems } from './compute'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -168,6 +168,36 @@ export function BulkGenerateWizard({
     () => students.filter(s => selection.selectedIds.has(s.studentId)),
     [students, selection.selectedIds],
   )
+  const yearByName = (name: string) => ({
+    id: academicYears.find(y => y.name === name)?.yearId,
+    name,
+  })
+  const billingYearId = academicYears.find(y => y.name === details.academicYear)?.yearId
+  // generate() accepts any fee structure id, so offering only this year's
+  // active structures is the one guard against billing the wrong ones.
+  const billableFees = useMemo(
+    () => fees.filter(f => isBillableFee(f, { id: billingYearId, name: details.academicYear })),
+    [fees, billingYearId, details.academicYear],
+  )
+
+  // A year change must not leave a fee selected that the new year no longer
+  // offers: it would vanish from the list but still be billed.
+  const [removedFeeCount, setRemovedFeeCount] = useState(0)
+  const updateDetails = (next: WizardDetails) => {
+    if (next.academicYear !== details.academicYear) {
+      const year = yearByName(next.academicYear)
+      const kept: SelectedFeesMap = {}
+      for (const id of Object.keys(selectedFees)) {
+        const fee = fees.find(f => f.id === id)
+        if (fee && isBillableFee(fee, year)) kept[id] = true
+      }
+      const removed = Object.keys(selectedFees).length - Object.keys(kept).length
+      if (removed > 0) setSelectedFees(kept)
+      setRemovedFeeCount(removed)
+    }
+    setDetails(next)
+  }
+
   const feeCount = Object.keys(selectedFees).length
   const customLineCount = customLines.filter(l => l.name || l.amount).length
   const totalLineCount = feeCount + customLineCount
@@ -440,7 +470,11 @@ export function BulkGenerateWizard({
         {step === 1 && (
           <Step2FeeStructures
             students={selectedStudents}
-            fees={fees}
+            fees={billableFees}
+            academicYear={details.academicYear}
+            academicYears={academicYears.map(a => a.name)}
+            onAcademicYearChange={(academicYear) => updateDetails({ ...details, academicYear })}
+            removedFeeCount={removedFeeCount}
             selectedFees={selectedFees}
             setSelectedFees={setSelectedFees}
             customLines={customLines}
@@ -451,8 +485,9 @@ export function BulkGenerateWizard({
           <Step3InvoiceDetails
             studentCount={selection.selectedIds.size}
             details={details}
-            setDetails={setDetails}
+            setDetails={updateDetails}
             academicYears={academicYears.map(a => a.name)}
+            removedFeeCount={removedFeeCount}
 
             numberPreview={numberPreview}
           />
@@ -460,7 +495,7 @@ export function BulkGenerateWizard({
         {step === 3 && (
           <Step4Review
             students={selectedStudents}
-            fees={fees}
+            fees={billableFees}
             selectedFees={selectedFees}
             customLines={customLines}
             details={details}

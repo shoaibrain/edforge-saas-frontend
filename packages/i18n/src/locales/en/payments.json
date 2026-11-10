@@ -760,6 +760,8 @@
     "selectSchool": "Select a school to generate bulk invoices.",
     "loadingRoster": "Loading school roster...",
     "rosterLoadFailed": "Could not load the school roster. Check your connection and try again.",
+    "feesRemovedForYear": "{{count}} selected fee was removed: it is not set up for {{year}}.",
+    "feesRemovedForYear_other": "{{count}} selected fees were removed: they are not set up for {{year}}.",
     "steps": {
       "selectRecipients": "Select recipients",
       "feeStructures": "Fee structures",
@@ -875,6 +877,8 @@
     "step2": {
       "coverageIntro": "Each fee is checked against your {{count}} selected student. Fees that do not apply to a student are skipped on that invoice automatically.",
       "coverageIntro_other": "Each fee is checked against your {{count}} selected students. Fees that do not apply to a student are skipped on that invoice automatically.",
+      "noFeesForYear": "No active fee structures are set up for {{year}}. Choose another year, or add a custom line.",
+      "feesForYear": "Fee structures for",
       "estimatedGrandTotal": "Estimated grand total",
       "avgPerStudent": "{{amount}} avg / student",
       "students": "Students",
