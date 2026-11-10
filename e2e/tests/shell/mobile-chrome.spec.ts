@@ -79,7 +79,10 @@ test.describe('Mobile chrome — TenantAdmin', () => {
     await avatar.click()
 
     const sheet = page.getByRole('dialog', { name: 'Account' })
-    await expect(sheet).toBeVisible()
+    // The Headless Dialog root only wraps position:fixed children (scrim +
+    // panel), so its own box is 0×0 and never "visible" — assert it mounted,
+    // then assert visibility on the panel's content.
+    await expect(sheet).toBeAttached()
     await expect(sheet.getByText('Sign out')).toBeVisible()
     await expect(sheet.getByRole('radiogroup', { name: 'Appearance' })).toBeVisible()
 
