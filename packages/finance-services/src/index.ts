@@ -80,6 +80,7 @@ export {
 
 export {
   searchStudents,
+  listAllStudents,
   getStudentFamily,
 } from './services/students.service'
 export type { StudentSearchResult } from './services/students.service'
