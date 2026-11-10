@@ -60,6 +60,7 @@ import { AsyncJobProgress } from '../AsyncJobProgress'
 import {
   emptySelection,
   defaultDetails,
+  defaultAcademicYear,
   type SelectedFeesMap,
   type CustomLine,
   type WizardDetails,
@@ -118,7 +119,7 @@ export function BulkGenerateWizard({
   const [customLines, setCustomLines] = useState<CustomLine[]>([])
   const [details, setDetails] = useState<WizardDetails>(() => {
     const d = defaultDetails()
-    return { ...d, academicYear: academicYears[0]?.name ?? '' }
+    return { ...d, academicYear: defaultAcademicYear(academicYears) }
   })
   const [result, setResult] = useState<GenerateResult | null>(null)
 
@@ -158,8 +159,8 @@ export function BulkGenerateWizard({
 
   // Auto-bind academicYear when the dropdown data lands and the form was
   // initialized with no AY (first render before the query resolved).
-  if (!details.academicYear && academicYears[0]?.name) {
-    setDetails(d => ({ ...d, academicYear: academicYears[0].name }))
+  if (!details.academicYear && academicYears.length > 0) {
+    setDetails(d => ({ ...d, academicYear: defaultAcademicYear(academicYears) }))
   }
 
   // ---- Derived state -------------------------------------------------------
