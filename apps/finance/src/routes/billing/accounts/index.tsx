@@ -973,7 +973,7 @@ export default function StudentAccountsPage() {
           title: t('studentAccount.empty.noAccounts'),
           description: t('studentAccount.empty.noAccountsDescription'),
         }}
-        maxHeight="calc(100vh - 22rem)"
+        maxHeight="calc(100vh - 18rem)"
         className="min-h-96"
       />
 
