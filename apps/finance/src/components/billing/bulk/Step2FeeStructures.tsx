@@ -19,8 +19,10 @@ import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { computeBatch, coverageOf } from './compute'
+import { AD_HOC_FEE_TYPES } from './types'
 import type {
   CustomLine,
+  AdHocFeeType,
   FeeStructure,
   SelectedFeesMap,
   StudentSearchResult,
@@ -333,7 +335,12 @@ function CustomLineItems({
   const add = () =>
     setCustomLines([
       ...customLines,
-      { id: `cl-${Date.now()}-${customLines.length}`, name: '', amount: '' },
+      {
+        id: `cl-${Date.now()}-${customLines.length}`,
+        name: '',
+        amount: '',
+        feeType: 'miscellaneous',
+      },
     ])
   const update = (idx: number, patch: Partial<CustomLine>) => {
     const next = [...customLines]
@@ -377,6 +384,20 @@ function CustomLineItems({
                 maxLength={120}
                 className="flex-1 text-sm bg-transparent text-[rgb(var(--text-primary))] outline-none border-0 focus:outline-none"
               />
+              <select
+                value={line.feeType ?? 'miscellaneous'}
+                onChange={(e) =>
+                  update(i, { feeType: e.target.value as AdHocFeeType })
+                }
+                aria-label={t('bulkGenerate.step2.customLineType')}
+                className="text-xs bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] border border-[rgb(var(--border-primary))] rounded px-2 py-1 outline-none focus:ring-2 focus:ring-[rgb(var(--accent-strong))] focus:border-transparent"
+              >
+                {AD_HOC_FEE_TYPES.map((ft) => (
+                  <option key={ft} value={ft}>
+                    {t(`feeStructure.types.${ft}`)}
+                  </option>
+                ))}
+              </select>
               <input
                 type="number"
                 placeholder="0"

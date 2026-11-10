@@ -236,7 +236,7 @@ export interface BulkGenerateInvoiceDto {
   dueDate: string
   notes?: string
   /** Sprint C Phase 1 — operator-supplied ad-hoc line items. Cap 10 BE-side. */
-  customLineItems?: Array<{ name: string; amount: number }>
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
   /** Sprint C Phase 1 — when true, BE pre-filter drops zero-total students. */
   skipZeroTotal?: boolean
 }

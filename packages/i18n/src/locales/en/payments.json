@@ -887,7 +887,8 @@
       "partialCoverage": "{{covered}} of {{total}} · {{skipped}} skipped",
       "customLineItems": "Custom line items",
       "addLine": "Add line",
-      "customLineHelp": "Optional one-off charges added to every selected student's invoice (e.g., Annual picnic - voluntary).",
+      "customLineHelp": "Optional one-off charges added to every selected student's invoice (e.g., Annual picnic - voluntary). A previous balance is not a charge — generate a statement of account for that.",
+      "customLineType": "Charge type",
       "customLinePlaceholder": "e.g. Annual picnic - voluntary",
       "customLineFallback": "Custom line item",
       "removeLine": "Remove line"

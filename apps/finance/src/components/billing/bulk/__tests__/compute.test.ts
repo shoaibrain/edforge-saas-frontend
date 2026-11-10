@@ -88,8 +88,8 @@ describe('computeStudentInvoice', () => {
     const tui = F({ id: 'tui', amount: 500 })
     const selected = { tui: true as const }
     const customs = [
-      { id: 'cl1', name: 'Annual picnic', amount: '300' },
-      { id: 'cl2', name: 'Stationery', amount: '100' },
+      { id: 'cl1', name: 'Annual picnic', amount: '300', feeType: 'miscellaneous' as const },
+      { id: 'cl2', name: 'Stationery', amount: '100', feeType: 'miscellaneous' as const },
     ]
     const inv = computeStudentInvoice(S('s1', '4'), [tui], selected, customs)
     expect(inv.lines).toHaveLength(3)
@@ -100,10 +100,10 @@ describe('computeStudentInvoice', () => {
 
   it('drops empty / NaN / negative custom lines', () => {
     const customs = [
-      { id: 'cl1', name: '', amount: '' }, // empty
-      { id: 'cl2', name: 'half-typed', amount: 'NaN-ish' },
-      { id: 'cl3', name: 'negative', amount: '-50' },
-      { id: 'cl4', name: 'good', amount: '100' },
+      { id: 'cl1', name: '', amount: '', feeType: 'miscellaneous' as const }, // empty
+      { id: 'cl2', name: 'half-typed', amount: 'NaN-ish', feeType: 'miscellaneous' as const },
+      { id: 'cl3', name: 'negative', amount: '-50', feeType: 'miscellaneous' as const },
+      { id: 'cl4', name: 'good', amount: '100', feeType: 'miscellaneous' as const },
     ]
     const inv = computeStudentInvoice(S('s1', '4'), [], {}, customs)
     expect(inv.lines).toHaveLength(1)
@@ -163,22 +163,26 @@ describe('resolveCustomLineItems (BE submit shape)', () => {
   it('drops empty + NaN + negative; coerces amount to number', () => {
     const out = resolveCustomLineItems(
       [
-        { id: '1', name: '', amount: '' },
-        { id: '2', name: 'NaN test', amount: 'xyz' },
-        { id: '3', name: 'neg', amount: '-50' },
-        { id: '4', name: 'Annual picnic', amount: '500' },
+        { id: '1', name: '', amount: '', feeType: 'miscellaneous' as const },
+        { id: '2', name: 'NaN test', amount: 'xyz', feeType: 'miscellaneous' as const },
+        { id: '3', name: 'neg', amount: '-50', feeType: 'miscellaneous' as const },
+        { id: '4', name: 'Annual picnic', amount: '500', feeType: 'miscellaneous' as const },
       ],
       'Custom line item',
     )
-    expect(out).toEqual([{ name: 'Annual picnic', amount: 500 }])
+    expect(out).toEqual([
+      { name: 'Annual picnic', amount: 500, feeType: 'miscellaneous' },
+    ])
   })
 
   it('falls back to the provided (t()-resolved) name when operator typed an amount but no name', () => {
     const out = resolveCustomLineItems(
-      [{ id: '1', name: '', amount: '100' }],
+      [{ id: '1', name: '', amount: '100', feeType: 'miscellaneous' as const }],
       'अनुकूल लाइन आइटम',
     )
-    expect(out).toEqual([{ name: 'अनुकूल लाइन आइटम', amount: 100 }])
+    expect(out).toEqual([
+      { name: 'अनुकूल लाइन आइटम', amount: 100, feeType: 'miscellaneous' },
+    ])
   })
 
   it('hard-caps at 10 entries (BE mirror)', () => {
@@ -186,6 +190,7 @@ describe('resolveCustomLineItems (BE submit shape)', () => {
       id: String(i),
       name: `Item ${i}`,
       amount: '10',
+      feeType: 'miscellaneous' as const,
     }))
     expect(resolveCustomLineItems(many, 'Custom line item')).toHaveLength(10)
   })

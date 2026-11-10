@@ -26,6 +26,7 @@ import type {
   ComputedBatch,
   ComputedLine,
   CustomLine,
+  AdHocFeeType,
   FeeStructure,
   SelectedFeesMap,
   StudentAgreementPricing,
@@ -203,13 +204,19 @@ export function computeBatch(
 export function resolveCustomLineItems(
   customLines: ReadonlyArray<CustomLine>,
   fallbackName: string,
-): Array<{ name: string; amount: number }> {
-  const out: Array<{ name: string; amount: number }> = []
+): Array<{ name: string; amount: number; feeType: AdHocFeeType }> {
+  const out: Array<{ name: string; amount: number; feeType: AdHocFeeType }> = []
   for (const cli of customLines) {
     const amt = Number(cli.amount)
     if (Number.isNaN(amt) || amt < 0) continue
     if (!cli.name && amt === 0) continue
-    out.push({ name: cli.name || fallbackName, amount: amt })
+    out.push({
+      name: cli.name || fallbackName,
+      amount: amt,
+      // Defaulted on creation, so this is always set; `?? 'miscellaneous'`
+      // only covers state rehydrated from before the field existed.
+      feeType: cli.feeType ?? 'miscellaneous',
+    })
     if (out.length >= 10) break
   }
   return out

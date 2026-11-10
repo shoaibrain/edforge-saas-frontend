@@ -68,6 +68,26 @@ export function emptySelection(): SelectionState {
 // Fee selection + custom lines (Step 2)
 // ---------------------------------------------------------------------------
 
+/**
+ * Revenue types an ad-hoc line may declare — the backend's `adHocFeeTypeEnum`
+ * (`feeTypeEnum` minus `'custom'`). There is deliberately no arrears member:
+ * an invoice line credits revenue, and a previous balance is already owed on
+ * the invoice that raised it. Arrears go on a statement of account.
+ */
+export const AD_HOC_FEE_TYPES = [
+  'tuition',
+  'admission',
+  'exam',
+  'transport',
+  'library',
+  'lab',
+  'hostel',
+  'uniform',
+  'miscellaneous',
+] as const
+
+export type AdHocFeeType = (typeof AD_HOC_FEE_TYPES)[number]
+
 export interface CustomLine {
   /** Stable local ID for React keying; NOT sent to backend. */
   id: string
@@ -75,6 +95,8 @@ export interface CustomLine {
   /** Raw text from the input; coerced via Number() at submit time so a
    *  half-typed value doesn't NaN-poison the live rail. */
   amount: string
+  /** Required by the backend — a line with no declared revenue type is 400. */
+  feeType: AdHocFeeType
 }
 
 /**
