@@ -29,6 +29,7 @@
     "invoiceDownloadFailed": "बिल PDF डाउनलोड गर्न सकिएन",
     "receiptDownloadFailed": "रसिद PDF डाउनलोड गर्न सकिएन",
     "reportCardDownloadFailed": "रिजल्ट कार्ड PDF डाउनलोड गर्न सकिएन",
-    "admitCardDownloadFailed": "प्रवेश पत्र PDF डाउनलोड गर्न सकिएन"
+    "admitCardDownloadFailed": "प्रवेश पत्र PDF डाउनलोड गर्न सकिएन",
+    "statementDownloadFailed": "खाता विवरण PDF डाउनलोड गर्न सकिएन"
   }
 }

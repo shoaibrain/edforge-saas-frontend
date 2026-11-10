@@ -121,22 +121,33 @@ export function EditStudentModal({
   const schoolId = useActiveSchoolId()
   const { options: filteredGradeOptions } = useSchoolEnabledGradeOptions(schoolId)
 
-  // PD.3.4 — lazy-fetch BillingAccount via name search (backend's only
-  // supported filter), then client-side narrow to this studentId.
+  // Resolve THIS student's BillingAccount by studentId — a keyed lookup the
+  // backend answers with a single GetItem.
+  //
+  // This used to search by `${firstName} ${lastName}` and narrow the returned
+  // page client-side, which silently broke above one page of accounts: the
+  // backend applies `searchTerm` only to the rows it already fetched, so any
+  // student outside the alphabetically-first 50 came back empty and the
+  // Financial section below concluded "no account" for most of the roll.
+  // Keying by studentId also sidesteps name drift — the account's
+  // `studentName` snapshot omits middle names, so it would stop matching the
+  // moment that snapshot is corrected.
+  //
   // Disabled until the modal is open + schoolId is known so we don't
   // pre-fetch for every row in a closed list.
   const accountsQuery = useStudentAccounts(
     schoolId ?? '',
-    open && schoolId
-      ? { searchTerm: `${student.firstName} ${student.lastName}`.trim() }
-      : undefined,
+    open && schoolId ? { studentId: student.studentId } : undefined,
   )
   const billingAccount = useMemo(
     () => pickAccountForStudent(accountsQuery.data, student.studentId),
     [accountsQuery.data, student.studentId],
   )
   const accountId = billingAccount?.id ?? null
-  const accountReady = !accountsQuery.isLoading
+  // A failed lookup is NOT evidence that the account is missing — treat it as
+  // "couldn't check" so a transport error stops rendering as "no account".
+  const accountLookupFailed = Boolean(accountsQuery.error)
+  const accountReady = !accountsQuery.isLoading && !accountLookupFailed
   const hasAccount = Boolean(billingAccount)
 
   const setOpeningBalanceMutation = useSetOpeningBalance(schoolId ?? '')
@@ -396,15 +407,22 @@ export function EditStudentModal({
             <h3 className="text-sm font-semibold text-text-primary">Financial</h3>
           </div>
 
-          {!accountReady && (
+          {!accountReady && !accountLookupFailed && (
             <p className="text-xs text-text-tertiary">Loading billing account…</p>
+          )}
+
+          {accountLookupFailed && (
+            <p className="text-xs text-text-tertiary">
+              Couldn&apos;t load this student&apos;s billing account. Close and
+              reopen to try again — previous dues are unchanged.
+            </p>
           )}
 
           {accountReady && !hasAccount && (
             <p className="text-xs text-text-tertiary">
-              Billing account is created automatically when the first invoice is
-              generated for this student. Opening balance becomes editable here
-              after that.
+              This student has no billing account yet. One is created when they
+              are enrolled, or when their first invoice is generated. Previous
+              dues become editable here after that.
             </p>
           )}
 

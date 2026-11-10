@@ -18,6 +18,7 @@ import type {
   CreateRefundDto,
   Refund,
   DashboardSummary,
+  FamilyOpenInvoicesResponse,
 } from '@edforge/types'
 import type { FinanceListQueryParams } from '../types/pagination'
 import type { FinancePaginatedResponse } from '../types/pagination'
@@ -117,6 +118,24 @@ export async function recordManualPayment(
   )
 }
 
+// ============================================================================
+// FAMILY OPEN INVOICES (family-billing — multi-target payment allocation)
+// ============================================================================
+
+/**
+ * Fetch every open invoice across a family's students plus a suggested
+ * allocation, for the multi-target manual-payment flow.
+ * GET /finance/schools/:schoolId/families/:familyId/open-invoices
+ */
+export async function getFamilyOpenInvoices(
+  schoolId: string,
+  familyId: string,
+): Promise<FamilyOpenInvoicesResponse> {
+  return apiGet<FamilyOpenInvoicesResponse>(
+    `/finance/schools/${schoolId}/families/${familyId}/open-invoices`,
+  )
+}
+
 export async function voidPayment(
   schoolId: string,
   paymentId: string,
@@ -187,6 +206,7 @@ export async function downloadReceiptPdf(
     const response = await api.get(`/finance/payments/${paymentId}/receipt/pdf`, {
       params: { schoolId },
       responseType: 'blob',
+      headers: { Accept: 'application/pdf' },
     })
     if (!response.data || !(response.data instanceof Blob)) {
       throw new Error('Server returned an invalid response for receipt PDF')
@@ -226,6 +246,7 @@ export const paymentsService = {
   getSchoolPayments,
   getPaymentReceipt,
   recordManualPayment,
+  getFamilyOpenInvoices,
   voidPayment,
   createRefund,
   getDashboardSummary,

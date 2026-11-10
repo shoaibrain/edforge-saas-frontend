@@ -20,6 +20,7 @@ import type {
 } from '@edforge/types'
 import {
   getInvoice,
+  getInvoiceProvenance,
   generateInvoice,
   issueInvoice,
   cancelInvoice,
@@ -27,6 +28,9 @@ import {
   bulkIssueInvoices,
   downloadInvoicePdf,
   getBulkPreview,
+  getStudentAccountSummary,
+  getAccountStatement,
+  downloadStatementPdf,
 } from '../services/invoices.service'
 import type {
   BulkGenerateInvoiceDto,
@@ -42,6 +46,7 @@ import {
   getInvoicePayments,
   getPaymentReceipt,
   recordManualPayment,
+  getFamilyOpenInvoices,
   voidPayment,
   createRefund,
   getDashboardSummary,
@@ -49,7 +54,7 @@ import {
   exportPaymentsCsv,
   downloadReceiptPdf,
 } from '../services/payments.service'
-import { searchStudents } from '../services/students.service'
+import { searchStudents, getStudentFamily } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import {
   trackPdfDownloadStarted,
@@ -70,10 +75,17 @@ export const paymentKeys = {
     [...paymentKeys.invoices(schoolId), 'list', filters] as const,
   invoice: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.invoices(schoolId), invoiceId] as const,
+  // Family-billing (FB) — per-invoice provenance (agreement/catalog/custom).
+  provenance: (schoolId: string, invoiceId: string) =>
+    [...paymentKeys.invoices(schoolId), invoiceId, 'provenance'] as const,
 
   // Payments (per invoice)
   invoicePayments: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.all, 'history', schoolId, invoiceId] as const,
+
+  // Family-billing (FB) — open invoices across a family's students.
+  familyOpenInvoices: (schoolId: string, familyId: string) =>
+    [...paymentKeys.all, 'family-open-invoices', schoolId, familyId] as const,
 
   // Verification
   verify: (sessionId: string) => [...paymentKeys.all, 'verify', sessionId] as const,
@@ -132,18 +144,56 @@ export function useInvoice(schoolId: string, invoiceId: string) {
   })
 }
 
+/**
+ * Family-billing (FB) — per-line provenance for an invoice. Read-only;
+ * gated on both ids and cached with the same 30s stale window as the
+ * invoice detail it accompanies.
+ */
+export function useInvoiceProvenance(schoolId: string, invoiceId: string) {
+  return useQuery({
+    queryKey: paymentKeys.provenance(schoolId, invoiceId),
+    queryFn: () => getInvoiceProvenance(schoolId, invoiceId),
+    enabled: !!schoolId && !!invoiceId,
+    staleTime: 30 * 1000,
+  })
+}
+
 // ============================================================================
 // INVOICE MUTATIONS
 // ============================================================================
 
+/**
+ * Generate a single invoice.
+ *
+ * Family-billing (FB): the mutation input widens to
+ * `{ data, overrideAgreement? }`. When `overrideAgreement` is set the
+ * service posts `overrideAgreement: true`, bypassing the 409
+ * `AGREEMENT_ACTIVE` guard so the invoice bills from the fee catalog even
+ * when an active agreement covers the student. Legacy `mutate(dto)` callers
+ * are still accepted for backward compatibility.
+ */
 export function useGenerateInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: (data: GenerateInvoiceDto) => generateInvoice(schoolId, data),
+  return useMutation<
+    Awaited<ReturnType<typeof generateInvoice>>,
+    Error,
+    { data: GenerateInvoiceDto; overrideAgreement?: boolean } | GenerateInvoiceDto
+  >({
+    mutationFn: (input) => {
+      const isWrapped = (
+        v: unknown,
+      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean } =>
+        !!v && typeof v === 'object' && 'data' in (v as Record<string, unknown>)
+      const { data, overrideAgreement } = isWrapped(input)
+        ? { data: input.data, overrideAgreement: input.overrideAgreement }
+        : { data: input, overrideAgreement: undefined }
+      return generateInvoice(schoolId, data, { overrideAgreement })
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
     },
   })
 }
@@ -156,6 +206,7 @@ export function useIssueInvoice(schoolId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
     },
   })
 }
@@ -169,6 +220,7 @@ export function useCancelInvoice(schoolId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
     },
   })
 }
@@ -182,6 +234,23 @@ export function useInvoicePayments(schoolId: string, invoiceId: string) {
     queryKey: paymentKeys.invoicePayments(schoolId, invoiceId),
     queryFn: () => getInvoicePayments(schoolId, invoiceId),
     enabled: !!schoolId && !!invoiceId,
+    staleTime: 30 * 1000,
+  })
+}
+
+/**
+ * Family-billing (FB) — open invoices across every student of a family plus
+ * a suggested allocation, powering the multi-target manual-payment flow.
+ * Read-only; gated on both ids.
+ */
+export function useFamilyOpenInvoices(
+  schoolId: string,
+  familyId: string | null,
+) {
+  return useQuery({
+    queryKey: paymentKeys.familyOpenInvoices(schoolId, familyId ?? ''),
+    queryFn: () => getFamilyOpenInvoices(schoolId, familyId!),
+    enabled: !!schoolId && !!familyId,
     staleTime: 30 * 1000,
   })
 }
@@ -248,7 +317,7 @@ export function usePaymentReceipt(
 
 export function useStudentAccounts(
   schoolId: string,
-  filters?: { searchTerm?: string; hasOutstandingBalance?: boolean },
+  filters?: { studentId?: string; searchTerm?: string; hasOutstandingBalance?: boolean },
 ) {
   const paginated = useStudentAccountsInfinite(schoolId, filters)
   return {
@@ -261,6 +330,104 @@ export function useStudentAccounts(
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
+}
+
+/**
+ * School-wide account totals for the Student Accounts header.
+ *
+ * Deliberately NOT derived from `useStudentAccounts` — that hook is
+ * cursor-paginated, so totals computed from its rows describe only the
+ * pages loaded so far and climb as the operator pages through.
+ */
+export function useStudentAccountSummary(schoolId: string) {
+  return useQuery({
+    queryKey: [...paymentKeys.studentAccounts(schoolId), 'summary'] as const,
+    queryFn: () => getStudentAccountSummary(schoolId),
+    enabled: !!schoolId,
+    staleTime: 60_000,
+  })
+}
+
+/**
+ * Statement of account for a period. Omit the period and the server defaults
+ * to the current month through today.
+ */
+export function useAccountStatement(
+  schoolId: string,
+  accountId: string,
+  params?: { from?: string; to?: string },
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: [
+      ...paymentKeys.studentAccounts(schoolId),
+      accountId,
+      'statement',
+      params?.from ?? null,
+      params?.to ?? null,
+    ] as const,
+    queryFn: () => getAccountStatement(schoolId, accountId, params),
+    enabled: (options?.enabled ?? true) && !!schoolId && !!accountId,
+    staleTime: 60_000,
+  })
+}
+
+/**
+ * Download the statement PDF.
+ *
+ * Mirrors `useDownloadReceiptPdf`, including the explicit application/pdf
+ * Blob wrap — Safari and Edge honour the .pdf extension on save from the
+ * client-side MIME, independent of what the server sent.
+ */
+export function useDownloadStatementPdf() {
+  const showPdfError = usePdfErrorToast()
+  return useMutation({
+    mutationFn: (vars: {
+      schoolId: string
+      accountId: string
+      from?: string
+      to?: string
+      studentName?: string
+    }) => {
+      trackPdfDownloadStarted({ docType: 'statement', schoolId: vars.schoolId })
+      return downloadStatementPdf(vars.schoolId, vars.accountId, {
+        from: vars.from,
+        to: vars.to,
+      })
+    },
+    onSuccess: (blob, vars) => {
+      trackPdfDownloadSucceeded({
+        docType: 'statement',
+        schoolId: vars.schoolId,
+        byteSize: blob.size,
+      })
+      // Name it after the student when we have one — an operator saving
+      // statements for several families needs to tell them apart.
+      const who = vars.studentName
+        ? vars.studentName.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+        : vars.accountId.slice(0, 8)
+      const filename = `statement-${who}${vars.to ? `-${vars.to}` : ''}.pdf`
+      const pdfBlob = new Blob([blob], { type: 'application/pdf' })
+      const url = URL.createObjectURL(pdfBlob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.style.display = 'none'
+      document.body.appendChild(a)
+      a.click()
+      setTimeout(() => {
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+      }, 100)
+    },
+    onError: (error, vars) => {
+      trackPdfDownloadFailed({ docType: 'statement', schoolId: vars.schoolId, error })
+      showPdfError(error, 'statement')
+      throw error instanceof Error
+        ? error
+        : new Error('Failed to download statement PDF')
+    },
+  })
 }
 
 export { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -497,6 +664,9 @@ export const studentKeys = {
     [...studentKeys.all, 'search', schoolId, search] as const,
   enrolled: (schoolId: string) =>
     [...studentKeys.all, 'enrolled', schoolId] as const,
+  // Family-billing (FB) — student → family group resolution.
+  family: (schoolId: string, studentId: string) =>
+    [...studentKeys.all, 'studentFamily', schoolId, studentId] as const,
 }
 
 export function useSearchStudents(schoolId: string, search: string) {
@@ -505,6 +675,23 @@ export function useSearchStudents(schoolId: string, search: string) {
     queryFn: () => searchStudents(schoolId, search),
     enabled: !!schoolId && search.length >= 2,
     staleTime: 60 * 1000,
+  })
+}
+
+/**
+ * Family-billing (FB) — resolve the family group a student belongs to (or
+ * null when unaffiliated) plus the sibling set. Read-only; gated on BOTH
+ * schoolId and studentId — the academics endpoint REQUIRES ?schoolId= (400s
+ * without it), so firing before the active school resolves is a doomed request.
+ * schoolId is threaded to getStudentFamily and carried in the queryKey for
+ * natural invalidation on school switch.
+ */
+export function useStudentFamily(schoolId: string, studentId: string | null) {
+  return useQuery({
+    queryKey: studentKeys.family(schoolId, studentId ?? ''),
+    queryFn: () => getStudentFamily(studentId!, schoolId),
+    enabled: !!schoolId && !!studentId,
+    staleTime: 30 * 1000,
   })
 }
 

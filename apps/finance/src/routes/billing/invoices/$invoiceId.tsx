@@ -26,12 +26,14 @@ import {
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import {
   CancelInvoiceDialog,
   InvoiceDetailAside,
   InvoiceDetailHeader,
   InvoiceLineItemsCard,
+  InvoiceProvenanceCard,
   InvoicePaymentsCard,
   InvoiceStateBanner,
   InvoiceSummaryBand,
@@ -147,7 +149,16 @@ export default function InvoiceDetailPage() {
         issuePending={issueMutation.isPending}
         onCancel={() => setShowCancelDialog(true)}
         onRecordPayment={() => setRecordPaymentOpen(true)}
-        onSendReminder={() => setReminderOpen(true)}
+        // D2 backend not built — see notifyComingSoon. Restore
+        // `setReminderOpen(true)` when it ships.
+        onSendReminder={() =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('invoices.sendReminder'),
+            }),
+          )
+        }
       />
 
       <InvoiceSummaryBand
@@ -160,6 +171,7 @@ export default function InvoiceDetailPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
           <InvoiceLineItemsCard invoice={invoice} format={format} />
+          <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
           <InvoicePaymentsCard
             invoice={invoice}
             payments={paymentsList}

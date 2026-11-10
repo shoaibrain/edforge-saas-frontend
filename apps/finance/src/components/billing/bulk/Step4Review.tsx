@@ -7,12 +7,14 @@
  */
 
 import { useMemo, useState } from 'react'
-import { ChevronDown, Users, FileText, Calendar, Shield, AlertTriangle, Loader2, Info, UserPlus, AlertCircle } from 'lucide-react'
+import { ChevronDown, Users, FileText, FileX, Calendar, Shield, ShieldAlert, AlertTriangle, Loader2, Info, UserPlus, AlertCircle } from 'lucide-react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { BillingSourceChip, type BillingSource } from '../../shared'
 import { computeBatch } from './compute'
+import type { StudentAgreementPricing } from './types'
 import type {
   ComputedInvoice,
   CustomLine,
@@ -46,14 +48,82 @@ export function Step4Review({
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
   const { format: formatCurrency } = useCurrency(settings)
+  // #465 — the server preview says what each student's agreement replaces
+  // and for how much. Without it the projection prices agreement-covered
+  // students at catalog rates and the operator confirms a total that will
+  // never be billed. Absent (preview still loading, or the backend omitted
+  // it) falls back to catalog pricing, which is the previous behaviour.
+  const agreementsByStudent = useMemo(() => {
+    const map: Record<string, StudentAgreementPricing> = {}
+    for (const p of previewQuery.data?.students ?? []) {
+      // `agreementBlocked` can arrive with neither suppression nor an amount:
+      // the once-per-term guard fires on the agreement having priced the term,
+      // not on the operator having picked a fee the agreement covers. Since
+      // #363 that flag removes the student from the batch, so it has to be
+      // enough on its own to land here.
+      if (p.suppressedFeeStructureIds?.length || p.agreementAmount || p.agreementBlocked) {
+        map[p.studentId] = {
+          billingSource: p.billingSource,
+          suppressedFeeStructureIds: p.suppressedFeeStructureIds,
+          agreementAmount: p.agreementAmount,
+          agreementBlocked: p.agreementBlocked,
+        }
+      }
+    }
+    return map
+  }, [previewQuery.data?.students])
+
   const batch = useMemo(
     () => computeBatch(students, fees, selectedFees, customLines, {
       skipZeroTotal: details.skipZeroTotal,
+      agreements: agreementsByStudent,
     }),
-    [students, fees, selectedFees, customLines, details.skipZeroTotal],
+    [students, fees, selectedFees, customLines, details.skipZeroTotal, agreementsByStudent],
   )
-  const billableRows = batch.perStudent.filter(p => details.skipZeroTotal ? p.total > 0 : true)
-  const skippedZero = batch.zeroCount
+  // #363 — the panel counted and priced every projected student while the
+  // wizard footer read the server's `eligibleCount`. The two had no reason to
+  // agree, and on the live batch they didn't: a NPR 20,000 total quoted from
+  // exactly the students the server rejects. Anything the server will not bill
+  // leaves the counted set here, so the panel and the footer describe the same
+  // batch by construction.
+  //
+  // The server's own two per-batch exclusions:
+  //
+  //  - `agreementBlocked` is per student and authoritative — use it directly.
+  //  - shoaibrain/edforge#477's no-applicable-fee skip is reported only as a
+  //    count, never as a list. The `who` therefore comes from the client's own
+  //    projection: `computeStudentInvoice` drops inapplicable fees through the
+  //    same grade rule the server applies, so a student left with no
+  //    fee-structure line is one of them. `noApplicableFeesCount` gates it —
+  //    the server stays the authority on WHETHER any exist, and against a
+  //    backend older than #477 (or one whose applicability pass degraded) the
+  //    client must not invent an exclusion the generate path won't make.
+  //
+  // `duplicateCount` is the remaining gap: the server excludes duplicates from
+  // `eligibleCount` but returns no per-student duplicate flag, so a batch with
+  // duplicates still over-counts here by that many.
+  const notBillable = useMemo(() => {
+    const serverSkipsInapplicable = (previewQuery.data?.noApplicableFeesCount ?? 0) > 0
+    return (inv: ComputedInvoice) =>
+      agreementsByStudent[inv.studentId]?.agreementBlocked === true ||
+      (serverSkipsInapplicable && !inv.lines.some(l => l.feeStructureId))
+  }, [previewQuery.data?.noApplicableFeesCount, agreementsByStudent])
+
+  const eligibleRows = batch.perStudent.filter(p => !notBillable(p))
+  const billableRows = eligibleRows.filter(p => details.skipZeroTotal ? p.total > 0 : true)
+  const billableTotal = billableRows.reduce((sum, p) => sum + p.total, 0)
+  // Only students the server still intends to bill can be "skipped — zero
+  // total"; the ones it already dropped are reported by their own reason row,
+  // so the counts partition the batch instead of describing it twice.
+  const skippedZero = eligibleRows.filter(p => p.total === 0).length
+
+  // Excluded students stay on screen: the per-student badge is the only place
+  // the reason is named for a specific name, and hiding them would trade one
+  // unexplained number for another.
+  const billableIds = new Set(billableRows.map(p => p.studentId))
+  const previewRows = batch.perStudent.filter(
+    p => billableIds.has(p.studentId) || agreementsByStudent[p.studentId]?.agreementBlocked,
+  )
 
   const selectedFeeObjs = fees.filter(f => selectedFees[f.id])
   const customCount = customLines.filter(l => l.name || l.amount).length
@@ -61,6 +131,16 @@ export function Step4Review({
     () => [...new Set(students.map(s => s.currentGradeLevel))].sort(),
     [students],
   )
+
+  // FB-3.10 — per-student billing source from the server preview (best-effort;
+  // undefined until the preview resolves or when the BE omits `perStudent`).
+  const billingSourceByStudent = useMemo(() => {
+    const map = new Map<string, BillingSource>()
+    for (const p of previewQuery.data?.students ?? []) {
+      map.set(p.studentId, p.billingSource)
+    }
+    return map
+  }, [previewQuery.data?.students])
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr,300px] gap-6">
@@ -127,8 +207,7 @@ export function Step4Review({
             <div>
               {details.billingPeriod || '—'} · {details.academicYear}
               <div className={/* allow-arbitrary-spacing: dense bulk-wizard mono metadata; pre-token-sweep */ "text-[11px] text-[rgb(var(--text-tertiary))] font-mono whitespace-nowrap mt-0.5"}>
-                {t('bulkGenerate.step4.issueDue', {
-                  issueDate: details.issueDate || '—',
+                {t('bulkGenerate.step4.dueOn', {
                   dueDate: details.dueDate || '—',
                 })}
               </div>
@@ -148,10 +227,15 @@ export function Step4Review({
               </span>
             </div>
             <div className="space-y-1.5">
-              {billableRows.map(inv => (
-                <PerStudentRow key={inv.studentId} inv={inv} />
+              {previewRows.map(inv => (
+                <PerStudentRow
+                  key={inv.studentId}
+                  inv={inv}
+                  billingSource={billingSourceByStudent.get(inv.studentId)}
+                  agreementBlocked={agreementsByStudent[inv.studentId]?.agreementBlocked}
+                />
               ))}
-              {billableRows.length === 0 && (
+              {previewRows.length === 0 && (
                 <div className="text-center py-6 text-sm text-[rgb(var(--text-tertiary))] border border-dashed border-[rgb(var(--border-primary))] rounded-md">
                   {t('bulkGenerate.step4.noBillableStudents')}
                   {skippedZero > 0 && ` ${t('bulkGenerate.step4.allProjectedZero')}`}
@@ -168,13 +252,13 @@ export function Step4Review({
           <Row label={t('bulkGenerate.step4.invoices')} value={billableRows.length} bold />
           <Row
             label={t('bulkGenerate.step4.avgPerStudent')}
-            value={formatCurrency(billableRows.length ? batch.billableTotal / billableRows.length : 0)}
+            value={formatCurrency(billableRows.length ? billableTotal / billableRows.length : 0)}
             mono
           />
           <hr className="border-[rgb(var(--accent-strong))]/30" />
           <Row
             label={t('bulkGenerate.step4.grandTotal')}
-            value={formatCurrency(batch.billableTotal)}
+            value={formatCurrency(billableTotal)}
             mono
             big
           />
@@ -231,6 +315,34 @@ function BulkPreviewBanner({
           <span className="text-[rgb(var(--text-tertiary))]">0</span>
         )}
       </PreviewRow>
+      {/*
+        #465 — the once-per-term agreement guard excludes these students from
+        the eligible count, but it is NOT a duplicate: the reason differs and
+        the server reports it separately. Without this row the operator reads
+        "Duplicate skip: 0" beside a footer offering to generate nothing, and
+        has no way to learn why.
+      */}
+      {(data.agreementBlockedCount ?? 0) > 0 && (
+        <PreviewRow icon={ShieldAlert} label={t('bulkGenerate.step4.agreementBlocked')}>
+          <span className="text-amber-700 dark:text-amber-200">
+            {data.agreementBlockedCount}
+          </span>
+        </PreviewRow>
+      )}
+      {/*
+        shoaibrain/edforge#477 — a third, distinct reason a student leaves the
+        batch: their grade is outside every selected fee structure, so there is
+        nothing to bill them and generation skips them. Kept as its own row for
+        the same reason the agreement row is: an operator who reads it folded
+        into "Duplicate skip" learns the wrong thing about their selection.
+      */}
+      {(data.noApplicableFeesCount ?? 0) > 0 && (
+        <PreviewRow icon={FileX} label={t('bulkGenerate.step4.noApplicableFees')}>
+          <span className="text-amber-700 dark:text-amber-200">
+            {data.noApplicableFeesCount}
+          </span>
+        </PreviewRow>
+      )}
       <PreviewRow icon={AlertTriangle} label={t('bulkGenerate.step4.hasBalanceDue')}>
         {fmtCounter(data.studentsWithBalance)}
       </PreviewRow>
@@ -258,7 +370,16 @@ function fmtCounter(n: number | undefined): React.ReactNode {
 // Per-student row (expandable)
 // ---------------------------------------------------------------------------
 
-function PerStudentRow({ inv }: { inv: ComputedInvoice }) {
+function PerStudentRow({
+  inv,
+  billingSource,
+  agreementBlocked,
+}: {
+  inv: ComputedInvoice
+  billingSource?: BillingSource
+  /** #465 — this student's agreement already priced an invoice this term. */
+  agreementBlocked?: boolean
+}) {
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
   const { format: formatCurrency } = useCurrency(settings)
@@ -287,6 +408,14 @@ function PerStudentRow({ inv }: { inv: ComputedInvoice }) {
             })}
           </div>
         </div>
+        {agreementBlocked && (
+          <span
+            className={/* allow-arbitrary-spacing: dense bulk-wizard badge; pre-token-sweep */ "text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200 whitespace-nowrap"}
+          >
+            {t('bulkGenerate.step4.agreementBlockedBadge')}
+          </span>
+        )}
+        {billingSource && <BillingSourceChip source={billingSource} />}
         <span className="text-sm font-mono font-semibold text-[rgb(var(--text-primary))] whitespace-nowrap">
           {formatCurrency(inv.total)}
         </span>
@@ -300,20 +429,28 @@ function PerStudentRow({ inv }: { inv: ComputedInvoice }) {
             {inv.lines.map(line => (
               <tr key={line.key}>
                 <td className="px-3 py-1.5 text-[rgb(var(--text-secondary))]">
-                  {line.name}
+                  {line.isAgreement
+                    ? t('bulkGenerate.step4.agreementLine')
+                    : line.name || t('bulkGenerate.step2.customLineFallback')}
+                  {line.isSuppressed && (
+                    <span className={/* allow-arbitrary-spacing: dense bulk-wizard chip; pre-token-sweep */ "ml-1.5 text-[10px] px-1 py-0 rounded bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]"}>
+                      {t('bulkGenerate.step4.replacedBadge')}
+                    </span>
+                  )}
                   {line.isCustom && (
                     <span className={/* allow-arbitrary-spacing: dense bulk-wizard chip; pre-token-sweep */ "ml-1.5 text-[10px] px-1 py-0 rounded bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]"}>
                       {t('bulkGenerate.step4.customBadge')}
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-1.5 text-right font-mono text-[rgb(var(--text-secondary))]">
+                <td
+                  className={
+                    line.isSuppressed
+                      ? 'px-3 py-1.5 text-right font-mono line-through text-[rgb(var(--text-disabled))]'
+                      : 'px-3 py-1.5 text-right font-mono text-[rgb(var(--text-secondary))]'
+                  }
+                >
                   {formatCurrency(line.base)}
-                  {line.discount > 0 && (
-                    <span className="ml-1.5 text-[rgb(var(--accent-strong))]">
-                      −{formatCurrency(line.discount)}
-                    </span>
-                  )}
                 </td>
               </tr>
             ))}

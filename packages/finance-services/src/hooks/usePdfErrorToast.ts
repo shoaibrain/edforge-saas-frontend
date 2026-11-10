@@ -39,6 +39,7 @@ export type PdfDocType =
   | 'receipt'
   | 'report-card'
   | 'admit-card'
+  | 'statement'
 
 /**
  * Map a docType to its localized title key. Falls back to the
@@ -50,6 +51,7 @@ const TITLE_KEY: Record<PdfDocType, string> = {
   receipt: 'pdf.receiptDownloadFailed',
   'report-card': 'pdf.reportCardDownloadFailed',
   'admit-card': 'pdf.admitCardDownloadFailed',
+  statement: 'pdf.statementDownloadFailed',
 }
 
 /**

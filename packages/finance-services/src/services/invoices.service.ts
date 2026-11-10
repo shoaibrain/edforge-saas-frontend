@@ -11,7 +11,10 @@ import type {
   GenerateInvoiceDto,
   UpdateInvoiceDto,
   StudentAccount,
+  StudentAccountSummary,
   StudentLedgerEntry,
+  InvoiceProvenance,
+  AccountStatement,
 } from '@edforge/types'
 import type {
   FinanceListQueryParams,
@@ -46,17 +49,46 @@ export async function getInvoice(
   return apiGet<Invoice>(`/finance/schools/${schoolId}/invoices/${invoiceId}`)
 }
 
+/**
+ * Family-billing (FB) — per-line provenance for an invoice: whether each
+ * line came from the fee catalog, an agreement, or a custom line, plus any
+ * operator override that bypassed a fee structure at generate time.
+ * GET /finance/schools/:schoolId/invoices/:invoiceId/provenance
+ */
+export async function getInvoiceProvenance(
+  schoolId: string,
+  invoiceId: string,
+): Promise<InvoiceProvenance> {
+  return apiGet<InvoiceProvenance>(
+    `/finance/schools/${schoolId}/invoices/${invoiceId}/provenance`,
+  )
+}
+
 // ============================================================================
 // INVOICE MUTATIONS
 // ============================================================================
 
+/**
+ * Generate a single invoice.
+ *
+ * Family-billing (FB): when an active agreement already covers the student
+ * for the requested fee types, the backend rejects with
+ * 409 `AGREEMENT_ACTIVE` (body carries `agreementId`, `existingInvoiceId`,
+ * `coveredFeeTypes`). Pass `opts.overrideAgreement` to bypass the guard and
+ * bill from the fee catalog anyway — the service posts
+ * `{ ...data, overrideAgreement: true }` on the same route.
+ */
 export async function generateInvoice(
   schoolId: string,
   data: GenerateInvoiceDto,
+  opts?: { overrideAgreement?: boolean },
 ): Promise<Invoice> {
-  return apiPost<Invoice, GenerateInvoiceDto>(
+  const body = opts?.overrideAgreement
+    ? { ...data, overrideAgreement: true }
+    : data
+  return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean }>(
     `/finance/schools/${schoolId}/invoices`,
-    data,
+    body,
   )
 }
 
@@ -110,6 +142,21 @@ export async function getStudentAccounts(
   return normalizeFinanceListResponse(response)
 }
 
+/**
+ * School-wide account aggregates for the Student Accounts header.
+ *
+ * Separate from the list call on purpose: the list is cursor-paginated and
+ * carries no count, so header figures derived from loaded rows only ever
+ * describe the pages fetched so far.
+ */
+export async function getStudentAccountSummary(
+  schoolId: string,
+): Promise<StudentAccountSummary> {
+  return apiGet<StudentAccountSummary>(
+    `/finance/schools/${schoolId}/student-accounts/summary`,
+  )
+}
+
 export async function getStudentLedger(
   schoolId: string,
   accountId: string,
@@ -157,6 +204,17 @@ export interface BulkGenerateOptions {
    * the configured threshold (>25 students → async).
    */
   async?: boolean
+  /**
+   * Value for the required `Idempotency-Key` header.
+   *
+   * The route is `@Idempotent()` on the server, which both REQUIRES the
+   * header (a request without it is rejected 400) and uses it to
+   * deduplicate a double submit. Callers should therefore keep one key for
+   * one submission and reuse it when retrying that same submission —
+   * minting a fresh key per attempt satisfies the header check but
+   * defeats the deduplication it exists for. Defaults to a new UUID.
+   */
+  idempotencyKey?: string
 }
 
 /**
@@ -178,7 +236,7 @@ export interface BulkGenerateInvoiceDto {
   dueDate: string
   notes?: string
   /** Sprint C Phase 1 — operator-supplied ad-hoc line items. Cap 10 BE-side. */
-  customLineItems?: Array<{ name: string; amount: number }>
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
   /** Sprint C Phase 1 — when true, BE pre-filter drops zero-total students. */
   skipZeroTotal?: boolean
 }
@@ -202,7 +260,10 @@ export async function bulkGenerateInvoices(
   options: BulkGenerateOptions = {},
 ): Promise<BulkGenerateResult> {
   const url = `/finance/schools/${schoolId}/invoices/bulk-generate`
-  const config = options.async ? { params: { async: true } } : undefined
+  const config = {
+    headers: { 'Idempotency-Key': options.idempotencyKey ?? crypto.randomUUID() },
+    ...(options.async ? { params: { async: true } } : {}),
+  }
   const { status, data: body } = await apiPostWithStatus<
     BulkGenerateInvoiceResponse | { jobId: string },
     BulkGenerateInvoiceDto
@@ -239,6 +300,36 @@ export interface BulkPreviewResponse {
   studentsWithBalance?: number
   studentsNotBilledThisPeriod?: number
   studentsNewAdmission?: number
+  /**
+   * Family-billing (FB) — per-student billing-source breakdown so the wizard
+   * can flag which students in the batch will be priced via an agreement vs
+   * the standard catalog. Optional (best-effort BE-side). The backend emits
+   * this under the key `students` (invoices.controller.ts bulk-preview).
+   */
+  students?: Array<{
+    studentId: string
+    billingSource: 'standard' | 'agreement' | 'mixed'
+    coveredFeeTypes?: string[]
+    /**
+     * #465 — the requested fee structures this student's agreement replaces
+     * and what replaces them, so a batch totals as
+     *   catalog(requested NOT suppressed) + agreementAmount
+     * instead of pricing agreement-covered students at catalog rates.
+     */
+    suppressedFeeStructureIds?: string[]
+    agreementAmount?: number
+    /** The agreement already priced this term — generation will reject. */
+    agreementBlocked?: boolean
+  }>
+  /** #465 — how many students are blocked by the once-per-term guard. */
+  agreementBlockedCount?: number
+  /**
+   * shoaibrain/edforge#477 — how many students no requested fee structure
+   * applies to, because their grade is excluded from every one of them.
+   * Generation skips these rather than billing them, so they are outside
+   * `eligibleCount`. Optional: absent from a backend older than that fix.
+   */
+  noApplicableFeesCount?: number
 }
 
 /**
@@ -304,7 +395,7 @@ export async function downloadInvoicePdf(
   try {
     const response = await api.get(
       `/finance/schools/${schoolId}/invoices/${invoiceId}/pdf`,
-      { responseType: 'blob' },
+      { responseType: 'blob', headers: { Accept: 'application/pdf' } },
     )
     if (!response.data || !(response.data instanceof Blob)) {
       throw new Error('Server returned an invalid response for invoice PDF')
@@ -337,15 +428,82 @@ export async function downloadInvoicePdf(
   }
 }
 
+// ============================================================================
+// STATEMENT OF ACCOUNT
+// ============================================================================
+
+/**
+ * Statement of account for a period. Omit `from`/`to` and the server
+ * defaults to the current month through today.
+ *
+ * This is the only document that carries a previous balance — an invoice
+ * never does, because EdForge bills open-item and re-charging arrears would
+ * demand the same money on two documents.
+ */
+export async function getAccountStatement(
+  schoolId: string,
+  accountId: string,
+  params?: { from?: string; to?: string },
+): Promise<AccountStatement> {
+  return apiGet<AccountStatement>(
+    `/finance/schools/${schoolId}/student-accounts/${accountId}/statement`,
+    params,
+  )
+}
+
+/**
+ * The same statement as a PDF.
+ *
+ * `Accept: application/pdf` is required, not cosmetic: API Gateway only
+ * base64-decodes a Lambda proxy response body when the request names a
+ * binary media type. Without it the browser receives base64 text.
+ */
+export async function downloadStatementPdf(
+  schoolId: string,
+  accountId: string,
+  params?: { from?: string; to?: string },
+): Promise<Blob> {
+  try {
+    const response = await api.get(
+      `/finance/schools/${schoolId}/student-accounts/${accountId}/statement/pdf`,
+      { params, responseType: 'blob', headers: { Accept: 'application/pdf' } },
+    )
+    if (!response.data || !(response.data instanceof Blob)) {
+      throw new Error('Server returned an invalid response for statement PDF')
+    }
+    return response.data
+  } catch (error: any) {
+    // An error response on a blob request arrives AS a blob, so the server's
+    // actual message is unreadable until it is decoded back to text.
+    if (error?.response?.data instanceof Blob) {
+      const text = await error.response.data.text()
+      let parsedMessage: string | undefined
+      try {
+        const parsed = JSON.parse(text)
+        if (typeof parsed?.message === 'string') parsedMessage = parsed.message
+      } catch {
+        // not JSON
+      }
+      throw new Error(parsedMessage || text || 'Failed to download statement PDF')
+    }
+    throw error instanceof Error
+      ? error
+      : new Error('Failed to download statement PDF')
+  }
+}
+
 export const invoicesService = {
   getInvoices,
   getInvoice,
+  getInvoiceProvenance,
   generateInvoice,
   updateInvoice,
   issueInvoice,
   cancelInvoice,
   getStudentAccounts,
   getStudentLedger,
+  getAccountStatement,
+  downloadStatementPdf,
   bulkGenerateInvoices,
   bulkIssueInvoices,
   downloadInvoicePdf,

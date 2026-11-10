@@ -14,6 +14,7 @@ import {
   Wallet,
   Mail,
   Pencil,
+  FileText,
 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -28,19 +29,25 @@ import {
   type ColumnDef,
   StatBand,
   type StatMetric,
+  DateInput,
 } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
 import {
   useStudentAccounts,
+  useStudentAccountSummary,
   useStudentLedger,
   useInvoices,
+  useAccountStatement,
+  useDownloadStatementPdf,
+  buildServerPaginationProps,
 } from '@edforge/finance-services'
 import type { StudentAccount, StudentLedgerEntry, Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { FinanceStatusChip } from '../../../components/shared'
 import { formatDate, formatDateDual } from '../../../utils/format-date'
+import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendStatementsDrawer'
 import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
 import type { RowSelectionState } from '@tanstack/react-table'
@@ -366,6 +373,147 @@ function OpeningBalanceCard({
   )
 }
 
+/**
+ * Statement of account for a chosen period: the running figures, and a PDF.
+ *
+ * The period defaults to the current month as a starting point and is then
+ * adjusted by the operator. `DateInput` shows it in the tenant's own calendar
+ * — Bikram Sambat for this pilot — so an operator billing Kartik picks Kartik's
+ * boundaries rather than November's, while the wire stays Gregorian ISO.
+ *
+ * Dates are built from local calendar parts, not `toISOString()`. Nepal is
+ * UTC+05:45, so a UTC-derived "today" is still yesterday until 05:45 local —
+ * which would silently shift the default period, and on the 1st of a month
+ * would default to the whole of the *previous* month.
+ *
+ * This is the only place arrears are restated. The invoices themselves stay
+ * open-item and unchanged — see the backend's StatementsService for why
+ * charging arrears onto a new invoice would bill the same money twice.
+ */
+function localIsoDate(d: Date = new Date()): string {
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${day}`
+}
+
+function StatementPanel({
+  account,
+  schoolId,
+}: {
+  account: StudentAccount
+  schoolId: string
+}) {
+  const { t } = useTranslation('payments')
+  const settings = useFinanceSettings()
+  const { format } = useCurrency(settings)
+  const today = localIsoDate()
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`)
+  const [to, setTo] = useState(today)
+  const download = useDownloadStatementPdf()
+
+  const invalidPeriod = from > to
+
+  // The figures the PDF will carry, shown before the operator commits to a
+  // download — they are the answer to "what does this family owe?", and an
+  // operator at a counter should not have to open a file to read them.
+  const { data: statement, isLoading: statementLoading } = useAccountStatement(
+    schoolId,
+    account.id,
+    { from, to },
+    { enabled: !invalidPeriod },
+  )
+
+  const hintId = `statement-hint-${account.id}`
+
+  return (
+    <div className="bg-[rgb(var(--background-primary))] rounded-lg p-3 border border-[rgb(var(--border-primary))]">
+      <div className="flex flex-wrap items-end gap-3">
+        <DateInput
+          value={from}
+          onChange={setFrom}
+          label={t('studentAccount.statement.from')}
+          calendarSystem={settings.calendarSystem}
+        />
+        <DateInput
+          value={to}
+          onChange={setTo}
+          label={t('studentAccount.statement.to')}
+          calendarSystem={settings.calendarSystem}
+        />
+        <button
+          type="button"
+          disabled={invalidPeriod || download.isPending}
+          aria-describedby={hintId}
+          onClick={() => {
+            download.mutate({
+              schoolId,
+              accountId: account.id,
+              from,
+              to,
+              studentName: account.studentFullName ?? account.studentName,
+            })
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium border border-[rgb(var(--border-primary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {download.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <FileText className="w-4 h-4" />
+          )}
+          {t('studentAccount.statement.download')}
+        </button>
+      </div>
+
+      {!invalidPeriod && statement && !statementLoading && (
+        <div className="mt-3 flex flex-wrap gap-6">
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.previousBalance')}
+            </p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {format(statement.previousBalance)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.periodCharges')}
+            </p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {format(statement.periodCharges)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.periodPayments')}
+            </p>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {format(statement.periodPayments)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('studentAccount.statement.totalDue')}
+            </p>
+            <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+              {format(statement.closingBalance)}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <p
+        id={hintId}
+        className="mt-2 text-xs text-[rgb(var(--text-tertiary))]"
+        {...(invalidPeriod ? { role: 'alert' as const } : {})}
+      >
+        {invalidPeriod
+          ? t('studentAccount.statement.invalidPeriod')
+          : t('studentAccount.statement.hint')}
+      </p>
+    </div>
+  )
+}
+
 function AccountDetail({
   account,
   schoolId,
@@ -391,6 +539,8 @@ function AccountDetail({
           settings={detailSettings}
         />
       )}
+
+      <StatementPanel account={account} schoolId={schoolId} />
 
       {/* Summary Header */}
       <div className="grid grid-cols-3 gap-4">
@@ -493,10 +643,33 @@ function buildColumns(
       const account = row.original
       return (
         <IdentityCell
-          name={account.studentName ?? ''}
+          // `studentFullName` is the academics-resolved name (includes the
+          // middle name); `studentName` is the account's own snapshot and
+          // the only thing available when academics is unreachable.
+          name={account.studentFullName ?? account.studentName ?? ''}
           avatarSrc={getAvatarUrl(account.studentId)}
           fallback={<UuidBadge value={account.studentId ?? ''} />}
         />
+      )
+    },
+  },
+  {
+    accessorKey: 'gradeLevel',
+    header: t('studentAccount.columns.grade'),
+    size: 90,
+    enableSorting: false,
+    cell: ({ row }) => {
+      // School's local grade code verbatim (PG / UKG / 9), matching the
+      // Academics roster chip. Sparse by design — an em-dash when academics
+      // enrichment is unavailable, rather than implying "no grade".
+      const grade = row.original.gradeLevel
+      if (!grade) {
+        return <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
+      }
+      return (
+        <span className="inline-grid h-6 min-w-8 place-items-center rounded-[7px] bg-[rgb(var(--accent-academics)/0.12)] px-2 text-xs font-semibold tabular-nums text-[rgb(var(--accent-academics-text))]">
+          {grade}
+        </span>
       )
     },
   },
@@ -560,22 +733,64 @@ export default function StudentAccountsPage() {
   const { format, formatCompact } = useCurrency(settings)
   const columns = useMemo(() => buildColumns(format, settings, t), [format, settings, t])
 
-  const { data: accounts, isLoading } = useStudentAccounts(schoolId ?? '')
+  const {
+    data: accounts,
+    isLoading,
+    hasMore,
+    loadMore,
+    isFetchingNextPage,
+  } = useStudentAccounts(schoolId ?? '')
+
+  // Issue #357 — the hook has always been cursor-paginated; the page just
+  // never passed the controls on, so the table stopped at the first server
+  // page and stated that page's size as the total.
+  const { serverPagination, isFetching } = buildServerPaginationProps({
+    hasMore,
+    loadMore,
+    isFetchingNextPage,
+  })
+
 
   const accountList: StudentAccount[] = useMemo(() => accounts ?? [], [accounts])
 
+  // School-wide totals come from the summary endpoint, NOT the loaded rows:
+  // the list is cursor-paginated, so row-derived figures describe only the
+  // pages fetched so far and climb as the operator pages ("50+" → "607").
+  // The row-derived values stay as the fallback for the window before the
+  // summary resolves, and if it fails outright — a partial number beats an
+  // empty header, and `isPartial` marks it as such.
+  const { data: summary } = useStudentAccountSummary(schoolId ?? '')
+
   const kpi = useMemo(() => {
-    const totalStudents = accountList.length
-    const totalOutstanding = accountList.reduce(
-      (sum, a) => sum + (a.balance > 0 ? a.balance : 0),
-      0,
-    )
-    const fullyPaidCount = accountList.filter(
-      (a) => a.balance <= 0 && a.totalPaid > 0,
-    ).length
-    const overdueCount = accountList.filter((a) => a.balance > 0).length
-    return { totalStudents, totalOutstanding, fullyPaidCount, overdueCount }
-  }, [accountList])
+    if (summary) {
+      return {
+        totalStudents: summary.totalAccounts,
+        totalOutstanding: summary.totalOutstanding,
+        fullyPaidCount: summary.accountsFullyPaid,
+        overdueCount: summary.accountsWithBalance,
+        isPartial: summary.truncated,
+      }
+    }
+    return {
+      totalStudents: accountList.length,
+      totalOutstanding: accountList.reduce(
+        (sum, a) => sum + (a.balance > 0 ? a.balance : 0),
+        0,
+      ),
+      fullyPaidCount: accountList.filter((a) => a.balance <= 0 && a.totalPaid > 0)
+        .length,
+      overdueCount: accountList.filter((a) => a.balance > 0).length,
+      isPartial: true,
+    }
+  }, [summary, accountList])
+
+  // The tiles read school-wide totals, so the lower-bound marker must track
+  // the SUMMARY's completeness, not the list's `hasMore`. Keying it off the
+  // list would append "+" to an exact figure — "607+" — which is a worse lie
+  // than the "50+" it replaced. `isPartial` is true only while the summary
+  // is still loading (tiles fall back to loaded rows) or when the server
+  // flagged its scan as truncated.
+  const countSuffix = kpi.isPartial ? '+' : ''
 
   // Both bulk actions drive real drawers backed by the D1–D4 finance
   // async-job framework (PR #339): D3 send-statement (#231) and D4
@@ -594,9 +809,8 @@ export default function StudentAccountsPage() {
   }, [rowSelection, accountList])
 
   const selectionActions = useMemo<SelectionAction[]>(() => {
-    const byId = new Map(selectedAccounts.map((a) => [a.id, a]))
-    const rowsFor = (ids: string[]) =>
-      ids.map((id) => byId.get(id)).filter((a): a is StudentAccount => !!a)
+    // No `rowsFor` helper while both actions are gated behind
+    // notifyComingSoon — restore it with the drawer wiring (D3/D4).
     const allIds = selectedAccounts.map((a) => a.id)
     return [
       {
@@ -604,14 +818,30 @@ export default function StudentAccountsPage() {
         label: t('studentAccount.actions.sendStatement'),
         icon: <Mail className="h-3.5 w-3.5" />,
         applicableIds: allIds,
-        onAction: (ids) => setBulkStatementsTarget(rowsFor(ids)),
+        // D3 backend not built — see notifyComingSoon. Restore the
+        // `setBulkStatementsTarget(<selected rows>)` call when it ships.
+        onAction: () =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('studentAccount.actions.sendStatement'),
+            }),
+          ),
       },
       {
         id: 'adjust-balance',
         label: t('studentAccount.actions.adjustBalance'),
         icon: <Pencil className="h-3.5 w-3.5" />,
         applicableIds: allIds,
-        onAction: (ids) => setBulkAdjustTarget(rowsFor(ids)),
+        // D4 backend not built — see notifyComingSoon. Restore the
+        // `setBulkAdjustTarget(<selected rows>)` call when it ships.
+        onAction: () =>
+          notifyComingSoon(
+            t('asyncJobs.comingSoon.title'),
+            t('asyncJobs.comingSoon.body', {
+              feature: t('studentAccount.actions.adjustBalance'),
+            }),
+          ),
       },
     ]
   }, [selectedAccounts, t])
@@ -629,7 +859,7 @@ export default function StudentAccountsPage() {
   const metrics: StatMetric[] = [
     {
       label: t('studentAccount.summary.totalStudents'),
-      value: String(kpi.totalStudents),
+      value: `${kpi.totalStudents}${countSuffix}`,
       iconSignature: 'students',
       state: 'normal',
       primary: true,
@@ -637,21 +867,21 @@ export default function StudentAccountsPage() {
     },
     {
       label: t('studentAccount.summary.outstanding'),
-      value: formatCompact(kpi.totalOutstanding),
+      value: `${formatCompact(kpi.totalOutstanding)}${countSuffix}`,
       iconSignature: 'finance_receipt',
       state: 'normal',
       sub: t('studentAccount.summary.withBalanceCount', { count: kpi.overdueCount }),
     },
     {
       label: t('studentAccount.summary.fullyPaid'),
-      value: String(kpi.fullyPaidCount),
+      value: `${kpi.fullyPaidCount}${countSuffix}`,
       iconSignature: 'finance',
       state: 'normal',
       sub: t('studentAccount.summary.noBalance'),
     },
     {
       label: t('studentAccount.summary.withBalance'),
-      value: String(kpi.overdueCount),
+      value: `${kpi.overdueCount}${countSuffix}`,
       iconSignature: 'atrisk',
       state: 'normal',
       sub: t('studentAccount.summary.withBalanceCount', { count: kpi.overdueCount }),
@@ -709,6 +939,8 @@ export default function StudentAccountsPage() {
         data={accountList}
         getRowId={(row) => row.id}
         isLoading={isLoading}
+        isFetching={isFetching}
+        serverPagination={serverPagination}
         tableId="finance.accounts"
         searchPlaceholder={t('studentAccount.searchPlaceholder')}
         enableSorting={true}
@@ -741,7 +973,7 @@ export default function StudentAccountsPage() {
           title: t('studentAccount.empty.noAccounts'),
           description: t('studentAccount.empty.noAccountsDescription'),
         }}
-        maxHeight="calc(100vh - 22rem)"
+        maxHeight="calc(100vh - 18rem)"
         className="min-h-96"
       />
 

@@ -68,11 +68,25 @@ export function emptySelection(): SelectionState {
 // Fee selection + custom lines (Step 2)
 // ---------------------------------------------------------------------------
 
-export interface SelectedFee {
-  /** Operator-supplied per-fee discount, 0–100. Converted to a flat NPR amount
-   *  per-student at submit (resolved against the fee's `amount`). */
-  discountPct: number
-}
+/**
+ * Revenue types an ad-hoc line may declare — the backend's `adHocFeeTypeEnum`
+ * (`feeTypeEnum` minus `'custom'`). There is deliberately no arrears member:
+ * an invoice line credits revenue, and a previous balance is already owed on
+ * the invoice that raised it. Arrears go on a statement of account.
+ */
+export const AD_HOC_FEE_TYPES = [
+  'tuition',
+  'admission',
+  'exam',
+  'transport',
+  'library',
+  'lab',
+  'hostel',
+  'uniform',
+  'miscellaneous',
+] as const
+
+export type AdHocFeeType = (typeof AD_HOC_FEE_TYPES)[number]
 
 export interface CustomLine {
   /** Stable local ID for React keying; NOT sent to backend. */
@@ -81,9 +95,16 @@ export interface CustomLine {
   /** Raw text from the input; coerced via Number() at submit time so a
    *  half-typed value doesn't NaN-poison the live rail. */
   amount: string
+  /** Required by the backend — a line with no declared revenue type is 400. */
+  feeType: AdHocFeeType
 }
 
-export type SelectedFeesMap = Record<string, SelectedFee>
+/**
+ * feeStructureId → selected marker. The backend's bulkGenerateInvoiceSchema
+ * carries no per-fee options (no discounts field — discounts apply only on
+ * the single-invoice generate path), so selection is a plain membership set.
+ */
+export type SelectedFeesMap = Record<string, true>
 
 // ---------------------------------------------------------------------------
 // Step 3 — invoice details
@@ -92,18 +113,16 @@ export type SelectedFeesMap = Record<string, SelectedFee>
 export interface WizardDetails {
   academicYear: string
   billingPeriod: string // operator-chosen, free-form (e.g. "First Term", "2026-04")
-  issueDate: string // YYYY-MM-DD
   dueDate: string // YYYY-MM-DD
   notes: string
-  /** When true, BE drops students whose projected total is 0 (e.g. all
-   *  selected fees zeroed out by discounts). Counted toward `skipped`. */
+  /** When true, BE drops students whose projected total is 0 (e.g. a
+   *  zero-amount fee structure). Counted toward `skipped`. */
   skipZeroTotal: boolean
   /** When true, Step 4 shows the per-student preview list. Pure UI toggle. */
   showPreview: boolean
 }
 
 export function defaultDetails(): WizardDetails {
-  const today = new Date().toISOString().slice(0, 10)
   // Default due-date = today + 30d
   const due = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
     .toISOString()
@@ -111,7 +130,6 @@ export function defaultDetails(): WizardDetails {
   return {
     academicYear: '',
     billingPeriod: '',
-    issueDate: today,
     dueDate: due,
     notes: '',
     skipZeroTotal: true,
@@ -129,9 +147,32 @@ export interface ComputedLine {
   name: string
   feeStructureId?: string // present for fee-structure lines; absent for custom
   base: number
-  discount: number
   total: number
   isCustom?: boolean
+  /**
+   * This catalog fee is replaced by the student's billing agreement, so it
+   * contributes 0 to the total. Shown struck through rather than hidden, so
+   * the operator can see what the agreement displaced (#465).
+   */
+  isSuppressed?: boolean
+  /** The agreement's replacement line. */
+  isAgreement?: boolean
+}
+
+/**
+ * What a student's active agreement does to this batch, from bulk-preview.
+ * Absent for students with no agreement, and absent entirely when the
+ * preview has not loaded or the backend omitted it — in which case the
+ * projection falls back to catalog pricing, exactly as before (#465).
+ */
+export interface StudentAgreementPricing {
+  billingSource?: 'standard' | 'agreement' | 'mixed'
+  /** Requested fee structures the agreement replaces. */
+  suppressedFeeStructureIds?: string[]
+  /** What replaces them. */
+  agreementAmount?: number
+  /** The agreement already priced this term — generation will reject it. */
+  agreementBlocked?: boolean
 }
 
 export interface ComputedInvoice {
@@ -140,7 +181,6 @@ export interface ComputedInvoice {
   gradeLevel: string
   lines: ComputedLine[]
   subtotal: number
-  discountTotal: number
   total: number
 }
 

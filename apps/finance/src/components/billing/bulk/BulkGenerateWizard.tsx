@@ -25,7 +25,7 @@
  * Renders one Step* component at a time + Stepper + nav footer.
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   ChevronLeft,
@@ -65,12 +65,7 @@ import {
   type WizardStep,
   type SelectionState,
 } from './types'
-import {
-  buildNumberPreview,
-  resolveDiscounts,
-  resolveCustomLineItems,
-  computeBatch,
-} from './compute'
+import { buildNumberPreview, resolveCustomLineItems } from './compute'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -239,21 +234,20 @@ export function BulkGenerateWizard({
    */
   const buildSubmitDto = (
     restrictToStudentIds?: string[],
-  ): BulkGenerateInvoiceDto & { discounts?: ReturnType<typeof resolveDiscounts> } => {
-    const dto: BulkGenerateInvoiceDto = {
-      selectionMode: 'students',
-      studentIds: restrictToStudentIds ?? [...selection.selectedIds],
-      feeStructureIds: Object.keys(selectedFees),
-      academicYear: details.academicYear,
-      billingPeriod: details.billingPeriod || undefined,
-      dueDate: details.dueDate,
-      notes: details.notes || undefined,
-      customLineItems: resolveCustomLineItems(customLines),
-      skipZeroTotal: details.skipZeroTotal,
-    }
-    const discounts = resolveDiscounts(fees, selectedFees)
-    return discounts.length > 0 ? { ...dto, discounts } : dto
-  }
+  ): BulkGenerateInvoiceDto => ({
+    selectionMode: 'students',
+    studentIds: restrictToStudentIds ?? [...selection.selectedIds],
+    feeStructureIds: Object.keys(selectedFees),
+    academicYear: details.academicYear,
+    billingPeriod: details.billingPeriod || undefined,
+    dueDate: details.dueDate,
+    notes: details.notes || undefined,
+    customLineItems: resolveCustomLineItems(
+      customLines,
+      t('bulkGenerate.step2.customLineFallback'),
+    ),
+    skipZeroTotal: details.skipZeroTotal,
+  })
 
   const handleSubmitResult = (response: BulkGenerateResult) => {
     if (response.mode === 'async') {
@@ -262,30 +256,17 @@ export function BulkGenerateWizard({
       setAsyncJobId(response.jobId)
       return
     }
-    // Sync path — unchanged behaviour from Sprint C.
-    const projection = computeBatch(
-      selectedStudents,
-      fees,
-      selectedFees,
-      customLines,
-      { skipZeroTotal: details.skipZeroTotal },
+    // Sync path — surface ONLY what the backend returned. Invoice numbers
+    // are assigned server-side and per-student errors come back in
+    // `errors[]`; nothing is fabricated client-side.
+    const errors = (response.errors ?? []).map(e =>
+      typeof e === 'string' ? { studentId: '', reason: e } : e,
     )
-    const billableRows = projection.perStudent.filter(p =>
-      details.skipZeroTotal ? p.total > 0 : true,
-    )
-    const invoices = billableRows.map((p, i) => ({
-      number: numberPreview.prefix + String(i + 1).padStart(4, '0'),
-      studentId: p.studentId,
-      studentName: p.studentName,
-      gradeLevel: p.gradeLevel,
-      total: p.total,
-    }))
     setResult({
-      count: response.generated,
+      generated: response.generated,
       skipped: response.skipped,
-      total: projection.billableTotal,
+      errors,
       billingPeriod: details.billingPeriod,
-      invoices,
     })
     toast.success(
       response.skipped > 0
@@ -310,12 +291,33 @@ export function BulkGenerateWizard({
     toast.error(msg)
   }
 
+  /**
+   * One `Idempotency-Key` per distinct submission.
+   *
+   * The server route is `@Idempotent()`: it requires the header and uses it
+   * to collapse a double submit. Minting a key per attempt would pass the
+   * header check while defeating that, so the key is cached against the
+   * payload — pressing Generate twice reuses it, while the retry-failed
+   * flow (a different, narrowed payload) correctly gets a new one.
+   */
+  const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
+  const idempotencyKeyFor = (dto: BulkGenerateInvoiceDto): string => {
+    const signature = JSON.stringify(dto)
+    if (idempotencyRef.current?.signature !== signature) {
+      idempotencyRef.current = { signature, key: crypto.randomUUID() }
+    }
+    return idempotencyRef.current.key
+  }
+
   const dispatchSubmit = (restrictToStudentIds?: string[]) => {
     const dto = buildSubmitDto(restrictToStudentIds)
-    generateMutation.mutate(dto as BulkGenerateInvoiceDto, {
-      onSuccess: handleSubmitResult,
-      onError: handleSubmitError,
-    })
+    generateMutation.mutate(
+      { data: dto, options: { idempotencyKey: idempotencyKeyFor(dto) } },
+      {
+        onSuccess: handleSubmitResult,
+        onError: handleSubmitError,
+      },
+    )
   }
 
   const submit = () => {
@@ -330,6 +332,7 @@ export function BulkGenerateWizard({
     setResult(null)
     setAsyncJobId(null)
     setToastedJobId(null)
+    idempotencyRef.current = null
     setStep(0)
     setMaxReached(0)
     setSelection(emptySelection())
