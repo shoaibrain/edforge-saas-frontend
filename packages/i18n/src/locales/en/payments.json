@@ -759,6 +759,7 @@
     "description": "Generate invoices for multiple students at once - by grade, by student, or by smart segment.",
     "selectSchool": "Select a school to generate bulk invoices.",
     "loadingRoster": "Loading school roster...",
+    "rosterLoadFailed": "Could not load the school roster. Check your connection and try again.",
     "steps": {
       "selectRecipients": "Select recipients",
       "feeStructures": "Fee structures",

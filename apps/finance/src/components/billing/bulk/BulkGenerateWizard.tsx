@@ -34,6 +34,7 @@ import {
   X,
   Sparkles,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react'
 import { Button, Modal, ModalFooter } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -347,6 +348,24 @@ export function BulkGenerateWizard({
       <div className="flex items-center justify-center py-12 text-sm text-[rgb(var(--text-tertiary))]">
         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
         {t('bulkGenerate.loadingRoster')}
+      </div>
+    )
+  }
+
+  // Without this, a failed roster read renders as a school with no students.
+  if (studentsQuery.isError) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-col items-center justify-center gap-3 py-12 text-sm text-[rgb(var(--text-secondary))]"
+      >
+        <span className="inline-flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-[rgb(var(--state-danger-fg))]" />
+          {t('bulkGenerate.rosterLoadFailed')}
+        </span>
+        <Button variant="outline" onClick={() => studentsQuery.refetch()}>
+          {t('actions.retry')}
+        </Button>
       </div>
     )
   }
