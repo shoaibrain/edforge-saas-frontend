@@ -77,10 +77,23 @@ export interface ModalProps {
   open: boolean
   /** Callback when the modal should close (backdrop click, escape key, close button) */
   onClose: () => void
-  /** Modal title displayed in the header */
-  title: string
+  /** Modal title displayed in the header (the dialog's accessible name) */
+  title: ReactNode
   /** Optional description displayed below the title */
-  description?: string
+  description?: ReactNode
+  /** Optional leading element (e.g. a tinted icon tile) left of the title */
+  icon?: ReactNode
+  /**
+   * Pinned footer below a scrolling body (unlike ModalFooter, which scrolls
+   * with the content). Use for long forms whose actions must stay visible.
+   */
+  footer?: ReactNode
+  /**
+   * Suppress every close path (Esc, backdrop, X button) — for the window
+   * where closing would abandon an in-flight submission.
+   * @default false
+   */
+  closeDisabled?: boolean
   /** Modal content */
   children: ReactNode
   /**
@@ -147,10 +160,14 @@ export function Modal({
   size = 'md',
   showCloseButton = true,
   className,
+  icon,
+  footer,
+  closeDisabled = false,
   presentation = 'auto',
   sheetHeight,
 }: ModalProps) {
   const isPhone = useIsPhone()
+  const handleClose = closeDisabled ? () => undefined : onClose
   const asSheet = presentation === 'sheet' || (presentation === 'auto' && isPhone)
 
   if (asSheet) {
@@ -160,6 +177,9 @@ export function Modal({
         onClose={onClose}
         title={title}
         description={description}
+        icon={icon}
+        footer={footer}
+        closeDisabled={closeDisabled}
         height={sheetHeight ?? (FULL_HEIGHT_SIZES.has(size) ? 'full' : 'auto')}
         showCloseButton={showCloseButton}
         closeLabel="Close modal"
@@ -171,7 +191,7 @@ export function Modal({
 
   return (
     <Transition show={open} as={Fragment}>
-      <Dialog onClose={onClose} className="relative z-50">
+      <Dialog onClose={handleClose} className="relative z-50">
         {/* Backdrop */}
         <TransitionChild
           as={Fragment}
@@ -202,6 +222,8 @@ export function Modal({
             <DialogPanel
               className={cn(
                 'w-full',
+                // A pinned footer needs a bounded panel with a scrolling body.
+                footer && 'flex max-h-[85dvh] flex-col',
                 sizeClasses[size],
                 'bg-surface-primary rounded-xl shadow-modal',
                 'border border-border-secondary',
@@ -210,24 +232,27 @@ export function Modal({
               )}
             >
               {/* Header */}
-              <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-border-secondary">
-                <div>
-                  <DialogTitle className="text-lg font-semibold text-text-primary">
-                    {title}
-                  </DialogTitle>
-                  {description && (
-                    <p className="mt-1 text-sm text-text-secondary">
-                      {description}
-                    </p>
-                  )}
+              <div className="flex flex-shrink-0 items-start justify-between gap-4 px-6 pt-6 pb-4 border-b border-border-secondary">
+                <div className="flex min-w-0 items-center gap-3">
+                  {icon && <div className="flex-shrink-0">{icon}</div>}
+                  <div className="min-w-0">
+                    <DialogTitle className="text-lg font-semibold text-text-primary">
+                      {title}
+                    </DialogTitle>
+                    {description && (
+                      <div className="mt-1 text-sm text-text-secondary">{description}</div>
+                    )}
+                  </div>
                 </div>
                 {showCloseButton && (
                   <button
                     type="button"
                     onClick={onClose}
+                    disabled={closeDisabled}
                     className={cn(
-                      'p-1.5 rounded-lg text-text-tertiary',
+                      'p-1.5 rounded-lg text-text-tertiary flex-shrink-0',
                       'hover:text-text-primary hover:bg-surface-secondary',
+                      'disabled:opacity-50 disabled:pointer-events-none',
                       focusRingInset,
                       'transition-colors'
                     )}
@@ -239,7 +264,16 @@ export function Modal({
               </div>
 
               {/* Content */}
-              <div className="px-6 py-4">{children}</div>
+              <div className={cn('px-6 py-4', footer && 'min-h-0 flex-1 overflow-y-auto')}>
+                {children}
+              </div>
+
+              {/* Pinned footer */}
+              {footer && (
+                <div className="flex flex-shrink-0 items-center justify-end gap-3 px-6 py-4 border-t border-border-secondary bg-surface-secondary/50 rounded-b-xl">
+                  {footer}
+                </div>
+              )}
             </DialogPanel>
           </TransitionChild>
         </div>

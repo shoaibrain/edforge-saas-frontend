@@ -8,20 +8,7 @@
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
-
-const PHONE = { width: 375, height: 812 }
-
-/** Resolves once the sheet has finished sliding in (bottom edge settled). */
-async function waitForSheetSettled(page: Page) {
-  const panel = page.locator('[data-sheet]')
-  await expect
-    .poll(async () => {
-      const b = await panel.boundingBox()
-      return b ? Math.round(b.y + b.height) : -1
-    })
-    .toBe(PHONE.height)
-  return panel
-}
+import { PHONE, waitForSheetSettled, expectNoHorizontalOverflow } from '../../fixtures/sheet'
 
 async function openChangePassword(page: Page) {
   await page.goto('/settings/security')
@@ -53,10 +40,7 @@ test.describe('Sheet mode — phone', () => {
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport()
 
     // No horizontal overflow behind the sheet.
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
+    await expectNoHorizontalOverflow(page)
 
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

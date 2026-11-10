@@ -62,6 +62,8 @@ export interface SheetProps {
   description?: ReactNode
   /** Optional leading element left of the title (e.g. an icon tile). */
   icon?: ReactNode
+  /** Extra header controls (e.g. an actions menu), rendered before the close button. */
+  headerActions?: ReactNode
   /**
    * `auto` sizes to content (max 92dvh); `full` fills the screen below the
    * safe area.
@@ -108,6 +110,7 @@ export function Sheet({
   ariaLabel,
   description,
   icon,
+  headerActions,
   height = 'auto',
   footer,
   showCloseButton = true,
@@ -165,17 +168,20 @@ export function Sheet({
               <div className="ef-sheet-handle" aria-hidden="true" />
               {title && (
                 <div className="flex items-start justify-between gap-3 px-4 pt-1 pb-3 border-b border-[rgb(var(--border-secondary)/0.4)]">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex flex-1 items-center gap-3 min-w-0">
                     {icon && <div className="flex-shrink-0">{icon}</div>}
                     <div className="min-w-0">
                       <DialogTitle className="text-base font-semibold text-text-primary">
                         {title}
                       </DialogTitle>
                       {description && (
-                        <p className="mt-0.5 text-sm text-text-secondary">{description}</p>
+                        <div className="mt-0.5 text-sm text-text-secondary">{description}</div>
                       )}
                     </div>
                   </div>
+                  {headerActions && (
+                    <div className="flex flex-shrink-0 items-center gap-1">{headerActions}</div>
+                  )}
                   {showCloseButton && (
                     <button
                       type="button"

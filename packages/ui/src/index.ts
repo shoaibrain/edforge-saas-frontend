@@ -276,6 +276,7 @@ export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/us
 export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
 export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
+export { useRetainedValue } from './hooks/useRetainedValue'
 
 // V2 Shared Components
 export {

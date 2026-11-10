@@ -6,7 +6,7 @@
  */
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
+import { Portal } from '@headlessui/react'
 import { useTranslation } from 'react-i18next'
 import {
   gregorianToBs,
@@ -236,14 +236,20 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
     return () => document.removeEventListener('mousedown', handleMouseDown)
   }, [showPicker])
 
-  // Escape to close
+  // Escape closes only the picker. Captured at the window and stopped, so an
+  // enclosing dialog (Modal / Drawer / Sheet) doesn't also close on the same
+  // keypress.
   useEffect(() => {
     if (!showPicker) return
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowPicker(false)
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      e.preventDefault()
+      setShowPicker(false)
+      triggerRef.current?.focus()
     }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [showPicker])
 
   // Calculate popup position
@@ -301,15 +307,20 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
             </span>
           )}
         </button>
-        {showPicker && createPortal(
-          <div ref={popupRef} style={getPopupStyle()}>
-            <BsDatePicker
-              value={value}
-              onChange={(iso) => { onChange(iso); setShowPicker(false) }}
-              disabled={disabled}
-            />
-          </div>,
-          document.body,
+        {/* Headless Portal (not react-dom createPortal): inside a Headless
+            dialog the popup registers as one of the dialog's own roots, so
+            picking a day is not an "outside click" that closes the dialog,
+            and the focus trap lets focus into the calendar. */}
+        {showPicker && (
+          <Portal>
+            <div ref={popupRef} style={getPopupStyle()}>
+              <BsDatePicker
+                value={value}
+                onChange={(iso) => { onChange(iso); setShowPicker(false) }}
+                disabled={disabled}
+              />
+            </div>
+          </Portal>
         )}
         {error && <p className="text-xs text-[rgb(var(--state-danger-fg))] mt-1">{error}</p>}
       </div>

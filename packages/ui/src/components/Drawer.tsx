@@ -66,19 +66,27 @@ export interface DrawerProps {
   open: boolean
   /** Callback when the drawer should close */
   onClose: () => void
-  /** Drawer title displayed in the header */
-  title: string
+  /** Drawer title displayed in the header (the dialog's accessible name) */
+  title: ReactNode
   /** Optional description below the title */
-  description?: string
+  description?: ReactNode
   /** Optional leading element (e.g. a tinted icon tile) rendered left of the title */
   icon?: ReactNode
+  /** Extra header controls (e.g. an actions menu), rendered before the close button */
+  headerActions?: ReactNode
+  /**
+   * Pad the scrolling body. Turn off for edge-to-edge content (hero bands,
+   * full-bleed lists) that brings its own padding.
+   * @default true
+   */
+  padded?: boolean
   /** Drawer content */
   children: ReactNode
   /**
    * Size variant for the drawer width
    * @default 'md'
    */
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   /**
    * Whether to show the close button in the header
    * @default true
@@ -125,6 +133,7 @@ const sizeClasses: Record<NonNullable<DrawerProps['size']>, string> = {
   md: 'max-w-md',
   lg: 'max-w-lg',
   xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
 }
 
 // ============================================================================
@@ -137,6 +146,8 @@ export function Drawer({
   title,
   description,
   icon,
+  headerActions,
+  padded = true,
   children,
   size = 'md',
   showCloseButton = true,
@@ -158,6 +169,8 @@ export function Drawer({
         title={title}
         description={description}
         icon={icon}
+        headerActions={headerActions}
+        padded={padded}
         height={sheetHeight}
         footer={footer}
         showCloseButton={showCloseButton}
@@ -212,19 +225,20 @@ export function Drawer({
             >
               {/* Header */}
               <div className="flex items-start justify-between px-6 py-5 border-b border-[rgb(var(--border-secondary)/0.4)] flex-shrink-0">
-                <div className="flex items-center gap-3 min-w-0 pr-4">
+                <div className="flex flex-1 items-center gap-3 min-w-0 pe-4">
                   {icon && <div className="flex-shrink-0">{icon}</div>}
                   <div className="min-w-0">
                     <DialogTitle className="text-base font-semibold text-text-primary truncate">
                       {title}
                     </DialogTitle>
                     {description && (
-                      <p className="mt-1 text-sm text-text-secondary">
-                        {description}
-                      </p>
+                      <div className="mt-1 text-sm text-text-secondary">{description}</div>
                     )}
                   </div>
                 </div>
+                {headerActions && (
+                  <div className="flex flex-shrink-0 items-center gap-1 me-1">{headerActions}</div>
+                )}
                 {showCloseButton && (
                   <button
                     type="button"
@@ -245,7 +259,7 @@ export function Drawer({
               </div>
 
               {/* Scrollable content */}
-              <div className="flex-1 overflow-y-auto px-6 py-5">
+              <div className={cn('flex-1 overflow-y-auto', padded && 'px-6 py-5')}>
                 {children}
               </div>
 
