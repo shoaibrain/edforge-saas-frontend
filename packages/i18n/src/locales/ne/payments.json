@@ -15,7 +15,7 @@
       "invoiced": "{{amount}} बीजक गरिएको",
       "collected": "{{rate}}% संकलित",
       "invoiceOverdue": "{{count}} बीजक बाँकी",
-      "invoiceOverdue_plural": "{{count}} बीजकहरू बाँकी",
+      "invoiceOverdue_other": "{{count}} बीजकहरू बाँकी",
       "noOverdue": "बाँकी छैन"
     },
     "filters": {
@@ -68,7 +68,7 @@
       "overdue": "म्याद नाघेको",
       "byFeeType": "शुल्क प्रकार अनुसार",
       "typeCount": "{{count}} प्रकार",
-      "typeCount_plural": "{{count}} प्रकारहरू",
+      "typeCount_other": "{{count}} प्रकारहरू",
       "showLess": "कम देखाउनुहोस्",
       "showAll": "सबै देखाउनुहोस् ({{count}})",
       "totalInvoicedThisYear": "यस वर्ष कुल बीजक"
@@ -80,7 +80,7 @@
       "noInvoicesDescription": "बिलिङ अवस्था हेर्न पहिलो बीजक सिर्जना गर्नुहोस्।",
       "invoices": "बीजकहरू",
       "invoiceCount": "{{count}} बीजक",
-      "invoiceCount_plural": "{{count}} बीजकहरू",
+      "invoiceCount_other": "{{count}} बीजकहरू",
       "agingOverview": "एजिङ सिंहावलोकन",
       "overdueCount": "{{count}} बाँकी",
       "agingBucketTitle": "{{bucket}}: {{count}} बीजकहरू ({{amount}})",
@@ -113,16 +113,16 @@
     "agreementCoverage": {
       "title": "सम्झौता कभरेज",
       "studentsCovered": "{{count}} विद्यार्थी सम्झौताअन्तर्गत",
-      "studentsCovered_plural": "{{count}} विद्यार्थी सम्झौताअन्तर्गत",
+      "studentsCovered_other": "{{count}} विद्यार्थी सम्झौताअन्तर्गत",
       "activeAgreements": "{{count}} सक्रिय सम्झौता",
-      "activeAgreements_plural": "{{count}} सक्रिय सम्झौताहरू",
+      "activeAgreements_other": "{{count}} सक्रिय सम्झौताहरू",
       "invoicedViaAgreement": "{{count}} बीजक · सम्झौताद्वारा {{amount}} बिल गरिएको",
       "none": "कुनै सक्रिय सम्झौता छैन",
       "studentsCoveredLabel": "समेटिएका विद्यार्थी",
       "activeAgreementsLabel": "सक्रिय सम्झौताहरू",
       "invoicedViaAgreementLabel": "सम्झौताद्वारा बीजक",
       "invoicedCount": "{{count}} बीजक",
-      "invoicedCount_plural": "{{count}} बीजकहरू"
+      "invoicedCount_other": "{{count}} बीजकहरू"
     }
   },
   "invoices": {
@@ -168,13 +168,13 @@
     "cancelSuccess": "बीजक रद्द भयो",
     "cancelFailed": "बीजक रद्द गर्न असफल भयो",
     "bulkIssueSuccess": "{{count}} बीजक जारी भयो।",
-    "bulkIssueSuccess_plural": "{{count}} बीजकहरू जारी भए।",
+    "bulkIssueSuccess_other": "{{count}} बीजकहरू जारी भए।",
     "bulkIssueSuccessWithSkipped": "{{count}} बीजक जारी भयो। {{skipped}} छोडियो।",
-    "bulkIssueSuccessWithSkipped_plural": "{{count}} बीजकहरू जारी भए। {{skipped}} छोडियो।",
+    "bulkIssueSuccessWithSkipped_other": "{{count}} बीजकहरू जारी भए। {{skipped}} छोडियो।",
     "bulkIssueFailed": "बीजकहरू जारी गर्न असफल भयो",
     "overdueByDays": "{{count}} दिन म्याद नाघेको",
     "overdueBanner": "{{count}} बीजक म्याद नाघेको - {{amount}} उठ्न बाँकी",
-    "overdueBanner_plural": "{{count}} बीजकहरू म्याद नाघेका - {{amount}} उठ्न बाँकी",
+    "overdueBanner_other": "{{count}} बीजकहरू म्याद नाघेका - {{amount}} उठ्न बाँकी",
     "overdueBannerRate": "सङ्कलन दर {{rate}}% छ।",
     "overdueBannerWithDrafts": "सङ्कलन दर {{rate}}% छ। {{drafts}} मस्यौदा जारी गर्न बाँकी छन्।",
     "loadedInvoices": "{{count}} बीजकहरू",
@@ -202,10 +202,10 @@
     "keepInvoice": "बीजक राख्नुहोस्",
     "cancelInvoice": "बीजक रद्द गर्नुहोस्",
     "bulkIssueTitle": "{{count}} बीजक जारी गर्ने?",
-    "bulkIssueTitle_plural": "{{count}} बीजकहरू जारी गर्ने?",
+    "bulkIssueTitle_other": "{{count}} बीजकहरू जारी गर्ने?",
     "bulkIssueDescription": "जारी भएपछि विद्यार्थीहरूले यी बीजकहरू हेर्न र भुक्तानी गर्न सक्छन्। यो कार्य उल्टाउन सकिँदैन।",
     "issueCountInvoices": "{{count}} बीजक जारी गर्नुहोस्",
-    "issueCountInvoices_plural": "{{count}} बीजकहरू जारी गर्नुहोस्",
+    "issueCountInvoices_other": "{{count}} बीजकहरू जारी गर्नुहोस्",
     "signals": {
       "overdueTitle": "{{count}} बीजकमा {{amount}} भुक्तानी बाँकी",
       "overdueSub": "थप ढिलो हुनुअघि फलोअप गर्नुहोस्",
@@ -306,7 +306,7 @@
       "viaFeeStructure": "शुल्क संरचना {{name}} बाट",
       "viaAgreement": "सम्झौता {{title}} (v{{version}}) बाट",
       "suppressed": "यस सम्झौताले {{count}} सूची शुल्क दबायो",
-      "suppressed_plural": "यस सम्झौताले {{count}} सूची शुल्कहरू दबायो",
+      "suppressed_other": "यस सम्झौताले {{count}} सूची शुल्कहरू दबायो",
       "discountFromRule": "नियम {{name}} बाट {{amount}} छुट",
       "overrideBanner": "यस बीजकका लागि शुल्क संरचनाहरू ओभरराइड गरियो।",
       "overrideDetail": "सम्झौता {{title}} {{date}} मा {{operator}} द्वारा बाइपास गरियो।",
@@ -467,7 +467,7 @@
     },
     "conflict": {
       "openInvoices": "यो सक्रियता {{count}} खुला बीजकसँग बाझिन्छ। जारी राख्न स्वीकार गर्नुहोस्।",
-      "openInvoices_plural": "यो सक्रियता {{count}} खुला बीजकहरूसँग बाझिन्छ। जारी राख्न स्वीकार गर्नुहोस्।",
+      "openInvoices_other": "यो सक्रियता {{count}} खुला बीजकहरूसँग बाझिन्छ। जारी राख्न स्वीकार गर्नुहोस्।",
       "acknowledge": "स्वीकार गरी सक्रिय गर्नुहोस्",
       "overlap": "अर्को सक्रिय सम्झौताले पहिल्यै ओभरल्यापिङ विद्यार्थी वा शुल्क प्रकारहरू समेट्छ।"
     },
@@ -481,7 +481,7 @@
       "type": "प्रकार",
       "students": "विद्यार्थीहरू",
       "studentCount": "{{count}} विद्यार्थी",
-      "studentCount_plural": "{{count}} विद्यार्थीहरू",
+      "studentCount_other": "{{count}} विद्यार्थीहरू",
       "effective": "प्रभावकारी",
       "coveredFeeTypes": "शुल्क प्रकारहरू",
       "searchPlaceholder": "सम्झौताहरू खोज्नुहोस्…",
@@ -712,7 +712,7 @@
     "gradeSelect": {
       "placeholder": "कक्षा तहहरू छान्नुहोस्...",
       "selectedCount": "{{count}} कक्षा चयन भयो",
-      "selectedCount_plural": "{{count}} कक्षा चयन भए",
+      "selectedCount_other": "{{count}} कक्षा चयन भए",
       "gradeLabel": "कक्षा {{grade}}",
       "removeGradeAria": "कक्षा {{grade}} हटाउनुहोस्"
     },
@@ -772,38 +772,38 @@
     },
     "toast": {
       "generated": "{{count}} बीजक सिर्जना भयो",
-      "generated_plural": "{{count}} बीजकहरू सिर्जना भए",
+      "generated_other": "{{count}} बीजकहरू सिर्जना भए",
       "generatedWithSkipped": "{{count}} बीजक सिर्जना भयो · {{skipped}} छोडियो",
-      "generatedWithSkipped_plural": "{{count}} बीजकहरू सिर्जना भए · {{skipped}} छोडियो",
+      "generatedWithSkipped_other": "{{count}} बीजकहरू सिर्जना भए · {{skipped}} छोडियो",
       "syncLimitExceeded": "सिंक्रोनस सिर्जनाका लागि धेरै विद्यार्थी (>25) छन्। अहिलेका लागि चयन घटाउनुहोस् वा एउटै कक्षा छानेर फेरि प्रयास गर्नुहोस्।",
       "failed": "थोक बीजक सिर्जना असफल भयो।"
     },
     "confirm": {
       "title": "बीजकहरू सिर्जना गर्ने?",
       "description": "{{count}} बीजक सिर्जना गर्ने? यसलाई फिर्ता गर्न सकिँदैन।",
-      "description_plural": "{{count}} बीजकहरू सिर्जना गर्ने? यसलाई फिर्ता गर्न सकिँदैन।",
+      "description_other": "{{count}} बीजकहरू सिर्जना गर्ने? यसलाई फिर्ता गर्न सकिँदैन।",
       "body": "{{count}} विद्यार्थीका लागि बीजक ड्राफ्टको रूपमा सिर्जना हुनेछ। तपाईंले बीजक सूचीबाट समीक्षा गरेर जारी गर्न सक्नुहुन्छ।",
-      "body_plural": "{{count}} विद्यार्थीहरूका लागि बीजकहरू ड्राफ्टको रूपमा सिर्जना हुनेछन्। तपाईंले बीजक सूचीबाट समीक्षा गरेर जारी गर्न सक्नुहुन्छ।",
+      "body_other": "{{count}} विद्यार्थीहरूका लागि बीजकहरू ड्राफ्टको रूपमा सिर्जना हुनेछन्। तपाईंले बीजक सूचीबाट समीक्षा गरेर जारी गर्न सक्नुहुन्छ।",
       "generateCount": "{{count}} सिर्जना गर्नुहोस्",
-      "generateCount_plural": "{{count}} सिर्जना गर्नुहोस्"
+      "generateCount_other": "{{count}} सिर्जना गर्नुहोस्"
     },
     "async": {
       "inProgressTitle": "बीजकहरू सिर्जना हुँदै...",
       "failedTitle": "थोक सिर्जना असफल भयो",
       "failedDescription": "कुनै वा सबै बीजक सिर्जना हुनु अघि worker ले job-level असफलता रिपोर्ट गर्‍यो।",
       "runningDescription": "{{count}} विद्यार्थीका लागि ड्राफ्ट बीजक सिर्जना हुँदैछ। यो सामान्यतया ९० सेकेन्डभित्र सकिन्छ।",
-      "runningDescription_plural": "{{count}} विद्यार्थीहरूका लागि ड्राफ्ट बीजकहरू सिर्जना हुँदैछन्। यो सामान्यतया ९० सेकेन्डभित्र सकिन्छ।",
+      "runningDescription_other": "{{count}} विद्यार्थीहरूका लागि ड्राफ्ट बीजकहरू सिर्जना हुँदैछन्। यो सामान्यतया ९० सेकेन्डभित्र सकिन्छ।",
       "progressVerb": "बीजकहरू सिर्जना गर्दै",
       "startOver": "फेरि सुरु गर्नुहोस्",
       "runInBackground": "पृष्ठभूमिमा चलाउनुहोस्",
       "toastSucceeded": "{{count}} ड्राफ्ट बीजक सिर्जना भयो",
-      "toastSucceeded_plural": "{{count}} ड्राफ्ट बीजकहरू सिर्जना भए",
+      "toastSucceeded_other": "{{count}} ड्राफ्ट बीजकहरू सिर्जना भए",
       "toastSkipped": "{{count}} छोडियो",
       "toastFailed": "{{count}} असफल"
     },
     "asyncSuccess": {
       "title": "{{count}} बीजक ड्राफ्टको रूपमा सिर्जना भयो",
-      "title_plural": "{{count}} बीजकहरू ड्राफ्टको रूपमा सिर्जना भए",
+      "title_other": "{{count}} बीजकहरू ड्राफ्टको रूपमा सिर्जना भए",
       "notice": "परिवारहरूलाई पठाउन प्रत्येक बीजकमा Issue क्लिक गर्नुहोस्, वा bulk-issue प्रयोग गर्नुहोस्।",
       "periodNotice": "{{billingPeriod}} का लागि। परिवारहरूलाई पठाउन प्रत्येक बीजकमा Issue क्लिक गर्नुहोस्, वा bulk-issue प्रयोग गर्नुहोस्।",
       "created": "सिर्जना भयो",
@@ -811,37 +811,37 @@
       "failed": "असफल",
       "retryFailed": "असफल पुनः प्रयास ({{count}})",
       "failureCount": "{{count}} असफलता",
-      "failureCount_plural": "{{count}} असफलताहरू",
+      "failureCount_other": "{{count}} असफलताहरू",
       "showingFirst": "(पहिलो {{count}} देखाइँदै)",
       "noReasons": "worker बाट प्रति-record कारणहरू फर्किएनन्।"
     },
     "footer": {
       "selectStudent": "अगाडि बढ्न कम्तीमा एक विद्यार्थी छान्नुहोस्",
       "studentsSelected": "{{count}} विद्यार्थी चयन भयो",
-      "studentsSelected_plural": "{{count}} विद्यार्थी चयन भए",
+      "studentsSelected_other": "{{count}} विद्यार्थी चयन भए",
       "addFeeOrLine": "कम्तीमा एक शुल्क वा अनुकूल लाइन थप्नुहोस्",
       "lineItemsAndStudents": "{{lineCount}} {{lineLabel}} · {{studentCount}} {{studentLabel}}",
       "invoicesConfigured": "{{count}} बीजक कन्फिगर हुनेछ",
-      "invoicesConfigured_plural": "{{count}} बीजकहरू कन्फिगर हुनेछन्",
+      "invoicesConfigured_other": "{{count}} बीजकहरू कन्फिगर हुनेछन्",
       "resolvingPreview": "पूर्वावलोकन समाधान हुँदै...",
       "readyToGenerate": "{{count}} बीजक सिर्जना गर्न तयार",
-      "readyToGenerate_plural": "{{count}} बीजकहरू सिर्जना गर्न तयार"
+      "readyToGenerate_other": "{{count}} बीजकहरू सिर्जना गर्न तयार"
     },
     "common": {
       "unknown": "अज्ञात",
       "grade": "कक्षा",
-      "grade_plural": "कक्षाहरू",
+      "grade_other": "कक्षाहरू",
       "gradeLabel": "कक्षा {{grade}}",
       "gradesList": "कक्षाहरू {{grades}}",
       "student": "विद्यार्थी",
-      "student_plural": "विद्यार्थीहरू",
+      "student_other": "विद्यार्थीहरू",
       "studentCount": "{{count}} विद्यार्थी",
-      "studentCount_plural": "{{count}} विद्यार्थीहरू",
+      "studentCount_other": "{{count}} विद्यार्थीहरू",
       "selectedCount": "{{count}} चयन भयो",
       "notSelectedCount": "{{count}} चयन नभएको",
       "noneSelected": "कुनै चयन छैन",
       "lineItem": "लाइन आइटम",
-      "lineItem_plural": "लाइन आइटमहरू",
+      "lineItem_other": "लाइन आइटमहरू",
       "optional": "(वैकल्पिक)"
     },
     "step1": {
@@ -850,9 +850,9 @@
       "searchPlaceholder": "नाम, विद्यार्थी ID वा विद्यार्थी नम्बर खोज्नुहोस्...",
       "quickSegments": "छिटो खण्डहरू",
       "studentTotalCount": "{{count}} विद्यार्थी जम्मा",
-      "studentTotalCount_plural": "{{count}} विद्यार्थीहरू जम्मा",
+      "studentTotalCount_other": "{{count}} विद्यार्थीहरू जम्मा",
       "studentMatchCount": "{{count}} विद्यार्थी मिल्यो",
-      "studentMatchCount_plural": "{{count}} विद्यार्थीहरू मिले",
+      "studentMatchCount_other": "{{count}} विद्यार्थीहरू मिले",
       "selectAll": "सबै छान्नुहोस्",
       "selectAllMatching": "मिल्ने सबै छान्नुहोस्",
       "clear": "हटाउनुहोस्",
@@ -874,7 +874,7 @@
     },
     "step2": {
       "coverageIntro": "प्रत्येक शुल्क तपाईंका {{count}} चयन गरिएका विद्यार्थीसँग जाँचिन्छ। विद्यार्थीलाई लागू नहुने शुल्क त्यस बीजकमा स्वतः छोडिन्छ।",
-      "coverageIntro_plural": "प्रत्येक शुल्क तपाईंका {{count}} चयन गरिएका विद्यार्थीहरूसँग जाँचिन्छ। विद्यार्थीलाई लागू नहुने शुल्क त्यस बीजकमा स्वतः छोडिन्छ।",
+      "coverageIntro_other": "प्रत्येक शुल्क तपाईंका {{count}} चयन गरिएका विद्यार्थीहरूसँग जाँचिन्छ। विद्यार्थीलाई लागू नहुने शुल्क त्यस बीजकमा स्वतः छोडिन्छ।",
       "estimatedGrandTotal": "अनुमानित कुल जम्मा",
       "avgPerStudent": "{{amount}} औसत / विद्यार्थी",
       "students": "विद्यार्थीहरू",
@@ -882,7 +882,7 @@
       "customLines": "अनुकूल लाइनहरू",
       "discountsNotApplied": "थोक सिर्जनामा छुटहरू लागू हुँदैनन् — छुट लागू गर्न बीजकहरू एक-एक गरी सिर्जना गर्नुहोस्।",
       "zeroTotalWarning": "{{count}} विद्यार्थीको अनुमानित जम्मा 0 छ। उनीहरूलाई हटाउन Step 3 मा Skip zero-total सक्रिय गर्नुहोस्।",
-      "zeroTotalWarning_plural": "{{count}} विद्यार्थीहरूको अनुमानित जम्मा 0 छ। उनीहरूलाई हटाउन Step 3 मा Skip zero-total सक्रिय गर्नुहोस्।",
+      "zeroTotalWarning_other": "{{count}} विद्यार्थीहरूको अनुमानित जम्मा 0 छ। उनीहरूलाई हटाउन Step 3 मा Skip zero-total सक्रिय गर्नुहोस्।",
       "appliesToAll": "सबै {{count}} मा लागू",
       "appliesToZero": "0 मा लागू - चयन गर्न मिल्दैन",
       "partialCoverage": "{{covered}} मध्ये {{total}} · {{skipped}} छोडियो",
@@ -910,7 +910,7 @@
       "dueDate": "भुक्तानी अन्तिम मिति",
       "numberPreview": "बीजक नम्बर पूर्वावलोकन",
       "sequentialNumbers": "{{count}} क्रमिक नम्बर",
-      "sequentialNumbers_plural": "{{count}} क्रमिक नम्बरहरू",
+      "sequentialNumbers_other": "{{count}} क्रमिक नम्बरहरू",
       "numberPreviewHelp": "ढाँचा मात्र - वास्तविक नम्बरहरू सिर्जना समयमा आरक्षित हुन्छन्। ढाँचा:",
       "note": "हरेक बीजकमा नोट",
       "notePlaceholder": "जस्तै कृपया अन्तिम मितिअघि लेखा काउन्टरमा वा eSewa मार्फत भुक्तानी गर्नुहोस्।",
@@ -921,7 +921,7 @@
     },
     "step4": {
       "verifyIntro": "तलका सबै कुरा प्रमाणित गर्नुहोस्। {{count}} बीजक सिर्जना हुनेछ",
-      "verifyIntro_plural": "तलका सबै कुरा प्रमाणित गर्नुहोस्। {{count}} बीजकहरू सिर्जना हुनेछन्",
+      "verifyIntro_other": "तलका सबै कुरा प्रमाणित गर्नुहोस्। {{count}} बीजकहरू सिर्जना हुनेछन्",
       "skippedZeroParenthetical": "({{count}} छोडियो - जम्मा शून्य)",
       "recipients": "प्रापकहरू",
       "recipientSummary": "{{studentCount}} {{studentLabel}} · {{gradeCount}} {{gradeLabel}}",
@@ -949,7 +949,7 @@
       "notBilledThisPeriod": "यो अवधिमा बीजक नभएको",
       "estimatedDuration": "अनुमानित अवधि ≈ {{seconds}}s",
       "lineItemCount": "{{count}} लाइन आइटम",
-      "lineItemCount_plural": "{{count}} लाइन आइटमहरू",
+      "lineItemCount_other": "{{count}} लाइन आइटमहरू",
       "customBadge": "अनुकूल",
       "agreementLine": "पारिवारिक सम्झौता",
       "replacedBadge": "प्रतिस्थापित",
@@ -957,14 +957,14 @@
     },
     "success": {
       "generatedTitle": "{{count}} बीजक सिर्जना भयो",
-      "generatedTitle_plural": "{{count}} बीजकहरू सिर्जना भए",
+      "generatedTitle_other": "{{count}} बीजकहरू सिर्जना भए",
       "notice": "अभिभावकहरूलाई उनीहरूको च्यानल प्राथमिकताअनुसार सूचना पठाइनेछ।",
       "periodNotice": "{{billingPeriod}} का लागि। अभिभावकहरूलाई उनीहरूको च्यानल प्राथमिकताअनुसार सूचना पठाइनेछ।",
       "invoices": "बीजकहरू",
       "skipped": "छोडिएको",
       "failed": "असफल",
       "failuresTitle": "{{count}} बीजक सिर्जना गर्न सकिएन",
-      "failuresTitle_plural": "{{count}} बीजकहरू सिर्जना गर्न सकिएनन्",
+      "failuresTitle_other": "{{count}} बीजकहरू सिर्जना गर्न सकिएनन्",
       "downloadAll": "सबै डाउनलोड (PDF)",
       "downloadAllTooltip": "थोक PDF डाउनलोड पछिल्लो sprint मा आउँछ",
       "newBatch": "नयाँ ब्याच"
@@ -1017,7 +1017,7 @@
     "voidSelected": "चयनित void गर्नुहोस्",
     "sendReceipt": "रसिद पठाउनुहोस्",
     "paymentCount": "{{count}} भुक्तानी",
-    "paymentCount_plural": "{{count}} भुक्तानीहरू",
+    "paymentCount_other": "{{count}} भुक्तानीहरू",
     "processed": "प्रक्रिया भएको",
     "partialRefunds": "आंशिक फिर्ताहरू",
     "searchPlaceholder": "रसिद नं., बीजक नं. वा विद्यार्थीबाट खोज्नुहोस्...",
@@ -1114,7 +1114,7 @@
       "allocatedTotal": "बाँडफाँट गरिएको कुल",
       "previewTarget": "परिवार",
       "previewInvoiceCount": "{{family}} · {{count}} बीजक",
-      "previewInvoiceCount_plural": "{{family}} · {{count}} बीजकहरू",
+      "previewInvoiceCount_other": "{{family}} · {{count}} बीजकहरू",
       "recordFailed": "परिवार भुक्तानी रेकर्ड गर्न असफल भयो — प्रति-बीजक रकम जाँच गरी पुनः प्रयास गर्नुहोस्।",
       "validation": {
         "noAllocation": "कम्तीमा एउटा बीजकका लागि रकम प्रविष्ट गर्नुहोस्।",
@@ -1138,11 +1138,11 @@
       "balance": "शेष {{amount}}",
       "selected": {
         "accounts": "{{count}} खाता चयन भयो",
-        "accounts_plural": "{{count}} खाताहरू चयन भए",
+        "accounts_other": "{{count}} खाताहरू चयन भए",
         "payments": "{{count}} भुक्तानी चयन भयो",
-        "payments_plural": "{{count}} भुक्तानीहरू चयन भए",
+        "payments_other": "{{count}} भुक्तानीहरू चयन भए",
         "invoices": "{{count}} बीजक चयन भयो",
-        "invoices_plural": "{{count}} बीजकहरू चयन भए"
+        "invoices_other": "{{count}} बीजकहरू चयन भए"
       },
       "channels": {
         "email": "इमेल",
@@ -1169,27 +1169,27 @@
       "failed": "{{count}} असफल",
       "statements": {
         "success": "{{count}} स्टेटमेन्ट पठाइयो",
-        "success_plural": "{{count}} स्टेटमेन्टहरू पठाइए",
+        "success_other": "{{count}} स्टेटमेन्टहरू पठाइए",
         "none": "कुनै स्टेटमेन्ट पठाइएन - {{failed}} असफल; {{skipped}} छोडियो"
       },
       "receipts": {
         "success": "{{count}} रसिद पठाइयो",
-        "success_plural": "{{count}} रसिदहरू पठाइए",
+        "success_other": "{{count}} रसिदहरू पठाइए",
         "none": "कुनै रसिद पठाइएन - {{failed}} असफल; {{skipped}} छोडियो"
       },
       "reminders": {
         "success": "{{count}} रिमाइन्डर पठाइयो",
-        "success_plural": "{{count}} रिमाइन्डरहरू पठाइए",
+        "success_other": "{{count}} रिमाइन्डरहरू पठाइए",
         "none": "कुनै रिमाइन्डर पठाइएन - {{failed}} असफल; {{skipped}} छोडियो"
       },
       "adjustments": {
         "success": "{{count}} खाता समायोजन भयो",
-        "success_plural": "{{count}} खाताहरू समायोजन भए",
+        "success_other": "{{count}} खाताहरू समायोजन भए",
         "none": "कुनै समायोजन लागू भएन - {{failed}} असफल; {{skipped}} छोडियो"
       },
       "voidPayments": {
         "success": "{{count}} भुक्तानी void भयो",
-        "success_plural": "{{count}} भुक्तानीहरू void भए",
+        "success_other": "{{count}} भुक्तानीहरू void भए",
         "none": "कुनै भुक्तानी void भएन - {{failed}} असफल; {{skipped}} छोडियो"
       }
     },
@@ -1259,7 +1259,7 @@
       "title": "बल्क PDF निर्यात",
       "progress": "PDF तयार गर्दै",
       "readyTitle": "{{count}} इनभ्वाइस ZIP मा निर्यात गर्न तयार",
-      "readyTitle_plural": "{{count}} इनभ्वाइसहरू ZIP मा निर्यात गर्न तयार",
+      "readyTitle_other": "{{count}} इनभ्वाइसहरू ZIP मा निर्यात गर्न तयार",
       "readyBody": "तयार भएको ZIP मा प्रति इनभ्वाइस एक PDF हुनेछ। ठूला ब्याचमा केही मिनेट लाग्न सक्छ; तपाईं ड्रावर बन्द गर्न सक्नुहुन्छ र काम पृष्ठभूमिमा जारी रहनेछ।",
       "startExport": "निर्यात सुरु गर्नुहोस्",
       "starting": "निर्यात सुरु हुँदैछ...",
@@ -1283,7 +1283,7 @@
       "title": "बल्क रसिद निर्यात",
       "progress": "रसिदहरू तयार गर्दै",
       "readyTitle": "{{count}} रसिद ZIP मा निर्यात गर्न तयार",
-      "readyTitle_plural": "{{count}} रसिदहरू ZIP मा निर्यात गर्न तयार",
+      "readyTitle_other": "{{count}} रसिदहरू ZIP मा निर्यात गर्न तयार",
       "readyBody": "तयार भएको ZIP मा प्रति रसिद एक PDF हुनेछ। पूरा नभएका भुक्तानीहरू (रद्द / फिर्ता / असफल) स्वचालित रूपमा छाडिन्छन्। ठूला ब्याचमा केही मिनेट लाग्न सक्छ; तपाईं ड्रावर बन्द गर्न सक्नुहुन्छ र काम पृष्ठभूमिमा जारी रहनेछ।",
       "startExport": "निर्यात सुरु गर्नुहोस्",
       "starting": "निर्यात सुरु हुँदैछ...",
@@ -1452,7 +1452,7 @@
       "fullyPaid": "पूरा भुक्तानी",
       "withBalance": "बाँकी भएका",
       "accounts": "{{count}} खाता",
-      "accounts_plural": "{{count}} खाताहरू",
+      "accounts_other": "{{count}} खाताहरू",
       "withBalanceCount": "{{count}} बाँकी भएका",
       "noBalance": "बाँकी छैन"
     },

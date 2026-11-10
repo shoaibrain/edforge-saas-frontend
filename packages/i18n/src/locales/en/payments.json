@@ -15,7 +15,7 @@
       "invoiced": "{{amount}} invoiced",
       "collected": "{{rate}}% collected",
       "invoiceOverdue": "{{count}} invoice overdue",
-      "invoiceOverdue_plural": "{{count}} invoices overdue",
+      "invoiceOverdue_other": "{{count}} invoices overdue",
       "noOverdue": "no overdue"
     },
     "filters": {
@@ -68,7 +68,7 @@
       "overdue": "Overdue",
       "byFeeType": "By fee type",
       "typeCount": "{{count}} type",
-      "typeCount_plural": "{{count}} types",
+      "typeCount_other": "{{count}} types",
       "showLess": "Show less",
       "showAll": "Show all ({{count}})",
       "totalInvoicedThisYear": "Total invoiced this year"
@@ -80,7 +80,7 @@
       "noInvoicesDescription": "Create your first invoice to see billing health data.",
       "invoices": "invoices",
       "invoiceCount": "{{count}} invoice",
-      "invoiceCount_plural": "{{count}} invoices",
+      "invoiceCount_other": "{{count}} invoices",
       "agingOverview": "Aging overview",
       "overdueCount": "{{count}} overdue",
       "agingBucketTitle": "{{bucket}}: {{count}} invoices ({{amount}})",
@@ -113,16 +113,16 @@
     "agreementCoverage": {
       "title": "Agreement coverage",
       "studentsCovered": "{{count}} student covered by agreements",
-      "studentsCovered_plural": "{{count}} students covered by agreements",
+      "studentsCovered_other": "{{count}} students covered by agreements",
       "activeAgreements": "{{count}} active agreement",
-      "activeAgreements_plural": "{{count}} active agreements",
+      "activeAgreements_other": "{{count}} active agreements",
       "invoicedViaAgreement": "{{count}} invoices · {{amount}} billed via agreements",
       "none": "No active agreements",
       "studentsCoveredLabel": "Students covered",
       "activeAgreementsLabel": "Active agreements",
       "invoicedViaAgreementLabel": "Invoiced via agreement",
       "invoicedCount": "{{count}} invoice",
-      "invoicedCount_plural": "{{count}} invoices"
+      "invoicedCount_other": "{{count}} invoices"
     }
   },
   "invoices": {
@@ -168,13 +168,13 @@
     "cancelSuccess": "Invoice cancelled",
     "cancelFailed": "Failed to cancel invoice",
     "bulkIssueSuccess": "Issued {{count}} invoice.",
-    "bulkIssueSuccess_plural": "Issued {{count}} invoices.",
+    "bulkIssueSuccess_other": "Issued {{count}} invoices.",
     "bulkIssueSuccessWithSkipped": "Issued {{count}} invoice. {{skipped}} skipped.",
-    "bulkIssueSuccessWithSkipped_plural": "Issued {{count}} invoices. {{skipped}} skipped.",
+    "bulkIssueSuccessWithSkipped_other": "Issued {{count}} invoices. {{skipped}} skipped.",
     "bulkIssueFailed": "Failed to issue invoices",
     "overdueByDays": "Overdue by {{count}}d",
     "overdueBanner": "{{count}} invoice overdue - {{amount}} uncollected",
-    "overdueBanner_plural": "{{count}} invoices overdue - {{amount}} uncollected",
+    "overdueBanner_other": "{{count}} invoices overdue - {{amount}} uncollected",
     "overdueBannerRate": "Collection rate is {{rate}}%.",
     "overdueBannerWithDrafts": "Collection rate is {{rate}}%. {{drafts}} drafts need to be issued.",
     "loadedInvoices": "{{count}} invoices",
@@ -202,10 +202,10 @@
     "keepInvoice": "Keep Invoice",
     "cancelInvoice": "Cancel Invoice",
     "bulkIssueTitle": "Issue {{count}} invoice?",
-    "bulkIssueTitle_plural": "Issue {{count}} invoices?",
+    "bulkIssueTitle_other": "Issue {{count}} invoices?",
     "bulkIssueDescription": "Students will be able to see and pay these invoices once issued. This action cannot be undone.",
     "issueCountInvoices": "Issue {{count}} Invoice",
-    "issueCountInvoices_plural": "Issue {{count}} Invoices",
+    "issueCountInvoices_other": "Issue {{count}} Invoices",
     "signals": {
       "overdueTitle": "{{amount}} overdue across {{count}} invoices",
       "overdueSub": "Follow up before dues age further",
@@ -306,7 +306,7 @@
       "viaFeeStructure": "From fee structure {{name}}",
       "viaAgreement": "From agreement {{title}} (v{{version}})",
       "suppressed": "{{count}} catalog fee suppressed by this agreement",
-      "suppressed_plural": "{{count}} catalog fees suppressed by this agreement",
+      "suppressed_other": "{{count}} catalog fees suppressed by this agreement",
       "discountFromRule": "Discount {{amount}} from rule {{name}}",
       "overrideBanner": "Fee structures were overridden for this invoice.",
       "overrideDetail": "Agreement {{title}} bypassed at {{date}} by {{operator}}.",
@@ -467,7 +467,7 @@
     },
     "conflict": {
       "openInvoices": "This activation conflicts with {{count}} open invoice. Acknowledge to proceed.",
-      "openInvoices_plural": "This activation conflicts with {{count}} open invoices. Acknowledge to proceed.",
+      "openInvoices_other": "This activation conflicts with {{count}} open invoices. Acknowledge to proceed.",
       "acknowledge": "Acknowledge and activate",
       "overlap": "Another active agreement already covers overlapping students or fee types."
     },
@@ -481,7 +481,7 @@
       "type": "Type",
       "students": "Students",
       "studentCount": "{{count}} student",
-      "studentCount_plural": "{{count}} students",
+      "studentCount_other": "{{count}} students",
       "effective": "Effective",
       "coveredFeeTypes": "Fee types",
       "searchPlaceholder": "Search agreements…",
@@ -712,7 +712,7 @@
     "gradeSelect": {
       "placeholder": "Select grade levels...",
       "selectedCount": "{{count}} grade selected",
-      "selectedCount_plural": "{{count}} grades selected",
+      "selectedCount_other": "{{count}} grades selected",
       "gradeLabel": "Grade {{grade}}",
       "removeGradeAria": "Remove grade {{grade}}"
     },
@@ -772,38 +772,38 @@
     },
     "toast": {
       "generated": "{{count}} invoice generated",
-      "generated_plural": "{{count}} invoices generated",
+      "generated_other": "{{count}} invoices generated",
       "generatedWithSkipped": "{{count}} invoice generated · {{skipped}} skipped",
-      "generatedWithSkipped_plural": "{{count}} invoices generated · {{skipped}} skipped",
+      "generatedWithSkipped_other": "{{count}} invoices generated · {{skipped}} skipped",
       "syncLimitExceeded": "Too many students (>25) for synchronous generation. For now, narrow the selection or pick a single grade and try again.",
       "failed": "Bulk generation failed."
     },
     "confirm": {
       "title": "Generate invoices?",
       "description": "Generate {{count}} invoice? This cannot be undone.",
-      "description_plural": "Generate {{count}} invoices? This cannot be undone.",
+      "description_other": "Generate {{count}} invoices? This cannot be undone.",
       "body": "Invoices for {{count}} student will be created as drafts. You can review and issue them from the invoices list.",
-      "body_plural": "Invoices for {{count}} students will be created as drafts. You can review and issue them from the invoices list.",
+      "body_other": "Invoices for {{count}} students will be created as drafts. You can review and issue them from the invoices list.",
       "generateCount": "Generate {{count}}",
-      "generateCount_plural": "Generate {{count}}"
+      "generateCount_other": "Generate {{count}}"
     },
     "async": {
       "inProgressTitle": "Generating invoices...",
       "failedTitle": "Bulk generation failed",
       "failedDescription": "The worker reported a job-level failure before any, or all, invoices were created.",
       "runningDescription": "Creating draft invoices for {{count}} student. This typically completes in under 90 seconds.",
-      "runningDescription_plural": "Creating draft invoices for {{count}} students. This typically completes in under 90 seconds.",
+      "runningDescription_other": "Creating draft invoices for {{count}} students. This typically completes in under 90 seconds.",
       "progressVerb": "Generating invoices",
       "startOver": "Start over",
       "runInBackground": "Run in background",
       "toastSucceeded": "{{count}} draft invoice created",
-      "toastSucceeded_plural": "{{count}} draft invoices created",
+      "toastSucceeded_other": "{{count}} draft invoices created",
       "toastSkipped": "{{count}} skipped",
       "toastFailed": "{{count}} failed"
     },
     "asyncSuccess": {
       "title": "{{count}} invoice created as drafts",
-      "title_plural": "{{count}} invoices created as drafts",
+      "title_other": "{{count}} invoices created as drafts",
       "notice": "Click Issue on each invoice, or use bulk-issue, to send them to families.",
       "periodNotice": "For {{billingPeriod}}. Click Issue on each invoice, or use bulk-issue, to send them to families.",
       "created": "Created",
@@ -811,37 +811,37 @@
       "failed": "Failed",
       "retryFailed": "Retry failed ({{count}})",
       "failureCount": "{{count}} failure",
-      "failureCount_plural": "{{count}} failures",
+      "failureCount_other": "{{count}} failures",
       "showingFirst": "(showing first {{count}})",
       "noReasons": "No per-record reasons were returned by the worker."
     },
     "footer": {
       "selectStudent": "Select at least one student to continue",
       "studentsSelected": "{{count}} student selected",
-      "studentsSelected_plural": "{{count}} students selected",
+      "studentsSelected_other": "{{count}} students selected",
       "addFeeOrLine": "Add at least one fee or custom line",
       "lineItemsAndStudents": "{{lineCount}} {{lineLabel}} · {{studentCount}} {{studentLabel}}",
       "invoicesConfigured": "{{count}} invoice will be configured",
-      "invoicesConfigured_plural": "{{count}} invoices will be configured",
+      "invoicesConfigured_other": "{{count}} invoices will be configured",
       "resolvingPreview": "Resolving preview...",
       "readyToGenerate": "Ready to generate {{count}} invoice",
-      "readyToGenerate_plural": "Ready to generate {{count}} invoices"
+      "readyToGenerate_other": "Ready to generate {{count}} invoices"
     },
     "common": {
       "unknown": "Unknown",
       "grade": "grade",
-      "grade_plural": "grades",
+      "grade_other": "grades",
       "gradeLabel": "Grade {{grade}}",
       "gradesList": "Grades {{grades}}",
       "student": "student",
-      "student_plural": "students",
+      "student_other": "students",
       "studentCount": "{{count}} student",
-      "studentCount_plural": "{{count}} students",
+      "studentCount_other": "{{count}} students",
       "selectedCount": "{{count}} selected",
       "notSelectedCount": "{{count}} not selected",
       "noneSelected": "none selected",
       "lineItem": "line item",
-      "lineItem_plural": "line items",
+      "lineItem_other": "line items",
       "optional": "(optional)"
     },
     "step1": {
@@ -850,9 +850,9 @@
       "searchPlaceholder": "Search name, student ID, or student number...",
       "quickSegments": "Quick segments",
       "studentTotalCount": "{{count}} student total",
-      "studentTotalCount_plural": "{{count}} students total",
+      "studentTotalCount_other": "{{count}} students total",
       "studentMatchCount": "{{count}} student match",
-      "studentMatchCount_plural": "{{count}} students match",
+      "studentMatchCount_other": "{{count}} students match",
       "selectAll": "Select all",
       "selectAllMatching": "Select all matching",
       "clear": "Clear",
@@ -874,7 +874,7 @@
     },
     "step2": {
       "coverageIntro": "Each fee is checked against your {{count}} selected student. Fees that do not apply to a student are skipped on that invoice automatically.",
-      "coverageIntro_plural": "Each fee is checked against your {{count}} selected students. Fees that do not apply to a student are skipped on that invoice automatically.",
+      "coverageIntro_other": "Each fee is checked against your {{count}} selected students. Fees that do not apply to a student are skipped on that invoice automatically.",
       "estimatedGrandTotal": "Estimated grand total",
       "avgPerStudent": "{{amount}} avg / student",
       "students": "Students",
@@ -882,7 +882,7 @@
       "customLines": "Custom lines",
       "discountsNotApplied": "Discounts are not applied in bulk generation — generate invoices individually to apply a discount.",
       "zeroTotalWarning": "{{count}} student's projected total is 0. Turn on Skip zero-total in Step 3 to exclude them.",
-      "zeroTotalWarning_plural": "{{count}} students' projected total is 0. Turn on Skip zero-total in Step 3 to exclude them.",
+      "zeroTotalWarning_other": "{{count}} students' projected total is 0. Turn on Skip zero-total in Step 3 to exclude them.",
       "appliesToAll": "Applies to all {{count}}",
       "appliesToZero": "Applies to 0 - not selectable",
       "partialCoverage": "{{covered}} of {{total}} · {{skipped}} skipped",
@@ -910,7 +910,7 @@
       "dueDate": "Due date",
       "numberPreview": "Invoice number preview",
       "sequentialNumbers": "{{count}} sequential number",
-      "sequentialNumbers_plural": "{{count}} sequential numbers",
+      "sequentialNumbers_other": "{{count}} sequential numbers",
       "numberPreviewHelp": "Format only - actual numbers are reserved at generate time. Format:",
       "note": "Note on every invoice",
       "notePlaceholder": "e.g. Please pay at the accounts counter or via eSewa before the due date.",
@@ -921,7 +921,7 @@
     },
     "step4": {
       "verifyIntro": "Verify everything below. {{count}} invoice will be generated",
-      "verifyIntro_plural": "Verify everything below. {{count}} invoices will be generated",
+      "verifyIntro_other": "Verify everything below. {{count}} invoices will be generated",
       "skippedZeroParenthetical": "({{count}} skipped - zero total)",
       "recipients": "Recipients",
       "recipientSummary": "{{studentCount}} {{studentLabel}} · {{gradeCount}} {{gradeLabel}}",
@@ -949,7 +949,7 @@
       "notBilledThisPeriod": "Not billed this period",
       "estimatedDuration": "Estimated duration ≈ {{seconds}}s",
       "lineItemCount": "{{count}} line item",
-      "lineItemCount_plural": "{{count}} line items",
+      "lineItemCount_other": "{{count}} line items",
       "customBadge": "custom",
       "agreementLine": "Family agreement",
       "replacedBadge": "Replaced",
@@ -957,14 +957,14 @@
     },
     "success": {
       "generatedTitle": "{{count}} invoice generated",
-      "generatedTitle_plural": "{{count}} invoices generated",
+      "generatedTitle_other": "{{count}} invoices generated",
       "notice": "Guardians will be notified per their channel preferences.",
       "periodNotice": "For {{billingPeriod}}. Guardians will be notified per their channel preferences.",
       "invoices": "Invoices",
       "skipped": "Skipped",
       "failed": "Failed",
       "failuresTitle": "{{count}} invoice could not be generated",
-      "failuresTitle_plural": "{{count}} invoices could not be generated",
+      "failuresTitle_other": "{{count}} invoices could not be generated",
       "downloadAll": "Download all (PDF)",
       "downloadAllTooltip": "Bulk PDF download lands in a later sprint",
       "newBatch": "New batch"
@@ -1017,7 +1017,7 @@
     "voidSelected": "Void selected",
     "sendReceipt": "Send receipt",
     "paymentCount": "{{count}} payment",
-    "paymentCount_plural": "{{count}} payments",
+    "paymentCount_other": "{{count}} payments",
     "processed": "processed",
     "partialRefunds": "Partial Refunds",
     "searchPlaceholder": "Search by receipt #, invoice #, or student...",
@@ -1114,7 +1114,7 @@
       "allocatedTotal": "Allocated total",
       "previewTarget": "Family",
       "previewInvoiceCount": "{{family}} · {{count}} invoice",
-      "previewInvoiceCount_plural": "{{family}} · {{count}} invoices",
+      "previewInvoiceCount_other": "{{family}} · {{count}} invoices",
       "recordFailed": "Failed to record family payment — check the per-invoice amounts and try again.",
       "validation": {
         "noAllocation": "Enter an amount for at least one invoice.",
@@ -1138,11 +1138,11 @@
       "balance": "balance {{amount}}",
       "selected": {
         "accounts": "{{count}} account selected",
-        "accounts_plural": "{{count}} accounts selected",
+        "accounts_other": "{{count}} accounts selected",
         "payments": "{{count}} payment selected",
-        "payments_plural": "{{count}} payments selected",
+        "payments_other": "{{count}} payments selected",
         "invoices": "{{count}} invoice selected",
-        "invoices_plural": "{{count}} invoices selected"
+        "invoices_other": "{{count}} invoices selected"
       },
       "channels": {
         "email": "Email",
@@ -1169,27 +1169,27 @@
       "failed": "{{count}} failed",
       "statements": {
         "success": "Sent {{count}} statement",
-        "success_plural": "Sent {{count}} statements",
+        "success_other": "Sent {{count}} statements",
         "none": "No statements sent - {{failed}} failed; {{skipped}} skipped"
       },
       "receipts": {
         "success": "Sent {{count}} receipt",
-        "success_plural": "Sent {{count}} receipts",
+        "success_other": "Sent {{count}} receipts",
         "none": "No receipts sent - {{failed}} failed; {{skipped}} skipped"
       },
       "reminders": {
         "success": "Sent {{count}} reminder",
-        "success_plural": "Sent {{count}} reminders",
+        "success_other": "Sent {{count}} reminders",
         "none": "No reminders sent - {{failed}} failed; {{skipped}} skipped"
       },
       "adjustments": {
         "success": "Adjusted {{count}} account",
-        "success_plural": "Adjusted {{count}} accounts",
+        "success_other": "Adjusted {{count}} accounts",
         "none": "No adjustments applied - {{failed}} failed; {{skipped}} skipped"
       },
       "voidPayments": {
         "success": "Voided {{count}} payment",
-        "success_plural": "Voided {{count}} payments",
+        "success_other": "Voided {{count}} payments",
         "none": "No payments voided - {{failed}} failed; {{skipped}} skipped"
       }
     },
@@ -1267,7 +1267,7 @@
       "payloadTooLarge": "Cannot export {{requested}} invoices in one batch (limit is {{limit}}). Please narrow the selection.",
       "toastSucceeded": "Bulk export complete: {{succeeded}} succeeded, {{failed}} failed.",
       "toastFailed": "Bulk export failed. Check the drawer for details.",
-      "readyTitle_plural": "Ready to export {{count}} invoices as ZIP",
+      "readyTitle_other": "Ready to export {{count}} invoices as ZIP",
       "totalValueLabel": "Total value",
       "skippedNote": "{{count}} cancelled invoices in your selection will be skipped — cancelled documents aren’t exported.",
       "skippedNote_one": "{{count}} cancelled invoice in your selection will be skipped — cancelled documents aren’t exported.",
@@ -1283,7 +1283,7 @@
       "title": "Bulk receipt export",
       "progress": "Generating receipts",
       "readyTitle": "Ready to export {{count}} receipt as ZIP",
-      "readyTitle_plural": "Ready to export {{count}} receipts as ZIP",
+      "readyTitle_other": "Ready to export {{count}} receipts as ZIP",
       "readyBody": "The generated ZIP contains one PDF per receipt. Non-completed payments (voided / refunded / failed) are skipped automatically. This may take a few minutes for larger batches; you can close the drawer and the job will keep running in the background.",
       "startExport": "Start export",
       "starting": "Starting export...",
@@ -1452,7 +1452,7 @@
       "fullyPaid": "Fully Paid",
       "withBalance": "With Balance",
       "accounts": "{{count}} account",
-      "accounts_plural": "{{count}} accounts",
+      "accounts_other": "{{count}} accounts",
       "withBalanceCount": "{{count}} with balance",
       "noBalance": "no balance"
     },

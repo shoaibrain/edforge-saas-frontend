@@ -100,12 +100,9 @@ export function AgreementCoverageCard({
       <StatRow
         icon={FileText}
         label={t("overview.agreementCoverage.invoicedViaAgreementLabel")}
-        sub={t(
-          coverage.invoicedViaAgreement.count === 1
-            ? "overview.agreementCoverage.invoicedCount"
-            : "overview.agreementCoverage.invoicedCount_plural",
-          { count: coverage.invoicedViaAgreement.count },
-        )}
+        sub={t("overview.agreementCoverage.invoicedCount", {
+          count: coverage.invoicedViaAgreement.count,
+        })}
         value={formatShort(coverage.invoicedViaAgreement.amount)}
       />
     </div>

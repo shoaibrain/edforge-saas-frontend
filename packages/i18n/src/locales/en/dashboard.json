@@ -112,7 +112,7 @@
       "classroomAttendance": "Classroom attendance",
       "todayRate": "{{rate}}% today",
       "sectionsTotal": "{{count}} section total",
-      "sectionsTotal_plural": "{{count}} sections total",
+      "sectionsTotal_other": "{{count}} sections total",
       "recorded": "{{taken}}/{{total}} recorded",
       "overallRate": "{{rate}}% overall",
       "section": "Section",
