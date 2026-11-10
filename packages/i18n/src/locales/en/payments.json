@@ -1506,7 +1506,11 @@
       "to": "To",
       "download": "Download statement",
       "hint": "Shows the previous balance, this period's charges and payments, and the total due. Arrears are restated here, not re-billed — pay against the original invoices.",
-      "invalidPeriod": "The start date must be on or before the end date."
+      "invalidPeriod": "The start date must be on or before the end date.",
+      "previousBalance": "Previous balance",
+      "periodCharges": "Charges this period",
+      "periodPayments": "Payments received",
+      "totalDue": "Total due"
     }
   },
   "currency": {
