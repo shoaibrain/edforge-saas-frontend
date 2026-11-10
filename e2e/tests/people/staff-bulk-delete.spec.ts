@@ -22,7 +22,10 @@ test.describe('Staff bulk delete (selection bar)', () => {
 
     await page.getByRole('checkbox', { name: 'Select all rows' }).check()
     const bar = page.getByRole('toolbar', { name: 'Selection actions' })
-    await expect(bar.getByText('3 selected')).toBeVisible()
+    // SelectionContextBar renders the count twice: the visible <span> and an
+    // sr-only aria-live copy for screen readers (DOM order: visible first).
+    // .first() picks the visible one (strict-mode).
+    await expect(bar.getByText('3 selected', { exact: true }).first()).toBeVisible()
     await bar.getByRole('button', { name: 'Delete selected' }).click()
 
     // Modal confirms with the fan-out count and lists the targets.

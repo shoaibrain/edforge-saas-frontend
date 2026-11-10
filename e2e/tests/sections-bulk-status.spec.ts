@@ -6,8 +6,10 @@
  * (or the consolidated build-deploy output in CI).
  *
  * Drives the real BulkSectionStatusModal. Since the #303 SelectionContextBar
- * migration, the TOOLBAR pre-filters to eligible rows (the action button
- * carries the subset count, e.g. "Activate 3" with 4 selected) — the modal
+ * migration, the TOOLBAR pre-filters to eligible rows (when only a strict
+ * subset qualifies, the action button carries the subset count, e.g.
+ * "Activate 3" with 4 selected; when every selected row qualifies there is no
+ * count chip and the button is just "Deactivate") — the modal
  * receives only eligible sections, fires one
  * PATCH /academics/sections/:id?schoolId= {isActive} per section, and toasts
  * a clean success ("Activated 3 sections"); the skipped row never reaches it.
@@ -15,8 +17,9 @@
 
 import { test, expect } from '../fixtures/test'
 import { mockAcademicsApi, captureBulkWrites, section } from '../fixtures/academics'
+import type { Page } from '@playwright/test'
 
-async function openListView(page: import('@playwright/test').Page) {
+async function openListView(page: Page) {
   await page.goto('/academics/classrooms')
   // OverviewTab defaults to grid; only list view renders the selectable SectionTable.
   await page.getByRole('button', { name: 'List view' }).click()
@@ -88,9 +91,12 @@ test.describe('Bulk section deactivate', () => {
     await page.getByRole('checkbox', { name: 'Select all rows' }).check()
     // Visible + sr-only copies of the count — see above.
     await expect(page.getByText('2 selected').first()).toBeVisible()
+    // Both selected sections are active, so Deactivate applies to the whole
+    // selection — SelectionContextBar only renders the subset-count chip when
+    // applicableIds < selectedCount, so the button is plain "Deactivate".
     await page
       .getByRole('toolbar', { name: 'Selection actions' })
-      .getByRole('button', { name: 'Deactivate 2' })
+      .getByRole('button', { name: 'Deactivate', exact: true })
       .click()
 
     await expect(page.getByRole('heading', { name: 'Deactivate 2 sections?' })).toBeVisible()
