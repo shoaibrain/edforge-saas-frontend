@@ -1,0 +1,221 @@
+/**
+ * Sheet — bottom sheet, the phone presentation of every overlay.
+ *
+ * Used directly for phone-first surfaces (shell account / school / More
+ * sheets, toolbar filter sheets) and by Modal and Drawer, which render
+ * through it below 640px (`presentation="auto"`), so every existing dialog
+ * becomes a native-feeling sheet on phones with no call-site changes.
+ *
+ * Headless UI Dialog provides the focus trap, Esc, scrim close, scroll lock
+ * and focus restoration. On top of that:
+ * - `height="auto"` sizes to content (max 92dvh); `"full"` fills the screen
+ *   below the safe area (forms, wizards).
+ * - Swipe down on the handle/header to dismiss (never on the scrolling body).
+ * - Safe-area aware: content and footers clear the home indicator.
+ * - prefers-reduced-motion: no slide, and swipe is off.
+ *
+ * Styles: `.ef-sheet*` classes + `--sheet-*` tokens in @edforge/theme
+ * (components.css), shared by the shell and every remote.
+ *
+ * @example
+ * ```tsx
+ * <Sheet open={open} onClose={close} title="Filters"
+ *        footer={<Button onClick={apply}>Apply</Button>}>
+ *   …
+ * </Sheet>
+ * ```
+ */
+
+import { createContext, Fragment, useContext, useRef, type ReactNode } from 'react'
+import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from '@headlessui/react'
+import { X } from 'lucide-react'
+import { cn, focusRingInset } from '../utils'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useSheetSwipe } from '../hooks/useSheetSwipe'
+
+// ============================================================================
+// CONTEXT — lets ModalFooter / DrawerFooter switch to the sticky sheet footer
+// ============================================================================
+
+const SheetPresentationContext = createContext(false)
+
+/** True when rendered inside a Sheet (including Modal/Drawer in sheet mode). */
+export function useInSheet(): boolean {
+  return useContext(SheetPresentationContext)
+}
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export type SheetHeight = 'auto' | 'full'
+
+export interface SheetProps {
+  open: boolean
+  /** Called on Esc, scrim tap, close button, or a dismissing swipe. */
+  onClose: () => void
+  /** Header title (rendered as the dialog's accessible name). */
+  title?: ReactNode
+  /** Accessible name when there is no visible title. */
+  ariaLabel?: string
+  /** Optional text below the title. */
+  description?: ReactNode
+  /** Optional leading element left of the title (e.g. an icon tile). */
+  icon?: ReactNode
+  /**
+   * `auto` sizes to content (max 92dvh); `full` fills the screen below the
+   * safe area.
+   * @default 'auto'
+   */
+  height?: SheetHeight
+  /** Pinned footer below the scrolling body; clears the home indicator. */
+  footer?: ReactNode
+  /**
+   * Show the close (X) button in the header. Only applies when there is a
+   * header (title present).
+   * @default true
+   */
+  showCloseButton?: boolean
+  /** Accessible label for the close button. @default 'Close' */
+  closeLabel?: string
+  /**
+   * Suppress every close path (Esc, scrim, X, swipe) — for in-flight
+   * submissions.
+   * @default false
+   */
+  closeDisabled?: boolean
+  /**
+   * Pad the body (1rem). Turn off for edge-to-edge content such as menus
+   * and lists that bring their own row padding.
+   * @default true
+   */
+  padded?: boolean
+  children: ReactNode
+  /** Extra className for the sheet panel. */
+  className?: string
+  /** Extra className for the scrolling body. */
+  bodyClassName?: string
+}
+
+// ============================================================================
+// COMPONENT
+// ============================================================================
+
+export function Sheet({
+  open,
+  onClose,
+  title,
+  ariaLabel,
+  description,
+  icon,
+  height = 'auto',
+  footer,
+  showCloseButton = true,
+  closeLabel = 'Close',
+  closeDisabled = false,
+  padded = true,
+  children,
+  className,
+  bodyClassName,
+}: SheetProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const handleClose = closeDisabled ? () => undefined : onClose
+  const swipe = useSheetSwipe(panelRef, {
+    enabled: !closeDisabled && !reducedMotion,
+    onDismiss: onClose,
+  })
+
+  return (
+    <Transition show={open} as={Fragment}>
+      <Dialog
+        onClose={handleClose}
+        aria-label={title ? undefined : ariaLabel}
+        className="relative z-50"
+      >
+        <TransitionChild
+          as={Fragment}
+          enter="ef-sheet-fade"
+          enterFrom="ef-sheet-fade-hidden"
+          enterTo="ef-sheet-fade-shown"
+          leave="ef-sheet-fade"
+          leaveFrom="ef-sheet-fade-shown"
+          leaveTo="ef-sheet-fade-hidden"
+        >
+          <div className="ef-sheet-scrim" aria-hidden="true" />
+        </TransitionChild>
+
+        <TransitionChild
+          as={Fragment}
+          enter="ef-sheet-slide"
+          enterFrom="ef-sheet-slide-hidden"
+          enterTo="ef-sheet-slide-shown"
+          leave="ef-sheet-slide"
+          leaveFrom="ef-sheet-slide-shown"
+          leaveTo="ef-sheet-slide-hidden"
+        >
+          <DialogPanel
+            ref={panelRef}
+            data-sheet=""
+            data-height={height}
+            className={cn('ef-sheet', className)}
+          >
+            {/* Grab zone: handle + header start a swipe-to-dismiss. */}
+            <div className="ef-sheet-grab" data-sheet-grab="" {...swipe}>
+              <div className="ef-sheet-handle" aria-hidden="true" />
+              {title && (
+                <div className="flex items-start justify-between gap-3 px-4 pt-1 pb-3 border-b border-[rgb(var(--border-secondary)/0.4)]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {icon && <div className="flex-shrink-0">{icon}</div>}
+                    <div className="min-w-0">
+                      <DialogTitle className="text-base font-semibold text-text-primary">
+                        {title}
+                      </DialogTitle>
+                      {description && (
+                        <p className="mt-0.5 text-sm text-text-secondary">{description}</p>
+                      )}
+                    </div>
+                  </div>
+                  {showCloseButton && (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      disabled={closeDisabled}
+                      className={cn(
+                        // 44px touch target; the icon stays 20px.
+                        '-me-2 -mt-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-text-tertiary',
+                        'hover:text-text-primary hover:bg-surface-secondary',
+                        'disabled:opacity-50 disabled:pointer-events-none',
+                        focusRingInset,
+                        'transition-colors',
+                      )}
+                      aria-label={closeLabel}
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <SheetPresentationContext.Provider value={true}>
+              <div
+                className={cn(
+                  'ef-sheet-body',
+                  padded && 'ef-sheet-body--padded',
+                  footer && 'ef-sheet-body--with-footer',
+                  bodyClassName,
+                )}
+              >
+                {children}
+              </div>
+              {footer && (
+                <div className="ef-sheet-footer flex items-center justify-end gap-3">{footer}</div>
+              )}
+            </SheetPresentationContext.Provider>
+          </DialogPanel>
+        </TransitionChild>
+      </Dialog>
+    </Transition>
+  )
+}

@@ -13,6 +13,9 @@
  * - Header with title + close button
  * - Scrollable body area
  * - Optional footer
+ * - Phone (<640px): renders as a full-height bottom Sheet
+ *   (`presentation="auto"`); the pinned `footer` and DrawerFooter stay
+ *   reachable above the home indicator
  *
  * @example Basic usage
  * ```tsx
@@ -51,6 +54,8 @@ import {
 } from '@headlessui/react'
 import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
+import { useIsPhone } from '../hooks/useBreakpoint'
+import { Sheet, useInSheet, type SheetHeight } from './Sheet'
 
 // ============================================================================
 // TYPES
@@ -90,9 +95,21 @@ export interface DrawerProps {
    * @default false
    */
   closeDisabled?: boolean
-  /** Additional className for the drawer panel */
+  /** Additional className for the drawer panel (drawer presentation only) */
   className?: string
+  /**
+   * How the drawer is presented.
+   * - `auto`: right-side drawer at ≥640px, bottom sheet on phones
+   * - `drawer`: always the side drawer
+   * - `sheet`: always the bottom sheet
+   * @default 'auto'
+   */
+  presentation?: DrawerPresentation
+  /** Sheet height in sheet presentation. @default 'full' */
+  sheetHeight?: SheetHeight
 }
+
+export type DrawerPresentation = 'auto' | 'drawer' | 'sheet'
 
 export interface DrawerFooterProps {
   children: ReactNode
@@ -126,8 +143,32 @@ export function Drawer({
   footer,
   closeDisabled = false,
   className,
+  presentation = 'auto',
+  sheetHeight = 'full',
 }: DrawerProps) {
+  const isPhone = useIsPhone()
   const handleClose = closeDisabled ? () => undefined : onClose
+  const asSheet = presentation === 'sheet' || (presentation === 'auto' && isPhone)
+
+  if (asSheet) {
+    return (
+      <Sheet
+        open={open}
+        onClose={onClose}
+        title={title}
+        description={description}
+        icon={icon}
+        height={sheetHeight}
+        footer={footer}
+        showCloseButton={showCloseButton}
+        closeLabel="Close drawer"
+        closeDisabled={closeDisabled}
+      >
+        {children}
+      </Sheet>
+    )
+  }
+
   return (
     <Transition show={open} as={Fragment}>
       <Dialog onClose={handleClose} className="relative z-50">
@@ -227,6 +268,19 @@ export function Drawer({
 // ============================================================================
 
 export function DrawerFooter({ children, className }: DrawerFooterProps) {
+  const inSheet = useInSheet()
+  if (inSheet) {
+    return (
+      <div
+        className={cn(
+          'ef-sheet-footer ef-sheet-footer--inline flex items-center justify-end gap-3',
+          className
+        )}
+      >
+        {children}
+      </div>
+    )
+  }
   return (
     <div
       className={cn(

@@ -10,6 +10,8 @@
  * - Animated backdrop and panel with smooth transitions
  * - Multiple size variants (sm, md, lg, xl, 2xl, full)
  * - Composable with ModalFooter for action buttons
+ * - Phone (<640px): renders as a bottom Sheet (`presentation="auto"`);
+ *   ModalFooter becomes a sticky footer so the primary action stays reachable
  *
  * @example Basic usage
  * ```tsx
@@ -63,6 +65,8 @@ import {
 } from '@headlessui/react'
 import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
+import { useIsPhone } from '../hooks/useBreakpoint'
+import { Sheet, useInSheet, type SheetHeight } from './Sheet'
 
 // ============================================================================
 // TYPES
@@ -89,9 +93,24 @@ export interface ModalProps {
    * @default true
    */
   showCloseButton?: boolean
-  /** Additional className for the dialog panel */
+  /** Additional className for the dialog panel (dialog presentation only) */
   className?: string
+  /**
+   * How the modal is presented.
+   * - `auto`: centred dialog at ≥640px, bottom sheet on phones
+   * - `dialog`: always the centred dialog
+   * - `sheet`: always the bottom sheet
+   * @default 'auto'
+   */
+  presentation?: ModalPresentation
+  /**
+   * Sheet height in sheet presentation. Defaults from `size`:
+   * sm/md/lg → `auto` (fits content), xl/2xl/full → `full`.
+   */
+  sheetHeight?: SheetHeight
 }
+
+export type ModalPresentation = 'auto' | 'dialog' | 'sheet'
 
 export interface ModalFooterProps {
   /** Footer content (typically buttons) */
@@ -113,6 +132,8 @@ const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
   full: 'max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)]',
 }
 
+const FULL_HEIGHT_SIZES: ReadonlySet<NonNullable<ModalProps['size']>> = new Set(['xl', '2xl', 'full'])
+
 // ============================================================================
 // MODAL COMPONENT
 // ============================================================================
@@ -126,7 +147,28 @@ export function Modal({
   size = 'md',
   showCloseButton = true,
   className,
+  presentation = 'auto',
+  sheetHeight,
 }: ModalProps) {
+  const isPhone = useIsPhone()
+  const asSheet = presentation === 'sheet' || (presentation === 'auto' && isPhone)
+
+  if (asSheet) {
+    return (
+      <Sheet
+        open={open}
+        onClose={onClose}
+        title={title}
+        description={description}
+        height={sheetHeight ?? (FULL_HEIGHT_SIZES.has(size) ? 'full' : 'auto')}
+        showCloseButton={showCloseButton}
+        closeLabel="Close modal"
+      >
+        {children}
+      </Sheet>
+    )
+  }
+
   return (
     <Transition show={open} as={Fragment}>
       <Dialog onClose={onClose} className="relative z-50">
@@ -228,6 +270,19 @@ export function Modal({
  * ```
  */
 export function ModalFooter({ children, className }: ModalFooterProps) {
+  const inSheet = useInSheet()
+  if (inSheet) {
+    return (
+      <div
+        className={cn(
+          'ef-sheet-footer ef-sheet-footer--inline flex items-center justify-end gap-3',
+          className
+        )}
+      >
+        {children}
+      </div>
+    )
+  }
   return (
     <div
       className={cn(
