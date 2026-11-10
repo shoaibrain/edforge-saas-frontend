@@ -36,10 +36,43 @@ import type {
 /**
  * Does this fee apply to this student? Phase 1: gradeLevels match only.
  * Empty gradeLevels[] on the fee structure means "applies to all grades".
+ *
+ * A student whose grade is unknown gets every fee, as the server bills them
+ * (`fee-applicability.ts` `feeAppliesToGrade`): dropping a fee on that basis
+ * would under-bill without telling anyone.
  */
-export function feeApplies(fee: FeeStructure, student: StudentSearchResult): boolean {
+export function feeApplies(
+  fee: Pick<FeeStructure, 'gradeLevels'>,
+  student: Pick<StudentSearchResult, 'currentGradeLevel'>,
+): boolean {
+  if (!student.currentGradeLevel) return true
   if (!fee.gradeLevels || fee.gradeLevels.length === 0) return true
   return fee.gradeLevels.includes(student.currentGradeLevel)
+}
+
+/**
+ * Does this fee belong to the academic year being billed? The configuration
+ * form writes both the year's id and its name onto a fee structure; older rows
+ * may carry only one, so either matching is enough.
+ */
+export function feeInYear(
+  fee: Pick<FeeStructure, 'academicYear' | 'academicYearId'>,
+  year: { id?: string; name: string },
+): boolean {
+  if (year.id && fee.academicYearId === year.id) return true
+  return !!year.name && fee.academicYear === year.name
+}
+
+/**
+ * May this fee be offered for billing in this year at all? The server checks
+ * neither, so the pickers are the only guard against billing a deactivated
+ * or other-year structure.
+ */
+export function isBillableFee(
+  fee: Pick<FeeStructure, 'isActive' | 'academicYear' | 'academicYearId'>,
+  year: { id?: string; name: string },
+): boolean {
+  return fee.isActive !== false && feeInYear(fee, year)
 }
 
 /**
