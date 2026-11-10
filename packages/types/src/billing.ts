@@ -504,3 +504,48 @@ export interface InvoiceProvenance {
     operatorId?: string
   }>
 }
+
+/**
+ * Statement of account — GET .../student-accounts/:accountId/statement.
+ *
+ * The document that carries a previous balance. An invoice never does:
+ * EdForge bills open-item, so restating arrears here keeps the original
+ * invoices as the things actually owed, where charging them again on a new
+ * invoice would demand the same money twice.
+ *
+ * `previousBalance + periodCharges − periodPayments === closingBalance`
+ * holds by construction.
+ */
+export interface StatementLine {
+  date: string
+  entryType: string
+  referenceId: string
+  description: string
+  debit: number
+  credit: number
+  /** Running account balance after this entry. */
+  balance: number
+}
+
+export interface AccountStatement {
+  accountId: string
+  studentId: string
+  schoolId: string
+  studentName: string
+  /** Authoritative full name from academics; absent when enrollment data is missing. */
+  studentFullName?: string
+  gradeLevel?: string
+  currency: string
+  periodFrom: string
+  periodTo: string
+  previousBalance: number
+  lines: StatementLine[]
+  periodCharges: number
+  periodPayments: number
+  closingBalance: number
+  /** Unsettled portion of the pre-EdForge carry-forward, when the account has one. */
+  openingBalanceRemaining?: number
+  /** Period activity hit the server's page ceiling; `lines` is incomplete. */
+  truncated: boolean
+  generatedAt: string
+}

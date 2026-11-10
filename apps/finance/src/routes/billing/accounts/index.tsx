@@ -14,6 +14,7 @@ import {
   Wallet,
   Mail,
   Pencil,
+  FileText,
 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -28,6 +29,7 @@ import {
   type ColumnDef,
   StatBand,
   type StatMetric,
+  BsDatePicker,
 } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
@@ -36,6 +38,7 @@ import {
   useStudentAccountSummary,
   useStudentLedger,
   useInvoices,
+  useDownloadStatementPdf,
   buildServerPaginationProps,
 } from '@edforge/finance-services'
 import type { StudentAccount, StudentLedgerEntry, Invoice } from '@edforge/types'
@@ -369,6 +372,81 @@ function OpeningBalanceCard({
   )
 }
 
+/**
+ * Download a statement of account for a chosen period.
+ *
+ * The period is operator-chosen rather than defaulted to a calendar month,
+ * because this pilot runs on Bikram Sambat: an AD month boundary is not a
+ * Kartik boundary, and a statement whose period is a few days off is worse
+ * than one the operator picked deliberately. `BsDatePicker` takes and emits
+ * Gregorian ISO and does the BS conversion itself, so the operator reads BS
+ * while the wire stays AD.
+ *
+ * This is the only place arrears are restated. The invoices themselves stay
+ * open-item and unchanged — see the backend's StatementsService for why
+ * charging arrears onto a new invoice would bill the same money twice.
+ */
+function StatementPanel({
+  account,
+  schoolId,
+}: {
+  account: StudentAccount
+  schoolId: string
+}) {
+  const { t } = useTranslation('payments')
+  const today = new Date().toISOString().slice(0, 10)
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`)
+  const [to, setTo] = useState(today)
+  const download = useDownloadStatementPdf()
+
+  const invalidPeriod = from > to
+
+  return (
+    <div className="bg-[rgb(var(--background-primary))] rounded-lg p-3 border border-[rgb(var(--border-primary))]">
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <p className="text-xs text-[rgb(var(--text-tertiary))] mb-1">
+            {t('studentAccount.statement.from')}
+          </p>
+          <BsDatePicker value={from} onChange={setFrom} />
+        </div>
+        <div>
+          <p className="text-xs text-[rgb(var(--text-tertiary))] mb-1">
+            {t('studentAccount.statement.to')}
+          </p>
+          <BsDatePicker value={to} onChange={setTo} />
+        </div>
+        <button
+          type="button"
+          disabled={invalidPeriod || download.isPending}
+          onClick={() => {
+            download.mutate({
+              schoolId,
+              accountId: account.id,
+              from,
+              to,
+              studentName: account.studentFullName ?? account.studentName,
+            })
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium border border-[rgb(var(--border-primary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {download.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <FileText className="w-4 h-4" />
+          )}
+          {t('studentAccount.statement.download')}
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
+        {invalidPeriod
+          ? t('studentAccount.statement.invalidPeriod')
+          : t('studentAccount.statement.hint')}
+      </p>
+    </div>
+  )
+}
+
 function AccountDetail({
   account,
   schoolId,
@@ -394,6 +472,8 @@ function AccountDetail({
           settings={detailSettings}
         />
       )}
+
+      <StatementPanel account={account} schoolId={schoolId} />
 
       {/* Summary Header */}
       <div className="grid grid-cols-3 gap-4">
