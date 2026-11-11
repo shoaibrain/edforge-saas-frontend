@@ -149,6 +149,21 @@ describe('buildInvoiceTimeline', () => {
     expect(events.find((e) => e.kind === 'payment')?.amount).toBe(4100)
   })
 
+  it('a breakdown that does not name this invoice applied nothing to it', () => {
+    const events = buildInvoiceTimeline(makeInvoice(), [
+      makePayment({
+        amount: 26650,
+        invoiceId: null,
+        applications: [
+          { targetType: 'invoice', invoiceId: 'inv-other', amount: 4100 },
+          { targetType: 'opening_balance', studentId: 'stu-1', amount: 22550 },
+        ],
+      }),
+    ])
+
+    expect(events.find((e) => e.kind === 'payment')?.amount).toBe(0)
+  })
+
   it('a payment with no breakdown counts in full', () => {
     const events = buildInvoiceTimeline(makeInvoice(), [makePayment({ amount: 8000 })])
 

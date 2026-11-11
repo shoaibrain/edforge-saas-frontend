@@ -51,16 +51,18 @@ export function bsSubOf(
 
 /**
  * How much of a payment went to this invoice. A payment can also cover other
- * invoices or a previous balance; its `amount` is the whole payment. A
- * payment recorded before the breakdown existed paid one invoice in full.
+ * invoices or a previous balance; its `amount` is the whole payment. Only a
+ * payment with no breakdown at all (recorded before it existed) is taken to
+ * have paid this invoice in full; a breakdown that does not name this invoice
+ * applied nothing to it.
  */
 export function amountAppliedToInvoice(
   payment: Pick<Payment, 'amount' | 'applications'>,
   invoiceId: string,
 ): number {
-  const legs = (payment.applications ?? []).filter(
+  if (!payment.applications) return payment.amount
+  const legs = payment.applications.filter(
     (a) => a.targetType === 'invoice' && a.invoiceId === invoiceId,
   )
-  if (legs.length === 0) return payment.amount
   return Math.round(legs.reduce((sum, leg) => sum + leg.amount, 0) * 100) / 100
 }
