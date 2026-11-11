@@ -232,6 +232,7 @@ export function LeaveManagement({
       {
         id: 'leaveType',
         accessorKey: 'leaveType',
+        meta: { card: 'badge' },
         header: t('drawer.type'),
         cell: ({ row }) => {
           const leaveType = row.original.leaveType
@@ -248,6 +249,7 @@ export function LeaveManagement({
       },
       {
         id: 'dates',
+        meta: { card: 'title' },
         accessorFn: (r) => r.startDate,
         header: t('leave.table.dates'),
         cell: ({ row }) => {
@@ -274,6 +276,7 @@ export function LeaveManagement({
       {
         id: 'status',
         accessorKey: 'status',
+        meta: { card: 'badge' },
         header: t('tableHeaders.status'),
         cell: ({ row }) => {
           const s = row.original.status

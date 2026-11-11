@@ -307,9 +307,6 @@ export function SectionRoster({ section }: SectionRosterProps) {
           },
         }}
         labels={dataTableLabels}
-        onRowClick={(_student) => {
-          // Row click preserved for future navigation
-        }}
         maxHeight="calc(100vh - 13rem)"
       />
 
