@@ -29,30 +29,35 @@
    in @edforge/theme now holds the warm/neutral palette platform-wide). */
 @import './styles/home-v2-animations.css';
 
-/* Native form-input baseline — a low-specificity default for bare native
-   <input>/<select>/<textarea> so they read consistently. @edforge/ui primitives
-   and any utility/inline styling override this (higher specificity). Replaces
-   the former [data-v2] form override now that the palette is unified. */
-input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']),
-select,
-textarea {
-  background: rgb(var(--background-secondary));
-  border: 1px solid rgb(var(--border-primary) / 0.35);
-  border-radius: 8px;
-  padding: 8px 11px;
-  font-size: 12px;
-  color: rgb(var(--text-primary));
-  outline: none;
-  transition: border-color 150ms ease;
-}
-input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']):focus,
-select:focus,
-textarea:focus {
-  border-color: rgb(var(--border-focus));
-}
-input::placeholder,
-textarea::placeholder {
-  color: rgb(var(--text-disabled));
+/* Native form-input baseline — a default look for bare native
+   <input>/<select>/<textarea>. It lives in Tailwind's `base` layer, so any
+   utility class (the `utilities` layer, which @edforge/ui primitives use) and
+   any inline style wins over it. Left unlayered it would beat every utility
+   whatever its specificity. `:where()` keeps the type exclusions out of the
+   specificity: each selector weighs the same as preflight's bare `input` /
+   `select` / `textarea` reset and wins only by coming after it. */
+@layer base {
+  input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])),
+  select,
+  textarea {
+    background: rgb(var(--background-secondary));
+    border: 1px solid rgb(var(--border-primary) / 0.35);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12px;
+    color: rgb(var(--text-primary));
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])):focus,
+  select:focus,
+  textarea:focus {
+    border-color: rgb(var(--border-focus));
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--text-disabled));
+  }
 }
 
 /* Content-pane focus ring — the card sits flush under the fixed topbar (the
