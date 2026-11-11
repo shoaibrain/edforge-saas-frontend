@@ -1081,7 +1081,8 @@
       "viewReceipt": "रसिद हेर्नुहोस्",
       "doneVia": "{{method}} मार्फत भुक्तानी रेकर्ड भयो · {{date}}",
       "donePaidInFull": "यो बीजक अब पूर्ण रूपमा भुक्तानी भएको छ।",
-      "doneRemains": "यस बीजकमा {{amount}} बाँकी छ।"
+      "doneRemains": "यस बीजकमा {{amount}} बाँकी छ।",
+      "payEverything": "यो विद्यार्थीको सबै बाँकी एकैपटक लिनुहोस्"
     },
     "allocation": {
       "previousBalance": "अघिल्लो बाँकी",
