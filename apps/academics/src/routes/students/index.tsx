@@ -628,11 +628,12 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
                       aria-label={t('studentsModule.actions.exportCsvAria')}
                     >
                       {overviewData.isExporting ? (
-                        <Loader2 className="w-3 h-3 animate-spin mr-1.5" />
+                        <Loader2 className="w-3 h-3 animate-spin sm:mr-1.5" aria-hidden="true" />
                       ) : (
-                        <Download className="w-3 h-3 mr-1.5" />
+                        <Download className="w-3 h-3 sm:mr-1.5" aria-hidden="true" />
                       )}
-                      {t('curriculumModule.filters.exportCsv')}
+                      {/* Icon-only on phones so the preset chip rail keeps the row. */}
+                      <span className="hidden sm:inline">{t('curriculumModule.filters.exportCsv')}</span>
                     </Button>
                   }
                   isLoading={studentsLoading}

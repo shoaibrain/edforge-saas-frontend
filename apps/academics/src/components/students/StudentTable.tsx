@@ -68,6 +68,9 @@ interface StudentTableProps {
   overflowFilters?: ReactNode
   overflowActiveCount?: number
   onOverflowClear?: () => void
+  /** Filters the primary control applies — phone Filters badge. */
+  primaryActiveCount?: number
+  onPrimaryClear?: () => void
   overflowLabel?: string
   overflowClearLabel?: string
   hasMore?: boolean
@@ -182,6 +185,8 @@ export function StudentTable({
   overflowFilters,
   overflowActiveCount,
   onOverflowClear,
+  primaryActiveCount,
+  onPrimaryClear,
   overflowLabel,
   overflowClearLabel,
   hasMore,
@@ -323,6 +328,8 @@ export function StudentTable({
       overflowFilters={overflowFilters}
       overflowActiveCount={overflowActiveCount}
       onOverflowClear={onOverflowClear}
+      primaryActiveCount={primaryActiveCount}
+      onPrimaryClear={onPrimaryClear}
       overflowLabel={overflowLabel}
       overflowClearLabel={overflowClearLabel}
       pagination={{ pageSize: 50 }}

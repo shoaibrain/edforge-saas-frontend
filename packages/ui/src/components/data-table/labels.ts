@@ -40,6 +40,9 @@ export const DEFAULT_DATA_TABLE_LABELS: DataTableLabels = {
   sortBy: 'Sort',
   sortAscending: 'Ascending',
   sortDescending: 'Descending',
+  filters: 'Filters',
+  showResults: 'Show results',
+  clearAllFilters: 'Clear all',
 }
 
 export function resolveDataTableLabels(

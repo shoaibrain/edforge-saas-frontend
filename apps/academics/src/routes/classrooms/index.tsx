@@ -431,6 +431,8 @@ function OverviewTab() {
                 />
               </>
             }
+            primaryActiveCount={filters.courseId ? 1 : 0}
+            onPrimaryClear={() => filterActions.setCourseId(null)}
             overflowLabel={t('dataTable.moreFilters')}
             overflowClearLabel={t('dataTable.clearFilters')}
             overflowActiveCount={(filters.teacherId ? 1 : 0) + (filters.academicYearId ? 1 : 0)}
@@ -468,10 +470,12 @@ function OverviewTab() {
                 <button
                   type="button"
                   onClick={handleExport}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary)/0.35)] px-3 text-sm font-medium text-[rgb(var(--text-secondary))] transition-colors hover:bg-[rgb(var(--background-tertiary))]"
+                  aria-label={t('classrooms.toolbar.export')}
+                  className="inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary)/0.35)] px-2.5 text-sm font-medium text-[rgb(var(--text-secondary))] transition-colors hover:bg-[rgb(var(--background-tertiary))] sm:px-3"
                 >
-                  <Download className="h-4 w-4" />
-                  {t('classrooms.toolbar.export')}
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  {/* Icon-only on phones so the preset chip rail keeps the row. */}
+                  <span className="hidden sm:inline">{t('classrooms.toolbar.export')}</span>
                 </button>
               </>
             }

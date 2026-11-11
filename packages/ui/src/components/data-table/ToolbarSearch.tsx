@@ -150,7 +150,8 @@ export const ToolbarSearch = forwardRef<HTMLInputElement, ToolbarSearchProps>(
           // Borderless, transparent, flush 12px left inset. NO compensating
           // padding — nothing overlays the text, so nothing can collide with it.
           className={cn(
-            'h-full min-w-0 flex-1 rounded-l-lg border-0 bg-transparent pl-3 pr-1 text-sm',
+            // 16px on phones so iOS Safari doesn't zoom the page on focus.
+            'h-full min-w-0 flex-1 rounded-l-lg border-0 bg-transparent pl-3 pr-1 text-base sm:text-sm',
             'text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))]',
             'outline-none focus:outline-none focus:ring-0',
           )}

@@ -14,6 +14,8 @@ interface DataTableViewOptionsProps<TData> {
   density?: DataTableDensity
   onDensityChange?: (next: DataTableDensity) => void
   enableDensityToggle?: boolean
+  /** Icon-only 36px trigger (phone toolbar); the label moves to aria-label. */
+  iconOnly?: boolean
 }
 
 /**
@@ -28,6 +30,7 @@ export function DataTableViewOptions<TData>({
   density,
   onDensityChange,
   enableDensityToggle,
+  iconOnly,
 }: DataTableViewOptionsProps<TData>) {
   const resolvedLabels = labels ?? DEFAULT_DATA_TABLE_LABELS
   const columns = table.getAllColumns().filter((col) => col.getCanHide())
@@ -38,9 +41,16 @@ export function DataTableViewOptions<TData>({
 
   return (
     <Popover className="relative">
-      <PopoverButton className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] transition-colors">
-        <SlidersHorizontal className="w-3.5 h-3.5" />
-        {resolvedLabels.viewOptions}
+      <PopoverButton
+        aria-label={iconOnly ? resolvedLabels.viewOptions : undefined}
+        title={iconOnly ? resolvedLabels.viewOptions : undefined}
+        className={cn(
+          'inline-flex items-center gap-1.5 text-sm font-medium rounded-lg border border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] transition-colors',
+          iconOnly ? 'h-9 w-9 justify-center' : 'px-3 py-2',
+        )}
+      >
+        <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+        {!iconOnly && resolvedLabels.viewOptions}
       </PopoverButton>
 
       <Transition

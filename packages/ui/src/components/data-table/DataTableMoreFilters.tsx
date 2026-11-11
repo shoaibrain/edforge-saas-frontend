@@ -25,6 +25,21 @@ export interface DataTableMoreFiltersProps {
   clearLabel?: string
 }
 
+/** Trigger styling shared by "More filters" and the phone "Filters" button. */
+export function filterTriggerClass(active: boolean): string {
+  return cn(
+    'inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors',
+    focusRingInset,
+    active
+      ? 'border-[var(--mint-border)] bg-[var(--mint-soft)] text-[rgb(var(--text-primary))]'
+      : 'border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]',
+  )
+}
+
+/** Mint count badge shared by the filter triggers. */
+export const FILTER_COUNT_BADGE_CLASS =
+  'ml-1 rounded-full bg-[var(--mint)] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[rgb(var(--text-on-accent))]'
+
 export function DataTableMoreFilters({
   children,
   activeCount = 0,
@@ -35,19 +50,11 @@ export function DataTableMoreFilters({
   const active = activeCount > 0
   return (
     <Popover className="relative">
-      <PopoverButton
-        className={cn(
-          'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors',
-          focusRingInset,
-          active
-            ? 'border-[var(--mint-border)] bg-[var(--mint-soft)] text-[rgb(var(--text-primary))]'
-            : 'border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]',
-        )}
-      >
+      <PopoverButton className={filterTriggerClass(active)}>
         <ListFilter className="h-3.5 w-3.5" />
         {label}
         {active ? (
-          <span className="ml-1 rounded-full bg-[var(--mint)] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[rgb(var(--text-on-accent))]">
+          <span className={FILTER_COUNT_BADGE_CLASS}>
             {activeCount}
           </span>
         ) : (

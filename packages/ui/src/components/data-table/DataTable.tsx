@@ -59,6 +59,8 @@ export function DataTable<TData>({
   searchValue,
   onSearchChange,
   primaryFilter,
+  primaryActiveCount,
+  onPrimaryClear,
   moreFilters,
   overflowFilters,
   overflowActiveCount,
@@ -116,19 +118,9 @@ export function DataTable<TData>({
     initialDensity: densityProp,
   })
 
-  // Loading skeleton
-  if (isLoading) {
-    return (
-      <DataTableSkeleton
-        variant={asCards ? 'cards' : 'table'}
-        columnCount={columns.length}
-        rowCount={
-          resolvedPagination?.pageSize ? Math.min(resolvedPagination.pageSize, 8) : 5
-        }
-        className={className}
-      />
-    )
-  }
+  const skeletonRowCount = resolvedPagination?.pageSize
+    ? Math.min(resolvedPagination.pageSize, 8)
+    : 5
 
   // Error state (no data)
   if (error && data.length === 0) {
@@ -174,6 +166,21 @@ export function DataTable<TData>({
     overflowFilters ||
     showDensityToggle ||
     exportOptions
+
+  // Loading skeleton. With a toolbar the skeleton fills only the body, so
+  // the toolbar stays mounted while a filter change refetches — the search
+  // keeps focus and an open phone Filters sheet stays open.
+  if (isLoading && !hasToolbar) {
+    return (
+      <DataTableSkeleton
+        variant={asCards ? 'cards' : 'table'}
+        columnCount={columns.length}
+        rowCount={skeletonRowCount}
+        className={className}
+      />
+    )
+  }
+
   // ⑨ Selection Context Bar: morphs the toolbar in place on selection.
   // (The legacy floating bulk pill is gone — this is the only bulk surface.)
   const selectionBarActive = !!selectionBar && selectedRowCount > 0
@@ -232,6 +239,8 @@ export function DataTable<TData>({
             onPresetChange={onPresetChange}
             presetsLabel={presetsLabel}
             primaryFilter={primaryFilter}
+            primaryActiveCount={primaryActiveCount}
+            onPrimaryClear={onPrimaryClear}
             moreFilters={moreFilters}
             overflowFilters={overflowFilters}
             overflowActiveCount={overflowActiveCount}
@@ -245,6 +254,7 @@ export function DataTable<TData>({
             labels={resolvedLabels}
             bulkBar={selectionBar}
             bulkActive={selectionBarActive}
+            cardMode={asCards}
           />
         </div>
       )}
@@ -252,7 +262,7 @@ export function DataTable<TData>({
       {/* Scrollable table area — flex-1 fills remaining height */}
       <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
         {/* Fetching progress bar — sticky at top of scroll area */}
-        {isFetching && data.length > 0 && (
+        {isFetching && !isLoading && data.length > 0 && (
           <div className="sticky top-0 z-20">
             <div className="h-0.5 w-full bg-[rgb(var(--background-tertiary))] overflow-hidden">
               <div className="h-full w-1/3 bg-[rgb(var(--action-primary-bg))] animate-shimmer" />
@@ -260,7 +270,14 @@ export function DataTable<TData>({
           </div>
         )}
 
-        {isEmpty && emptyState ? (
+        {isLoading ? (
+          <DataTableSkeleton
+            bare
+            variant={asCards ? 'cards' : 'table'}
+            columnCount={columns.length}
+            rowCount={skeletonRowCount}
+          />
+        ) : isEmpty && emptyState ? (
           <DataTableEmpty
             config={emptyState}
             bare
@@ -352,7 +369,7 @@ export function DataTable<TData>({
       </div>
 
       {/* Pagination — hidden under the empty state */}
-      {resolvedPagination && !isEmpty && (
+      {resolvedPagination && !isEmpty && !isLoading && (
         <div className="flex-shrink-0">
           <DataTablePagination
             table={table}

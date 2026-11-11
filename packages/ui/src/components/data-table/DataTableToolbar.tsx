@@ -8,7 +8,9 @@ import { DataTableViewOptions } from './DataTableViewOptions'
 import { DataTableExport } from './DataTableExport'
 import { DataTableMoreFilters } from './DataTableMoreFilters'
 import { FilterSelect, type FilterSelectOption } from './FilterSelect'
-import { type TablePreset } from './TablePresetTabs'
+import { DataTableFiltersSheet } from './DataTableFiltersSheet'
+import { TablePresetTabs, type TablePreset } from './TablePresetTabs'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 import { DEFAULT_DATA_TABLE_LABELS } from './labels'
 import type {
   DataTableDensity,
@@ -63,6 +65,13 @@ interface DataTableToolbarProps<TData> {
   onSearchChange?: (value: string) => void
   /** Primary facet control shown inline; folds into the overflow below @4xl. */
   primaryFilter?: ReactNode
+  /**
+   * How many filters `primaryFilter` currently applies (usually 0 or 1). The
+   * toolbar can't see inside the node; this feeds the phone Filters badge.
+   */
+  primaryActiveCount?: number
+  /** Clears the primary filter — the phone Filters sheet's "Clear all". */
+  onPrimaryClear?: () => void
   /** Secondary controls the toolbar places in its OWN "More filters" overflow. */
   overflowFilters?: ReactNode
   overflowActiveCount?: number
@@ -71,6 +80,11 @@ interface DataTableToolbarProps<TData> {
   overflowClearLabel?: string
   /** @deprecated Prefer `overflowFilters`; a pre-built popover is rendered inline. */
   moreFilters?: ReactNode
+  /**
+   * The table is showing phone cards: row density does nothing there, so
+   * the View menu drops its density toggle.
+   */
+  cardMode?: boolean
 }
 
 export function DataTableToolbar<TData = unknown>({
@@ -95,14 +109,19 @@ export function DataTableToolbar<TData = unknown>({
   searchValue,
   onSearchChange,
   primaryFilter,
+  primaryActiveCount,
+  onPrimaryClear,
   overflowFilters,
   overflowActiveCount,
   onOverflowClear,
   overflowLabel,
   overflowClearLabel,
   moreFilters,
+  cardMode,
 }: DataTableToolbarProps<TData>) {
   const resolvedLabels = labels ?? DEFAULT_DATA_TABLE_LABELS
+  // Read before the bulk early return (hook order).
+  const isPhone = useIsPhone()
 
   // Bulk-action bar swaps in on selection with the same min-height footprint,
   // so there is no layout shift between the two states.
@@ -136,9 +155,17 @@ export function DataTableToolbar<TData = unknown>({
     table.setPageIndex(0)
   }
 
-  const showDensity = !!(enableDensityToggle && density && onDensityChange)
+  const showDensity = !!(enableDensityToggle && density && onDensityChange && !cardMode)
   const showView = !!table && (enableColumnVisibility || showDensity)
   const showRightCluster = showView || toolbarExtra || (exportOptions && table)
+
+  // Status presets — the preset whose value is '' / 'all' is the cleared
+  // ("All") state. Desktop folds them into one FilterSelect; phones get a
+  // chip rail.
+  const hasPresets = !!(presets && presets.length > 0 && activePreset != null && onPresetChange)
+  const allPreset = hasPresets
+    ? (presets!.find((p) => p.value === '' || p.value === 'all') ?? presets![0])
+    : undefined
 
   // The toolbar owns ONE "More filters" overflow when there are secondary
   // controls and/or a primary filter that folds in on narrow widths. The
@@ -156,6 +183,109 @@ export function DataTableToolbar<TData = unknown>({
   // Trigger visibility: always when it permanently holds overflow content;
   // otherwise only below @4xl (when the folded primary appears in the panel).
   const overflowTriggerClass = hasOverflowContent ? '' : '@4xl:hidden'
+
+  if (isPhone) {
+    const renderFacet = (filter: FacetedFilterConfig) => {
+      const column = table?.getColumn(filter.columnId)
+      if (!column) return null
+      return (
+        <DataTableFacetedFilter
+          key={filter.columnId}
+          column={column}
+          title={filter.title}
+          options={filter.options}
+          labels={resolvedLabels}
+        />
+      )
+    }
+    const hasSheetContent = hasPrimary || facets.length > 0 || !!overflowFilters
+    const columnFilterCount = table ? table.getState().columnFilters.length : 0
+    const sheetActiveCount =
+      (primaryActiveCount ?? 0) + (overflowActiveCount ?? 0) + columnFilterCount
+    const canClear = !!(onPrimaryClear || onOverflowClear || (table && columnFilterCount > 0))
+    const handleClearSheet = () => {
+      onPrimaryClear?.()
+      onOverflowClear?.()
+      if (table && columnFilterCount > 0) {
+        table.resetColumnFilters()
+        table.setPageIndex(0)
+      }
+    }
+    const showTrailing = showView || !!toolbarExtra || !!(exportOptions && table)
+
+    // Row 1: search (full width) + Filters. Row 2: preset chip rail + the
+    // icon-only View / Export and the page's extras.
+    return (
+      <div className="flex flex-col gap-2" data-toolbar-layout="phone">
+        <div className="flex min-w-0 items-center gap-2">
+          {toolbarStart}
+          {searchPlaceholder && (
+            <ToolbarSearch
+              className="min-w-0 max-w-none"
+              value={searchVal}
+              onChange={setSearch}
+              onClear={() => setSearch('')}
+              placeholder={searchPlaceholder}
+              clearLabel={resolvedLabels.clearSearch}
+            />
+          )}
+          {hasSheetContent && (
+            <DataTableFiltersSheet
+              activeCount={sheetActiveCount}
+              onClearAll={canClear ? handleClearSheet : undefined}
+              labels={resolvedLabels}
+            >
+              {primaryFilter}
+              {facets.map(renderFacet)}
+              {overflowFilters}
+            </DataTableFiltersSheet>
+          )}
+          {/* Deprecated: pre-built popover passed inline (back-compat) */}
+          {moreFilters}
+        </div>
+
+        {(hasPresets || showTrailing) && (
+          <div className="flex min-w-0 items-center gap-2">
+            {hasPresets && allPreset && presets && activePreset != null && onPresetChange ? (
+              <TablePresetTabs
+                variant="chips"
+                className="min-w-0 flex-1"
+                presets={presets}
+                active={activePreset}
+                onChange={onPresetChange}
+                ariaLabel={presetsLabel ?? resolvedLabels.statusLabel ?? 'Status'}
+              />
+            ) : (
+              <span className="flex-1" />
+            )}
+            {showTrailing && (
+              <div className="flex flex-shrink-0 items-center gap-2">
+                {showView && table && (
+                  <DataTableViewOptions
+                    table={table}
+                    labels={resolvedLabels}
+                    density={density}
+                    onDensityChange={onDensityChange}
+                    enableDensityToggle={showDensity}
+                    iconOnly
+                  />
+                )}
+                {exportOptions && table && (
+                  <DataTableExport
+                    table={table}
+                    options={exportOptions}
+                    labels={resolvedLabels}
+                    iconOnly
+                  />
+                )}
+                {toolbarExtra}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="@container flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
@@ -177,10 +307,8 @@ export function DataTableToolbar<TData = unknown>({
         {/* Status presets — folded into a single quiet FilterSelect. The
             preset whose value is '' / 'all' is the cleared state; picking any
             other calls onPresetChange with its value (single-select). */}
-        {presets && presets.length > 0 && activePreset != null && onPresetChange
+        {hasPresets && allPreset && presets && activePreset != null && onPresetChange
           ? (() => {
-              const allPreset =
-                presets.find((p) => p.value === '' || p.value === 'all') ?? presets[0]
               const options: FilterSelectOption[] = presets
                 .filter((p) => p !== allPreset)
                 .map((p) => ({
@@ -210,7 +338,7 @@ export function DataTableToolbar<TData = unknown>({
           : null}
 
         {/* Primary facet — inline at @4xl+, folded into the overflow below */}
-        {hasPrimary && <div className="hidden @4xl:flex">{primaryFilter}</div>}
+        {hasPrimary && <div className="hidden @4xl:flex items-center gap-2">{primaryFilter}</div>}
 
         {/* Client-side faceted filters (TanStack columns), shown inline */}
         {inlineFacets.map((filter) => {

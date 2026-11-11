@@ -962,6 +962,8 @@ export default function PaymentsPage() {
             ]}
           />
         }
+        primaryActiveCount={gatewayFilter ? 1 : 0}
+        onPrimaryClear={() => setGatewayFilter('')}
         overflowFilters={
           /* Sprint B.5 — grade filter routes through GSI14 (sparse). Lives in
              the toolbar-owned overflow so it folds with the primary filter. */

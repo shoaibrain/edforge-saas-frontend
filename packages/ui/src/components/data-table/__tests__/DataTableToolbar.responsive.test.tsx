@@ -1,8 +1,9 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, cleanup, fireEvent } from '@testing-library/react'
 import { DataTable } from '../DataTable'
 import { DataTableToolbar } from '../DataTableToolbar'
 import type { ColumnDef } from '@tanstack/react-table'
+import { installMatchMedia } from './matchMedia'
 
 interface Row {
   id: string
@@ -20,6 +21,8 @@ const data: Row[] = [
 ]
 
 afterEach(cleanup)
+// Desktop chrome — the phone toolbar is covered by DataTableToolbar.phone.test.tsx.
+beforeEach(() => installMatchMedia(1280))
 
 describe('DataTableToolbar — responsive layout', () => {
   it('establishes a container-query context on the toolbar row', () => {

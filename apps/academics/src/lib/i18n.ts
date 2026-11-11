@@ -171,6 +171,9 @@ export function useAcademicsI18n() {
       sortBy: t('dataTable.sortBy'),
       sortAscending: t('dataTable.sortAscending'),
       sortDescending: t('dataTable.sortDescending'),
+      filters: t('dataTable.filters'),
+      showResults: t('dataTable.showResults'),
+      clearAllFilters: t('dataTable.clearAllFilters'),
     }),
     [t],
   )

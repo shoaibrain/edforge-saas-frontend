@@ -17,22 +17,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../DataTable'
 import { createActionsColumn, createSelectColumn } from '../column-helpers'
 import { resolveCardRoles } from '../card-roles'
-
-function installMatchMedia(width: number) {
-  window.matchMedia = vi.fn((query: string) => {
-    const min = query.match(/min-width:\s*(\d+)px/)
-    return {
-      matches: min ? width >= Number(min[1]) : false,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }
-  }) as unknown as typeof window.matchMedia
-}
+import { installMatchMedia } from './matchMedia'
 
 interface Invoice {
   id: string

@@ -709,7 +709,7 @@ export default function InvoicesPage() {
         activePreset={statusFilter}
         onPresetChange={(v) => setStatusFilter(v as InvoiceStatusFilter)}
         primaryFilter={
-          <div className="flex items-center gap-2">
+          <>
             <Select
               size="sm"
               className="w-40"
@@ -726,8 +726,13 @@ export default function InvoicesPage() {
               options={BILLING_SOURCE_FILTER_OPTIONS}
               buttonClassName="border-[rgb(var(--border-primary)/0.35)]"
             />
-          </div>
+          </>
         }
+        primaryActiveCount={(gradeFilter ? 1 : 0) + (billingSourceFilter ? 1 : 0)}
+        onPrimaryClear={() => {
+          setGradeFilter('')
+          setBillingSourceFilter('')
+        }}
         selectionBar={selectionBar}
         exportOptions={{ filename: 'invoices', formats: ['csv'] }}
         emptyState={{
