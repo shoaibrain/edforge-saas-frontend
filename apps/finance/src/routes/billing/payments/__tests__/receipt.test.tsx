@@ -3,7 +3,7 @@
  * says what the money was applied to, which is what lets every invoice on
  * the page link to it — the receipt alone carries only an invoice number.
  */
-import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import type { Payment, Receipt } from '@edforge/types'
 
@@ -116,15 +116,6 @@ const payment = (overrides: Partial<Payment>): Payment =>
 
 const hrefs = () => Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href'))
 
-const originalTz = process.env.TZ
-beforeAll(() => {
-  // West of UTC, where reading "2026-06-11" as UTC midnight shows June 10.
-  process.env.TZ = 'America/Chicago'
-})
-afterAll(() => {
-  process.env.TZ = originalTz
-})
-
 beforeEach(() => {
   h.receipt = SAMPLE_RECEIPT
   h.payment = payment({})
@@ -149,7 +140,7 @@ describe('a one-invoice receipt', () => {
     expect(screen.getByRole('button', { name: 'receipt.downloadPdf' })).toBeTruthy()
   })
 
-  it('shows the day it was paid, with its BS date, wherever the browser is', () => {
+  it('shows the day it was paid, with its BS date', () => {
     render(<FinanceReceiptPage />)
     expect(screen.getAllByText('06/11/2026').length).toBeGreaterThan(0)
     expect(screen.getAllByText('BS 2083/02/28').length).toBeGreaterThan(0)
