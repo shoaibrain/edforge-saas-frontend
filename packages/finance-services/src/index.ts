@@ -80,6 +80,7 @@ export {
 
 export {
   searchStudents,
+  listAllStudents,
   getStudentFamily,
 } from './services/students.service'
 export type { StudentSearchResult } from './services/students.service'
@@ -112,6 +113,12 @@ export {
   useUpdateFeeStructure,
   useDeleteFeeStructure,
 } from './hooks/useFeeStructures'
+export {
+  useStudentPayables,
+  loadStudentPayables,
+  PAYABLE_INVOICE_STATUSES,
+  type StudentPayables,
+} from './hooks/useStudentPayables'
 
 export {
   paymentKeys,

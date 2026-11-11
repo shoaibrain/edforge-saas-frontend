@@ -7,6 +7,8 @@
 
 import { apiGet } from '@edforge/api-client'
 import type { StudentFamily } from '@edforge/types'
+import { drainPages } from '../utils/drain-pages'
+import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-response'
 
 // Minimal student search result (subset of full StudentResponseDto)
 export interface StudentSearchResult {
@@ -41,6 +43,28 @@ export async function searchStudents(
   )
   if (Array.isArray(response)) return response
   return response?.items ?? []
+}
+
+const ROSTER_PAGE_SIZE = 250
+const ROSTER_MAX_PAGES = 40
+
+/** Every student at the school with the given status, across all pages. */
+export async function listAllStudents(
+  schoolId: string,
+  { status }: { status: string },
+): Promise<StudentSearchResult[]> {
+  return drainPages(
+    async (cursor) =>
+      normalizeFinanceListResponse(
+        await apiGet<StudentSearchResponse | StudentSearchResult[]>('/academics/students', {
+          schoolId,
+          status,
+          limit: ROSTER_PAGE_SIZE,
+          ...(cursor ? { cursor } : {}),
+        }),
+      ),
+    { maxPages: ROSTER_MAX_PAGES, keyOf: (student) => student.studentId },
+  )
 }
 
 /**

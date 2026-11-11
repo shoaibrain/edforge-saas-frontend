@@ -3,7 +3,7 @@
  *
  * Typeahead combobox for searching and selecting a student.
  * Debounces input and queries the academics endpoint.
- * On selection, returns both studentId and studentName.
+ * On selection, returns the student's id, name and current grade.
  */
 
 import { useState, useEffect, useRef } from 'react'
@@ -13,10 +13,17 @@ import { useSearchStudents } from '@edforge/finance-services'
 import type { StudentSearchResult } from '@edforge/finance-services'
 import { UuidBadge } from '@edforge/archetype'
 
+export interface SelectedStudent {
+  studentId: string
+  studentName: string
+  /** Absent or empty when academics has no grade for the student. */
+  currentGradeLevel?: string
+}
+
 interface StudentSearchInputProps {
   schoolId: string
-  value: { studentId: string; studentName: string } | null
-  onChange: (value: { studentId: string; studentName: string } | null) => void
+  value: SelectedStudent | null
+  onChange: (value: SelectedStudent | null) => void
   placeholder?: string
 }
 
@@ -55,6 +62,7 @@ export function StudentSearchInput({
     onChange({
       studentId: student.studentId,
       studentName: student.fullName || `${student.firstName} ${student.lastName}`.trim(),
+      currentGradeLevel: student.currentGradeLevel,
     })
     setSearch('')
     setIsOpen(false)

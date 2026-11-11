@@ -122,9 +122,9 @@ vi.mock('@edforge/i18n', () => {
     'bulkGenerate.footer.invoicesConfigured': '{{count}} invoices will be configured',
     'bulkGenerate.footer.readyToGenerate': 'Ready to generate {{count}} invoices',
     'bulkGenerate.common.lineItem': 'line item',
-    'bulkGenerate.common.lineItem_plural': 'line items',
+    'bulkGenerate.common.lineItem_other': 'line items',
     'bulkGenerate.common.student': 'student',
-    'bulkGenerate.common.student_plural': 'students',
+    'bulkGenerate.common.student_other': 'students',
     'bulkGenerate.confirm.title': 'Generate invoices?',
     'bulkGenerate.confirm.description': 'Generate {{count}} invoices? This cannot be undone.',
     'bulkGenerate.confirm.body': 'Invoices for {{count}} students will be created as drafts. You can review and issue them from the invoices list.',
@@ -154,7 +154,8 @@ vi.mock('@edforge/i18n', () => {
   return {
     useTranslation: () => ({
       t: (key: string, options?: Record<string, unknown>) => {
-        let value = messages[key] ?? key
+        const plural = options?.count !== undefined && options.count !== 1 ? messages[`${key}_other`] : undefined
+        let value = plural ?? messages[key] ?? key
         for (const [token, replacement] of Object.entries(options ?? {})) {
           value = value.replaceAll(`{{${token}}}`, String(replacement))
         }
@@ -196,7 +197,7 @@ vi.mock('@edforge/finance-services', async () => {
     }),
     useFeeStructures: () => ({
       data: [
-        { id: 'fee-1', name: 'Tuition', amount: 1000, applicableGrades: [] },
+        { id: 'fee-1', name: 'Tuition', amount: 1000, gradeLevels: [], academicYear: '2026-27', isActive: true },
       ],
       isLoading: false,
     }),

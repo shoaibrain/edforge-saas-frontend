@@ -82,7 +82,8 @@ export type PaymentStatus =
 /** One allocation target on a recorded payment (response side). */
 export type PaymentApplication =
   | { targetType: 'invoice'; invoiceId: string; amount: number }
-  | { targetType: 'opening_balance'; amount: number }
+  /** `studentId` is absent on a payment recorded for one invoice with overflow. */
+  | { targetType: 'opening_balance'; amount: number; studentId?: string }
 
 export interface Payment {
   id: string
@@ -169,6 +170,10 @@ export interface VerifyPaymentResponse {
 // RECORD MANUAL PAYMENT (cash, bank_transfer, cheque)
 // ============================================================================
 
+export type ManualPaymentApplicationInput =
+  | { invoiceId: string; amount: number }
+  | { targetType: 'opening_balance'; studentId: string; amount: number }
+
 export interface RecordManualPaymentDto {
   /**
    * Single-target payment. Optional now that family-billing supports a
@@ -177,14 +182,14 @@ export interface RecordManualPaymentDto {
    */
   invoiceId?: string
   /**
-   * Family-billing (FB) — multi-target application: split one payment across
-   * 2..20 distinct invoices (typically the open invoices of a family's
-   * students). Alternative to `invoiceId`; same /manual endpoint.
+   * Explicit allocation: each entry pays an invoice or a student's previous
+   * (opening) balance, and the amounts must add up to `amount` exactly.
+   * Valid lists: two or more invoices, or at least one previous-balance entry
+   * with any number of invoices; at most 20 entries, one previous-balance
+   * entry per student. Alternative to `invoiceId`; same /manual endpoint.
+   * `idempotencyKey` is required when a previous-balance entry is present.
    */
-  applications?: Array<{
-    invoiceId: string
-    amount: number
-  }>
+  applications?: ManualPaymentApplicationInput[]
   /** Family the payment is applied against, when using `applications[]`. */
   familyId?: string
   gateway: 'cash' | 'bank_transfer' | 'cheque'
@@ -234,6 +239,12 @@ export interface PaymentFilterDto {
 export interface DashboardSummary {
   totalInvoiced: number
   totalCollected: number
+  /**
+   * Money collected against previous (opening) balances in the period. It is
+   * cash received but not invoice revenue, so it is NOT part of
+   * `totalCollected` or `collectionRate`. Absent on older servers.
+   */
+  previousBalanceCollected?: number
   outstanding: number
   overdue: number
   collectionRate: number // 0-100

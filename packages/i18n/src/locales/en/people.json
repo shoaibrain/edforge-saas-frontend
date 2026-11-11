@@ -82,7 +82,7 @@
     "clearActiveFilters": "Clear ({{count}})",
     "clearSelection": "Clear selection",
     "selectedRows": "{{count}} selected",
-    "selectedRows_plural": "{{count}} selected",
+    "selectedRows_other": "{{count}} selected",
     "paginationShowing": "Showing {{start}}-{{end}} of {{total}} results",
     "rowsPerPage": "{{size}} / page",
     "previousPage": "Prev",
@@ -118,14 +118,14 @@
   },
   "bulkDelete": {
     "title": "Delete {{count}} staff member?",
-    "title_plural": "Delete {{count}} staff members?",
+    "title_other": "Delete {{count}} staff members?",
     "description": "This removes their staff records from the roster.",
     "fanOutNote": "Each row is a separate request. A failure on one staff member doesn't roll back the others.",
     "confirm": "Delete {{count}}",
     "deleting": "Deleting…",
     "toasts": {
       "success": "Deleted {{count}} staff member",
-      "success_plural": "Deleted {{count}} staff members",
+      "success_other": "Deleted {{count}} staff members",
       "allFailed": "No staff deleted — every request failed",
       "partial": "Deleted {{ok}}; {{failed}} failed"
     }
@@ -408,9 +408,9 @@
         "personal": "Personal Information"
       },
       "addressCount": "{{count}} address",
-      "addressCount_plural": "{{count}} addresses",
+      "addressCount_other": "{{count}} addresses",
       "contactCount": "{{count}} contact",
-      "contactCount_plural": "{{count}} contacts",
+      "contactCount_other": "{{count}} contacts",
       "assigned": "Assigned",
       "userAccountWillBeCreated": "User account will be created",
       "noUserAccount": "No user account",
@@ -571,7 +571,7 @@
     "noExpiration": "No expiration",
     "expired": "Expired",
     "daysRemaining": "{{count}} day remaining",
-    "daysRemaining_plural": "{{count}} days remaining",
+    "daysRemaining_other": "{{count}} days remaining",
     "expiresOn": "Expires {{date}}",
     "issued": "Issued {{date}}",
     "document": "Document",
@@ -686,9 +686,9 @@
     },
     "duration": {
       "days": "{{count}} day",
-      "days_plural": "{{count}} days",
+      "days_other": "{{count}} days",
       "hours": "{{count}} hour",
-      "hours_plural": "{{count}} hours"
+      "hours_other": "{{count}} hours"
     },
     "status": {
       "approved": "Approved",
@@ -776,9 +776,9 @@
     "emptyDescription": "Use the actions menu to assign this staff member to a school.",
     "teachingSections": "Teaching Sections",
     "sectionsCount": "{{count}} section",
-    "sectionsCount_plural": "{{count}} sections",
+    "sectionsCount_other": "{{count}} sections",
     "studentsCount": "{{count}} student",
-    "studentsCount_plural": "{{count}} students",
+    "studentsCount_other": "{{count}} students",
     "setPrimary": "Set as primary assignment",
     "createAssignment": "Create Assignment",
     "ongoingHelp": "Leave blank for ongoing",
@@ -834,7 +834,7 @@
       "terminateConfirm": "Terminate",
       "cancel": "Cancel",
       "terminateSuccess": "Terminated {{count}} session.",
-      "terminateSuccess_plural": "Terminated {{count}} sessions.",
+      "terminateSuccess_other": "Terminated {{count}} sessions.",
       "terminateError": "Couldn't terminate sessions. Please try again."
     }
   },

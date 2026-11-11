@@ -163,17 +163,9 @@ export function Step4Review({
           <SummaryRow icon={Users} label={t('bulkGenerate.step4.recipients')}>
             {t('bulkGenerate.step4.recipientSummary', {
               studentCount: students.length,
-              studentLabel: t(
-                students.length === 1
-                  ? 'bulkGenerate.common.student'
-                  : 'bulkGenerate.common.student_plural',
-              ),
+              studentLabel: t('bulkGenerate.common.student', { count: students.length }),
               gradeCount: grades.length,
-              gradeLabel: t(
-                grades.length === 1
-                  ? 'bulkGenerate.common.grade'
-                  : 'bulkGenerate.common.grade_plural',
-              ),
+              gradeLabel: t('bulkGenerate.common.grade', { count: grades.length }),
             })}
           </SummaryRow>
           <SummaryRow icon={FileText} label={t('bulkGenerate.step4.feeStructures')}>

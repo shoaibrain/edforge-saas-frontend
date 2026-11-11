@@ -137,6 +137,11 @@ export function defaultDetails(): WizardDetails {
   }
 }
 
+/** The school's current academic year, else the first one listed. */
+export function defaultAcademicYear(years: ReadonlyArray<{ name: string; isCurrent?: boolean }>): string {
+  return (years.find(y => y.isCurrent) ?? years[0])?.name ?? ''
+}
+
 // ---------------------------------------------------------------------------
 // Computed invoice projections (Steps 2 + 4)
 // ---------------------------------------------------------------------------
