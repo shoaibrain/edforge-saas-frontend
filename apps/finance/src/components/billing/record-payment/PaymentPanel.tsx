@@ -113,9 +113,7 @@ export function PaymentPanel(props: PaymentPanelProps) {
               value={props.amountValue}
               onChange={(e) => props.onAmountChange(e.target.value)}
               placeholder="0.00"
-              // `!` beats the shell's global native-input rule (apps/shell/src/index.css),
-              // whose :not() chain outranks a plain utility class.
-              className="h-full min-w-0 flex-1 !rounded-none !border-0 !bg-transparent !px-2.5 !py-0 !text-2xl font-semibold tabular-nums text-[rgb(var(--text-primary))] focus:outline-none"
+              className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-2.5 py-0 text-2xl font-semibold tabular-nums text-[rgb(var(--text-primary))] focus:outline-none"
             />
           </div>
           {(props.quickFills?.length || props.onClear) && (

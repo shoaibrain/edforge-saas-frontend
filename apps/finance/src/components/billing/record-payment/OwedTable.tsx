@@ -200,9 +200,8 @@ export function OwedTable({
         aria-invalid={exceeds}
         className={cn(
           INPUT,
-          // `!`: the shell's global native-input rule otherwise wins the border colour.
           exceeds
-            ? '!border-[rgb(var(--state-danger-border))] focus:ring-[rgb(var(--state-danger-border)/0.35)]'
+            ? 'border-[rgb(var(--state-danger-border))] focus:ring-[rgb(var(--state-danger-border)/0.35)]'
             : 'border-[rgb(var(--border-primary))] focus:border-[rgb(var(--border-focus))] focus:ring-[rgb(var(--border-focus)/0.25)]',
         )}
       />
