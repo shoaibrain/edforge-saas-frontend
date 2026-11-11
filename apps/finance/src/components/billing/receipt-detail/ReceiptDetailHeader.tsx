@@ -41,10 +41,20 @@ export function ReceiptDetailHeader({
   const { t } = useTranslation('payments')
   const download = useDownloadReceiptPdf()
 
+  // A shared link must not carry `recorded`: whoever opens it would be told
+  // they had just recorded the payment.
   const copyLink = () => {
-    void navigator.clipboard
-      ?.writeText(window.location.href)
-      .then(() => toast.success(t('receiptDetail.linkCopied')))
+    const url = new URL(window.location.href)
+    url.searchParams.delete('recorded')
+    const copied = navigator.clipboard?.writeText(url.toString())
+    if (!copied) {
+      toast.error(t('receiptDetail.copyFailed'))
+      return
+    }
+    copied.then(
+      () => toast.success(t('receiptDetail.linkCopied')),
+      () => toast.error(t('receiptDetail.copyFailed')),
+    )
   }
 
   const menuItems: ActionsMenuItem[] = [

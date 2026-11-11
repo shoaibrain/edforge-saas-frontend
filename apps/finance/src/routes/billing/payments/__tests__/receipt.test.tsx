@@ -4,7 +4,7 @@
  * the page link to it — the receipt alone carries only an invoice number.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
 import type { Payment, Receipt } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
   invoices: {} as Record<string, unknown>,
   search: {} as { invoiceId?: string; recorded?: boolean },
   navigate: vi.fn(),
+  receiptError: null as unknown,
+  voidMutate: vi.fn(),
 }))
 
 vi.mock('@edforge/finance-services', () => ({
@@ -20,16 +22,13 @@ vi.mock('@edforge/finance-services', () => ({
     data: h.receipt,
     isLoading: false,
     isPending: false,
-    error: null,
+    error: h.receiptError,
     refetch: vi.fn(),
   }),
   usePayment: () => ({ data: h.payment, isLoading: false }),
   useInvoice: (_school: string, invoiceId: string) => ({ data: invoiceId ? h.invoices[invoiceId] : undefined }),
   useDownloadReceiptPdf: () => ({ mutate: vi.fn(), isPending: false }),
-}))
-
-vi.mock('../../../../components/billing/BulkVoidPaymentsDrawer', () => ({
-  BulkVoidPaymentsDrawer: () => null,
+  useVoidPayment: () => ({ mutateAsync: h.voidMutate, isPending: false }),
 }))
 
 vi.mock('../../../../stores/app.store', () => ({
@@ -73,6 +72,7 @@ vi.mock('@edforge/i18n', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }))
 
+import { toast } from 'sonner'
 import FinanceReceiptPage from '../receipt'
 
 /** The receipt exactly as the API returned it for RCP-420-2606-0005. */
@@ -124,6 +124,8 @@ beforeEach(() => {
   }
   h.search = {}
   h.navigate.mockReset()
+  h.receiptError = null
+  h.voidMutate.mockReset().mockResolvedValue({})
 })
 afterEach(cleanup)
 
@@ -243,5 +245,96 @@ describe('arriving at the receipt', () => {
   it('otherwise, the back link returns to Payments', () => {
     render(<FinanceReceiptPage />)
     expect(screen.getByText('receiptDetail.backToPayments').closest('a')?.getAttribute('href')).toBe('/payments')
+  })
+})
+
+describe('actions', () => {
+  it('copies a link without `recorded`, so whoever opens it is not told they just took the money', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    window.history.pushState({}, '', '/finance/payments/pay-585/receipt?recorded=true&invoiceId=inv-585')
+    render(<FinanceReceiptPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.moreActions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'receiptDetail.copyLink' }))
+
+    const copied = new URL(writeText.mock.calls[0][0] as string)
+    expect(copied.searchParams.has('recorded')).toBe(false)
+    expect(copied.searchParams.get('invoiceId')).toBe('inv-585')
+    window.history.pushState({}, '', '/')
+  })
+
+  it('voids through the one-payment dialog, with a reason, and stays on the page', async () => {
+    render(<FinanceReceiptPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.moreActions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'paymentsList.voidPayment' }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).toContain('RCP-420-2606-0005')
+    expect(dialog.textContent).not.toContain('Unknown student')
+
+    fireEvent.change(screen.getByPlaceholderText('paymentsList.voidReasonPlaceholder'), {
+      target: { value: 'Recorded twice' },
+    })
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /paymentsList\.voidPayment/ }).at(-1)!)
+
+    await waitFor(() => expect(h.voidMutate).toHaveBeenCalledTimes(1))
+    expect(h.voidMutate).toHaveBeenCalledWith({
+      paymentId: 'ecdfea5c-6e96-468d-b354-9fc920f32699',
+      data: { reason: 'Recorded twice' },
+    })
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('paymentsList.voidSuccess'))
+    expect(h.navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('a payment without a receipt', () => {
+  const refused = { response: { status: 400 } }
+
+  it('voided: says so, with the reason, instead of an error with a Retry that can never work', () => {
+    h.receipt = undefined
+    h.receiptError = refused
+    h.payment = payment({
+      status: 'cancelled',
+      receiptNumber: 'RCP-420-2606-0005',
+      paidAt: '2026-06-11',
+      updatedAt: '2026-06-12T09:00:00Z',
+      metadata: { voidReason: 'Recorded twice' },
+      refunds: [],
+    })
+    render(<FinanceReceiptPage />)
+
+    expect(screen.getByText('receiptDetail.state.voidedTitle')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'RCP-420-2606-0005' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'actions.retry' })).toBeNull()
+    expect(hrefs()).toContain('/invoices/inv-585')
+  })
+
+  it('part-refunded: shows what was refunded and what is still held', () => {
+    h.receipt = undefined
+    h.receiptError = refused
+    h.payment = payment({
+      status: 'partially_refunded',
+      amount: 500,
+      paidAt: '2026-06-11',
+      updatedAt: '2026-06-12T09:00:00Z',
+      metadata: {},
+      refunds: [
+        { id: 'rf-1', paymentId: 'p', amount: 200, reason: 'Uniform returned', status: 'completed', refundedAt: '2026-06-12', createdAt: '2026-06-12' },
+      ],
+    })
+    render(<FinanceReceiptPage />)
+
+    expect(screen.getByText('receiptDetail.state.partialTitle')).toBeTruthy()
+    expect(screen.getByText('receiptDetail.state.refunds')).toBeTruthy()
+    expect(screen.getByText('Uniform returned')).toBeTruthy()
+  })
+
+  it('still shows the error when the payment itself cannot be read', () => {
+    h.receipt = undefined
+    h.receiptError = { response: { status: 404 } }
+    h.payment = undefined
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('error.receiptNotFound')).toBeTruthy()
   })
 })

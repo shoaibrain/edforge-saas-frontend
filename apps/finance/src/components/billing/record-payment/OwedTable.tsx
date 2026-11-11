@@ -63,14 +63,14 @@ function parseAmount(raw: string | undefined): number {
 }
 
 const HEAD =
-  'px-3 py-2.5 text-left text-2xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-secondary))] border-b border-[rgb(var(--border-primary))] whitespace-nowrap'
+  'px-2.5 py-2.5 text-left text-2xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-secondary))] border-b border-[rgb(var(--border-primary))] whitespace-nowrap'
 
-const CELL = 'border-b border-[rgb(var(--border-primary))] px-3 py-3 align-middle'
+const CELL = 'border-b border-[rgb(var(--border-primary))] px-2.5 py-3 align-middle'
 
 const MONEY = 'whitespace-nowrap font-mono text-xs tabular-nums'
 
 const INPUT =
-  'w-28 rounded-lg border bg-[rgb(var(--background-secondary))] px-2.5 py-1.5 text-right font-mono text-sm tabular-nums text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2'
+  'w-24 rounded-lg border bg-[rgb(var(--background-secondary))] px-2.5 py-1.5 text-right font-mono text-sm tabular-nums text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2'
 
 interface Group {
   studentId: string
@@ -178,7 +178,6 @@ export function OwedTable({
 
   const amountCell = (
     key: string,
-    owed: number,
     exceeds: boolean,
     srLabel: string,
     exceedsMessage: string,
@@ -189,11 +188,9 @@ export function OwedTable({
       </label>
       <input
         id={`alloc-${key}`}
-        type="number"
+        type="text"
         inputMode="decimal"
-        min="0"
-        max={owed}
-        step="0.01"
+        autoComplete="off"
         value={allocations[key] ?? ''}
         onChange={(e) => onChange(key, e.target.value)}
         placeholder="0.00"
@@ -300,7 +297,7 @@ export function OwedTable({
                               {inv.invoiceNumber}
                             </Link>
                             {inv.description && (
-                              <span className="mt-0.5 block truncate text-xs text-[rgb(var(--text-tertiary))]">
+                              <span className="mt-0.5 block max-w-56 truncate text-xs text-[rgb(var(--text-tertiary))]">
                                 {inv.description}
                               </span>
                             )}
@@ -325,7 +322,6 @@ export function OwedTable({
                           {owedCell(inv.amountDue)}
                           {amountCell(
                             inv.invoiceId,
-                            inv.amountDue,
                             standing === 'over',
                             t('recordPayment.family.allocationLabel', { invoice: inv.invoiceNumber }),
                             t('recordPayment.family.allocation.exceedsBalance', { balance: format(inv.amountDue) }),
@@ -362,7 +358,6 @@ export function OwedTable({
                           {owedCell(previous.remaining)}
                           {amountCell(
                             key,
-                            previous.remaining,
                             standing === 'over',
                             t('recordPayment.allocation.previousBalanceLabel', { student: group.studentName }),
                             t('recordPayment.allocation.exceedsPreviousBalance', { balance: format(previous.remaining) }),
@@ -378,17 +373,17 @@ export function OwedTable({
               </tbody>
               <tfoot className="bg-[rgb(var(--background-secondary))]">
                 <tr>
-                  <td className="px-3 py-3" />
-                  <td colSpan={2} className="px-3 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
+                  <td className="px-2.5 py-3" />
+                  <td colSpan={2} className="px-2.5 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {t(grouped ? 'recordPayment.table.familyTotal' : 'recordPayment.table.total')}
                   </td>
-                  <td className={cn(MONEY, 'px-3 py-3 text-right font-semibold text-[rgb(var(--text-primary))]')}>
+                  <td className={cn(MONEY, 'px-2.5 py-3 text-right font-semibold text-[rgb(var(--text-primary))]')}>
                     {format(summary.totalOwed)}
                   </td>
-                  <td className={cn(MONEY, 'px-3 py-3 pr-5 text-right text-sm font-bold text-[rgb(var(--state-success-fg))]')}>
+                  <td className={cn(MONEY, 'px-2.5 py-3 pr-5 text-right text-sm font-bold text-[rgb(var(--state-success-fg))]')}>
                     {format(summary.paying)}
                   </td>
-                  <td className={cn(MONEY, 'px-3 py-3 text-right font-semibold text-[rgb(var(--text-primary))]')}>
+                  <td className={cn(MONEY, 'px-2.5 py-3 text-right font-semibold text-[rgb(var(--text-primary))]')}>
                     {format(summary.leftAfter)}
                   </td>
                 </tr>

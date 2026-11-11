@@ -1048,7 +1048,6 @@
     "loadingInvoices": "Loading invoices...",
     "validAmountError": "Please enter a valid amount",
     "amountTooLarge": "Amount can't exceed {{max}}.",
-    "referenceRequired": "Reference number is required for bank transfer / cheque",
     "recordSuccess": "Payment recorded successfully",
     "recordFailed": "Failed to record payment",
     "validationErrorsTitle": "The payment couldn't be recorded:",
@@ -1091,7 +1090,8 @@
       "familyNothingOwed": "This family has no open invoices and no previous balance.",
       "loadFailed": "Could not load what this student owes.",
       "retry": "Try again",
-      "staleRefreshed": "The amounts owed have changed since this page loaded. They have been refreshed: check the rows and record again."
+      "staleRefreshed": "The amounts owed have changed since this page loaded. They have been refreshed: check the rows and record again.",
+      "voidedKeyRetry": "Press Record again to record this as a new payment."
     },
     "family": {
       "modeAria": "Payment mode",
@@ -1197,7 +1197,9 @@
       "applyingItems_other": "{{count}} items · {{name}}",
       "inWords": "In words",
       "recordAmount": "Record {{amount}}",
-      "footnote": "Issues a receipt and updates each balance. A receipt can be voided later."
+      "footnote": "Issues a receipt and updates each balance. A receipt can be voided later.",
+      "referenceRequiredCheque": "Enter the cheque number to record a cheque payment.",
+      "referenceRequiredBank": "Enter the bank reference to record a bank transfer."
     },
     "start": {
       "who": "Who is paying?",
@@ -1736,6 +1738,23 @@
       "studentNo": "Student no.",
       "emisId": "EMIS ID",
       "viewAccount": "View student account"
+    },
+    "copyFailed": "Couldn't copy the link. Copy it from the address bar instead.",
+    "state": {
+      "payment": "Payment",
+      "voidedTitle": "This payment was voided.",
+      "voidedBody": "Voided on {{date}}. Reason: {{reason}}. A voided payment has no receipt.",
+      "voidedBodyNoReason": "Voided on {{date}}. A voided payment has no receipt.",
+      "refundedTitle": "This payment was refunded in full.",
+      "refundedBody": "Its receipt is no longer issued.",
+      "partialTitle": "{{refunded}} of {{amount}} was refunded.",
+      "partialBody": "{{held}} is still held. Receipts are issued only for completed payments, so this one can't be downloaded.",
+      "otherTitle": "This payment is {{status}}.",
+      "otherBody": "A receipt is issued once a payment is completed.",
+      "voided": "Voided",
+      "refunded": "Refunded",
+      "stillHeld": "{{amount}} still held",
+      "refunds": "Refunds"
     }
   }
 }

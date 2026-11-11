@@ -315,3 +315,19 @@ export function allocateOverdue(
   for (const p of previousBalances) allocations[previousBalanceKey(p.studentId)] = ''
   return allocations
 }
+
+const AMOUNT_TEXT = /^\d*(\.\d*)?$/
+
+/**
+ * What an amount field keeps of a keystroke or paste: digits with at most two
+ * decimals. A value with anything else in it (`1e5`, `-50`, letters) leaves
+ * the field as it was, and extra decimals are cut, never rounded, so the
+ * amount recorded is one the operator typed. Commas are dropped.
+ */
+export function sanitizeAmountInput(raw: string, previous: string): string {
+  const value = raw.replace(/,/g, '').trim()
+  if (value === '') return ''
+  if (!AMOUNT_TEXT.test(value)) return previous
+  const [whole, fraction] = value.split('.')
+  return fraction === undefined ? whole : `${whole}.${fraction.slice(0, 2)}`
+}

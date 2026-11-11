@@ -7,6 +7,7 @@ import {
   daysPastDue,
   previousBalanceKey,
   rowStanding,
+  sanitizeAmountInput,
   spreadAmount,
   summarizeOwed,
   validatePaymentAllocation,
@@ -358,5 +359,24 @@ describe('daysPastDue and rowStanding', () => {
     expect(rowStanding(100, 40)).toBe('part')
     expect(rowStanding(100, 100)).toBe('cleared')
     expect(rowStanding(100, 100.5)).toBe('over')
+  })
+})
+
+describe('sanitizeAmountInput', () => {
+  it('keeps digits with at most two decimals, cutting (never rounding) the rest', () => {
+    expect(sanitizeAmountInput('1234.567', '')).toBe('1234.56')
+    expect(sanitizeAmountInput('1234.5', '')).toBe('1234.5')
+    expect(sanitizeAmountInput('1234.', '')).toBe('1234.')
+    expect(sanitizeAmountInput('.5', '')).toBe('.5')
+    expect(sanitizeAmountInput('46,800', '')).toBe('46800')
+    expect(sanitizeAmountInput('', '500')).toBe('')
+  })
+
+  it('leaves the field as it was for an exponent, a sign or letters', () => {
+    expect(sanitizeAmountInput('1e5', '1')).toBe('1')
+    expect(sanitizeAmountInput('-50', '5')).toBe('5')
+    expect(sanitizeAmountInput('+50', '5')).toBe('5')
+    expect(sanitizeAmountInput('12a', '12')).toBe('12')
+    expect(sanitizeAmountInput('1.2.3', '1.2')).toBe('1.2')
   })
 })

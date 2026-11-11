@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   payablesState: { isLoading: false, isError: false },
   family: null as null | { id: string; name: string; primaryContact: { name: string } },
   familyOpenInvoices: undefined as unknown,
-  search: {} as { invoiceId?: string; amount?: string },
+  search: {} as { invoiceId?: string; amount?: string; studentId?: string; studentName?: string },
 }))
 
 const ELDER = 'stu-elder'
@@ -523,6 +523,74 @@ describe('family mode', () => {
 
     await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
     expect(sent().amount).toBe(4000)
+  })
+})
+
+describe('amounts, references and retries', () => {
+  it('an amount keeps at most two decimals and ignores exponents and signs', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+
+    fireEvent.change(received(), { target: { value: '1234.567' } })
+    expect(received().value).toBe('1234.56')
+    expect(amountInput('kartik').value).toBe('1234.56')
+
+    fireEvent.change(received(), { target: { value: '1e5' } })
+    expect(received().value).toBe('1234.56')
+
+    setAmount('kartik', '-50')
+    expect(amountInput('kartik').value).toBe('1234.56')
+  })
+
+  it('a cheque without its number is refused by name, and the field is marked and focused', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+    fireEvent.click(screen.getByRole('radio', { name: 'gateway.cheque' }))
+    submit()
+
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('recordPayment.panel.referenceRequiredCheque')).toBeTruthy()
+    const field = document.getElementById('payment-reference') as HTMLInputElement
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(field)
+
+    fireEvent.change(field, { target: { value: '004512' } })
+    expect(field.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('a retry key the server reports as voided is dropped, so the next press records a new payment', async () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
+    h.mutateAsync.mockRejectedValueOnce({
+      response: { data: { code: 'PAYMENT_IDEMPOTENCY_KEY_VOIDED', message: 'That payment was voided.' } },
+    })
+    renderForStudent()
+
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('recordPayment.allocation.voidedKeyRetry')).toBeTruthy()
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(h.mutateAsync.mock.calls[1][0].idempotencyKey).not.toBe(h.mutateAsync.mock.calls[0][0].idempotencyKey)
+  })
+})
+
+describe('deep link to a student', () => {
+  it('?studentId= opens on that student\'s dues, as the invoice drawer link expects', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    h.search = { studentId: ELDER, studentName: 'Asha Thakur' }
+    render(<RecordPaymentPage />)
+
+    expect(screen.queryByText('recordPayment.start.who')).toBeNull()
+    expect(amountInput('kartik').value).toBe('4100')
+    expect(amountInput(previousBalanceKey(ELDER)).value).toBe('22550')
+    expect(screen.getByText('Asha Thakur')).toBeTruthy()
+  })
+
+  it('without a name, takes it from the student\'s invoices', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    h.search = { studentId: ELDER }
+    render(<RecordPaymentPage />)
+    expect(screen.getAllByText('Snapshot name').length).toBeGreaterThan(0)
   })
 })
 

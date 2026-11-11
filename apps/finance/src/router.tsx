@@ -84,6 +84,19 @@ const recordPaymentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments/record',
     component: RecordPaymentPage,
+    // `studentId` opens the page on that student's dues (from an invoice's
+    // payment drawer); `invoiceId` + `amount` pay one known invoice.
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { studentId?: string; studentName?: string; invoiceId?: string; amount?: string } => ({
+        studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
+        studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
+        invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
+        amount:
+            typeof search.amount === 'string' || typeof search.amount === 'number'
+                ? String(search.amount)
+                : undefined,
+    }),
 })
 
 // Receipt Detail (M1.5-FU.2 — moved from shell). The optional `invoiceId`

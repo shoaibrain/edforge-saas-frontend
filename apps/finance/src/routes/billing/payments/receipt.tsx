@@ -17,16 +17,19 @@
  */
 
 import { useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import { toast } from 'sonner'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { useInvoice, usePayment, usePaymentReceipt } from '@edforge/finance-services'
+import { useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
 import { Skeleton } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { BulkVoidPaymentsDrawer } from '../../../components/billing/BulkVoidPaymentsDrawer'
+import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
 import {
+  PaymentStateDetail,
   ReceiptCoversCard,
   ReceiptDetailAside,
   ReceiptDetailHeader,
@@ -59,12 +62,59 @@ export default function FinanceReceiptPage() {
   const shape = receipt ? receiptShape(receipt, payment, fromInvoiceId ?? null) : null
   const singleInvoiceId = shape?.kind === 'invoice' ? shape.invoiceId : null
   const { data: invoice } = useInvoice(activeSchoolId ?? '', singleInvoiceId ?? '')
+  const voidMutation = useVoidPayment(activeSchoolId ?? '')
+
+  const handleVoidConfirm = async (reason: string) => {
+    if (!payment) return
+    try {
+      await voidMutation.mutateAsync({ paymentId: payment.id, data: { reason } })
+      toast.success(t('paymentsList.voidSuccess'))
+      setVoidOpen(false)
+    } catch {
+      toast.error(t('paymentsList.voidFailed'))
+    }
+  }
 
   // Loading covers BOTH in-flight fetch AND the idle pre-resolution
   // window when activeSchoolId hasn't hydrated yet (same pattern as
   // the M1.5-FU.1 CodeRabbit fix on the shell receipt page).
   if (isLoading || isPending || paymentLoading) {
     return <ReceiptDetailSkeleton />
+  }
+
+  const backLink = fromInvoiceId ? (
+    <Link
+      to="/invoices/$invoiceId"
+      params={{ invoiceId: fromInvoiceId }}
+      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t('receiptDetail.backToInvoice')}
+    </Link>
+  ) : (
+    <Link
+      to="/payments"
+      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t('receiptDetail.backToPayments')}
+    </Link>
+  )
+
+  // Voided, refunded or not completed: the server issues no receipt, but the
+  // payment record still says what happened.
+  if (payment && payment.status !== 'completed') {
+    return (
+      <div className="mx-auto max-w-7xl space-y-4 p-6">
+        {backLink}
+        <PaymentStateDetail
+          payment={payment}
+          schoolId={activeSchoolId ?? ''}
+          settings={settings}
+          format={format}
+        />
+      </div>
+    )
   }
 
   if (error || !receipt || !shape) {
@@ -136,24 +186,7 @@ export default function FinanceReceiptPage() {
         />
       )}
 
-      {fromInvoiceId ? (
-        <Link
-          to="/invoices/$invoiceId"
-          params={{ invoiceId: fromInvoiceId }}
-          className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('receiptDetail.backToInvoice')}
-        </Link>
-      ) : (
-        <Link
-          to="/payments"
-          className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('receiptDetail.backToPayments')}
-        </Link>
-      )}
+      {backLink}
 
       <ReceiptDetailHeader
         receipt={receipt}
@@ -197,18 +230,16 @@ export default function FinanceReceiptPage() {
         <ReceiptDetailAside receipt={receipt} status={status} settings={settings} />
       </div>
 
-      {payment && activeSchoolId && (
-        <BulkVoidPaymentsDrawer
-          open={voidOpen}
-          onClose={() => setVoidOpen(false)}
-          payments={voidOpen ? [payment] : []}
-          schoolId={activeSchoolId}
-          onComplete={() => {
-            setVoidOpen(false)
-            void navigate({ to: '/payments' })
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {voidOpen && payment && (
+          <VoidPaymentDialog
+            payment={{ ...payment, receiptNumber: payment.receiptNumber ?? receipt.receiptNumber }}
+            isPending={voidMutation.isPending}
+            onConfirm={(reason) => void handleVoidConfirm(reason)}
+            onCancel={() => setVoidOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

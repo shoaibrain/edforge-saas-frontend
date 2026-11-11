@@ -95,3 +95,22 @@ export function receiptShape(
   }
   return { kind: 'allocation', rows }
 }
+
+/** What the payment went to, from the payment record alone. */
+export function paymentShareRows(payment: Payment): ReceiptShareRow[] {
+  const applications = payment.applications ?? []
+  const rows: ReceiptShareRow[] = applications.map((app) =>
+    app.targetType === 'invoice'
+      ? { kind: 'invoice', invoiceId: app.invoiceId, amount: app.amount }
+      : { kind: 'previous', studentId: app.studentId, amount: app.amount },
+  )
+  if (payment.invoiceId && !rows.some((r) => r.invoiceId === payment.invoiceId)) {
+    const elsewhere = rows.reduce((sum, r) => sum + r.amount, 0)
+    rows.unshift({
+      kind: 'invoice',
+      invoiceId: payment.invoiceId,
+      amount: Math.round((payment.amount - elsewhere) * 100) / 100,
+    })
+  }
+  return rows
+}

@@ -4,7 +4,7 @@
  * Stays in view beside the allocation table on wide screens.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
   Banknote,
@@ -45,6 +45,8 @@ interface PaymentPanelProps {
   onMethodChange: (method: ManualMethod) => void
   reference: string
   onReferenceChange: (value: string) => void
+  /** A submit was refused for a missing reference: mark and focus the field. */
+  referenceInvalid?: boolean
   maxReferenceLength: number
   paidDate: string
   onPaidDateChange: (iso: string) => void
@@ -78,6 +80,10 @@ const FIELD =
 export function PaymentPanel(props: PaymentPanelProps) {
   const { t } = useTranslation('payments')
   const [noteOpen, setNoteOpen] = useState(props.notes.length > 0)
+  const referenceRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (props.referenceInvalid) referenceRef.current?.focus()
+  }, [props.referenceInvalid])
   const needsReference = props.method !== 'cash'
   const StatusIcon =
     props.status?.tone === 'ok' ? CheckCircle2 : props.status?.tone === 'over' ? AlertTriangle : Info
@@ -106,10 +112,9 @@ export function PaymentPanel(props: PaymentPanelProps) {
             <span className="pl-3.5 text-sm font-semibold text-[rgb(var(--text-tertiary))]">{props.currency}</span>
             <input
               id="amount-received"
-              type="number"
+              type="text"
               inputMode="decimal"
-              min="0"
-              step="0.01"
+              autoComplete="off"
               value={props.amountValue}
               onChange={(e) => props.onAmountChange(e.target.value)}
               placeholder="0.00"
@@ -183,17 +188,19 @@ export function PaymentPanel(props: PaymentPanelProps) {
                 <span className="text-[rgb(var(--state-danger-fg))]">*</span>
               </label>
               <input
+                ref={referenceRef}
                 id="payment-reference"
                 type="text"
                 value={props.reference}
                 onChange={(e) => props.onReferenceChange(e.target.value)}
                 maxLength={props.maxReferenceLength}
+                aria-invalid={props.referenceInvalid || undefined}
                 placeholder={t(
                   props.method === 'cheque'
                     ? 'recordPayment.chequeReferencePlaceholder'
                     : 'recordPayment.bankReferencePlaceholder',
                 )}
-                className={cn(FIELD, 'font-mono')}
+                className={cn(FIELD, 'font-mono', props.referenceInvalid && 'border-[rgb(var(--state-danger-border))]')}
               />
             </div>
           )}

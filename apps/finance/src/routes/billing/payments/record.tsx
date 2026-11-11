@@ -52,6 +52,7 @@ import {
   allocateEverything,
   allocateOverdue,
   allocatedTotal,
+  sanitizeAmountInput,
   buildManualPaymentTargets,
   spreadAmount,
   summarizeOwed,
@@ -66,8 +67,11 @@ const MAX_PAYMENT_AMOUNT = 10_000_000
 const MAX_REFERENCE_LENGTH = 100
 const MAX_NOTES_LENGTH = 500
 
+/** Today in the operator's own time zone; a UTC date is yesterday before 05:45 in Nepal. */
 function todayISO(): string {
-  return new Date().toISOString().split('T')[0]
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 /** The amount-received field's text for a set of row amounts. */
@@ -99,16 +103,25 @@ export default function RecordPaymentPage() {
   const searchParams = useSearch({ strict: false }) as {
     invoiceId?: string
     amount?: string
+    studentId?: string
+    studentName?: string
   }
 
   const [mode, setMode] = useState<PaymentMode>('single')
-  const [selectedStudent, setSelectedStudent] = useState<SelectedStudent | null>(null)
+  // `?studentId=` (from an invoice's payment drawer) opens on that student.
+  const [selectedStudent, setSelectedStudent] = useState<SelectedStudent | null>(() =>
+    searchParams.studentId
+      ? { studentId: searchParams.studentId, studentName: searchParams.studentName ?? '' }
+      : null,
+  )
   // Set only by a deep link (`?invoiceId=`): pay that one invoice without
   // picking a student. Cleared as soon as a student is chosen.
   const [invoiceId, setInvoiceId] = useState(searchParams.invoiceId ?? '')
   const [paymentMethod, setPaymentMethod] = useState<ManualMethod>('cash')
   const [amount, setAmount] = useState(searchParams.amount ?? '')
   const [referenceNumber, setReferenceNumber] = useState('')
+  // Set by a refusal for a missing reference: marks and focuses the field.
+  const [referenceInvalid, setReferenceInvalid] = useState(false)
   const [paidDate, setPaidDate] = useState(todayISO())
   const [notes, setNotes] = useState('')
   // Backend 400 validation errors from the last failed submit, verbatim.
@@ -299,15 +312,20 @@ export default function RecordPaymentPage() {
   }
 
   const handleAllocationChange = (id: string, value: string) => {
-    applyAllocations({ ...allocations, [id]: value })
+    applyAllocations({ ...allocations, [id]: sanitizeAmountInput(value, allocations[id] ?? '') })
   }
 
   const handleReceivedChange = (value: string) => {
-    setReceived(value)
+    const next = sanitizeAmountInput(value, received)
+    setReceived(next)
     setAllocations(
-      spreadAmount(parseFloat(value) || 0, targetInvoices, targetPreviousBalances).allocations,
+      spreadAmount(parseFloat(next) || 0, targetInvoices, targetPreviousBalances).allocations,
     )
     setSubmitErrors([])
+  }
+
+  const handleDeepLinkAmountChange = (value: string) => {
+    setAmount((previous) => sanitizeAmountInput(value, previous))
   }
 
   const handleStudentChange = useCallback(
@@ -351,7 +369,12 @@ export default function RecordPaymentPage() {
     } catch (err) {
       const validationErrors = extractValidationErrors(err)
       const apiMessage = extractApiMessage(err)
-      const stale = STALE_FIGURES_CODES.has(extractApiErrorCode(err) ?? '')
+      const code = extractApiErrorCode(err) ?? ''
+      const stale = STALE_FIGURES_CODES.has(code)
+      // The retry key belongs to a payment that was voided since. Drop it so
+      // pressing Record again records a new payment.
+      const voidedKey = code === 'PAYMENT_IDEMPOTENCY_KEY_VOIDED'
+      if (voidedKey) idempotencyRef.current = null
       setSubmitErrors([
         ...(validationErrors.length > 0
           ? validationErrors
@@ -359,6 +382,7 @@ export default function RecordPaymentPage() {
             ? [{ path: '', message: apiMessage }]
             : []),
         ...(stale ? [{ path: '', message: t('recordPayment.allocation.staleRefreshed') }] : []),
+        ...(voidedKey ? [{ path: '', message: t('recordPayment.allocation.voidedKeyRetry') }] : []),
       ])
       if (stale) {
         // Reload what is owed; the rows re-seed from the fresh figures.
@@ -367,6 +391,18 @@ export default function RecordPaymentPage() {
       }
       toast.error(validationErrors[0]?.message ?? apiMessage ?? fallbackMessage)
     }
+  }
+
+  /** Refuses a submit for a missing cheque number / bank reference, naming the field. */
+  const refuseReference = () => {
+    setReferenceInvalid(true)
+    refuseSubmit(
+      t(
+        paymentMethod === 'cheque'
+          ? 'recordPayment.panel.referenceRequiredCheque'
+          : 'recordPayment.panel.referenceRequiredBank',
+      ),
+    )
   }
 
   const referenceMissing =
@@ -386,7 +422,7 @@ export default function RecordPaymentPage() {
       return
     }
     if (referenceMissing) {
-      refuseSubmit(t('recordPayment.referenceRequired'))
+      refuseReference()
       return
     }
     // `currency` is intentionally omitted: the backend always inherits it
@@ -430,7 +466,7 @@ export default function RecordPaymentPage() {
       return
     }
     if (referenceMissing) {
-      refuseSubmit(t('recordPayment.referenceRequired'))
+      refuseReference()
       return
     }
     // `currency` omitted: inherited from the invoices, or from the school
@@ -536,7 +572,7 @@ export default function RecordPaymentPage() {
       format={formatCurr}
       amountLabel={t('recordPayment.panel.amountReceived')}
       amountValue={isDeepLink ? amount : received}
-      onAmountChange={isDeepLink ? setAmount : handleReceivedChange}
+      onAmountChange={isDeepLink ? handleDeepLinkAmountChange : handleReceivedChange}
       amountHint={
         isDeepLink
           ? linkedInvoice ? t('recordPayment.panel.owed', { amount: formatCurr(linkedInvoice.amountDue) }) : undefined
@@ -548,9 +584,16 @@ export default function RecordPaymentPage() {
       onClear={!isDeepLink && figuresReady && hasTargets ? () => applyAllocations(spreadAmount(0, targetInvoices, targetPreviousBalances).allocations) : undefined}
       status={status}
       method={paymentMethod}
-      onMethodChange={setPaymentMethod}
+      onMethodChange={(method) => {
+        setPaymentMethod(method)
+        setReferenceInvalid(false)
+      }}
       reference={referenceNumber}
-      onReferenceChange={setReferenceNumber}
+      onReferenceChange={(value) => {
+        setReferenceNumber(value)
+        setReferenceInvalid(false)
+      }}
+      referenceInvalid={referenceInvalid}
       maxReferenceLength={MAX_REFERENCE_LENGTH}
       paidDate={paidDate}
       onPaidDateChange={setPaidDate}
@@ -690,7 +733,12 @@ export default function RecordPaymentPage() {
         <>
           {selectedStudent && (
             <PayerStrip
-              student={selectedStudent}
+              // A `?studentId=` link may come without a name: take it from their invoices.
+              student={
+                selectedStudent.studentName
+                  ? selectedStudent
+                  : { ...selectedStudent, studentName: studentPayables?.openInvoices[0]?.studentName ?? '' }
+              }
               family={mode === 'family' ? family : null}
               familyStudents={mode === 'family' ? familyOpenInvoices?.students : undefined}
               onChange={() => handleStudentChange(null)}
