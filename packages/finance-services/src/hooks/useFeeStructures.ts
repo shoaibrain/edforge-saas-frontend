@@ -13,6 +13,7 @@ import {
   deleteFeeStructure,
 } from '../services/fee-structures.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
+import { drainPages } from '../utils/drain-pages'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -29,14 +30,18 @@ export const feeStructureKeys = {
 // QUERIES
 // ============================================================================
 
-/** First page only — prefer useFeeStructuresInfinite for tables with load-more. */
+/**
+ * Every fee structure at the school, across all pages. Billing pickers need the
+ * complete list: a structure past the first page could not be billed at all.
+ */
 export function useFeeStructures(schoolId: string) {
   return useQuery({
     queryKey: feeStructureKeys.list(schoolId),
-    queryFn: async () => {
-      const response = await getFeeStructures(schoolId, { limit: 50 })
-      return response.items
-    },
+    queryFn: () =>
+      drainPages((cursor) => getFeeStructures(schoolId, { limit: 100, ...(cursor ? { cursor } : {}) }), {
+        maxPages: 20,
+        keyOf: (fee) => fee.id,
+      }),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
   })

@@ -498,12 +498,7 @@ function GradeLevelSelect({
     ? t('feeStructure.gradeSelect.placeholder')
     : allSelected
       ? t('feeStructure.allGrades')
-      : t(
-          value.length === 1
-            ? 'feeStructure.gradeSelect.selectedCount'
-            : 'feeStructure.gradeSelect.selectedCount_plural',
-          { count: value.length },
-        )
+      : t('feeStructure.gradeSelect.selectedCount', { count: value.length })
 
   return (
     <Field label={t('feeStructure.fields.gradeLevels')} error={error}>

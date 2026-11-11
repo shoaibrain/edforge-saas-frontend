@@ -54,7 +54,7 @@ import {
   exportPaymentsCsv,
   downloadReceiptPdf,
 } from '../services/payments.service'
-import { searchStudents, getStudentFamily } from '../services/students.service'
+import { searchStudents, listAllStudents, getStudentFamily } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import {
   trackPdfDownloadStarted,
@@ -695,15 +695,11 @@ export function useStudentFamily(schoolId: string, studentId: string | null) {
   })
 }
 
-/**
- * Fetch all enrolled (active) students for the school.
- * Used by Bulk Generate to show the complete student list.
- * Fetches up to 500 students — covers typical Nepal school sizes.
- */
+/** Every active student at the school, for Bulk Generate's recipient picker. */
 export function useEnrolledStudents(schoolId: string) {
   return useQuery({
     queryKey: studentKeys.enrolled(schoolId),
-    queryFn: () => searchStudents(schoolId, undefined, 500),
+    queryFn: () => listAllStudents(schoolId, { status: 'active' }),
     enabled: !!schoolId,
     staleTime: 2 * 60 * 1000,
   })

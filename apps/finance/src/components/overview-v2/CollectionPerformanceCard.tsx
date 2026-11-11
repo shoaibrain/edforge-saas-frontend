@@ -163,12 +163,7 @@ export function CollectionPerformanceCard({
                   {t("overview.collection.byFeeType")}
                 </span>
                 <span className="text-xs tabular-nums text-[rgb(var(--text-disabled))]">
-                  {t(
-                    byFeeType.length === 1
-                      ? "overview.collection.typeCount"
-                      : "overview.collection.typeCount_plural",
-                    { count: byFeeType.length },
-                  )}
+                  {t("overview.collection.typeCount", { count: byFeeType.length })}
                 </span>
               </div>
 

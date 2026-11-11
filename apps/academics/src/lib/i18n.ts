@@ -29,8 +29,8 @@ function lookupFallback(key: string, options?: TranslateOptions): string | undef
   const pluralKey =
     typeof options?.count === 'number' &&
     options.count !== 1 &&
-    getStringByPath(enAcademics, `${key}_plural`)
-      ? `${key}_plural`
+    getStringByPath(enAcademics, `${key}_other`)
+      ? `${key}_other`
       : key
   return getStringByPath(enAcademics, pluralKey)
 }
