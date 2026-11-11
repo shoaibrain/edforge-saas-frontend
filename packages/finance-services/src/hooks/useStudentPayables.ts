@@ -1,0 +1,66 @@
+/**
+ * Everything one student can be paid for: their open invoices and what is
+ * left of their previous (opening) balance.
+ *
+ * The invoice list is read to its end. A payment screen that showed only the
+ * first page would hide an older unpaid invoice behind newer ones, and the
+ * operator would allocate against a partial picture.
+ */
+
+import { useQuery } from '@tanstack/react-query'
+import type { Invoice } from '@edforge/types'
+import { getInvoices, getStudentAccounts } from '../services/invoices.service'
+import { drainPages } from '../utils/drain-pages'
+import { paymentKeys } from './usePayments'
+
+export const PAYABLE_INVOICE_STATUSES = ['issued', 'partially_paid', 'overdue'] as const
+
+const INVOICE_PAGE_SIZE = 100
+const MAX_INVOICE_PAGES = 20
+
+export interface StudentPayables {
+  /** Payable invoices with an amount due, oldest due date first. */
+  openInvoices: Invoice[]
+  /** 0 when the student has no previous balance or no billing account yet. */
+  previousBalanceRemaining: number
+}
+
+export async function loadStudentPayables(
+  schoolId: string,
+  studentId: string,
+): Promise<StudentPayables> {
+  const [invoices, accounts] = await Promise.all([
+    drainPages(
+      (cursor) => getInvoices(schoolId, { studentId, limit: INVOICE_PAGE_SIZE, cursor }),
+      { maxPages: MAX_INVOICE_PAGES, keyOf: (invoice: Invoice) => invoice.id },
+    ),
+    getStudentAccounts(schoolId, { studentId }),
+  ])
+
+  const openInvoices = invoices
+    .filter(
+      (invoice) =>
+        (PAYABLE_INVOICE_STATUSES as readonly string[]).includes(invoice.status)
+        && invoice.amountDue > 0,
+    )
+    .sort((a, b) =>
+      a.dueDate === b.dueDate
+        ? a.invoiceNumber.localeCompare(b.invoiceNumber)
+        : (a.dueDate ?? '').localeCompare(b.dueDate ?? ''),
+    )
+
+  const account = accounts.items.find((a) => a.studentId === studentId)
+  return {
+    openInvoices,
+    previousBalanceRemaining: Math.max(0, account?.openingBalanceRemaining ?? 0),
+  }
+}
+
+export function useStudentPayables(schoolId: string, studentId: string | null) {
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'studentPayables', schoolId, studentId ?? ''] as const,
+    queryFn: () => loadStudentPayables(schoolId, studentId!),
+    enabled: !!schoolId && !!studentId,
+    staleTime: 30 * 1000,
+  })
+}
