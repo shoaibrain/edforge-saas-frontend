@@ -80,6 +80,19 @@ export async function getSchoolPayments(
   return normalizeFinanceListResponse(response)
 }
 
+/**
+ * One payment, with what it was applied to (`invoiceId`, or `applications[]`
+ * for a payment spread over several invoices or a previous balance).
+ * `GET /finance/payments/:paymentId?schoolId=<sid>` — schoolId is a query
+ * param, as on the receipt route below.
+ */
+export async function getPayment(
+  paymentId: string,
+  schoolId: string,
+): Promise<Payment> {
+  return apiGet<Payment>(`/finance/payments/${paymentId}`, { schoolId })
+}
+
 // ============================================================================
 // RECEIPT
 // ============================================================================
@@ -244,6 +257,7 @@ export const paymentsService = {
   verifyPayment,
   getInvoicePayments,
   getSchoolPayments,
+  getPayment,
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,

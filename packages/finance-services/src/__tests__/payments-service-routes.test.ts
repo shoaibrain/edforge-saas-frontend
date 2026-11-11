@@ -25,6 +25,7 @@ import {
   initiatePayment,
   getInvoicePayments,
   getSchoolPayments,
+  getPayment,
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
@@ -53,6 +54,11 @@ describe('payments.service route shapes', () => {
       `/finance/payments/${PAYMENT}/receipt`,
       { schoolId: SCHOOL },
     )
+  })
+
+  it('getPayment → schoolId is a QUERY param, not a path segment', async () => {
+    await getPayment(PAYMENT, SCHOOL)
+    expect(mockApiGet).toHaveBeenCalledWith(`/finance/payments/${PAYMENT}`, { schoolId: SCHOOL })
   })
 
   it('recordManualPayment → POST .../payments/manual (not /record)', async () => {
