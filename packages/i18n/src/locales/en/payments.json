@@ -1,4 +1,7 @@
 {
+  "common": {
+    "moreActions": "More actions"
+  },
   "title": "Fee Payments",
   "description": "View invoices, make payments, and download receipts",
   "overview": {

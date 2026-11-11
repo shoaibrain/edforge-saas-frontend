@@ -243,6 +243,7 @@ function FinanceOverviewContent({ schoolId }: { schoolId: string }) {
         >
           <PageHeader
             mode="pagebar"
+            moreActionsLabel={t("common.moreActions")}
             attention={<AttentionCornerPill />}
             actions={[
               {

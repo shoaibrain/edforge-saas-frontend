@@ -309,6 +309,7 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
           <motion.div variants={fadeInUp}>
             <PageHeader
               mode="pagebar"
+              moreActionsLabel={t('common.moreActions')}
               attention={<AttentionCornerPill />}
               actions={[
                 {

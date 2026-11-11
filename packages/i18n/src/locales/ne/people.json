@@ -457,6 +457,7 @@
     "addCredential": "प्रमाणपत्र थप्नुहोस्"
   },
   "common": {
+    "moreActions": "थप कार्यहरू",
     "unknown": "अज्ञात",
     "unassigned": "असाइन नगरिएको",
     "loading": "लोड हुँदै...",

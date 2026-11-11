@@ -203,6 +203,7 @@ export default function AgreementsListPage() {
 
       <PageHeader
         mode="pagebar"
+        moreActionsLabel={t('common.moreActions')}
         actions={[
           {
             label: t('agreement.create'),

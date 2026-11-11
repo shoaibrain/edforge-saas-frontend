@@ -570,7 +570,12 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
           }}
         >
           <motion.div variants={fadeInUp}>
-            <PageHeader mode="pagebar" attention={<AttentionCornerPill />} actions={headerActions} />
+            <PageHeader
+              mode="pagebar"
+              attention={<AttentionCornerPill />}
+              actions={headerActions}
+              moreActionsLabel={t('common.moreActions')}
+            />
             <AttentionCornerShade className="pt-5" />
           </motion.div>
         </AttentionCorner>

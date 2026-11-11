@@ -219,6 +219,7 @@ export function Overview() {
         >
           <PageHeader
             mode="pagebar"
+            moreActionsLabel={t('common.moreActions')}
             attention={<AttentionCornerPill data-testid="attention-pill" />}
             actions={[
               {
