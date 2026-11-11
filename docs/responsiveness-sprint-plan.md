@@ -94,6 +94,15 @@ and (b) an opt-in horizontal-scroll/`minWidth` mode (the deferred
   desktop-only (≥ 1024px). See `apps/shell/src/components/layout/MobileTabBar.tsx`
   / `MobileNavDrawer.tsx` / `MobileL2Row.tsx` and `apps/shell/src/lib/mobile-nav.ts`.
 
+## P3 — Home on phones (shipped)
+
+Below 640px: the admin Get-started guide collapses to progress + the next
+step (full checklist expands in place) so the attention pill and KPIs land on
+the first screen; the admin insight widgets are a swipeable rail
+(`WidgetGrid phoneLayout="rail"`: 86%-wide cards, scroll-snap, pager dots);
+empty widget states shrink to a short row; Admin/Teacher/Student home use
+16px side padding. Spec: `e2e/tests/shell/home-phone.spec.ts`.
+
 ## R4 — Verification gate
 
 Per the CLAUDE.md render-path gate: `pnpm dev:shell`, walk the highest-traffic

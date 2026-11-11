@@ -8,6 +8,7 @@ export {
   WidgetCard,
   WidgetGrid,
   type WidgetCardProps,
+  type WidgetGridLabels,
   type WidgetSpan,
   type WidgetState,
 } from './WidgetCard'

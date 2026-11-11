@@ -4,14 +4,22 @@
  * Shown at the top of the AdminCommandCenter when a tenant has just
  * completed onboarding. Each item links to the relevant setup page
  * and auto-completes when the action is detected.
+ *
+ * Phones (<640px): starts collapsed to a compact card — progress plus the
+ * next step — so the attention pill and KPIs stay on the first screen. The
+ * full checklist expands in place.
  */
 
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useIsPhone } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   CheckCircle2,
   Circle,
   ChevronRight,
+  ChevronDown,
   X,
   Sparkles,
   Lock,
@@ -69,6 +77,11 @@ export function GettingStartedGuide({
 }: GettingStartedGuideProps) {
   const progress = totalCount > 0 ? completedCount / totalCount : 0
   const firstIncompleteIdx = items.findIndex((i) => !i.completed && !i.blocked)
+  const { t } = useTranslation('dashboard')
+  const isPhone = useIsPhone()
+  const [expanded, setExpanded] = useState(false)
+  const collapsed = isPhone && !expanded
+  const nextItem = firstIncompleteIdx >= 0 ? items[firstIncompleteIdx] : undefined
 
   return (
     <AnimatePresence>
@@ -81,7 +94,7 @@ export function GettingStartedGuide({
       >
         {/* ── Header ──────────────────────────────────────────────────── */}
         <div
-          className="flex items-center justify-between px-5 pt-4 pb-3"
+          className="flex items-center justify-between px-5 pt-4 pb-3 max-sm:px-4"
         >
           <div className="flex items-center gap-2.5">
             <div
@@ -110,7 +123,7 @@ export function GettingStartedGuide({
         </div>
 
         {/* ── Progress Bar ────────────────────────────────────────────── */}
-        <div className="px-5 pb-3">
+        <div className="px-5 pb-3 max-sm:px-4">
           <div className="h-1.5 rounded-full overflow-hidden bg-[rgb(var(--background-tertiary)/0.5)]">
             <motion.div
               // allow-presentation-style: decorative brand progress gradient
@@ -126,8 +139,47 @@ export function GettingStartedGuide({
           </div>
         </div>
 
+        {/* ── Phone: compact next step + expand ───────────────────────── */}
+        {isPhone && (
+          <div className="flex flex-col gap-1 px-3 pb-3">
+            {collapsed && nextItem && (
+              <Link
+                to={nextItem.href as any}
+                data-getting-started-next=""
+                className="flex min-h-11 items-center gap-3 rounded-lg px-2.5 py-2 no-underline bg-[rgb(var(--accent-enrollment)/0.12)]"
+              >
+                <Circle className="h-5 w-5 shrink-0 text-[#1D9E75]" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+                    {t('homeV2.gettingStarted.next')}
+                  </span>
+                  <span className="block truncate text-sm font-medium text-[rgb(var(--text-primary))]">
+                    {nextItem.title}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              aria-controls="getting-started-checklist"
+              className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-[rgb(var(--text-secondary))] active:bg-[rgb(var(--background-tertiary)/0.6)]"
+            >
+              {expanded
+                ? t('homeV2.gettingStarted.hideSteps')
+                : t('homeV2.gettingStarted.showSteps', { count: totalCount })}
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        )}
+
         {/* ── Checklist ───────────────────────────────────────────────── */}
-        <div className="px-3 pb-3">
+        <div id="getting-started-checklist" hidden={collapsed} className="px-3 pb-3">
           {items.map((item, idx) => {
             const isFirstIncomplete = idx === firstIncompleteIdx
             const Icon = item.icon
