@@ -47,6 +47,9 @@ interface CourseTableProps {
   overflowFilters?: ReactNode
   overflowActiveCount?: number
   onOverflowClear?: () => void
+  /** Filters the primary control applies — phone Filters badge. */
+  primaryActiveCount?: number
+  onPrimaryClear?: () => void
   overflowLabel?: string
   overflowClearLabel?: string
   toolbarExtra?: ReactNode
@@ -229,6 +232,8 @@ export function CourseTable({
   overflowFilters,
   overflowActiveCount,
   onOverflowClear,
+  primaryActiveCount,
+  onPrimaryClear,
   overflowLabel,
   overflowClearLabel,
   toolbarExtra,
@@ -384,6 +389,8 @@ export function CourseTable({
       overflowFilters={overflowFilters}
       overflowActiveCount={overflowActiveCount}
       onOverflowClear={onOverflowClear}
+      primaryActiveCount={primaryActiveCount}
+      onPrimaryClear={onPrimaryClear}
       overflowLabel={overflowLabel}
       overflowClearLabel={overflowClearLabel}
       toolbarExtra={toolbarExtra}

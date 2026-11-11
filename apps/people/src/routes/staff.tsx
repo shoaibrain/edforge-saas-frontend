@@ -516,6 +516,8 @@ export default function StaffPage() {
             buttonClassName="border-[rgb(var(--border-primary)/0.35)]"
           />
         }
+        primaryActiveCount={filters.role ? 1 : 0}
+        onPrimaryClear={() => updateFilter('role', undefined)}
         toolbarExtra={
           <Button
             variant="outline"
@@ -523,9 +525,11 @@ export default function StaffPage() {
             onClick={() => exportStaffCsv(staffMembers, t)}
             disabled={staffMembers.length === 0}
             className="border-[rgb(var(--border-primary)/0.35)]"
+            aria-label={t('filters.exportCsv')}
           >
-            <Download className="h-3.5 w-3.5" />
-            {t('filters.exportCsv')}
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            {/* Icon-only on phones so the preset chip rail keeps the row. */}
+            <span className="hidden sm:inline">{t('filters.exportCsv')}</span>
           </Button>
         }
         hasMore={hasMore}

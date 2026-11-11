@@ -108,6 +108,9 @@
     "sortBy": "क्रमबद्ध गर्नुहोस्",
     "sortAscending": "बढ्दो क्रम",
     "sortDescending": "घट्दो क्रम",
+    "filters": "फिल्टरहरू",
+    "showResults": "नतिजाहरू हेर्नुहोस्",
+    "clearAllFilters": "सबै हटाउनुहोस्",
     "moreFilters": "थप फिल्टरहरू",
     "selection": {
       "aria": "चयन कारबाहीहरू",

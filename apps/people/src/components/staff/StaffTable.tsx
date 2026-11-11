@@ -45,6 +45,9 @@ interface StaffTableProps {
   activePreset?: string
   onPresetChange?: (value: string) => void
   primaryFilter?: ReactNode
+  /** Filters the primary control applies — phone Filters badge. */
+  primaryActiveCount?: number
+  onPrimaryClear?: () => void
   toolbarExtra?: ReactNode
   /** Cursor pagination (usePaginatedQuery) — staff #21+ are reachable now. */
   hasMore?: boolean
@@ -73,6 +76,8 @@ export function StaffTable({
   activePreset,
   onPresetChange,
   primaryFilter,
+  primaryActiveCount,
+  onPrimaryClear,
   toolbarExtra,
   hasMore,
   isFetchingMore,
@@ -120,6 +125,9 @@ export function StaffTable({
       sortBy: t('dataTable.sortBy'),
       sortAscending: t('dataTable.sortAscending'),
       sortDescending: t('dataTable.sortDescending'),
+      filters: t('dataTable.filters'),
+      showResults: t('dataTable.showResults'),
+      clearAllFilters: t('dataTable.clearAllFilters'),
     }),
     [t],
   )
@@ -237,6 +245,8 @@ export function StaffTable({
       activePreset={activePreset}
       onPresetChange={onPresetChange}
       primaryFilter={primaryFilter}
+      primaryActiveCount={primaryActiveCount}
+      onPrimaryClear={onPrimaryClear}
       toolbarExtra={toolbarExtra}
       selectionBar={selectionBar}
       rowSelection={rowSelection}

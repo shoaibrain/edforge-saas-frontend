@@ -14,12 +14,15 @@ interface DataTableExportProps<TData> {
   table: Table<TData>
   options: DataTableExportOptions
   labels?: DataTableLabels
+  /** Icon-only 36px trigger (phone toolbar). */
+  iconOnly?: boolean
 }
 
 export function DataTableExport<TData>({
   table,
   options,
   labels,
+  iconOnly,
 }: DataTableExportProps<TData>) {
   const resolvedLabels = labels ?? DEFAULT_DATA_TABLE_LABELS
   const formats = options.formats?.length ? options.formats : (['csv'] as DataTableExportFormat[])
@@ -36,15 +39,16 @@ export function DataTableExport<TData>({
     <Popover className="relative">
       <PopoverButton
         className={cn(
-          'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border transition-colors',
+          'inline-flex items-center gap-1.5 text-sm font-medium rounded-lg border transition-colors',
+          iconOnly ? 'h-9 w-9 justify-center' : 'px-3 py-2',
           'border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]',
           focusRingInset
         )}
         aria-label={resolvedLabels.export}
         title={resolvedLabels.export}
       >
-        <Download className="w-3.5 h-3.5" />
-        {resolvedLabels.export}
+        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+        {!iconOnly && resolvedLabels.export}
       </PopoverButton>
       <Transition
         as={Fragment}

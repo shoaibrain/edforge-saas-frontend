@@ -225,6 +225,12 @@ export interface DataTableLabels {
   sortBy: string
   sortAscending: string
   sortDescending: string
+  /** Phone toolbar: the Filters button + sheet title. */
+  filters: string
+  /** Phone Filters sheet: primary footer button (closes the sheet). */
+  showResults: string
+  /** Phone Filters sheet: footer button that clears every filter. */
+  clearAllFilters: string
 }
 
 export type DataTableLabelsInput = Partial<DataTableLabels>
@@ -322,6 +328,10 @@ export interface DataTableProps<TData> {
   presetsLabel?: string
   /** Primary facet control shown inline (e.g. a Grade/Subject/Type dropdown). Folds into the toolbar's built-in "More filters" overflow on narrow container widths. */
   primaryFilter?: ReactNode
+  /** Filters `primaryFilter` currently applies — feeds the phone Filters badge. */
+  primaryActiveCount?: number
+  /** Clears the primary filter (phone Filters sheet "Clear all"). */
+  onPrimaryClear?: () => void
   /**
    * Secondary filter controls the toolbar places in its OWN built-in "More
    * filters" overflow popover (preferred). The toolbar renders a single

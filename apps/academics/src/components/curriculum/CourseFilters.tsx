@@ -38,6 +38,8 @@ export interface CourseToolbar {
   activePreset: string
   onPresetChange: (value: string) => void
   primaryFilter: ReactNode
+  primaryActiveCount: number
+  onPrimaryClear: () => void
   overflowFilters: ReactNode
   overflowActiveCount: number
   onOverflowClear: () => void
@@ -139,8 +141,9 @@ export function useCourseToolbar(
       isLoading={isExporting}
       disabled={!opts?.onExport || isExporting}
     >
-      <Download className="w-3 h-3 mr-1.5" />
-      {t('curriculumModule.filters.exportCsv')}
+      <Download className="w-3 h-3 sm:mr-1.5" aria-hidden="true" />
+      {/* Icon-only on phones so the preset chip rail keeps the row. */}
+      <span className="hidden sm:inline">{t('curriculumModule.filters.exportCsv')}</span>
     </Button>
   )
 
@@ -157,6 +160,8 @@ export function useCourseToolbar(
     onPresetChange,
     primaryFilter,
     overflowFilters,
+    primaryActiveCount: filters.subjectArea ? 1 : 0,
+    onPrimaryClear: () => actions.setSubjectArea(null),
     overflowActiveCount: secondaryActive,
     onOverflowClear: () => {
       actions.setCourseType(null)

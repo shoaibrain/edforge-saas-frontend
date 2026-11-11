@@ -5,8 +5,12 @@
  * scattered per-page "All / Active / At-risk / …" preset buttons with one
  * config-driven strip. Single-select, keyboard-navigable (roving arrow keys),
  * with per-preset counts. Composes the shared `focusRing`.
+ *
+ * `variant="chips"` is the phone presentation: pill chips in a single
+ * horizontally scrolling rail (no wrap, scroll-snap, hidden scrollbar) that
+ * keeps the active chip scrolled into view. Same roles and keyboard model.
  */
-import { forwardRef, useRef, type HTMLAttributes, type KeyboardEvent } from 'react'
+import { forwardRef, useEffect, useRef, type HTMLAttributes, type KeyboardEvent } from 'react'
 import { cn, focusRing } from '../../utils'
 import type { StatusTone } from '../StatusBadge'
 
@@ -30,11 +34,28 @@ export interface TablePresetTabsProps extends Omit<HTMLAttributes<HTMLDivElement
   onChange: (value: string) => void
   /** Accessible name for the group. Default "Status presets". */
   ariaLabel?: string
+  /**
+   * `segmented` (default) — the compact docked control.
+   * `chips` — a horizontally scrolling chip rail for phones.
+   */
+  variant?: 'segmented' | 'chips'
 }
 
 export const TablePresetTabs = forwardRef<HTMLDivElement, TablePresetTabsProps>(
-  ({ className, presets, active, onChange, ariaLabel = 'Status presets', ...props }, ref) => {
+  (
+    { className, presets, active, onChange, ariaLabel = 'Status presets', variant = 'segmented', ...props },
+    ref,
+  ) => {
     const buttonRefs = useRef<Array<HTMLButtonElement | null>>([])
+    const isChips = variant === 'chips'
+    const activeIndex = presets.findIndex((p) => p.value === active)
+
+    // Chip rail: keep the active chip visible when it changes (or on mount
+    // with a preset far along the rail). `nearest` never scrolls the page.
+    useEffect(() => {
+      if (!isChips || activeIndex < 0) return
+      buttonRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    }, [isChips, activeIndex])
 
     const focusAt = (index: number) => {
       const max = presets.length - 1
@@ -72,9 +93,17 @@ export const TablePresetTabs = forwardRef<HTMLDivElement, TablePresetTabsProps>(
         ref={ref}
         role="tablist"
         aria-label={ariaLabel}
+        data-variant={variant}
         className={cn(
-          'inline-flex items-center gap-0.5 rounded-lg border p-0.5',
-          'border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))]',
+          isChips
+            ? [
+                'flex items-center gap-1.5 overflow-x-auto snap-x snap-proximity',
+                '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+              ]
+            : [
+                'inline-flex items-center gap-0.5 rounded-lg border p-0.5',
+                'border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))]',
+              ],
           className,
         )}
         {...props}
@@ -94,11 +123,20 @@ export const TablePresetTabs = forwardRef<HTMLDivElement, TablePresetTabsProps>(
               onClick={() => onChange(preset.value)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors',
+                isChips
+                  ? [
+                      'inline-flex min-h-9 flex-shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors',
+                      isActive
+                        ? 'border-[var(--mint-border)] bg-[var(--mint-soft)] text-[rgb(var(--text-primary))]'
+                        : 'border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))] active:bg-[rgb(var(--background-secondary))]',
+                    ]
+                  : [
+                      'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors',
+                      isActive
+                        ? 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-[var(--elevation-raised)]'
+                        : 'text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
+                    ],
                 focusRing,
-                isActive
-                  ? 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] shadow-[var(--elevation-raised)]'
-                  : 'text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]',
               )}
             >
               {preset.label}

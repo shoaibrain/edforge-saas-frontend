@@ -108,6 +108,9 @@
     "sortBy": "Sort",
     "sortAscending": "Ascending",
     "sortDescending": "Descending",
+    "filters": "Filters",
+    "showResults": "Show results",
+    "clearAllFilters": "Clear all",
     "moreFilters": "More filters",
     "selection": {
       "aria": "Selection actions",

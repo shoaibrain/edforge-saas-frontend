@@ -53,6 +53,8 @@ export interface StudentsToolbar {
   activePreset: string
   onPresetChange: (value: string) => void
   primaryFilter: ReactNode
+  primaryActiveCount: number
+  onPrimaryClear: () => void
   overflowFilters: ReactNode
   overflowActiveCount: number
   onOverflowClear: () => void
@@ -137,6 +139,8 @@ export function useStudentsToolbar(
     onPresetChange: (value) => setFilterMode(value as StudentFilterMode),
     primaryFilter,
     overflowFilters,
+    primaryActiveCount: filters.gradeLevel ? 1 : 0,
+    onPrimaryClear: () => setGradeLevel(null),
     overflowActiveCount: filters.status ? 1 : 0,
     onOverflowClear: () => setStatus(null),
     overflowLabel: t('dataTable.moreFilters'),

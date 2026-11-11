@@ -23,6 +23,21 @@ mobile-first.
 
 ## R1 — Toolbar "Filters sheet" (Students + Classrooms first)
 
+> **Shipped** for every `DataTableToolbar` (DataTable-hosted and standalone)
+> below 640px (`useIsPhone`, the same switch as sheets and table cards):
+> row 1 = full-width search + a **Filters** button (active-count badge) that
+> opens a bottom `Sheet` holding the primary, faceted and overflow filters
+> (live-apply; "Clear all" / "Show results"); row 2 = the status presets as a
+> scrolling **chip rail** (`TablePresetTabs variant="chips"`) + icon-only
+> View / Export. Pages report their primary filter via `primaryActiveCount` /
+> `onPrimaryClear`. 640–1023px keeps the container-query fold into "More
+> filters". DataTable now keeps its toolbar mounted while loading (skeleton
+> in the body only), so a refetching filter change no longer closes the
+> sheet or drops search focus. Specs: `e2e/tests/academics/students-filters-sheet.spec.ts`,
+> `e2e/tests/shell/toolbar-viewports.spec.ts` (375 / 768 / 1024 / 1440).
+>
+> Original brief, kept for context:
+
 The current toolbar (`presets · search · Grade ▾ · Status ▾ … View · Export`)
 is fine ≥ `md`. Below `md`:
 
