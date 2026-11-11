@@ -418,6 +418,7 @@ export function ExamScoresTab({
       },
       {
         id: 'score',
+        meta: { card: 'full', cardLabel: t('tables.examScores.score') },
         header: () => <span className="block text-right">{t('tables.examScores.score')}</span>,
         size: 340,
         enableSorting: false,

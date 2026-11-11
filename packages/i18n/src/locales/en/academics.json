@@ -503,6 +503,11 @@
     "xlsxUnavailable": "XLSX export ships in a follow-up",
     "filterAriaLabel": "{{title}} filter",
     "clearFilter": "Clear filter",
+    "cardList": "Results",
+    "selectAll": "Select all",
+    "sortBy": "Sort",
+    "sortAscending": "Ascending",
+    "sortDescending": "Descending",
     "moreFilters": "More filters",
     "selection": {
       "aria": "Selection actions",

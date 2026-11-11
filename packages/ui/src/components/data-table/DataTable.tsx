@@ -2,7 +2,10 @@ import { type KeyboardEvent, type ReactNode } from 'react'
 import { flexRender } from '@tanstack/react-table'
 import type { Row } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useDataTable } from './hooks/useDataTable'
+import { DataTableCardList } from './DataTableCardList'
+import { getColumnLabel } from './card-roles'
 import { DataTableColumnHeader } from './DataTableColumnHeader'
 import { DataTableSkeleton } from './DataTableSkeleton'
 import { DataTableEmpty } from './DataTableEmpty'
@@ -69,8 +72,12 @@ export function DataTable<TData>({
   labels,
   className,
   maxHeight,
+  cardLayout = 'auto',
 }: DataTableProps<TData>) {
   const resolvedLabels = resolveDataTableLabels(labels)
+  // Phone (<640px): rows render as stacked cards (DataTableCardList).
+  const isPhone = useIsPhone()
+  const asCards = cardLayout !== 'off' && isPhone
   // Resolve prototype-shaped aliases onto the canonical props.
   const resolvedFacets: FacetedFilterConfig[] | undefined =
     facets ?? facetedFilters
@@ -113,6 +120,7 @@ export function DataTable<TData>({
   if (isLoading) {
     return (
       <DataTableSkeleton
+        variant={asCards ? 'cards' : 'table'}
         columnCount={columns.length}
         rowCount={
           resolvedPagination?.pageSize ? Math.min(resolvedPagination.pageSize, 8) : 5
@@ -202,7 +210,9 @@ export function DataTable<TData>({
         'relative flex flex-col rounded-xl border border-[rgb(var(--border-primary)/0.5)] shadow-[0_1px_3px_0_rgb(0_0_0/0.08),0_1px_2px_-1px_rgb(0_0_0/0.08)] bg-[rgb(var(--background-secondary))] overflow-hidden',
         className
       )}
-      style={maxHeight ? { maxHeight, height: maxHeight } : undefined}
+      // Phone cards flow with the page scroll; maxHeight (a desktop
+      // sticky-header scroll box) would trap them in a short inner scroller.
+      style={maxHeight && !asCards ? { maxHeight, height: maxHeight } : undefined}
     >
       {/* Toolbar — outside scroll area */}
       {hasToolbar && (
@@ -257,6 +267,15 @@ export function DataTable<TData>({
             onClearFilters={isFiltered ? handleClearFilters : undefined}
             labels={resolvedLabels}
           />
+        ) : asCards ? (
+          <DataTableCardList
+            table={table}
+            onRowClick={onRowClick}
+            enableExpanding={enableExpanding}
+            renderSubComponent={renderSubComponent}
+            isFetching={isFetching}
+            labels={resolvedLabels}
+          />
         ) : (
           <table className="w-full" role="grid" style={{ tableLayout: 'fixed' }}>
             <thead className="sticky top-0 z-10">
@@ -300,11 +319,7 @@ export function DataTable<TData>({
                             ? (
                                 <DataTableColumnHeader
                                   column={header.column}
-                                  title={
-                                    typeof header.column.columnDef.header === 'string'
-                                      ? header.column.columnDef.header
-                                      : header.id
-                                  }
+                                  title={getColumnLabel(header.column)}
                                 />
                               )
                             : (
@@ -345,6 +360,7 @@ export function DataTable<TData>({
             pageSizeOptions={resolvedPagination.pageSizeOptions}
             serverPagination={serverPagination}
             labels={resolvedLabels}
+            compact={asCards}
           />
         </div>
       )}

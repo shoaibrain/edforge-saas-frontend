@@ -356,6 +356,8 @@ export function OrgNetworkManager() {
     {
       id: 'expand',
       header: '',
+      // Cards: the whole card already toggles the panel (onRowClick).
+      meta: { card: 'hidden' },
       size: 40,
       enableSorting: false,
       cell: ({ row }) => {
@@ -408,6 +410,7 @@ export function OrgNetworkManager() {
     },
     {
       accessorKey: 'operationalStatusDescriptor',
+      meta: { card: 'badge' },
       header: t('organization.fields.status'),
       enableSorting: true,
       cell: ({ row }) => <StatusBadge status={row.original.operationalStatusDescriptor} />,

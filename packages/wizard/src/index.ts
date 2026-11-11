@@ -14,7 +14,6 @@ export type {
   WizardProviderProps,
   WizardContainerProps,
   WizardCardProps,
-  WizardModalProps,
   WizardSubmitResult,
 } from './types'
 
@@ -24,7 +23,6 @@ export { WizardProvider, useWizardContext } from './WizardContext'
 // Components
 export { WizardContainer } from './WizardContainer'
 export { WizardCard } from './WizardCard'
-export { WizardModal } from './WizardModal'
 export {
   WizardProgress,
   WizardProgressCompact,

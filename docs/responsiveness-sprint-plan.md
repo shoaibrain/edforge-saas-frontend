@@ -52,9 +52,21 @@ and (b) an opt-in horizontal-scroll/`minWidth` mode (the deferred
 ## R3 — KPI grids, drawers, shell nav
 
 - KPI `StatCard` grids: `grid-cols-2` → `lg:grid-cols-4` (verify all 4 MFEs).
-- `QuickDrawer`/`Drawer`: full-width sheet < `sm`; confirm focus-trap + scroll.
-- Shell sidebar: collapse to a hamburger/rail < `md`; verify the MFE content
-  pane reflows.
+- ~~`QuickDrawer`/`Drawer`: full-width sheet < `sm`; confirm focus-trap + scroll.~~
+  — **shipped** as P2 sheet mode: `@edforge/ui` `Sheet` (bottom sheet,
+  `height="auto" | "full"`, swipe-to-dismiss on the handle/header,
+  safe-area aware). `Modal` and `Drawer` render through it below 640px
+  (`presentation="auto"`, opt out with `"dialog"` / `"drawer"`);
+  `ModalFooter`/`DrawerFooter` become sticky sheet footers. Styles are
+  `.ef-sheet*` + `--sheet-*` in `@edforge/theme`. Hand-rolled Headless
+  `Dialog` call sites (bulk-action modals, `ConfirmationDialog`, finance
+  agreement dialogs, …) don't get it until they move onto `Modal` (P2b).
+- ~~Shell sidebar: collapse to a hamburger/rail < `md`~~ — **shipped** as the
+  P1 mobile chrome of the mobile-native shell plan: bottom tab bar < 640px
+  (RBAC-derived from `sidebar-modules.ts`, cap-5 + More sheet) and a nav
+  drawer at 640–1023px opened from the header hamburger. Sidebar renders
+  desktop-only (≥ 1024px). See `apps/shell/src/components/layout/MobileTabBar.tsx`
+  / `MobileNavDrawer.tsx` / `MobileL2Row.tsx` and `apps/shell/src/lib/mobile-nav.ts`.
 
 ## R4 — Verification gate
 

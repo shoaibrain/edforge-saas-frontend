@@ -16,5 +16,5 @@ export {
   SkeletonModuleOverview,
 } from '@edforge/ui'
 export { Tooltip } from '@edforge/ui'
-// Local UI components
-export { Modal, ModalFooter, type ModalProps, type ModalFooterProps } from './Modal'
+// Shared Modal: focus trap, Esc/backdrop close, bottom sheet on phones.
+export { Modal, ModalFooter, type ModalProps, type ModalFooterProps } from '@edforge/ui'

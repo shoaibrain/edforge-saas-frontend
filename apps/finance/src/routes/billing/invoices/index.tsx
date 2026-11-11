@@ -6,8 +6,7 @@
  * Route: /finance/billing/invoices
  */
 
-import { useState, useMemo, useEffect, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useMemo, useEffect } from 'react'
 import { toast } from 'sonner'
 import {
   Button,
@@ -25,6 +24,8 @@ import {
   StatBand,
   type StatMetric,
   Select,
+  Modal,
+  ModalFooter,
   type ColumnDef,
 } from '@edforge/ui'
 import { EntityIdDisplay, UuidBadge } from '@edforge/archetype'
@@ -67,6 +68,7 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
 import { AgreementActiveDialog } from '../../../components/billing/AgreementActiveDialog'
+import { CancelInvoiceDialog } from '../../../components/billing/invoice-detail/CancelInvoiceDialog'
 import { FinanceStatusChip } from '../../../components/shared'
 import {
   extractValidationErrors,
@@ -298,6 +300,7 @@ export default function InvoicesPage() {
       },
       {
         accessorKey: 'studentName',
+        meta: { card: 'subtitle' },
         header: t('receipt.studentName'),
         cell: ({ row }) => {
           const invoice = row.original
@@ -769,123 +772,24 @@ export default function InvoicesPage() {
       />
 
       {/* Bulk Issue Confirmation Modal */}
-      <AnimatePresence>
-        {showBulkIssueConfirm && (
-          <BulkIssueConfirmModal
-            count={selectedDraftIds.length}
-            isPending={bulkIssueMutation.isPending}
-            onConfirm={handleBulkIssue}
-            onCancel={() => setShowBulkIssueConfirm(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showBulkIssueConfirm && (
+        <BulkIssueConfirmModal
+          count={selectedDraftIds.length}
+          isPending={bulkIssueMutation.isPending}
+          onConfirm={handleBulkIssue}
+          onCancel={() => setShowBulkIssueConfirm(false)}
+        />
+      )}
 
       {/* Cancel Invoice Dialog */}
-      <AnimatePresence>
-        {cancelTarget && (
-          <CancelInvoiceDialog
-            invoiceNumber={cancelTarget.invoiceNumber}
-            isPending={cancelMutation.isPending}
-            onConfirm={handleConfirmCancel}
-            onClose={() => setCancelTarget(null)}
-          />
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-// ============================================================================
-// CANCEL INVOICE DIALOG
-// ============================================================================
-
-function CancelInvoiceDialog({
-  invoiceNumber,
-  isPending,
-  onConfirm,
-  onClose,
-}: {
-  invoiceNumber: string
-  isPending: boolean
-  onConfirm: (reason: string) => void
-  onClose: () => void
-}) {
-  const { t } = useTranslation('payments')
-  const [reason, setReason] = useState('')
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) onClose()
-    },
-    [isPending, onClose]
-  )
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-sm p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cancel-invoice-title"
-      >
-        <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] ">
-            <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]" />
-          </div>
-          <div>
-            <h3 id="cancel-invoice-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">
-              {t('invoices.cancelTitle', { invoiceNumber })}
-            </h3>
-            <p className="text-sm text-[rgb(var(--text-secondary))] mt-1">
-              {t('invoices.cancelDescriptionPrefix')}{' '}
-              <span className="font-semibold text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">
-                {t('invoices.irreversible')}
-              </span>
-              . {t('invoices.cancelDescriptionSuffix')}
-            </p>
-          </div>
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-            {t('invoices.cancelReason')}
-          </label>
-          <textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder={t('invoices.cancelReasonPlaceholder')}
-            rows={3}
-            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            autoFocus
-          />
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            {t('invoices.keepInvoice')}
-          </Button>
-          <Button
-            onClick={() => onConfirm(reason.trim())}
-            disabled={isPending || !reason.trim()}
-            className="bg-[rgb(var(--action-danger-bg))] hover:brightness-95 text-[rgb(var(--action-primary-fg))]"
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-            ) : (
-              <X className="w-4 h-4 mr-1.5" />
-            )}
-            {t('invoices.cancelInvoice')}
-          </Button>
-        </div>
-      </motion.div>
+      {cancelTarget && (
+        <CancelInvoiceDialog
+          invoiceNumber={cancelTarget.invoiceNumber}
+          isPending={cancelMutation.isPending}
+          onConfirm={handleConfirmCancel}
+          onClose={() => setCancelTarget(null)}
+        />
+      )}
     </div>
   )
 }
@@ -906,54 +810,35 @@ function BulkIssueConfirmModal({
   onCancel: () => void
 }) {
   const { t } = useTranslation('payments')
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) onCancel()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [isPending, onCancel])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-sm p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bulk-issue-title"
-      >
-        <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-full bg-[rgb(var(--state-info-bg)/0.18)] ">
-            <Send className="w-5 h-5 text-[rgb(var(--state-info-fg))] dark:text-[rgb(var(--state-info-fg))]" />
-          </div>
-          <div>
-            <h3 id="bulk-issue-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">
-              {t('invoices.bulkIssueTitle', { count })}
-            </h3>
-            <p className="text-sm text-[rgb(var(--text-secondary))] mt-1">
-              {t('invoices.bulkIssueDescription')}
-            </p>
-          </div>
+    <Modal
+      open
+      onClose={onCancel}
+      closeDisabled={isPending}
+      size="sm"
+      title={t('invoices.bulkIssueTitle', { count })}
+      description={t('invoices.bulkIssueDescription')}
+      icon={
+        <div className="p-2 rounded-full bg-[rgb(var(--state-info-bg)/0.18)]">
+          <Send className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
         </div>
-
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onCancel} disabled={isPending}>
-            {t('actions.cancel')}
-          </Button>
-          <Button onClick={onConfirm} disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-            ) : (
-              <Check className="w-4 h-4 mr-1.5" />
-            )}
-            {t('invoices.issueCountInvoices', { count })}
-          </Button>
-        </div>
-      </motion.div>
-    </div>
+      }
+    >
+      <ModalFooter>
+        <Button variant="outline" onClick={onCancel} disabled={isPending}>
+          {t('actions.cancel')}
+        </Button>
+        <Button onClick={onConfirm} disabled={isPending}>
+          {isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin me-1.5" />
+          ) : (
+            <Check className="w-4 h-4 me-1.5" />
+          )}
+          {t('invoices.issueCountInvoices', { count })}
+        </Button>
+      </ModalFooter>
+    </Modal>
   )
 }
 
@@ -972,14 +857,6 @@ function GenerateInvoiceModal({
   const finSettings = useFinanceSettings()
   const { format: formatCurr } = useCurrency(finSettings)
   const generateMutation = useGenerateInvoice(schoolId)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !generateMutation.isPending) onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose, generateMutation.isPending])
 
   const { data: feeStructureData } = useFeeStructures(schoolId)
   const { data: academicYearsData } = useAcademicYears(schoolId)
@@ -1075,174 +952,163 @@ function GenerateInvoiceModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="generate-invoice-title"
-      >
-        <h2 id="generate-invoice-title" className="text-lg font-semibold text-[rgb(var(--text-primary))] mb-4">
-          {t('invoices.generateInvoice')}
-        </h2>
-
-        <div className="space-y-4">
-          {/* Student */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.studentRequired')}
-            </label>
-            <StudentSearchInput
-              schoolId={schoolId}
-              value={selectedStudent}
-              onChange={setSelectedStudent}
-            />
-          </div>
-
-          {/* Fee Structures */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.feeStructuresRequired')}
-            </label>
-            <div className="space-y-2 max-h-40 overflow-y-auto border border-[rgb(var(--border-primary))] rounded-lg p-2">
-              {feeStructures.length === 0 ? (
-                <p className="text-xs text-[rgb(var(--text-tertiary))] p-2">
-                  {t('feeStructure.noFeeStructures')}
-                </p>
-              ) : (
-                feeStructures.map((fee: any) => (
-                  <label
-                    key={fee.id}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-[rgb(var(--background-secondary))] cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedFees.includes(fee.id)}
-                      onChange={() => toggleFee(fee.id)}
-                      className="rounded border-[rgb(var(--border-primary))]"
-                    />
-                    <span className="flex-1 text-sm text-[rgb(var(--text-primary))]">{fee.name}</span>
-                    <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">
-                      {formatCurr(fee.amount)}
-                    </span>
-                  </label>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Academic Year + Due Date */}
-          <div className="grid grid-cols-2 gap-3">
-            <Select
-              label={t('feeStructure.fields.academicYear')}
-              required
-              value={academicYear}
-              onChange={(v) => setAcademicYear(v ?? '')}
-              placeholder={t('invoices.selectAcademicYear')}
-              options={academicYears.map((y) => ({
-                value: y.name,
-                label: `${y.name}${y.isCurrent ? ` (${t('feeStructure.academicYearStatus.current')})` : ''}`,
-              }))}
-            />
-            <div>
-              <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-                {t('invoices.dueDateRequired')}
-              </label>
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]"
-              />
-            </div>
-          </div>
-
-          {/* Billing Period */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.billingPeriod')}
-            </label>
-            <input
-              type="text"
-              value={billingPeriod}
-              onChange={(e) => setBillingPeriod(e.target.value)}
-              maxLength={50}
-              placeholder={t('invoices.billingPeriodPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]"
-            />
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.notes')}
-            </label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              maxLength={500}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none"
-            />
-          </div>
-
-          {/* Totals Preview */}
-          {selectedFees.length > 0 && (
-            <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 space-y-1">
-              <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                <span>{t('summary.subtotal')}</span>
-                <span>{formatCurr(subtotal)}</span>
-              </div>
-              {taxTotal > 0 && (
-                <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                  <span>{t('summary.taxTotal')}</span>
-                  <span>{formatCurr(taxTotal)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm font-semibold text-[rgb(var(--text-primary))] border-t border-[rgb(var(--border-primary))] pt-1">
-                <span>{t('summary.grandTotal')}</span>
-                <span>{formatCurr(grandTotal)}</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Actions — Cancel is gated while the mutation is pending (matching
-            the Escape-key gate above) so the modal can't be dismissed
-            mid-generate. */}
-        <div className="flex justify-end gap-2 mt-6">
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={generateMutation.isPending}
-          >
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={generateMutation.isPending}
+      size="lg"
+      title={t('invoices.generateInvoice')}
+      footer={
+        // Cancel is gated while the mutation is pending (closeDisabled gates
+        // Esc/backdrop/X) so the modal can't be dismissed mid-generate.
+        <>
+          <Button variant="outline" onClick={onClose} disabled={generateMutation.isPending}>
             {t('actions.cancel')}
           </Button>
           <Button onClick={handleSubmit} disabled={generateMutation.isPending}>
             {generateMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
+              <Loader2 className="w-4 h-4 animate-spin me-1.5" />
             ) : null}
             {t('invoices.generateInvoice')}
           </Button>
-        </div>
-      </motion.div>
-
-      {/* FB-3.10 — active-agreement conflict (409 AGREEMENT_ACTIVE) */}
-      <AnimatePresence>
-        {agreementConflict && (
-          <AgreementActiveDialog
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {/* Student */}
+        <div>
+          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+            {t('invoices.studentRequired')}
+          </label>
+          <StudentSearchInput
             schoolId={schoolId}
-            agreementId={agreementConflict.agreementId}
-            existingInvoiceId={agreementConflict.existingInvoiceId}
-            coveredFeeTypes={agreementConflict.coveredFeeTypes ?? []}
-            onOverride={handleOverride}
-            isOverriding={generateMutation.isPending}
-            onClose={() => setAgreementConflict(null)}
+            value={selectedStudent}
+            onChange={setSelectedStudent}
           />
+        </div>
+
+        {/* Fee Structures */}
+        <div>
+          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+            {t('invoices.feeStructuresRequired')}
+          </label>
+          <div className="space-y-2 max-h-40 overflow-y-auto border border-[rgb(var(--border-primary))] rounded-lg p-2">
+            {feeStructures.length === 0 ? (
+              <p className="text-xs text-[rgb(var(--text-tertiary))] p-2">
+                {t('feeStructure.noFeeStructures')}
+              </p>
+            ) : (
+              feeStructures.map((fee: any) => (
+                <label
+                  key={fee.id}
+                  className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-[rgb(var(--background-secondary))] cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedFees.includes(fee.id)}
+                    onChange={() => toggleFee(fee.id)}
+                    className="rounded border-[rgb(var(--border-primary))]"
+                  />
+                  <span className="flex-1 text-sm text-[rgb(var(--text-primary))]">{fee.name}</span>
+                  <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">
+                    {formatCurr(fee.amount)}
+                  </span>
+                </label>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Academic Year + Due Date */}
+        <div className="grid grid-cols-2 gap-3">
+          <Select
+            label={t('feeStructure.fields.academicYear')}
+            required
+            value={academicYear}
+            onChange={(v) => setAcademicYear(v ?? '')}
+            placeholder={t('invoices.selectAcademicYear')}
+            options={academicYears.map((y) => ({
+              value: y.name,
+              label: `${y.name}${y.isCurrent ? ` (${t('feeStructure.academicYearStatus.current')})` : ''}`,
+            }))}
+          />
+          <div>
+            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+              {t('invoices.dueDateRequired')}
+            </label>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]"
+            />
+          </div>
+        </div>
+
+        {/* Billing Period */}
+        <div>
+          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+            {t('invoices.billingPeriod')}
+          </label>
+          <input
+            type="text"
+            value={billingPeriod}
+            onChange={(e) => setBillingPeriod(e.target.value)}
+            maxLength={50}
+            placeholder={t('invoices.billingPeriodPlaceholder')}
+            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]"
+          />
+        </div>
+
+        {/* Notes */}
+        <div>
+          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+            {t('invoices.notes')}
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            maxLength={500}
+            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none"
+          />
+        </div>
+
+        {/* Totals Preview */}
+        {selectedFees.length > 0 && (
+          <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 space-y-1">
+            <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
+              <span>{t('summary.subtotal')}</span>
+              <span>{formatCurr(subtotal)}</span>
+            </div>
+            {taxTotal > 0 && (
+              <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
+                <span>{t('summary.taxTotal')}</span>
+                <span>{formatCurr(taxTotal)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-sm font-semibold text-[rgb(var(--text-primary))] border-t border-[rgb(var(--border-primary))] pt-1">
+              <span>{t('summary.grandTotal')}</span>
+              <span>{formatCurr(grandTotal)}</span>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
-    </div>
+      </div>
+
+      {/* FB-3.10 — active-agreement conflict (409 AGREEMENT_ACTIVE). Rendered
+          inside this Modal's tree so Headless UI nests it: Esc closes only
+          the conflict dialog. */}
+      {agreementConflict && (
+        <AgreementActiveDialog
+          schoolId={schoolId}
+          agreementId={agreementConflict.agreementId}
+          existingInvoiceId={agreementConflict.existingInvoiceId}
+          coveredFeeTypes={agreementConflict.coveredFeeTypes ?? []}
+          onOverride={handleOverride}
+          isOverriding={generateMutation.isPending}
+          onClose={() => setAgreementConflict(null)}
+        />
+      )}
+    </Modal>
   )
 }

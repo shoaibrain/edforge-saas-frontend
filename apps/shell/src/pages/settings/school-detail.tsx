@@ -15,7 +15,6 @@ import {
   Building2,
   Trash2,
   AlertTriangle,
-  X,
   MoreHorizontal,
   CheckCircle2,
   XCircle,
@@ -35,7 +34,7 @@ import { edOrgKeys } from '@/hooks/useEducationOrgs'
 // the setup checklist now reads `GET /schools/:id/activation-requirements`
 // instead of duplicating the gate logic client-side.
 import type { School as SchoolType, SchoolStatus } from '@edforge/types'
-import { Button } from '@edforge/ui'
+import { Button, Modal, ModalFooter } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 
 // V2 Tab components
@@ -223,105 +222,91 @@ function DeleteSchoolModal({ school, isOpen, onClose, onConfirm, isDeleting }: D
   const { t } = useTranslation('settings')
   const [confirmText, setConfirmText] = useState('')
 
-  if (!isOpen) return null
-
   const canDelete = confirmText === school.name
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={onClose} />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-md bg-[rgb(var(--background-primary))] rounded-2xl shadow-xl overflow-hidden"
-      >
-        <div className="flex items-center justify-between p-6 border-b border-[rgb(var(--border-primary))]">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-full bg-rust-500/10">
-              <AlertTriangle className="w-5 h-5 text-rust-500" />
-            </div>
-            <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">{t('schoolDetail.delete.title')}</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      closeDisabled={isDeleting}
+      size="md"
+      title={t('schoolDetail.delete.title')}
+      icon={
+        <div className="p-2 rounded-full bg-rust-500/10">
+          <AlertTriangle className="w-5 h-5 text-rust-500" />
         </div>
+      }
+    >
+      <div className="space-y-4">
+        {school.status === 'setup' ? (
+          <>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {t('schoolDetail.delete.setupPrefix')}{' '}
+              <strong className="text-[rgb(var(--text-primary))]">{t('schoolDetail.delete.permanentlyRemove')}</strong>{' '}
+              {t('schoolDetail.delete.setupSuffix')}
+            </p>
+            <ul className="space-y-2 text-sm text-[rgb(var(--text-secondary))]">
+              <li className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-rust-500" />
+                {t('schoolDetail.delete.setupBullet')}
+              </li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {t('schoolDetail.delete.activePrefix')}{' '}
+              <strong className="text-[rgb(var(--text-primary))]">{t('schoolDetail.delete.deactivateWord')}</strong>{' '}
+              {t('schoolDetail.delete.activeSuffix')}
+            </p>
+            <ul className="space-y-2 text-sm text-[rgb(var(--text-secondary))]">
+              <li className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                {t('schoolDetail.delete.inactiveBullet')}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                {t('schoolDetail.delete.operationsBullet')}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1D9E75]" />
+                {t('schoolDetail.delete.reactivateBullet')}
+              </li>
+            </ul>
+          </>
+        )}
 
-        <div className="p-6 space-y-4">
-          {school.status === 'setup' ? (
-            <>
-              <p className="text-sm text-[rgb(var(--text-secondary))]">
-                {t('schoolDetail.delete.setupPrefix')}{' '}
-                <strong className="text-[rgb(var(--text-primary))]">{t('schoolDetail.delete.permanentlyRemove')}</strong>{' '}
-                {t('schoolDetail.delete.setupSuffix')}
-              </p>
-              <ul className="space-y-2 text-sm text-[rgb(var(--text-secondary))]">
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rust-500" />
-                  {t('schoolDetail.delete.setupBullet')}
-                </li>
-              </ul>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-[rgb(var(--text-secondary))]">
-                {t('schoolDetail.delete.activePrefix')}{' '}
-                <strong className="text-[rgb(var(--text-primary))]">{t('schoolDetail.delete.deactivateWord')}</strong>{' '}
-                {t('schoolDetail.delete.activeSuffix')}
-              </p>
-              <ul className="space-y-2 text-sm text-[rgb(var(--text-secondary))]">
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  {t('schoolDetail.delete.inactiveBullet')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  {t('schoolDetail.delete.operationsBullet')}
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1D9E75]" />
-                  {t('schoolDetail.delete.reactivateBullet')}
-                </li>
-              </ul>
-            </>
-          )}
-
-          <div className="pt-2">
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-2">
-              {t('schoolDetail.delete.confirmTypePrefix')}{' '}
-              <strong className="text-[rgb(var(--text-primary))]">{school.name}</strong>{' '}
-              {t('schoolDetail.delete.confirmTypeSuffix')}
-            </label>
-            <input
-              type="text"
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              placeholder={school.name}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-rust-500/40 focus:border-rust-500 transition-all"
-            />
-          </div>
+        <div className="pt-2">
+          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-2">
+            {t('schoolDetail.delete.confirmTypePrefix')}{' '}
+            <strong className="text-[rgb(var(--text-primary))]">{school.name}</strong>{' '}
+            {t('schoolDetail.delete.confirmTypeSuffix')}
+          </label>
+          <input
+            type="text"
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+            placeholder={school.name}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-rust-500/40 focus:border-rust-500 transition-all"
+          />
         </div>
+      </div>
 
-        <div className="flex items-center justify-end gap-3 p-6 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]">
-          <Button variant="ghost" onClick={onClose} disabled={isDeleting}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            variant="danger"
-            onClick={onConfirm}
-            disabled={!canDelete || isDeleting}
-            isLoading={isDeleting}
-          >
-            <Trash2 className="w-4 h-4 mr-1.5" />
-            {t('schoolDetail.delete.title')}
-          </Button>
-        </div>
-      </motion.div>
-    </div>
+      <ModalFooter>
+        <Button variant="ghost" onClick={onClose} disabled={isDeleting}>
+          {t('common.cancel')}
+        </Button>
+        <Button
+          variant="danger"
+          onClick={onConfirm}
+          disabled={!canDelete || isDeleting}
+          isLoading={isDeleting}
+        >
+          <Trash2 className="w-4 h-4 me-1.5" />
+          {t('schoolDetail.delete.title')}
+        </Button>
+      </ModalFooter>
+    </Modal>
   )
 }
 
@@ -738,17 +723,15 @@ export default function SchoolDetailPage() {
       </div>
 
       {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteModal && displaySchool && (
-          <DeleteSchoolModal
-            school={displaySchool}
-            isOpen={showDeleteModal}
-            onClose={() => setShowDeleteModal(false)}
-            onConfirm={() => deleteMutation.mutate()}
-            isDeleting={deleteMutation.isPending}
-          />
-        )}
-      </AnimatePresence>
+      {displaySchool && (
+        <DeleteSchoolModal
+          school={displaySchool}
+          isOpen={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={() => deleteMutation.mutate()}
+          isDeleting={deleteMutation.isPending}
+        />
+      )}
     </div>
   )
 }

@@ -20,7 +20,6 @@ import {
   UserCheck,
   UserX,
   AlertTriangle,
-  X,
   Loader2,
   CheckCircle2,
   Clock,
@@ -28,7 +27,7 @@ import {
 } from 'lucide-react'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Select, TanstackDataTable, createActionsColumn, createSelectColumn, SelectionContextBar, type SelectionAction, type ColumnDef } from '@edforge/ui'
+import { Button, Modal, ModalFooter, Select, TanstackDataTable, createActionsColumn, createSelectColumn, SelectionContextBar, type SelectionAction, type ColumnDef } from '@edforge/ui'
 import { BulkChangeUserRoleModal } from '@/components/people/BulkChangeUserRoleModal'
 import { BulkSuspendUsersModal } from '@/components/people/BulkSuspendUsersModal'
 import { useAuthStore } from '@/stores/auth.store'
@@ -139,48 +138,38 @@ function ChangeRoleModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl border border-[rgb(var(--border-primary))] shadow-xl w-full max-w-md mx-4 p-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-[rgb(var(--text-primary))]">Change Role</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-4">
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={mutation.isPending}
+      size="md"
+      title="Change Role"
+      description={
+        <>
           Change role for <strong>{user.firstName} {user.lastName}</strong>
-        </p>
+        </>
+      }
+    >
+      <Select
+        aria-label="Role"
+        className="w-full"
+        value={newRole}
+        onChange={(v) => { if (v) setNewRole(v as GlobalRole) }}
+        options={ROLE_OPTIONS}
+      />
 
-        <Select
-          aria-label="Role"
-          className="w-full mb-6"
-          value={newRole}
-          onChange={(v) => { if (v) setNewRole(v as GlobalRole) }}
-          options={ROLE_OPTIONS}
-        />
-
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={mutation.isPending || newRole === user.globalRole}
-            isLoading={mutation.isPending}
-          >
-            <ShieldCheck className="w-4 h-4 mr-1.5" />
-            Update Role
-          </Button>
-        </div>
-      </motion.div>
-    </div>
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button>
+        <Button
+          onClick={handleSubmit}
+          disabled={mutation.isPending || newRole === user.globalRole}
+          isLoading={mutation.isPending}
+        >
+          <ShieldCheck className="w-4 h-4 me-1.5" />
+          Update Role
+        </Button>
+      </ModalFooter>
+    </Modal>
   )
 }
 
@@ -207,7 +196,7 @@ const ACTION_CONFIG: Record<ConfirmAction, { title: string; description: string;
     title: 'Suspend User',
     description: 'This will immediately revoke all access and active sessions.',
     buttonLabel: 'Suspend',
-    color: 'bg-[rgb(var(--state-danger-bg)/0.18)]0 hover:bg-[rgb(var(--action-danger-bg))]',
+    color: 'bg-[rgb(var(--action-danger-bg))] hover:brightness-95',
   },
   delete: {
     title: 'Delete User',
@@ -247,38 +236,36 @@ function ConfirmActionModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl border border-[rgb(var(--border-primary))] shadow-xl w-full max-w-md mx-4 p-6"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] dark:bg-[rgb(var(--state-danger-bg)/0.18)]0/20">
-            <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]" />
-          </div>
-          <h3 className="text-lg font-semibold text-[rgb(var(--text-primary))]">{config.title}</h3>
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isPending}
+      size="md"
+      title={config.title}
+      icon={
+        <div className="p-2 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]">
+          <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))]" />
         </div>
+      }
+    >
+      <p className="text-sm text-[rgb(var(--text-secondary))] mb-2">
+        User: <strong>{user.firstName} {user.lastName}</strong> ({user.email})
+      </p>
+      <p className="text-sm text-[rgb(var(--text-tertiary))]">{config.description}</p>
 
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-2">
-          User: <strong>{user.firstName} {user.lastName}</strong> ({user.email})
-        </p>
-        <p className="text-sm text-[rgb(var(--text-tertiary))] mb-6">{config.description}</p>
-
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} disabled={isPending}>Cancel</Button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={isPending}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] rounded-lg transition-colors disabled:opacity-50 ${config.color}`}
-          >
-            {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-            {config.buttonLabel}
-          </button>
-        </div>
-      </motion.div>
-    </div>
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose} disabled={isPending}>Cancel</Button>
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={isPending}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] rounded-lg transition-colors disabled:opacity-50 ${config.color}`}
+        >
+          {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+          {config.buttonLabel}
+        </button>
+      </ModalFooter>
+    </Modal>
   )
 }
 

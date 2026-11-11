@@ -29,7 +29,30 @@ export interface DataTableColumnMeta {
   className?: string
   /** Display label for a faceted filter option whose raw value is an id/enum. */
   facetLabelMap?: (value: unknown) => string
+  /**
+   * Role of this column in the phone card layout (<640px). Unset columns
+   * use the defaults in `resolveCardRoles`: `select`/`expand`/`actions` ids
+   * become card chrome, the first data column the title, a `status` column
+   * the badge, the first right-aligned column the value, the rest fields.
+   * - `title` / `subtitle`: the card heading lines
+   * - `badge`: a chip beside the title (status, type…)
+   * - `value`: a prominent right-aligned figure (amount, balance…)
+   * - `field`: a label/value row; `full` spans the card width (inputs)
+   * - `hidden`: not shown on cards (still a table column on desktop)
+   */
+  card?: DataTableCardRole
+  /** Label for this column's card field when `header` isn't a plain string. */
+  cardLabel?: string
 }
+
+export type DataTableCardRole =
+  | 'title'
+  | 'subtitle'
+  | 'badge'
+  | 'value'
+  | 'field'
+  | 'full'
+  | 'hidden'
 
 // ============================================================================
 // DENSITY
@@ -194,6 +217,14 @@ export interface DataTableLabels {
   statusLabel?: string
   /** Footer hint in a FilterSelect menu, e.g. "16 results". Optional (as above). */
   facetTotal?: (total: number) => string
+  /** Accessible name of the phone card list. */
+  cardList: string
+  /** Visible text beside the phone "Select all rows" checkbox. */
+  selectAll: string
+  /** Phone sort menu trigger. */
+  sortBy: string
+  sortAscending: string
+  sortDescending: string
 }
 
 export type DataTableLabelsInput = Partial<DataTableLabels>
@@ -348,4 +379,9 @@ export interface DataTableProps<TData> {
   /** Maximum height for the table container. Enables internal vertical scrolling with sticky headers.
    *  Accepts any CSS height value, e.g. "calc(100vh - 14rem)" or "600px". */
   maxHeight?: string
+  /**
+   * Phone presentation (<640px). `auto` (default) renders rows as stacked
+   * cards (see `DataTableColumnMeta.card`); `off` keeps the table.
+   */
+  cardLayout?: 'auto' | 'off'
 }

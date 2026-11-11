@@ -239,6 +239,7 @@ export function CourseTable({
       {
 
         accessorKey: 'courseCode',
+        meta: { card: 'subtitle' },
         header: t('tables.courses.columns.code'),
         size: 120,
         cell: ({ row }) => (
@@ -249,6 +250,7 @@ export function CourseTable({
       },
       {
         accessorKey: 'courseName',
+        meta: { card: 'title' },
         header: t('tables.courses.columns.courseName'),
         size: 240,
         cell: ({ row }) => (
@@ -333,6 +335,7 @@ export function CourseTable({
       },
       {
         accessorKey: 'isActive',
+        meta: { card: 'badge' },
         header: t('tables.courses.columns.status'),
         size: 90,
         cell: ({ row }) => <StatusDot isActive={row.original.isActive} />,

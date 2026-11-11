@@ -175,10 +175,14 @@ export {
   createSelectColumn,
   createExpandColumn,
   createActionsColumn,
+  getColumnLabel,
+  resolveCardRoles,
+  DataTableCardList,
   type DataTableProps,
   type DataTableProps as TanstackDataTableProps,
   type DataTableEmptyStateConfig,
   type DataTableColumnMeta,
+  type DataTableCardRole,
   type DataTableDensity,
   type DataTableExportOptions,
   type DataTableExportFormat,
@@ -200,13 +204,21 @@ export {
   ModalFooter,
   type ModalProps,
   type ModalFooterProps,
+  type ModalPresentation,
 } from './components/Modal'
 export {
   Drawer,
   DrawerFooter,
   type DrawerProps,
   type DrawerFooterProps,
+  type DrawerPresentation,
 } from './components/Drawer'
+export {
+  Sheet,
+  useInSheet,
+  type SheetProps,
+  type SheetHeight,
+} from './components/Sheet'
 
 // i18n
 export { LanguageSwitcher } from './components/LanguageSwitcher'
@@ -267,6 +279,8 @@ export {
 export { useCountUp, parseFormattedValue, formatAnimatedValue } from './hooks/useCountUp'
 export { useV2ChartColors } from './hooks/useV2ChartColors'
 export { useMediaQuery } from './hooks/useMediaQuery'
+export { useBreakpoint, useIsPhone, type Breakpoint } from './hooks/useBreakpoint'
+export { useRetainedValue } from './hooks/useRetainedValue'
 
 // V2 Shared Components
 export {

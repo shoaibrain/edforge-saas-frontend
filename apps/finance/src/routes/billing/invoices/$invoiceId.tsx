@@ -9,7 +9,6 @@
  */
 
 import { useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
@@ -195,17 +194,15 @@ export default function InvoiceDetailPage() {
       </div>
 
       {/* Cancel Invoice Dialog */}
-      <AnimatePresence>
-        {showCancelDialog && (
-          <CancelInvoiceDialog
-            // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
-            invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
-            isPending={cancelMutation.isPending}
-            onConfirm={handleConfirmCancel}
-            onClose={() => setShowCancelDialog(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showCancelDialog && (
+        <CancelInvoiceDialog
+          // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
+          invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
+          isPending={cancelMutation.isPending}
+          onConfirm={handleConfirmCancel}
+          onClose={() => setShowCancelDialog(false)}
+        />
+      )}
 
       {/* Record Payment drawer */}
       {schoolId && (

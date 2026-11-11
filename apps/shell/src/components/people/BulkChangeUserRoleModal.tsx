@@ -12,12 +12,11 @@
  * `apps/shell/src/pages/settings/people.tsx`).
  */
 
-import { Fragment, useMemo, useState } from 'react'
-import { Dialog, Transition } from '@headlessui/react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Loader2, Shield, ShieldCheck } from 'lucide-react'
-import { Button, Select } from '@edforge/ui'
+import { Button, Modal, ModalFooter, Select } from '@edforge/ui'
 import type { GlobalRole } from '@edforge/types'
 import { changeGlobalRole } from '@/services/users.service'
 import { userKeys } from '@/hooks/useUsers'
@@ -117,135 +116,104 @@ export function BulkChangeUserRoleModal({
   }
 
   return (
-    <Transition appear show={open} as={Fragment}>
-      <Dialog
-        as="div"
-        className="relative z-50"
-        onClose={handleClose}
-        aria-labelledby="bulk-change-user-role-title"
-      >
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-200"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-150"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.40)] backdrop-blur-sm" />
-        </Transition.Child>
-
-        <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] p-6 text-left align-middle shadow-xl transition-all">
-                <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--state-info-fg)/0.2)]">
-                    <Shield className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <Dialog.Title
-                      id="bulk-change-user-role-title"
-                      as="h3"
-                      className="text-lg font-semibold text-[rgb(var(--text-primary))]"
-                    >
-                      Change role for {eligible.length} user{eligible.length === 1 ? '' : 's'}
-                    </Dialog.Title>
-                    <Dialog.Description className="mt-2 text-sm text-[rgb(var(--text-secondary))]">
-                      Assigns the same global role to every eligible selected user.
-                    </Dialog.Description>
-                  </div>
-                </div>
-
-                <div className="mt-5">
-                  <label
-                    htmlFor="bulk-role-target"
-                    className="block text-sm font-medium text-[rgb(var(--text-primary))] mb-1.5"
-                  >
-                    Target role
-                  </label>
-                  <Select
-                    aria-label="Target role"
-                    className="w-full"
-                    value={target}
-                    onChange={(v) => {
-                      if (v === 'TenantAdmin' || v === 'StandardUser') {
-                        setTarget(v)
-                      }
-                    }}
-                    options={ROLE_OPTIONS}
-                  />
-                </div>
-
-                {eligible.length > 0 && (
-                  <div className="mt-4 rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary)/0.4)] p-2 max-h-40 overflow-y-auto">
-                    <ul className="space-y-1">
-                      {eligible.map((u) => (
-                        <li
-                          key={u.userId}
-                          className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
-                        >
-                          <span className="text-[rgb(var(--text-primary))] truncate">
-                            {u.firstName} {u.lastName}
-                          </span>
-                          <span className="text-xs text-[rgb(var(--text-tertiary))] flex-shrink-0">
-                            {u.globalRole === 'TenantAdmin' ? 'Admin' : 'User'} → {targetLabel}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {skipped.length > 0 && (
-                  <div className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
-                    {skipped.length} skipped: {skipped.map((s) => `${s.user.firstName} ${s.user.lastName} (${s.reason})`).join(', ')}
-                  </div>
-                )}
-
-                <div className="mt-6 flex items-center justify-end gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleClose}
-                    disabled={isApplying}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    onClick={handleConfirm}
-                    disabled={isApplying || eligible.length === 0}
-                    isLoading={isApplying}
-                  >
-                    {isApplying ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-                        Updating…
-                      </>
-                    ) : (
-                      <>
-                        <ShieldCheck className="w-4 h-4 mr-1.5" />
-                        Apply to {eligible.length}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      closeDisabled={isApplying}
+      size="md"
+      title={
+        <>
+          Change role for {eligible.length} user{eligible.length === 1 ? '' : 's'}
+        </>
+      }
+      description={
+        <>
+          Assigns the same global role to every eligible selected user.
+        </>
+      }
+      icon={
+        <div className="w-10 h-10 rounded-full flex items-center justify-center bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--state-info-fg)/0.2)]">
+          <Shield className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
         </div>
-      </Dialog>
-    </Transition>
+      }
+    >
+      <div className="mt-5">
+        <label
+          htmlFor="bulk-role-target"
+          className="block text-sm font-medium text-[rgb(var(--text-primary))] mb-1.5"
+        >
+          Target role
+        </label>
+        <Select
+          aria-label="Target role"
+          className="w-full"
+          value={target}
+          onChange={(v) => {
+            if (v === 'TenantAdmin' || v === 'StandardUser') {
+              setTarget(v)
+            }
+          }}
+          options={ROLE_OPTIONS}
+        />
+      </div>
+
+      {eligible.length > 0 && (
+        <div className="rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary)/0.4)] p-2 max-h-40 overflow-y-auto">
+          <ul className="space-y-1">
+            {eligible.map((u) => (
+              <li
+                key={u.userId}
+                className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
+              >
+                <span className="text-[rgb(var(--text-primary))] truncate">
+                  {u.firstName} {u.lastName}
+                </span>
+                <span className="text-xs text-[rgb(var(--text-tertiary))] flex-shrink-0">
+                  {u.globalRole === 'TenantAdmin' ? 'Admin' : 'User'} → {targetLabel}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {skipped.length > 0 && (
+        <div className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
+          {skipped.length} skipped: {skipped.map((s) => `${s.user.firstName} ${s.user.lastName} (${s.reason})`).join(', ')}
+        </div>
+      )}
+
+
+      <ModalFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleClose}
+          disabled={isApplying}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          onClick={handleConfirm}
+          disabled={isApplying || eligible.length === 0}
+          isLoading={isApplying}
+        >
+          {isApplying ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin me-1.5" />
+              Updating…
+            </>
+          ) : (
+            <>
+              <ShieldCheck className="w-4 h-4 me-1.5" />
+              Apply to {eligible.length}
+            </>
+          )}
+        </Button>
+
+      </ModalFooter>
+    </Modal>
   )
 }

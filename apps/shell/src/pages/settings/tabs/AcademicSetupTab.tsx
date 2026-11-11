@@ -16,7 +16,7 @@ import { Plus, AlertCircle, Lock, Star } from 'lucide-react'
 import type { School } from '@edforge/types'
 import type { CreateAcademicYearDto, UpdateAcademicYearDto } from '@aibrains/shared-types'
 import { tenantService, type CreateGradingPeriodDto } from '@/services/tenant.service'
-import { DateInput, Field, Input, Select } from '@edforge/ui'
+import { DateInput, Field, Input, Modal, ModalFooter, Select } from '@edforge/ui'
 import {
   useAcademicSessions,
   useCalendarStats,
@@ -470,10 +470,13 @@ function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, schoolI
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
-        <h2 className="text-sm font-bold text-[rgb(var(--text-primary))] mb-3">{t('academicSetup.yearModal.createTitle')}</h2>
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isLoading}
+      size="lg"
+      title={t('academicSetup.yearModal.createTitle')}
+    >
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -532,8 +535,8 @@ function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, schoolI
             </p>
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+          <ModalFooter>
+            <button type="button" onClick={onClose} disabled={isLoading} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
               {t('common.cancel')}
             </button>
             <button
@@ -543,10 +546,9 @@ function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, schoolI
             >
               {isLoading ? t('academicSetup.actions.creating') : t('academicSetup.actions.createAcademicYear')}
             </button>
-          </div>
+          </ModalFooter>
         </form>
-      </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -584,13 +586,14 @@ function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoading, cal
   const canEdit = year.status === 'planning'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-[rgb(var(--text-primary))]">
-            {canEdit ? t('academicSetup.yearModal.editTitle') : t('academicSetup.yearModal.viewTitle')}
-          </h2>
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isLoading}
+      size="lg"
+      title={
+        <span className="flex items-center gap-2">
+          {canEdit ? t('academicSetup.yearModal.editTitle') : t('academicSetup.yearModal.viewTitle')}
           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
             year.status === 'planning' ? 'bg-[rgba(239,159,39,0.1)] text-[#EF9F27]'
               : year.status === 'active' ? 'bg-[rgba(29,158,117,0.1)] text-[#1D9E75]'
@@ -598,7 +601,9 @@ function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoading, cal
           }`}>
             {t(`academicSetup.status.${year.status}`, { defaultValue: year.status?.charAt(0).toUpperCase() + year.status?.slice(1) })}
           </span>
-        </div>
+        </span>
+      }
+    >
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <Field label={t('academicSetup.fields.yearName')} required density="compact">
@@ -651,8 +656,8 @@ function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoading, cal
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+          <ModalFooter>
+            <button type="button" onClick={onClose} disabled={isLoading} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
               {canEdit ? t('common.cancel') : t('common.close')}
             </button>
             {canEdit && (
@@ -664,10 +669,9 @@ function EditAcademicYearModal({ isOpen, year, onClose, onSubmit, isLoading, cal
                 {isLoading ? t('academicSetup.actions.saving') : t('common.saveChanges')}
               </button>
             )}
-          </div>
+          </ModalFooter>
         </form>
-      </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -686,15 +690,18 @@ function ActivateConfirmModal({ isOpen, year, onClose, onConfirm, isLoading }: {
   if (!isOpen || !year) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
-        <h2 className="text-sm font-bold text-[rgb(var(--text-primary))] mb-2">{t('academicSetup.activate.title')}</h2>
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isLoading}
+      size="md"
+      title={t('academicSetup.activate.title')}
+    >
         <p className="text-xs text-[rgb(var(--text-secondary))] mb-3">
           {t('academicSetup.activate.intro')} <strong>{year.name}</strong>. {t('academicSetup.activate.actionLeadIn')}
         </p>
 
-        <ul className="space-y-2 text-xs text-[rgb(var(--text-secondary))] mb-4">
+        <ul className="space-y-2 text-xs text-[rgb(var(--text-secondary))]">
           <li className="flex items-start gap-2">
             <Lock className="w-3.5 h-3.5 text-[#EF9F27] mt-0.5 flex-shrink-0" />
             <span>{t('academicSetup.activate.lockDates')}</span>
@@ -709,20 +716,20 @@ function ActivateConfirmModal({ isOpen, year, onClose, onConfirm, isLoading }: {
           </li>
         </ul>
 
-        <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
+        <ModalFooter>
+          <button type="button" onClick={onClose} disabled={isLoading} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]">
             {t('common.cancel')}
           </button>
           <button
+            type="button"
             onClick={onConfirm}
             disabled={isLoading}
             className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
           >
             {isLoading ? t('academicSetup.actions.activating') : t('academicSetup.actions.activateYear')}
           </button>
-        </div>
-      </div>
-    </div>
+        </ModalFooter>
+    </Modal>
   )
 }
 
@@ -2401,12 +2408,13 @@ function CalendarStep({ schoolId, activeYear, calendarStats, localeDefaults }: {
         Configuration tab with typed-confirmation.
       */}
       {showConfirm && !calendarExists && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={() => setShowConfirm(false)} />
-          <div className="relative w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.1)] rounded-2xl shadow-xl p-5">
-            <h3 className="text-sm font-bold text-[rgb(var(--text-primary))] mb-2">
-              {t('schoolCalendar.generate.title')}
-            </h3>
+        <Modal
+          open
+          onClose={() => setShowConfirm(false)}
+          closeDisabled={generateCalendar.isPending}
+          size="md"
+          title={t('schoolCalendar.generate.title')}
+        >
             <p className="text-xs text-[rgb(var(--text-secondary))] mb-3 leading-relaxed">
               {t('academicSetup.calendar.confirmIntro', { year: yearLabel })}{' '}
               <strong className="text-[#378ADD]">
@@ -2416,7 +2424,7 @@ function CalendarStep({ schoolId, activeYear, calendarStats, localeDefaults }: {
                 {endDate ? new Date(endDate).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) : '...'}
               </strong>.
             </p>
-            <div className="space-y-1.5 text-xs text-[rgb(var(--text-tertiary))] mb-4">
+            <div className="space-y-1.5 text-xs text-[rgb(var(--text-tertiary))]">
               <p>{t('academicSetup.calendar.confirmInstructional')}</p>
               <p>{t('academicSetup.calendar.confirmWeekends')}</p>
               {localeHolidays.length > 0 && (
@@ -2424,9 +2432,11 @@ function CalendarStep({ schoolId, activeYear, calendarStats, localeDefaults }: {
               )}
               <p>{t('academicSetup.calendar.confirmSessionCounts')}</p>
             </div>
-            <div className="flex justify-end gap-2">
+            <ModalFooter>
               <button
+                type="button"
                 onClick={() => setShowConfirm(false)}
+                disabled={generateCalendar.isPending}
                 className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)]"
               >
                 {t('common.cancel')}
@@ -2440,9 +2450,8 @@ function CalendarStep({ schoolId, activeYear, calendarStats, localeDefaults }: {
                   ? t('academicSetup.actions.generating')
                   : t('academicSetup.calendar.confirmGenerate')}
               </button>
-            </div>
-          </div>
-        </div>
+            </ModalFooter>
+        </Modal>
       )}
 
       {/* Day type legend — Sprint S2.8 derives chips from event-types.ts.
