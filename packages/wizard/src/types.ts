@@ -203,18 +203,3 @@ export interface WizardCardProps extends Omit<WizardProviderProps, 'children'> {
   className?: string
 }
 
-export interface WizardModalProps extends Omit<WizardProviderProps, 'children'> {
-  /** Whether modal is open */
-  open: boolean
-  /** Close modal callback */
-  onClose: () => void
-  /** Modal title */
-  title?: string
-  /** Modal description */
-  description?: string
-  /** Submit button text */
-  submitText?: string
-  /** Modal size */
-  size?: 'sm' | 'md' | 'lg' | 'xl'
-}
-

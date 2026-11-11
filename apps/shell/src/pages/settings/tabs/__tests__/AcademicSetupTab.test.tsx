@@ -45,6 +45,10 @@ vi.mock('@edforge/ui', () => ({
   Field: ({ children }: { children?: unknown }) => children,
   Input: () => null,
   Select: () => null,
+  // The year/activate/generate dialogs are the shared Modal; render their
+  // content only while open so closed dialogs stay out of the tree.
+  Modal: ({ open, children }: { open: boolean; children?: unknown }) => (open ? children : null),
+  ModalFooter: ({ children }: { children?: unknown }) => children,
 }))
 
 // The component renders every label via useTranslation('settings') (step nav,

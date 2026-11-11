@@ -10,11 +10,9 @@
  * Follows the StudentDrawer pattern from the academics app.
  */
 
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
-  X,
   MoreVertical,
   Eye,
   Pencil,
@@ -33,7 +31,14 @@ import {
   Building2,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
+import {
+  Drawer,
+  focusRing,
+  focusRingInset,
+  SectionCard as UiSectionCard,
+  StatusBadge,
+  useRetainedValue,
+} from '@edforge/ui'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffStatusBadge } from './StaffStatusBadge'
 import { getRoleI18nKey } from './StaffRoleBadge'
@@ -188,39 +193,15 @@ function DetailField({
 export function StaffDrawer({
   open,
   onClose,
-  staff,
+  staff: staffProp,
   onEdit,
   onDelete,
 }: StaffDrawerProps) {
   const { t } = useTranslation('people')
   const navigate = useNavigate()
-  const panelRef = useRef<HTMLDivElement>(null)
-
-  // Handle Escape key
-  useEffect(() => {
-    if (!open) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
-
-  // Prevent body scroll
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [open])
-
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) onClose()
-  }
+  // Keeps the last record rendered through the close transition. The shared
+  // Drawer provides Esc, backdrop close, focus trap and scroll lock.
+  const staff = useRetainedValue(staffProp)
 
   const handleViewFullProfile = () => {
     if (!staff) return
@@ -240,251 +221,218 @@ export function StaffDrawer({
     : null
 
   return (
-    <AnimatePresence>
-      {open && staff && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.30)] backdrop-blur-sm"
-            onClick={handleBackdropClick}
-            aria-hidden="true"
+    <Drawer
+      open={open && !!staffProp}
+      onClose={onClose}
+      size="2xl"
+      padded={false}
+      title={t('drawer.title')}
+      icon={
+        <div className="p-2.5 rounded-xl bg-[rgb(var(--state-info-bg)/0.20)]">
+          <User className="w-5 h-5 text-[rgb(var(--action-primary-bg))]" />
+        </div>
+      }
+      headerActions={
+        staff && (
+          <ActionsDropdown
+            staff={staff}
+            onClose={onClose}
+            onEdit={onEdit}
+            onDelete={onDelete}
           />
+        )
+      }
+      footer={
+        <div className="w-full">
+          <button
+            type="button"
+            onClick={handleViewFullProfile}
+            className={`w-full flex items-center justify-center gap-2 px-4 py-3 bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--state-info-fg))] text-[rgb(var(--text-inverted))] rounded-xl font-medium text-sm transition-colors shadow-sm ${focusRing}`}
+          >
+            {t('drawer.viewFullProfile')}
+            <ArrowRight className="w-4 h-4" />
+          </button>
 
-          {/* Slide-over panel */}
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <motion.div
-              ref={panelRef}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-2xl h-full"
-            >
-              <div className="flex h-full flex-col bg-surface-primary shadow-xl border-l border-border-secondary">
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-border-secondary">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-[rgb(var(--state-info-bg)/0.20)]">
-                      <User className="w-5 h-5 text-[rgb(var(--action-primary-bg))]" />
-                    </div>
-                    <h2 className="text-lg font-semibold text-text-primary">
-                      {t('drawer.title')}
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <ActionsDropdown
-                      staff={staff}
-                      onClose={onClose}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
-                    />
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className={`p-2 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-secondary transition-colors ${focusRingInset}`}
-                      aria-label={t('actions.closeDrawer')}
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto">
-                  {/* Hero identity section */}
-                  <div className="px-6 py-5 bg-surface-secondary/40 border-b border-border-secondary">
-                    <div className="flex items-center gap-4">
-                      <div className="flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden bg-surface-tertiary shadow-md ring-1 ring-[rgb(var(--border-secondary))]">
-                        <img
-                          src={getStaffAvatar(staff.staffId, { size: 80 })}
-                          alt={`${staff.firstName} ${staff.lastSurname}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-bold text-text-primary truncate">
-                          {staff.firstName} {staff.lastSurname}
-                        </h3>
-                        <p className="text-xs text-text-tertiary mt-0.5 truncate">
-                          {staff.email}
-                        </p>
-                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                          <span className="font-mono text-xs text-text-secondary bg-surface-tertiary px-2 py-0.5 rounded-md border border-border-secondary truncate max-w-52">
-                            #{staff.staffUniqueId}
-                          </span>
-                          <StaffStatusBadge status={staff.employmentStatus} />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Quick Stats */}
-                    <div className="grid grid-cols-3 gap-3 mt-5">
-                      <div className="p-3 rounded-lg bg-surface-primary border border-border-secondary text-center">
-                        <Briefcase className="w-4 h-4 text-[rgb(var(--action-primary-bg))] mx-auto mb-1" />
-                        <p className="text-sm font-bold text-text-primary truncate">
-                          {t(`roles.${getRoleI18nKey(staff.role)}`, { defaultValue: staff.role })}
-                        </p>
-                        <p className="text-xs text-text-tertiary">{t('tableHeaders.role')}</p>
-                      </div>
-                      <div className="p-3 rounded-lg bg-surface-primary border border-border-secondary text-center">
-                        <BookOpen className="w-4 h-4 text-[rgb(var(--state-success-fg))] mx-auto mb-1" />
-                        <p className="text-sm font-bold text-text-primary truncate">
-                          {staff.departmentName || '—'}
-                        </p>
-                        <p className="text-xs text-text-tertiary">{t('tableHeaders.department')}</p>
-                      </div>
-                      <div className="p-3 rounded-lg bg-surface-primary border border-border-secondary text-center">
-                        <Clock className="w-4 h-4 text-[rgb(var(--state-warning-fg))] mx-auto mb-1" />
-                        <p className="text-sm font-bold text-text-primary truncate">
-                          {formatEmploymentType(staff.employmentType)}
-                        </p>
-                        <p className="text-xs text-text-tertiary">{t('drawer.type')}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Section cards */}
-                  <div className="px-6 py-5 space-y-4">
-                    {/* Employment Info */}
-                    <UiSectionCard title={<SectionTitle icon={Briefcase} title={t('sections.employmentInfo')} />}>
-                      <div className="grid grid-cols-2 gap-x-8 gap-y-3">
-                        <DetailField
-                          icon={Calendar}
-                          label={t('fields.hireDate')}
-                          value={formatDate(staff.hireDate)}
-                        />
-                        <DetailField
-                          icon={Clock}
-                          label={t('fields.employmentType')}
-                          value={formatEmploymentType(staff.employmentType)}
-                        />
-                        {staff.title && (
-                          <DetailField
-                            icon={Briefcase}
-                            label={t('fields.title')}
-                            accent="text-[rgb(var(--action-primary-bg))]"
-                            value={staff.title}
-                          />
-                        )}
-                        {staff.primarySchoolName && (
-                          <DetailField
-                            icon={School}
-                            label={t('fields.primarySchool')}
-                            value={staff.primarySchoolName}
-                          />
-                        )}
-                      </div>
-                    </UiSectionCard>
-
-                    {/* Contact Information */}
-                    <UiSectionCard title={<SectionTitle icon={Mail} title={t('sections.contactInfo')} />}>
-                      <div className="grid grid-cols-2 gap-x-8 gap-y-3">
-                        <DetailField
-                          icon={Mail}
-                          label={t('fields.email')}
-                          accent="text-[rgb(var(--action-primary-bg))]"
-                          value={staff.email}
-                        />
-                        <DetailField
-                          icon={Phone}
-                          label={t('fields.phone')}
-                          accent="text-[rgb(var(--state-success-fg))]"
-                          value={staff.phone}
-                        />
-                      </div>
-                      {addressStr && (
-                        <div className="mt-3 pt-3 border-t border-border-secondary">
-                          <DetailField
-                            icon={MapPin}
-                            label={t('fields.address')}
-                            value={addressStr}
-                          />
-                        </div>
-                      )}
-                    </UiSectionCard>
-
-                    {/* School Assignments */}
-                    {staff.schoolAssignments && staff.schoolAssignments.length > 0 && (
-                      <UiSectionCard title={<SectionTitle icon={Building2} title={t('sections.schoolAssignments')} />}>
-                        <div className="space-y-3">
-                          {staff.schoolAssignments.map((assignment, i) => (
-                            <div
-                              key={i}
-                              className="p-4 bg-surface-primary rounded-xl border border-border-secondary"
-                            >
-                              <div className="flex items-center justify-between mb-2.5">
-                                <p className="text-sm font-semibold text-text-primary">
-                                  {t(`roles.${getRoleI18nKey(assignment.role)}`, { defaultValue: assignment.role })}
-                                </p>
-                                <div className="flex items-center gap-2">
-                                  {assignment.departmentName && (
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-surface-tertiary text-text-secondary">
-                                      {assignment.departmentName}
-                                    </span>
-                                  )}
-                                  {assignment.isPrimary && (
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]">
-                                      {t('drawer.primary')}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-4 text-xs text-text-secondary">
-                                {assignment.positionTitle && (
-                                  <span className="flex items-center gap-1.5">
-                                    <Briefcase className="w-3.5 h-3.5 text-text-tertiary" />
-                                    {assignment.positionTitle}
-                                  </span>
-                                )}
-                                <span className="flex items-center gap-1.5">
-                                  <Calendar className="w-3.5 h-3.5 text-text-tertiary" />
-                                  {t('drawer.since', { date: formatDate(assignment.beginDate) })}
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </UiSectionCard>
-                    )}
-
-                    {/* System Access */}
-                    <UiSectionCard title={<SectionTitle icon={Key} title={t('sections.systemAccess')} />}>
-                      <div className="flex items-center gap-3">
-                        {staff.userId ? (
-                          <StatusBadge tone="success" size="md">
-                            <Key className="w-3.5 h-3.5" />
-                            {t('systemAccess.linkedAccount')}
-                          </StatusBadge>
-                        ) : (
-                          <StatusBadge tone="neutral" size="md">
-                            {t('systemAccess.noAccountLinked')}
-                          </StatusBadge>
-                        )}
-                      </div>
-                    </UiSectionCard>
-                  </div>
-                </div>
-
-                {/* Footer CTA */}
-                <div className="px-6 py-4 border-t border-border-secondary bg-surface-secondary/30">
-                  <button
-                    type="button"
-                    onClick={handleViewFullProfile}
-                    className={`w-full flex items-center justify-center gap-2 px-4 py-3 bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--state-info-fg))] text-[rgb(var(--text-inverted))] rounded-xl font-medium text-sm transition-colors shadow-sm ${focusRing}`}
-                  >
-                    {t('drawer.viewFullProfile')}
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+        </div>
+      }
+    >
+      {staff && (
+        <>
+          {/* Hero identity section */}
+          <div className="px-6 py-5 bg-surface-secondary/40 border-b border-border-secondary">
+            <div className="flex items-center gap-4">
+              <div className="flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden bg-surface-tertiary shadow-md ring-1 ring-[rgb(var(--border-secondary))]">
+                <img
+                  src={getStaffAvatar(staff.staffId, { size: 80 })}
+                  alt={`${staff.firstName} ${staff.lastSurname}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-lg font-bold text-text-primary truncate">
+                  {staff.firstName} {staff.lastSurname}
+                </h3>
+                <p className="text-xs text-text-tertiary mt-0.5 truncate">
+                  {staff.email}
+                </p>
+                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                  <span className="font-mono text-xs text-text-secondary bg-surface-tertiary px-2 py-0.5 rounded-md border border-border-secondary truncate max-w-52">
+                    #{staff.staffUniqueId}
+                  </span>
+                  <StaffStatusBadge status={staff.employmentStatus} />
                 </div>
               </div>
-            </motion.div>
+            </div>
+
+            {/* Quick Stats */}
+            <div className="grid grid-cols-3 gap-3 mt-5">
+              <div className="p-3 rounded-lg bg-surface-primary border border-border-secondary text-center">
+                <Briefcase className="w-4 h-4 text-[rgb(var(--action-primary-bg))] mx-auto mb-1" />
+                <p className="text-sm font-bold text-text-primary truncate">
+                  {t(`roles.${getRoleI18nKey(staff.role)}`, { defaultValue: staff.role })}
+                </p>
+                <p className="text-xs text-text-tertiary">{t('tableHeaders.role')}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-surface-primary border border-border-secondary text-center">
+                <BookOpen className="w-4 h-4 text-[rgb(var(--state-success-fg))] mx-auto mb-1" />
+                <p className="text-sm font-bold text-text-primary truncate">
+                  {staff.departmentName || '—'}
+                </p>
+                <p className="text-xs text-text-tertiary">{t('tableHeaders.department')}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-surface-primary border border-border-secondary text-center">
+                <Clock className="w-4 h-4 text-[rgb(var(--state-warning-fg))] mx-auto mb-1" />
+                <p className="text-sm font-bold text-text-primary truncate">
+                  {formatEmploymentType(staff.employmentType)}
+                </p>
+                <p className="text-xs text-text-tertiary">{t('drawer.type')}</p>
+              </div>
+            </div>
           </div>
-        </div>
+
+          {/* Section cards */}
+          <div className="px-6 py-5 space-y-4">
+            {/* Employment Info */}
+            <UiSectionCard title={<SectionTitle icon={Briefcase} title={t('sections.employmentInfo')} />}>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+                <DetailField
+                  icon={Calendar}
+                  label={t('fields.hireDate')}
+                  value={formatDate(staff.hireDate)}
+                />
+                <DetailField
+                  icon={Clock}
+                  label={t('fields.employmentType')}
+                  value={formatEmploymentType(staff.employmentType)}
+                />
+                {staff.title && (
+                  <DetailField
+                    icon={Briefcase}
+                    label={t('fields.title')}
+                    accent="text-[rgb(var(--action-primary-bg))]"
+                    value={staff.title}
+                  />
+                )}
+                {staff.primarySchoolName && (
+                  <DetailField
+                    icon={School}
+                    label={t('fields.primarySchool')}
+                    value={staff.primarySchoolName}
+                  />
+                )}
+              </div>
+            </UiSectionCard>
+
+            {/* Contact Information */}
+            <UiSectionCard title={<SectionTitle icon={Mail} title={t('sections.contactInfo')} />}>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+                <DetailField
+                  icon={Mail}
+                  label={t('fields.email')}
+                  accent="text-[rgb(var(--action-primary-bg))]"
+                  value={staff.email}
+                />
+                <DetailField
+                  icon={Phone}
+                  label={t('fields.phone')}
+                  accent="text-[rgb(var(--state-success-fg))]"
+                  value={staff.phone}
+                />
+              </div>
+              {addressStr && (
+                <div className="mt-3 pt-3 border-t border-border-secondary">
+                  <DetailField
+                    icon={MapPin}
+                    label={t('fields.address')}
+                    value={addressStr}
+                  />
+                </div>
+              )}
+            </UiSectionCard>
+
+            {/* School Assignments */}
+            {staff.schoolAssignments && staff.schoolAssignments.length > 0 && (
+              <UiSectionCard title={<SectionTitle icon={Building2} title={t('sections.schoolAssignments')} />}>
+                <div className="space-y-3">
+                  {staff.schoolAssignments.map((assignment, i) => (
+                    <div
+                      key={i}
+                      className="p-4 bg-surface-primary rounded-xl border border-border-secondary"
+                    >
+                      <div className="flex items-center justify-between mb-2.5">
+                        <p className="text-sm font-semibold text-text-primary">
+                          {t(`roles.${getRoleI18nKey(assignment.role)}`, { defaultValue: assignment.role })}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          {assignment.departmentName && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-surface-tertiary text-text-secondary">
+                              {assignment.departmentName}
+                            </span>
+                          )}
+                          {assignment.isPrimary && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]">
+                              {t('drawer.primary')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4 text-xs text-text-secondary">
+                        {assignment.positionTitle && (
+                          <span className="flex items-center gap-1.5">
+                            <Briefcase className="w-3.5 h-3.5 text-text-tertiary" />
+                            {assignment.positionTitle}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-text-tertiary" />
+                          {t('drawer.since', { date: formatDate(assignment.beginDate) })}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </UiSectionCard>
+            )}
+
+            {/* System Access */}
+            <UiSectionCard title={<SectionTitle icon={Key} title={t('sections.systemAccess')} />}>
+              <div className="flex items-center gap-3">
+                {staff.userId ? (
+                  <StatusBadge tone="success" size="md">
+                    <Key className="w-3.5 h-3.5" />
+                    {t('systemAccess.linkedAccount')}
+                  </StatusBadge>
+                ) : (
+                  <StatusBadge tone="neutral" size="md">
+                    {t('systemAccess.noAccountLinked')}
+                  </StatusBadge>
+                )}
+              </div>
+            </UiSectionCard>
+          </div>
+
+        </>
       )}
-    </AnimatePresence>
+    </Drawer>
   )
 }

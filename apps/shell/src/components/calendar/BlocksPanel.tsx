@@ -36,6 +36,7 @@ import {
   useCalendarBlock,
   useDeleteCalendarBlock,
 } from '../../hooks/useCalendarBlocks'
+import { Modal, ModalFooter } from '@edforge/ui'
 import { BlockDrawer } from './BlockDrawer'
 import { adToBS } from '@edforge/date-utils'
 
@@ -343,39 +344,41 @@ export function BlocksPanel({
 
       {/* Delete confirm modal — inline (matches school-rooms pattern) */}
       {deletingBlock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)] px-4">
-          <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl max-w-md w-full p-5">
-            <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))] mb-2">
-              Delete "{deletingBlock.blockName}"?
-            </h3>
-            <p className="text-xs text-[rgb(var(--text-secondary))] leading-relaxed mb-1">
-              This will cascade-delete the block plus all{' '}
-              <strong>{deletingBlock.childDateCount}</strong> underlying calendar date
-              {deletingBlock.childDateCount === 1 ? '' : 's'}.
-            </p>
-            <p className="text-xs text-[rgb(var(--text-tertiary))] mb-4">
-              Per-day notes on those dates will be lost. To regenerate the SYSTEM
-              versions of those dates, re-run Generate Calendar afterward.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeletingBlock(null)}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgba(255,255,255,0.04)]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={deleteMutation.isPending}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--state-danger-fg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95 disabled:opacity-50"
-              >
-                {deleteMutation.isPending ? 'Deleting…' : 'Delete Block'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal
+          open
+          onClose={() => setDeletingBlock(null)}
+          closeDisabled={deleteMutation.isPending}
+          size="md"
+          title={`Delete "${deletingBlock.blockName}"?`}
+        >
+          <p className="text-xs text-[rgb(var(--text-secondary))] leading-relaxed mb-1">
+            This will cascade-delete the block plus all{' '}
+            <strong>{deletingBlock.childDateCount}</strong> underlying calendar date
+            {deletingBlock.childDateCount === 1 ? '' : 's'}.
+          </p>
+          <p className="text-xs text-[rgb(var(--text-tertiary))]">
+            Per-day notes on those dates will be lost. To regenerate the SYSTEM
+            versions of those dates, re-run Generate Calendar afterward.
+          </p>
+          <ModalFooter>
+          <button
+            type="button"
+            onClick={() => setDeletingBlock(null)}
+            disabled={deleteMutation.isPending}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgba(255,255,255,0.04)]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={confirmDelete}
+            disabled={deleteMutation.isPending}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[rgb(var(--state-danger-fg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95 disabled:opacity-50"
+          >
+            {deleteMutation.isPending ? 'Deleting…' : 'Delete Block'}
+          </button>
+          </ModalFooter>
+        </Modal>
       )}
     </section>
   )

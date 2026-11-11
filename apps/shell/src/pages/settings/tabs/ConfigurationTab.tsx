@@ -14,7 +14,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { tenantService } from '@/services/tenant.service'
-import { Field, Input, Select } from '@edforge/ui'
+import { Field, Input, Modal, ModalFooter, Select } from '@edforge/ui'
 import type { School } from '@edforge/types'
 import type { UpdateSchoolDto, UpdateSchoolConfigDto } from '@aibrains/shared-types'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
@@ -674,77 +674,75 @@ function CalendarDangerZoneSection({ schoolId }: { schoolId: string }) {
       </div>
 
       {/* Typed-confirmation modal */}
-      {confirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.05)]5 backdrop-blur-sm" onClick={closeModal} />
-          <div className="relative w-full max-w-md bg-[rgb(var(--background-primary))] border border-[rgba(239,68,68,0.35)] rounded-2xl shadow-xl p-5">
-            <div className="flex items-start gap-2 mb-3">
-              <span aria-hidden className="text-lg">⚠️</span>
-              <div>
-                <h3 className="text-sm font-bold text-[rgb(var(--text-primary))]">
-                  Reset Calendar — are you absolutely sure?
-                </h3>
-                <p className="text-xs text-[#EF4444] font-medium mt-1">
-                  This is a destructive action and cannot be undone.
-                </p>
-              </div>
-            </div>
+      {/* closeModal already refuses while the regenerate is in flight;
+          closeDisabled also disables the X and blocks Esc/backdrop. */}
+      <Modal
+        open={confirmOpen}
+        onClose={closeModal}
+        closeDisabled={generateCalendar.isPending}
+        size="md"
+        title="Reset Calendar — are you absolutely sure?"
+        description={
+          <span className="text-xs text-[#EF4444] font-medium">
+            This is a destructive action and cannot be undone.
+          </span>
+        }
+        icon={<span aria-hidden className="text-lg">⚠️</span>}
+      >
 
-            <div className="bg-[rgba(239,68,68,0.06)] border border-[rgba(239,68,68,0.15)] rounded-lg p-3 mb-3 text-xs text-[rgb(var(--text-secondary))] leading-relaxed">
-              <p className="mb-2">
-                This will <strong className="text-[#EF4444]">delete the current calendar</strong> for{' '}
-                <strong>{yearLabel}</strong> and regenerate from scratch.
-              </p>
-              <ul className="space-y-1 list-disc list-inside text-[10.5px]">
-                <li>
-                  <strong>{totalDays}</strong> calendar dates will be deleted
-                </li>
-                <li>
-                  <strong>{instructionalDays}</strong> instructional days, <strong>{holidays}</strong> holidays — and any manual overrides on those rows — will be lost
-                </li>
-                <li>
-                  Auto-synced exam_window events on terms will be recreated only when each term is next saved
-                </li>
-                <li>
-                  A <strong>severity-high audit row</strong> is recorded automatically
-                </li>
-              </ul>
-            </div>
-
-            <label className="block text-xs font-medium text-[rgb(var(--text-tertiary))] mb-1">
-              Type <code className="text-[10.5px] font-mono text-[#EF4444] bg-[rgba(239,68,68,0.08)] px-1 py-0.5 rounded">{CONFIRM_PHRASE}</code> to confirm:
-            </label>
-            <input
-              type="text"
-              autoFocus
-              autoComplete="off"
-              value={typedConfirm}
-              onChange={e => setTypedConfirm(e.target.value)}
-              placeholder={CONFIRM_PHRASE}
-              className="w-full bg-[rgba(255,255,255,0.04)] border border-[rgba(239,68,68,0.25)] rounded-lg px-3 py-2 text-xs text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))] focus:outline-none focus:border-[rgba(239,68,68,0.55)] mb-4 font-mono"
-            />
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={closeModal}
-                disabled={generateCalendar.isPending}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)] disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                disabled={!canConfirm}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg text-[rgb(var(--action-primary-fg))] bg-[#EF4444] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {generateCalendar.isPending ? 'Resetting…' : 'Delete & Regenerate'}
-              </button>
-            </div>
-          </div>
+        <div className="bg-[rgba(239,68,68,0.06)] border border-[rgba(239,68,68,0.15)] rounded-lg p-3 mb-3 text-xs text-[rgb(var(--text-secondary))] leading-relaxed">
+          <p className="mb-2">
+            This will <strong className="text-[#EF4444]">delete the current calendar</strong> for{' '}
+            <strong>{yearLabel}</strong> and regenerate from scratch.
+          </p>
+          <ul className="space-y-1 list-disc list-inside text-[10.5px]">
+            <li>
+              <strong>{totalDays}</strong> calendar dates will be deleted
+            </li>
+            <li>
+              <strong>{instructionalDays}</strong> instructional days, <strong>{holidays}</strong> holidays — and any manual overrides on those rows — will be lost
+            </li>
+            <li>
+              Auto-synced exam_window events on terms will be recreated only when each term is next saved
+            </li>
+            <li>
+              A <strong>severity-high audit row</strong> is recorded automatically
+            </li>
+          </ul>
         </div>
-      )}
+
+        <label className="block text-xs font-medium text-[rgb(var(--text-tertiary))] mb-1">
+          Type <code className="text-[10.5px] font-mono text-[#EF4444] bg-[rgba(239,68,68,0.08)] px-1 py-0.5 rounded">{CONFIRM_PHRASE}</code> to confirm:
+        </label>
+        <input
+          type="text"
+          autoFocus
+          autoComplete="off"
+          value={typedConfirm}
+          onChange={e => setTypedConfirm(e.target.value)}
+          placeholder={CONFIRM_PHRASE}
+          className="w-full bg-[rgba(255,255,255,0.04)] border border-[rgba(239,68,68,0.25)] rounded-lg px-3 py-2 text-xs text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))] focus:outline-none focus:border-[rgba(239,68,68,0.55)] font-mono"
+        />
+
+        <ModalFooter>
+          <button
+            type="button"
+            onClick={closeModal}
+            disabled={generateCalendar.isPending}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.04)] disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={!canConfirm}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg text-[rgb(var(--action-primary-fg))] bg-[#EF4444] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {generateCalendar.isPending ? 'Resetting…' : 'Delete & Regenerate'}
+          </button>
+        </ModalFooter>
+      </Modal>
     </div>
   )
 }

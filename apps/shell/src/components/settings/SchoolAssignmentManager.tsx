@@ -7,16 +7,14 @@
  */
 
 import { useState, useCallback, useMemo } from 'react'
-import { motion } from 'framer-motion'
 import {
   School,
   Building2,
   Check,
-  X,
   Search,
   Filter,
 } from 'lucide-react'
-import { Button, Select } from '@edforge/ui'
+import { Button, Modal, Select } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useQueryClient, useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -174,216 +172,22 @@ export function SchoolAssignmentManager({
     assignMutation.mutate(assignments)
   }
 
-  if (!open) return null
-
   return (
-    <>
-      {/* Backdrop */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      {/* Modal */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-        className={cn(
-          'fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
-          'w-full max-w-4xl max-h-[85vh] overflow-hidden',
-          'rounded-2xl border border-[rgb(var(--border-primary))]',
-          'bg-[rgb(var(--background-primary))] shadow-2xl'
-        )}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-[rgb(var(--border-primary))]">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)]">
-              <School className="w-5 h-5 text-[rgb(var(--state-info-fg))] " />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-                {t('organization.assignmentManager.title')}
-              </h2>
-              <p className="text-sm text-[rgb(var(--text-tertiary))]">
-                {t('organization.assignmentManager.description')}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
-            <X className="w-5 h-5 text-[rgb(var(--text-tertiary))]" />
-          </button>
+    <Modal
+      open={open}
+      onClose={onClose}
+      closeDisabled={assignMutation.isPending}
+      size="2xl"
+      className="max-w-4xl"
+      title={t('organization.assignmentManager.title')}
+      description={t('organization.assignmentManager.description')}
+      icon={
+        <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)]">
+          <School className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
         </div>
-
-        {/* Filters and Search */}
-        <div className="flex items-center gap-3 p-4 border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]">
-          {/* Search */}
-          <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-            <input
-              type="text"
-              placeholder={t('organization.assignmentManager.searchPlaceholder')}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className={cn(
-                'w-full pl-9 pr-3 py-2 text-sm rounded-lg border',
-                'bg-[rgb(var(--background-primary))] border-[rgb(var(--border-primary))]',
-                'text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))]',
-                'focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] focus:border-[rgb(var(--border-focus))]'
-              )}
-            />
-          </div>
-
-          {/* Filter */}
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-            <Select
-              aria-label={t('organization.assignmentManager.filterAria')}
-              className="w-44"
-              value={filterType}
-              onChange={(v) => setFilterType(v ?? 'all')}
-              options={[
-                { value: 'all', label: t('organization.assignmentManager.filters.allSchools') },
-                { value: 'unassigned', label: t('organization.assignmentManager.filters.unassignedOnly') },
-                ...leas.map((lea) => ({ value: lea.id, label: lea.nameOfInstitution })),
-              ]}
-            />
-          </div>
-
-          {/* Bulk Actions */}
-          {selectedCount > 0 && (
-            <div className="flex items-center gap-2 ml-auto">
-              <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                {t('organization.assignmentManager.selectedCount', { count: selectedCount })}
-              </span>
-              <Select
-                aria-label={t('organization.assignmentManager.bulkAssignAria')}
-                size="sm"
-                className="w-48"
-                placeholder={t('organization.assignmentManager.bulkAssignPlaceholder')}
-                value={null}
-                onChange={(v) => {
-                  if (v) bulkAssign(v)
-                }}
-                options={leas.map((lea) => ({ value: lea.id, label: lea.nameOfInstitution }))}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Table */}
-        <div className="overflow-y-auto max-h-[50vh]">
-          {leas.length === 0 ? (
-            <div className="text-center py-12">
-              <Building2 className="w-10 h-10 text-[rgb(var(--text-tertiary))] mx-auto mb-3" />
-              <p className="text-sm text-[rgb(var(--text-secondary))]">
-                {t('organization.assignmentManager.noDistricts')}
-              </p>
-            </div>
-          ) : filteredAssignments.length === 0 ? (
-            <div className="text-center py-12">
-              <School className="w-10 h-10 text-[rgb(var(--text-tertiary))] mx-auto mb-3" />
-              <p className="text-sm text-[rgb(var(--text-secondary))]">
-                {t('organization.assignmentManager.noMatches')}
-              </p>
-            </div>
-          ) : (
-            <table className="w-full">
-              <thead className="sticky top-0 bg-[rgb(var(--background-secondary))] border-b border-[rgb(var(--border-primary))]">
-                <tr>
-                  <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
-                    <input
-                      type="checkbox"
-                      checked={allFilteredSelected}
-                      onChange={toggleSelectAll}
-                      className="rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    />
-                  </th>
-                  <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
-                    {t('organization.assignmentManager.table.schoolName')}
-                  </th>
-                  <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
-                    {t('organization.assignmentManager.table.currentDistrict')}
-                  </th>
-                  <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
-                    {t('organization.assignmentManager.table.newAssignment')}
-                  </th>
-                  <th className="w-12"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAssignments.map((assignment) => {
-                  const hasChange = assignment.newLeaId !== assignment.currentLeaId
-                  const currentLea = leas.find((l) => l.id === assignment.currentLeaId)
-
-                  return (
-                    <tr
-                      key={assignment.schoolId}
-                      className={cn(
-                        'border-b border-[rgb(var(--border-primary))] transition-colors',
-                        assignment.selected && 'bg-[rgb(var(--action-primary-bg))]/5',
-                        hasChange && 'bg-[rgb(var(--action-primary-bg))]/10'
-                      )}
-                    >
-                      <td className="p-3">
-                        <input
-                          type="checkbox"
-                          checked={assignment.selected}
-                          onChange={() => toggleSelection(assignment.schoolId)}
-                          className="rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus)/0.35)]"
-                        />
-                      </td>
-                      <td className="p-3">
-                        <div className="flex items-center gap-2">
-                          <School className="w-4 h-4 text-[rgb(var(--state-info-fg))]  shrink-0" />
-                          <span className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">
-                            {assignment.schoolName}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <span className="text-sm text-[rgb(var(--text-secondary))]">
-                          {currentLea?.nameOfInstitution || (
-                            <span className="text-amber-600 dark:text-amber-400">{t('organization.assignmentManager.unassigned')}</span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="p-3">
-                        <Select
-                          aria-label={`New district for ${assignment.schoolName}`}
-                          size="sm"
-                          placeholder={t('organization.form.none')}
-                          clearable
-                          value={assignment.newLeaId || null}
-                          onChange={(v) => updateAssignment(assignment.schoolId, v)}
-                          disabled={assignMutation.isPending}
-                          options={leas.map((lea) => ({ value: lea.id, label: lea.nameOfInstitution }))}
-                        />
-                      </td>
-                      <td className="p-3 text-center">
-                        {hasChange && assignment.selected && (
-                          <Check className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] mx-auto" />
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-[rgb(var(--border-primary))]">
+      }
+      footer={
+        <div className="flex w-full items-center justify-between gap-3">
           <div className="text-sm text-[rgb(var(--text-tertiary))]">
             {selectedCount > 0 ? (
               <span>
@@ -408,9 +212,168 @@ export function SchoolAssignmentManager({
               {changedCount > 0 ? t('organization.assignmentManager.applyChangesWithCount', { count: changedCount }) : t('organization.assignmentManager.applyChanges')}
             </Button>
           </div>
+
         </div>
-      </motion.div>
-    </>
+      }
+    >
+      {/* Filters and Search */}
+      <div className="-mx-6 -mt-4 mb-4 flex items-center gap-3 p-4 border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]">
+        {/* Search */}
+        <div className="relative flex-1 max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[rgb(var(--text-tertiary))]" />
+          <input
+            type="text"
+            placeholder={t('organization.assignmentManager.searchPlaceholder')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={cn(
+              'w-full pl-9 pr-3 py-2 text-sm rounded-lg border',
+              'bg-[rgb(var(--background-primary))] border-[rgb(var(--border-primary))]',
+              'text-[rgb(var(--text-primary))] placeholder-[rgb(var(--text-tertiary))]',
+              'focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] focus:border-[rgb(var(--border-focus))]'
+            )}
+          />
+        </div>
+
+        {/* Filter */}
+        <div className="flex items-center gap-2">
+          <Filter className="w-4 h-4 text-[rgb(var(--text-tertiary))]" />
+          <Select
+            aria-label={t('organization.assignmentManager.filterAria')}
+            className="w-44"
+            value={filterType}
+            onChange={(v) => setFilterType(v ?? 'all')}
+            options={[
+              { value: 'all', label: t('organization.assignmentManager.filters.allSchools') },
+              { value: 'unassigned', label: t('organization.assignmentManager.filters.unassignedOnly') },
+              ...leas.map((lea) => ({ value: lea.id, label: lea.nameOfInstitution })),
+            ]}
+          />
+        </div>
+
+        {/* Bulk Actions */}
+        {selectedCount > 0 && (
+          <div className="flex items-center gap-2 ml-auto">
+            <span className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('organization.assignmentManager.selectedCount', { count: selectedCount })}
+            </span>
+            <Select
+              aria-label={t('organization.assignmentManager.bulkAssignAria')}
+              size="sm"
+              className="w-48"
+              placeholder={t('organization.assignmentManager.bulkAssignPlaceholder')}
+              value={null}
+              onChange={(v) => {
+                if (v) bulkAssign(v)
+              }}
+              options={leas.map((lea) => ({ value: lea.id, label: lea.nameOfInstitution }))}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Table */}
+      <div className="overflow-y-auto max-h-[50vh]">
+        {leas.length === 0 ? (
+          <div className="text-center py-12">
+            <Building2 className="w-10 h-10 text-[rgb(var(--text-tertiary))] mx-auto mb-3" />
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {t('organization.assignmentManager.noDistricts')}
+            </p>
+          </div>
+        ) : filteredAssignments.length === 0 ? (
+          <div className="text-center py-12">
+            <School className="w-10 h-10 text-[rgb(var(--text-tertiary))] mx-auto mb-3" />
+            <p className="text-sm text-[rgb(var(--text-secondary))]">
+              {t('organization.assignmentManager.noMatches')}
+            </p>
+          </div>
+        ) : (
+          <table className="w-full">
+            <thead className="sticky top-0 bg-[rgb(var(--background-secondary))] border-b border-[rgb(var(--border-primary))]">
+              <tr>
+                <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredSelected}
+                    onChange={toggleSelectAll}
+                    className="rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus)/0.35)]"
+                  />
+                </th>
+                <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
+                  {t('organization.assignmentManager.table.schoolName')}
+                </th>
+                <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
+                  {t('organization.assignmentManager.table.currentDistrict')}
+                </th>
+                <th className="text-left p-3 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase tracking-wider">
+                  {t('organization.assignmentManager.table.newAssignment')}
+                </th>
+                <th className="w-12"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAssignments.map((assignment) => {
+                const hasChange = assignment.newLeaId !== assignment.currentLeaId
+                const currentLea = leas.find((l) => l.id === assignment.currentLeaId)
+
+                return (
+                  <tr
+                    key={assignment.schoolId}
+                    className={cn(
+                      'border-b border-[rgb(var(--border-primary))] transition-colors',
+                      assignment.selected && 'bg-[rgb(var(--action-primary-bg))]/5',
+                      hasChange && 'bg-[rgb(var(--action-primary-bg))]/10'
+                    )}
+                  >
+                    <td className="p-3">
+                      <input
+                        type="checkbox"
+                        checked={assignment.selected}
+                        onChange={() => toggleSelection(assignment.schoolId)}
+                        className="rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus)/0.35)]"
+                      />
+                    </td>
+                    <td className="p-3">
+                      <div className="flex items-center gap-2">
+                        <School className="w-4 h-4 text-[rgb(var(--state-info-fg))]  shrink-0" />
+                        <span className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">
+                          {assignment.schoolName}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      <span className="text-sm text-[rgb(var(--text-secondary))]">
+                        {currentLea?.nameOfInstitution || (
+                          <span className="text-amber-600 dark:text-amber-400">{t('organization.assignmentManager.unassigned')}</span>
+                        )}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      <Select
+                        aria-label={`New district for ${assignment.schoolName}`}
+                        size="sm"
+                        placeholder={t('organization.form.none')}
+                        clearable
+                        value={assignment.newLeaId || null}
+                        onChange={(v) => updateAssignment(assignment.schoolId, v)}
+                        disabled={assignMutation.isPending}
+                        options={leas.map((lea) => ({ value: lea.id, label: lea.nameOfInstitution }))}
+                      />
+                    </td>
+                    <td className="p-3 text-center">
+                      {hasChange && assignment.selected && (
+                        <Check className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] mx-auto" />
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </Modal>
   )
 }
 

@@ -7,8 +7,7 @@
 
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, X, Trash2 } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { tenantService } from '@/services/tenant.service'
 import {
@@ -16,7 +15,7 @@ import {
   useCreateLocation,
   useDeleteLocation,
 } from '@/hooks/useLocations'
-import { Drawer, DrawerFooter, Field, Input, Textarea, Checkbox, Select } from '@edforge/ui'
+import { Drawer, DrawerFooter, Field, Input, Modal, ModalFooter, Textarea, Checkbox, Select } from '@edforge/ui'
 
 // ============================================================================
 // TYPES & CONSTANTS
@@ -252,71 +251,60 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
       </div>
 
       {/* Create Department Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.50)] backdrop-blur-sm" onClick={closeModal} />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="relative w-full max-w-md bg-[rgb(var(--background-primary))] rounded-2xl shadow-xl overflow-hidden"
-          >
-            <div className="flex items-center justify-between p-6 border-b border-[rgb(var(--border-primary))]">
-              <div>
-                <h3 className="text-lg font-semibold text-[rgb(var(--text-primary))]">Create Department</h3>
-                <p className="text-sm text-[rgb(var(--text-tertiary))] mt-1">Add a new department to this school</p>
-              </div>
-              <button onClick={closeModal} className="p-2 rounded-lg hover:bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleCreate} className="p-6 space-y-4">
-              <Field label="Department Name" required>
-                <Input
-                  value={formName}
-                  onChange={e => setFormName(e.target.value)}
-                  placeholder="e.g., Science"
-                  required
-                  minLength={2}
-                  maxLength={100}
-                />
-              </Field>
-              <Field label="Code" required helperText="2-10 characters. Cannot be changed after creation.">
-                <Input
-                  value={formCode}
-                  onChange={e => setFormCode(e.target.value.toUpperCase())}
-                  className="font-mono"
-                  placeholder="e.g., SCI"
-                  required
-                  minLength={2}
-                  maxLength={10}
-                />
-              </Field>
-              <Field label="Description" optionalText="optional">
-                <Textarea
-                  value={formDescription}
-                  onChange={e => setFormDescription(e.target.value)}
-                  rows={3}
-                  maxLength={500}
-                  resize="none"
-                  placeholder="Brief description of the department"
-                />
-              </Field>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={closeModal} className="px-4 py-2 text-sm font-medium rounded-lg border border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]">
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending || !formName.trim() || !formCode.trim()}
-                  className="px-4 py-2 text-sm font-medium rounded-lg bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
-                >
-                  {createMutation.isPending ? 'Creating...' : 'Create Department'}
-                </button>
-              </div>
-            </form>
-          </motion.div>
-        </div>
-      )}
+      <Modal
+        open={showModal}
+        onClose={closeModal}
+        closeDisabled={createMutation.isPending}
+        size="md"
+        title="Create Department"
+        description="Add a new department to this school"
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          <Field label="Department Name" required>
+            <Input
+              value={formName}
+              onChange={e => setFormName(e.target.value)}
+              placeholder="e.g., Science"
+              required
+              minLength={2}
+              maxLength={100}
+            />
+          </Field>
+          <Field label="Code" required helperText="2-10 characters. Cannot be changed after creation.">
+            <Input
+              value={formCode}
+              onChange={e => setFormCode(e.target.value.toUpperCase())}
+              className="font-mono"
+              placeholder="e.g., SCI"
+              required
+              minLength={2}
+              maxLength={10}
+            />
+          </Field>
+          <Field label="Description" optionalText="optional">
+            <Textarea
+              value={formDescription}
+              onChange={e => setFormDescription(e.target.value)}
+              rows={3}
+              maxLength={500}
+              resize="none"
+              placeholder="Brief description of the department"
+            />
+          </Field>
+          <ModalFooter>
+            <button type="button" onClick={closeModal} disabled={createMutation.isPending} className="px-4 py-2 text-sm font-medium rounded-lg border border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={createMutation.isPending || !formName.trim() || !formCode.trim()}
+              className="px-4 py-2 text-sm font-medium rounded-lg bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
+            >
+              {createMutation.isPending ? 'Creating...' : 'Create Department'}
+            </button>
+          </ModalFooter>
+        </form>
+      </Modal>
     </div>
   )
 }
