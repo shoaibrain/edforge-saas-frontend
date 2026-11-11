@@ -1758,5 +1758,8 @@
       "stillHeld": "{{amount}} still held",
       "refunds": "Refunds"
     }
+  },
+  "parent": {
+    "payAtSchool": "Online payment is not available for this school. Please pay at the school office."
   }
 }

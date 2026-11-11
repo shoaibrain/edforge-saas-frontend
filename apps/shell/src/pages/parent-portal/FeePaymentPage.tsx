@@ -80,6 +80,9 @@ export default function FeePaymentPage() {
   })
 
   const { data: gateways } = useEnabledGateways(schoolId ?? '')
+  // With no gateway enabled the server refuses online payment, so the Pay
+  // buttons are not offered at all.
+  const canPayOnline = (gateways?.length ?? 0) > 0
 
   const allInvoices: Invoice[] = Array.isArray(allInvoiceData)
     ? allInvoiceData
@@ -169,14 +172,14 @@ export default function FeePaymentPage() {
         <InvoiceDetail
           invoice={selectedInvoice}
           onBack={handleBackToList}
-          onPay={() => setView('pay')}
+          onPay={canPayOnline ? () => setView('pay') : undefined}
         />
       </div>
     )
   }
 
   // PAY VIEW — UNCHANGED from v1
-  if (view === 'pay' && selectedInvoice) {
+  if (view === 'pay' && selectedInvoice && canPayOnline) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-6">
         <PaymentForm
@@ -228,7 +231,7 @@ export default function FeePaymentPage() {
           loading={allInvoicesLoading}
           formatCurrency={format}
           onSelectInvoice={handleSelectInvoice}
-          onPayInvoice={handlePayInvoice}
+          onPayInvoice={canPayOnline ? handlePayInvoice : undefined}
           staggerIndex={3}
         />
       </WidgetErrorBoundaryV2>
