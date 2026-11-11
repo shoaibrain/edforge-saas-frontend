@@ -103,6 +103,17 @@ the first screen; the admin insight widgets are a swipeable rail
 empty widget states shrink to a short row; Admin/Teacher/Student home use
 16px side padding. Spec: `e2e/tests/shell/home-phone.spec.ts`.
 
+## Settings on phones (shipped)
+
+Every `/settings/*` page checked at 375px — none scrolls sideways (asserted in
+`e2e/tests/shell/settings-phone.spec.ts`). Fixes: Security Policies is list →
+detail on phones (a role opens its permission matrix in a full-height sheet;
+User Assignments stacks its summary above the table); Preferences theme
+options are one per row and `SettingsCard` stacks label over control; Access
+moved its search + role/status filters into the shared DataTable toolbar
+(phone Filters sheet); Branding stacks its header; Account no longer renders
+"undefined undefined" / "Invalid Date" for missing profile fields.
+
 ## R4 — Verification gate
 
 Per the CLAUDE.md render-path gate: `pnpm dev:shell`, walk the highest-traffic

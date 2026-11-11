@@ -189,11 +189,12 @@ export function SettingsCard({
 }: SettingsCardProps) {
   return (
     <div className={cn(
-      'flex items-center justify-between p-4 rounded-xl',
+      // Phones: label above the control (side-by-side squeezed both).
+      'flex flex-col items-stretch gap-3 p-4 rounded-xl sm:flex-row sm:items-center sm:justify-between',
       'bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))]',
       className
     )}>
-      <div>
+      <div className="min-w-0">
         <p className="font-medium text-[rgb(var(--text-primary))]">{title}</p>
         <p className="text-sm text-[rgb(var(--text-tertiary))]">{description}</p>
       </div>

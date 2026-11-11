@@ -11,7 +11,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Users,
   ShieldX,
-  Search,
   Shield,
   ShieldCheck,
   UserCog,
@@ -637,40 +636,10 @@ export default function PeopleSettingsPage() {
           <StatCard label="Pending" value={stats.pending} icon={Clock} color="bg-amber-100 dark:bg-amber-500/20 text-[rgb(var(--state-warning-fg))]" />
         </motion.div>
 
-        {/* Filters */}
-        <motion.div variants={fadeInUp} className="flex items-center gap-3 flex-wrap">
-          <div className="relative flex-1 min-w-52 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-            <input
-              type="text"
-              placeholder="Search by name or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
-
-          <Select
-            aria-label="Filter by role"
-            className="w-44"
-            value={roleFilter}
-            onChange={(v) => setRoleFilter(v ?? '')}
-            options={[{ value: '', label: 'All Roles' }, ...ROLE_OPTIONS]}
-          />
-
-          <Select
-            aria-label="Filter by status"
-            className="w-44"
-            value={statusFilter}
-            onChange={(v) => setStatusFilter(v ?? '')}
-            options={[{ value: '', label: 'All Statuses' }, ...STATUS_OPTIONS]}
-          />
-        </motion.div>
-
         {/* Data Table — search / role / status drive the server query
-            (`useUsers({ search, globalRole, status })`) so they stay above
-            the table as page-level filters; only persistence, density, bulk,
-            and Export come from the shared DataTable. */}
+            (`useUsers({ search, globalRole, status })`). They live in the
+            shared toolbar as controlled inputs, so phones get the full-width
+            search + Filters sheet like every other list. */}
         <motion.div variants={fadeInUp}>
           <TanstackDataTable
             columns={columns}
@@ -687,6 +656,33 @@ export default function PeopleSettingsPage() {
             pageSizes={[10, 20, 50]}
             defaultSort={[{ id: 'name', desc: false }]}
             selectionBar={selectionBar}
+            searchPlaceholder="Search by name or email..."
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            primaryFilter={
+              <Select
+                aria-label="Filter by role"
+                size="sm"
+                className="w-44"
+                value={roleFilter}
+                onChange={(v) => setRoleFilter(v ?? '')}
+                options={[{ value: '', label: 'All Roles' }, ...ROLE_OPTIONS]}
+              />
+            }
+            primaryActiveCount={roleFilter ? 1 : 0}
+            onPrimaryClear={() => setRoleFilter('')}
+            overflowFilters={
+              <Select
+                aria-label="Filter by status"
+                size="sm"
+                className="w-44"
+                value={statusFilter}
+                onChange={(v) => setStatusFilter(v ?? '')}
+                options={[{ value: '', label: 'All Statuses' }, ...STATUS_OPTIONS]}
+              />
+            }
+            overflowActiveCount={statusFilter ? 1 : 0}
+            onOverflowClear={() => setStatusFilter('')}
             exportOptions={{ filename: 'users', formats: ['csv'] }}
             maxHeight="calc(100vh - 18rem)"
             emptyState={{
