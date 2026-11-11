@@ -232,6 +232,8 @@ describe('student mode', () => {
 
     expect(h.mutateAsync).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('recordPayment.family.validation.previousBalanceOverAllocated')
+    // Also on the page, beside the button: the toast alone can go unseen.
+    expect(screen.getByText('recordPayment.family.validation.previousBalanceOverAllocated')).toBeTruthy()
   })
 
   it('says so when nothing is owed, and cannot submit', () => {
@@ -417,6 +419,41 @@ describe('family mode', () => {
 
     expect(h.mutateAsync).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith('recordPayment.family.validation.singleInvoiceOtherStudent')
+    expect(screen.getByText('recordPayment.family.validation.singleInvoiceOtherStudent')).toBeTruthy()
+  })
+
+  it('a refused family payment says why on the page, and the reason clears once a row is edited', () => {
+    // One invoice and nothing else: family mode needs more than one row.
+    h.familyOpenInvoices = familyData(
+      [{ studentId: ELDER, studentName: 'Asha Thakur', previousBalanceRemaining: 0 }],
+      [familyInvoice('inv-a', ELDER, 4100)],
+      [{ invoiceId: 'inv-a', amount: 4100 }],
+    )
+    renderForFamily()
+    submit()
+
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('recordPayment.validationErrorsTitle')).toBeTruthy()
+    expect(screen.getByText('recordPayment.family.validation.minTwo')).toBeTruthy()
+
+    setAmount('inv-a', '100')
+    expect(screen.queryByText('recordPayment.family.validation.minTwo')).toBeNull()
+  })
+
+  it('two siblings’ invoices with a previous balance record normally', async () => {
+    h.familyOpenInvoices = familyData(
+      [
+        { studentId: ELDER, studentName: 'Asha Thakur', previousBalanceRemaining: 0 },
+        { studentId: YOUNGER, studentName: 'Bikash Thakur', previousBalanceRemaining: 500 },
+      ],
+      [familyInvoice('inv-a', ELDER, 1000), familyInvoice('inv-b', YOUNGER, 2500)],
+      [{ invoiceId: 'inv-a', amount: 1000 }, { invoiceId: 'inv-b', amount: 2500 }],
+    )
+    renderForFamily()
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent().amount).toBe(4000)
   })
 })
 

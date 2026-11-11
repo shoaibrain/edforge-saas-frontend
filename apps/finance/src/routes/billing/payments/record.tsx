@@ -266,6 +266,7 @@ export default function RecordPaymentPage() {
 
   const handleAllocationChange = useCallback((id: string, value: string) => {
     setAllocations((prev) => ({ ...prev, [id]: value }))
+    setSubmitErrors([])
   }, [])
 
   const handleStudentChange = useCallback(
@@ -299,6 +300,16 @@ export default function RecordPaymentPage() {
   const handleFillEverything = () => {
     setAllocations(allocateEverything(targetInvoices, targetPreviousBalances))
     setReceived('')
+  }
+
+  /**
+   * Refuses a submit before it reaches the server. The reason stays on the
+   * page beside the button: a toast alone can go unseen, and the form then
+   * looks as if the click did nothing.
+   */
+  const refuseSubmit = (message: string) => {
+    setSubmitErrors([{ path: '', message }])
+    toast.error(message)
   }
 
   /** Records the payment; on failure keeps the server's explanation on screen. */
@@ -338,11 +349,11 @@ export default function RecordPaymentPage() {
 
   const handleDeepLinkSubmit = async () => {
     if (parsedAmount <= 0) {
-      toast.error(t('recordPayment.validAmountError'))
+      refuseSubmit(t('recordPayment.validAmountError'))
       return
     }
     if (parsedAmount > MAX_PAYMENT_AMOUNT) {
-      toast.error(
+      refuseSubmit(
         t('recordPayment.amountTooLarge', {
           max: formatCurr(MAX_PAYMENT_AMOUNT),
         }),
@@ -350,7 +361,7 @@ export default function RecordPaymentPage() {
       return
     }
     if (referenceMissing) {
-      toast.error(t('recordPayment.referenceRequired'))
+      refuseSubmit(t('recordPayment.referenceRequired'))
       return
     }
     // `currency` is intentionally omitted: the backend always inherits it
@@ -370,7 +381,7 @@ export default function RecordPaymentPage() {
 
   const handleAllocationSubmit = async () => {
     if (mode === 'family' && !family) {
-      toast.error(t('recordPayment.family.noFamilyError'))
+      refuseSubmit(t('recordPayment.family.noFamilyError'))
       return
     }
     const validation = validatePaymentAllocation(
@@ -380,11 +391,13 @@ export default function RecordPaymentPage() {
       { allowSingleInvoice: mode === 'single' },
     )
     if (!validation.valid) {
-      toast.error(t(validation.errors[0]))
+      const messages = [...new Set(validation.errors)].map((key) => t(key))
+      setSubmitErrors(messages.map((message) => ({ path: '', message })))
+      toast.error(messages[0])
       return
     }
     if (paymentTargets.amount > MAX_PAYMENT_AMOUNT) {
-      toast.error(
+      refuseSubmit(
         t('recordPayment.amountTooLarge', {
           max: formatCurr(MAX_PAYMENT_AMOUNT),
         }),
@@ -392,7 +405,7 @@ export default function RecordPaymentPage() {
       return
     }
     if (referenceMissing) {
-      toast.error(t('recordPayment.referenceRequired'))
+      refuseSubmit(t('recordPayment.referenceRequired'))
       return
     }
     // `currency` omitted: inherited from the invoices, or from the school

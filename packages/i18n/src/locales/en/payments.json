@@ -53,8 +53,8 @@
       "awaiting": "{{count}} awaiting",
       "thisMonth": "this month",
       "region": "Key metrics",
-      "previousBalanceCollected": "Previous balances collected",
-      "previousBalanceCollectedSub": "Not included in Collected"
+      "previousBalanceCollected": "Previous dues",
+      "previousBalanceCollectedSub": "Collected; not included in Collected"
     },
     "empty": {
       "noPaymentsTitle": "No payments yet",
