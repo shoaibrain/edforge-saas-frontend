@@ -50,14 +50,16 @@ test.describe('Family payment', () => {
     await expect(page.locator('#alloc-inv-fam-1')).toHaveValue('4000')
     await expect(page.locator('#alloc-inv-fam-2')).toHaveValue('2500')
 
-    await page.getByRole('button', { name: 'Record Payment', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Payment' }).getByRole('status')).toHaveText(
+      /Clears everything owed/,
+    )
+    await page.getByRole('button', { name: /^Record NPR/ }).click()
 
-    // Success screen: receipt number + payment id surface. (Heading role —
-    // getByText also matches the "Payment recorded successfully" toast.)
-    await expect(
-      page.getByRole('heading', { name: 'Payment Recorded' }),
-    ).toBeVisible()
-    await expect(page.getByText('RCT-2082-0042')).toBeVisible()
+    // Opens the new receipt, flagged as just recorded.
+    await expect(page).toHaveURL(/\/finance\/payments\/pay-new\/receipt/)
+    await expect(page.getByRole('heading', { name: 'RCT-2082-0042' })).toBeVisible()
+    await expect(page.getByText('Payment recorded.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Record another payment' })).toBeVisible()
 
     const write = captured.writes.find((w) => w.url.includes('/payments/manual'))
     expect(write).toBeTruthy()
@@ -83,10 +85,13 @@ test.describe('Family payment', () => {
 
     // Zero out the second invoice → only one positive application remains.
     await page.locator('#alloc-inv-fam-2').fill('0')
-    await page.getByRole('button', { name: 'Record Payment', exact: true }).click()
+    await page.getByRole('button', { name: /^Record NPR/ }).click()
 
+    // The reason is listed beside the button (the toast repeats it).
     await expect(
-      page.getByText('Family payment needs at least 2 invoices — use single-invoice mode to pay one.'),
+      page
+        .getByRole('region', { name: 'Payment' })
+        .getByText('A family payment needs at least 2 rows — use One student mode to pay a single invoice.'),
     ).toBeVisible()
     expect(captured.writes.filter((w) => w.url.includes('/payments/manual'))).toHaveLength(0)
   })
@@ -101,8 +106,10 @@ test.describe('Family payment', () => {
     await expect(page.getByText(/Exceeds balance of/)).toBeVisible()
     await expect(page.locator('#alloc-inv-fam-1')).toHaveAttribute('aria-invalid', 'true')
 
-    await page.getByRole('button', { name: 'Record Payment', exact: true }).click()
-    await expect(page.getByText("An amount exceeds the invoice's balance due.")).toBeVisible()
+    await page.getByRole('button', { name: /^Record NPR/ }).click()
+    await expect(
+      page.getByRole('region', { name: 'Payment' }).getByText("An amount exceeds the invoice's balance due."),
+    ).toBeVisible()
     expect(captured.writes.filter((w) => w.url.includes('/payments/manual'))).toHaveLength(0)
   })
 })

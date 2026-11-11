@@ -36,7 +36,12 @@ export function DateDisplay({
   const display = useMemo(() => {
     if (!date) return '—'
 
-    const d = typeof date === 'string' ? new Date(date) : date
+    // A date-only string ("2026-06-11") is a calendar day, not UTC midnight:
+    // `new Date()` would read it as UTC and show the day before west of UTC.
+    const d =
+      typeof date === 'string'
+        ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00` : date)
+        : date
     if (isNaN(d.getTime())) return '—'
 
     const useBS = calendar === 'bs' || (calendar === 'auto' && i18n.language === 'ne')

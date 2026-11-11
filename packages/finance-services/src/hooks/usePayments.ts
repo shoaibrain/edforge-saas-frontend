@@ -44,6 +44,7 @@ import {
   initiatePayment,
   verifyPayment,
   getInvoicePayments,
+  getPayment,
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
@@ -92,6 +93,7 @@ export const paymentKeys = {
 
   // Receipt
   receipt: (paymentId: string) => [...paymentKeys.all, 'receipt', paymentId] as const,
+  payment: (paymentId: string) => [...paymentKeys.all, 'payment', paymentId] as const,
 
   // School-wide payments
   schoolPayments: (schoolId: string, filters?: Record<string, unknown>) =>
@@ -308,6 +310,16 @@ export function usePaymentReceipt(
     queryFn: () => getPaymentReceipt(paymentId!, schoolId!),
     enabled: !!paymentId && !!schoolId,
     staleTime: Infinity,
+  })
+}
+
+/** One payment by id, for what it was applied to. Gated like the receipt. */
+export function usePayment(paymentId: string | null, schoolId: string | null) {
+  return useQuery({
+    queryKey: [...paymentKeys.payment(paymentId ?? ''), schoolId ?? ''],
+    queryFn: () => getPayment(paymentId!, schoolId!),
+    enabled: !!paymentId && !!schoolId,
+    staleTime: 30 * 1000,
   })
 }
 

@@ -1,58 +1,123 @@
 /**
- * Finance Receipt Page (M1.5-FU.2)
+ * Finance Receipt Page
  *
  * Route: /finance/payments/:paymentId/receipt
  * (resolves through Finance MFE's `basepath: '/finance'` from the
  * router-local path `/payments/$paymentId/receipt`)
  *
- * Loads the JSON receipt via `usePaymentReceipt(paymentId, schoolId)` and
- * renders the paper-document `PaymentReceipt`. When the route search
- * carries `invoiceId` (links from the invoice detail page + Record
- * Payment drawer), the back affordance targets the originating invoice;
- * otherwise it falls back to the payments list.
+ * The same layout as Invoice Details: header with actions, a band of key
+ * figures, what the payment covered, and a details column. The printable
+ * copy is the server-rendered PDF.
+ *
+ * Loads the JSON receipt and the payment record. The payment says what the
+ * money was applied to (its invoice, or each share of a spread payment), so
+ * every invoice on the page links to it. Search params: `invoiceId` (opened
+ * from that invoice — the back link returns there) and `recorded` (opened
+ * straight after Record Payment — shows the "Payment recorded" banner).
  */
 
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import { toast } from 'sonner'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { usePaymentReceipt } from '@edforge/finance-services'
+import { useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
 import { Skeleton } from '@edforge/ui'
-import { AlertTriangle } from 'lucide-react'
+import { useCurrency } from '@edforge/types/use-currency'
+import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
-import { PaymentReceipt } from '../../../components/billing/PaymentReceipt'
+import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
+import {
+  PaymentStateDetail,
+  ReceiptCoversCard,
+  ReceiptDetailAside,
+  ReceiptDetailHeader,
+  ReceiptRecordedBanner,
+  ReceiptSharesCard,
+  ReceiptSummaryBand,
+  receiptShape,
+} from '../../../components/billing/receipt-detail'
 
 export default function FinanceReceiptPage() {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const { paymentId } = useParams({ strict: false }) as { paymentId: string }
-  const { invoiceId } = useSearch({ strict: false }) as { invoiceId?: string }
+  const { invoiceId: fromInvoiceId, recorded } = useSearch({ strict: false }) as {
+    invoiceId?: string
+    recorded?: boolean
+  }
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const settings = useFinanceSettings()
+  const { format } = useCurrency(settings)
+  const [voidOpen, setVoidOpen] = useState(false)
 
   const { data: receipt, isLoading, isPending, error, refetch } = usePaymentReceipt(
     paymentId,
     activeSchoolId,
   )
+  // Best effort: without it the page still renders, just without links.
+  const { data: payment, isLoading: paymentLoading } = usePayment(paymentId, activeSchoolId)
 
-  const goBack = () =>
-    invoiceId
-      ? navigate({ to: '/invoices/$invoiceId', params: { invoiceId } })
-      : navigate({ to: '/payments' })
+  const shape = receipt ? receiptShape(receipt, payment, fromInvoiceId ?? null) : null
+  const singleInvoiceId = shape?.kind === 'invoice' ? shape.invoiceId : null
+  const { data: invoice } = useInvoice(activeSchoolId ?? '', singleInvoiceId ?? '')
+  const voidMutation = useVoidPayment(activeSchoolId ?? '')
+
+  const handleVoidConfirm = async (reason: string) => {
+    if (!payment) return
+    try {
+      await voidMutation.mutateAsync({ paymentId: payment.id, data: { reason } })
+      toast.success(t('paymentsList.voidSuccess'))
+      setVoidOpen(false)
+    } catch {
+      toast.error(t('paymentsList.voidFailed'))
+    }
+  }
 
   // Loading covers BOTH in-flight fetch AND the idle pre-resolution
   // window when activeSchoolId hasn't hydrated yet (same pattern as
   // the M1.5-FU.1 CodeRabbit fix on the shell receipt page).
-  if (isLoading || isPending) {
+  if (isLoading || isPending || paymentLoading) {
+    return <ReceiptDetailSkeleton />
+  }
+
+  const backLink = fromInvoiceId ? (
+    <Link
+      to="/invoices/$invoiceId"
+      params={{ invoiceId: fromInvoiceId }}
+      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t('receiptDetail.backToInvoice')}
+    </Link>
+  ) : (
+    <Link
+      to="/payments"
+      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t('receiptDetail.backToPayments')}
+    </Link>
+  )
+
+  // Voided, refunded or not completed: the server issues no receipt, but the
+  // payment record still says what happened.
+  if (payment && payment.status !== 'completed') {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-6" aria-busy="true">
-        <div className="mb-5 flex items-center justify-between">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-8 w-56" />
-        </div>
-        <Skeleton className="mx-auto h-96 w-full max-w-2xl rounded-xl" />
+      <div className="mx-auto max-w-7xl space-y-4 p-6">
+        {backLink}
+        <PaymentStateDetail
+          payment={payment}
+          schoolId={activeSchoolId ?? ''}
+          settings={settings}
+          format={format}
+        />
       </div>
     )
   }
 
-  if (error || !receipt) {
+  if (error || !receipt || !shape) {
     // M1.5-FU.7.3 — differentiate by HTTP status so operators can
     // self-diagnose without re-reading the receipt list. The backend
     // returns descriptive 400 / 403 / 404 separately:
@@ -103,9 +168,101 @@ export default function FinanceReceiptPage() {
     )
   }
 
+  const status = payment?.status ?? 'completed'
+
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
-      <PaymentReceipt receipt={receipt} onBack={goBack} invoiceId={invoiceId} />
+    <div className="mx-auto max-w-7xl space-y-4 p-6">
+      {recorded && (
+        <ReceiptRecordedBanner
+          receiptNumber={receipt.receiptNumber}
+          onDismiss={() =>
+            void navigate({
+              to: '/payments/$paymentId/receipt',
+              params: { paymentId },
+              search: { invoiceId: fromInvoiceId },
+              replace: true,
+            })
+          }
+        />
+      )}
+
+      {backLink}
+
+      <ReceiptDetailHeader
+        receipt={receipt}
+        status={status}
+        schoolId={activeSchoolId ?? ''}
+        invoice={
+          shape.kind === 'invoice'
+            ? { id: singleInvoiceId, number: invoice?.invoiceNumber ?? receipt.invoiceNumber }
+            : null
+        }
+        shareCount={shape.kind === 'allocation' ? shape.rows.length : null}
+        onVoid={payment && payment.status === 'completed' ? () => setVoidOpen(true) : undefined}
+      />
+
+      <ReceiptSummaryBand
+        receipt={receipt}
+        shape={shape}
+        invoice={invoice}
+        settings={settings}
+        format={format}
+      />
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4">
+          {shape.kind === 'invoice' ? (
+            <ReceiptCoversCard
+              receipt={receipt}
+              invoiceId={singleInvoiceId}
+              invoice={invoice}
+              format={format}
+            />
+          ) : (
+            <ReceiptSharesCard
+              rows={shape.rows}
+              total={receipt.amount}
+              schoolId={activeSchoolId ?? ''}
+              format={format}
+            />
+          )}
+        </div>
+        <ReceiptDetailAside receipt={receipt} status={status} settings={settings} />
+      </div>
+
+      <AnimatePresence>
+        {voidOpen && payment && (
+          <VoidPaymentDialog
+            payment={{ ...payment, receiptNumber: payment.receiptNumber ?? receipt.receiptNumber }}
+            isPending={voidMutation.isPending}
+            onConfirm={(reason) => void handleVoidConfirm(reason)}
+            onCancel={() => setVoidOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function ReceiptDetailSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 p-6" aria-busy="true">
+      <Skeleton className="h-4 w-32" />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+        <Skeleton className="h-10 w-80" />
+      </div>
+      <Skeleton className="h-28 w-full" />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Skeleton className="h-72 w-full" />
+        <div className="space-y-4">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-36 w-full" />
+        </div>
+      </div>
     </div>
   )
 }

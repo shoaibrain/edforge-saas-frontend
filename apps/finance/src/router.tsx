@@ -84,17 +84,34 @@ const recordPaymentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments/record',
     component: RecordPaymentPage,
+    // `studentId` opens the page on that student's dues (from an invoice's
+    // payment drawer); `invoiceId` + `amount` pay one known invoice.
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { studentId?: string; studentName?: string; invoiceId?: string; amount?: string } => ({
+        studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
+        studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
+        invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
+        amount:
+            typeof search.amount === 'string' || typeof search.amount === 'number'
+                ? String(search.amount)
+                : undefined,
+    }),
 })
 
 // Receipt Detail (M1.5-FU.2 — moved from shell). The optional `invoiceId`
-// search param carries the originating invoice so the page can render a
-// "Back to invoice" link + invoice deep-link on the paper document.
+// search param carries the originating invoice for the "Back to invoice"
+// link; `recorded` is set by Record Payment so the page opens with a
+// "Payment recorded" banner.
 const receiptRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments/$paymentId/receipt',
     component: FinanceReceiptPage,
-    validateSearch: (search: Record<string, unknown>): { invoiceId?: string } => ({
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { invoiceId?: string; recorded?: boolean } => ({
         invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
+        recorded: search.recorded === true || search.recorded === 'true' ? true : undefined,
     }),
 })
 

@@ -4,7 +4,7 @@
  *
  * Words are intentionally English in both locales — Nepali financial
  * documents conventionally spell amounts in English words; only the
- * surrounding label is localized (see `receiptDetail.amountInWords`).
+ * surrounding label is localized (see `recordPayment.panel.inWords`).
  * Amounts are rounded to whole rupees (receipts carry integer totals).
  */
 

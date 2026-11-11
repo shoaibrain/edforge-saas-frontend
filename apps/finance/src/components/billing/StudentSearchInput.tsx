@@ -18,6 +18,8 @@ export interface SelectedStudent {
   studentName: string
   /** Absent or empty when academics has no grade for the student. */
   currentGradeLevel?: string
+  /** The school's roll number, when it has one. */
+  studentNumber?: string
 }
 
 interface StudentSearchInputProps {
@@ -63,6 +65,7 @@ export function StudentSearchInput({
       studentId: student.studentId,
       studentName: student.fullName || `${student.firstName} ${student.lastName}`.trim(),
       currentGradeLevel: student.currentGradeLevel,
+      studentNumber: student.studentNumber,
     })
     setSearch('')
     setIsOpen(false)

@@ -490,12 +490,21 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   )
 
   // ── Finance: payments (manual record + list) ───────────────────────────────
+  // The last recorded payment, so the receipt page it opens can read it back.
+  let recordedPayment: Dict | null = null
   await page.route('**/api/finance/schools/*/payments**', (route) => {
     const req = route.request()
     const path = new URL(req.url()).pathname
     record(route)
     if (path.endsWith('/payments/manual') && req.method() === 'POST') {
       const body = (req.postDataJSON?.() ?? {}) as Dict
+      const applications = Array.isArray(body.applications)
+        ? (body.applications as Dict[]).map((a) =>
+            a.targetType === 'opening_balance'
+              ? { targetType: 'opening_balance', studentId: a.studentId, amount: a.amount }
+              : { targetType: 'invoice', invoiceId: a.invoiceId, amount: a.amount },
+          )
+        : undefined
       const result =
         opts.manualPaymentResult ??
         payment({
@@ -504,11 +513,55 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
           amount: body.amount,
           gateway: body.gateway,
           // Family payments have no single invoiceId
-          ...(body.invoiceId ? { invoiceId: body.invoiceId } : { invoiceId: undefined }),
+          ...(body.invoiceId ? { invoiceId: body.invoiceId } : { invoiceId: null }),
+          ...(applications ? { applications } : {}),
         })
+      recordedPayment = result
       return route.fulfill(json(result, 201))
     }
     return route.fulfill(json({ items: [], hasMore: false }))
+  })
+
+  // ── Finance: one payment + its receipt (GET /finance/payments/:id[/receipt])
+  await page.route('**/api/finance/payments/*', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').pop()
+    return route.fulfill(json(recordedPayment ?? payment({ id })))
+  })
+  await page.route('**/api/finance/payments/*/receipt?**', (route) => {
+    const paid = recordedPayment ?? payment()
+    const apps = (paid.applications as Dict[] | undefined) ?? []
+    const lineItems = apps.length
+      ? apps.map((a) => ({
+          description:
+            a.targetType === 'invoice' ? `Invoice ${a.invoiceId} — Aarav Sharma` : 'Previous balance — Aarav Sharma',
+          amount: a.amount,
+          taxAmount: 0,
+          total: a.amount,
+        }))
+      : [{ description: 'Tuition Fee', amount: paid.amount, taxAmount: 0, total: paid.amount }]
+    return route.fulfill(
+      json({
+        receiptNumber: paid.receiptNumber,
+        paymentId: paid.id,
+        invoiceNumber: apps.length ? `${apps.length} invoices` : 'INV-2082-0001',
+        transactionId: paid.id,
+        studentName: 'Aarav Sharma',
+        studentId: 'stu-aarav',
+        schoolName: E2E_TENANT.schoolName,
+        paidDate: String(paid.paidAt ?? NOW).slice(0, 10),
+        amount: paid.amount,
+        currency: 'NPR',
+        gateway: paid.gateway,
+        gatewayDisplayName: 'Cash',
+        lineItems,
+        subtotal: paid.amount,
+        taxTotal: 0,
+        discountTotal: 0,
+        grandTotal: paid.amount,
+        taxBreakdown: { taxableAmount: paid.amount, taxAmount: 0 },
+        paidBy: 'E2E Accountant',
+      }),
+    )
   })
 
   // ── Finance: agreements family (list / detail / versions / activate / cancel / create)

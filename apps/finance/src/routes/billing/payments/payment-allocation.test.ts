@@ -1,12 +1,18 @@
 import { describe, it, expect } from 'vitest'
 import {
   allocateEverything,
+  allocateOverdue,
   allocatedTotal,
   buildManualPaymentTargets,
+  daysPastDue,
   previousBalanceKey,
+  rowStanding,
+  sanitizeAmountInput,
   spreadAmount,
+  summarizeOwed,
   validatePaymentAllocation,
   type OpenInvoiceRow,
+  type OwedInvoiceRow,
   type PreviousBalanceRow,
 } from './payment-allocation'
 
@@ -274,5 +280,103 @@ describe('allocateEverything / allocatedTotal', () => {
 
   it('the total ignores blank and non-numeric rows', () => {
     expect(allocatedTotal({ a: '', b: 'abc', c: '12.5', d: '-3' })).toBe(12.5)
+  })
+})
+
+describe('summarizeOwed — the figures around the allocation table', () => {
+  const NOW = new Date('2026-11-11T12:00:00Z')
+  const owed: OwedInvoiceRow[] = [
+    { invoiceId: 'old', amountDue: 20000, dueDate: '2026-05-10' },
+    { invoiceId: 'mid', amountDue: 8900, dueDate: '2026-05-24' },
+    { invoiceId: 'next', amountDue: 8900, dueDate: '2026-12-01' },
+  ]
+  const previous: PreviousBalanceRow[] = [{ studentId: 'stu-1', remaining: 9000 }]
+
+  it('totals what is owed, what is overdue, and how late the oldest is', () => {
+    const s = summarizeOwed(owed, previous, {}, NOW)
+    expect(s.totalOwed).toBe(46800)
+    expect(s.overdueTotal).toBe(28900)
+    expect(s.overdueCount).toBe(2)
+    expect(s.oldestDaysLate).toBe(185)
+    expect(s.previousTotal).toBe(9000)
+    expect(s.invoiceCount).toBe(3)
+    expect(s.rowCount).toBe(4)
+  })
+
+  it('counts what the entered amounts clear, part-pay and leave behind', () => {
+    const s = summarizeOwed(
+      owed,
+      previous,
+      { old: '20000', mid: '1100', next: '', [previousBalanceKey('stu-1')]: '' },
+      NOW,
+    )
+    expect(s.paying).toBe(21100)
+    expect(s.leftAfter).toBe(25700)
+    expect(s.clearedCount).toBe(1)
+    expect(s.partCount).toBe(1)
+    expect(s.overAllocated).toBe(false)
+  })
+
+  it('flags a row paying more than it owes, and leaves nothing negative behind', () => {
+    const s = summarizeOwed(owed, previous, { old: '25000' }, NOW)
+    expect(s.overAllocated).toBe(true)
+    expect(s.leftAfter).toBe(26800)
+  })
+
+  it('ignores amounts for rows that are not listed', () => {
+    expect(summarizeOwed(owed, [], { stray: '500' }, NOW).paying).toBe(0)
+  })
+})
+
+describe('allocateOverdue', () => {
+  it('fills the overdue invoices in full and leaves everything else empty', () => {
+    const NOW = new Date('2026-11-11T12:00:00Z')
+    expect(
+      allocateOverdue(
+        [
+          { invoiceId: 'late', amountDue: 1000, dueDate: '2026-01-01' },
+          { invoiceId: 'soon', amountDue: 2000, dueDate: '2027-01-01' },
+          { invoiceId: 'undated', amountDue: 300 },
+        ],
+        [{ studentId: 'stu-1', remaining: 900 }],
+        NOW,
+      ),
+    ).toEqual({ late: '1000', soon: '', undated: '', [previousBalanceKey('stu-1')]: '' })
+  })
+})
+
+describe('daysPastDue and rowStanding', () => {
+  it('is zero before the due date and for missing or unreadable dates', () => {
+    const now = new Date('2026-11-11T12:00:00Z')
+    expect(daysPastDue('2026-11-20', now)).toBe(0)
+    expect(daysPastDue(null, now)).toBe(0)
+    expect(daysPastDue('not a date', now)).toBe(0)
+    expect(daysPastDue('2026-05-24', now)).toBe(171)
+  })
+
+  it('names a row by what the amount does to it', () => {
+    expect(rowStanding(100, 0)).toBe('none')
+    expect(rowStanding(100, 40)).toBe('part')
+    expect(rowStanding(100, 100)).toBe('cleared')
+    expect(rowStanding(100, 100.5)).toBe('over')
+  })
+})
+
+describe('sanitizeAmountInput', () => {
+  it('keeps digits with at most two decimals, cutting (never rounding) the rest', () => {
+    expect(sanitizeAmountInput('1234.567', '')).toBe('1234.56')
+    expect(sanitizeAmountInput('1234.5', '')).toBe('1234.5')
+    expect(sanitizeAmountInput('1234.', '')).toBe('1234.')
+    expect(sanitizeAmountInput('.5', '')).toBe('.5')
+    expect(sanitizeAmountInput('46,800', '')).toBe('46800')
+    expect(sanitizeAmountInput('', '500')).toBe('')
+  })
+
+  it('leaves the field as it was for an exponent, a sign or letters', () => {
+    expect(sanitizeAmountInput('1e5', '1')).toBe('1')
+    expect(sanitizeAmountInput('-50', '5')).toBe('5')
+    expect(sanitizeAmountInput('+50', '5')).toBe('5')
+    expect(sanitizeAmountInput('12a', '12')).toBe('12')
+    expect(sanitizeAmountInput('1.2.3', '1.2')).toBe('1.2')
   })
 })

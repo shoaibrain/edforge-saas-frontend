@@ -203,3 +203,131 @@ export function allocatedTotal(allocations: Record<string, string>): number {
     Object.values(allocations).reduce((sum, raw) => sum + Math.max(0, parseAmount(raw)), 0),
   )
 }
+
+const DAY_MS = 86_400_000
+
+/** Whole days past a due date; 0 when not yet due or unparsable. */
+export function daysPastDue(dueDate: string | null | undefined, now: Date = new Date()): number {
+  if (!dueDate) return 0
+  const due = Date.parse(dueDate)
+  if (!Number.isFinite(due)) return 0
+  return Math.max(0, Math.floor((now.getTime() - due) / DAY_MS))
+}
+
+export interface OwedInvoiceRow extends OpenInvoiceRow {
+  dueDate?: string | null
+}
+
+/** One row's standing once the entered amount is applied to it. */
+export type RowStanding = 'none' | 'part' | 'cleared' | 'over'
+
+export function rowStanding(owed: number, paying: number): RowStanding {
+  if (paying > owed + 0.004) return 'over'
+  if (paying <= 0) return 'none'
+  return round2(owed - paying) <= 0 ? 'cleared' : 'part'
+}
+
+export interface OwedSummary {
+  totalOwed: number
+  overdueTotal: number
+  overdueCount: number
+  oldestDaysLate: number
+  previousTotal: number
+  invoiceCount: number
+  /** What the entered amounts add up to, over the listed rows only. */
+  paying: number
+  /** What stays owed once the entered amounts are applied. */
+  leftAfter: number
+  rowCount: number
+  clearedCount: number
+  partCount: number
+  /** A row is paying more than it owes. */
+  overAllocated: boolean
+}
+
+/**
+ * The figures the page shows around the allocation table: what is owed, what
+ * is overdue, and what the entered amounts pay and leave behind.
+ */
+export function summarizeOwed(
+  invoices: readonly OwedInvoiceRow[],
+  previousBalances: readonly PreviousBalanceRow[],
+  allocations: Record<string, string>,
+  now: Date = new Date(),
+): OwedSummary {
+  const summary: OwedSummary = {
+    totalOwed: 0,
+    overdueTotal: 0,
+    overdueCount: 0,
+    oldestDaysLate: 0,
+    previousTotal: 0,
+    invoiceCount: invoices.length,
+    paying: 0,
+    leftAfter: 0,
+    rowCount: 0,
+    clearedCount: 0,
+    partCount: 0,
+    overAllocated: false,
+  }
+  const apply = (owed: number, raw: string | undefined) => {
+    const paying = Math.max(0, parseAmount(raw))
+    const standing = rowStanding(owed, paying)
+    summary.totalOwed += owed
+    summary.paying += paying
+    summary.leftAfter += Math.max(0, owed - paying)
+    summary.rowCount += 1
+    if (standing === 'cleared') summary.clearedCount += 1
+    if (standing === 'part') summary.partCount += 1
+    if (standing === 'over') summary.overAllocated = true
+  }
+  for (const inv of invoices) {
+    apply(inv.amountDue, allocations[inv.invoiceId])
+    const late = daysPastDue(inv.dueDate, now)
+    if (late > 0) {
+      summary.overdueTotal += inv.amountDue
+      summary.overdueCount += 1
+      summary.oldestDaysLate = Math.max(summary.oldestDaysLate, late)
+    }
+  }
+  for (const p of previousBalances) {
+    apply(p.remaining, allocations[previousBalanceKey(p.studentId)])
+    summary.previousTotal += p.remaining
+  }
+  summary.totalOwed = round2(summary.totalOwed)
+  summary.overdueTotal = round2(summary.overdueTotal)
+  summary.previousTotal = round2(summary.previousTotal)
+  summary.paying = round2(summary.paying)
+  summary.leftAfter = round2(summary.leftAfter)
+  return summary
+}
+
+/** Every overdue invoice at its full amount; nothing else. */
+export function allocateOverdue(
+  invoices: readonly OwedInvoiceRow[],
+  previousBalances: readonly PreviousBalanceRow[] = [],
+  now: Date = new Date(),
+): Record<string, string> {
+  const allocations: Record<string, string> = {}
+  for (const inv of invoices) {
+    allocations[inv.invoiceId] =
+      daysPastDue(inv.dueDate, now) > 0 && inv.amountDue > 0 ? String(inv.amountDue) : ''
+  }
+  for (const p of previousBalances) allocations[previousBalanceKey(p.studentId)] = ''
+  return allocations
+}
+
+const AMOUNT_TEXT = /^\d*(\.\d*)?$/
+
+/**
+ * What an amount field keeps of a keystroke or paste: digits with at most two
+ * decimals. A value with anything else in it (`1e5`, `-50`, letters) leaves
+ * the field as it was, and extra decimals are cut, never rounded, so the
+ * amount recorded is one the operator typed. Commas are dropped.
+ */
+export function sanitizeAmountInput(raw: string, previous: string): string {
+  const value = raw.replace(/,/g, '').trim()
+  if (value === '') return ''
+  if (!AMOUNT_TEXT.test(value)) return previous
+  const [whole, fraction] = value.split('.')
+  return fraction === undefined ? whole : `${whole}.${fraction.slice(0, 2)}`
+}

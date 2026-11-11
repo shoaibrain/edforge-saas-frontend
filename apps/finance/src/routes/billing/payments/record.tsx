@@ -3,48 +3,45 @@
  *
  * Admin page for recording cash, bank transfer, or cheque payments.
  * Select a student (or their family) → see everything owed: each open invoice
- * and what is left of a previous balance → enter what is being paid toward
- * each → fill payment details. One payment can clear all of it.
- * Route: /finance/billing/payments/record
+ * and what is left of a previous balance → type the amount received, which
+ * fills the rows oldest first → method, date, record. One payment can clear
+ * all of it. On success the page opens the new receipt.
+ * Route: /finance/payments/record
  */
 
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button, SegmentedControl } from '@edforge/ui'
-import {
-  Loader2,
-  Banknote,
-  CheckCircle2,
-  RotateCcw,
-  FileText,
-  Info,
-  AlertTriangle,
-  Receipt,
-} from 'lucide-react'
-import { Link, useSearch } from '@tanstack/react-router'
+import { AlertTriangle, ArrowRight, FileText, Info, Loader2 } from 'lucide-react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
 import {
   useRecordManualPayment,
   useStudentPayables,
   useStudentFamily,
   useFamilyOpenInvoices,
+  useInvoice,
 } from '@edforge/finance-services'
-import {
-  formatGatewayLabel,
-  type Payment,
-  type RecordManualPaymentDto,
-} from '@edforge/types'
+import type { RecordManualPaymentDto } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDate } from '../../../utils/format-date'
-import { StudentSearchInput } from '../../../components/billing/StudentSearchInput'
+import { amountInWords } from '../../../utils/amount-in-words'
+import type { SelectedStudent } from '../../../components/billing/StudentSearchInput'
 import {
-  PaymentAllocationList,
+  OwedSummaryBand,
+  OwedTable,
+  PayerStrip,
+  PaymentPanel,
+  RecordPaymentButton,
+  RecordPaymentStart,
   type AllocationInvoice,
   type AllocationPreviousBalance,
-} from '../../../components/billing/payments/PaymentAllocationList'
+  type ManualMethod,
+  type PaymentStatusTone,
+  type QuickFill,
+} from '../../../components/billing/record-payment'
 import {
   extractValidationErrors,
   extractApiMessage,
@@ -53,14 +50,16 @@ import {
 } from '../../../lib/api-validation-errors'
 import {
   allocateEverything,
+  allocateOverdue,
+  allocatedTotal,
+  sanitizeAmountInput,
   buildManualPaymentTargets,
   spreadAmount,
+  summarizeOwed,
   validatePaymentAllocation,
 } from './payment-allocation'
 
 type PaymentMode = 'single' | 'family'
-
-type PaymentMethod = 'cash' | 'bank_transfer' | 'cheque'
 
 // Mirrors recordManualPaymentSchema: amount .positive().max(10_000_000),
 // referenceNumber .max(100), notes .max(500).
@@ -68,8 +67,17 @@ const MAX_PAYMENT_AMOUNT = 10_000_000
 const MAX_REFERENCE_LENGTH = 100
 const MAX_NOTES_LENGTH = 500
 
+/** Today in the operator's own time zone; a UTC date is yesterday before 05:45 in Nepal. */
 function todayISO(): string {
-  return new Date().toISOString().split('T')[0]
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** The amount-received field's text for a set of row amounts. */
+function receivedFor(allocations: Record<string, string>): string {
+  const total = allocatedTotal(allocations)
+  return total > 0 ? String(total) : ''
 }
 
 /**
@@ -82,51 +90,51 @@ const STALE_FIGURES_CODES = new Set([
   'CONCURRENT_UPDATE',
 ])
 
-type Translate = (key: string, options?: Record<string, unknown>) => string
-
-function formatPaymentMethod(method: string, t: Translate): string {
-  const key = method === 'bank_transfer' ? 'bankTransfer' : method
-  return t(`gateway.${key}`, { defaultValue: formatGatewayLabel(method) })
-}
-
 // ============================================================================
 // MAIN PAGE
 // ============================================================================
 
 export default function RecordPaymentPage() {
   const { t } = useTranslation('payments')
+  const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
   const { format: formatCurr } = useCurrency(settings)
   const searchParams = useSearch({ strict: false }) as {
     invoiceId?: string
     amount?: string
+    studentId?: string
+    studentName?: string
   }
 
   const [mode, setMode] = useState<PaymentMode>('single')
-  const [selectedStudent, setSelectedStudent] = useState<{
-    studentId: string
-    studentName: string
-  } | null>(null)
+  // `?studentId=` (from an invoice's payment drawer) opens on that student.
+  const [selectedStudent, setSelectedStudent] = useState<SelectedStudent | null>(() =>
+    searchParams.studentId
+      ? { studentId: searchParams.studentId, studentName: searchParams.studentName ?? '' }
+      : null,
+  )
   // Set only by a deep link (`?invoiceId=`): pay that one invoice without
   // picking a student. Cleared as soon as a student is chosen.
   const [invoiceId, setInvoiceId] = useState(searchParams.invoiceId ?? '')
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
+  const [paymentMethod, setPaymentMethod] = useState<ManualMethod>('cash')
   const [amount, setAmount] = useState(searchParams.amount ?? '')
   const [referenceNumber, setReferenceNumber] = useState('')
+  // Set by a refusal for a missing reference: marks and focuses the field.
+  const [referenceInvalid, setReferenceInvalid] = useState(false)
   const [paidDate, setPaidDate] = useState(todayISO())
   const [notes, setNotes] = useState('')
-  // Non-null = success screen; carries the created Payment for the summary.
-  const [successPayment, setSuccessPayment] = useState<Payment | null>(null)
   // Backend 400 validation errors from the last failed submit, verbatim.
   const [submitErrors, setSubmitErrors] = useState<ApiValidationError[]>([])
   // Target key (invoiceId, or previousBalanceKey(studentId)) → raw amount input.
   const [allocations, setAllocations] = useState<Record<string, string>>({})
-  // "Amount received" helper: spread over the rows oldest first.
+  // "Amount received": typing it fills the rows oldest first; editing a row
+  // sets it to the rows' sum.
   const [received, setReceived] = useState('')
   // One key per distinct request: a retry of the same payment reuses it, so
   // the server returns the first result instead of recording twice.
   const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
+  const now = useMemo(() => new Date(), [])
 
   const recordMutation = useRecordManualPayment(schoolId ?? '')
 
@@ -163,17 +171,44 @@ export default function RecordPaymentPage() {
     refetch: refetchPayables,
   } = useStudentPayables(schoolId ?? '', payablesStudentId)
 
+  // ── Deep link: the one invoice being paid ────────────────────────────────
+  const isDeepLink = mode === 'single' && !selectedStudent && !!invoiceId.trim()
+  const { data: linkedInvoice } = useInvoice(schoolId ?? '', isDeepLink ? invoiceId : '')
+
   // ── What can be paid, in either mode ─────────────────────────────────────
   const targetInvoices: AllocationInvoice[] = useMemo(() => {
-    if (mode === 'family') return openInvoices
-    return (studentPayables?.openInvoices ?? []).map((inv) => ({
-      invoiceId: inv.id,
-      invoiceNumber: inv.invoiceNumber,
-      studentId: inv.studentId,
-      studentName: selectedStudent?.studentName ?? inv.studentName,
-      amountDue: inv.amountDue,
-    }))
-  }, [mode, openInvoices, studentPayables, selectedStudent])
+    if (mode === 'family') {
+      return openInvoices.map((inv) => ({
+        invoiceId: inv.invoiceId,
+        invoiceNumber: inv.invoiceNumber,
+        studentId: inv.studentId,
+        studentName: inv.studentName,
+        amountDue: inv.amountDue,
+        dueDate: inv.dueDate,
+        gradeLevel: inv.gradeLevel,
+      }))
+    }
+    return (studentPayables?.openInvoices ?? []).map((inv) => {
+      const items = inv.lineItems ?? []
+      return {
+        invoiceId: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        studentId: inv.studentId,
+        studentName: selectedStudent?.studentName ?? inv.studentName,
+        amountDue: inv.amountDue,
+        dueDate: inv.dueDate,
+        description:
+          items.length === 0
+            ? undefined
+            : items.length === 1
+              ? items[0].description
+              : t('recordPayment.table.moreItems', {
+                  first: items[0].description,
+                  count: items.length - 1,
+                }),
+      }
+    })
+  }, [mode, openInvoices, studentPayables, selectedStudent, t])
 
   const targetPreviousBalances: AllocationPreviousBalance[] = useMemo(() => {
     if (mode === 'family') {
@@ -215,7 +250,7 @@ export default function RecordPaymentPage() {
       }
     }
     setAllocations(next)
-    setReceived('')
+    setReceived(receivedFor(next))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetSignature])
 
@@ -227,12 +262,18 @@ export default function RecordPaymentPage() {
     ? paymentTargets.applications.length
     : paymentTargets.amount > 0 ? 1 : 0
 
-  // A deep link pays one known invoice by amount, with no student chosen.
-  const isDeepLink = mode === 'single' && !selectedStudent && !!invoiceId.trim()
+  const summary = useMemo(
+    () => summarizeOwed(targetInvoices, targetPreviousBalances, allocations, now),
+    [targetInvoices, targetPreviousBalances, allocations, now],
+  )
+
   const hasTargets = targetInvoices.length > 0 || targetPreviousBalances.length > 0
+  const figuresReady = mode === 'family'
+    ? !!family && !familyLoading && !openInvoicesLoading
+    : !!selectedStudent && !payablesLoading && !payablesFailed
 
   // Unified "amount to be recorded": the typed amount for a deep link, the sum
-  // of the rows otherwise. Drives Preview + Submit gating.
+  // of the rows otherwise. Drives the button and submit gating.
   const previewAmount = isDeepLink ? parsedAmount : paymentTargets.amount
   const canSubmit = isDeepLink
     ? parsedAmount > 0
@@ -264,13 +305,31 @@ export default function RecordPaymentPage() {
     [resetSelection],
   )
 
-  const handleAllocationChange = useCallback((id: string, value: string) => {
-    setAllocations((prev) => ({ ...prev, [id]: value }))
+  const applyAllocations = (next: Record<string, string>) => {
+    setAllocations(next)
+    setReceived(receivedFor(next))
     setSubmitErrors([])
-  }, [])
+  }
+
+  const handleAllocationChange = (id: string, value: string) => {
+    applyAllocations({ ...allocations, [id]: sanitizeAmountInput(value, allocations[id] ?? '') })
+  }
+
+  const handleReceivedChange = (value: string) => {
+    const next = sanitizeAmountInput(value, received)
+    setReceived(next)
+    setAllocations(
+      spreadAmount(parseFloat(next) || 0, targetInvoices, targetPreviousBalances).allocations,
+    )
+    setSubmitErrors([])
+  }
+
+  const handleDeepLinkAmountChange = (value: string) => {
+    setAmount((previous) => sanitizeAmountInput(value, previous))
+  }
 
   const handleStudentChange = useCallback(
-    (value: { studentId: string; studentName: string } | null) => {
+    (value: SelectedStudent | null) => {
       setSelectedStudent(value)
       // Reset invoice/allocation selection when student changes
       setInvoiceId('')
@@ -282,26 +341,6 @@ export default function RecordPaymentPage() {
     [],
   )
 
-  const handleSpread = () => {
-    const total = parseFloat(received) || 0
-    if (total <= 0) {
-      toast.error(t('recordPayment.validAmountError'))
-      return
-    }
-    const spread = spreadAmount(total, targetInvoices, targetPreviousBalances)
-    setAllocations(spread.allocations)
-    if (spread.unallocated > 0) {
-      toast.warning(
-        t('recordPayment.allocation.spreadLeftover', { amount: formatCurr(spread.unallocated) }),
-      )
-    }
-  }
-
-  const handleFillEverything = () => {
-    setAllocations(allocateEverything(targetInvoices, targetPreviousBalances))
-    setReceived('')
-  }
-
   /**
    * Refuses a submit before it reaches the server. The reason stays on the
    * page beside the button: a toast alone can go unseen, and the form then
@@ -312,7 +351,7 @@ export default function RecordPaymentPage() {
     toast.error(message)
   }
 
-  /** Records the payment; on failure keeps the server's explanation on screen. */
+  /** Records the payment, then opens its receipt; on failure keeps the server's explanation on screen. */
   const submitPayment = async (dto: RecordManualPaymentDto, fallbackMessage: string) => {
     setSubmitErrors([])
     try {
@@ -322,11 +361,20 @@ export default function RecordPaymentPage() {
       })
       idempotencyRef.current = null
       toast.success(t('recordPayment.recordSuccess'))
-      setSuccessPayment(payment)
+      void navigate({
+        to: '/payments/$paymentId/receipt',
+        params: { paymentId: payment.id },
+        search: { recorded: true, invoiceId: payment.invoiceId ?? undefined },
+      })
     } catch (err) {
       const validationErrors = extractValidationErrors(err)
       const apiMessage = extractApiMessage(err)
-      const stale = STALE_FIGURES_CODES.has(extractApiErrorCode(err) ?? '')
+      const code = extractApiErrorCode(err) ?? ''
+      const stale = STALE_FIGURES_CODES.has(code)
+      // The retry key belongs to a payment that was voided since. Drop it so
+      // pressing Record again records a new payment.
+      const voidedKey = code === 'PAYMENT_IDEMPOTENCY_KEY_VOIDED'
+      if (voidedKey) idempotencyRef.current = null
       setSubmitErrors([
         ...(validationErrors.length > 0
           ? validationErrors
@@ -334,6 +382,7 @@ export default function RecordPaymentPage() {
             ? [{ path: '', message: apiMessage }]
             : []),
         ...(stale ? [{ path: '', message: t('recordPayment.allocation.staleRefreshed') }] : []),
+        ...(voidedKey ? [{ path: '', message: t('recordPayment.allocation.voidedKeyRetry') }] : []),
       ])
       if (stale) {
         // Reload what is owed; the rows re-seed from the fresh figures.
@@ -342,6 +391,18 @@ export default function RecordPaymentPage() {
       }
       toast.error(validationErrors[0]?.message ?? apiMessage ?? fallbackMessage)
     }
+  }
+
+  /** Refuses a submit for a missing cheque number / bank reference, naming the field. */
+  const refuseReference = () => {
+    setReferenceInvalid(true)
+    refuseSubmit(
+      t(
+        paymentMethod === 'cheque'
+          ? 'recordPayment.panel.referenceRequiredCheque'
+          : 'recordPayment.panel.referenceRequiredBank',
+      ),
+    )
   }
 
   const referenceMissing =
@@ -361,7 +422,7 @@ export default function RecordPaymentPage() {
       return
     }
     if (referenceMissing) {
-      refuseSubmit(t('recordPayment.referenceRequired'))
+      refuseReference()
       return
     }
     // `currency` is intentionally omitted: the backend always inherits it
@@ -405,7 +466,7 @@ export default function RecordPaymentPage() {
       return
     }
     if (referenceMissing) {
-      refuseSubmit(t('recordPayment.referenceRequired'))
+      refuseReference()
       return
     }
     // `currency` omitted: inherited from the invoices, or from the school
@@ -426,21 +487,6 @@ export default function RecordPaymentPage() {
   const handleSubmit = () =>
     isDeepLink ? handleDeepLinkSubmit() : handleAllocationSubmit()
 
-  const handleRecordAnother = () => {
-    setMode('single')
-    setSelectedStudent(null)
-    setInvoiceId('')
-    setPaymentMethod('cash')
-    setAmount('')
-    setReferenceNumber('')
-    setPaidDate(todayISO())
-    setNotes('')
-    setAllocations({})
-    setReceived('')
-    setSubmitErrors([])
-    setSuccessPayment(null)
-  }
-
   if (!schoolId) {
     return (
       <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">
@@ -449,431 +495,267 @@ export default function RecordPaymentPage() {
     )
   }
 
-  // Success state
-  if (successPayment) {
-    return (
-      <div className="p-6 max-w-lg mx-auto">
-        <div className="text-center py-16 space-y-4">
-          <CheckCircle2 className="w-16 h-16 mx-auto text-[rgb(var(--state-success-fg))]" />
-          <h2 className="text-xl font-semibold text-[rgb(var(--text-primary))]">
-            {t('recordPayment.successTitle')}
-          </h2>
-          <p className="text-sm text-[rgb(var(--text-secondary))]">
-            {t('recordPayment.successDescription')}
-          </p>
-          <div className="space-y-1.5 text-sm">
-            {successPayment.receiptNumber && (
-              <div className="flex items-center justify-center gap-2 text-[rgb(var(--text-secondary))]">
-                <span>{t('recordPayment.successReceiptNumber')}</span>
-                <span className="font-mono font-medium text-[rgb(var(--text-primary))]">
-                  {successPayment.receiptNumber}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center justify-center gap-2 text-[rgb(var(--text-secondary))]">
-              <span>{t('recordPayment.successPaymentId')}</span>
-              <UuidBadge value={successPayment.id} />
-            </div>
-          </div>
-          <div className="flex items-center justify-center gap-3 flex-wrap">
-            <Button onClick={handleRecordAnother}>
-              <RotateCcw className="w-4 h-4 mr-1.5" />
-              {t('recordPayment.recordAnother')}
-            </Button>
-            <Link
-              to="/payments/$paymentId/receipt"
-              params={{ paymentId: successPayment.id }}
-            >
-              <Button variant="outline">
-                <Receipt className="w-4 h-4 mr-1.5" />
-                {t('recordPayment.viewReceipt')}
-              </Button>
-            </Link>
-            {successPayment.invoiceId ? (
-              <Link
-                to="/invoices/$invoiceId"
-                params={{ invoiceId: successPayment.invoiceId }}
-              >
-                <Button variant="outline">
-                  <FileText className="w-4 h-4 mr-1.5" />
-                  {t('recordPayment.viewInvoice')}
-                </Button>
-              </Link>
-            ) : (
-              <Link to="/invoices">
-                <Button variant="outline">
-                  <FileText className="w-4 h-4 mr-1.5" />
-                  {t('recordPayment.goToInvoices')}
-                </Button>
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-    )
+  // ── What the payment panel says ──────────────────────────────────────────
+  const excess = Math.round(((parseFloat(received) || 0) - summary.paying) * 100) / 100
+  let status: { tone: PaymentStatusTone; text: string } | null = null
+  if (!isDeepLink && figuresReady && hasTargets) {
+    if (summary.overAllocated) {
+      status = { tone: 'over', text: t('recordPayment.panel.statusOverRow') }
+    } else if (excess > 0) {
+      status = { tone: 'over', text: t('recordPayment.panel.statusExcess', { amount: formatCurr(excess) }) }
+    } else if (summary.paying <= 0) {
+      status = { tone: 'empty', text: t('recordPayment.panel.statusEmpty') }
+    } else if (summary.leftAfter <= 0) {
+      status = { tone: 'ok', text: t('recordPayment.panel.statusClearsAll') }
+    } else {
+      status = {
+        tone: 'part',
+        text: t(
+          summary.partCount > 0 ? 'recordPayment.panel.statusPartialWithPart' : 'recordPayment.panel.statusPartial',
+          {
+            cleared: summary.clearedCount,
+            total: summary.rowCount,
+            part: summary.partCount,
+            amount: formatCurr(summary.leftAfter),
+          },
+        ),
+      }
+    }
   }
 
+  const quickFills: QuickFill[] = []
+  if (!isDeepLink && figuresReady && hasTargets) {
+    quickFills.push({
+      label: t('recordPayment.panel.fillAll'),
+      amount: summary.totalOwed,
+      onSelect: () => applyAllocations(allocateEverything(targetInvoices, targetPreviousBalances)),
+    })
+    if (summary.overdueTotal > 0 && summary.overdueTotal < summary.totalOwed) {
+      quickFills.push({
+        label: t('recordPayment.panel.fillOverdue'),
+        amount: summary.overdueTotal,
+        onSelect: () => applyAllocations(allocateOverdue(targetInvoices, targetPreviousBalances, now)),
+      })
+    }
+  }
+  if (isDeepLink && linkedInvoice && linkedInvoice.amountDue > 0) {
+    quickFills.push({
+      label: t('recordPayment.panel.fillDue'),
+      amount: linkedInvoice.amountDue,
+      onSelect: () => setAmount(String(linkedInvoice.amountDue)),
+    })
+  }
+
+  const payerName = mode === 'family' ? family?.name : selectedStudent?.studentName
+  const applyingTo = isDeepLink
+    ? linkedInvoice?.invoiceNumber ?? null
+    : targetCount > 0 && payerName
+      ? t('recordPayment.panel.applyingItems', { count: targetCount, name: payerName })
+      : null
+
+  const buttonLabel =
+    previewAmount > 0
+      ? t('recordPayment.panel.recordAmount', { amount: formatCurr(previewAmount) })
+      : t('recordPayment.title')
+  const submitButton = (
+    <RecordPaymentButton
+      label={buttonLabel}
+      disabled={!canSubmit}
+      pending={recordMutation.isPending}
+      onClick={() => void handleSubmit()}
+    />
+  )
+
+  const panel = (
+    <PaymentPanel
+      currency={settings.currency}
+      format={formatCurr}
+      amountLabel={t('recordPayment.panel.amountReceived')}
+      amountValue={isDeepLink ? amount : received}
+      onAmountChange={isDeepLink ? handleDeepLinkAmountChange : handleReceivedChange}
+      amountHint={
+        isDeepLink
+          ? linkedInvoice ? t('recordPayment.panel.owed', { amount: formatCurr(linkedInvoice.amountDue) }) : undefined
+          : figuresReady && hasTargets
+            ? t('recordPayment.panel.owed', { amount: formatCurr(summary.totalOwed) })
+            : undefined
+      }
+      quickFills={quickFills}
+      onClear={!isDeepLink && figuresReady && hasTargets ? () => applyAllocations(spreadAmount(0, targetInvoices, targetPreviousBalances).allocations) : undefined}
+      status={status}
+      method={paymentMethod}
+      onMethodChange={(method) => {
+        setPaymentMethod(method)
+        setReferenceInvalid(false)
+      }}
+      reference={referenceNumber}
+      onReferenceChange={(value) => {
+        setReferenceNumber(value)
+        setReferenceInvalid(false)
+      }}
+      referenceInvalid={referenceInvalid}
+      maxReferenceLength={MAX_REFERENCE_LENGTH}
+      paidDate={paidDate}
+      onPaidDateChange={setPaidDate}
+      calendarSystem={settings.calendarSystem}
+      notes={notes}
+      onNotesChange={setNotes}
+      maxNotesLength={MAX_NOTES_LENGTH}
+      applyingTo={applyingTo}
+      amountInWords={previewAmount > 0 ? amountInWords(previewAmount) : null}
+      submitErrors={submitErrors}
+      submit={submitButton}
+    />
+  )
+
+  const loading = (label: string) => (
+    <div className="flex items-center justify-center rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] py-10">
+      <Loader2 className="h-4 w-4 animate-spin text-[rgb(var(--action-secondary-fg))]" />
+      <span className="ml-2 text-sm text-[rgb(var(--text-tertiary))]">{label}</span>
+    </div>
+  )
+
+  const owedTable = (
+    <OwedTable
+      invoices={targetInvoices}
+      previousBalances={targetPreviousBalances}
+      allocations={allocations}
+      onChange={handleAllocationChange}
+      summary={summary}
+      format={formatCurr}
+      settings={settings}
+      grouped={mode === 'family'}
+      emptyMessage={t(
+        mode === 'family'
+          ? 'recordPayment.allocation.familyNothingOwed'
+          : 'recordPayment.allocation.nothingOwed',
+      )}
+      now={now}
+    />
+  )
+
+  let leftColumn: ReactNode
+  if (isDeepLink) {
+    leftColumn = (
+      <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
+        <div className="flex items-center gap-2 border-b border-[rgb(var(--border-primary))] px-4 py-3">
+          <FileText className="h-4 w-4 text-[rgb(var(--text-tertiary))]" />
+          <h2 className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+            {t('recordPayment.deepLink.title')}
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-base font-semibold text-[rgb(var(--text-primary))]">
+              {linkedInvoice?.invoiceNumber ?? invoiceId}
+            </p>
+            {linkedInvoice && (
+              <p className="mt-0.5 text-sm text-[rgb(var(--text-tertiary))]">
+                {linkedInvoice.studentName}
+                {linkedInvoice.dueDate &&
+                  ` · ${t('recordPayment.deepLink.due', { date: formatDate(linkedInvoice.dueDate, settings) })}`}
+              </p>
+            )}
+          </div>
+          {linkedInvoice && (
+            <p className="text-right">
+              <span className="block text-xs text-[rgb(var(--text-tertiary))]">{t('recordPayment.table.owed')}</span>
+              <span className="font-mono text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">
+                {formatCurr(linkedInvoice.amountDue)}
+              </span>
+            </p>
+          )}
+          <Link
+            to="/invoices/$invoiceId"
+            params={{ invoiceId }}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--state-success-fg))] hover:underline"
+          >
+            {t('recordPayment.deepLink.open')}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </section>
+    )
+  } else if (mode === 'single') {
+    leftColumn = payablesLoading
+      ? loading(t('recordPayment.loadingInvoices'))
+      : payablesFailed
+        ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[rgb(var(--state-danger-border)/0.4)] bg-[rgb(var(--state-danger-bg)/0.10)] px-4 py-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-[rgb(var(--state-danger-fg))]" />
+            <div className="space-y-2">
+              <p className="text-sm text-[rgb(var(--state-danger-fg))]">{t('recordPayment.allocation.loadFailed')}</p>
+              <Button variant="outline" size="sm" onClick={() => void refetchPayables()}>
+                {t('recordPayment.allocation.retry')}
+              </Button>
+            </div>
+          </div>
+        )
+        : owedTable
+  } else {
+    leftColumn = familyLoading
+      ? loading(t('recordPayment.family.loadingFamily'))
+      : !family
+        ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--state-info-bg)/0.12)] px-4 py-3">
+            <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-[rgb(var(--state-info-fg))]" />
+            <p className="text-sm text-[rgb(var(--text-secondary))]">{t('recordPayment.family.noFamily')}</p>
+          </div>
+        )
+        : openInvoicesLoading
+          ? loading(t('recordPayment.loadingInvoices'))
+          : owedTable
+  }
+
+  const started = isDeepLink || !!selectedStudent
+
   return (
-    <div className="p-6 max-w-lg mx-auto">
-      <div className="space-y-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">
-            {t('recordPayment.title')}
-          </h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))] mt-0.5">
-            {t('recordPayment.description')}
-          </p>
+    <div className="mx-auto max-w-7xl space-y-4 p-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{t('recordPayment.title')}</h1>
+          <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t('recordPayment.description')}</p>
         </div>
-
-        {/* Form */}
-        <div className="space-y-5">
-          {/* Mode toggle: single invoice (default) vs family payment */}
-          <div>
-            <SegmentedControl
-              aria-label={t('recordPayment.family.modeAria')}
-              value={mode}
-              onChange={handleModeChange}
-              tabs={[
-                { id: 'single', label: t('recordPayment.family.modeSingle') },
-                { id: 'family', label: t('recordPayment.family.modeFamily') },
-              ]}
-            />
-          </div>
-
-          {/* Step 1: Select Student */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('recordPayment.studentRequired')}
-            </label>
-            <StudentSearchInput
-              schoolId={schoolId}
-              value={selectedStudent}
-              onChange={handleStudentChange}
-              placeholder={t('recordPayment.studentSearchPlaceholder')}
-            />
-          </div>
-
-          {/* Step 2 (student mode): everything this student owes */}
-          {mode === 'single' && selectedStudent && (
-            <div>
-              <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-                {t('recordPayment.allocation.header')}
-              </label>
-              {payablesLoading ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
-                  <span className="ml-2 text-sm text-[rgb(var(--text-tertiary))]">
-                    {t('recordPayment.loadingInvoices')}
-                  </span>
-                </div>
-              ) : payablesFailed ? (
-                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-[rgb(var(--state-danger-border)/0.4)] bg-[rgb(var(--state-danger-bg)/0.10)]">
-                  <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-[rgb(var(--state-danger-fg))]" />
-                  <div className="space-y-2">
-                    <p className="text-sm text-[rgb(var(--state-danger-fg))]">
-                      {t('recordPayment.allocation.loadFailed')}
-                    </p>
-                    <Button variant="outline" size="sm" onClick={() => void refetchPayables()}>
-                      {t('recordPayment.allocation.retry')}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <PaymentAllocationList
-                  openInvoices={targetInvoices}
-                  previousBalances={targetPreviousBalances}
-                  allocations={allocations}
-                  onChange={handleAllocationChange}
-                  format={formatCurr}
-                  emptyMessage={t('recordPayment.allocation.nothingOwed')}
-                />
-              )}
-            </div>
-          )}
-
-          {/* Step 2 (family mode): resolve family → allocate across siblings */}
-          {mode === 'family' && selectedStudent && (
-            <div className="space-y-3">
-              {familyLoading ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
-                  <span className="ml-2 text-sm text-[rgb(var(--text-tertiary))]">
-                    {t('recordPayment.family.loadingFamily')}
-                  </span>
-                </div>
-              ) : !family ? (
-                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--state-info-bg)/0.12)]">
-                  <Info className="w-4 h-4 mt-0.5 flex-shrink-0 text-[rgb(var(--state-info-fg))]" />
-                  <p className="text-sm text-[rgb(var(--text-secondary))]">
-                    {t('recordPayment.family.noFamily')}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div>
-                    <div className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-                      {family.name}
-                    </div>
-                    <div className="text-xs text-[rgb(var(--text-secondary))]">
-                      {t('recordPayment.family.primaryContact', {
-                        name: family.primaryContact.name,
-                      })}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-                      {t('recordPayment.family.allocateHeader')}
-                    </label>
-                    {openInvoicesLoading ? (
-                      <div className="flex items-center justify-center py-6">
-                        <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
-                        <span className="ml-2 text-sm text-[rgb(var(--text-tertiary))]">
-                          {t('recordPayment.loadingInvoices')}
-                        </span>
-                      </div>
-                    ) : (
-                      <PaymentAllocationList
-                        openInvoices={targetInvoices}
-                        previousBalances={targetPreviousBalances}
-                        suggestedAllocation={suggestedAllocation}
-                        allocations={allocations}
-                        onChange={handleAllocationChange}
-                        format={formatCurr}
-                        emptyMessage={t('recordPayment.allocation.familyNothingOwed')}
-                      />
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Payment Method */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-2">
-              {t('recordPayment.paymentMethodRequired')}
-            </label>
-            <div className="flex gap-3">
-              {([
-                { value: 'cash' as const, label: t('gateway.cash') },
-                { value: 'bank_transfer' as const, label: t('gateway.bankTransfer') },
-                { value: 'cheque' as const, label: t('gateway.cheque') },
-              ]).map((method) => (
-                <label
-                  key={method.value}
-                  className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium cursor-pointer transition-colors ${
-                    paymentMethod === method.value
-                      ? 'border-[rgb(var(--border-focus))] bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]   border-[rgb(var(--border-focus))]'
-                      : 'border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value={method.value}
-                    checked={paymentMethod === method.value}
-                    onChange={() => setPaymentMethod(method.value)}
-                    className="sr-only"
-                  />
-                  {method.label}
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Amount received: spreads over the rows above, oldest first */}
-          {!isDeepLink && hasTargets && (
-            <div>
-              <label
-                htmlFor="amount-received"
-                className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1"
-              >
-                {t('recordPayment.allocation.amountReceived', { currency: settings.currency })}
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="amount-received"
-                  type="number"
-                  inputMode="decimal"
-                  value={received}
-                  onChange={(e) => setReceived(e.target.value)}
-                  placeholder="0.00"
-                  min="0"
-                  max={MAX_PAYMENT_AMOUNT}
-                  step="0.01"
-                  className="min-w-0 flex-1 px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                />
-                <Button variant="outline" onClick={handleSpread}>
-                  {t('recordPayment.allocation.spread')}
-                </Button>
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <p className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {t('recordPayment.allocation.amountReceivedHint')}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleFillEverything}
-                  className="text-xs font-medium text-[rgb(var(--action-secondary-fg))] hover:underline flex-shrink-0"
-                >
-                  {t('recordPayment.allocation.fillEverything')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Amount (deep link to one invoice: typed directly) */}
-          {isDeepLink && (
-            <div>
-              <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-                {t('recordPayment.amountRequired', { currency: settings.currency })}
-              </label>
-              <input
-                type="number"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0.00"
-                min="0"
-                max={MAX_PAYMENT_AMOUNT}
-                step="0.01"
-                className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-              />
-            </div>
-          )}
-
-          {/* Reference Number (for bank_transfer and cheque) */}
-          {(paymentMethod === 'bank_transfer' || paymentMethod === 'cheque') && (
-            <div>
-              <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-                {t('recordPayment.referenceRequiredLabel')}
-              </label>
-              <input
-                type="text"
-                value={referenceNumber}
-                onChange={(e) => setReferenceNumber(e.target.value)}
-                maxLength={MAX_REFERENCE_LENGTH}
-                placeholder={
-                  paymentMethod === 'bank_transfer'
-                    ? t('recordPayment.bankReferencePlaceholder')
-                    : t('recordPayment.chequeReferencePlaceholder')
-                }
-                className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-              />
-            </div>
-          )}
-
-          {/* Date Paid */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('recordPayment.datePaid')}
-            </label>
-            <input
-              type="date"
-              value={paidDate}
-              onChange={(e) => setPaidDate(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.notes')}
-            </label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              maxLength={MAX_NOTES_LENGTH}
-              placeholder={t('recordPayment.notesPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
-        </div>
-
-        {/* Preview */}
-        {previewAmount > 0 && (
-          <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-4 space-y-2">
-            <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-              {t('recordPayment.preview')}
-            </h3>
-            <div className="space-y-1.5">
-              {isDeepLink ? (
-                <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                  <span>{t('invoices.invoiceNumber')}</span>
-                  <span className="font-medium text-[rgb(var(--text-primary))] max-w-[60%] truncate text-right">
-                    {invoiceId}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                  <span>{t('recordPayment.allocation.previewLabel')}</span>
-                  <span className="font-medium text-[rgb(var(--text-primary))] max-w-[60%] truncate text-right">
-                    {t('recordPayment.allocation.previewTargets', {
-                      count: targetCount,
-                      name: (mode === 'family' ? family?.name : selectedStudent?.studentName) ?? '--',
-                    })}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                <span>{t('recordPayment.method')}</span>
-                <span className="font-medium text-[rgb(var(--text-primary))]">
-                  {formatPaymentMethod(paymentMethod, t)}
-                </span>
-              </div>
-              {referenceNumber && (
-                <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                  <span>{t('recordPayment.reference')}</span>
-                  <span className="font-medium text-[rgb(var(--text-primary))]">
-                    {referenceNumber}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                <span>{t('paymentsList.date')}</span>
-                <span className="font-medium text-[rgb(var(--text-primary))]">
-                  {paidDate ? formatDate(paidDate, settings) : '--'}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm font-semibold text-[rgb(var(--text-primary))] border-t border-[rgb(var(--border-primary))] pt-2 mt-2">
-                <span>{t('lineItems.amount')}</span>
-                <span>{formatCurr(previewAmount)}</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Backend validation errors from the last failed submit (verbatim) */}
-        {submitErrors.length > 0 && (
-          <div className="rounded-lg border border-[rgb(var(--state-danger-border)/0.4)] bg-[rgb(var(--state-danger-bg)/0.10)] p-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-[rgb(var(--state-danger-fg))] mb-1.5">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-              {t('recordPayment.validationErrorsTitle')}
-            </div>
-            <ul className="space-y-1 pl-6 list-disc text-sm text-[rgb(var(--state-danger-fg))]">
-              {submitErrors.map((error, i) => (
-                <li key={`${error.path}-${i}`}>{error.message}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* Submit */}
-        <Button
-          onClick={handleSubmit}
-          disabled={recordMutation.isPending || !canSubmit}
-          className="w-full"
-        >
-          {recordMutation.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-          ) : (
-            <Banknote className="w-4 h-4 mr-1.5" />
-          )}
-          {t('recordPayment.title')}
-        </Button>
+        <SegmentedControl
+          aria-label={t('recordPayment.family.modeAria')}
+          value={mode}
+          onChange={handleModeChange}
+          tabs={[
+            { id: 'single', label: t('recordPayment.family.modeSingle') },
+            { id: 'family', label: t('recordPayment.family.modeFamily') },
+          ]}
+        />
       </div>
+
+      {!started ? (
+        <RecordPaymentStart schoolId={schoolId} family={mode === 'family'} onPick={handleStudentChange} />
+      ) : (
+        <>
+          {selectedStudent && (
+            <PayerStrip
+              // A `?studentId=` link may come without a name: take it from their invoices.
+              student={
+                selectedStudent.studentName
+                  ? selectedStudent
+                  : { ...selectedStudent, studentName: studentPayables?.openInvoices[0]?.studentName ?? '' }
+              }
+              family={mode === 'family' ? family : null}
+              familyStudents={mode === 'family' ? familyOpenInvoices?.students : undefined}
+              onChange={() => handleStudentChange(null)}
+            />
+          )}
+
+          {!isDeepLink && figuresReady && hasTargets && (
+            <OwedSummaryBand summary={summary} family={mode === 'family'} format={formatCurr} />
+          )}
+
+          {/* Two columns once the table fits beside the panel; stacked below. */}
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
+            <div className="min-w-0 space-y-4">{leftColumn}</div>
+            <aside className="min-w-0 xl:sticky xl:top-4">{panel}</aside>
+          </div>
+        </>
+      )}
     </div>
   )
 }

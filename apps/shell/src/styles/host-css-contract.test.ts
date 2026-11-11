@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import postcss from 'postcss'
+import postcss, { type AtRule, type Node } from 'postcss'
 import tailwind from '@tailwindcss/postcss'
 import { describe, expect, it } from 'vitest'
 
@@ -54,19 +54,52 @@ const REQUIRED_CLASSES = [
   '.grid-cols-[1.6fr_1fr]',
 ]
 
+let compiled: Promise<string> | undefined
+function compileHostCss(): Promise<string> {
+  compiled ??= postcss([tailwind({ base: EMPTY_BASE })])
+    .process(readFileSync(HOST_CSS, 'utf8'), { from: HOST_CSS })
+    .then((result) => result.css)
+  return compiled
+}
+
+function enclosingLayer(node: Node): string | null {
+  for (let parent = node.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+    if (parent.type === 'atrule' && (parent as AtRule).name === 'layer') return (parent as AtRule).params
+  }
+  return null
+}
+
 describe('host CSS contract (production Tailwind pipeline)', () => {
   it('compiles the full design-system class surface into the host stylesheet', async () => {
-    const css = readFileSync(HOST_CSS, 'utf8')
-    const result = await postcss([tailwind({ base: EMPTY_BASE })]).process(css, { from: HOST_CSS })
     // Tailwind escapes special chars in selectors (\[ \. \( …). Strip the
     // backslashes so we can assert the human-readable class name is present.
-    const deescaped = result.css.replace(/\\/g, '')
+    const deescaped = (await compileHostCss()).replace(/\\/g, '')
 
     const missing = REQUIRED_CLASSES.filter((cls) => !deescaped.includes(cls))
     expect(
       missing,
       `Host CSS is missing required design-system classes — the production build will render these surfaces broken (collapsed grids / transparent popovers / missing elevation). Most likely the @source globs in apps/shell/src/index.css no longer cover packages/*/src or apps/*/src. Missing: ${missing.join(', ')}`,
     ).toEqual([])
+  }, 30_000)
+
+  it('keeps every native form-control rule inside a cascade layer, so utilities override it', async () => {
+    // Unlayered CSS beats every layered rule regardless of specificity, so an
+    // unlayered `input { font-size }` silently overrides the Tailwind utilities
+    // (and every @edforge/ui primitive) on all inputs in the app.
+    const unlayered: string[] = []
+    const inBaseLayer: string[] = []
+    postcss.parse(await compileHostCss()).walkRules((rule) => {
+      if (!/(^|[\s,>+~(])(input|select|textarea)\b/.test(rule.selector)) return
+      const layer = enclosingLayer(rule)
+      if (layer === null) unlayered.push(rule.selector)
+      else if (layer === 'base') inBaseLayer.push(rule.selector)
+    })
+
+    expect(
+      unlayered,
+      'An unlayered rule styles native form controls and will override Tailwind utilities on them. Put it in `@layer base` (see the native form-input baseline in apps/shell/src/index.css).',
+    ).toEqual([])
+    expect(inBaseLayer.some((selector) => selector.startsWith('input:where('))).toBe(true)
   }, 30_000)
 })
 

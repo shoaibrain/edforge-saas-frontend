@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 describe('StudentSearchInput', () => {
-  it("hands back the chosen student's grade with their id and name", () => {
+  it("hands back the chosen student's grade and number with their id and name", () => {
     vi.useFakeTimers()
     const onChange = vi.fn()
     render(<StudentSearchInput schoolId="sch-1" value={null} onChange={onChange} />)
@@ -54,6 +54,7 @@ describe('StudentSearchInput', () => {
       studentId: 's-9',
       studentName: 'ABISHEK KUMAR THAKUR',
       currentGradeLevel: '9',
+      studentNumber: '0912',
     })
   })
 
