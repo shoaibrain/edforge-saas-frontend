@@ -251,6 +251,14 @@ export interface Invoice {
   agreementId?: string
   /** The agreement version in effect at invoice issue time. */
   agreementVersion?: number
+  /**
+   * What the student's account owed immediately before this invoice was
+   * issued (earlier unpaid invoices plus any remaining previous balance). A
+   * snapshot recorded at issue: not part of `grandTotal` or `amountDue`.
+   */
+  balanceBroughtForward?: number
+  /** When `balanceBroughtForward` was read (ISO timestamp). */
+  balanceBroughtForwardAsOf?: string
   createdAt: string
   updatedAt: string
 }
@@ -267,6 +275,8 @@ export interface GenerateInvoiceDto {
     amount: number
     reason?: string
   }>
+  /** Send `false` for an invoice that states its own charges only. */
+  includeBalanceBroughtForward?: boolean
 }
 
 export interface InvoiceFilterDto {

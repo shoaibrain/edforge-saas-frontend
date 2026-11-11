@@ -6,7 +6,7 @@
  * they can sanity-check the format before generate.
  */
 
-import { Eye, Ban, Calendar as CalIcon } from 'lucide-react'
+import { Eye, Ban, Calendar as CalIcon, Scale } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import type { WizardDetails } from './types'
 
@@ -121,6 +121,13 @@ export function Step3InvoiceDetails({
           subtitle={t('bulkGenerate.step3.skipZeroTotalHelp')}
           value={details.skipZeroTotal}
           onChange={(v) => set('skipZeroTotal', v)}
+        />
+        <OptionToggle
+          icon={Scale}
+          title={t('bulkGenerate.step3.includeBalanceBroughtForward')}
+          subtitle={t('bulkGenerate.step3.includeBalanceBroughtForwardHelp')}
+          value={details.includeBalanceBroughtForward}
+          onChange={(v) => set('includeBalanceBroughtForward', v)}
         />
       </div>
     </div>

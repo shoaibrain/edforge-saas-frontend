@@ -239,6 +239,8 @@ export interface BulkGenerateInvoiceDto {
   customLineItems?: Array<{ name: string; amount: number; feeType: string }>
   /** Sprint C Phase 1 — when true, BE pre-filter drops zero-total students. */
   skipZeroTotal?: boolean
+  /** Send `false` for invoices that state their own charges only. */
+  includeBalanceBroughtForward?: boolean
 }
 
 /**

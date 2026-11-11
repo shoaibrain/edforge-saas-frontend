@@ -120,6 +120,9 @@ export interface WizardDetails {
   skipZeroTotal: boolean
   /** When true, Step 4 shows the per-student preview list. Pure UI toggle. */
   showPreview: boolean
+  /** When true (the default), each issued invoice states what the student
+   *  already owed and the total due. */
+  includeBalanceBroughtForward: boolean
 }
 
 export function defaultDetails(): WizardDetails {
@@ -134,6 +137,7 @@ export function defaultDetails(): WizardDetails {
     notes: '',
     skipZeroTotal: true,
     showPreview: true,
+    includeBalanceBroughtForward: true,
   }
 }
 

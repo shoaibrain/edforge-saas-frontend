@@ -1,6 +1,7 @@
 export { InvoiceDetailHeader } from './InvoiceDetailHeader'
 export { InvoiceSummaryBand } from './InvoiceSummaryBand'
 export { InvoiceLineItemsCard } from './InvoiceLineItemsCard'
+export { InvoiceBroughtForwardCard } from './InvoiceBroughtForwardCard'
 export { InvoiceProvenanceCard } from './InvoiceProvenanceCard'
 export type { InvoiceProvenanceCardProps } from './InvoiceProvenanceCard'
 export { InvoicePaymentsCard } from './InvoicePaymentsCard'
