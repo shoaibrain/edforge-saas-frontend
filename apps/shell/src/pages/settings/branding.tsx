@@ -90,9 +90,9 @@ export function BrandingSettingsPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
-      {/* Header */}
-      <header className="flex items-start justify-between gap-4">
+    <div className="max-w-3xl mx-auto px-6 py-8 space-y-6 max-sm:px-4 max-sm:py-5">
+      {/* Header — phones stack the actions under the title */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)] ">
             <Paintbrush className="w-5 h-5 text-[rgb(var(--action-secondary-fg))] " />
@@ -108,7 +108,7 @@ export function BrandingSettingsPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-sm:ps-12">
           {/*
             Edit affordance — only when (a) we have data loaded
             (an empty-state can also be edited to first-time-configure
@@ -125,9 +125,10 @@ export function BrandingSettingsPage() {
               {t('actions.edit')}
             </button>
           )}
+          {/* Phones already have the shell header's back button. */}
           <Link
             to="/settings"
-            className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] transition-colors max-sm:hidden"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {t('page.backToSettings')}
