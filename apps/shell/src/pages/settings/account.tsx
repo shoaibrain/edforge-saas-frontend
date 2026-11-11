@@ -182,6 +182,14 @@ function AccountPageError({ error, onRetry }: { error: string; onRetry: () => vo
 // MAIN COMPONENT
 // ============================================================================
 
+/** Long-form date, or an em dash when the value is missing or unparseable. */
+function formatAccountDate(value: string | undefined | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+}
+
 export default function AccountPage() {
   const { t } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
@@ -301,16 +309,17 @@ export default function AccountPage() {
     updateMutation.mutate(updateData)
   }
 
-  // Computed values
+  // Computed values. Missing name parts must not render as "undefined".
+  const profileFullName = userProfile
+    ? [userProfile.firstName, userProfile.lastName].filter(Boolean).join(' ')
+    : ''
   const avatarUrl =
     userProfile?.avatarUrl ||
-    getUserAvatar(
-      userProfile ? `${userProfile.firstName} ${userProfile.lastName}` : user?.name || t('account.fallbackUser')
-    )
+    getUserAvatar(profileFullName || user?.name || t('account.fallbackUser'))
 
   const displayName =
     userProfile?.displayName ||
-    (userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : '') ||
+    profileFullName ||
     userProfile?.email ||
     user?.name ||
     t('account.fallbackUser')
@@ -358,11 +367,7 @@ export default function AccountPage() {
         },
         {
           label: t('account.details.created'),
-          value: new Date(userProfile.createdAt).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          }),
+          value: formatAccountDate(userProfile.createdAt),
         },
         ...(userProfile.lastLoginAt
           ? [

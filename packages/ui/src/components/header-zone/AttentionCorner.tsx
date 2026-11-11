@@ -180,7 +180,7 @@ export function AttentionCornerPill({
   const reduce = useReducedMotion()
 
   const base = cn(
-    'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+    'inline-flex h-9 flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors',
     focusRing,
     className,
   )
@@ -235,7 +235,11 @@ export function AttentionCornerPill({
           {counts[sev]}
         </span>
       ))}
-      <span className="font-medium text-[rgb(var(--text-tertiary))]">{labels.needAttention}</span>
+      {/* Phones: the dots + counts carry it visually (the pill shares a row
+          with the page actions); the words stay for screen readers. */}
+      <span className="sr-only font-medium text-[rgb(var(--text-tertiary))] sm:not-sr-only">
+        {labels.needAttention}
+      </span>
       <ChevronDown
         className={cn(
           'h-3.5 w-3.5 text-[rgb(var(--text-tertiary))] transition-transform motion-reduce:transition-none',

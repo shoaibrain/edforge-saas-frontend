@@ -165,7 +165,7 @@ export function AttendanceBySectionCard({
       ) : isLoading ? (
         <SectionSkeleton />
       ) : sections.length === 0 ? (
-        <p className="text-sm py-6 text-center text-[rgb(var(--text-tertiary))]">
+        <p className="text-sm py-6 text-center text-[rgb(var(--text-tertiary))] max-sm:py-3">
           {t('homeV2.attendance.noSectionsToday')}
         </p>
       ) : (

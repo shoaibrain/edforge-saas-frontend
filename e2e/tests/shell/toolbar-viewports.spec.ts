@@ -2,8 +2,9 @@
 // seed: e2e/tests/seed.spec.ts
 // Remote routes — requires served remotes (see overview.spec.ts header).
 //
-// Viewport matrix for the shared table toolbar: at 375 / 768 / 1024 / 1440
-// the page never scrolls sideways and the search stays reachable. Covers the
+// Viewport matrix for the shared table toolbar and page header: at 375 /
+// 768 / 1024 / 1440 the page never scrolls sideways and the search stays
+// reachable. Covers the
 // DataTable-hosted toolbar (students, invoices) and the standalone one
 // (classrooms). Phones get the two-row layout with the Filters sheet.
 
@@ -25,6 +26,10 @@ async function walkWidths(page: Page, path: string) {
       await expect(search).toBeVisible()
       const phone = page.locator('[data-toolbar-layout="phone"]')
       await expect(phone).toHaveCount(width < 640 ? 1 : 0)
+      // Page header actions collapse to primary + "⋯" on phones.
+      await expect(page.locator('[data-page-actions="phone"]')).toHaveCount(width < 640 ? 1 : 0)
+      // KPI band stays visible at every width (2-column grid on phones).
+      await expect(page.locator('[role="group"]:has(> [data-state])').first()).toBeVisible()
       await expectNoHorizontalOverflow(page)
     })
   }

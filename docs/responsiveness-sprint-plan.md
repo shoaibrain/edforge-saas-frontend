@@ -66,7 +66,18 @@ and (b) an opt-in horizontal-scroll/`minWidth` mode (the deferred
 
 ## R3 — KPI grids, drawers, shell nav
 
-- KPI `StatCard` grids: `grid-cols-2` → `lg:grid-cols-4` (verify all 4 MFEs).
+- ~~KPI band on phones~~ — **shipped**: below 640px `StatBand` is a 2-column
+  grid with hairline dividers (pure CSS `max-sm:` variants); an odd count lets
+  the lead tile span the full width, labels wrap to two lines instead of
+  truncating, values step down one size. Spec: `e2e/tests/shell/kpi-band.spec.ts`.
+  `StatCard` grids were already `grid-cols-1/2` on phones.
+- ~~Page header action rows overflow on phones~~ — **shipped**: below 640px
+  `PageHeader` (pagebar + greeting) keeps one row — the attention pill
+  (counts only; the words stay for screen readers), a "⋯" button and the
+  primary action. Secondary actions open from a bottom-sheet action list
+  (`moreActionsLabel`, i18n `common.moreActions`). Spec:
+  `e2e/tests/academics/students-header-actions.spec.ts`; the toolbar viewport
+  matrix also asserts the phone header row.
 - ~~`QuickDrawer`/`Drawer`: full-width sheet < `sm`; confirm focus-trap + scroll.~~
   — **shipped** as P2 sheet mode: `@edforge/ui` `Sheet` (bottom sheet,
   `height="auto" | "full"`, swipe-to-dismiss on the handle/header,
@@ -82,6 +93,26 @@ and (b) an opt-in horizontal-scroll/`minWidth` mode (the deferred
   drawer at 640–1023px opened from the header hamburger. Sidebar renders
   desktop-only (≥ 1024px). See `apps/shell/src/components/layout/MobileTabBar.tsx`
   / `MobileNavDrawer.tsx` / `MobileL2Row.tsx` and `apps/shell/src/lib/mobile-nav.ts`.
+
+## P3 — Home on phones (shipped)
+
+Below 640px: the admin Get-started guide collapses to progress + the next
+step (full checklist expands in place) so the attention pill and KPIs land on
+the first screen; the admin insight widgets are a swipeable rail
+(`WidgetGrid phoneLayout="rail"`: 86%-wide cards, scroll-snap, pager dots);
+empty widget states shrink to a short row; Admin/Teacher/Student home use
+16px side padding. Spec: `e2e/tests/shell/home-phone.spec.ts`.
+
+## Settings on phones (shipped)
+
+Every `/settings/*` page checked at 375px — none scrolls sideways (asserted in
+`e2e/tests/shell/settings-phone.spec.ts`). Fixes: Security Policies is list →
+detail on phones (a role opens its permission matrix in a full-height sheet;
+User Assignments stacks its summary above the table); Preferences theme
+options are one per row and `SettingsCard` stacks label over control; Access
+moved its search + role/status filters into the shared DataTable toolbar
+(phone Filters sheet); Branding stacks its header; Account no longer renders
+"undefined undefined" / "Invalid Date" for missing profile fields.
 
 ## R4 — Verification gate
 

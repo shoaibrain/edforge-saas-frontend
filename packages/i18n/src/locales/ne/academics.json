@@ -866,6 +866,7 @@
     }
   },
   "common": {
+    "moreActions": "थप कार्यहरू",
     "actions": "कार्यहरू",
     "active": "सक्रिय",
     "inactive": "निष्क्रिय",

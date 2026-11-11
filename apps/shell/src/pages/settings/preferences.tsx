@@ -82,7 +82,9 @@ interface ThemeSelectorProps {
 
 function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
   return (
-    <div className="grid grid-cols-3 gap-3">
+    // Phones: one option per row (three across squeezed the labels out of
+    // their cards); 640px+: the three-up grid.
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
       {THEME_OPTIONS.map((option) => {
         const Icon = option.icon
         const isSelected = value === option.value
@@ -95,7 +97,7 @@ function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             className={`
-              relative p-4 rounded-xl border-2 transition-all text-left
+              relative p-3 sm:p-4 rounded-xl border-2 transition-all text-left
               ${isSelected 
                 ? 'border-[rgb(var(--border-focus))] bg-[rgb(var(--action-primary-bg))]/5' 
                 : 'border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] hover:border-[rgb(var(--border-secondary))]'
@@ -115,7 +117,7 @@ function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
                 </p>
               </div>
             </div>
-            <p className="text-xs text-[rgb(var(--text-tertiary))] mt-2">
+            <p className="text-xs text-[rgb(var(--text-tertiary))] mt-2 max-sm:mt-1 max-sm:ps-11">
               {option.description}
             </p>
             

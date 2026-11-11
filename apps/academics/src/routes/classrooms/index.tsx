@@ -1007,6 +1007,7 @@ export function ClassroomsModule() {
         >
           <PageHeader
             mode="pagebar"
+            moreActionsLabel={t('common.moreActions')}
             attention={<AttentionCornerPill />}
             actions={
               schedPerms.create

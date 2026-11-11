@@ -373,6 +373,7 @@ export default function FeeStructuresPage() {
       {/* ---- Page header (pagebar) ---- */}
       <PageHeader
         mode="pagebar"
+        moreActionsLabel={t("common.moreActions")}
         actions={[
           {
             label: t("feeStructure.addFee"),

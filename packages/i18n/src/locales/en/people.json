@@ -457,6 +457,7 @@
     "addCredential": "Add Credential"
   },
   "common": {
+    "moreActions": "More actions",
     "unknown": "Unknown",
     "unassigned": "Unassigned",
     "loading": "Loading...",

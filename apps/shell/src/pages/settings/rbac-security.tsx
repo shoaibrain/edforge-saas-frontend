@@ -25,6 +25,8 @@ import {
   AnimatedProgressBar,
   Button,
   DataTableRowActions,
+  Sheet,
+  useIsPhone,
   cn,
 } from '@edforge/ui'
 import { can, ROLE_PERMISSIONS, type Action } from '@edforge/abac'
@@ -130,28 +132,38 @@ function roleSummary(role: SchoolRole) {
 function RoleRail({
   selected,
   onSelect,
+  phone = false,
 }: {
   selected: SchoolRole
   onSelect: (r: SchoolRole) => void
+  /** Phones: full-width list in page flow; a tap opens the matrix sheet. */
+  phone?: boolean
 }) {
   return (
-    <div className="flex w-80 shrink-0 flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))]">
+    <div
+      className={cn(
+        'flex flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))]',
+        phone ? 'w-full' : 'w-80 shrink-0',
+      )}
+    >
       <div className="shrink-0 border-b border-[rgb(var(--border-primary)/0.4)] px-3 py-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
           System Roles
         </span>
       </div>
 
-      <div className="flex-1 space-y-1.5 overflow-y-auto p-2 scrollbar-thin">
+      <div className={cn('flex-1 space-y-1.5 p-2', !phone && 'overflow-y-auto scrollbar-thin')}>
         {ROLE_ORDER.map((role) => {
           const meta = ROLE_META[role]
           const { granted, pct } = roleSummary(role)
-          const isSelected = role === selected
+          // On phones nothing is "selected" in the list — the sheet shows it.
+          const isSelected = !phone && role === selected
           return (
             <button
               key={role}
               type="button"
               onClick={() => onSelect(role)}
+              aria-haspopup={phone ? 'dialog' : undefined}
               // allow-presentation-style: selected-role accent border is data-driven (per-role hue)
               style={isSelected ? { borderColor: meta.accent } : undefined}
               className={cn(
@@ -214,7 +226,7 @@ function PermissionCell({ granted }: { granted: boolean }) {
   )
 }
 
-function MatrixPanel({ role }: { role: SchoolRole }) {
+function MatrixPanel({ role, bare = false }: { role: SchoolRole; bare?: boolean }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const meta = ROLE_META[role]
 
@@ -227,9 +239,14 @@ function MatrixPanel({ role }: { role: SchoolRole }) {
     })
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))]">
-      {/* Panel header */}
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-[rgb(var(--border-primary)/0.4)] p-4">
+    <div
+      className={cn(
+        'flex min-w-0 flex-1 flex-col overflow-hidden bg-[rgb(var(--background-secondary))]',
+        !bare && 'rounded-2xl border border-[rgb(var(--border-primary)/0.5)]',
+      )}
+    >
+      {/* Panel header (the phone sheet carries its own title instead) */}
+      <div className={cn('flex shrink-0 items-center gap-2.5 border-b border-[rgb(var(--border-primary)/0.4)] p-4', bare && 'hidden')}>
         <span
           className="flex h-8 w-8 items-center justify-center rounded-lg"
           // allow-presentation-style: per-role accent tint is data-driven (per-role hue)
@@ -334,6 +351,37 @@ function MatrixPanel({ role }: { role: SchoolRole }) {
 
 function RolesTab() {
   const [selected, setSelected] = useState<SchoolRole>('Principal')
+  const isPhone = useIsPhone()
+  const [sheetOpen, setSheetOpen] = useState(false)
+
+  // Phones: list → detail. The rail is the page; a role opens its
+  // permission matrix in a full-height sheet (the matrix scrolls both ways).
+  if (isPhone) {
+    return (
+      <>
+        <RoleRail
+          phone
+          selected={selected}
+          onSelect={(role) => {
+            setSelected(role)
+            setSheetOpen(true)
+          }}
+        />
+        <Sheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          title={selected}
+          description="Read-only view of granted access for this role"
+          height="full"
+          padded={false}
+          bodyLayout="fill"
+        >
+          <MatrixPanel role={selected} bare />
+        </Sheet>
+      </>
+    )
+  }
+
   return (
     <div className="flex h-full min-h-0 gap-4">
       <RoleRail selected={selected} onSelect={setSelected} />
@@ -535,9 +583,9 @@ function UsersTab({ onAssign }: { onAssign: () => void }) {
   const roleDistMax = Math.max(counts.byRole.TenantAdmin, counts.byRole.StandardUser, 1)
 
   return (
-    <div className="flex h-full min-h-0 gap-4">
-      {/* Left aside — summary + by-role filter */}
-      <aside className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto scrollbar-thin">
+    <div className="flex h-full min-h-0 gap-4 max-sm:h-auto max-sm:flex-col">
+      {/* Left aside — summary + by-role filter (stacks above the table on phones) */}
+      <aside className="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto scrollbar-thin max-sm:w-full max-sm:overflow-visible">
         <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))] p-4">
           <div className="flex items-baseline gap-6">
             <div>
@@ -647,7 +695,7 @@ export default function RBACSecurityPage() {
   }
 
   return (
-    <div className="flex h-full flex-col px-6 pb-6 pt-6">
+    <div className="flex h-full flex-col px-6 pb-6 pt-6 max-sm:h-auto max-sm:px-4 max-sm:pt-4">
       <AssignUserModal isOpen={isAssignOpen} onClose={() => setIsAssignOpen(false)} />
 
       {/* Header */}
@@ -661,7 +709,7 @@ export default function RBACSecurityPage() {
 
       {/* Tabs */}
       <div className="mt-4 shrink-0 border-b border-[rgb(var(--border-primary))]">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
           {TABS.map((tab) => {
             const Icon = tab.icon
             const isActive = activeTab === tab.id
@@ -670,7 +718,7 @@ export default function RBACSecurityPage() {
                 key={tab.id}
                 onClick={() => switchTab(tab.id)}
                 className={cn(
-                  'relative px-4 py-3 text-sm font-medium outline-none transition-colors',
+                  'relative whitespace-nowrap px-4 py-3 text-sm font-medium outline-none transition-colors max-sm:px-3',
                   isActive ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-secondary))]',
                 )}
               >
@@ -688,7 +736,7 @@ export default function RBACSecurityPage() {
       </div>
 
       {/* Content — fills remaining height; panels scroll internally */}
-      <div className="mt-4 min-h-0 flex-1">
+      <div className="mt-4 min-h-0 flex-1 max-sm:flex-none">
         {activeTab === 'roles' ? <RolesTab /> : <UsersTab onAssign={() => setIsAssignOpen(true)} />}
       </div>
     </div>

@@ -455,6 +455,7 @@ export default function StaffPage() {
         >
           <PageHeader
             mode="pagebar"
+            moreActionsLabel={t('common.moreActions')}
             attention={<AttentionCornerPill data-testid="attention-pill" />}
             actions={
               canCreate

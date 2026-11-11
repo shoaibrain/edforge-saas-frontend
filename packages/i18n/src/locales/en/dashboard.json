@@ -198,6 +198,15 @@
         "finance": "Finance",
         "attendance": "Attendance"
       }
+    },
+    "gettingStarted": {
+      "next": "Next step",
+      "showSteps": "Show all {{count}} steps",
+      "hideSteps": "Hide steps"
+    },
+    "rail": {
+      "region": "School insights",
+      "goTo": "Show card {{index}} of {{count}}"
     }
   }
 }
