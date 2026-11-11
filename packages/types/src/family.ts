@@ -104,6 +104,8 @@ export interface FamilyOpenInvoicesResponse {
   students: Array<{
     studentId: string
     studentName: string
+    /** What is left of the student's previous (opening) balance; 0 when none. */
+    previousBalanceRemaining?: number
   }>
   openInvoices: Array<{
     invoiceId: string
@@ -116,7 +118,10 @@ export interface FamilyOpenInvoicesResponse {
     dueDate: string
     currency: string
   }>
+  /** Sum of the open invoices' amounts due. Excludes previous balances. */
   totalDue: number
+  /** Sum of the students' `previousBalanceRemaining`. */
+  totalPreviousBalance?: number
   suggestedAllocation: Array<{
     invoiceId: string
     amount: number

@@ -113,6 +113,12 @@ export {
   useUpdateFeeStructure,
   useDeleteFeeStructure,
 } from './hooks/useFeeStructures'
+export {
+  useStudentPayables,
+  loadStudentPayables,
+  PAYABLE_INVOICE_STATUSES,
+  type StudentPayables,
+} from './hooks/useStudentPayables'
 
 export {
   paymentKeys,

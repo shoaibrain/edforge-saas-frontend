@@ -35,6 +35,7 @@ export interface FinanceV2Data {
   kpi: {
     totalInvoiced: number
     totalCollected: number
+    previousBalanceCollected: number
     outstanding: number
     overdue: number
     collectionRate: number
@@ -178,6 +179,7 @@ export function useFinanceOverviewV2(schoolId: string): FinanceV2Data {
     kpi: {
       totalInvoiced: s?.totalInvoiced ?? 0,
       totalCollected: s?.totalCollected ?? 0,
+      previousBalanceCollected: s?.previousBalanceCollected ?? 0,
       outstanding: s?.outstanding ?? 0,
       overdue: s?.overdue ?? 0,
       collectionRate: s?.collectionRate ?? 0,
