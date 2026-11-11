@@ -5,9 +5,13 @@
  * <h1> — no year chip / date (the app is always scoped to the current academic
  * year). Titled mode is unchanged (still exactly one <h1>).
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { PageHeader } from '../layout/PageHeader'
+import { installMatchMedia } from '../data-table/__tests__/matchMedia'
+
+// Desktop layout — phones are covered by PageHeader.phone.test.tsx.
+beforeEach(() => installMatchMedia(1280))
 
 describe('PageHeader pagebar mode', () => {
   it('renders zero <h1> in pagebar mode', () => {

@@ -442,6 +442,7 @@ export function CurriculumModule() {
       <PageHeader
         className="mb-4"
         mode="pagebar"
+        moreActionsLabel={t('common.moreActions')}
         actions={
           coursePerms.create
             ? [

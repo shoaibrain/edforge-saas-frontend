@@ -640,6 +640,7 @@ export default function InvoicesPage() {
         <div>
           <PageHeader
             mode="pagebar"
+            moreActionsLabel={t('common.moreActions')}
             attention={<AttentionCornerPill />}
             actions={[
               {

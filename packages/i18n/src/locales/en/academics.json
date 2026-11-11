@@ -866,6 +866,7 @@
     }
   },
   "common": {
+    "moreActions": "More actions",
     "actions": "Actions",
     "active": "Active",
     "inactive": "Inactive",

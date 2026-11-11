@@ -247,6 +247,7 @@ export function ExamsModule() {
         <div>
           <PageHeader
             mode="pagebar"
+            moreActionsLabel={t('common.moreActions')}
             attention={<AttentionCornerPill />}
             actions={
               canCreateExam

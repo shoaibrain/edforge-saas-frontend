@@ -2,9 +2,13 @@
  * PageHeader `greeting` mode — the Home dashboard variant. Renders the greeting
  * + actions with NO <h1>, and leaves the existing titled/pagebar modes intact.
  */
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { PageHeader } from '../layout/PageHeader'
+import { installMatchMedia } from '../data-table/__tests__/matchMedia'
+
+// Desktop layout — phones are covered by PageHeader.phone.test.tsx.
+beforeEach(() => installMatchMedia(1280))
 
 afterEach(() => cleanup())
 

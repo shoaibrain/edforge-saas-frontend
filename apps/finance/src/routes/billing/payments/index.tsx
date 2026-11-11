@@ -904,6 +904,7 @@ export default function PaymentsPage() {
       {/* ---- Page header (pagebar) ---- */}
       <PageHeader
         mode="pagebar"
+        moreActionsLabel={t('common.moreActions')}
         actions={[
           {
             label: t('overview.actions.recordPayment'),
