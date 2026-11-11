@@ -9,7 +9,10 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # uat is the integration branch for stacked work (e.g. the mobile
+    # stack): PRs merged into it — including ones merged in the GitHub UI
+    # after a retarget — get a post-merge run on the combined tree.
+    branches: [main, uat]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
