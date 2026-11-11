@@ -16,6 +16,12 @@ async function openGenerateAndHitConflict(page: Page) {
   await expect(generate).toBeAttached()
   await waitForSheetSettled(page)
 
+  // Check the pinned footer while Generate is the top dialog: once the
+  // nested conflict dialog opens, Headless UI hides the parent from the
+  // accessibility tree, so its buttons are no longer queryable by role.
+  await expect(generate.getByRole('button', { name: 'Cancel' })).toBeInViewport()
+  await expectNoHorizontalOverflow(page)
+
   await generate.getByPlaceholder('Search by name or student number...').fill('aar')
   await generate.getByRole('button', { name: /Aarav Sharma/ }).click()
   await generate.getByText('Tuition Fee', { exact: true }).click()
@@ -38,10 +44,6 @@ test.describe('Finance dialogs — phone sheet', () => {
     await page.goto('/finance/invoices')
 
     const generate = await openGenerateAndHitConflict(page)
-
-    // Pinned footer: the submit stays on screen even on a long form.
-    await expect(generate.getByRole('button', { name: 'Cancel' })).toBeInViewport()
-    await expectNoHorizontalOverflow(page)
 
     const conflict = page.getByRole('dialog', { name: 'Override active agreement' })
     await expect(conflict).toBeAttached()
