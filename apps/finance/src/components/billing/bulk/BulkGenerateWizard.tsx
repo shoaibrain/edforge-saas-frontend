@@ -34,6 +34,7 @@ import {
   X,
   Sparkles,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react'
 import { Button, Modal, ModalFooter } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -59,13 +60,14 @@ import { AsyncJobProgress } from '../AsyncJobProgress'
 import {
   emptySelection,
   defaultDetails,
+  defaultAcademicYear,
   type SelectedFeesMap,
   type CustomLine,
   type WizardDetails,
   type WizardStep,
   type SelectionState,
 } from './types'
-import { buildNumberPreview, resolveCustomLineItems } from './compute'
+import { buildNumberPreview, isBillableFee, resolveCustomLineItems } from './compute'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -117,7 +119,7 @@ export function BulkGenerateWizard({
   const [customLines, setCustomLines] = useState<CustomLine[]>([])
   const [details, setDetails] = useState<WizardDetails>(() => {
     const d = defaultDetails()
-    return { ...d, academicYear: academicYears[0]?.name ?? '' }
+    return { ...d, academicYear: defaultAcademicYear(academicYears) }
   })
   const [result, setResult] = useState<GenerateResult | null>(null)
 
@@ -157,8 +159,8 @@ export function BulkGenerateWizard({
 
   // Auto-bind academicYear when the dropdown data lands and the form was
   // initialized with no AY (first render before the query resolved).
-  if (!details.academicYear && academicYears[0]?.name) {
-    setDetails(d => ({ ...d, academicYear: academicYears[0].name }))
+  if (!details.academicYear && academicYears.length > 0) {
+    setDetails(d => ({ ...d, academicYear: defaultAcademicYear(academicYears) }))
   }
 
   // ---- Derived state -------------------------------------------------------
@@ -166,6 +168,36 @@ export function BulkGenerateWizard({
     () => students.filter(s => selection.selectedIds.has(s.studentId)),
     [students, selection.selectedIds],
   )
+  const yearByName = (name: string) => ({
+    id: academicYears.find(y => y.name === name)?.yearId,
+    name,
+  })
+  const billingYearId = academicYears.find(y => y.name === details.academicYear)?.yearId
+  // generate() accepts any fee structure id, so offering only this year's
+  // active structures is the one guard against billing the wrong ones.
+  const billableFees = useMemo(
+    () => fees.filter(f => isBillableFee(f, { id: billingYearId, name: details.academicYear })),
+    [fees, billingYearId, details.academicYear],
+  )
+
+  // A year change must not leave a fee selected that the new year no longer
+  // offers: it would vanish from the list but still be billed.
+  const [removedFeeCount, setRemovedFeeCount] = useState(0)
+  const updateDetails = (next: WizardDetails) => {
+    if (next.academicYear !== details.academicYear) {
+      const year = yearByName(next.academicYear)
+      const kept: SelectedFeesMap = {}
+      for (const id of Object.keys(selectedFees)) {
+        const fee = fees.find(f => f.id === id)
+        if (fee && isBillableFee(fee, year)) kept[id] = true
+      }
+      const removed = Object.keys(selectedFees).length - Object.keys(kept).length
+      if (removed > 0) setSelectedFees(kept)
+      setRemovedFeeCount(removed)
+    }
+    setDetails(next)
+  }
+
   const feeCount = Object.keys(selectedFees).length
   const customLineCount = customLines.filter(l => l.name || l.amount).length
   const totalLineCount = feeCount + customLineCount
@@ -351,6 +383,24 @@ export function BulkGenerateWizard({
     )
   }
 
+  // Without this, a failed roster read renders as a school with no students.
+  if (studentsQuery.isError) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-col items-center justify-center gap-3 py-12 text-sm text-[rgb(var(--text-secondary))]"
+      >
+        <span className="inline-flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-[rgb(var(--state-danger-fg))]" />
+          {t('bulkGenerate.rosterLoadFailed')}
+        </span>
+        <Button variant="outline" onClick={() => studentsQuery.refetch()}>
+          {t('actions.retry')}
+        </Button>
+      </div>
+    )
+  }
+
   // Sync-success screen wins first because the sync path resolves before
   // any async path takes over.
   if (result) {
@@ -420,7 +470,11 @@ export function BulkGenerateWizard({
         {step === 1 && (
           <Step2FeeStructures
             students={selectedStudents}
-            fees={fees}
+            fees={billableFees}
+            academicYear={details.academicYear}
+            academicYears={academicYears.map(a => a.name)}
+            onAcademicYearChange={(academicYear) => updateDetails({ ...details, academicYear })}
+            removedFeeCount={removedFeeCount}
             selectedFees={selectedFees}
             setSelectedFees={setSelectedFees}
             customLines={customLines}
@@ -431,8 +485,9 @@ export function BulkGenerateWizard({
           <Step3InvoiceDetails
             studentCount={selection.selectedIds.size}
             details={details}
-            setDetails={setDetails}
+            setDetails={updateDetails}
             academicYears={academicYears.map(a => a.name)}
+            removedFeeCount={removedFeeCount}
 
             numberPreview={numberPreview}
           />
@@ -440,7 +495,7 @@ export function BulkGenerateWizard({
         {step === 3 && (
           <Step4Review
             students={selectedStudents}
-            fees={fees}
+            fees={billableFees}
             selectedFees={selectedFees}
             customLines={customLines}
             details={details}
@@ -672,17 +727,9 @@ function footerInfo(
     if (lineN === 0) return t('bulkGenerate.footer.addFeeOrLine')
     return t('bulkGenerate.footer.lineItemsAndStudents', {
       lineCount: lineN,
-      lineLabel: t(
-        lineN === 1
-          ? 'bulkGenerate.common.lineItem'
-          : 'bulkGenerate.common.lineItem_plural',
-      ),
+      lineLabel: t('bulkGenerate.common.lineItem', { count: lineN }),
       studentCount: selN,
-      studentLabel: t(
-        selN === 1
-          ? 'bulkGenerate.common.student'
-          : 'bulkGenerate.common.student_plural',
-      ),
+      studentLabel: t('bulkGenerate.common.student', { count: selN }),
     })
   }
   if (step === 2) {

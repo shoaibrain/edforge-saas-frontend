@@ -8,6 +8,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   feeApplies,
+  feeInYear,
+  isBillableFee,
   coverageOf,
   computeStudentInvoice,
   computeBatch,
@@ -60,6 +62,44 @@ describe('feeApplies', () => {
     const fee = F({ id: 'f1', amount: 100, gradeLevels: ['4', '5'] })
     expect(feeApplies(fee, S('s1', '4'))).toBe(true)
     expect(feeApplies(fee, S('s2', '6'))).toBe(false)
+  })
+})
+
+describe('feeApplies for a student whose grade is unknown', () => {
+  // The server bills every requested fee when it cannot resolve the grade
+  // (fee-applicability.ts feeAppliesToGrade); the projection must agree.
+  it('applies even a grade-restricted fee', () => {
+    const fee = F({ id: 'f1', amount: 100, gradeLevels: ['8', '9', '10'] })
+    expect(feeApplies(fee, S('s1', ''))).toBe(true)
+  })
+
+  it('counts the student in coverage and bills them in the batch', () => {
+    const lab = F({ id: 'lab', amount: 200, gradeLevels: ['9'] })
+    expect(coverageOf(lab, [S('a', '9'), S('b', ''), S('c', '4')])).toBe(2)
+    const batch = computeBatch([S('b', '')], [lab], { lab: true as const }, [])
+    expect(batch.grossTotal).toBe(200)
+    expect(batch.zeroCount).toBe(0)
+  })
+})
+
+describe('feeInYear / isBillableFee', () => {
+  const year = { id: 'ay-26', name: '2026-2027' }
+  const fee = (over: Partial<FeeStructure>) => ({ ...F({ id: 'f', amount: 1 }), ...over }) as FeeStructure
+
+  it('matches on the year id or the year name', () => {
+    expect(feeInYear(fee({ academicYearId: 'ay-26', academicYear: '' }), year)).toBe(true)
+    expect(feeInYear(fee({ academicYearId: undefined as unknown as string, academicYear: '2026-2027' }), year)).toBe(true)
+    expect(feeInYear(fee({ academicYearId: 'ay-25', academicYear: '2025-2026' }), year)).toBe(false)
+  })
+
+  it('does not match a fee with no year to a year with no name', () => {
+    expect(feeInYear(fee({ academicYearId: '', academicYear: '' }), { name: '' })).toBe(false)
+  })
+
+  it('excludes a deactivated structure even in the right year', () => {
+    expect(isBillableFee(fee({ academicYearId: 'ay-26', isActive: true }), year)).toBe(true)
+    expect(isBillableFee(fee({ academicYearId: 'ay-26', isActive: false }), year)).toBe(false)
+    expect(isBillableFee(fee({ academicYearId: 'ay-25', academicYear: '2025-2026', isActive: true }), year)).toBe(false)
   })
 })
 

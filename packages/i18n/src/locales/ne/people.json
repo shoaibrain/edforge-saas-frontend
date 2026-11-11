@@ -82,7 +82,7 @@
     "clearActiveFilters": "हटाउनुहोस् ({{count}})",
     "clearSelection": "छनोट हटाउनुहोस्",
     "selectedRows": "{{count}} चयन गरिएको",
-    "selectedRows_plural": "{{count}} चयन गरिएको",
+    "selectedRows_other": "{{count}} चयन गरिएको",
     "paginationShowing": "{{start}}-{{end}} / {{total}} नतिजा",
     "rowsPerPage": "{{size}} / पृष्ठ",
     "previousPage": "अघिल्लो",
@@ -118,14 +118,14 @@
   },
   "bulkDelete": {
     "title": "{{count}} कर्मचारी हटाउने हो?",
-    "title_plural": "{{count}} कर्मचारीहरू हटाउने हो?",
+    "title_other": "{{count}} कर्मचारीहरू हटाउने हो?",
     "description": "यसले उनीहरूको कर्मचारी रेकर्ड रोस्टरबाट हटाउँछ।",
     "fanOutNote": "प्रत्येक पङ्क्ति छुट्टै अनुरोध हो। एउटामा असफलता भए अरूलाई फिर्ता गर्दैन।",
     "confirm": "{{count}} हटाउनुहोस्",
     "deleting": "हटाउँदै…",
     "toasts": {
       "success": "{{count}} कर्मचारी हटाइयो",
-      "success_plural": "{{count}} कर्मचारीहरू हटाइए",
+      "success_other": "{{count}} कर्मचारीहरू हटाइए",
       "allFailed": "कुनै कर्मचारी हटाइएन — सबै अनुरोध असफल भए",
       "partial": "{{ok}} हटाइयो; {{failed}} असफल"
     }
@@ -408,9 +408,9 @@
         "personal": "व्यक्तिगत जानकारी"
       },
       "addressCount": "{{count}} ठेगाना",
-      "addressCount_plural": "{{count}} ठेगानाहरू",
+      "addressCount_other": "{{count}} ठेगानाहरू",
       "contactCount": "{{count}} सम्पर्क",
-      "contactCount_plural": "{{count}} सम्पर्कहरू",
+      "contactCount_other": "{{count}} सम्पर्कहरू",
       "assigned": "नियुक्त",
       "userAccountWillBeCreated": "प्रयोगकर्ता खाता सिर्जना हुनेछ",
       "noUserAccount": "प्रयोगकर्ता खाता छैन",
@@ -571,7 +571,7 @@
     "noExpiration": "म्याद छैन",
     "expired": "म्याद सकिएको",
     "daysRemaining": "{{count}} दिन बाँकी",
-    "daysRemaining_plural": "{{count}} दिन बाँकी",
+    "daysRemaining_other": "{{count}} दिन बाँकी",
     "expiresOn": "{{date}} मा म्याद सकिन्छ",
     "issued": "{{date}} मा जारी",
     "document": "कागजात",
@@ -686,9 +686,9 @@
     },
     "duration": {
       "days": "{{count}} दिन",
-      "days_plural": "{{count}} दिन",
+      "days_other": "{{count}} दिन",
       "hours": "{{count}} घण्टा",
-      "hours_plural": "{{count}} घण्टा"
+      "hours_other": "{{count}} घण्टा"
     },
     "status": {
       "approved": "स्वीकृत",
@@ -776,9 +776,9 @@
     "emptyDescription": "यस कर्मचारीलाई विद्यालयमा नियुक्त गर्न कार्य मेनु प्रयोग गर्नुहोस्।",
     "teachingSections": "शिक्षण सेक्सनहरू",
     "sectionsCount": "{{count}} सेक्सन",
-    "sectionsCount_plural": "{{count}} सेक्सनहरू",
+    "sectionsCount_other": "{{count}} सेक्सनहरू",
     "studentsCount": "{{count}} विद्यार्थी",
-    "studentsCount_plural": "{{count}} विद्यार्थीहरू",
+    "studentsCount_other": "{{count}} विद्यार्थीहरू",
     "setPrimary": "प्राथमिक नियुक्तिको रूपमा सेट गर्नुहोस्",
     "createAssignment": "नियुक्ति सिर्जना गर्नुहोस्",
     "ongoingHelp": "जारी भए खाली छोड्नुहोस्",
@@ -834,7 +834,7 @@
       "terminateConfirm": "समाप्त गर्नुहोस्",
       "cancel": "रद्द गर्नुहोस्",
       "terminateSuccess": "{{count}} सत्र समाप्त गरियो।",
-      "terminateSuccess_plural": "{{count}} सत्रहरू समाप्त गरियो।",
+      "terminateSuccess_other": "{{count}} सत्रहरू समाप्त गरियो।",
       "terminateError": "सत्रहरू समाप्त गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।"
     }
   },

@@ -196,7 +196,7 @@
       "noGuardian": "Guardian file मा छैन",
       "guardians": "Guardians",
       "guardianCount": "{{value}} Guardian",
-      "guardianCount_plural": "{{value}} Guardians",
+      "guardianCount_other": "{{value}} Guardians",
       "cellAria": "{{value}} guardian; primary {{firstName}} {{lastName}}, {{relationship}}",
       "relationships": {
         "mother": "आमा",
@@ -281,7 +281,7 @@
       "attendanceToday": "आज {{rate}}% attendance",
       "noAttendanceData": "attendance data छैन",
       "atRiskStudents": "{{value}} at-risk विद्यार्थी",
-      "atRiskStudents_plural": "{{value}} at-risk विद्यार्थी",
+      "atRiskStudents_other": "{{value}} at-risk विद्यार्थी",
       "noAtRiskStudents": "at-risk विद्यार्थी छैन"
     },
     "empty": {
@@ -417,19 +417,19 @@
       },
       "preview": {
         "rows": "{{value}} पङ्क्ति",
-        "rows_plural": "{{value}} पङ्क्ति",
+        "rows_other": "{{value}} पङ्क्ति",
         "invalidRows": "{{value}} पङ्क्तिमा त्रुटि छ (छोडिनेछ)",
-        "invalidRows_plural": "{{value}} पङ्क्तिमा त्रुटि छ (छोडिनेछ)",
+        "invalidRows_other": "{{value}} पङ्क्तिमा त्रुटि छ (छोडिनेछ)",
         "rowError": "पङ्क्ति {{row}}: {{errors}}",
         "andMore": "...र {{value}} थप",
-        "andMore_plural": "...र {{value}} थप",
+        "andMore_other": "...र {{value}} थप",
         "status": "स्थिति",
         "error": "त्रुटि",
         "valid": "मान्य"
       },
       "importing": {
         "title": "{{value}} विद्यार्थी आयात हुँदै...",
-        "title_plural": "{{value}} विद्यार्थी आयात हुँदै...",
+        "title_other": "{{value}} विद्यार्थी आयात हुँदै...",
         "keepOpen": "कृपया यो विन्डो बन्द नगर्नुहोस्।"
       },
       "results": {
@@ -437,7 +437,7 @@
         "skipped": "छोडियो",
         "errors": "त्रुटिहरू",
         "pendingNoticeStart": "{{value}} विद्यार्थी",
-        "pendingNoticeStart_plural": "{{value}} विद्यार्थी",
+        "pendingNoticeStart_other": "{{value}} विद्यार्थी",
         "pendingNoticeEnd": " रूपमा आयात भयो। समीक्षा गरी भर्ना गर्न Pending tab मा जानुहोस्।",
         "duplicatesTitle": "डुप्लिकेट मिलान भेटियो",
         "duplicateRow": "पङ्क्ति {{row}}: {{matches}} सँग मिल्यो ({{confidence}} confidence)",
@@ -482,7 +482,7 @@
     "clearActiveFilters": "हटाउनुहोस् ({{count}})",
     "clearSelection": "छनोट हटाउनुहोस्",
     "selectedRows": "{{count}} चयन गरिएको",
-    "selectedRows_plural": "{{count}} चयन गरिएको",
+    "selectedRows_other": "{{count}} चयन गरिएको",
     "paginationShowing": "{{start}}-{{end}} / {{total}} नतिजा",
     "rowsPerPage": "{{size}} / पृष्ठ",
     "previousPage": "अघिल्लो",
@@ -651,7 +651,7 @@
       "allAbsent": "सबै विद्यार्थी अनुपस्थित चिन्ह लगाइयो",
       "allCleared": "सबै प्रविष्टि हटाइयो",
       "saved": "{{count}} विद्यार्थीका लागि उपस्थिति सुरक्षित गरियो",
-      "saved_plural": "{{count}} विद्यार्थीका लागि उपस्थिति सुरक्षित गरियो"
+      "saved_other": "{{count}} विद्यार्थीका लागि उपस्थिति सुरक्षित गरियो"
     },
     "saveStatus": {
       "saved": "सुरक्षित भयो",
@@ -690,7 +690,7 @@
       "absenceBreakdownTitle": "आजको अनुपस्थिति विवरण",
       "noAbsencesYet": "अझै अनुपस्थिति रेकर्ड छैन",
       "absences": "{{count}} अनुपस्थिति",
-      "absences_plural": "{{count}} अनुपस्थिति",
+      "absences_other": "{{count}} अनुपस्थिति",
       "absenceCategories": {
         "unexcused": "अनुमति बिना",
         "excused": "अनुमति सहित",
@@ -742,7 +742,7 @@
       "below": "भन्दा कम",
       "thresholdAria": "कम-उपस्थिति चेतावनी सीमा",
       "showingAtRisk": "जोखिममा रहेका {{total}} मध्ये {{shown}} विद्यार्थी देखाइँदै",
-      "showingAtRisk_plural": "जोखिममा रहेका {{total}} मध्ये {{shown}} विद्यार्थी देखाइँदै",
+      "showingAtRisk_other": "जोखिममा रहेका {{total}} मध्ये {{shown}} विद्यार्थी देखाइँदै",
       "noBelowThreshold": "उपस्थिति सीमाभन्दा तल कुनै विद्यार्थी छैन",
       "columns": {
         "student": "विद्यार्थी",
@@ -871,15 +871,15 @@
     "primaryInstructor": "मुख्य प्रशिक्षक",
     "student": "विद्यार्थी",
     "students": "{{count}} विद्यार्थी",
-    "students_plural": "{{count}} विद्यार्थी",
+    "students_other": "{{count}} विद्यार्थी",
     "course": "पाठ्यक्रम",
     "courses": "{{count}} पाठ्यक्रम",
-    "courses_plural": "{{count}} पाठ्यक्रम",
+    "courses_other": "{{count}} पाठ्यक्रम",
     "section": "सेक्सन",
     "sections": "{{count}} सेक्सन",
-    "sections_plural": "{{count}} सेक्सन",
+    "sections_other": "{{count}} सेक्सन",
     "staff": "{{count}} कर्मचारी",
-    "staff_plural": "{{count}} कर्मचारी",
+    "staff_other": "{{count}} कर्मचारी",
     "more": "+{{count}} थप",
     "comingSoon": "{{countLabel}} का लागि {{action}} — चाँडै आउँदैछ"
   },
@@ -1133,12 +1133,12 @@
       "lockedStatus": "परीक्षा {{status}} अवस्थामा हुँदा अङ्क प्रविष्टि लक हुन्छ। अङ्क Scheduled वा In Progress अवस्थामा मात्र प्रविष्ट वा सम्पादन गर्न सकिन्छ।",
       "lockedPermission": "तपाईंसँग अङ्क सम्पादन गर्ने अनुमति छैन।",
       "invalidRows": "{{count}} पङ्क्ति अमान्य (0–{{max}})",
-      "invalidRows_plural": "{{count}} पङ्क्ति अमान्य (0–{{max}})",
+      "invalidRows_other": "{{count}} पङ्क्ति अमान्य (0–{{max}})",
       "noChanges": "कुनै परिवर्तन छैन",
       "pendingChanges": "{{count}} परिवर्तन बाँकी",
-      "pendingChanges_plural": "{{count}} परिवर्तन बाँकी",
+      "pendingChanges_other": "{{count}} परिवर्तन बाँकी",
       "blankCount": "{{count}} खाली",
-      "blankCount_plural": "{{count}} खाली",
+      "blankCount_other": "{{count}} खाली",
       "saving": "सुरक्षित गर्दै...",
       "saveScores": "अङ्क सुरक्षित गर्नुहोस्"
     }
@@ -1250,7 +1250,7 @@
       "editComingSoon": "Edit functionality चाँडै आउँदैछ",
       "exportComingSoon": "Export functionality चाँडै आउँदैछ",
       "assignedToLevel": "{{value}} course यस level मा assigned",
-      "assignedToLevel_plural": "{{value}} course यस level मा assigned",
+      "assignedToLevel_other": "{{value}} course यस level मा assigned",
       "courses": "पाठ्यक्रमहरू",
       "assignedCourses": "Assigned Courses",
       "noCoursesAssigned": "यो grade level मा course assigned छैन",
@@ -1300,7 +1300,7 @@
       "noSectionsDescription": "यस course का लागि class sections सिर्जना गरिएको छैन।",
       "goToScheduling": "Scheduling मा जानुहोस्",
       "sectionCount": "{{value}} section",
-      "sectionCount_plural": "{{value}} sections",
+      "sectionCount_other": "{{value}} sections",
       "sectionTitle": "Section {{section}}",
       "loadMoreSections": "थप Sections लोड",
       "standardsTitle": "Learning Standards",
@@ -1309,7 +1309,7 @@
       "notFoundDescription": "यो course हटाइएको हुन सक्छ वा तपाईंसँग access छैन।",
       "backToCurriculum": "Curriculum मा फर्कनुहोस्",
       "credits": "{{value}} credit",
-      "credits_plural": "{{value}} credits",
+      "credits_other": "{{value}} credits",
       "courseTabs": "Course tabs"
     }
   },
@@ -1332,19 +1332,19 @@
     },
     "summary": {
       "additions": "{{value}} थपाइ",
-      "additions_plural": "{{value}} थपाइ",
+      "additions_other": "{{value}} थपाइ",
       "removals": "{{value}} हटाइ",
-      "removals_plural": "{{value}} हटाइ",
+      "removals_other": "{{value}} हटाइ",
       "conflicts": "{{value}} conflict",
-      "conflicts_plural": "{{value}} conflict",
+      "conflicts_other": "{{value}} conflict",
       "processing": "{{total}} मध्ये {{progress}} processing..."
     },
     "toast": {
       "allApplied": "सबै {{value}} परिवर्तन सफलतापूर्वक लागू भयो",
-      "allApplied_plural": "सबै {{value}} परिवर्तन सफलतापूर्वक लागू भए",
+      "allApplied_other": "सबै {{value}} परिवर्तन सफलतापूर्वक लागू भए",
       "partialApplied": "{{success}} परिवर्तन लागू भयो, {{failed}} असफल। असफल परिवर्तन review गरी पुनः प्रयास गर्नुहोस्।",
       "allFailed": "सबै {{value}} परिवर्तन असफल भयो। connection जाँच गरी पुनः प्रयास गर्नुहोस्।",
-      "allFailed_plural": "सबै {{value}} परिवर्तन असफल भए। connection जाँच गरी पुनः प्रयास गर्नुहोस्।"
+      "allFailed_other": "सबै {{value}} परिवर्तन असफल भए। connection जाँच गरी पुनः प्रयास गर्नुहोस्।"
     },
     "filters": {
       "gradeLevel": "Grade Level",
@@ -1393,7 +1393,7 @@
       "hiredOn": "{{date}} मा hired",
       "assignedSections": "Assigned Sections",
       "sectionCount": "{{value}} section",
-      "sectionCount_plural": "{{value}} sections",
+      "sectionCount_other": "{{value}} sections",
       "noSections": "Assigned section छैन",
       "sectionFallback": "Section",
       "sectionTitle": "Section {{section}}"
@@ -1404,11 +1404,11 @@
     "retryLoading": "पुनः लोड गर्नुहोस्",
     "insight": {
       "enrolledAcrossGrades": "{{grades}} ग्रेडमा {{students}} विद्यार्थी भर्ना",
-      "enrolledAcrossGrades_plural": "{{grades}} ग्रेडमा {{students}} विद्यार्थी भर्ना",
+      "enrolledAcrossGrades_other": "{{grades}} ग्रेडमा {{students}} विद्यार्थी भर्ना",
       "attendanceToday": "आज {{value}}% उपस्थिति",
       "noAttendanceData": "उपस्थिति डाटा छैन",
       "atRiskStudents": "{{count}} जोखिममा विद्यार्थी",
-      "atRiskStudents_plural": "{{count}} जोखिममा विद्यार्थी",
+      "atRiskStudents_other": "{{count}} जोखिममा विद्यार्थी",
       "noAtRiskStudents": "जोखिममा विद्यार्थी छैन"
     },
     "guards": {
@@ -1485,7 +1485,7 @@
       "total": "{{total}} कुल",
       "aria": "ग्रेड स्तर अनुसार भर्ना, कुल {{total}} विद्यार्थी",
       "tooltip": "{{count}} विद्यार्थी · {{percentage}}%",
-      "tooltip_plural": "{{count}} विद्यार्थी · {{percentage}}%",
+      "tooltip_other": "{{count}} विद्यार्थी · {{percentage}}%",
       "empty": "भर्ना डाटा छैन",
       "viewEnrollment": "भर्ना हेर्नुहोस्"
     },
@@ -1500,15 +1500,15 @@
     },
     "alerts": {
       "criticalTitle": "{{count}} विद्यार्थीको उपस्थिति ८०% भन्दा कम — तुरुन्त intervention आवश्यक",
-      "criticalTitle_plural": "{{count}} विद्यार्थीको उपस्थिति ८०% भन्दा कम — तुरुन्त intervention आवश्यक",
+      "criticalTitle_other": "{{count}} विद्यार्थीको उपस्थिति ८०% भन्दा कम — तुरुन्त intervention आवश्यक",
       "criticalSubtitle": "३०-दिन अवधि · कुल {{total}} जोखिममा",
       "viewDetails": "विवरण हेर्नुहोस्",
       "warningTitle": "{{count}} विद्यार्थी ९०% उपस्थिति सीमाभन्दा कम",
-      "warningTitle_plural": "{{count}} विद्यार्थी ९०% उपस्थिति सीमाभन्दा कम",
+      "warningTitle_other": "{{count}} विद्यार्थी ९०% उपस्थिति सीमाभन्दा कम",
       "warningSubtitle": "उपस्थिति दर विद्यालय सीमाभन्दा कम",
       "review": "Review",
       "unrecordedTitle": "आज {{count}} विद्यार्थीको उपस्थिति रेकर्ड छैन",
-      "unrecordedTitle_plural": "आज {{count}} विद्यार्थीको उपस्थिति रेकर्ड छैन",
+      "unrecordedTitle_other": "आज {{count}} विद्यार्थीको उपस्थिति रेकर्ड छैन",
       "unrecordedSubtitle": "आज सबै विद्यार्थीहरूको उपस्थिति रेकर्ड गरिएको छैन"
     },
     "staffRoster": {
@@ -1522,7 +1522,7 @@
       "fullTime": "पूर्णकालीन",
       "contract": "करार",
       "teachers": "{{count}} शिक्षक",
-      "teachers_plural": "{{count}} शिक्षक"
+      "teachers_other": "{{count}} शिक्षक"
     },
     "options": {
       "title": "Page options",
@@ -1585,7 +1585,7 @@
     "bulkDrawer": {
       "title": "Exam स्थिति परिवर्तन गर्नुहोस्",
       "selectedCount": "{{value}} exam चयन गरिएको",
-      "selectedCount_plural": "{{value}} exams चयन गरिएको",
+      "selectedCount_other": "{{value}} exams चयन गरिएको",
       "moveTo": "यसमा सार्नुहोस्",
       "noSharedTarget": "चयन गरिएका सबै exam बाट एउटै status मा जान मिल्दैन — selection घटाउनुहोस् वा group मा सार्नुहोस्।",
       "targetStatusAria": "लक्षित स्थिति",
@@ -1594,7 +1594,7 @@
       "notesPlaceholder": "हरेक transition सँग जाने कारण वा context थप्नुहोस्...",
       "selection": "Selection ({{count}})",
       "statusCount": "{{value}} exam",
-      "statusCount_plural": "{{value}} exams",
+      "statusCount_other": "{{value}} exams",
       "pickTarget": "लक्ष्य छान्नुहोस्",
       "targetPreview": "→ {{target}}",
       "skippedPreview": "— skipped ({{target}} मा जाने बाटो छैन)",
@@ -1602,7 +1602,7 @@
       "applyTo": "{{count}} मा लागू गर्नुहोस्",
       "toast": {
         "movedAll": "{{value}} exam {{target}} मा सारियो",
-        "movedAll_plural": "{{value}} exams {{target}} मा सारिए",
+        "movedAll_other": "{{value}} exams {{target}} मा सारिए",
         "noneMoved": "कुनै exam सारिएन — {{error}}",
         "movedPartial": "{{value}} {{target}} मा सारियो",
         "skipped": "{{value}} skipped",
@@ -1929,7 +1929,7 @@
       "noPolicyDescription": "ग्रेडहरू अक्षर ग्रेड वा श्रेणी तौल बिना साधारण औसत प्रयोग गर्नेछन्।",
       "noDefaultPolicyTitle": "पूर्वनिर्धारित ग्रेडिङ नीति सेट गरिएको छैन",
       "noDefaultPolicyDescription": "तपाईंसँग {{count}} ग्रेडिङ नीति छ, तर कुनै पनि पूर्वनिर्धारित छैन।",
-      "noDefaultPolicyDescription_plural": "तपाईंसँग {{count}} ग्रेडिङ नीतिहरू छन्, तर कुनै पनि पूर्वनिर्धारित छैन।",
+      "noDefaultPolicyDescription_other": "तपाईंसँग {{count}} ग्रेडिङ नीतिहरू छन्, तर कुनै पनि पूर्वनिर्धारित छैन।",
       "setAcademicYearBeforeGrades": "ग्रेड रेकर्ड गर्नु अघि शैक्षिक वर्ष सेटअप गर्नुहोस्।",
       "classAverage": "कक्षा औसत",
       "gradedChip": "{{pct}}% ग्रेड गरिएको · औसत {{avg}}%",
@@ -1997,7 +1997,7 @@
       "enrolledWithCapacity": "{{current}}/{{max}} भर्ना ({{percent}}%)",
       "studentsRecordedToday": "{{total}} मध्ये {{recorded}} विद्यार्थी आज रेकर्ड गरिएको",
       "studentsEnrolledCount": "{{count}} विद्यार्थी भर्ना",
-      "studentsEnrolledCount_plural": "{{count}} विद्यार्थी भर्ना",
+      "studentsEnrolledCount_other": "{{count}} विद्यार्थी भर्ना",
       "todayRate": "आजको दर",
       "course": "पाठ्यक्रम",
       "teacher": "शिक्षक",
@@ -2056,7 +2056,7 @@
     },
     "toast": {
       "notifyComingSoon": "{{count}} सेक्सनलाई सूचना - चाँडै आउँदैछ",
-      "notifyComingSoon_plural": "{{count}} सेक्सनहरूलाई सूचना - चाँडै आउँदैछ"
+      "notifyComingSoon_other": "{{count}} सेक्सनहरूलाई सूचना - चाँडै आउँदैछ"
     },
     "signals": {
       "atCapacityTitle": "{{count}} सेक्सन सिट क्षमतामा पुगेका छन्",
@@ -2441,9 +2441,9 @@
     },
     "summary": {
       "fileSummary": "{{rows}} पङ्क्ति · 20 मध्ये {{mapped}} IEMIS स्तम्भ mapped",
-      "fileSummary_plural": "{{rows}} पङ्क्ति · 20 मध्ये {{mapped}} IEMIS स्तम्भ mapped",
+      "fileSummary_other": "{{rows}} पङ्क्ति · 20 मध्ये {{mapped}} IEMIS स्तम्भ mapped",
       "extraColumns": "{{count}} अतिरिक्त स्तम्भ बेवास्ता गरियो",
-      "extraColumns_plural": "{{count}} अतिरिक्त स्तम्भहरू बेवास्ता गरियो",
+      "extraColumns_other": "{{count}} अतिरिक्त स्तम्भहरू बेवास्ता गरियो",
       "willImport": "आयात हुने",
       "blocked": "त्रुटिका कारण रोकिएको",
       "duplicates": "डुप्लिकेट (छोडिने)",
@@ -2463,7 +2463,7 @@
       "downloadFindings": "findings CSV डाउनलोड गर्नुहोस्",
       "cancel": "रद्द गर्नुहोस्",
       "importStudents": "{{count}} विद्यार्थी आयात गर्नुहोस्",
-      "importStudents_plural": "{{count}} विद्यार्थी आयात गर्नुहोस्",
+      "importStudents_other": "{{count}} विद्यार्थी आयात गर्नुहोस्",
       "noRows": "आयात गर्न पङ्क्ति छैन",
       "importAnother": "अर्को फाइल आयात गर्नुहोस्",
       "viewStudents": "विद्यार्थीहरू हेर्नुहोस्",
@@ -2472,7 +2472,7 @@
     },
     "duplicates": {
       "title": "{{count}} डुप्लिकेट छोडिनेछ",
-      "title_plural": "{{count}} डुप्लिकेटहरू छोडिनेछन्",
+      "title_other": "{{count}} डुप्लिकेटहरू छोडिनेछन्",
       "description": "यी पङ्क्तिहरूमा यस tenant मा पहिले नै भएको emisStudentId छ। तिनीहरू फेरि सिर्जना हुने छैनन्; विद्यमान रेकर्डहरू परिवर्तन हुँदैनन्।",
       "row": "पङ्क्ति {{row}} - emisStudentId {{emisStudentId}} पहिले नै student id {{studentId}} मा छ",
       "andMore": "...र थप {{value}}"
@@ -2481,12 +2481,12 @@
       "title": "IEMIS आयात पुष्टि गर्नुहोस्",
       "description": "तपाईं dry-run commit गर्न लाग्नुभएको छ। यो उल्ट्याउन सकिँदैन।",
       "summary": "{{schoolName}} मा {{count}} विद्यार्थी रेकर्ड सिर्जना हुनेछ।",
-      "summary_plural": "{{schoolName}} मा {{count}} विद्यार्थी रेकर्डहरू सिर्जना हुनेछन्।",
+      "summary_other": "{{schoolName}} मा {{count}} विद्यार्थी रेकर्डहरू सिर्जना हुनेछन्।",
       "andEnrolled": "र {{yearName}} मा भर्ना हुनेछ",
       "skipped": "{{count}} डुप्लिकेट छोडिनेछ।",
-      "skipped_plural": "{{count}} डुप्लिकेटहरू छोडिनेछन्।",
+      "skipped_other": "{{count}} डुप्लिकेटहरू छोडिनेछन्।",
       "failed": "त्रुटिका कारण {{count}} पङ्क्ति आयात हुने छैन।",
-      "failed_plural": "त्रुटिका कारण {{count}} पङ्क्तिहरू आयात हुने छैनन्।",
+      "failed_other": "त्रुटिका कारण {{count}} पङ्क्तिहरू आयात हुने छैनन्।",
       "ack": "मैले dry-run findings समीक्षा गरेको छु र गन्तव्य विद्यालय सही छ भनेर पुष्टि गर्छु।"
     },
     "progress": {
@@ -2506,7 +2506,7 @@
       "duration": "{{seconds}}s लाग्यो।",
       "truncated": "पहिलो 500 findings देखाइएको छ। पूर्ण findings CSV डाउनलोड गर्न dry-run फेरि चलाउनुहोस्।",
       "findings": "आयातबाट {{count}} finding",
-      "findings_plural": "आयातबाट {{count}} findings"
+      "findings_other": "आयातबाट {{count}} findings"
     }
   },
   "calendarModule": {
@@ -3004,7 +3004,7 @@
     "notes": "टिप्पणीहरू",
     "members": "सदस्यहरू",
     "memberCount": "{{count}} सदस्य",
-    "memberCount_plural": "{{count}} सदस्यहरू",
+    "memberCount_other": "{{count}} सदस्यहरू",
     "addMember": "विद्यार्थी थप्नुहोस्",
     "removeMember": "विद्यार्थी हटाउनुहोस्",
     "relationshipNote": "सम्बन्ध टिप्पणी",
@@ -3024,7 +3024,7 @@
       "title": "दाजुभाइ/दिदीबहिनी",
       "none": "रेकर्डमा कुनै दाजुभाइ/दिदीबहिनी छैन।",
       "count": "{{count}} दाजुभाइ/दिदीबहिनी",
-      "count_plural": "{{count}} दाजुभाइ/दिदीबहिनीहरू",
+      "count_other": "{{count}} दाजुभाइ/दिदीबहिनीहरू",
       "inGrade": "कक्षा {{grade}}",
       "notInFamily": "यो विद्यार्थी कुनै परिवारको भाग होइन।",
       "viewFamily": "परिवार हेर्नुहोस्"

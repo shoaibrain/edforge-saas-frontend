@@ -59,11 +59,12 @@ import {
   useFeeStructures,
   useAcademicYears,
 } from '@edforge/finance-services'
-import type { Invoice } from '@edforge/types'
+import type { FeeStructure, Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
-import { StudentSearchInput } from '../../../components/billing/StudentSearchInput'
+import { StudentSearchInput, type SelectedStudent } from '../../../components/billing/StudentSearchInput'
+import { feeApplies, isBillableFee } from '../../../components/billing/bulk/compute'
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
@@ -870,7 +871,7 @@ function GenerateInvoiceModal({
       .sort((a, b) => b.startDate.localeCompare(a.startDate))
   }, [academicYearsData])
 
-  const [selectedStudent, setSelectedStudent] = useState<{ studentId: string; studentName: string } | null>(null)
+  const [selectedStudent, setSelectedStudent] = useState<SelectedStudent | null>(null)
   const [selectedFees, setSelectedFees] = useState<string[]>([])
   const [dueDate, setDueDate] = useState('')
   const [academicYear, setAcademicYear] = useState('')
@@ -886,6 +887,39 @@ function GenerateInvoiceModal({
   const [notes, setNotes] = useState('')
   // FB-3.10 — set when generate() returns 409 AGREEMENT_ACTIVE.
   const [agreementConflict, setAgreementConflict] = useState<AgreementActiveError | null>(null)
+
+  // The server bills whatever fee structure ids it is sent; this list is the
+  // only check that a fee is active, in the chosen year, and for this grade.
+  const yearOf = (name: string) => ({ id: academicYears.find((y) => y.name === name)?.yearId, name })
+  const appliesTo = (fee: FeeStructure, student: SelectedStudent) =>
+    feeApplies(fee, { currentGradeLevel: student.currentGradeLevel ?? '' })
+  const yearFees = feeStructures.filter((f) => isBillableFee(f, yearOf(academicYear)))
+  const feeOptions = selectedStudent
+    ? [
+        ...yearFees.filter((f) => appliesTo(f, selectedStudent)).map((fee) => ({ fee, applies: true })),
+        ...yearFees.filter((f) => !appliesTo(f, selectedStudent)).map((fee) => ({ fee, applies: false })),
+      ]
+    : []
+
+  // A fee chosen for one student or year must not ride along, unseen, after
+  // the operator switches to another.
+  const keepSelectable = (student: SelectedStudent | null, yearName: string) => {
+    const year = yearOf(yearName)
+    setSelectedFees((prev) =>
+      prev.filter((id) => {
+        const fee = feeStructures.find((f) => f.id === id)
+        return !!student && !!fee && isBillableFee(fee, year) && appliesTo(fee, student)
+      }),
+    )
+  }
+  const changeStudent = (student: SelectedStudent | null) => {
+    setSelectedStudent(student)
+    keepSelectable(student, academicYear)
+  }
+  const changeAcademicYear = (yearName: string) => {
+    setAcademicYear(yearName)
+    keepSelectable(selectedStudent, yearName)
+  }
 
   const selectedFeeStructures = feeStructures.filter((f: any) => selectedFees.includes(f.id))
   const subtotal = selectedFeeStructures.reduce((sum: number, f: any) => sum + (f.amount || 0), 0)
@@ -983,7 +1017,7 @@ function GenerateInvoiceModal({
           <StudentSearchInput
             schoolId={schoolId}
             value={selectedStudent}
-            onChange={setSelectedStudent}
+            onChange={changeStudent}
           />
         </div>
 
@@ -992,24 +1026,46 @@ function GenerateInvoiceModal({
           <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
             {t('invoices.feeStructuresRequired')}
           </label>
+          {selectedStudent && !selectedStudent.currentGradeLevel && (
+            <p role="status" className="text-xs text-[rgb(var(--state-warning-fg))] mb-1">
+              {t('invoices.feeGradeUnknown')}
+            </p>
+          )}
           <div className="space-y-2 max-h-40 overflow-y-auto border border-[rgb(var(--border-primary))] rounded-lg p-2">
-            {feeStructures.length === 0 ? (
+            {!selectedStudent ? (
               <p className="text-xs text-[rgb(var(--text-tertiary))] p-2">
-                {t('feeStructure.noFeeStructures')}
+                {t('invoices.chooseStudentForFees')}
+              </p>
+            ) : feeOptions.length === 0 ? (
+              <p className="text-xs text-[rgb(var(--text-tertiary))] p-2">
+                {t('invoices.noFeesForYear', { year: academicYear })}
               </p>
             ) : (
-              feeStructures.map((fee: any) => (
+              feeOptions.map(({ fee, applies }) => (
                 <label
                   key={fee.id}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-[rgb(var(--background-secondary))] cursor-pointer"
+                  className={[
+                    'flex items-center gap-2 px-2 py-1.5 rounded',
+                    applies
+                      ? 'hover:bg-[rgb(var(--background-secondary))] cursor-pointer'
+                      : 'opacity-60 cursor-not-allowed',
+                  ].join(' ')}
                 >
                   <input
                     type="checkbox"
                     checked={selectedFees.includes(fee.id)}
+                    disabled={!applies}
                     onChange={() => toggleFee(fee.id)}
                     className="rounded border-[rgb(var(--border-primary))]"
                   />
-                  <span className="flex-1 text-sm text-[rgb(var(--text-primary))]">{fee.name}</span>
+                  <span className="flex-1 text-sm text-[rgb(var(--text-primary))]">
+                    {fee.name}
+                    {!applies && (
+                      <span className="block text-xs text-[rgb(var(--text-tertiary))]">
+                        {t('bulkGenerate.common.gradesList', { grades: fee.gradeLevels.join(', ') })}
+                      </span>
+                    )}
+                  </span>
                   <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">
                     {formatCurr(fee.amount)}
                   </span>
@@ -1025,7 +1081,7 @@ function GenerateInvoiceModal({
             label={t('feeStructure.fields.academicYear')}
             required
             value={academicYear}
-            onChange={(v) => setAcademicYear(v ?? '')}
+            onChange={(v) => changeAcademicYear(v ?? '')}
             placeholder={t('invoices.selectAcademicYear')}
             options={academicYears.map((y) => ({
               value: y.name,

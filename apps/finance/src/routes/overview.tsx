@@ -154,6 +154,19 @@ function FinanceOverviewContent({ schoolId }: { schoolId: string }) {
       state: "normal",
       sub: t("overview.kpi.paymentCount", { count: kpi.currentMonthPaymentCount }),
     },
+    // Cash received against previous balances is not invoice revenue, so it
+    // has its own tile instead of inflating "Collected".
+    ...(kpi.previousBalanceCollected > 0
+      ? [
+          {
+            label: t("overview.kpi.previousBalanceCollected"),
+            value: money(kpi.previousBalanceCollected),
+            iconSignature: "finance_receipt" as const,
+            state: "normal" as const,
+            sub: t("overview.kpi.previousBalanceCollectedSub"),
+          },
+        ]
+      : []),
     {
       label: t("overview.kpi.outstanding"),
       value: money(kpi.outstanding),

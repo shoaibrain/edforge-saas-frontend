@@ -15,6 +15,8 @@ export interface Step3InvoiceDetailsProps {
   details: WizardDetails
   setDetails: (next: WizardDetails) => void
   academicYears: string[]
+  /** Selected fees dropped by the last year change. */
+  removedFeeCount: number
   numberPreview: { prefix: string; first: string; last: string }
 }
 
@@ -23,6 +25,7 @@ export function Step3InvoiceDetails({
   details,
   setDetails,
   academicYears,
+  removedFeeCount,
   numberPreview,
 }: Step3InvoiceDetailsProps) {
   const { t } = useTranslation('payments')
@@ -47,6 +50,11 @@ export function Step3InvoiceDetails({
             <option key={ay} value={ay}>{ay}</option>
           ))}
         </select>
+        {removedFeeCount > 0 && (
+          <p role="status" className="mt-1 text-xs text-[rgb(var(--state-warning-fg))]">
+            {t('bulkGenerate.feesRemovedForYear', { count: removedFeeCount, year: details.academicYear })}
+          </p>
+        )}
       </Field>
 
       <Field

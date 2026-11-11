@@ -17,7 +17,7 @@ vi.mock('@edforge/api-client', () => ({
 }))
 
 import { apiGet } from '@edforge/api-client'
-import { searchStudents, getStudentFamily } from '../services/students.service'
+import { searchStudents, listAllStudents, getStudentFamily } from '../services/students.service'
 
 const mockApiGet = vi.mocked(apiGet)
 
@@ -38,6 +38,36 @@ describe('students.service route shapes', () => {
       status: 'active',
       limit: 20,
     })
+  })
+
+  it('listAllStudents → GET /academics/students, following the cursor', async () => {
+    mockApiGet
+      .mockResolvedValueOnce({ items: [{ studentId: 's1' }], hasMore: true, lastEvaluatedKey: 'k1' })
+      .mockResolvedValueOnce({ items: [{ studentId: 's2' }], hasMore: false })
+
+    const students = await listAllStudents(SCHOOL, { status: 'active' })
+
+    expect(students.map((s) => s.studentId)).toEqual(['s1', 's2'])
+    expect(mockApiGet).toHaveBeenNthCalledWith(1, '/academics/students', {
+      schoolId: SCHOOL,
+      status: 'active',
+      limit: 250,
+    })
+    expect(mockApiGet).toHaveBeenNthCalledWith(2, '/academics/students', {
+      schoolId: SCHOOL,
+      status: 'active',
+      limit: 250,
+      cursor: 'k1',
+    })
+  })
+
+  it('listAllStudents accepts a legacy bare-array response', async () => {
+    mockApiGet.mockResolvedValueOnce([{ studentId: 's1' }])
+
+    const students = await listAllStudents(SCHOOL, { status: 'active' })
+
+    expect(students.map((s) => s.studentId)).toEqual(['s1'])
+    expect(mockApiGet).toHaveBeenCalledTimes(1)
   })
 
   it('getStudentFamily → GET /academics/students/:studentId/family?schoolId=', async () => {
