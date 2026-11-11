@@ -445,6 +445,7 @@ function usePaymentColumns(
       createSelectColumn<Payment>(),
       {
         accessorKey: 'receiptNumber',
+        meta: { card: 'subtitle' },
         header: t('receipt.receiptNumber'),
         cell: ({ row }) => (
           <span className="font-medium text-[rgb(var(--text-primary))]">
@@ -455,6 +456,7 @@ function usePaymentColumns(
       },
       {
         accessorKey: 'studentName',
+        meta: { card: 'title' },
         header: t('receipt.studentName'),
         cell: ({ row }) => {
           const name = row.original.studentName

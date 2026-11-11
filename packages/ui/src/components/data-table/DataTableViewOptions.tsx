@@ -5,6 +5,7 @@ import type { Table } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
 import { DEFAULT_DATA_TABLE_LABELS } from './labels'
 import type { DataTableDensity, DataTableLabels } from './types'
+import { getColumnLabel } from './card-roles'
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>
@@ -98,7 +99,7 @@ export function DataTableViewOptions<TData>({
                       className={`w-3.5 h-3.5 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] mr-2.5 ${focusRingInset}`}
                     />
                     <span className="text-[rgb(var(--text-primary))] capitalize">
-                      {typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id}
+                      {getColumnLabel(column)}
                     </span>
                   </label>
                 ))}

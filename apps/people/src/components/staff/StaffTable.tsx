@@ -115,6 +115,11 @@ export function StaffTable({
       xlsxUnavailable: t('dataTable.xlsxUnavailable'),
       filterAriaLabel: (title) => t('dataTable.filterAriaLabel', { title }),
       clearFilter: t('dataTable.clearFilter'),
+      cardList: t('dataTable.cardList'),
+      selectAll: t('dataTable.selectAll'),
+      sortBy: t('dataTable.sortBy'),
+      sortAscending: t('dataTable.sortAscending'),
+      sortDescending: t('dataTable.sortDescending'),
     }),
     [t],
   )
@@ -146,6 +151,7 @@ export function StaffTable({
       },
       {
         accessorKey: 'employmentStatus',
+        meta: { card: 'badge' },
         header: t('tableHeaders.status'),
         size: 120,
         cell: ({ row }) => {

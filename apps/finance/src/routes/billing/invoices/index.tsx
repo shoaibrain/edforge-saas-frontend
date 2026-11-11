@@ -300,6 +300,7 @@ export default function InvoicesPage() {
       },
       {
         accessorKey: 'studentName',
+        meta: { card: 'subtitle' },
         header: t('receipt.studentName'),
         cell: ({ row }) => {
           const invoice = row.original

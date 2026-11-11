@@ -228,6 +228,7 @@ export function SectionTable({
       },
       {
         id: 'course',
+        meta: { card: 'subtitle' },
         accessorFn: (row) => row.courseName,
         header: t('tables.sections.columns.course'),
         size: 200,
@@ -294,6 +295,7 @@ export function SectionTable({
       },
       {
         accessorKey: 'isActive',
+        meta: { card: 'badge' },
         header: t('tables.sections.columns.status'),
         size: 80,
         enableSorting: false,

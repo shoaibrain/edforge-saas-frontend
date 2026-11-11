@@ -21,6 +21,8 @@ export { DataTableExport } from './DataTableExport'
 export { TablePresetTabs, type TablePreset, type TablePresetTabsProps } from './TablePresetTabs'
 export { TableBulkBar, type TableBulkBarProps } from './TableBulkBar'
 export { DataTableMoreFilters, type DataTableMoreFiltersProps } from './DataTableMoreFilters'
+export { DataTableCardList } from './DataTableCardList'
+export { getColumnLabel, resolveCardRoles } from './card-roles'
 export {
   DEFAULT_DATA_TABLE_LABELS,
   resolveDataTableLabels,
@@ -46,6 +48,7 @@ export type {
   DataTableProps,
   DataTableEmptyStateConfig,
   DataTableColumnMeta,
+  DataTableCardRole,
   DataTableDensity,
   DataTableExportOptions,
   DataTableExportFormat,

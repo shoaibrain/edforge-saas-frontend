@@ -166,6 +166,11 @@ export function useAcademicsI18n() {
       xlsxUnavailable: t('dataTable.xlsxUnavailable'),
       filterAriaLabel: (title) => t('dataTable.filterAriaLabel', { title }),
       clearFilter: t('dataTable.clearFilter'),
+      cardList: t('dataTable.cardList'),
+      selectAll: t('dataTable.selectAll'),
+      sortBy: t('dataTable.sortBy'),
+      sortAscending: t('dataTable.sortAscending'),
+      sortDescending: t('dataTable.sortDescending'),
     }),
     [t],
   )

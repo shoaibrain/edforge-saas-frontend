@@ -94,6 +94,10 @@ const CENTER: DataTableColumnMeta = { align: 'center' }
 // the shared DataTable owns visibility via tableId persistence.
 function computeInitialVisibility(): Record<string, boolean> {
   if (typeof window === 'undefined') return {}
+  // Phones (<640px) render the card layout, which shows these as card
+  // fields — hide nothing. (Hiding here was also persisted under the
+  // tableId, so a first visit on a phone hid the columns on desktop too.)
+  if (!window.matchMedia('(min-width: 640px)').matches) return {}
   const xl = window.matchMedia('(min-width: 1280px)').matches
   const lg = window.matchMedia('(min-width: 1024px)').matches
   return { enrollmentDate: xl, guardian: lg, location: lg }

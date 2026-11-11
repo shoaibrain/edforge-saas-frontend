@@ -35,6 +35,11 @@ export const DEFAULT_DATA_TABLE_LABELS: DataTableLabels = {
   clearFilter: 'Clear filter',
   statusLabel: 'Status',
   facetTotal: (total) => `${total} results`,
+  cardList: 'Results',
+  selectAll: 'Select all',
+  sortBy: 'Sort',
+  sortAscending: 'Ascending',
+  sortDescending: 'Descending',
 }
 
 export function resolveDataTableLabels(

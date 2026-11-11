@@ -15,6 +15,8 @@ interface DataTablePaginationProps<TData> {
    */
   serverPagination?: ServerPaginationConfig
   labels?: DataTableLabels
+  /** Phone card layout: drop the page-size select and page numbers. */
+  compact?: boolean
 }
 
 export function DataTablePagination<TData>({
@@ -23,7 +25,9 @@ export function DataTablePagination<TData>({
   pageSizeOptions = [10, 20, 50, 100],
   serverPagination,
   labels,
+  compact = false,
 }: DataTablePaginationProps<TData>) {
+  const isPhone = compact
   const resolvedLabels = labels ?? DEFAULT_DATA_TABLE_LABELS
   const pageIndex = table.getState().pagination.pageIndex
   const pageSize = table.getState().pagination.pageSize
@@ -90,7 +94,8 @@ export function DataTablePagination<TData>({
         {resolvedLabels.paginationShowing(start, end, totalDisplay)}
       </span>
       <div className="flex items-center gap-1">
-        {/* Page size selector */}
+        {/* Page size selector — not on phones (keeps the footer one line) */}
+        {!isPhone && (
         <select
           value={pageSize}
           onChange={(e) => {
@@ -108,6 +113,7 @@ export function DataTablePagination<TData>({
             </option>
           ))}
         </select>
+        )}
 
         {/* Previous */}
         <button
@@ -123,6 +129,7 @@ export function DataTablePagination<TData>({
             pagination is active the total page count is unknown, so
             numbered buttons would be misleading. */}
         {!serverPagination &&
+          !isPhone &&
           getPageNumbers(pageIndex, pageCount).map((page, i) =>
             page === 'ellipsis' ? (
               <span

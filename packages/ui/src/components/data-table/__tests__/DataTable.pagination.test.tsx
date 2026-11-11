@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { DataTable } from '../DataTable'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -12,6 +12,22 @@ const columns: ColumnDef<Row, unknown>[] = [
   { accessorKey: 'id', header: 'ID' },
   { accessorKey: 'name', header: 'Name' },
 ]
+
+// These tests cover the desktop footer (page-size select, page numbers).
+// Below 640px the table switches to the phone card layout, whose trimmed
+// footer is covered in DataTable.cards.test.tsx — so pin a desktop viewport.
+beforeEach(() => {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: /min-width/.test(query),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+})
 
 function rows(n: number): Row[] {
   return Array.from({ length: n }, (_, i) => ({ id: `r${i + 1}`, name: `Row ${i + 1}` }))
