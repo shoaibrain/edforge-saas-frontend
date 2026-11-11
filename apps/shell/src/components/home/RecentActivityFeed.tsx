@@ -59,7 +59,7 @@ export function RecentActivityFeed({ items, isLoading, bare }: RecentActivityFee
   const feedList = isLoading ? (
     <FeedSkeleton />
   ) : items.length === 0 ? (
-    <p className="text-sm py-6 text-center text-[rgb(var(--text-tertiary))]">
+    <p className="text-sm py-6 text-center text-[rgb(var(--text-tertiary))] max-sm:py-3">
       {t('homeV2.activity.noActivity')}
     </p>
   ) : (

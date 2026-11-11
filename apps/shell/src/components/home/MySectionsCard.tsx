@@ -51,7 +51,7 @@ export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProp
       {isLoading ? (
         <SectionsSkeleton />
       ) : sections.length === 0 ? (
-        <div className="py-8 text-center">
+        <div className="py-8 text-center max-sm:py-4">
           <BookOpen className="w-8 h-8 mx-auto mb-2 text-[rgb(var(--text-disabled))]" />
           <p className="text-sm text-[rgb(var(--text-tertiary))]">
             {t('homeV2.teacher.noSectionsAssigned')}

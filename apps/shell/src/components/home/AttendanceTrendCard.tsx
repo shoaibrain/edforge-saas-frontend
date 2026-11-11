@@ -170,9 +170,9 @@ export function AttendanceTrendCard({
         <TrendSkeleton />
       ) : chartData.length === 0 ? (
         <div
-          // allow-presentation-style: fixed 148px empty-state height (matches chart)
-          className="flex items-center justify-center text-sm text-[rgb(var(--text-tertiary))]"
-          style={{ height: 148 }}
+          // 148px matches the chart on wider screens; phones collapse the
+          // empty state to a short row instead of a tall blank area.
+          className="flex h-37 items-center justify-center text-sm text-[rgb(var(--text-tertiary))] max-sm:h-auto max-sm:py-4"
         >
           {t('homeV2.trend.noData')}
         </div>
@@ -248,10 +248,13 @@ export function AttendanceTrendCard({
     </div>
   )
 
+  const isEmpty = !isLoading && chartData.length === 0
+
   if (bare) {
     return (
       <div className="flex flex-col">
-        <div className="mb-3 flex justify-end">{legend}</div>
+        {/* Phones drop the legend when there's no chart to explain. */}
+        <div className={`mb-3 flex justify-end${isEmpty ? ' max-sm:hidden' : ''}`}>{legend}</div>
         {chartRegion}
       </div>
     )

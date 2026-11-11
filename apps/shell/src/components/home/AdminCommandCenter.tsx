@@ -201,7 +201,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     if (availableSchools.length === 0 && gettingStarted.show) {
       return (
         <motion.div
-          className="flex flex-col gap-4 px-7 py-5 min-h-full bg-[rgb(var(--background-primary))]"
+          className="flex flex-col gap-3 px-4 py-4 sm:gap-4 sm:px-7 sm:py-5 min-h-full bg-[rgb(var(--background-primary))]"
           variants={staggerContainer}
           initial={prefersReducedMotion ? undefined : 'hidden'}
           animate="visible"
@@ -228,7 +228,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
 
   return (
     <motion.div
-      className="flex flex-col gap-4 px-7 py-5 min-h-full bg-[rgb(var(--background-primary))]"
+      className="flex flex-col gap-3 px-4 py-4 sm:gap-4 sm:px-7 sm:py-5 min-h-full bg-[rgb(var(--background-primary))]"
       variants={staggerContainer}
       initial={prefersReducedMotion ? undefined : 'hidden'}
       animate="visible"
@@ -297,7 +297,14 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       {/* SECTION 3: ⑤ WidgetCard grid — insights + details */}
       <SectionErrorBoundary fallbackMessage={t('homeV2.errors.unableToLoadInsights')}>
         <motion.div variants={sectionVariants} transition={{ duration: 0.2 }}>
-          <WidgetGrid>
+          {/* Phones: a swipeable rail (one card + a peek of the next). */}
+          <WidgetGrid
+            phoneLayout="rail"
+            labels={{
+              rail: t('homeV2.rail.region'),
+              goTo: (index, count) => t('homeV2.rail.goTo', { index, count }),
+            }}
+          >
             <WidgetCard
               title={t('homeV2.trend.attendanceTrend')}
               iconSignature="attendance"

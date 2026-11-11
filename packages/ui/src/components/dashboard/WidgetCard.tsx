@@ -11,11 +11,17 @@
  * - States are first-class: `loading` → shimmer skeleton; `empty` → centered
  *   icon + title (+ optional subtitle). No blank cards.
  * - `children` is the one required body slot; `footer` is optional.
+ *
+ * Phones (<640px): cards stack full-width by default. `WidgetGrid
+ * phoneLayout="rail"` instead lays them out as a horizontally swipeable rail
+ * (one card plus a peek of the next, scroll-snap) with pager dots. Empty
+ * states shrink to a compact row.
  */
-import type { ReactNode } from 'react'
+import { Children, useCallback, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Inbox } from 'lucide-react'
 import { AnimatedIcon, type IconName } from '../motion'
-import { cn } from '../../utils'
+import { cn, focusRing } from '../../utils'
+import { useIsPhone } from '../../hooks/useBreakpoint'
 
 export type WidgetSpan = 3 | 4 | 5 | 6 | 7 | 8 | 12
 export type WidgetState = 'ready' | 'loading' | 'empty'
@@ -53,8 +59,128 @@ const SPAN_CLASS: Record<WidgetSpan, string> = {
   12: 'md:col-span-12',
 }
 
-export function WidgetGrid({ children, className }: { children: ReactNode; className?: string }) {
+export interface WidgetGridLabels {
+  /** Accessible name of the phone rail (a labelled carousel group). Default "Widgets". */
+  rail?: string
+  /** Pager dot label. Default "Show card {index} of {count}". */
+  goTo?: (index: number, count: number) => string
+}
+
+export function WidgetGrid({
+  children,
+  className,
+  phoneLayout = 'stack',
+  labels,
+}: {
+  children: ReactNode
+  className?: string
+  /** `rail`: a swipeable card rail below 640px instead of a vertical stack. */
+  phoneLayout?: 'stack' | 'rail'
+  labels?: WidgetGridLabels
+}) {
+  const isPhone = useIsPhone()
+  if (phoneLayout === 'rail' && isPhone) {
+    return (
+      <WidgetRail className={className} labels={labels}>
+        {children}
+      </WidgetRail>
+    )
+  }
   return <div className={cn('grid grid-cols-12 gap-4', className)}>{children}</div>
+}
+
+/**
+ * Phone rail: cards at 86% width so the next one peeks in, snap to start,
+ * bleed to the screen edge (the parent pads 16px on phones). Pager dots
+ * track the scroll position and jump to a card.
+ */
+function WidgetRail({
+  children,
+  className,
+  labels,
+}: {
+  children: ReactNode
+  className?: string
+  labels?: WidgetGridLabels
+}) {
+  const items = Children.toArray(children)
+  const count = items.length
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const goTo = labels?.goTo ?? ((index: number, total: number) => `Show card ${index} of ${total}`)
+
+  const handleScroll = useCallback(() => {
+    const el = scrollerRef.current
+    if (!el || count < 2) return
+    const cards = Array.from(el.children) as HTMLElement[]
+    const start = el.getBoundingClientRect().left
+    let best = 0
+    let bestDist = Infinity
+    cards.forEach((card, i) => {
+      const dist = Math.abs(card.getBoundingClientRect().left - start - 16)
+      if (dist < bestDist) {
+        bestDist = dist
+        best = i
+      }
+    })
+    setActive(best)
+  }, [count])
+
+  const scrollToCard = (index: number) => {
+    const card = scrollerRef.current?.children[index] as HTMLElement | undefined
+    card?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'start' })
+    setActive(index)
+  }
+
+  return (
+    <div className={cn('flex flex-col gap-2.5', className)} data-widget-rail="">
+      <div
+        ref={scrollerRef}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={labels?.rail ?? 'Widgets'}
+        onScroll={handleScroll}
+        className={cn(
+          // items-start: each card keeps its own height, so a compact empty
+          // card isn't stretched to the tallest one.
+          '-mx-4 flex items-start gap-3 overflow-x-auto px-4 scroll-px-4 snap-x snap-mandatory',
+          '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          // Cards: 86% wide so the next one peeks in.
+          '[&>*]:w-[86%] [&>*]:flex-shrink-0 [&>*]:snap-start',
+        )}
+      >
+        {items}
+      </div>
+      {count > 1 && (
+        <div className="flex items-center justify-center gap-1.5" data-widget-rail-dots="">
+          {items.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={goTo(i + 1, count)}
+              aria-current={i === active ? 'true' : undefined}
+              onClick={() => scrollToCard(i)}
+              className={cn(
+                // 24px hit target around a small dot.
+                'grid h-6 w-6 place-items-center rounded-full',
+                focusRing,
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'block h-1.5 rounded-full transition-all duration-[var(--motion-duration-fast)] motion-reduce:transition-none',
+                  i === active
+                    ? 'w-4 bg-[rgb(var(--action-primary-bg))]'
+                    : 'w-1.5 bg-[rgb(var(--border-primary))]',
+                )}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function WidgetCard({
@@ -76,7 +202,7 @@ export function WidgetCard({
     body = <div className="h-32 w-full animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />
   } else if (state === 'empty') {
     body = (
-      <div className="flex min-h-32 flex-col items-center justify-center gap-2 py-6 text-center">
+      <div className="flex min-h-32 flex-col items-center justify-center gap-2 py-6 text-center max-sm:min-h-0 max-sm:py-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]">
           <AnimatedIcon name={empty?.iconSignature} icon={Inbox} size={20} applyAccent={false} />
         </span>

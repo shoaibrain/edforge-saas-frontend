@@ -2,13 +2,16 @@
  * WidgetCard — 12-col spans, one-of metric|link, required body slot, and
  * first-class loading/empty states.
  */
-import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { describe, it, expect, afterEach, beforeEach } from 'vitest'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { WidgetCard, WidgetGrid } from '../dashboard/WidgetCard'
+import { installMatchMedia } from '../data-table/__tests__/matchMedia'
 
 afterEach(() => cleanup())
 
 describe('WidgetGrid', () => {
+  beforeEach(() => installMatchMedia(1280))
+
   it('lays out a 12-column grid', () => {
     const { container } = render(
       <WidgetGrid>
@@ -65,5 +68,53 @@ describe('WidgetCard', () => {
   it('renders an optional footer', () => {
     render(<WidgetCard title="A" footer={<span>View Finance</span>}>b</WidgetCard>)
     expect(screen.getByText('View Finance')).toBeTruthy()
+  })
+})
+
+describe('WidgetGrid phoneLayout="rail" — phone', () => {
+  beforeEach(() => installMatchMedia(375))
+
+  const renderRail = () =>
+    render(
+      <WidgetGrid
+        phoneLayout="rail"
+        labels={{ rail: 'School insights', goTo: (i, n) => `Card ${i} of ${n}` }}
+      >
+        <WidgetCard title="Attendance">a</WidgetCard>
+        <WidgetCard title="Finance">b</WidgetCard>
+        <WidgetCard title="Activity">c</WidgetCard>
+      </WidgetGrid>,
+    )
+
+  it('renders a labelled swipe rail with one pager dot per card', () => {
+    renderRail()
+    const rail = screen.getByRole('group', { name: 'School insights' })
+    expect(rail.getAttribute('aria-roledescription')).toBe('carousel')
+    expect(rail.className).toContain('snap-x')
+    expect(rail.querySelectorAll(':scope > section')).toHaveLength(3)
+    const dots = screen.getAllByRole('button', { name: /Card \d of 3/ })
+    expect(dots).toHaveLength(3)
+    expect(dots[0].getAttribute('aria-current')).toBe('true')
+  })
+
+  it('a pager dot selects its card', () => {
+    renderRail()
+    fireEvent.click(screen.getByRole('button', { name: 'Card 3 of 3' }))
+    expect(screen.getByRole('button', { name: 'Card 3 of 3' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Card 1 of 3' }).getAttribute('aria-current')).toBeNull()
+  })
+
+  it('stacks by default (no rail) and keeps the grid on desktop', () => {
+    const { container, unmount } = render(
+      <WidgetGrid>
+        <WidgetCard title="A">a</WidgetCard>
+      </WidgetGrid>,
+    )
+    expect(container.querySelector('[data-widget-rail]')).toBeNull()
+    unmount()
+    installMatchMedia(1280)
+    const desk = renderRail()
+    expect(desk.container.querySelector('[data-widget-rail]')).toBeNull()
+    expect(desk.container.firstElementChild?.className).toContain('grid-cols-12')
   })
 })

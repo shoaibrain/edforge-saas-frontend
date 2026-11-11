@@ -198,6 +198,15 @@
         "finance": "वित्त",
         "attendance": "उपस्थिति"
       }
+    },
+    "gettingStarted": {
+      "next": "अर्को चरण",
+      "showSteps": "सबै {{count}} चरणहरू देखाउनुहोस्",
+      "hideSteps": "चरणहरू लुकाउनुहोस्"
+    },
+    "rail": {
+      "region": "विद्यालय जानकारी",
+      "goTo": "{{count}} मध्ये कार्ड {{index}} देखाउनुहोस्"
     }
   }
 }
