@@ -136,6 +136,34 @@ describe('StatBand', () => {
     expect(segs[0].className).toContain('first:border-l-0')
   })
 
+  it('becomes a 2-column grid on phones; an odd count lets the lead tile span', () => {
+    // jsdom has no layout — the real grid is asserted in e2e/tests/shell/kpi-band.spec.ts.
+    render(
+      <StatBand
+        ariaLabel="KPIs"
+        metrics={[
+          { label: 'Total enrolled', value: '255', primary: true },
+          { label: 'At risk', value: '4' },
+          { label: 'Attendance', value: '94%' },
+        ]}
+      />,
+    )
+    const band = screen.getByRole('group', { name: 'KPIs' })
+    expect(band.className).toContain('max-sm:grid-cols-2')
+    expect(band.className).toContain('max-sm:gap-px')
+    // Desktop strip unchanged.
+    expect(band.className).toContain('flex')
+    const segs = screen.getAllByRole('status')
+    for (const seg of segs) {
+      expect(seg.className).toContain('max-sm:[&:first-child:nth-last-child(odd)]:col-span-2')
+      expect(seg.className).toContain('max-sm:border-l-0')
+    }
+    // Values step down one size on phones; labels may wrap instead of truncating.
+    expect(segs[0].querySelector('.text-4xl')?.className).toContain('max-sm:text-3xl')
+    expect(segs[1].querySelector('.text-3xl')?.className).toContain('max-sm:text-2xl')
+    expect(screen.getByText('At risk').className).toContain('max-sm:line-clamp-2')
+  })
+
   it('renders an animated-icon signature and marks the segment ef-motion', () => {
     const { container } = render(
       <StatBand metrics={[{ label: 'Enrolled', value: '255', iconSignature: 'students' }]} />,
