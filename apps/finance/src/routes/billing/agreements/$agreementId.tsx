@@ -13,9 +13,8 @@
  */
 
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
-import { Button, Skeleton, StatusBadge } from '@edforge/ui'
+import { Button, Modal, ModalFooter, Skeleton, StatusBadge } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check } from 'lucide-react'
 import { useNavigate, useParams } from '@tanstack/react-router'
@@ -218,26 +217,22 @@ export default function AgreementDetailPage() {
         />
       </div>
 
-      <AnimatePresence>
-        {showActivate && (
-          <ActivateAgreementDialog
-            isPending={activateMutation.isPending}
-            onActivate={handleActivate}
-            onClose={() => setShowActivate(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showActivate && (
+        <ActivateAgreementDialog
+          isPending={activateMutation.isPending}
+          onActivate={handleActivate}
+          onClose={() => setShowActivate(false)}
+        />
+      )}
 
-      <AnimatePresence>
-        {showCancel && (
-          <CancelAgreementDialog
-            title={agreement.title}
-            isPending={cancelMutation.isPending}
-            onConfirm={handleCancel}
-            onClose={() => setShowCancel(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showCancel && (
+        <CancelAgreementDialog
+          title={agreement.title}
+          isPending={cancelMutation.isPending}
+          onConfirm={handleCancel}
+          onClose={() => setShowCancel(false)}
+        />
+      )}
     </div>
   )
 }
@@ -544,23 +539,19 @@ function ActivateAgreementDialog({
   }
 
   return (
-    <DialogShell titleId="activate-agreement-title">
-      <div className="mb-4 flex items-start gap-3">
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isPending}
+      size="md"
+      title={t('agreement.activateDialog.title')}
+      description={t('agreement.activateDialog.description')}
+      icon={
         <div className="rounded-full bg-[rgb(var(--state-success-bg)/0.18)] p-2">
           <Check className="h-5 w-5 text-[rgb(var(--state-success-fg))]" />
         </div>
-        <div>
-          <h3
-            id="activate-agreement-title"
-            className="text-base font-semibold text-[rgb(var(--text-primary))]"
-          >
-            {t('agreement.activateDialog.title')}
-          </h3>
-          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
-            {t('agreement.activateDialog.description')}
-          </p>
-        </div>
-      </div>
+      }
+    >
 
       {conflict === 'openInvoices' && (
         <div className="mb-4 rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.14)] px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
@@ -579,7 +570,7 @@ function ActivateAgreementDialog({
                       {c.invoiceNumber}
                     </span>
                     {c.matchedFeeTypes.length > 0 && (
-                      <span className="ml-2 text-[rgb(var(--text-tertiary))]">
+                      <span className="ms-2 text-[rgb(var(--text-tertiary))]">
                         {c.matchedFeeTypes
                           .map((ft) => feeTypeLabel(t, ft))
                           .join(', ')}
@@ -601,23 +592,23 @@ function ActivateAgreementDialog({
         </div>
       )}
 
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={isPending}>
           {t('actions.cancel')}
         </Button>
         {conflict === 'overlap' ? null : conflict === 'openInvoices' ? (
           <Button onClick={() => void run(true)} disabled={isPending}>
-            {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
             {t('agreement.conflict.acknowledge')}
           </Button>
         ) : (
           <Button onClick={() => void run(false)} disabled={isPending}>
-            {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
             {t('agreement.activateDialog.confirm')}
           </Button>
         )}
-      </div>
-    </DialogShell>
+      </ModalFooter>
+    </Modal>
   )
 }
 
@@ -640,25 +631,21 @@ function CancelAgreementDialog({
   const [reason, setReason] = useState('')
 
   return (
-    <DialogShell titleId="cancel-agreement-title">
-      <div className="mb-4 flex items-start gap-3">
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isPending}
+      size="md"
+      title={t('agreement.cancelDialog.title')}
+      description={`${title} — ${t('agreement.cancelDialog.description')}`}
+      icon={
         <div className="rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] p-2">
           <AlertTriangle className="h-5 w-5 text-[rgb(var(--state-danger-fg))]" />
         </div>
-        <div>
-          <h3
-            id="cancel-agreement-title"
-            className="text-base font-semibold text-[rgb(var(--text-primary))]"
-          >
-            {t('agreement.cancelDialog.title')}
-          </h3>
-          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
-            {title} — {t('agreement.cancelDialog.description')}
-          </p>
-        </div>
-      </div>
+      }
+    >
 
-      <div className="mb-4">
+      <div>
         <label className="mb-1 block text-sm font-medium text-[rgb(var(--text-secondary))]">
           {t('agreement.cancelDialog.reason')}
         </label>
@@ -673,7 +660,7 @@ function CancelAgreementDialog({
         />
       </div>
 
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={isPending}>
           {t('agreement.cancelDialog.keep')}
         </Button>
@@ -683,38 +670,14 @@ function CancelAgreementDialog({
           className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
         >
           {isPending ? (
-            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+            <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
           ) : (
-            <X className="mr-1.5 h-4 w-4" />
+            <X className="me-1.5 h-4 w-4" />
           )}
           {t('agreement.cancelDialog.confirm')}
         </Button>
-      </div>
-    </DialogShell>
-  )
-}
-
-function DialogShell({
-  titleId,
-  children,
-}: {
-  titleId: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="w-full max-w-md rounded-xl bg-[rgb(var(--background-primary))] p-6 shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        {children}
-      </motion.div>
-    </div>
+      </ModalFooter>
+    </Modal>
   )
 }
 

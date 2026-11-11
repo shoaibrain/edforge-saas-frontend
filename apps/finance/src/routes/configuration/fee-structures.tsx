@@ -10,7 +10,7 @@
  *  - Improved error handling with specific error messages in toasts
  */
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { FeeStructure } from "@edforge/types";
@@ -24,7 +24,14 @@ import {
   getGradeLevelsInRange,
   type GradeLevel,
 } from "@aibrains/shared-types";
-import { Button, PageHeader, StatBand, type StatMetric } from "@edforge/ui";
+import {
+  Button,
+  Modal,
+  ModalFooter,
+  PageHeader,
+  StatBand,
+  type StatMetric,
+} from "@edforge/ui";
 import { Plus, AlertTriangle } from "lucide-react";
 import { useAppStore } from "../../stores/app.store";
 import {
@@ -466,70 +473,41 @@ function DeleteConfirmDialog({
 }) {
   const { t } = useTranslation("payments");
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isPending) onCancel();
-    },
-    [onCancel, isPending],
-  );
-
-  useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
-
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget && !isPending) onCancel();
-  };
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]"
-      onClick={handleBackdropClick}
+    <Modal
+      open
+      onClose={onCancel}
+      closeDisabled={isPending}
+      size="sm"
+      title={t("feeStructure.deleteTitle")}
+      description={t("feeStructure.deleteMessage", { feeName })}
+      showCloseButton={false}
+      icon={
+        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]">
+          <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))]" />
+        </div>
+      }
     >
-      <div
-        className="w-full max-w-sm mx-4 p-6 bg-[rgb(var(--background-primary))] rounded-2xl shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delete-fee-title"
-      >
-        {/* Warning icon */}
-        <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]">
-          <AlertTriangle className="w-6 h-6 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]" />
-        </div>
-
-        <h3
-          id="delete-fee-title"
-          className="text-lg font-semibold text-[rgb(var(--text-primary))] text-center"
+      <ModalFooter>
+        <Button
+          variant="outline"
+          onClick={onCancel}
+          disabled={isPending}
+          className="flex-1"
         >
-          {t("feeStructure.deleteTitle")}
-        </h3>
-
-        <p className="text-sm text-[rgb(var(--text-tertiary))] mt-2 text-center">
-          {t("feeStructure.deleteMessage", { feeName })}
-        </p>
-
-        <div className="flex gap-3 mt-6">
-          <Button
-            variant="outline"
-            onClick={onCancel}
-            disabled={isPending}
-            className="flex-1"
-          >
-            {t("actions.cancel")}
-          </Button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isPending}
-            className="flex-1 py-2 rounded-xl bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending
-              ? t("feeStructure.deleting")
-              : t("feeStructure.confirmDelete")}
-          </button>
-        </div>
-      </div>
-    </div>
+          {t("actions.cancel")}
+        </Button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={isPending}
+          className="flex-1 py-2 rounded-xl bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isPending
+            ? t("feeStructure.deleting")
+            : t("feeStructure.confirmDelete")}
+        </button>
+      </ModalFooter>
+    </Modal>
   );
 }

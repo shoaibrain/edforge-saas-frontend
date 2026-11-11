@@ -5,9 +5,8 @@
  * Route: /finance/billing/payments
  */
 
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import {
   Button,
@@ -21,6 +20,8 @@ import {
   Select,
   FilterSelect,
   SelectionContextBar,
+  Modal,
+  ModalFooter,
   type SelectionAction,
 } from '@edforge/ui'
 import type { ColumnDef } from '@edforge/ui'
@@ -32,7 +33,6 @@ import {
   Eye,
   Ban,
   RotateCcw,
-  X,
   AlertTriangle,
   Receipt,
   Download,
@@ -86,138 +86,98 @@ function VoidPaymentDialog({
   const voidSettings = useFinanceSettings()
   const { format: formatAmount } = useCurrency(voidSettings)
   const [reason, setReason] = useState('')
-  const backdropRef = useRef<HTMLDivElement>(null)
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) onCancel()
-    },
-    [onCancel, isPending],
-  )
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
-
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === backdropRef.current && !isPending) onCancel()
-  }
 
   return (
-    <div
-      ref={backdropRef}
-      onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]"
+    <Modal
+      open
+      onClose={onCancel}
+      closeDisabled={isPending}
+      size="sm"
+      title={t('paymentsList.voidPayment')}
+      icon={
+        <div className="p-2 rounded-lg bg-[rgb(var(--state-danger-bg)/0.18)]">
+          <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))]" />
+        </div>
+      }
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-sm mx-4 p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="void-payment-title"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-[rgb(var(--state-danger-bg)/0.18)] ">
-              <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))]" />
-            </div>
-            <h3 id="void-payment-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-              {t('paymentsList.voidPayment')}
-            </h3>
-          </div>
-          <button
-            onClick={onCancel}
-            disabled={isPending}
-            className="p-1 rounded-md hover:bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] disabled:opacity-50"
-            aria-label={t('actions.close')}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
-        {/* Payment details */}
-        <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
+      {/* Payment details */}
+      <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
+        <div className="flex justify-between text-sm">
+          <span className="text-[rgb(var(--text-secondary))]">{t('lineItems.amount')}</span>
+          <span className="font-medium text-[rgb(var(--text-primary))]">
+            {formatAmount(payment.amount)}
+          </span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
+          <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
+            {formatGatewayForLocale(payment.gateway, t)}
+          </span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
+          <span className="font-medium text-[rgb(var(--text-primary))]">
+            {payment.paidAt
+              ? formatDate(payment.paidAt, voidSettings)
+              : payment.createdAt
+                ? formatDate(payment.createdAt, voidSettings)
+                : '-'}
+          </span>
+        </div>
+        {payment.receiptNumber && (
           <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('lineItems.amount')}</span>
+            <span className="text-[rgb(var(--text-secondary))]">{t('receipt.receiptNumber')}</span>
             <span className="font-medium text-[rgb(var(--text-primary))]">
-              {formatAmount(payment.amount)}
+              {payment.receiptNumber}
             </span>
           </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
-              {formatGatewayForLocale(payment.gateway, t)}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">
-              {payment.paidAt
-                ? formatDate(payment.paidAt, voidSettings)
-                : payment.createdAt
-                  ? formatDate(payment.createdAt, voidSettings)
-                  : '-'}
-            </span>
-          </div>
-          {payment.receiptNumber && (
-            <div className="flex justify-between text-sm">
-              <span className="text-[rgb(var(--text-secondary))]">{t('receipt.receiptNumber')}</span>
-              <span className="font-medium text-[rgb(var(--text-primary))]">
-                {payment.receiptNumber}
-              </span>
-            </div>
+        )}
+      </div>
+
+      <p className="text-sm text-[rgb(var(--text-secondary))] mb-4">
+        {t('paymentsList.voidDescription')}
+      </p>
+
+      {/* Reason input */}
+      <div>
+        <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+          {t('paymentsList.voidReason')}
+        </label>
+        <input
+          type="text"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder={t('paymentsList.voidReasonPlaceholder')}
+          className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+          autoFocus
+        />
+      </div>
+
+      <ModalFooter>
+        <Button
+          variant="outline"
+          onClick={onCancel}
+          disabled={isPending}
+          className="flex-1"
+        >
+          {t('actions.cancel')}
+        </Button>
+        <button
+          type="button"
+          onClick={() => onConfirm(reason.trim())}
+          disabled={isPending || !reason.trim()}
+          className="flex-1 py-2 rounded-xl bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin inline me-1.5" />
+          ) : (
+            <Ban className="w-4 h-4 inline me-1.5" />
           )}
-        </div>
-
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-4">
-          {t('paymentsList.voidDescription')}
-        </p>
-
-        {/* Reason input */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-            {t('paymentsList.voidReason')}
-          </label>
-          <input
-            type="text"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder={t('paymentsList.voidReasonPlaceholder')}
-            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            autoFocus
-          />
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3">
-          <Button
-            variant="outline"
-            onClick={onCancel}
-            disabled={isPending}
-            className="flex-1"
-          >
-            {t('actions.cancel')}
-          </Button>
-          <button
-            type="button"
-            onClick={() => onConfirm(reason.trim())}
-            disabled={isPending || !reason.trim()}
-            className="flex-1 py-2 rounded-xl bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" />
-            ) : (
-              <Ban className="w-4 h-4 inline mr-1.5" />
-            )}
-            {t('paymentsList.voidPayment')}
-          </button>
-        </div>
-      </motion.div>
-    </div>
+          {t('paymentsList.voidPayment')}
+        </button>
+      </ModalFooter>
+    </Modal>
   )
 }
 
@@ -244,29 +204,12 @@ function RefundPaymentDialog({
   const [amount, setAmount] = useState(String(payment.amount))
   const [reason, setReason] = useState('')
   const [amountError, setAmountError] = useState('')
-  const backdropRef = useRef<HTMLDivElement>(null)
 
   // Compute the maximum refundable amount (original minus already refunded)
   const totalRefunded = (payment.refunds ?? [])
     .filter((r) => r.status === 'completed')
     .reduce((sum, r) => sum + r.amount, 0)
   const maxRefundable = payment.amount - totalRefunded
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) onCancel()
-    },
-    [onCancel, isPending],
-  )
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
-
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === backdropRef.current && !isPending) onCancel()
-  }
 
   // Validate amount on change
   const handleAmountChange = (value: string) => {
@@ -296,141 +239,118 @@ function RefundPaymentDialog({
     reason.trim().length > 0
 
   return (
-    <div
-      ref={backdropRef}
-      onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]"
+    <Modal
+      open
+      onClose={onCancel}
+      closeDisabled={isPending}
+      size="sm"
+      title={t('paymentsList.refundPayment')}
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-sm mx-4 p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="refund-payment-title"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <h3 id="refund-payment-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-            {t('paymentsList.refundPayment')}
-          </h3>
-          <button
-            onClick={onCancel}
-            disabled={isPending}
-            className="p-1 rounded-md hover:bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] disabled:opacity-50"
-            aria-label={t('actions.close')}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
-        {/* Payment details */}
-        <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
+      {/* Payment details */}
+      <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
+        <div className="flex justify-between text-sm">
+          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.originalAmount')}</span>
+          <span className="font-medium text-[rgb(var(--text-primary))]">
+            {formatAmount(payment.amount)}
+          </span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
+          <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
+            {formatGatewayForLocale(payment.gateway, t)}
+          </span>
+        </div>
+        <div className="flex justify-between text-sm">
+          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
+          <span className="font-medium text-[rgb(var(--text-primary))]">
+            {payment.paidAt
+              ? formatDate(payment.paidAt, refundSettings)
+              : payment.createdAt
+                ? formatDate(payment.createdAt, refundSettings)
+                : '-'}
+          </span>
+        </div>
+        {totalRefunded > 0 && (
           <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.originalAmount')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">
-              {formatAmount(payment.amount)}
+            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.alreadyRefunded')}</span>
+            <span className="font-medium text-[rgb(var(--state-warning-fg))] ">
+              {formatAmount(totalRefunded)}
             </span>
           </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
-              {formatGatewayForLocale(payment.gateway, t)}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">
-              {payment.paidAt
-                ? formatDate(payment.paidAt, refundSettings)
-                : payment.createdAt
-                  ? formatDate(payment.createdAt, refundSettings)
-                  : '-'}
-            </span>
-          </div>
-          {totalRefunded > 0 && (
-            <div className="flex justify-between text-sm">
-              <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.alreadyRefunded')}</span>
-              <span className="font-medium text-[rgb(var(--state-warning-fg))] ">
-                {formatAmount(totalRefunded)}
-              </span>
-            </div>
+        )}
+        <div className="flex justify-between text-sm border-t border-[rgb(var(--border-primary))] pt-1.5 mt-1.5">
+          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.maxRefundable')}</span>
+          <span className="font-semibold text-[rgb(var(--text-primary))]">
+            {formatAmount(maxRefundable)}
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {/* Amount input */}
+        <div>
+          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+            {t('paymentsList.refundAmount', { currency: refundSettings.currency })}
+          </label>
+          <input
+            type="number"
+            value={amount}
+            onChange={(e) => handleAmountChange(e.target.value)}
+            max={maxRefundable}
+            min="0"
+            step="0.01"
+            className={`w-full px-3 py-2 text-sm border rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 ${
+              amountError
+                ? 'border-[rgb(var(--state-danger-border))] focus:ring-[rgb(var(--border-focus)/0.35)]'
+                : 'border-[rgb(var(--border-primary))] focus:ring-[rgb(var(--border-focus)/0.35)]'
+            }`}
+            autoFocus
+          />
+          {amountError && (
+            <p className="mt-1 text-xs text-[rgb(var(--state-danger-fg))]">{amountError}</p>
           )}
-          <div className="flex justify-between text-sm border-t border-[rgb(var(--border-primary))] pt-1.5 mt-1.5">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.maxRefundable')}</span>
-            <span className="font-semibold text-[rgb(var(--text-primary))]">
-              {formatAmount(maxRefundable)}
-            </span>
-          </div>
         </div>
 
-        <div className="space-y-4">
-          {/* Amount input */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.refundAmount', { currency: refundSettings.currency })}
-            </label>
-            <input
-              type="number"
-              value={amount}
-              onChange={(e) => handleAmountChange(e.target.value)}
-              max={maxRefundable}
-              min="0"
-              step="0.01"
-              className={`w-full px-3 py-2 text-sm border rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 ${
-                amountError
-                  ? 'border-[rgb(var(--state-danger-border))] focus:ring-[rgb(var(--border-focus)/0.35)]'
-                  : 'border-[rgb(var(--border-primary))] focus:ring-[rgb(var(--border-focus)/0.35)]'
-              }`}
-              autoFocus
-            />
-            {amountError && (
-              <p className="mt-1 text-xs text-[rgb(var(--state-danger-fg))]">{amountError}</p>
-            )}
-          </div>
-
-          {/* Reason input */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.reasonRequired')}
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              placeholder={t('paymentsList.refundReasonPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
+        {/* Reason input */}
+        <div>
+          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+            {t('paymentsList.reasonRequired')}
+          </label>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={3}
+            placeholder={t('paymentsList.refundReasonPlaceholder')}
+            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+          />
         </div>
+      </div>
 
-        {/* Actions */}
-        <div className="flex gap-3 mt-6">
-          <Button
-            variant="outline"
-            onClick={onCancel}
-            disabled={isPending}
-            className="flex-1"
-          >
-            {t('actions.cancel')}
-          </Button>
-          <button
-            type="button"
-            onClick={() => onConfirm(parsedAmount, reason.trim())}
-            disabled={isPending || !isValid}
-            className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" />
-            ) : null}
-            {parsedAmount > 0 && parsedAmount < payment.amount
-              ? t('paymentsList.refundPartial')
-              : t('paymentsList.refundPayment')}
-          </button>
-        </div>
-      </motion.div>
-    </div>
+      <ModalFooter>
+        <Button
+          variant="outline"
+          onClick={onCancel}
+          disabled={isPending}
+          className="flex-1"
+        >
+          {t('actions.cancel')}
+        </Button>
+        <button
+          type="button"
+          onClick={() => onConfirm(parsedAmount, reason.trim())}
+          disabled={isPending || !isValid}
+          className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin inline me-1.5" />
+          ) : null}
+          {parsedAmount > 0 && parsedAmount < payment.amount
+            ? t('paymentsList.refundPartial')
+            : t('paymentsList.refundPayment')}
+        </button>
+      </ModalFooter>
+    </Modal>
   )
 }
 
@@ -1080,28 +1000,24 @@ export default function PaymentsPage() {
       />
 
       {/* Void Payment Dialog */}
-      <AnimatePresence>
-        {voidTarget && (
-          <VoidPaymentDialog
-            payment={voidTarget}
-            isPending={voidMutation.isPending}
-            onConfirm={handleVoidConfirm}
-            onCancel={() => setVoidTarget(null)}
-          />
-        )}
-      </AnimatePresence>
+      {voidTarget && (
+        <VoidPaymentDialog
+          payment={voidTarget}
+          isPending={voidMutation.isPending}
+          onConfirm={handleVoidConfirm}
+          onCancel={() => setVoidTarget(null)}
+        />
+      )}
 
       {/* Refund Payment Dialog */}
-      <AnimatePresence>
-        {refundTarget && (
-          <RefundPaymentDialog
-            payment={refundTarget}
-            isPending={refundMutation.isPending}
-            onConfirm={handleRefundConfirm}
-            onCancel={() => setRefundTarget(null)}
-          />
-        )}
-      </AnimatePresence>
+      {refundTarget && (
+        <RefundPaymentDialog
+          payment={refundTarget}
+          isPending={refundMutation.isPending}
+          onConfirm={handleRefundConfirm}
+          onCancel={() => setRefundTarget(null)}
+        />
+      )}
 
       {/* Bulk Void Drawer (#229) */}
       <BulkVoidPaymentsDrawer

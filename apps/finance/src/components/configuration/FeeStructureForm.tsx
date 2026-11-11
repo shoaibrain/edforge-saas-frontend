@@ -4,7 +4,7 @@
  * Create/edit form for fee structures using react-hook-form + zod.
  *
  * Sprint 2 improvements:
- *  - Fixed modal overlay (z-50, backdrop click, Escape key)
+ *  - Shared @edforge/ui Modal (focus trap, Esc/backdrop, sheet on phones)
  *  - Multi-select grade-level chips with "All Grades" toggle
  *  - Inline validation errors, amount/tax bounds, date cross-validation
  *
@@ -14,14 +14,14 @@
  *  - academicYearId (UUID) sent alongside academicYear display name
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import type { FeeStructure, FeeFrequency, TaxType } from '@edforge/types'
-import { Button, Select } from '@edforge/ui'
+import { Button, Modal, Select } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { FEE_TYPES, feeTypeLabel } from '../shared/fee-types'
 
 /* ------------------------------------------------------------------ */
@@ -182,251 +182,213 @@ export function FeeStructureForm({
 
   const watchedTaxType = watch('taxType')
 
-  /* --- Escape key handler --- */
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) onClose()
-    },
-    [onClose, isSubmitting],
-  )
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
-
-  /* --- Backdrop click --- */
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget && !isSubmitting) onClose()
-  }
-
+  // Shared Modal: focus trap, Esc/backdrop close, bottom sheet on phones.
+  // Every close path (Esc, backdrop, X, Cancel) is blocked while saving;
+  // the pinned footer keeps Save reachable on this long form.
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]"
-      onClick={handleBackdropClick}
-    >
-      <div
-        className="w-full max-w-lg mx-4 bg-[rgb(var(--background-primary))] rounded-2xl shadow-xl flex flex-col max-h-[85vh]"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="fee-structure-form-title"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[rgb(var(--border-primary))] flex-shrink-0">
-          <h2 id="fee-structure-form-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-            {feeStructure ? t('feeStructure.editFee') : t('feeStructure.addFee')}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('feeStructure.closeForm')}
-            className="p-1.5 rounded-lg hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
-            <X className="w-5 h-5 text-[rgb(var(--text-tertiary))]" />
-          </button>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-4 space-y-5 overflow-y-auto flex-1">
-
-          {/* ── Basic Info ── */}
-          <SectionHeader title={t('feeStructure.sections.basicInfo')} />
-
-          <Field label={t('feeStructure.fields.name')} error={validationError(errors.name?.message)}>
-            <input
-              {...register('name')}
-              className="input"
-              placeholder={t('feeStructure.placeholders.name')}
-            />
-          </Field>
-
-          <Field label={t('feeStructure.fields.description')} error={validationError(errors.description?.message)}>
-            <input
-              {...register('description')}
-              className="input"
-              placeholder={t('feeStructure.placeholders.description')}
-            />
-          </Field>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t('feeStructure.fields.type')} error={validationError(errors.feeType?.message)}>
-              <Controller
-                name="feeType"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={FEE_TYPES.map((ft) => ({ value: ft, label: feeTypeLabel(t, ft) }))}
-                  />
-                )}
-              />
-            </Field>
-            <Field label={t('feeStructure.fields.academicYear')} error={validationError(errors.academicYearId?.message)}>
-              {academicYears.length > 0 ? (
-                <Controller
-                  name="academicYearId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder={t('feeStructure.placeholders.selectYear')}
-                      options={academicYears.map((ay) => ({
-                        value: ay.id,
-                        label: academicYearLabel(ay),
-                      }))}
-                    />
-                  )}
-                />
-              ) : (
-                <p className="text-xs text-[rgb(var(--text-tertiary))] py-2">
-                  {t('feeStructure.academicYearStatus.noneConfigured')}
-                </p>
-              )}
-            </Field>
-          </div>
-
-          {/* ── Pricing ── */}
-          <SectionHeader title={t('feeStructure.sections.pricing')} />
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t('feeStructure.fields.amount')} error={validationError(errors.amount?.message)}>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[rgb(var(--text-tertiary))] pointer-events-none select-none">
-                  {currency}
-                </span>
-                <input
-                  {...register('amount', { valueAsNumber: true })}
-                  type="number"
-                  min="0"
-                  max="10000000"
-                  step={currency === 'NPR' ? '1' : '0.01'}
-                  className="input pl-12"
-                  placeholder={currency === 'NPR' ? '0' : '0.00'}
-                />
-              </div>
-            </Field>
-            <Field label={t('feeStructure.fields.frequency')} error={validationError(errors.frequency?.message)}>
-              <Controller
-                name="frequency"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={FREQUENCIES.map((freq) => ({ value: freq, label: frequencyLabel(freq) }))}
-                  />
-                )}
-              />
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t('feeStructure.fields.taxType')} error={validationError(errors.taxType?.message)}>
-              <Controller
-                name="taxType"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value ?? 'none'}
-                    onChange={field.onChange}
-                    options={TAX_TYPES.map((tt) => ({ value: tt, label: taxTypeLabel(tt) }))}
-                  />
-                )}
-              />
-            </Field>
-            {watchedTaxType !== 'none' && (
-              <Field label={t('feeStructure.fields.taxRate')} error={validationError(errors.taxRate?.message)}>
-                <input
-                  {...register('taxRate', { valueAsNumber: true })}
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  className="input"
-                  placeholder="0"
-                />
-              </Field>
-            )}
-          </div>
-
-          {/* ── Scope ── */}
-          <SectionHeader title={t('feeStructure.sections.scope')} />
-
-          {/* Grade Levels — multi-select dropdown */}
-          <Controller
-            name="gradeLevels"
-            control={control}
-            render={({ field }) => (
-              <GradeLevelSelect
-                value={field.value}
-                onChange={field.onChange}
-                gradeOptions={gradeOptions}
-                error={validationError(errors.gradeLevels?.message)}
-              />
-            )}
-          />
-
-          {/* ── Enrollment Rules ── */}
-          <SectionHeader title={t('feeStructure.sections.enrollmentRules')} />
-
-          <div className="space-y-3 p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                {...register('autoApplyOnEnrollment')}
-                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus))]"
-              />
-              <span className="text-sm text-[rgb(var(--text-primary))]">{t('feeStructure.autoApplyOnEnrollment')}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                {...register('proRateOnMidTermEntry')}
-                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus))]"
-              />
-              <span className="text-sm text-[rgb(var(--text-primary))]">{t('feeStructure.enrollment.proRateOnMidTermEntry')}</span>
-            </label>
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-              {t('feeStructure.enrollment.proRateHelp')}
-            </p>
-          </div>
-
-          {/* ── Effective Period ── */}
-          <SectionHeader title={t('feeStructure.sections.effectivePeriod')} />
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t('feeStructure.fields.effectiveFrom')} error={validationError(errors.effectiveFrom?.message)}>
-              <input {...register('effectiveFrom')} type="date" className="input" />
-            </Field>
-            <Field label={t('feeStructure.fields.effectiveTo')} error={validationError(errors.effectiveTo?.message)}>
-              <input {...register('effectiveTo')} type="date" className="input" />
-            </Field>
-          </div>
-          {calendarSystem === 'bikram_sambat' && (
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-              {t('feeStructure.dateHelp.gregorianStorage')}
-              {enableDualDateDisplay && ` ${t('feeStructure.dateHelp.dualBs')}`}
-            </p>
-          )}
-        </form>
-
-        {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-[rgb(var(--border-primary))] flex-shrink-0">
-          <Button variant="outline" onClick={onClose}>
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isSubmitting}
+      size="lg"
+      title={feeStructure ? t('feeStructure.editFee') : t('feeStructure.addFee')}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             {t('actions.cancel')}
           </Button>
-          <Button
-            onClick={handleSubmit(onSubmit)}
-            disabled={isSubmitting || !isValid}
-          >
+          <Button onClick={handleSubmit(onSubmit)} disabled={isSubmitting || !isValid}>
             {isSubmitting ? t('actions.saving') : t('actions.save')}
           </Button>
-        </div>
-      </div>
+        </>
+      }
+    >
+      {/* Form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
-    </div>
+        {/* ── Basic Info ── */}
+        <SectionHeader title={t('feeStructure.sections.basicInfo')} />
+
+        <Field label={t('feeStructure.fields.name')} error={validationError(errors.name?.message)}>
+          <input
+            {...register('name')}
+            className="input"
+            placeholder={t('feeStructure.placeholders.name')}
+          />
+        </Field>
+
+        <Field label={t('feeStructure.fields.description')} error={validationError(errors.description?.message)}>
+          <input
+            {...register('description')}
+            className="input"
+            placeholder={t('feeStructure.placeholders.description')}
+          />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t('feeStructure.fields.type')} error={validationError(errors.feeType?.message)}>
+            <Controller
+              name="feeType"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={FEE_TYPES.map((ft) => ({ value: ft, label: feeTypeLabel(t, ft) }))}
+                />
+              )}
+            />
+          </Field>
+          <Field label={t('feeStructure.fields.academicYear')} error={validationError(errors.academicYearId?.message)}>
+            {academicYears.length > 0 ? (
+              <Controller
+                name="academicYearId"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder={t('feeStructure.placeholders.selectYear')}
+                    options={academicYears.map((ay) => ({
+                      value: ay.id,
+                      label: academicYearLabel(ay),
+                    }))}
+                  />
+                )}
+              />
+            ) : (
+              <p className="text-xs text-[rgb(var(--text-tertiary))] py-2">
+                {t('feeStructure.academicYearStatus.noneConfigured')}
+              </p>
+            )}
+          </Field>
+        </div>
+
+        {/* ── Pricing ── */}
+        <SectionHeader title={t('feeStructure.sections.pricing')} />
+
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t('feeStructure.fields.amount')} error={validationError(errors.amount?.message)}>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[rgb(var(--text-tertiary))] pointer-events-none select-none">
+                {currency}
+              </span>
+              <input
+                {...register('amount', { valueAsNumber: true })}
+                type="number"
+                min="0"
+                max="10000000"
+                step={currency === 'NPR' ? '1' : '0.01'}
+                className="input pl-12"
+                placeholder={currency === 'NPR' ? '0' : '0.00'}
+              />
+            </div>
+          </Field>
+          <Field label={t('feeStructure.fields.frequency')} error={validationError(errors.frequency?.message)}>
+            <Controller
+              name="frequency"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={FREQUENCIES.map((freq) => ({ value: freq, label: frequencyLabel(freq) }))}
+                />
+              )}
+            />
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t('feeStructure.fields.taxType')} error={validationError(errors.taxType?.message)}>
+            <Controller
+              name="taxType"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value ?? 'none'}
+                  onChange={field.onChange}
+                  options={TAX_TYPES.map((tt) => ({ value: tt, label: taxTypeLabel(tt) }))}
+                />
+              )}
+            />
+          </Field>
+          {watchedTaxType !== 'none' && (
+            <Field label={t('feeStructure.fields.taxRate')} error={validationError(errors.taxRate?.message)}>
+              <input
+                {...register('taxRate', { valueAsNumber: true })}
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                className="input"
+                placeholder="0"
+              />
+            </Field>
+          )}
+        </div>
+
+        {/* ── Scope ── */}
+        <SectionHeader title={t('feeStructure.sections.scope')} />
+
+        {/* Grade Levels — multi-select dropdown */}
+        <Controller
+          name="gradeLevels"
+          control={control}
+          render={({ field }) => (
+            <GradeLevelSelect
+              value={field.value}
+              onChange={field.onChange}
+              gradeOptions={gradeOptions}
+              error={validationError(errors.gradeLevels?.message)}
+            />
+          )}
+        />
+
+        {/* ── Enrollment Rules ── */}
+        <SectionHeader title={t('feeStructure.sections.enrollmentRules')} />
+
+        <div className="space-y-3 p-3 rounded-lg bg-[rgb(var(--background-tertiary))]">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              {...register('autoApplyOnEnrollment')}
+              className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus))]"
+            />
+            <span className="text-sm text-[rgb(var(--text-primary))]">{t('feeStructure.autoApplyOnEnrollment')}</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              {...register('proRateOnMidTermEntry')}
+              className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus))]"
+            />
+            <span className="text-sm text-[rgb(var(--text-primary))]">{t('feeStructure.enrollment.proRateOnMidTermEntry')}</span>
+          </label>
+          <p className="text-xs text-[rgb(var(--text-tertiary))]">
+            {t('feeStructure.enrollment.proRateHelp')}
+          </p>
+        </div>
+
+        {/* ── Effective Period ── */}
+        <SectionHeader title={t('feeStructure.sections.effectivePeriod')} />
+
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t('feeStructure.fields.effectiveFrom')} error={validationError(errors.effectiveFrom?.message)}>
+            <input {...register('effectiveFrom')} type="date" className="input" />
+          </Field>
+          <Field label={t('feeStructure.fields.effectiveTo')} error={validationError(errors.effectiveTo?.message)}>
+            <input {...register('effectiveTo')} type="date" className="input" />
+          </Field>
+        </div>
+        {calendarSystem === 'bikram_sambat' && (
+          <p className="text-xs text-[rgb(var(--text-tertiary))]">
+            {t('feeStructure.dateHelp.gregorianStorage')}
+            {enableDualDateDisplay && ` ${t('feeStructure.dateHelp.dualBs')}`}
+          </p>
+        )}
+      </form>
+    </Modal>
   )
 }
 

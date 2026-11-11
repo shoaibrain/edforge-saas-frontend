@@ -12,8 +12,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Loader2, Mail, Receipt, X } from 'lucide-react'
+import { Loader2, Mail, Receipt } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -23,6 +22,7 @@ import {
 } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { AsyncJobProgress } from './AsyncJobProgress'
+import { FinanceDrawerShell } from '../shared/FinanceDrawerShell'
 import {
   formatAsyncJobToast,
   formatChannelLabel,
@@ -119,175 +119,125 @@ export function BulkSendReceiptsDrawer({
   const showProgress = !!jobId
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          className="fixed inset-0 z-50"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="bulk-send-receipts-title"
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.30)] backdrop-blur-sm"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) handleClose()
-            }}
-            aria-hidden="true"
-          />
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-xl h-full"
+    <FinanceDrawerShell
+      open={open}
+      onClose={handleClose}
+      title={t('asyncJobs.receipts.title')}
+      subtitle={t('asyncJobs.common.selected.payments', { count: payments.length })}
+      icon={<Receipt className="h-5 w-5" />}
+      tone="info"
+      size="xl"
+      closeDisabled={isWorking}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={handleClose}
+            disabled={isWorking}
+            className="px-4 py-2 text-sm font-medium text-[rgb(var(--text-secondary))] bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg hover:bg-[rgb(var(--background-secondary))] transition-colors disabled:opacity-50"
+          >
+            {jobId && (job.data?.status === 'succeeded' || job.data?.status === 'failed') ? t('actions.close') : t('actions.cancel')}
+          </button>
+          {!jobId && (
+            <button
+              type="button"
+              onClick={handleApply}
+              disabled={!canApply}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] rounded-lg hover:brightness-95 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
             >
-              <div className="flex h-full flex-col bg-[rgb(var(--background-primary))] shadow-xl border-l border-[rgb(var(--border-primary))]">
-                <div className="flex items-center justify-between px-6 py-4 border-b border-[rgb(var(--border-primary))]">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)] flex-shrink-0">
-                      <Receipt className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h2
-                        id="bulk-send-receipts-title"
-                        className="text-lg font-semibold text-[rgb(var(--text-primary))] truncate"
-                      >
-                        {t('asyncJobs.receipts.title')}
-                      </h2>
-                      <p className="text-xs text-[rgb(var(--text-tertiary))] tabular-nums">
-                        {t('asyncJobs.common.selected.payments', { count: payments.length })}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    disabled={isWorking}
-                    className="p-1.5 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] transition-colors flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                    aria-label={t('asyncJobs.common.closeDrawer')}
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+              {start.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {t('asyncJobs.common.starting')}
+                </>
+              ) : (
+                <>
+                  <Mail className="w-4 h-4" />
+                  {t('asyncJobs.receipts.send', { count: eligible.length })}
+                </>
+              )}
+            </button>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {showProgress ? (
+          <AsyncJobProgress job={job.data} verbingNoun={t('asyncJobs.receipts.progress')} />
+        ) : (
+          <section>
+            <label className="block text-sm font-medium text-[rgb(var(--text-primary))] mb-2">
+              {t('asyncJobs.common.channel')}
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(['email', 'sms', 'both'] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setChannel(c)}
+                  className={`px-3 py-2 text-sm font-medium border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] ${
+                    channel === c
+                      ? 'bg-[rgb(var(--action-primary-bg)/0.12)] border-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-bg))]'
+                      : 'bg-[rgb(var(--background-primary))] border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]'
+                  }`}
+                >
+                  {formatChannelLabel(t, c)}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
-                <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-                  {showProgress ? (
-                    <AsyncJobProgress job={job.data} verbingNoun={t('asyncJobs.receipts.progress')} />
-                  ) : (
-                    <section>
-                      <label className="block text-sm font-medium text-[rgb(var(--text-primary))] mb-2">
-                        {t('asyncJobs.common.channel')}
-                      </label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {(['email', 'sms', 'both'] as const).map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setChannel(c)}
-                            className={`px-3 py-2 text-sm font-medium border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)] ${
-                              channel === c
-                                ? 'bg-[rgb(var(--action-primary-bg)/0.12)] border-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-bg))]'
-                                : 'bg-[rgb(var(--background-primary))] border-[rgb(var(--border-primary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))]'
-                            }`}
-                          >
-                            {formatChannelLabel(t, c)}
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  )}
+        <section>
+          <h3 className="text-sm font-medium text-[rgb(var(--text-primary))] mb-2">
+            {t('asyncJobs.receipts.willSend', { count: eligible.length })}
+          </h3>
+          {eligible.length === 0 ? (
+            <p className="text-sm text-[rgb(var(--text-tertiary))]">
+              {t('asyncJobs.receipts.noneEligible')}
+            </p>
+          ) : (
+            <ul className="space-y-1 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary)/0.4)] p-2 max-h-40 overflow-y-auto">
+              {eligible.map((p) => (
+                <li
+                  key={p.id}
+                  className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
+                >
+                  <span className="text-[rgb(var(--text-primary))] truncate">
+                    {p.studentName ?? t('asyncJobs.common.unknownStudent')}
+                  </span>
+                  <span className="text-xs text-[rgb(var(--text-tertiary))] font-mono flex-shrink-0">
+                    {p.receiptNumber}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-                  <section>
-                    <h3 className="text-sm font-medium text-[rgb(var(--text-primary))] mb-2">
-                      {t('asyncJobs.receipts.willSend', { count: eligible.length })}
-                    </h3>
-                    {eligible.length === 0 ? (
-                      <p className="text-sm text-[rgb(var(--text-tertiary))]">
-                        {t('asyncJobs.receipts.noneEligible')}
-                      </p>
-                    ) : (
-                      <ul className="space-y-1 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary)/0.4)] p-2 max-h-40 overflow-y-auto">
-                        {eligible.map((p) => (
-                          <li
-                            key={p.id}
-                            className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
-                          >
-                            <span className="text-[rgb(var(--text-primary))] truncate">
-                              {p.studentName ?? t('asyncJobs.common.unknownStudent')}
-                            </span>
-                            <span className="text-xs text-[rgb(var(--text-tertiary))] font-mono flex-shrink-0">
-                              {p.receiptNumber}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-
-                  {skipped.length > 0 && (
-                    <section>
-                      <h3 className="text-sm font-medium text-[rgb(var(--text-tertiary))] mb-2">
-                        {t('asyncJobs.common.willSkip', { count: skipped.length })}
-                      </h3>
-                      <ul className="space-y-1 rounded-lg border border-dashed border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary)/0.2)] p-2 max-h-40 overflow-y-auto">
-                        {skipped.map(({ payment, reason }) => (
-                          <li
-                            key={payment.id}
-                            className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
-                          >
-                            <span className="text-[rgb(var(--text-secondary))] truncate">
-                              {payment.studentName ?? t('asyncJobs.common.unknownStudent')}
-                            </span>
-                            <span className="text-xs text-[rgb(var(--text-tertiary))] flex-shrink-0">
-                              {formatKnownSkipReason(t, reason)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                </div>
-
-                <div className="shrink-0 flex items-center justify-end gap-3 px-6 py-4 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary)/0.5)]">
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    disabled={isWorking}
-                    className="px-4 py-2 text-sm font-medium text-[rgb(var(--text-secondary))] bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg hover:bg-[rgb(var(--background-secondary))] transition-colors disabled:opacity-50"
-                  >
-                    {jobId && (job.data?.status === 'succeeded' || job.data?.status === 'failed') ? t('actions.close') : t('actions.cancel')}
-                  </button>
-                  {!jobId && (
-                    <button
-                      type="button"
-                      onClick={handleApply}
-                      disabled={!canApply}
-                      className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] rounded-lg hover:brightness-95 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    >
-                      {start.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('asyncJobs.common.starting')}
-                        </>
-                      ) : (
-                        <>
-                          <Mail className="w-4 h-4" />
-                          {t('asyncJobs.receipts.send', { count: eligible.length })}
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      )}
-    </AnimatePresence>
+        {skipped.length > 0 && (
+          <section>
+            <h3 className="text-sm font-medium text-[rgb(var(--text-tertiary))] mb-2">
+              {t('asyncJobs.common.willSkip', { count: skipped.length })}
+            </h3>
+            <ul className="space-y-1 rounded-lg border border-dashed border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary)/0.2)] p-2 max-h-40 overflow-y-auto">
+              {skipped.map(({ payment, reason }) => (
+                <li
+                  key={payment.id}
+                  className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
+                >
+                  <span className="text-[rgb(var(--text-secondary))] truncate">
+                    {payment.studentName ?? t('asyncJobs.common.unknownStudent')}
+                  </span>
+                  <span className="text-xs text-[rgb(var(--text-tertiary))] flex-shrink-0">
+                    {formatKnownSkipReason(t, reason)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </FinanceDrawerShell>
   )
 }

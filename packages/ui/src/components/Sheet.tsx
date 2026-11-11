@@ -130,11 +130,11 @@ export function Sheet({
   })
 
   return (
-    <Transition show={open} as={Fragment}>
+    <Transition appear show={open} as={Fragment}>
       <Dialog
         onClose={handleClose}
         aria-label={title ? undefined : ariaLabel}
-        className="relative z-50"
+        className="fixed inset-0 z-50"
       >
         <TransitionChild
           as={Fragment}

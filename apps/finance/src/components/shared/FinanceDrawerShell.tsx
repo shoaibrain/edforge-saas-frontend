@@ -4,9 +4,10 @@
  * pinned footer. Built on @edforge/ui Drawer (headlessui Dialog), so focus
  * trap, Esc-to-close, backdrop click, and portal rendering come for free.
  *
- * Used by RecordPaymentDrawer and the bulk-PDF-export drawers. The older
- * bulk drawers (send receipts/reminders/statements, void, adjust balance)
- * keep their hand-rolled framer-motion shells — migrate them separately.
+ * Used by RecordPaymentDrawer, the bulk-PDF-export drawers, and the bulk
+ * action drawers (send receipts/reminders/statements, void, adjust balance),
+ * which pick a `tone` for the header tile. On phones it renders as a
+ * full-height bottom sheet (via Drawer).
  */
 
 import type { ReactNode } from 'react'

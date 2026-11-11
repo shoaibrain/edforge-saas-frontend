@@ -190,8 +190,8 @@ export function Modal({
   }
 
   return (
-    <Transition show={open} as={Fragment}>
-      <Dialog onClose={handleClose} className="relative z-50">
+    <Transition appear show={open} as={Fragment}>
+      <Dialog onClose={handleClose} className="fixed inset-0 z-50">
         {/* Backdrop */}
         <TransitionChild
           as={Fragment}
