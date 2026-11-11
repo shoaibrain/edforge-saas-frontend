@@ -33,6 +33,18 @@ function valueAt(resource: LocaleObject, key: string): unknown {
   }, resource)
 }
 
+/**
+ * A literal key resolves if it is a plain string, or if it is a counted key:
+ * i18next v25 resolves a key called with a `count` via the CLDR `k_one` / `k_other`
+ * variants, with `k_other` as the required catch-all.
+ */
+function resolves(resource: LocaleObject, key: string): boolean {
+  return (
+    typeof valueAt(resource, key) === 'string' ||
+    typeof valueAt(resource, `${key}_other`) === 'string'
+  )
+}
+
 describe('Finance translation key usage', () => {
   it('resolves literal payments namespace keys used by Finance source', () => {
     const missing: string[] = []
@@ -43,7 +55,7 @@ describe('Finance translation key usage', () => {
       for (const match of source.matchAll(LITERAL_T_KEY_PATTERN)) {
         const key = match[1]
 
-        if (typeof valueAt(payments as LocaleObject, key) !== 'string') {
+        if (!resolves(payments as LocaleObject, key)) {
           missing.push(`${path.relative(process.cwd(), file)} -> ${key}`)
         }
       }

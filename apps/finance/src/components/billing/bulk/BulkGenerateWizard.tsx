@@ -672,17 +672,9 @@ function footerInfo(
     if (lineN === 0) return t('bulkGenerate.footer.addFeeOrLine')
     return t('bulkGenerate.footer.lineItemsAndStudents', {
       lineCount: lineN,
-      lineLabel: t(
-        lineN === 1
-          ? 'bulkGenerate.common.lineItem'
-          : 'bulkGenerate.common.lineItem_plural',
-      ),
+      lineLabel: t('bulkGenerate.common.lineItem', { count: lineN }),
       studentCount: selN,
-      studentLabel: t(
-        selN === 1
-          ? 'bulkGenerate.common.student'
-          : 'bulkGenerate.common.student_plural',
-      ),
+      studentLabel: t('bulkGenerate.common.student', { count: selN }),
     })
   }
   if (step === 2) {

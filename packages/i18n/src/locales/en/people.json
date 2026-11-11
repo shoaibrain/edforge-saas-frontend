@@ -81,8 +81,8 @@
     "clearFilters": "Clear filters",
     "clearActiveFilters": "Clear ({{count}})",
     "clearSelection": "Clear selection",
-    "selectedRows": "{{count}} selected",
-    "selectedRows_plural": "{{count}} selected",
+    "selectedRows_one": "{{count}} selected",
+    "selectedRows_other": "{{count}} selected",
     "paginationShowing": "Showing {{start}}-{{end}} of {{total}} results",
     "rowsPerPage": "{{size}} / page",
     "previousPage": "Prev",
@@ -112,15 +112,15 @@
     }
   },
   "bulkDelete": {
-    "title": "Delete {{count}} staff member?",
-    "title_plural": "Delete {{count}} staff members?",
+    "title_one": "Delete {{count}} staff member?",
+    "title_other": "Delete {{count}} staff members?",
     "description": "This removes their staff records from the roster.",
     "fanOutNote": "Each row is a separate request. A failure on one staff member doesn't roll back the others.",
     "confirm": "Delete {{count}}",
     "deleting": "Deleting…",
     "toasts": {
-      "success": "Deleted {{count}} staff member",
-      "success_plural": "Deleted {{count}} staff members",
+      "success_one": "Deleted {{count}} staff member",
+      "success_other": "Deleted {{count}} staff members",
       "allFailed": "No staff deleted — every request failed",
       "partial": "Deleted {{ok}}; {{failed}} failed"
     }
@@ -402,10 +402,10 @@
       "sections": {
         "personal": "Personal Information"
       },
-      "addressCount": "{{count}} address",
-      "addressCount_plural": "{{count}} addresses",
-      "contactCount": "{{count}} contact",
-      "contactCount_plural": "{{count}} contacts",
+      "addressCount_one": "{{count}} address",
+      "addressCount_other": "{{count}} addresses",
+      "contactCount_one": "{{count}} contact",
+      "contactCount_other": "{{count}} contacts",
       "assigned": "Assigned",
       "userAccountWillBeCreated": "User account will be created",
       "noUserAccount": "No user account",
@@ -565,8 +565,8 @@
     "deleteConfirm": "Are you sure you want to delete this credential? This action cannot be undone.",
     "noExpiration": "No expiration",
     "expired": "Expired",
-    "daysRemaining": "{{count}} day remaining",
-    "daysRemaining_plural": "{{count}} days remaining",
+    "daysRemaining_one": "{{count}} day remaining",
+    "daysRemaining_other": "{{count}} days remaining",
     "expiresOn": "Expires {{date}}",
     "issued": "Issued {{date}}",
     "document": "Document",
@@ -680,10 +680,10 @@
       "cancelFailed": "Failed to cancel leave request"
     },
     "duration": {
-      "days": "{{count}} day",
-      "days_plural": "{{count}} days",
-      "hours": "{{count}} hour",
-      "hours_plural": "{{count}} hours"
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours"
     },
     "status": {
       "approved": "Approved",
@@ -770,10 +770,10 @@
     "emptyTitle": "No Assignments",
     "emptyDescription": "Use the actions menu to assign this staff member to a school.",
     "teachingSections": "Teaching Sections",
-    "sectionsCount": "{{count}} section",
-    "sectionsCount_plural": "{{count}} sections",
-    "studentsCount": "{{count}} student",
-    "studentsCount_plural": "{{count}} students",
+    "sectionsCount_one": "{{count}} section",
+    "sectionsCount_other": "{{count}} sections",
+    "studentsCount_one": "{{count}} student",
+    "studentsCount_other": "{{count}} students",
     "setPrimary": "Set as primary assignment",
     "createAssignment": "Create Assignment",
     "ongoingHelp": "Leave blank for ongoing",
@@ -828,8 +828,8 @@
       "terminateConfirmBody": "This signs {{name}} out of every device and revokes their tokens — they'll need to sign in again.",
       "terminateConfirm": "Terminate",
       "cancel": "Cancel",
-      "terminateSuccess": "Terminated {{count}} session.",
-      "terminateSuccess_plural": "Terminated {{count}} sessions.",
+      "terminateSuccess_one": "Terminated {{count}} session.",
+      "terminateSuccess_other": "Terminated {{count}} sessions.",
       "terminateError": "Couldn't terminate sessions. Please try again."
     }
   },

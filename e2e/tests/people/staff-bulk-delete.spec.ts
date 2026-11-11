@@ -22,7 +22,8 @@ test.describe('Staff bulk delete (selection bar)', () => {
 
     await page.getByRole('checkbox', { name: 'Select all rows' }).check()
     const bar = page.getByRole('toolbar', { name: 'Selection actions' })
-    await expect(bar.getByText('3 selected')).toBeVisible()
+    // .first(): the bar also mirrors the count into an sr-only aria-live region.
+    await expect(bar.getByText('3 selected').first()).toBeVisible()
     await bar.getByRole('button', { name: 'Delete selected' }).click()
 
     // Modal confirms with the fan-out count and lists the targets.

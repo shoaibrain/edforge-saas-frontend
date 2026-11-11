@@ -25,14 +25,23 @@ function humanizeEnum(value: string): string {
   return value.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
+const EN_PLURAL_RULES = new Intl.PluralRules('en')
+
+/**
+ * English fallback lookup. Mirrors i18next v4+ JSON plural resolution: counted
+ * keys live under CLDR suffixes (`key_one` / `key_other`), not a bare `key`.
+ */
 function lookupFallback(key: string, options?: TranslateOptions): string | undefined {
-  const pluralKey =
-    typeof options?.count === 'number' &&
-    options.count !== 1 &&
-    getStringByPath(enAcademics, `${key}_plural`)
-      ? `${key}_plural`
-      : key
-  return getStringByPath(enAcademics, pluralKey)
+  if (options?.count != null) {
+    // Callers sometimes pass a pre-formatted count ("1,234"); treat non-numeric as `other`.
+    const count = Number(options.count)
+    const category = Number.isFinite(count) ? EN_PLURAL_RULES.select(count) : 'other'
+    const plural =
+      getStringByPath(enAcademics, `${key}_${category}`) ??
+      getStringByPath(enAcademics, `${key}_other`)
+    if (plural) return plural
+  }
+  return getStringByPath(enAcademics, key)
 }
 
 function getStringByPath(source: unknown, key: string): string | undefined {

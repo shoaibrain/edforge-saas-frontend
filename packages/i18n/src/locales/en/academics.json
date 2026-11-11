@@ -195,8 +195,8 @@
       "pickupAuthorized": "Pickup Authorized",
       "noGuardian": "No guardian on file",
       "guardians": "Guardians",
-      "guardianCount": "{{value}} Guardian",
-      "guardianCount_plural": "{{value}} Guardians",
+      "guardianCount_one": "{{value}} Guardian",
+      "guardianCount_other": "{{value}} Guardians",
       "cellAria": "{{value}} guardian(s); primary {{firstName}} {{lastName}}, {{relationship}}",
       "relationships": {
         "mother": "Mother",
@@ -280,8 +280,8 @@
       "enrolledAcrossGrades": "{{students}} students enrolled across {{grades}} grades",
       "attendanceToday": "{{rate}}% attendance today",
       "noAttendanceData": "no attendance data",
-      "atRiskStudents": "{{value}} at-risk student",
-      "atRiskStudents_plural": "{{value}} at-risk students",
+      "atRiskStudents_one": "{{value}} at-risk student",
+      "atRiskStudents_other": "{{value}} at-risk students",
       "noAtRiskStudents": "no at-risk students"
     },
     "empty": {
@@ -416,28 +416,28 @@
         "missingGradeLevel": "Missing grade level"
       },
       "preview": {
-        "rows": "{{value}} row",
-        "rows_plural": "{{value}} rows",
-        "invalidRows": "{{value}} row with errors (will be skipped)",
-        "invalidRows_plural": "{{value}} rows with errors (will be skipped)",
+        "rows_one": "{{value}} row",
+        "rows_other": "{{value}} rows",
+        "invalidRows_one": "{{value}} row with errors (will be skipped)",
+        "invalidRows_other": "{{value}} rows with errors (will be skipped)",
         "rowError": "Row {{row}}: {{errors}}",
-        "andMore": "...and {{value}} more",
-        "andMore_plural": "...and {{value}} more",
+        "andMore_one": "...and {{value}} more",
+        "andMore_other": "...and {{value}} more",
         "status": "Status",
         "error": "Error",
         "valid": "Valid"
       },
       "importing": {
-        "title": "Importing {{value}} student...",
-        "title_plural": "Importing {{value}} students...",
+        "title_one": "Importing {{value}} student...",
+        "title_other": "Importing {{value}} students...",
         "keepOpen": "Please do not close this window."
       },
       "results": {
         "imported": "Imported",
         "skipped": "Skipped",
         "errors": "Errors",
-        "pendingNoticeStart": "{{value}} student imported as",
-        "pendingNoticeStart_plural": "{{value}} students imported as",
+        "pendingNoticeStart_one": "{{value}} student imported as",
+        "pendingNoticeStart_other": "{{value}} students imported as",
         "pendingNoticeEnd": ". Visit the Pending tab to review and enroll them.",
         "duplicatesTitle": "Duplicate matches found",
         "duplicateRow": "Row {{row}}: matched {{matches}} ({{confidence}} confidence)",
@@ -481,8 +481,8 @@
     "clearFilters": "Clear filters",
     "clearActiveFilters": "Clear ({{count}})",
     "clearSelection": "Clear selection",
-    "selectedRows": "{{count}} selected",
-    "selectedRows_plural": "{{count}} selected",
+    "selectedRows_one": "{{count}} selected",
+    "selectedRows_other": "{{count}} selected",
     "paginationShowing": "Showing {{start}}-{{end}} of {{total}} results",
     "rowsPerPage": "{{size}} / page",
     "previousPage": "Prev",
@@ -645,8 +645,8 @@
       "allPresent": "All students marked present",
       "allAbsent": "All students marked absent",
       "allCleared": "All entries cleared",
-      "saved": "Attendance saved for {{count}} student",
-      "saved_plural": "Attendance saved for {{count}} students"
+      "saved_one": "Attendance saved for {{count}} student",
+      "saved_other": "Attendance saved for {{count}} students"
     },
     "saveStatus": {
       "saved": "Saved",
@@ -684,8 +684,8 @@
       "coverageTitle": "Coverage = students recorded ÷ enrolled (how much of today's roll-call is done). This is different from the attendance rate, which is how many of the recorded students were present.",
       "absenceBreakdownTitle": "Today's Absence Breakdown",
       "noAbsencesYet": "no absences recorded yet",
-      "absences": "{{count}} absence",
-      "absences_plural": "{{count}} absences",
+      "absences_one": "{{count}} absence",
+      "absences_other": "{{count}} absences",
       "absenceCategories": {
         "unexcused": "Unexcused",
         "excused": "Excused",
@@ -736,8 +736,8 @@
       "alertsSubtitle": "Students below {{threshold}}% attendance rate · sorted by severity",
       "below": "Below",
       "thresholdAria": "Low-attendance alert threshold",
-      "showingAtRisk": "Showing {{shown}} of {{total}} at-risk student",
-      "showingAtRisk_plural": "Showing {{shown}} of {{total}} at-risk students",
+      "showingAtRisk_one": "Showing {{shown}} of {{total}} at-risk student",
+      "showingAtRisk_other": "Showing {{shown}} of {{total}} at-risk students",
       "noBelowThreshold": "No students below the attendance threshold",
       "columns": {
         "student": "Student",
@@ -865,16 +865,16 @@
     "teacher": "Teacher",
     "primaryInstructor": "Primary Instructor",
     "student": "Student",
-    "students": "{{count}} student",
-    "students_plural": "{{count}} students",
+    "students_one": "{{count}} student",
+    "students_other": "{{count}} students",
     "course": "Course",
-    "courses": "{{count}} course",
-    "courses_plural": "{{count}} courses",
+    "courses_one": "{{count}} course",
+    "courses_other": "{{count}} courses",
     "section": "Section",
-    "sections": "{{count}} section",
-    "sections_plural": "{{count}} sections",
-    "staff": "{{count}} staff",
-    "staff_plural": "{{count}} staff",
+    "sections_one": "{{count}} section",
+    "sections_other": "{{count}} sections",
+    "staff_one": "{{count}} staff",
+    "staff_other": "{{count}} staff",
     "more": "+{{count}} more",
     "comingSoon": "{{action}} for {{countLabel}} — coming soon"
   },
@@ -1127,13 +1127,13 @@
       "noSubjectsDescription": "Add subjects in the Subjects tab before entering scores.",
       "lockedStatus": "Score entry is locked while the exam is {{status}}. Scores can only be entered or edited in Scheduled or In Progress.",
       "lockedPermission": "You do not have permission to edit scores.",
-      "invalidRows": "{{count}} row invalid (0–{{max}})",
-      "invalidRows_plural": "{{count}} rows invalid (0–{{max}})",
+      "invalidRows_one": "{{count}} row invalid (0–{{max}})",
+      "invalidRows_other": "{{count}} rows invalid (0–{{max}})",
       "noChanges": "No changes",
-      "pendingChanges": "{{count}} change pending",
-      "pendingChanges_plural": "{{count}} changes pending",
-      "blankCount": "{{count}} blank",
-      "blankCount_plural": "{{count}} blanks",
+      "pendingChanges_one": "{{count}} change pending",
+      "pendingChanges_other": "{{count}} changes pending",
+      "blankCount_one": "{{count}} blank",
+      "blankCount_other": "{{count}} blanks",
       "saving": "Saving...",
       "saveScores": "Save Scores"
     }
@@ -1244,8 +1244,8 @@
       "title": "{{grade}} Details",
       "editComingSoon": "Edit functionality coming soon",
       "exportComingSoon": "Export functionality coming soon",
-      "assignedToLevel": "{{value}} course assigned to this level",
-      "assignedToLevel_plural": "{{value}} courses assigned to this level",
+      "assignedToLevel_one": "{{value}} course assigned to this level",
+      "assignedToLevel_other": "{{value}} courses assigned to this level",
       "courses": "Courses",
       "assignedCourses": "Assigned Courses",
       "noCoursesAssigned": "No courses assigned to this grade level",
@@ -1294,8 +1294,8 @@
       "noSectionsTitle": "No Sections Yet",
       "noSectionsDescription": "No class sections have been created for this course.",
       "goToScheduling": "Go to Scheduling",
-      "sectionCount": "{{value}} section",
-      "sectionCount_plural": "{{value}} sections",
+      "sectionCount_one": "{{value}} section",
+      "sectionCount_other": "{{value}} sections",
       "sectionTitle": "Section {{section}}",
       "loadMoreSections": "Load More Sections",
       "standardsTitle": "Learning Standards",
@@ -1303,8 +1303,8 @@
       "notFoundTitle": "Course Not Found",
       "notFoundDescription": "This course may have been removed or you don't have access.",
       "backToCurriculum": "Back to Curriculum",
-      "credits": "{{value}} credit",
-      "credits_plural": "{{value}} credits",
+      "credits_one": "{{value}} credit",
+      "credits_other": "{{value}} credits",
       "courseTabs": "Course tabs"
     }
   },
@@ -1326,20 +1326,20 @@
       "gradeShort": "Gr {{grade}}"
     },
     "summary": {
-      "additions": "{{value}} addition",
-      "additions_plural": "{{value}} additions",
-      "removals": "{{value}} removal",
-      "removals_plural": "{{value}} removals",
-      "conflicts": "{{value}} conflict",
-      "conflicts_plural": "{{value}} conflicts",
+      "additions_one": "{{value}} addition",
+      "additions_other": "{{value}} additions",
+      "removals_one": "{{value}} removal",
+      "removals_other": "{{value}} removals",
+      "conflicts_one": "{{value}} conflict",
+      "conflicts_other": "{{value}} conflicts",
       "processing": "Processing {{progress}} of {{total}}..."
     },
     "toast": {
-      "allApplied": "All {{value}} change applied successfully",
-      "allApplied_plural": "All {{value}} changes applied successfully",
+      "allApplied_one": "All {{value}} change applied successfully",
+      "allApplied_other": "All {{value}} changes applied successfully",
       "partialApplied": "{{success}} changes applied, {{failed}} failed. Review and retry failed changes.",
-      "allFailed": "All {{value}} change failed. Please check your connection and try again.",
-      "allFailed_plural": "All {{value}} changes failed. Please check your connection and try again."
+      "allFailed_one": "All {{value}} change failed. Please check your connection and try again.",
+      "allFailed_other": "All {{value}} changes failed. Please check your connection and try again."
     },
     "filters": {
       "gradeLevel": "Grade Level",
@@ -1387,8 +1387,8 @@
       "contactInformation": "Contact Information",
       "hiredOn": "Hired {{date}}",
       "assignedSections": "Assigned Sections",
-      "sectionCount": "{{value}} section",
-      "sectionCount_plural": "{{value}} sections",
+      "sectionCount_one": "{{value}} section",
+      "sectionCount_other": "{{value}} sections",
       "noSections": "No sections assigned",
       "sectionFallback": "Section",
       "sectionTitle": "Section {{section}}"
@@ -1398,12 +1398,12 @@
     "title": "{{title}} Overview",
     "retryLoading": "Retry loading",
     "insight": {
-      "enrolledAcrossGrades": "{{students}} student enrolled across {{grades}} grades",
-      "enrolledAcrossGrades_plural": "{{students}} students enrolled across {{grades}} grades",
+      "enrolledAcrossGrades_one": "{{students}} student enrolled across {{grades}} grades",
+      "enrolledAcrossGrades_other": "{{students}} students enrolled across {{grades}} grades",
       "attendanceToday": "{{value}}% attendance today",
       "noAttendanceData": "no attendance data",
-      "atRiskStudents": "{{count}} at-risk student",
-      "atRiskStudents_plural": "{{count}} at-risk students",
+      "atRiskStudents_one": "{{count}} at-risk student",
+      "atRiskStudents_other": "{{count}} at-risk students",
       "noAtRiskStudents": "no at-risk students"
     },
     "guards": {
@@ -1479,8 +1479,8 @@
       "title": "Enrollment by grade level",
       "total": "{{total}} total",
       "aria": "Enrollment by grade level, {{total}} total students",
-      "tooltip": "{{count}} student · {{percentage}}%",
-      "tooltip_plural": "{{count}} students · {{percentage}}%",
+      "tooltip_one": "{{count}} student · {{percentage}}%",
+      "tooltip_other": "{{count}} students · {{percentage}}%",
       "empty": "No enrollment data",
       "viewEnrollment": "View Enrollment"
     },
@@ -1494,16 +1494,16 @@
       "viewAll": "View all {{count}} at-risk students"
     },
     "alerts": {
-      "criticalTitle": "{{count}} student below 80% attendance — immediate intervention needed",
-      "criticalTitle_plural": "{{count}} students below 80% attendance — immediate intervention needed",
+      "criticalTitle_one": "{{count}} student below 80% attendance — immediate intervention needed",
+      "criticalTitle_other": "{{count}} students below 80% attendance — immediate intervention needed",
       "criticalSubtitle": "30-day period · {{total}} total at-risk",
       "viewDetails": "View details",
-      "warningTitle": "{{count}} student below 90% attendance threshold",
-      "warningTitle_plural": "{{count}} students below 90% attendance threshold",
+      "warningTitle_one": "{{count}} student below 90% attendance threshold",
+      "warningTitle_other": "{{count}} students below 90% attendance threshold",
       "warningSubtitle": "Attendance rate below school threshold",
       "review": "Review",
-      "unrecordedTitle": "{{count}} student without attendance record today",
-      "unrecordedTitle_plural": "{{count}} students without attendance record today",
+      "unrecordedTitle_one": "{{count}} student without attendance record today",
+      "unrecordedTitle_other": "{{count}} students without attendance record today",
       "unrecordedSubtitle": "Attendance has not been recorded for all students today"
     },
     "staffRoster": {
@@ -1516,8 +1516,8 @@
       "general": "General",
       "fullTime": "Full-time",
       "contract": "Contract",
-      "teachers": "{{count}} teacher",
-      "teachers_plural": "{{count}} teachers"
+      "teachers_one": "{{count}} teacher",
+      "teachers_other": "{{count}} teachers"
     },
     "options": {
       "title": "Page options",
@@ -1579,8 +1579,8 @@
     },
     "bulkDrawer": {
       "title": "Change exam status",
-      "selectedCount": "{{value}} exam selected",
-      "selectedCount_plural": "{{value}} exams selected",
+      "selectedCount_one": "{{value}} exam selected",
+      "selectedCount_other": "{{value}} exams selected",
       "moveTo": "Move to",
       "noSharedTarget": "No status is reachable from every selected exam — narrow the selection or move them in groups.",
       "targetStatusAria": "Target status",
@@ -1588,16 +1588,16 @@
       "optional": "(optional)",
       "notesPlaceholder": "Add a reason or context that goes with every transition...",
       "selection": "Selection ({{count}})",
-      "statusCount": "{{value}} exam",
-      "statusCount_plural": "{{value}} exams",
+      "statusCount_one": "{{value}} exam",
+      "statusCount_other": "{{value}} exams",
       "pickTarget": "pick a target",
       "targetPreview": "→ {{target}}",
       "skippedPreview": "— skipped (no path to {{target}})",
       "applying": "Applying...",
       "applyTo": "Apply to {{count}}",
       "toast": {
-        "movedAll": "Moved {{value}} exam to {{target}}",
-        "movedAll_plural": "Moved {{value}} exams to {{target}}",
+        "movedAll_one": "Moved {{value}} exam to {{target}}",
+        "movedAll_other": "Moved {{value}} exams to {{target}}",
         "noneMoved": "No exams moved — {{error}}",
         "movedPartial": "Moved {{value}} to {{target}}",
         "skipped": "{{value}} skipped",
@@ -1923,8 +1923,8 @@
       "noPolicyTitle": "No grading policy configured",
       "noPolicyDescription": "Grades will use simple averaging without letter grades or category weights.",
       "noDefaultPolicyTitle": "No default grading policy set",
-      "noDefaultPolicyDescription": "You have {{count}} grading policy, but none is marked as default.",
-      "noDefaultPolicyDescription_plural": "You have {{count}} grading policies, but none is marked as default.",
+      "noDefaultPolicyDescription_one": "You have {{count}} grading policy, but none is marked as default.",
+      "noDefaultPolicyDescription_other": "You have {{count}} grading policies, but none is marked as default.",
       "setAcademicYearBeforeGrades": "Set up an academic year before recording grades.",
       "classAverage": "class average",
       "gradedChip": "{{pct}}% graded · avg {{avg}}%",
@@ -1991,8 +1991,8 @@
       "studentsWithCapacity": "{{current}}/{{max}} students ({{percent}}%)",
       "enrolledWithCapacity": "{{current}}/{{max}} enrolled ({{percent}}%)",
       "studentsRecordedToday": "{{recorded}} of {{total}} students recorded today",
-      "studentsEnrolledCount": "{{count}} students enrolled",
-      "studentsEnrolledCount_plural": "{{count}} students enrolled",
+      "studentsEnrolledCount_one": "{{count}} students enrolled",
+      "studentsEnrolledCount_other": "{{count}} students enrolled",
       "todayRate": "today's rate",
       "course": "Course",
       "teacher": "Teacher",
@@ -2050,8 +2050,8 @@
       "failedLoadClasswork": "Failed to load classwork"
     },
     "toast": {
-      "notifyComingSoon": "Notify {{count}} section - coming soon",
-      "notifyComingSoon_plural": "Notify {{count}} sections - coming soon"
+      "notifyComingSoon_one": "Notify {{count}} section - coming soon",
+      "notifyComingSoon_other": "Notify {{count}} sections - coming soon"
     },
     "signals": {
       "atCapacityTitle": "{{count}} sections are at seat capacity",
@@ -2435,10 +2435,10 @@
       "dateDescription": "Dates are read as Bikram Sambat and converted to Gregorian on the server."
     },
     "summary": {
-      "fileSummary": "{{rows}} row · {{mapped}} of 20 IEMIS columns mapped",
-      "fileSummary_plural": "{{rows}} rows · {{mapped}} of 20 IEMIS columns mapped",
-      "extraColumns": "{{count}} extra column ignored",
-      "extraColumns_plural": "{{count}} extra columns ignored",
+      "fileSummary_one": "{{rows}} row · {{mapped}} of 20 IEMIS columns mapped",
+      "fileSummary_other": "{{rows}} rows · {{mapped}} of 20 IEMIS columns mapped",
+      "extraColumns_one": "{{count}} extra column ignored",
+      "extraColumns_other": "{{count}} extra columns ignored",
       "willImport": "Will import",
       "blocked": "Blocked by errors",
       "duplicates": "Duplicates (skip)",
@@ -2457,8 +2457,8 @@
     "actions": {
       "downloadFindings": "Download findings CSV",
       "cancel": "Cancel",
-      "importStudents": "Import {{count}} student",
-      "importStudents_plural": "Import {{count}} students",
+      "importStudents_one": "Import {{count}} student",
+      "importStudents_other": "Import {{count}} students",
       "noRows": "No rows to import",
       "importAnother": "Import another file",
       "viewStudents": "View students",
@@ -2466,8 +2466,8 @@
       "importNow": "Import {{value}} now"
     },
     "duplicates": {
-      "title": "{{count}} duplicate will be skipped",
-      "title_plural": "{{count}} duplicates will be skipped",
+      "title_one": "{{count}} duplicate will be skipped",
+      "title_other": "{{count}} duplicates will be skipped",
       "description": "These rows have an emisStudentId that already exists in this tenant. They will not be re-created; existing records are untouched.",
       "row": "Row {{row}} - emisStudentId {{emisStudentId}} already at student id {{studentId}}",
       "andMore": "...and {{value}} more"
@@ -2475,13 +2475,13 @@
     "confirm": {
       "title": "Confirm IEMIS import",
       "description": "You are about to commit the dry-run. This cannot be undone.",
-      "summary": "{{count}} student record will be created in {{schoolName}}.",
-      "summary_plural": "{{count}} student records will be created in {{schoolName}}.",
+      "summary_one": "{{count}} student record will be created in {{schoolName}}.",
+      "summary_other": "{{count}} student records will be created in {{schoolName}}.",
       "andEnrolled": "and enrolled in {{yearName}}",
-      "skipped": "{{count}} duplicate will be skipped.",
-      "skipped_plural": "{{count}} duplicates will be skipped.",
-      "failed": "{{count}} row blocked by errors will not import.",
-      "failed_plural": "{{count}} rows blocked by errors will not import.",
+      "skipped_one": "{{count}} duplicate will be skipped.",
+      "skipped_other": "{{count}} duplicates will be skipped.",
+      "failed_one": "{{count}} row blocked by errors will not import.",
+      "failed_other": "{{count}} rows blocked by errors will not import.",
       "ack": "I have reviewed the dry-run findings and confirm the destination school is correct."
     },
     "progress": {
@@ -2500,8 +2500,8 @@
       "inYear": " in {{yearName}}",
       "duration": "Took {{seconds}}s.",
       "truncated": "The first 500 findings are shown. Re-run a dry-run to download the full findings CSV.",
-      "findings": "{{count}} finding from import",
-      "findings_plural": "{{count}} findings from import"
+      "findings_one": "{{count}} finding from import",
+      "findings_other": "{{count}} findings from import"
     }
   },
   "calendarModule": {
@@ -2998,8 +2998,8 @@
     "name": "Family name",
     "notes": "Notes",
     "members": "Members",
-    "memberCount": "{{count}} member",
-    "memberCount_plural": "{{count}} members",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members",
     "addMember": "Add student",
     "removeMember": "Remove student",
     "relationshipNote": "Relationship note",
@@ -3018,8 +3018,8 @@
     "siblings": {
       "title": "Siblings",
       "none": "No siblings on record.",
-      "count": "{{count}} sibling",
-      "count_plural": "{{count}} siblings",
+      "count_one": "{{count}} sibling",
+      "count_other": "{{count}} siblings",
       "inGrade": "Grade {{grade}}",
       "notInFamily": "This student is not part of a family.",
       "viewFamily": "View family"

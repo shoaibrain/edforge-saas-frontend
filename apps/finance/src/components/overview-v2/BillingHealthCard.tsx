@@ -157,12 +157,7 @@ function DonutTooltip({ active, payload }: any) {
     <div className="rounded-lg border px-3 py-2 text-xs shadow-lg bg-[rgb(var(--background-secondary))] border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))]">
       <div className="font-semibold">{d.name}</div>
       <div className="text-[rgb(var(--text-disabled))]">
-        {t(
-          d.value === 1
-            ? "overview.billingHealth.invoiceCount"
-            : "overview.billingHealth.invoiceCount_plural",
-          { count: d.value },
-        )}{" "}
+        {t("overview.billingHealth.invoiceCount", { count: d.value })}{" "}
         · {d.payload.pct}%
       </div>
     </div>

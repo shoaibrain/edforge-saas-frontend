@@ -111,8 +111,8 @@
     "attendance": {
       "classroomAttendance": "कक्षा उपस्थिति",
       "todayRate": "{{rate}}% आज",
-      "sectionsTotal": "{{count}} खण्ड जम्मा",
-      "sectionsTotal_plural": "{{count}} खण्डहरू जम्मा",
+      "sectionsTotal_one": "{{count}} खण्ड जम्मा",
+      "sectionsTotal_other": "{{count}} खण्डहरू जम्मा",
       "recorded": "{{taken}}/{{total}} रेकर्ड गरिएको",
       "overallRate": "{{rate}}% समग्र",
       "section": "खण्ड",

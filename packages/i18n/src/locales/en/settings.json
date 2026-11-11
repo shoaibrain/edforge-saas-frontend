@@ -104,16 +104,16 @@
     "confirmPasswordPlaceholder": "Confirm new password",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "activeSessionsCount": "{{count}} active session",
-    "activeSessionsCount_plural": "{{count}} active sessions",
+    "activeSessionsCount_one": "{{count}} active session",
+    "activeSessionsCount_other": "{{count}} active sessions",
     "noSessions": "No active sessions.",
     "sessionsError": "Couldn't load your sessions.",
     "retry": "Retry",
     "signOutOtherDevices": "Sign out other devices",
     "sessionRevoked": "Session signed out.",
     "sessionRevokeError": "Couldn't sign out that session. Please try again.",
-    "otherDevicesSignedOut": "Signed out {{count}} other session.",
-    "otherDevicesSignedOut_plural": "Signed out {{count}} other sessions.",
+    "otherDevicesSignedOut_one": "Signed out {{count}} other session.",
+    "otherDevicesSignedOut_other": "Signed out {{count}} other sessions.",
     "noLoginHistory": "No login history yet.",
     "loginHistoryError": "Couldn't load your login history.",
     "loadMore": "Load more",
@@ -300,8 +300,8 @@
   },
   "schoolRooms": {
     "title": "Rooms & Locations",
-    "summary": "{{count}} room · {{active}} active",
-    "summary_plural": "{{count}} rooms · {{active}} active",
+    "summary_one": "{{count}} room · {{active}} active",
+    "summary_other": "{{count}} rooms · {{active}} active",
     "actions": {
       "add": "Add Room"
     },
@@ -315,8 +315,8 @@
       "other": "Other"
     },
     "searchPlaceholder": "Search rooms...",
-    "capacitySeats": "{{count}} seat",
-    "capacitySeats_plural": "{{count}} seats",
+    "capacitySeats_one": "{{count}} seat",
+    "capacitySeats_other": "{{count}} seats",
     "status": {
       "active": "Active",
       "inactive": "Inactive"
@@ -409,12 +409,12 @@
       "descriptionSuffix": "This action cannot be undone."
     },
     "bulkDelete": {
-      "title": "Delete {{count}} Department",
-      "title_plural": "Delete {{count}} Departments",
+      "title_one": "Delete {{count}} Department",
+      "title_other": "Delete {{count}} Departments",
       "description": "You're about to permanently delete the following departments. This cannot be undone.",
       "confirm": "Delete {{count}}",
-      "success": "Deleted {{count}} department",
-      "success_plural": "Deleted {{count}} departments",
+      "success_one": "Deleted {{count}} department",
+      "success_other": "Deleted {{count}} departments",
       "partial": "Deleted {{deleted}}; {{failed}} failed"
     },
     "selection": {
@@ -803,8 +803,8 @@
       "startDate": "Exam Start Date",
       "endDate": "Exam End Date",
       "saveDates": "Save exam dates",
-      "warningTitle": "Heads up — {{count}} date in this exam window overlaps a holiday:",
-      "warningTitle_plural": "Heads up — {{count}} dates in this exam window overlap a holiday:",
+      "warningTitle_one": "Heads up — {{count}} date in this exam window overlaps a holiday:",
+      "warningTitle_other": "Heads up — {{count}} dates in this exam window overlap a holiday:",
       "warningDescription": "Saved as-is. Adjust dates above or clear the warning by setting the exam window outside the holidays."
     },
     "calendar": {
@@ -935,14 +935,14 @@
     },
     "summary": {
       "effective": "Effective {{date}}",
-      "periodCount": "{{count}} period",
-      "periodCount_plural": "{{count}} periods",
+      "periodCount_one": "{{count}} period",
+      "periodCount_other": "{{count}} periods",
       "instructionalTime": "{{duration}} instructional",
       "otherTime": "{{duration}} other"
     },
     "migration": {
-      "title": "You have {{count}} class period",
-      "title_plural": "You have {{count}} class periods",
+      "title_one": "You have {{count}} class period",
+      "title_other": "You have {{count}} class periods",
       "description": "Create a bell schedule to organize them into a named schedule (e.g., Regular Day, Early Release)."
     },
     "empty": {
@@ -1128,14 +1128,14 @@
       "title": "Delete {{entity}}",
       "description": "Are you sure you want to delete \"{{name}}\"?",
       "irreversible": "This action cannot be undone.",
-      "schoolsBecomeUnassigned": "This district has {{count}} school that will become unassigned.",
-      "schoolsBecomeUnassigned_plural": "This district has {{count}} schools that will become unassigned.",
+      "schoolsBecomeUnassigned_one": "This district has {{count}} school that will become unassigned.",
+      "schoolsBecomeUnassigned_other": "This district has {{count}} schools that will become unassigned.",
       "typeToConfirm": "Type {{name}} to confirm:",
       "confirmAction": "Delete {{entity}}"
     },
     "orphanedBanner": {
-      "title": "{{count}} school is not assigned to a district",
-      "title_plural": "{{count}} schools are not assigned to a district",
+      "title_one": "{{count}} school is not assigned to a district",
+      "title_other": "{{count}} schools are not assigned to a district",
       "description": "Assign schools to a Local Education Agency (LEA) for proper Ed-Fi reporting."
     },
     "tree": {
@@ -1145,8 +1145,8 @@
       "searchAria": "Search organizations",
       "expandAll": "Expand All",
       "collapseAll": "Collapse All",
-      "organizationCount": "{{count}} organization",
-      "organizationCount_plural": "{{count}} organizations",
+      "organizationCount_one": "{{count}} organization",
+      "organizationCount_other": "{{count}} organizations",
       "ariaLabel": "Organization hierarchy",
       "nodeAria": "{{name}} - {{type}}",
       "unassignedSchools": "Unassigned Schools ({{count}})",
@@ -1157,10 +1157,10 @@
         "addSchool": "Add School"
       },
       "counts": {
-        "schools": "{{count}} school",
-        "schools_plural": "{{count}} schools",
-        "students": "{{count}} student",
-        "students_plural": "{{count}} students",
+        "schools_one": "{{count}} school",
+        "schools_other": "{{count}} schools",
+        "students_one": "{{count}} student",
+        "students_other": "{{count}} students",
         "staff": "{{count}} staff"
       }
     },

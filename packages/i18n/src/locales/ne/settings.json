@@ -104,16 +104,16 @@
     "confirmPasswordPlaceholder": "नयाँ पासवर्ड पुष्टि गर्नुहोस्",
     "showPassword": "पासवर्ड देखाउनुहोस्",
     "hidePassword": "पासवर्ड लुकाउनुहोस्",
-    "activeSessionsCount": "{{count}} सक्रिय सत्र",
-    "activeSessionsCount_plural": "{{count}} सक्रिय सत्रहरू",
+    "activeSessionsCount_one": "{{count}} सक्रिय सत्र",
+    "activeSessionsCount_other": "{{count}} सक्रिय सत्रहरू",
     "noSessions": "कुनै सक्रिय सत्र छैन।",
     "sessionsError": "तपाईंका सत्रहरू लोड गर्न सकिएन।",
     "retry": "पुनः प्रयास गर्नुहोस्",
     "signOutOtherDevices": "अन्य उपकरणहरूबाट साइन आउट गर्नुहोस्",
     "sessionRevoked": "सत्र साइन आउट गरियो।",
     "sessionRevokeError": "त्यो सत्र साइन आउट गर्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।",
-    "otherDevicesSignedOut": "{{count}} अन्य सत्र साइन आउट गरियो।",
-    "otherDevicesSignedOut_plural": "{{count}} अन्य सत्रहरू साइन आउट गरियो।",
+    "otherDevicesSignedOut_one": "{{count}} अन्य सत्र साइन आउट गरियो।",
+    "otherDevicesSignedOut_other": "{{count}} अन्य सत्रहरू साइन आउट गरियो।",
     "noLoginHistory": "अहिलेसम्म कुनै लगइन इतिहास छैन।",
     "loginHistoryError": "तपाईंको लगइन इतिहास लोड गर्न सकिएन।",
     "loadMore": "थप लोड गर्नुहोस्",
@@ -300,8 +300,8 @@
   },
   "schoolRooms": {
     "title": "कोठा र स्थानहरू",
-    "summary": "{{count}} कोठा · {{active}} सक्रिय",
-    "summary_plural": "{{count}} कोठाहरू · {{active}} सक्रिय",
+    "summary_one": "{{count}} कोठा · {{active}} सक्रिय",
+    "summary_other": "{{count}} कोठाहरू · {{active}} सक्रिय",
     "actions": {
       "add": "कोठा थप्नुहोस्"
     },
@@ -315,8 +315,8 @@
       "other": "अन्य"
     },
     "searchPlaceholder": "कोठा खोज्नुहोस्...",
-    "capacitySeats": "{{count}} सीट",
-    "capacitySeats_plural": "{{count}} सीटहरू",
+    "capacitySeats_one": "{{count}} सीट",
+    "capacitySeats_other": "{{count}} सीटहरू",
     "status": {
       "active": "सक्रिय",
       "inactive": "निष्क्रिय"
@@ -409,12 +409,12 @@
       "descriptionSuffix": "यो कार्य फिर्ता गर्न सकिँदैन।"
     },
     "bulkDelete": {
-      "title": "{{count}} विभाग हटाउनुहोस्",
-      "title_plural": "{{count}} विभागहरू हटाउनुहोस्",
+      "title_one": "{{count}} विभाग हटाउनुहोस्",
+      "title_other": "{{count}} विभागहरू हटाउनुहोस्",
       "description": "तपाईं तलका विभागहरू स्थायी रूपमा हटाउन लाग्दै हुनुहुन्छ। यो फिर्ता गर्न सकिँदैन।",
       "confirm": "{{count}} हटाउनुहोस्",
-      "success": "{{count}} विभाग हटाइयो",
-      "success_plural": "{{count}} विभागहरू हटाइयो",
+      "success_one": "{{count}} विभाग हटाइयो",
+      "success_other": "{{count}} विभागहरू हटाइयो",
       "partial": "{{deleted}} हटाइयो; {{failed}} असफल"
     },
     "selection": {
@@ -803,8 +803,8 @@
       "startDate": "परीक्षा सुरु मिति",
       "endDate": "परीक्षा अन्त्य मिति",
       "saveDates": "परीक्षा मिति सेभ गर्नुहोस्",
-      "warningTitle": "ध्यान दिनुहोस् — यस परीक्षा अवधिमा {{count}} मिति बिदासँग ओभरल्याप हुन्छ:",
-      "warningTitle_plural": "ध्यान दिनुहोस् — यस परीक्षा अवधिमा {{count}} मितिहरू बिदासँग ओभरल्याप हुन्छन्:",
+      "warningTitle_one": "ध्यान दिनुहोस् — यस परीक्षा अवधिमा {{count}} मिति बिदासँग ओभरल्याप हुन्छ:",
+      "warningTitle_other": "ध्यान दिनुहोस् — यस परीक्षा अवधिमा {{count}} मितिहरू बिदासँग ओभरल्याप हुन्छन्:",
       "warningDescription": "जस्तै छ सेभ गरियो। माथि मिति मिलाउनुहोस् वा बिदाबाहिर परीक्षा अवधि राखेर चेतावनी हटाउनुहोस्।"
     },
     "calendar": {
@@ -935,14 +935,14 @@
     },
     "summary": {
       "effective": "{{date}} देखि लागू",
-      "periodCount": "{{count}} अवधि",
-      "periodCount_plural": "{{count}} अवधिहरू",
+      "periodCount_one": "{{count}} अवधि",
+      "periodCount_other": "{{count}} अवधिहरू",
       "instructionalTime": "{{duration}} शिक्षण",
       "otherTime": "{{duration}} अन्य"
     },
     "migration": {
-      "title": "तपाईंसँग {{count}} कक्षा अवधि छ",
-      "title_plural": "तपाईंसँग {{count}} कक्षा अवधिहरू छन्",
+      "title_one": "तपाईंसँग {{count}} कक्षा अवधि छ",
+      "title_other": "तपाईंसँग {{count}} कक्षा अवधिहरू छन्",
       "description": "ती अवधिहरूलाई नाम भएको तालिकामा व्यवस्थित गर्न बेल तालिका सिर्जना गर्नुहोस् (जस्तै, Regular Day, Early Release)।"
     },
     "empty": {
@@ -1128,14 +1128,14 @@
       "title": "{{entity}} मेटाउनुहोस्",
       "description": "के तपाईं \"{{name}}\" मेटाउन चाहनुहुन्छ?",
       "irreversible": "यो कार्य फिर्ता गर्न सकिँदैन।",
-      "schoolsBecomeUnassigned": "यस जिल्लामा {{count}} विद्यालय छ जुन असाइन नगरिएको हुनेछ।",
-      "schoolsBecomeUnassigned_plural": "यस जिल्लामा {{count}} विद्यालयहरू छन् जुन असाइन नगरिएका हुनेछन्।",
+      "schoolsBecomeUnassigned_one": "यस जिल्लामा {{count}} विद्यालय छ जुन असाइन नगरिएको हुनेछ।",
+      "schoolsBecomeUnassigned_other": "यस जिल्लामा {{count}} विद्यालयहरू छन् जुन असाइन नगरिएका हुनेछन्।",
       "typeToConfirm": "पुष्टि गर्न {{name}} टाइप गर्नुहोस्:",
       "confirmAction": "{{entity}} मेटाउनुहोस्"
     },
     "orphanedBanner": {
-      "title": "{{count}} विद्यालय जिल्लामा असाइन गरिएको छैन",
-      "title_plural": "{{count}} विद्यालयहरू जिल्लामा असाइन गरिएका छैनन्",
+      "title_one": "{{count}} विद्यालय जिल्लामा असाइन गरिएको छैन",
+      "title_other": "{{count}} विद्यालयहरू जिल्लामा असाइन गरिएका छैनन्",
       "description": "उचित Ed-Fi रिपोर्टिङका लागि विद्यालयहरूलाई Local Education Agency (LEA) मा असाइन गर्नुहोस्।"
     },
     "tree": {
@@ -1145,8 +1145,8 @@
       "searchAria": "संगठनहरू खोज्नुहोस्",
       "expandAll": "सबै विस्तार गर्नुहोस्",
       "collapseAll": "सबै संकुचन गर्नुहोस्",
-      "organizationCount": "{{count}} संगठन",
-      "organizationCount_plural": "{{count}} संगठनहरू",
+      "organizationCount_one": "{{count}} संगठन",
+      "organizationCount_other": "{{count}} संगठनहरू",
       "ariaLabel": "संगठन पदानुक्रम",
       "nodeAria": "{{name}} - {{type}}",
       "unassignedSchools": "असाइन नगरिएका विद्यालयहरू ({{count}})",
@@ -1157,10 +1157,10 @@
         "addSchool": "विद्यालय थप्नुहोस्"
       },
       "counts": {
-        "schools": "{{count}} विद्यालय",
-        "schools_plural": "{{count}} विद्यालयहरू",
-        "students": "{{count}} विद्यार्थी",
-        "students_plural": "{{count}} विद्यार्थीहरू",
+        "schools_one": "{{count}} विद्यालय",
+        "schools_other": "{{count}} विद्यालयहरू",
+        "students_one": "{{count}} विद्यार्थी",
+        "students_other": "{{count}} विद्यार्थीहरू",
         "staff": "{{count}} कर्मचारी"
       }
     },

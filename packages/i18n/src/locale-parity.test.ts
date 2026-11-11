@@ -15,6 +15,18 @@ import {
 
 type LocaleObject = Record<string, unknown>;
 
+/**
+ * CLDR plural suffixes i18next v4+ JSON resolves (`_zero` … `_other`), plus the
+ * legacy v3 `_plural`, which i18next ^25 silently ignores without
+ * `compatibilityJSON: 'v3'` — a `key_plural` sibling never renders.
+ */
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other|plural)$/;
+
+/** Strip a trailing CLDR plural suffix so plural variants compare by base key. */
+function pluralBase(key: string): string {
+  return key.replace(PLURAL_SUFFIX, "");
+}
+
 function getKeys(obj: LocaleObject, prefix = ""): string[] {
   const keys: string[] = [];
 
@@ -58,6 +70,41 @@ describe("locale registry", () => {
       }
     }
   });
+});
+
+describe("plural keys use CLDR suffixes", () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    for (const namespace of NAMESPACES) {
+      const keys = getKeys(resourceFor(language, namespace));
+
+      it(`${language}/${namespace}.json has no legacy _plural keys`, () => {
+        const legacy = keys.filter((key) => key.endsWith("_plural"));
+
+        expect(
+          legacy,
+          `${language}/${namespace}.json uses the i18next v3 "_plural" suffix, which ` +
+            `i18next v25 never resolves (the singular always renders). Rename ` +
+            `"key" → "key_one" and "key_plural" → "key_other": ${legacy.join(", ")}`,
+        ).toEqual([]);
+      });
+
+      it(`${language}/${namespace}.json plural keys always have an _other form`, () => {
+        const keySet = new Set(keys);
+        const pluralBases = new Set(
+          keys.filter((key) => PLURAL_SUFFIX.test(key)).map(pluralBase),
+        );
+        const missingOther = [...pluralBases].filter(
+          (base) => !keySet.has(`${base}_other`),
+        );
+
+        expect(
+          missingOther,
+          `${language}/${namespace}.json plural keys without the "_other" catch-all: ` +
+            missingOther.join(", "),
+        ).toEqual([]);
+      });
+    }
+  }
 });
 
 describe("locale parity (en ↔ ne)", () => {
