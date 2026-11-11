@@ -195,6 +195,14 @@
   padding: 1rem 1rem calc(1rem + var(--safe-bottom));
 }
 
+/* bodyLayout="fill": children own scrolling + their pinned footer. */
+.ef-sheet-body--fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: var(--safe-bottom);
+}
+
 /* A pinned footer clears the home indicator itself. */
 .ef-sheet-body--with-footer {
   padding-bottom: 0;

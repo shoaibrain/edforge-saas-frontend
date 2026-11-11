@@ -9,10 +9,9 @@
  * Follows the same pattern as CourseDrawer.tsx.
  */
 
-import { useState, useEffect, useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useState } from 'react'
+import { Drawer, useRetainedValue } from '@edforge/ui'
 import {
-  X,
   Layers,
   BookOpen,
   Users,
@@ -181,218 +180,156 @@ function CourseRow({
 export function GradeLevelDrawer({
   open,
   onClose,
-  gradeLevel,
+  gradeLevel: gradeLevelProp,
   onViewCourse,
   showStudentCount = false,
 }: GradeLevelDrawerProps) {
   const { t, formatNumber, formatCount } = useAcademicsI18n()
-  const panelRef = useRef<HTMLDivElement>(null)
-
-  // Handle Escape key
-  useEffect(() => {
-    if (!open) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
-
-  // Prevent body scroll
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [open])
-
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) onClose()
-  }
+  // The shared Drawer provides Esc, backdrop close, focus trap and scroll
+  // lock; the last grade level stays rendered through the close transition.
+  const gradeLevel = useRetainedValue(gradeLevelProp)
 
   const activeCourses = gradeLevel?.courses.filter((c) => c.isActive) ?? []
   const inactiveCourses = gradeLevel?.courses.filter((c) => !c.isActive) ?? []
 
   return (
-    <AnimatePresence>
-      {open && gradeLevel && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.30)] backdrop-blur-sm"
-            onClick={handleBackdropClick}
-            aria-hidden="true"
-          />
-
-          {/* Slide-over panel */}
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <motion.div
-              ref={panelRef}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-2xl h-full"
-            >
-              <div className="flex h-full flex-col bg-surface-primary shadow-xl border-l border-border-secondary">
-                {/* Header */}
-                <div className="flex items-center justify-between px-8 py-5 border-b border-border-secondary">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-gradient-to-br from-[rgb(var(--state-info-bg)/0.18)] to-violet-500/20">
-                      <Layers className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
-                    </div>
-                    <h2 className="text-lg font-semibold text-text-primary">
-                      {t('curriculumModule.gradeDrawer.title', { grade: gradeLevel.label })}
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <ActionsDropdown />
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="p-2 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-secondary transition-colors"
-                      aria-label={t('curriculumModule.drawer.closeDrawer')}
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto">
-                  {/* Hero section */}
-                  <div className="px-8 py-7 bg-surface-secondary/40 border-b border-border-secondary">
-                    <div className="flex items-center gap-6">
-                      <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[rgb(var(--state-info-bg)/0.18)] to-violet-500/20 flex items-center justify-center shadow-lg ring-2 ring-[rgb(var(--border-secondary))]">
-                        <span className="text-3xl font-bold text-[rgb(var(--state-info-fg))]">
-                          {gradeLevel.value}
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="text-xl font-bold text-text-primary">
-                          {gradeLevel.label}
-                        </h3>
-                        <p className="text-sm text-text-secondary mt-1">
-                          {formatCount('curriculumModule.gradeDrawer.assignedToLevel', gradeLevel.courseCount)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Quick Stats - inside hero */}
-                    <div className="grid grid-cols-3 gap-4 mt-6">
-                      <div className="p-4 rounded-xl bg-surface-primary border border-border-secondary text-center">
-                        <BookOpen className="w-5 h-5 text-[rgb(var(--state-danger-fg))] mx-auto mb-1.5" />
-                        <p className="text-xl font-bold text-text-primary">
-                          {formatNumber(gradeLevel.courseCount)}
-                        </p>
-                        <p className="text-xs text-text-tertiary mt-0.5">
-                          {t('curriculumModule.gradeDrawer.courses')}
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-xl bg-surface-primary border border-border-secondary text-center">
-                        <GraduationCap className="w-5 h-5 text-[rgb(var(--state-success-fg))] mx-auto mb-1.5" />
-                        <p className="text-xl font-bold text-text-primary">
-                          {formatNumber(activeCourses.length)}
-                        </p>
-                        <p className="text-xs text-text-tertiary mt-0.5">
-                          {t('common.active')}
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-xl bg-surface-primary border border-border-secondary text-center">
-                        <Users className="w-5 h-5 text-[rgb(var(--state-info-fg))] mx-auto mb-1.5" />
-                        <p className="text-xl font-bold text-text-primary">
-                          {showStudentCount ? formatNumber(gradeLevel.studentCount) : <>&mdash;</>}
-                        </p>
-                        <p className="text-xs text-text-tertiary mt-0.5">
-                          {t('common.students', { count: gradeLevel.studentCount })}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Section cards */}
-                  <div className="px-8 py-6 space-y-5">
-                    {/* Assigned Courses */}
-                    <SectionCard icon={BookOpen} title={t('curriculumModule.gradeDrawer.assignedCourses')}>
-                      {gradeLevel.courses.length === 0 ? (
-                        <div className="py-8 text-center">
-                          <BookOpen className="w-8 h-8 mx-auto text-text-tertiary mb-2" />
-                          <p className="text-sm text-text-secondary">
-                            {t('curriculumModule.gradeDrawer.noCoursesAssigned')}
-                          </p>
-                          <p className="text-xs text-text-tertiary mt-1">
-                            {t('curriculumModule.gradeDrawer.noCoursesDescription')}
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {activeCourses.length > 0 && (
-                            <>
-                              <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-2">
-                                {t('curriculumModule.gradeDrawer.activeGroup', { count: formatNumber(activeCourses.length) })}
-                              </p>
-                              {activeCourses.map((course) => (
-                                <CourseRow
-                                  key={course.courseId}
-                                  course={course}
-                                  onView={
-                                    onViewCourse
-                                      ? () => onViewCourse(course)
-                                      : undefined
-                                  }
-                                />
-                              ))}
-                            </>
-                          )}
-                          {inactiveCourses.length > 0 && (
-                            <>
-                              <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mt-5 mb-2">
-                                {t('curriculumModule.gradeDrawer.inactiveGroup', { count: formatNumber(inactiveCourses.length) })}
-                              </p>
-                              {inactiveCourses.map((course) => (
-                                <CourseRow
-                                  key={course.courseId}
-                                  course={course}
-                                  onView={
-                                    onViewCourse
-                                      ? () => onViewCourse(course)
-                                      : undefined
-                                  }
-                                />
-                              ))}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </SectionCard>
-
-                    {/* Student Enrollment (placeholder) */}
-                    <SectionCard icon={Users} title={t('curriculumModule.gradeDrawer.studentEnrollment')}>
-                      <div className="py-6 text-center">
-                        <Users className="w-8 h-8 mx-auto text-text-tertiary mb-2" />
-                        <p className="text-sm text-text-secondary">
-                          {t('curriculumModule.gradeDrawer.studentEnrollmentDescription')}
-                        </p>
-                        <p className="text-xs text-text-tertiary mt-1">
-                          {t('curriculumModule.gradeDrawer.futureRelease')}
-                        </p>
-                      </div>
-                    </SectionCard>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
+    <Drawer
+      open={open && !!gradeLevelProp}
+      onClose={onClose}
+      size="2xl"
+      padded={false}
+      title={gradeLevel ? t('curriculumModule.gradeDrawer.title', { grade: gradeLevel.label }) : ''}
+      icon={
+        <div className="p-2.5 rounded-xl bg-gradient-to-br from-[rgb(var(--state-info-bg)/0.18)] to-violet-500/20">
+          <Layers className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
         </div>
+      }
+      headerActions={<ActionsDropdown />}
+    >
+      {gradeLevel && (
+        <>
+          {/* Hero section */}
+          <div className="px-6 py-7 bg-surface-secondary/40 border-b border-border-secondary">
+            <div className="flex items-center gap-6">
+              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[rgb(var(--state-info-bg)/0.18)] to-violet-500/20 flex items-center justify-center shadow-lg ring-2 ring-[rgb(var(--border-secondary))]">
+                <span className="text-3xl font-bold text-[rgb(var(--state-info-fg))]">
+                  {gradeLevel.value}
+                </span>
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-text-primary">
+                  {gradeLevel.label}
+                </h3>
+                <p className="text-sm text-text-secondary mt-1">
+                  {formatCount('curriculumModule.gradeDrawer.assignedToLevel', gradeLevel.courseCount)}
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Stats - inside hero */}
+            <div className="grid grid-cols-3 gap-4 mt-6">
+              <div className="p-4 rounded-xl bg-surface-primary border border-border-secondary text-center">
+                <BookOpen className="w-5 h-5 text-[rgb(var(--state-danger-fg))] mx-auto mb-1.5" />
+                <p className="text-xl font-bold text-text-primary">
+                  {formatNumber(gradeLevel.courseCount)}
+                </p>
+                <p className="text-xs text-text-tertiary mt-0.5">
+                  {t('curriculumModule.gradeDrawer.courses')}
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-surface-primary border border-border-secondary text-center">
+                <GraduationCap className="w-5 h-5 text-[rgb(var(--state-success-fg))] mx-auto mb-1.5" />
+                <p className="text-xl font-bold text-text-primary">
+                  {formatNumber(activeCourses.length)}
+                </p>
+                <p className="text-xs text-text-tertiary mt-0.5">
+                  {t('common.active')}
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-surface-primary border border-border-secondary text-center">
+                <Users className="w-5 h-5 text-[rgb(var(--state-info-fg))] mx-auto mb-1.5" />
+                <p className="text-xl font-bold text-text-primary">
+                  {showStudentCount ? formatNumber(gradeLevel.studentCount) : <>&mdash;</>}
+                </p>
+                <p className="text-xs text-text-tertiary mt-0.5">
+                  {t('common.students', { count: gradeLevel.studentCount })}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Section cards */}
+          <div className="px-6 py-6 space-y-5">
+            {/* Assigned Courses */}
+            <SectionCard icon={BookOpen} title={t('curriculumModule.gradeDrawer.assignedCourses')}>
+              {gradeLevel.courses.length === 0 ? (
+                <div className="py-8 text-center">
+                  <BookOpen className="w-8 h-8 mx-auto text-text-tertiary mb-2" />
+                  <p className="text-sm text-text-secondary">
+                    {t('curriculumModule.gradeDrawer.noCoursesAssigned')}
+                  </p>
+                  <p className="text-xs text-text-tertiary mt-1">
+                    {t('curriculumModule.gradeDrawer.noCoursesDescription')}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {activeCourses.length > 0 && (
+                    <>
+                      <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-2">
+                        {t('curriculumModule.gradeDrawer.activeGroup', { count: formatNumber(activeCourses.length) })}
+                      </p>
+                      {activeCourses.map((course) => (
+                        <CourseRow
+                          key={course.courseId}
+                          course={course}
+                          onView={
+                            onViewCourse
+                              ? () => onViewCourse(course)
+                              : undefined
+                          }
+                        />
+                      ))}
+                    </>
+                  )}
+                  {inactiveCourses.length > 0 && (
+                    <>
+                      <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mt-5 mb-2">
+                        {t('curriculumModule.gradeDrawer.inactiveGroup', { count: formatNumber(inactiveCourses.length) })}
+                      </p>
+                      {inactiveCourses.map((course) => (
+                        <CourseRow
+                          key={course.courseId}
+                          course={course}
+                          onView={
+                            onViewCourse
+                              ? () => onViewCourse(course)
+                              : undefined
+                          }
+                        />
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+            </SectionCard>
+
+            {/* Student Enrollment (placeholder) */}
+            <SectionCard icon={Users} title={t('curriculumModule.gradeDrawer.studentEnrollment')}>
+              <div className="py-6 text-center">
+                <Users className="w-8 h-8 mx-auto text-text-tertiary mb-2" />
+                <p className="text-sm text-text-secondary">
+                  {t('curriculumModule.gradeDrawer.studentEnrollmentDescription')}
+                </p>
+                <p className="text-xs text-text-tertiary mt-1">
+                  {t('curriculumModule.gradeDrawer.futureRelease')}
+                </p>
+              </div>
+            </SectionCard>
+          </div>
+
+        </>
       )}
-    </AnimatePresence>
+    </Drawer>
   )
 }

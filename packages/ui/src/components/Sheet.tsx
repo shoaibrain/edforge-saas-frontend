@@ -97,6 +97,13 @@ export interface SheetProps {
   className?: string
   /** Extra className for the scrolling body. */
   bodyClassName?: string
+  /**
+   * `scroll` (default): the body is the scroll container.
+   * `fill`: the body is a flex column with no padding or overflow, so the
+   * children own their scroll area (`flex-1 overflow-y-auto`) and any pinned
+   * footer (`shrink-0`) — for views that switch their own footer.
+   */
+  bodyLayout?: 'scroll' | 'fill'
 }
 
 // ============================================================================
@@ -120,6 +127,7 @@ export function Sheet({
   children,
   className,
   bodyClassName,
+  bodyLayout = 'scroll',
 }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -208,7 +216,7 @@ export function Sheet({
               <div
                 className={cn(
                   'ef-sheet-body',
-                  padded && 'ef-sheet-body--padded',
+                  bodyLayout === 'fill' ? 'ef-sheet-body--fill' : padded && 'ef-sheet-body--padded',
                   footer && 'ef-sheet-body--with-footer',
                   bodyClassName,
                 )}

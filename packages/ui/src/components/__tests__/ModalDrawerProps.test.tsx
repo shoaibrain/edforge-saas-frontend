@@ -158,3 +158,25 @@ describe('useRetainedValue', () => {
     expect(result.current).toBe(b)
   })
 })
+
+describe.each(PRESENTATIONS)('Drawer bodyLayout="fill" — $name', ({ width }) => {
+  it('hands scrolling and the pinned footer to the children', () => {
+    installMatchMedia(width)
+    render(
+      <Drawer open onClose={() => {}} title="Result cards" bodyLayout="fill">
+        <div data-testid="scroller" className="flex-1 overflow-y-auto">
+          list
+        </div>
+        <div data-testid="own-footer" className="shrink-0">
+          <button>Publish</button>
+        </div>
+      </Drawer>,
+    )
+    const body = screen.getByTestId('scroller').parentElement!
+    // The view's own footer is a direct child of the body, not inside a
+    // scroll container the body imposes.
+    expect(screen.getByTestId('own-footer').parentElement).toBe(body)
+    expect(body.className).not.toMatch(/\boverflow-y-auto\b|\bpx-6\b|ef-sheet-body--padded/)
+    expect(body.className).toMatch(/flex-col|ef-sheet-body--fill/)
+  })
+})

@@ -11,11 +11,10 @@
  * `closed`; a draft/scheduled exam has none yet.
  */
 
-import { useMemo, useState, useEffect, useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { X, Loader2, ClipboardList, ArrowLeft, CheckCircle2, Lock, Printer, AlertCircle } from 'lucide-react'
+import { useMemo, useState, useEffect } from 'react'
+import { Loader2, ClipboardList, ArrowLeft, CheckCircle2, Lock, Printer, AlertCircle } from 'lucide-react'
 import { UuidBadge } from '@edforge/archetype'
-import { Avatar } from '@edforge/ui'
+import { Avatar, Drawer, useRetainedValue } from '@edforge/ui'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import {
   useResultCards,
@@ -589,11 +588,13 @@ interface ResultCardsDrawerProps {
   exam: ExamResponseDto | null
 }
 
-export function ResultCardsDrawer({ open, onClose, exam }: ResultCardsDrawerProps) {
+export function ResultCardsDrawer({ open, onClose, exam: examProp }: ResultCardsDrawerProps) {
   const { t } = useAcademicsI18n()
   const [selectedCard, setSelectedCard] = useState<ResultCardResponseDto | null>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
-  const prevFocusedRef = useRef<HTMLElement | null>(null)
+  // The caller passes `exam={open ? exam : null}`; keep the last exam rendered
+  // through the close transition. The shared Drawer provides Esc, backdrop
+  // close, focus-on-open / focus restore, focus trap and scroll lock.
+  const exam = useRetainedValue(examProp)
 
   // School name for the printable report-card header (cached 5m).
   const { data: school } = useSchoolProfile(exam?.schoolId ?? null, !!exam)
@@ -602,93 +603,41 @@ export function ResultCardsDrawer({ open, onClose, exam }: ResultCardsDrawerProp
     if (!open) setSelectedCard(null)
   }, [open])
 
-  // Modal a11y: focus the close button on open, restore focus on close.
-  // Keyed only on `open` so a parent re-render (fresh onClose identity) doesn't
-  // yank focus while the drawer stays open.
-  useEffect(() => {
-    if (open) {
-      prevFocusedRef.current = document.activeElement as HTMLElement | null
-      closeButtonRef.current?.focus()
-    } else {
-      prevFocusedRef.current?.focus()
-    }
-  }, [open])
-
-  // ESC to close (separate so its onClose dependency can't disturb focus).
-  useEffect(() => {
-    if (!open) return
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
-  }, [open, onClose])
-
   return (
-    <AnimatePresence>
-      {open && exam && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="result-cards-title">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.30)] backdrop-blur-sm"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) onClose()
-            }}
-            aria-hidden="true"
-          />
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-2xl h-full"
-            >
-              <div className="flex h-full flex-col bg-surface-primary shadow-xl border-l border-border-secondary">
-                <div className="flex items-center justify-between px-6 py-4 border-b border-border-secondary">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 rounded-lg bg-gradient-to-br from-[rgb(var(--state-success-bg)/0.18)] to-[rgb(var(--state-success-bg)/0.10)] flex-shrink-0">
-                      <ClipboardList className="w-5 h-5 text-[rgb(var(--state-success-fg))]" />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 id="result-cards-title" className="text-lg font-semibold text-text-primary truncate">
-                        {t('examModule.detail.resultCards')}
-                      </h2>
-                      <p className="text-xs text-text-tertiary truncate">
-                        {exam.examName} · {t(`examModule.types.${exam.examType}`, { defaultValue: humanizeExamType(exam.examType) })}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    ref={closeButtonRef}
-                    onClick={onClose}
-                    className="p-1.5 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-secondary transition-colors flex-shrink-0"
-                    aria-label={t('examModule.detail.closeDrawer')}
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                {selectedCard ? (
-                  <ReportCardDetail
-                    card={selectedCard}
-                    exam={exam}
-                    schoolName={school?.name}
-                    onBack={() => setSelectedCard(null)}
-                    onCardUpdated={setSelectedCard}
-                  />
-                ) : (
-                  <ResultCardList exam={exam} onSelect={setSelectedCard} />
-                )}
-              </div>
-            </motion.div>
-          </div>
+    <Drawer
+      open={open && !!examProp}
+      onClose={onClose}
+      size="2xl"
+      // Each view owns its scroll area; the card detail also owns its
+      // Print / Publish footer.
+      bodyLayout="fill"
+      title={t('examModule.detail.resultCards')}
+      description={
+        exam && (
+          <span className="block truncate text-xs text-text-tertiary">
+            {exam.examName} ·{' '}
+            {t(`examModule.types.${exam.examType}`, { defaultValue: humanizeExamType(exam.examType) })}
+          </span>
+        )
+      }
+      icon={
+        <div className="p-2 rounded-lg bg-gradient-to-br from-[rgb(var(--state-success-bg)/0.18)] to-[rgb(var(--state-success-bg)/0.10)]">
+          <ClipboardList className="w-5 h-5 text-[rgb(var(--state-success-fg))]" />
         </div>
-      )}
-    </AnimatePresence>
+      }
+    >
+      {exam &&
+        (selectedCard ? (
+          <ReportCardDetail
+            card={selectedCard}
+            exam={exam}
+            schoolName={school?.name}
+            onBack={() => setSelectedCard(null)}
+            onCardUpdated={setSelectedCard}
+          />
+        ) : (
+          <ResultCardList exam={exam} onSelect={setSelectedCard} />
+        ))}
+    </Drawer>
   )
 }

@@ -80,6 +80,13 @@ export interface DrawerProps {
    * @default true
    */
   padded?: boolean
+  /**
+   * `scroll` (default): the body is the scroll container.
+   * `fill`: the body is a flex column with no padding or overflow, so the
+   * children own their scroll area (`flex-1 overflow-y-auto`) and any pinned
+   * footer (`shrink-0`) — for views that switch their own footer.
+   */
+  bodyLayout?: 'scroll' | 'fill'
   /** Drawer content */
   children: ReactNode
   /**
@@ -148,6 +155,7 @@ export function Drawer({
   icon,
   headerActions,
   padded = true,
+  bodyLayout = 'scroll',
   children,
   size = 'md',
   showCloseButton = true,
@@ -171,6 +179,7 @@ export function Drawer({
         icon={icon}
         headerActions={headerActions}
         padded={padded}
+        bodyLayout={bodyLayout}
         height={sheetHeight}
         footer={footer}
         showCloseButton={showCloseButton}
@@ -259,7 +268,13 @@ export function Drawer({
               </div>
 
               {/* Scrollable content */}
-              <div className={cn('flex-1 overflow-y-auto', padded && 'px-6 py-5')}>
+              <div
+                className={cn(
+                  bodyLayout === 'fill'
+                    ? 'flex min-h-0 flex-1 flex-col'
+                    : cn('flex-1 overflow-y-auto', padded && 'px-6 py-5'),
+                )}
+              >
                 {children}
               </div>
 

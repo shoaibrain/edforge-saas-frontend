@@ -6,17 +6,21 @@
  * - Edit mode: CourseForm pre-populated with course data, with "Editing" badge
  * - Create mode: Empty CourseForm for new course creation
  *
- * Uses framer-motion for slide animation + manual backdrop/escape handling.
- * NOTE: We intentionally avoid @headlessui/react Dialog here because its
- * aggressive "outside click" detection conflicts with form inputs inside
- * slide-over drawers, causing the drawer to close when users click form fields.
+ * Built on the shared @edforge/ui Drawer (bottom sheet on phones; focus
+ * trap, Esc, scroll lock; close blocked while saving), with
+ * bodyLayout="fill" so each mode owns its scroll area and footer.
+ *
+ * History: this drawer used to avoid Headless UI because its outside-click
+ * detection closed the drawer when form fields were clicked. The form's
+ * controls are now all dialog-safe — native <select>s (SelectField), a
+ * pointer-events-none Tooltip, and Headless-portaled Select/Combobox/BS
+ * date popups — and e2e/tests/academics/curriculum-drawers.spec.ts guards it.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { AnimatePresence, motion } from 'framer-motion'
+import { Drawer } from '@edforge/ui'
 import {
-  X,
   Loader2,
   BookOpen,
   Clock,
@@ -281,18 +285,25 @@ function CourseFormView({
   onClose,
   onSuccess,
   existingCourseCodes,
+  onPendingChange,
 }: {
   course?: CourseResponseDto | null
   mode: 'create' | 'edit'
   onClose: () => void
   onSuccess: () => void
   existingCourseCodes?: string[]
+  /** Lets the drawer block every close path while a save is in flight. */
+  onPendingChange?: (pending: boolean) => void
 }) {
   const { t } = useAcademicsI18n()
   const schoolId = useActiveSchoolId()
   const createMutation = useCreateCourse()
   const updateMutation = useUpdateCourse()
   const isPending = createMutation.isPending || updateMutation.isPending
+
+  useEffect(() => {
+    onPendingChange?.(isPending)
+  }, [isPending, onPendingChange])
 
   const form = useForm<CourseFormData>({
     resolver: zodResolver(courseFormSchema),
@@ -454,39 +465,13 @@ export function CourseDrawer({
 }: CourseDrawerProps) {
   const { t } = useAcademicsI18n()
   const [internalMode, setInternalMode] = useState<DrawerMode>(initialMode)
-  const panelRef = useRef<HTMLDivElement>(null)
+  const [isSaving, setIsSaving] = useState(false)
   const navigate = useNavigate()
 
   // Sync internal mode with prop
   useEffect(() => {
     setInternalMode(initialMode)
   }, [initialMode])
-
-  // Handle Escape key to close
-  useEffect(() => {
-    if (!open) return
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleClose()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [open])
-
-  // Prevent body scroll when drawer is open
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [open])
 
   const handleClose = () => {
     setInternalMode(initialMode)
@@ -495,14 +480,6 @@ export function CourseDrawer({
 
   const handleSuccess = () => {
     handleClose()
-  }
-
-  // Close on backdrop click only — NOT on panel clicks
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    // Only close if click is directly on the backdrop, not bubbled from panel
-    if (e.target === e.currentTarget) {
-      handleClose()
-    }
   }
 
   // Navigate to Course Detail Page with race-condition-safe timing
@@ -520,109 +497,69 @@ export function CourseDrawer({
       : course?.courseName || t('curriculumModule.drawer.courseDetails')
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="course-drawer-title">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.30)] backdrop-blur-sm"
-            onClick={handleBackdropClick}
-            aria-hidden="true"
+    <Drawer
+      open={open}
+      onClose={handleClose}
+      closeDisabled={isSaving}
+      size="xl"
+      bodyLayout="fill"
+      title={
+        <span className="flex items-center gap-2">
+          <span className="truncate">{title}</span>
+          {internalMode === 'edit' && (
+            <span className="flex-shrink-0 text-xs bg-[rgb(var(--state-warning-bg)/0.18)] text-amber-700 dark:bg-[rgb(var(--state-warning-fg))]/20 dark:text-amber-400 px-2 py-0.5 rounded-full font-medium">
+              {t('curriculumModule.drawer.editing')}
+            </span>
+          )}
+        </span>
+      }
+      description={
+        internalMode !== 'create' && course ? (
+          <span className="flex items-center gap-2">
+            <span className="font-mono text-xs text-text-tertiary bg-surface-tertiary px-1.5 py-0.5 rounded">
+              {course.courseCode}
+            </span>
+            <span className={`text-xs font-medium ${course.isActive ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
+              {course.isActive ? t('common.active') : t('common.inactive')}
+            </span>
+          </span>
+        ) : undefined
+      }
+      icon={
+        <div className="p-2 rounded-lg bg-gradient-to-br from-[rgb(var(--state-danger-bg)/0.18)] to-[rgb(var(--state-danger-bg)/0.10)]">
+          <BookOpen className="w-5 h-5 text-[rgb(var(--state-danger-fg))]" />
+        </div>
+      }
+    >
+      {internalMode === 'view' && course ? (
+        <>
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            <CourseDetailView course={course} />
+          </div>
+          {/* Footer CTA — view mode only (pinned: shrink-0 under bodyLayout="fill") */}
+          <DrawerFooterCTA
+            label={t('curriculumModule.drawer.viewDetails')}
+            onClick={handleViewDetails}
+            entityName={course.courseName}
           />
-
-          {/* Slide-over panel */}
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <motion.div
-              ref={panelRef}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-xl h-full"
-            >
-              <div className="flex h-full flex-col bg-surface-primary shadow-xl border-l border-border-secondary">
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-border-secondary">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 rounded-lg bg-gradient-to-br from-[rgb(var(--state-danger-bg)/0.18)] to-[rgb(var(--state-danger-bg)/0.10)] flex-shrink-0">
-                      <BookOpen className="w-5 h-5 text-[rgb(var(--state-danger-fg))] " />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h2
-                          id="course-drawer-title"
-                          className="text-lg font-semibold text-text-primary truncate"
-                        >
-                          {title}
-                        </h2>
-                        {internalMode === 'edit' && (
-                          <span className="flex-shrink-0 text-xs bg-[rgb(var(--state-warning-bg)/0.18)] text-amber-700 dark:bg-[rgb(var(--state-warning-fg))]/20 dark:text-amber-400 px-2 py-0.5 rounded-full font-medium">
-                            {t('curriculumModule.drawer.editing')}
-                          </span>
-                        )}
-                      </div>
-                      {/* Subtitle: course code + status (view/edit modes) */}
-                      {internalMode !== 'create' && course && (
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="font-mono text-xs text-text-tertiary bg-surface-tertiary px-1.5 py-0.5 rounded">
-                            {course.courseCode}
-                          </span>
-                          <span className={`text-xs font-medium ${course.isActive ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
-                            {course.isActive ? t('common.active') : t('common.inactive')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="p-1.5 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-secondary transition-colors flex-shrink-0"
-                    aria-label={t('curriculumModule.drawer.closeDrawer')}
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                {/* Content */}
-                {internalMode === 'view' && course ? (
-                  <div className="flex-1 overflow-y-auto px-6 py-4">
-                    <CourseDetailView course={course} />
-                  </div>
-                ) : (internalMode === 'create' || internalMode === 'edit') ? (
-                  <CourseFormView
-                    course={course}
-                    mode={internalMode === 'edit' ? 'edit' : 'create'}
-                    onClose={handleClose}
-                    onSuccess={handleSuccess}
-                    existingCourseCodes={existingCourseCodes}
-                  />
-                ) : (
-                  <div className="flex-1 flex items-center justify-center text-text-tertiary">
-                    <div className="text-center">
-                      <AlertCircle className="w-8 h-8 mx-auto mb-2" />
-                      <p className="text-sm">{t('curriculumModule.drawer.noCourseData')}</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Footer CTA — view mode only */}
-                {internalMode === 'view' && course && (
-                  <DrawerFooterCTA
-                    label={t('curriculumModule.drawer.viewDetails')}
-                    onClick={handleViewDetails}
-                    entityName={course.courseName}
-                  />
-                )}
-              </div>
-            </motion.div>
+        </>
+      ) : internalMode === 'create' || internalMode === 'edit' ? (
+        <CourseFormView
+          course={course}
+          mode={internalMode === 'edit' ? 'edit' : 'create'}
+          onClose={handleClose}
+          onSuccess={handleSuccess}
+          existingCourseCodes={existingCourseCodes}
+          onPendingChange={setIsSaving}
+        />
+      ) : (
+        <div className="flex-1 flex items-center justify-center text-text-tertiary">
+          <div className="text-center">
+            <AlertCircle className="w-8 h-8 mx-auto mb-2" />
+            <p className="text-sm">{t('curriculumModule.drawer.noCourseData')}</p>
           </div>
         </div>
       )}
-    </AnimatePresence>
+    </Drawer>
   )
 }
