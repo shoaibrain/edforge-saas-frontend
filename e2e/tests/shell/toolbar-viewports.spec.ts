@@ -28,6 +28,8 @@ async function walkWidths(page: Page, path: string) {
       await expect(phone).toHaveCount(width < 640 ? 1 : 0)
       // Page header actions collapse to primary + "⋯" on phones.
       await expect(page.locator('[data-page-actions="phone"]')).toHaveCount(width < 640 ? 1 : 0)
+      // KPI band stays visible at every width (2-column grid on phones).
+      await expect(page.locator('[role="group"]:has(> [data-state])').first()).toBeVisible()
       await expectNoHorizontalOverflow(page)
     })
   }

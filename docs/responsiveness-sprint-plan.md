@@ -66,7 +66,11 @@ and (b) an opt-in horizontal-scroll/`minWidth` mode (the deferred
 
 ## R3 — KPI grids, drawers, shell nav
 
-- KPI `StatCard` grids: `grid-cols-2` → `lg:grid-cols-4` (verify all 4 MFEs).
+- ~~KPI band on phones~~ — **shipped**: below 640px `StatBand` is a 2-column
+  grid with hairline dividers (pure CSS `max-sm:` variants); an odd count lets
+  the lead tile span the full width, labels wrap to two lines instead of
+  truncating, values step down one size. Spec: `e2e/tests/shell/kpi-band.spec.ts`.
+  `StatCard` grids were already `grid-cols-1/2` on phones.
 - ~~Page header action rows overflow on phones~~ — **shipped**: below 640px
   `PageHeader` (pagebar + greeting) keeps one row — the attention pill
   (counts only; the words stay for screen readers), a "⋯" button and the

@@ -12,6 +12,11 @@
  *   - SABER meter  → <AnimatedProgressBar> + a target notch
  *   - donut        → <Ring>
  *
+ * Phones (<640px): the strip becomes a 2-column grid with hairline dividers
+ * (pure CSS, `max-sm:` variants — no breakpoint hook, no first-paint flash).
+ * With an odd metric count the lead tile spans both columns. Labels may wrap
+ * to two lines instead of truncating; values step down one size.
+ *
  * Token resolution (state → color) is documented in
  * docs/design-system/handoff-token-map.md. All color/spacing come from semantic
  * tokens + the Tailwind scale; motion respects prefers-reduced-motion.
@@ -240,21 +245,27 @@ function Segment({ metric }: { metric: StatMetric }) {
 
   const clickable = typeof metric.onClick === 'function'
 
+  const isActive = clickable && !!metric.active
   const outerClass = cn(
     // `ef-motion` lets the AnimatedIcon signature hover-replay (CSS-driven, reduced-motion safe).
     'ef-motion group relative flex min-w-0 flex-col px-5 py-4 text-left',
     metric.primary ? 'flex-[1.28]' : 'flex-1',
     'border-l border-[rgb(var(--border-primary)/0.15)] first:border-l-0',
     'transition-colors hover:bg-[rgb(var(--background-tertiary)/0.4)]',
+    // Phone grid cell: tiles paint over the band's divider-colored gaps; an
+    // odd count lets the lead (first) tile span the full width.
+    'max-sm:border-l-0 max-sm:px-4 max-sm:py-3',
+    !isActive && 'max-sm:bg-[rgb(var(--background-secondary))]',
+    'max-sm:[&:first-child:nth-last-child(odd)]:col-span-2',
     clickable && focusRing,
-    clickable && metric.active && 'bg-[rgb(var(--mint-soft))] hover:bg-[rgb(var(--mint-soft))]',
+    isActive && 'bg-[rgb(var(--mint-soft))] hover:bg-[rgb(var(--mint-soft))]',
   )
 
   const body = (
     <>
       {/* state accent tick */}
       {TICK[state] ? (
-        <span className={cn('absolute inset-x-4 top-0 h-0.5 rounded-b-sm', TICK[state])} aria-hidden="true" />
+        <span className={cn('absolute inset-x-4 top-0 h-0.5 rounded-b-sm max-sm:inset-x-3', TICK[state])} aria-hidden="true" />
       ) : null}
 
       {/* head: icon chip + label */}
@@ -274,17 +285,17 @@ function Segment({ metric }: { metric: StatMetric }) {
             ) : null}
           </span>
         ) : null}
-        <span className="truncate text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+        <span className="min-w-0 truncate text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] max-sm:line-clamp-2 max-sm:whitespace-normal">
           {metric.label}
         </span>
       </div>
 
       {/* value row + inline micro-viz */}
-      <div className="mt-3 flex items-baseline gap-2.5">
+      <div className="mt-3 flex items-baseline gap-2.5 max-sm:mt-2 max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-1.5">
         <span
           className={cn(
-            'font-semibold leading-none tabular-nums tracking-tight',
-            metric.primary ? 'text-4xl' : 'text-3xl',
+            'min-w-0 font-semibold leading-none tabular-nums tracking-tight max-sm:break-words',
+            metric.primary ? 'text-4xl max-sm:text-3xl' : 'text-3xl max-sm:text-2xl',
             metric.emphasizeValue && state === 'good'
               ? 'text-[rgb(var(--state-success-fg))]'
               : VALUE[state],
@@ -300,7 +311,7 @@ function Segment({ metric }: { metric: StatMetric }) {
 
       {/* sub / detail */}
       {metric.sub != null || hasDetail ? (
-        <div className="relative mt-3 min-h-4 text-xs text-[rgb(var(--text-tertiary))]">
+        <div className="relative mt-3 min-h-4 text-xs text-[rgb(var(--text-tertiary))] max-sm:mt-2">
           <span className={cn('block', hasDetail && 'transition-opacity group-hover:opacity-0')}>
             {metric.sub}
           </span>
@@ -347,6 +358,8 @@ export const StatBand = forwardRef<HTMLDivElement, StatBandProps>(
           'flex items-stretch overflow-hidden rounded-xl border',
           'border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))]',
           'max-[980px]:overflow-x-auto',
+          // Phones: 2-column grid; the 1px gaps show the divider color.
+          'max-sm:grid max-sm:grid-cols-2 max-sm:gap-px max-sm:bg-[rgb(var(--border-primary)/0.15)]',
           className,
         )}
         {...props}
