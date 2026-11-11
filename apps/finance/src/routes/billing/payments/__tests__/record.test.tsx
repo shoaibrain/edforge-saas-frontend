@@ -10,6 +10,7 @@ import type * as FinanceServices from '@edforge/finance-services'
 
 const h = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
+  navigate: vi.fn(),
   refetchPayables: vi.fn(),
   refetchFamily: vi.fn(),
   payables: { openInvoices: [] as unknown[], previousBalanceRemaining: 0 },
@@ -52,6 +53,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       isLoading: false,
       refetch: h.refetchFamily,
     }),
+    useInvoice: () => ({ data: undefined }),
   }
 })
 
@@ -83,6 +85,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => h.search,
+  useNavigate: () => h.navigate,
   Link: ({ children, to, params }: any) => (
     <a href={String(to).replace('$paymentId', params?.paymentId ?? '').replace('$invoiceId', params?.invoiceId ?? '')}>
       {children}
@@ -103,7 +106,10 @@ import { previousBalanceKey } from '../payment-allocation'
 
 const amountInput = (key: string) => document.getElementById(`alloc-${key}`) as HTMLInputElement
 const setAmount = (key: string, value: string) => fireEvent.change(amountInput(key), { target: { value } })
-const submit = () => fireEvent.click(screen.getByRole('button', { name: /recordPayment\.title/ }))
+const recordButton = () =>
+  screen.getByRole('button', { name: /recordPayment\.(title|panel\.recordAmount)/ }) as HTMLButtonElement
+const submit = () => fireEvent.click(recordButton())
+const received = () => document.getElementById('amount-received') as HTMLInputElement
 const sent = () => h.mutateAsync.mock.calls[0][0]
 
 function renderForStudent() {
@@ -119,6 +125,7 @@ function renderForFamily() {
 
 beforeEach(() => {
   h.mutateAsync.mockReset().mockResolvedValue({ id: 'pay-1', invoiceId: null, receiptNumber: 'RCP-1' })
+  h.navigate.mockReset()
   h.refetchPayables.mockReset()
   h.refetchFamily.mockReset()
   h.payables = { openInvoices: [], previousBalanceRemaining: 0 }
@@ -201,26 +208,74 @@ describe('student mode', () => {
     })
   })
 
-  it('"amount received" spreads over the rows, oldest invoice first, then the previous balance', () => {
+  it('starts with the amount received at everything owed', () => {
     h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
     renderForStudent()
 
-    fireEvent.change(document.getElementById('amount-received')!, { target: { value: '10000' } })
-    fireEvent.click(screen.getByText('recordPayment.allocation.spread'))
+    expect(received().value).toBe('30750')
+    expect(screen.getByText('recordPayment.panel.statusClearsAll')).toBeTruthy()
+  })
+
+  it('typing the amount received fills the rows as you type, oldest invoice first, then the previous balance', () => {
+    h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+
+    fireEvent.change(received(), { target: { value: '10000' } })
 
     expect(amountInput('prior').value).toBe('4100')
     expect(amountInput('kartik').value).toBe('4100')
     expect(amountInput(previousBalanceKey(ELDER)).value).toBe('1800')
+    expect(screen.getByText('recordPayment.panel.statusPartialWithPart')).toBeTruthy()
   })
 
-  it('warns when the amount received is more than everything owed', () => {
+  it('editing a row sets the amount received to the rows’ sum', () => {
+    h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+
+    setAmount(previousBalanceKey(ELDER), '')
+    expect(received().value).toBe('8200')
+    expect(screen.getByText('recordPayment.panel.statusPartial')).toBeTruthy()
+  })
+
+  it('ticking a cleared row stops paying it; ticking it again pays it in full', () => {
     h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
     renderForStudent()
 
-    fireEvent.change(document.getElementById('amount-received')!, { target: { value: '5000' } })
-    fireEvent.click(screen.getByText('recordPayment.allocation.spread'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'recordPayment.table.stopPaying' }))
+    expect(amountInput('kartik').value).toBe('')
+    expect(recordButton().disabled).toBe(true)
 
-    expect(toast.warning).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'recordPayment.table.payInFull' }))
+    expect(amountInput('kartik').value).toBe('4100')
+    expect(received().value).toBe('4100')
+  })
+
+  it('"overdue only" pays the invoices past their due date and nothing else', () => {
+    h.payables = {
+      openInvoices: [
+        { ...invoice('late', 1000), dueDate: '2020-01-15' },
+        { ...invoice('upcoming', 2000), dueDate: '2099-01-15' },
+      ],
+      previousBalanceRemaining: 500,
+    }
+    renderForStudent()
+
+    fireEvent.click(screen.getByText('recordPayment.panel.fillOverdue'))
+
+    expect(amountInput('late').value).toBe('1000')
+    expect(amountInput('upcoming').value).toBe('')
+    expect(amountInput(previousBalanceKey(ELDER)).value).toBe('')
+    expect(received().value).toBe('1000')
+  })
+
+  it('says on the page when the amount received is more than everything owed', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+
+    fireEvent.change(received(), { target: { value: '5000' } })
+
+    expect(screen.getByText('recordPayment.panel.statusExcess')).toBeTruthy()
+    expect(toast.warning).not.toHaveBeenCalled()
     expect(amountInput('kartik').value).toBe('4100')
   })
 
@@ -239,7 +294,7 @@ describe('student mode', () => {
   it('says so when nothing is owed, and cannot submit', () => {
     renderForStudent()
     expect(screen.getByText('recordPayment.allocation.nothingOwed')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /recordPayment\.title/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(recordButton().disabled).toBe(true)
   })
 
   it('a failed load shows an error with a retry, never an empty list that looks like "nothing owed"', () => {
@@ -301,13 +356,27 @@ describe('retries and stale figures', () => {
     expect(screen.getByText('recordPayment.allocation.staleRefreshed')).toBeTruthy()
   })
 
-  it('the success screen links to the receipt', async () => {
+  it('a recorded payment opens its receipt, flagged as just recorded', async () => {
     h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
     renderForStudent()
     submit()
 
-    const link = await screen.findByText('recordPayment.viewReceipt')
-    expect(link.closest('a')?.getAttribute('href')).toBe('/payments/pay-1/receipt')
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledTimes(1))
+    expect(h.navigate).toHaveBeenCalledWith({
+      to: '/payments/$paymentId/receipt',
+      params: { paymentId: 'pay-1' },
+      search: { recorded: true, invoiceId: undefined },
+    })
+  })
+
+  it('a one-invoice payment carries its invoice to the receipt', async () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    h.mutateAsync.mockResolvedValueOnce({ id: 'pay-2', invoiceId: 'kartik', receiptNumber: 'RCP-2' })
+    renderForStudent()
+    submit()
+
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledTimes(1))
+    expect(h.navigate.mock.calls[0][0].search).toEqual({ recorded: true, invoiceId: 'kartik' })
   })
 })
 

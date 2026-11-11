@@ -1,0 +1,256 @@
+/**
+ * The receipt page reads the receipt and the payment record. The payment
+ * says what the money was applied to, which is what lets every invoice on
+ * the page link to it — the receipt alone carries only an invoice number.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import type { Payment, Receipt } from '@edforge/types'
+
+const h = vi.hoisted(() => ({
+  receipt: undefined as unknown,
+  payment: undefined as unknown,
+  invoices: {} as Record<string, unknown>,
+  search: {} as { invoiceId?: string; recorded?: boolean },
+  navigate: vi.fn(),
+}))
+
+vi.mock('@edforge/finance-services', () => ({
+  usePaymentReceipt: () => ({
+    data: h.receipt,
+    isLoading: false,
+    isPending: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  usePayment: () => ({ data: h.payment, isLoading: false }),
+  useInvoice: (_school: string, invoiceId: string) => ({ data: invoiceId ? h.invoices[invoiceId] : undefined }),
+  useDownloadReceiptPdf: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
+vi.mock('../../../../components/billing/BulkVoidPaymentsDrawer', () => ({
+  BulkVoidPaymentsDrawer: () => null,
+}))
+
+vi.mock('../../../../stores/app.store', () => ({
+  useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }),
+}))
+
+vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({
+    currency: 'NPR',
+    timezone: 'Asia/Kathmandu',
+    dateFormat: 'MM/DD/YYYY',
+    timeFormat: '12h',
+    calendarSystem: 'bikram_sambat',
+    enableDualDateDisplay: true,
+    numberFormat: 'south_asian',
+    locale: 'en-US',
+    weekStartsOn: 'sunday',
+  }),
+}))
+
+vi.mock('@tanstack/react-router', () => ({
+  useParams: () => ({ paymentId: 'pay-585' }),
+  useSearch: () => h.search,
+  useNavigate: () => h.navigate,
+  Link: ({ children, to, params, className }: any) => (
+    <a
+      className={className}
+      href={String(to)
+        .replace('$paymentId', params?.paymentId ?? '')
+        .replace('$invoiceId', params?.invoiceId ?? '')}
+    >
+      {children}
+    </a>
+  ),
+}))
+
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+  normalizePlatformLanguage: (l: string) => l,
+}))
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }))
+
+import FinanceReceiptPage from '../receipt'
+
+/** The receipt exactly as the API returned it for RCP-420-2606-0005. */
+const SAMPLE_RECEIPT: Receipt = {
+  receiptNumber: 'RCP-420-2606-0005',
+  paymentId: 'ecdfea5c-6e96-468d-b354-9fc920f32699',
+  invoiceNumber: 'INV-420-2605-0585',
+  transactionId: 'ecdfea5c-6e96-468d-b354-9fc920f32699',
+  studentName: 'Aastha Uraw',
+  studentId: '80095d95-3ecf-44c7-bddb-2d9f1876357a',
+  studentNumber: 'DPPSW-2026-00092',
+  emisStudentId: '8888888888000877',
+  schoolName: 'Scoggins Middle School',
+  paidDate: '2026-06-11',
+  amount: 8900,
+  currency: 'NPR',
+  gateway: 'cash',
+  gatewayDisplayName: 'Cash',
+  lineItems: [
+    { description: 'Grade 1 Annual School Fee', amount: 3000, taxAmount: 0, total: 3000 },
+    { description: 'Transportation Fee Route 1', amount: 900, taxAmount: 0, total: 900 },
+    { description: 'Elementary School Uniform', amount: 5000, taxAmount: 0, total: 5000 },
+  ],
+  subtotal: 8900,
+  taxTotal: 0,
+  discountTotal: 0,
+  grandTotal: 8900,
+  taxBreakdown: { taxableAmount: 8900, taxAmount: 0 },
+  paidBy: 'Shoaib Rain',
+}
+
+const payment = (overrides: Partial<Payment>): Payment =>
+  ({
+    id: 'ecdfea5c-6e96-468d-b354-9fc920f32699',
+    invoiceId: 'inv-585',
+    status: 'completed',
+    amount: 8900,
+    gateway: 'cash',
+    ...overrides,
+  }) as Payment
+
+const hrefs = () => Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+
+const originalTz = process.env.TZ
+beforeAll(() => {
+  // West of UTC, where reading "2026-06-11" as UTC midnight shows June 10.
+  process.env.TZ = 'America/Chicago'
+})
+afterAll(() => {
+  process.env.TZ = originalTz
+})
+
+beforeEach(() => {
+  h.receipt = SAMPLE_RECEIPT
+  h.payment = payment({})
+  h.invoices = {
+    'inv-585': { id: 'inv-585', invoiceNumber: 'INV-420-2605-0585', amountDue: 0, status: 'paid', studentName: 'Aastha Uraw' },
+  }
+  h.search = {}
+  h.navigate.mockReset()
+})
+afterEach(cleanup)
+
+describe('a one-invoice receipt', () => {
+  it('links to the invoice it paid, from the payment record', () => {
+    render(<FinanceReceiptPage />)
+    expect(hrefs().filter((href) => href === '/invoices/inv-585').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('INV-420-2605-0585').length).toBeGreaterThan(0)
+  })
+
+  it('has no Print button: the PDF is the printable copy', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByRole('button', { name: /print/i })).toBeNull()
+    expect(screen.getByRole('button', { name: 'receipt.downloadPdf' })).toBeTruthy()
+  })
+
+  it('shows the day it was paid, with its BS date, wherever the browser is', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.getAllByText('06/11/2026').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('BS 2083/02/28').length).toBeGreaterThan(0)
+  })
+
+  it('lists the invoice line items, this payment, and the amount in words', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('Grade 1 Annual School Fee')).toBeTruthy()
+    expect(screen.getByText('Elementary School Uniform')).toBeTruthy()
+    expect(screen.getByText('receiptDetail.covers.thisPayment')).toBeTruthy()
+    expect(screen.getByText('Eight Thousand Nine Hundred Rupees Only')).toBeTruthy()
+  })
+
+  it('hides the transaction id when it is only the payment id', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByText('receiptDetail.aside.reference')).toBeNull()
+  })
+
+  it('shows a gateway reference of its own', () => {
+    h.receipt = { ...SAMPLE_RECEIPT, gateway: 'bank_transfer', transactionId: 'NIBL-77120' }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.aside.reference')).toBeTruthy()
+    expect(screen.getByText('NIBL-77120')).toBeTruthy()
+  })
+
+  it('still renders, without links, when the payment record cannot be read', () => {
+    h.payment = undefined
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('Grade 1 Annual School Fee')).toBeTruthy()
+    expect(hrefs().some((href) => href?.startsWith('/invoices/'))).toBe(false)
+  })
+})
+
+describe('a payment spread over invoices and a previous balance', () => {
+  beforeEach(() => {
+    h.receipt = {
+      ...SAMPLE_RECEIPT,
+      invoiceNumber: '2 invoices',
+      amount: 12000,
+      grandTotal: 12000,
+      subtotal: 12000,
+      lineItems: [
+        { description: 'Invoice INV-A — Asha Thakur', amount: 4100, taxAmount: 0, total: 4100 },
+        { description: 'Invoice INV-B — Bikash Thakur', amount: 2500, taxAmount: 0, total: 2500 },
+        { description: 'Previous balance — Asha Thakur', amount: 5400, taxAmount: 0, total: 5400 },
+      ],
+    }
+    h.payment = payment({
+      invoiceId: null,
+      amount: 12000,
+      applications: [
+        { targetType: 'invoice', invoiceId: 'inv-a', amount: 4100 },
+        { targetType: 'invoice', invoiceId: 'inv-b', amount: 2500 },
+        { targetType: 'opening_balance', studentId: 'stu-a', amount: 5400 },
+      ],
+    })
+    h.invoices = {
+      'inv-a': { id: 'inv-a', invoiceNumber: 'INV-A', amountDue: 0, status: 'paid', studentName: 'Asha Thakur' },
+      'inv-b': { id: 'inv-b', invoiceNumber: 'INV-B', amountDue: 900, status: 'partially_paid', studentName: 'Bikash Thakur' },
+    }
+  })
+
+  it('lists each share, linking every invoice', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.shares.title')).toBeTruthy()
+    expect(hrefs()).toContain('/invoices/inv-a')
+    expect(hrefs()).toContain('/invoices/inv-b')
+    expect(screen.getByText('recordPayment.allocation.previousBalance')).toBeTruthy()
+    expect(screen.getByText('Previous balance — Asha Thakur')).toBeTruthy()
+  })
+
+  it('does not show the invoice line-items card', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByText('receiptDetail.covers.title')).toBeNull()
+  })
+})
+
+describe('arriving at the receipt', () => {
+  it('straight after recording, says so and offers to record another', () => {
+    h.search = { recorded: true }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.recorded.title')).toBeTruthy()
+    expect(hrefs()).toContain('/payments/record')
+
+    fireEvent.click(screen.getByRole('button', { name: 'receiptDetail.recorded.dismiss' }))
+    expect(h.navigate).toHaveBeenCalledWith({
+      to: '/payments/$paymentId/receipt',
+      params: { paymentId: 'pay-585' },
+      search: { invoiceId: undefined },
+      replace: true,
+    })
+  })
+
+  it('from an invoice, the back link returns to it', () => {
+    h.search = { invoiceId: 'inv-585' }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.backToInvoice').closest('a')?.getAttribute('href')).toBe('/invoices/inv-585')
+  })
+
+  it('otherwise, the back link returns to Payments', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.backToPayments').closest('a')?.getAttribute('href')).toBe('/payments')
+  })
+})
