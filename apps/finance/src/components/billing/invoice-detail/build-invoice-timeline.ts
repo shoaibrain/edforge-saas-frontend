@@ -8,6 +8,7 @@
  */
 
 import type { Invoice, Payment } from '@edforge/types'
+import { amountAppliedToInvoice } from './invoice-detail-utils'
 
 export type InvoiceTimelineEventKind =
   | 'created'
@@ -105,7 +106,7 @@ export function buildInvoiceTimeline(
     .map((p) => ({
       kind: 'payment' as const,
       at: p.paidAt ?? p.createdAt,
-      amount: p.amount,
+      amount: amountAppliedToInvoice(p, invoice.id),
       gateway: p.gateway,
       receiptNumber: p.receiptNumber ?? undefined,
       paymentId: p.id,

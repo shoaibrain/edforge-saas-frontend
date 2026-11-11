@@ -12,7 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
-import { bsSubOf, isPayable } from './invoice-detail-utils'
+import { amountAppliedToInvoice, bsSubOf, isPayable } from './invoice-detail-utils'
 import { formatPaymentGateway } from './gateway-label'
 
 export interface InvoicePaymentsCardProps {
@@ -70,6 +70,8 @@ export function InvoicePaymentsCard({
             const bs = bsSubOf(paidDate, settings)
             const note =
               typeof payment.metadata?.notes === 'string' ? payment.metadata.notes : undefined
+            const applied = amountAppliedToInvoice(payment, invoice.id)
+            const partOfLarger = Math.abs(payment.amount - applied) > 0.005
             return (
               <div key={payment.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="grid h-9 w-9 flex-none place-items-center rounded-lg border border-[rgb(var(--state-success-border)/0.4)] bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
@@ -103,8 +105,15 @@ export function InvoicePaymentsCard({
                     </p>
                   )}
                 </div>
-                <span className="whitespace-nowrap font-mono text-sm font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
-                  + {format(payment.amount)}
+                <span className="text-right">
+                  <span className="block whitespace-nowrap font-mono text-sm font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
+                    + {format(applied)}
+                  </span>
+                  {partOfLarger && (
+                    <span className="block whitespace-nowrap text-2xs text-[rgb(var(--text-tertiary))]">
+                      {t('invoiceDetail.paymentHistory.partOf', { total: format(payment.amount) })}
+                    </span>
+                  )}
                 </span>
                 {payment.receiptNumber && (
                   <Link
