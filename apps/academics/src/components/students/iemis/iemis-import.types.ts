@@ -168,9 +168,9 @@ export interface IemisParseResult {
 }
 
 /**
- * Unified UI state machine for the multi-phase import flow. Mirrors the
- * pattern already used by `CSVImport.tsx` but with phases specific to the
- * IEMIS flow (mandatory dry-run, richer preview, post-commit results).
+ * Unified UI state machine for the multi-phase import flow, with phases
+ * specific to the IEMIS flow (mandatory dry-run, richer preview,
+ * post-commit results).
  */
 export type IemisImportPhase =
   | 'gate' // Checking preconditions (school + emisSchoolCode present)

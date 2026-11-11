@@ -50,9 +50,9 @@ import {
   FileSpreadsheet,
   Loader2,
   Upload,
-  X,
   Info,
 } from 'lucide-react'
+import { Modal, ModalFooter } from '@edforge/ui'
 import { toast } from 'sonner'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { getSchoolProfile } from '../../../services/school.service'
@@ -815,75 +815,64 @@ function ConfirmModal({
   const [ack, setAck] = useState(false)
   const willImport = parse.rowCount - dryRun.skipped - dryRun.failed
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)] p-4"
-      onClick={onCancel}
+    <Modal
+      open
+      onClose={onCancel}
+      size="lg"
+      title={t('iemisImport.confirm.title')}
+      description={t('iemisImport.confirm.description')}
     >
-      <div
-        className="w-full max-w-lg rounded-xl bg-surface-primary shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 p-5 border-b border-border-primary">
-          <div>
-            <h3 className="text-base font-semibold text-text-primary">
-              {t('iemisImport.confirm.title')}
-            </h3>
-            <p className="mt-1 text-sm text-text-tertiary">
-              {t('iemisImport.confirm.description')}
-            </p>
-          </div>
-          <button onClick={onCancel} className="p-1 text-text-tertiary hover:text-text-primary">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="p-5 space-y-3 text-sm text-text-secondary">
-          <p>
-            {t('iemisImport.confirm.summary', { count: willImport, schoolName })}
-            {enrollInAcademicYearName && (
-              <>
-                {' '}{t('iemisImport.confirm.andEnrolled', { yearName: enrollInAcademicYearName })}
-              </>
-            )}.{' '}
-            {dryRun.skipped > 0 && (
-              <>
-                {t('iemisImport.confirm.skipped', { count: dryRun.skipped })}{' '}
-              </>
-            )}
-            {dryRun.failed > 0 && (
-              <>
-                {t('iemisImport.confirm.failed', { count: dryRun.failed })}
-              </>
-            )}
-          </p>
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={ack}
-              onChange={(e) => setAck(e.target.checked)}
-              className="mt-1"
-            />
-            <span>
-              {t('iemisImport.confirm.ack')}
-            </span>
-          </label>
-        </div>
-        <div className="flex items-center justify-end gap-2 p-5 border-t border-border-primary bg-surface-secondary/50 rounded-b-xl">
-          <button
-            onClick={onCancel}
-            className="px-4 py-1.5 text-sm rounded-lg border border-border-primary text-text-primary hover:bg-surface-hover"
-          >
-            {t('iemisImport.actions.backToPreview')}
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={!ack || willImport <= 0}
-            className="px-4 py-1.5 text-sm rounded-lg bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:bg-text-tertiary disabled:cursor-not-allowed text-[rgb(var(--action-primary-fg))] font-medium"
-          >
-            {formatCount('iemisImport.actions.importNow', willImport)}
-          </button>
-        </div>
+      <div className="space-y-3 text-sm text-text-secondary">
+        <p>
+          {t('iemisImport.confirm.summary', { count: willImport, schoolName })}
+          {enrollInAcademicYearName && (
+            <>
+              {' '}{t('iemisImport.confirm.andEnrolled', { yearName: enrollInAcademicYearName })}
+            </>
+          )}.{' '}
+          {dryRun.skipped > 0 && (
+            <>
+              {t('iemisImport.confirm.skipped', { count: dryRun.skipped })}{' '}
+            </>
+          )}
+          {dryRun.failed > 0 && (
+            <>
+              {t('iemisImport.confirm.failed', { count: dryRun.failed })}
+            </>
+          )}
+        </p>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={ack}
+            onChange={(e) => setAck(e.target.checked)}
+            className="mt-1"
+          />
+          <span>
+            {t('iemisImport.confirm.ack')}
+          </span>
+        </label>
+
       </div>
-    </div>
+      <ModalFooter>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-4 py-1.5 text-sm rounded-lg border border-border-primary text-text-primary hover:bg-surface-hover"
+        >
+          {t('iemisImport.actions.backToPreview')}
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={!ack || willImport <= 0}
+          className="px-4 py-1.5 text-sm rounded-lg bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))] disabled:bg-text-tertiary disabled:cursor-not-allowed text-[rgb(var(--action-primary-fg))] font-medium"
+        >
+          {formatCount('iemisImport.actions.importNow', willImport)}
+        </button>
+
+      </ModalFooter>
+    </Modal>
   )
 }
 

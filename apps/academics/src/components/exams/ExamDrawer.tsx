@@ -8,8 +8,7 @@
  */
 
 import { useCallback, useEffect } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { X, Loader2, ClipboardList } from 'lucide-react'
+import { Loader2, ClipboardList } from 'lucide-react'
 import {
   FormProvider,
   useForm,
@@ -22,6 +21,7 @@ import {
   TextareaField,
   FormSection,
 } from '@edforge/forms'
+import { Drawer } from '@edforge/ui'
 import type { CreateExamDto, ExamResponseDto, UpdateExamDto } from '@aibrains/shared-types'
 import { useCreateExam, useUpdateExam } from '../../hooks/useExams'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
@@ -224,147 +224,115 @@ export function ExamDrawer({
   const submittingLabel = isEdit ? t('examModule.drawer.saving') : t('examModule.drawer.creating')
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="exam-drawer-title">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.30)] backdrop-blur-sm"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) handleClose()
-            }}
-            aria-hidden="true"
-          />
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-xl h-full"
-            >
-              <div className="flex h-full flex-col bg-surface-primary shadow-xl border-l border-border-secondary">
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-border-secondary">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 rounded-lg bg-gradient-to-br from-[rgb(var(--state-info-bg)/0.18)] to-[rgb(var(--state-info-bg)/0.10)] flex-shrink-0">
-                      <ClipboardList className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
-                    </div>
-                    <h2 id="exam-drawer-title" className="text-lg font-semibold text-text-primary truncate">
-                      {title}
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="p-1.5 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-secondary transition-colors flex-shrink-0"
-                    aria-label={t('examModule.detail.closeDrawer')}
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <FormProvider {...form}>
-                  <form
-                    onSubmit={form.handleSubmit(onSubmit)}
-                    onKeyDown={handleFormKeyDown}
-                    className="flex flex-col flex-1 min-h-0 overflow-hidden"
-                  >
-                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-8">
-                      <FormSection title={t('examModule.drawer.detailsTitle')} description={t('examModule.drawer.detailsDescription')}>
-                        <div className="space-y-4">
-                          <TextField name="examName" label={t('examModule.drawer.examName')} placeholder={t('examModule.drawer.examNamePlaceholder')} />
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <SelectField
-                              name="examType"
-                              label={t('examModule.detail.fields.type')}
-                              placeholder={t('examModule.drawer.selectExamType')}
-                              options={examPattern.map((type) => ({
-                                value: type,
-                                label: t(`examModule.types.${type}`, { defaultValue: humanizeExamType(type) }),
-                              }))}
-                              disabled={examTypeLocked}
-                              helperText={
-                                examTypeLocked
-                                  ? t('examModule.drawer.examTypeLocked')
-                                  : undefined
-                              }
-                            />
-                            <SelectField
-                              name="termId"
-                              label={t('examModule.detail.fields.term')}
-                              placeholder={t('examModule.drawer.selectTerm')}
-                              options={terms.map((t) => ({ value: t.periodId, label: t.name }))}
-                              disabled={isEdit}
-                              helperText={isEdit ? t('examModule.drawer.termLocked') : undefined}
-                            />
-                          </div>
-                        </div>
-                      </FormSection>
-
-                      <FormSection
-                        title={t('examModule.detail.fields.gradeLevels')}
-                        description={t('examModule.drawer.gradeLevelsDescription')}
-                      >
-                        <GradeLevelsField
-                          options={schoolGradeOptions}
-                          disabled={gradeLevelsLocked}
-                          isLoading={schoolOptionsLoading}
-                          helperText={
-                            gradeLevelsLocked
-                              ? t('examModule.drawer.gradeLevelsLocked')
-                              : t('examModule.drawer.gradeLevelsHelper')
-                          }
-                        />
-                      </FormSection>
-
-                      <FormSection title={t('examModule.drawer.scheduleTitle')} description={t('examModule.drawer.scheduleDescription')}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <DateField name="startDate" label={t('examModule.detail.fields.startDate')} />
-                          <DateField name="endDate" label={t('examModule.detail.fields.endDate')} />
-                        </div>
-                      </FormSection>
-
-                      <FormSection title={t('examModule.detail.fields.description')} description={t('examModule.drawer.descriptionDescription')}>
-                        <TextareaField name="description" label={t('examModule.detail.fields.description')} placeholder={t('examModule.drawer.descriptionPlaceholder')} />
-                      </FormSection>
-                    </div>
-
-                    <div className="shrink-0 flex items-center justify-end gap-3 px-6 py-4 border-t border-border-secondary bg-surface-secondary/50">
-                      <button
-                        type="button"
-                        onClick={handleClose}
-                        disabled={isPending}
-                        className="px-4 py-2 text-sm font-medium text-[rgb(var(--text-secondary))] bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg hover:bg-[rgb(var(--background-secondary))] transition-colors disabled:opacity-50"
-                      >
-                        {t('actions.cancel')}
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isPending}
-                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                      >
-                        {isPending ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            {submittingLabel}
-                          </>
-                        ) : (
-                          submitLabel
-                        )}
-                      </button>
-                    </div>
-                  </form>
-                </FormProvider>
-              </div>
-            </motion.div>
-          </div>
+    <Drawer
+      open={open}
+      onClose={handleClose}
+      title={title}
+      size="xl"
+      closeDisabled={isPending}
+      icon={
+        <div className="p-2 rounded-lg bg-gradient-to-br from-[rgb(var(--state-info-bg)/0.18)] to-[rgb(var(--state-info-bg)/0.10)]">
+          <ClipboardList className="w-5 h-5 text-[rgb(var(--state-info-fg))]" />
         </div>
-      )}
-    </AnimatePresence>
+      }
+      // Pinned footer lives outside the <form>; the submit button targets
+      // it by id (form="exam-drawer-form").
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={handleClose}
+            disabled={isPending}
+            className="px-4 py-2 text-sm font-medium text-[rgb(var(--text-secondary))] bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg hover:bg-[rgb(var(--background-secondary))] transition-colors disabled:opacity-50"
+          >
+            {t('actions.cancel')}
+          </button>
+          <button
+            type="submit"
+            form="exam-drawer-form"
+            disabled={isPending}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] rounded-lg hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+          >
+            {isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {submittingLabel}
+              </>
+            ) : (
+              submitLabel
+            )}
+          </button>
+        </>
+      }
+    >
+      <FormProvider {...form}>
+        <form
+          id="exam-drawer-form"
+          onSubmit={form.handleSubmit(onSubmit)}
+          onKeyDown={handleFormKeyDown}
+          className="space-y-8"
+        >
+          <FormSection title={t('examModule.drawer.detailsTitle')} description={t('examModule.drawer.detailsDescription')}>
+            <div className="space-y-4">
+              <TextField name="examName" label={t('examModule.drawer.examName')} placeholder={t('examModule.drawer.examNamePlaceholder')} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <SelectField
+                  name="examType"
+                  label={t('examModule.detail.fields.type')}
+                  placeholder={t('examModule.drawer.selectExamType')}
+                  options={examPattern.map((type) => ({
+                    value: type,
+                    label: t(`examModule.types.${type}`, { defaultValue: humanizeExamType(type) }),
+                  }))}
+                  disabled={examTypeLocked}
+                  helperText={
+                    examTypeLocked
+                      ? t('examModule.drawer.examTypeLocked')
+                      : undefined
+                  }
+                />
+                <SelectField
+                  name="termId"
+                  label={t('examModule.detail.fields.term')}
+                  placeholder={t('examModule.drawer.selectTerm')}
+                  options={terms.map((t) => ({ value: t.periodId, label: t.name }))}
+                  disabled={isEdit}
+                  helperText={isEdit ? t('examModule.drawer.termLocked') : undefined}
+                />
+              </div>
+            </div>
+          </FormSection>
+
+          <FormSection
+            title={t('examModule.detail.fields.gradeLevels')}
+            description={t('examModule.drawer.gradeLevelsDescription')}
+          >
+            <GradeLevelsField
+              options={schoolGradeOptions}
+              disabled={gradeLevelsLocked}
+              isLoading={schoolOptionsLoading}
+              helperText={
+                gradeLevelsLocked
+                  ? t('examModule.drawer.gradeLevelsLocked')
+                  : t('examModule.drawer.gradeLevelsHelper')
+              }
+            />
+          </FormSection>
+
+          <FormSection title={t('examModule.drawer.scheduleTitle')} description={t('examModule.drawer.scheduleDescription')}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <DateField name="startDate" label={t('examModule.detail.fields.startDate')} />
+              <DateField name="endDate" label={t('examModule.detail.fields.endDate')} />
+            </div>
+          </FormSection>
+
+          <FormSection title={t('examModule.detail.fields.description')} description={t('examModule.drawer.descriptionDescription')}>
+            <TextareaField name="description" label={t('examModule.detail.fields.description')} placeholder={t('examModule.drawer.descriptionPlaceholder')} />
+          </FormSection>
+
+        </form>
+      </FormProvider>
+    </Drawer>
   )
 }
 

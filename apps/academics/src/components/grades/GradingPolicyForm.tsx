@@ -5,7 +5,8 @@
  */
 
 import { useState, useMemo } from 'react'
-import { X, Plus, Trash2, Loader2, AlertCircle } from 'lucide-react'
+import { Plus, Trash2, Loader2, AlertCircle } from 'lucide-react'
+import { Modal } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import {
   useCreateGradingPolicy,
@@ -168,261 +169,22 @@ export function GradingPolicyForm({ policy, onClose }: GradingPolicyFormProps) {
   const isSaving = createMutation.isPending || updateMutation.isPending
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]">
-      <div className="bg-surface-primary rounded-xl border border-border-secondary shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border-secondary">
-          <h3 className="text-lg font-semibold text-text-primary">
-            {isEdit
-              ? t('gradesModule.policyForm.editTitle')
-              : t('gradesModule.policyForm.createTitle')}
-          </h3>
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={isSaving}
+      size="2xl"
+      title={
+        isEdit
+          ? t('gradesModule.policyForm.editTitle')
+          : t('gradesModule.policyForm.createTitle')
+      }
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-hover transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="px-6 py-5 space-y-6">
-          {/* Policy Name */}
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-1.5">
-              {t('gradesModule.policyForm.policyName')} *
-            </label>
-            <input
-              type="text"
-              value={policyName}
-              onChange={(e) => setPolicyName(e.target.value)}
-              placeholder={t('gradesModule.policyForm.policyNamePlaceholder')}
-              className="w-full px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-1.5">
-              {t('gradesModule.policyForm.description')}
-            </label>
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('gradesModule.policyForm.descriptionPlaceholder')}
-              className="w-full px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
-
-          {/* Options Row */}
-          <div className="flex items-center gap-6 flex-wrap">
-            <div>
-              <label className="block text-sm font-medium text-text-primary mb-1.5">
-                {t('gradesModule.policyForm.roundingRule')}
-              </label>
-              <select
-                value={roundingRule}
-                onChange={(e) => setRoundingRule(e.target.value as 'up' | 'down' | 'nearest')}
-                className="px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-              >
-                <option value="nearest">{t('gradesModule.policyForm.rounding.nearest')}</option>
-                <option value="up">{t('gradesModule.policyForm.rounding.up')}</option>
-                <option value="down">{t('gradesModule.policyForm.rounding.down')}</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-text-primary mb-1.5">
-                {t('gradesModule.policyForm.passingGrade')}
-              </label>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  value={minimumPassingGrade}
-                  onChange={(e) => setMinimumPassingGrade(Number(e.target.value))}
-                  min={0}
-                  max={100}
-                  className="w-20 px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                />
-                <span className="text-sm text-text-tertiary">%</span>
-              </div>
-            </div>
-            <label className="flex items-center gap-2 cursor-pointer mt-5">
-              <input
-                type="checkbox"
-                checked={isDefault}
-                onChange={(e) => setIsDefault(e.target.checked)}
-                className="w-4 h-4 rounded border-border-secondary text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus)/0.35)]"
-              />
-              <span className="text-sm text-text-primary">
-                {t('gradesModule.policyForm.setDefault')}
-              </span>
-            </label>
-          </div>
-
-          {/* Grade Scale */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold text-text-primary">
-                {t('gradesModule.policyForm.letterGrades')}
-              </h4>
-              <label className="flex items-center gap-2 text-xs text-text-tertiary">
-                {t('gradesModule.policyForm.gpaScale')}
-                <select
-                  value={gpaScale}
-                  onChange={(e) => setGpaScale(e.target.value as GpaScale)}
-                  className="px-2 py-1 bg-surface-secondary border border-border-secondary rounded text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                >
-                  <option value="4.0">4.0</option>
-                  <option value="5.0">5.0</option>
-                </select>
-              </label>
-            </div>
-            <div className="space-y-2">
-              {letterGrades.map((entry, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <input
-                    type="text"
-                    value={entry.letter}
-                    onChange={(e) => handleLetterGradeChange(i, 'letter', e.target.value)}
-                    className="w-16 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-center text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    placeholder="A"
-                  />
-                  <input
-                    type="number"
-                    value={entry.minPercentage}
-                    onChange={(e) => handleLetterGradeChange(i, 'minPercentage', Number(e.target.value))}
-                    className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    min={0}
-                    max={100}
-                  />
-                  <span className="text-text-tertiary text-sm">
-                    {t('gradesModule.policyForm.to')}
-                  </span>
-                  <input
-                    type="number"
-                    value={entry.maxPercentage}
-                    onChange={(e) => handleLetterGradeChange(i, 'maxPercentage', Number(e.target.value))}
-                    className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    min={0}
-                    max={100}
-                  />
-                  <span className="text-text-tertiary text-sm">%</span>
-                  <input
-                    type="number"
-                    value={entry.gpaPoints}
-                    onChange={(e) => handleLetterGradeChange(i, 'gpaPoints', Number(e.target.value))}
-                    className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    step={0.1}
-                    min={0}
-                    max={parseFloat(gpaScale)}
-                    placeholder={t('gradesModule.policyForm.gpaPlaceholder')}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Category Weights */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold text-text-primary">
-                {t('gradesModule.policyForm.categoryWeights')}
-              </h4>
-              <div className="flex items-center gap-2">
-                <span
-                  className={`text-xs font-medium ${
-                    isWeightValid
-                      ? 'text-[rgb(var(--state-success-fg))]'
-                      : 'text-[rgb(var(--state-danger-fg))]'
-                  }`}
-                >
-                  {t('gradesModule.policyForm.totalWeight', {
-                    total: formatNumber(totalWeight),
-                  })}
-                </span>
-                {!isWeightValid && (
-                  <AlertCircle className="w-3.5 h-3.5 text-[rgb(var(--state-danger-fg))]" />
-                )}
-              </div>
-            </div>
-
-            {/* Weight Bar Visualization */}
-            <div className="h-3 bg-surface-secondary rounded-full overflow-hidden flex mb-3">
-              {categories.map((cat, i) => (
-                <div
-                  key={cat.categoryId}
-                  // allow-presentation-style: data-driven weight bar width + per-category hue
-                  className="h-full transition-all"
-                  style={{
-                    width: `${cat.weight}%`,
-                    backgroundColor: `hsl(${(i * 60) % 360}, 60%, 50%)`,
-                  }}
-                  title={`${cat.categoryName}: ${cat.weight}%`}
-                />
-              ))}
-            </div>
-
-            <div className="space-y-2">
-              {categories.map((cat, i) => (
-                <div key={cat.categoryId} className="flex items-center gap-3">
-                  <input
-                    type="text"
-                    value={cat.categoryName}
-                    onChange={(e) => handleCategoryChange(i, 'categoryName', e.target.value)}
-                    className="flex-1 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    placeholder={t('gradesModule.policyForm.categoryNamePlaceholder')}
-                  />
-                  <input
-                    type="number"
-                    value={cat.weight}
-                    onChange={(e) => handleCategoryChange(i, 'weight', Number(e.target.value))}
-                    className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                    min={0}
-                    max={100}
-                  />
-                  <span className="text-text-tertiary text-sm">%</span>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      value={cat.dropLowest ?? 0}
-                      onChange={(e) => handleCategoryChange(i, 'dropLowest', Number(e.target.value))}
-                      className="w-14 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-                      min={0}
-                      max={5}
-                      title={t('gradesModule.policyForm.dropLowestTitle')}
-                    />
-                    <span className="text-text-tertiary text-xs whitespace-nowrap">
-                      {t('gradesModule.policyForm.drop')}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeCategory(i)}
-                    disabled={categories.length <= 1}
-                    className="p-1.5 rounded-md text-text-tertiary hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)] transition-colors disabled:opacity-30"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={addCategory}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-surface-secondary hover:bg-surface-hover rounded-lg transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                {t('gradesModule.policyForm.addCategory')}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-border-secondary">
-          <button
-            type="button"
-            onClick={onClose}
+            disabled={isSaving}
             className="px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary bg-surface-secondary hover:bg-surface-hover rounded-lg transition-colors"
           >
             {t('actions.cancel')}
@@ -438,8 +200,242 @@ export function GradingPolicyForm({ policy, onClose }: GradingPolicyFormProps) {
               ? t('gradesModule.policyForm.updatePolicy')
               : t('gradesModule.policyForm.createPolicy')}
           </button>
+
+        </>
+      }
+    >
+      <div className="space-y-6">
+        {/* Policy Name */}
+        <div>
+          <label className="block text-sm font-medium text-text-primary mb-1.5">
+            {t('gradesModule.policyForm.policyName')} *
+          </label>
+          <input
+            type="text"
+            value={policyName}
+            onChange={(e) => setPolicyName(e.target.value)}
+            placeholder={t('gradesModule.policyForm.policyNamePlaceholder')}
+            className="w-full px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+          />
         </div>
+
+        {/* Description */}
+        <div>
+          <label className="block text-sm font-medium text-text-primary mb-1.5">
+            {t('gradesModule.policyForm.description')}
+          </label>
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={t('gradesModule.policyForm.descriptionPlaceholder')}
+            className="w-full px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+          />
+        </div>
+
+        {/* Options Row */}
+        <div className="flex items-center gap-6 flex-wrap">
+          <div>
+            <label className="block text-sm font-medium text-text-primary mb-1.5">
+              {t('gradesModule.policyForm.roundingRule')}
+            </label>
+            <select
+              value={roundingRule}
+              onChange={(e) => setRoundingRule(e.target.value as 'up' | 'down' | 'nearest')}
+              className="px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+            >
+              <option value="nearest">{t('gradesModule.policyForm.rounding.nearest')}</option>
+              <option value="up">{t('gradesModule.policyForm.rounding.up')}</option>
+              <option value="down">{t('gradesModule.policyForm.rounding.down')}</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-text-primary mb-1.5">
+              {t('gradesModule.policyForm.passingGrade')}
+            </label>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                value={minimumPassingGrade}
+                onChange={(e) => setMinimumPassingGrade(Number(e.target.value))}
+                min={0}
+                max={100}
+                className="w-20 px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+              />
+              <span className="text-sm text-text-tertiary">%</span>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer mt-5">
+            <input
+              type="checkbox"
+              checked={isDefault}
+              onChange={(e) => setIsDefault(e.target.checked)}
+              className="w-4 h-4 rounded border-border-secondary text-[rgb(var(--action-secondary-fg))] focus:ring-[rgb(var(--border-focus)/0.35)]"
+            />
+            <span className="text-sm text-text-primary">
+              {t('gradesModule.policyForm.setDefault')}
+            </span>
+          </label>
+        </div>
+
+        {/* Grade Scale */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-semibold text-text-primary">
+              {t('gradesModule.policyForm.letterGrades')}
+            </h4>
+            <label className="flex items-center gap-2 text-xs text-text-tertiary">
+              {t('gradesModule.policyForm.gpaScale')}
+              <select
+                value={gpaScale}
+                onChange={(e) => setGpaScale(e.target.value as GpaScale)}
+                className="px-2 py-1 bg-surface-secondary border border-border-secondary rounded text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+              >
+                <option value="4.0">4.0</option>
+                <option value="5.0">5.0</option>
+              </select>
+            </label>
+          </div>
+          <div className="space-y-2">
+            {letterGrades.map((entry, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <input
+                  type="text"
+                  value={entry.letter}
+                  onChange={(e) => handleLetterGradeChange(i, 'letter', e.target.value)}
+                  className="w-16 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-center text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                  placeholder="A"
+                />
+                <input
+                  type="number"
+                  value={entry.minPercentage}
+                  onChange={(e) => handleLetterGradeChange(i, 'minPercentage', Number(e.target.value))}
+                  className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                  min={0}
+                  max={100}
+                />
+                <span className="text-text-tertiary text-sm">
+                  {t('gradesModule.policyForm.to')}
+                </span>
+                <input
+                  type="number"
+                  value={entry.maxPercentage}
+                  onChange={(e) => handleLetterGradeChange(i, 'maxPercentage', Number(e.target.value))}
+                  className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                  min={0}
+                  max={100}
+                />
+                <span className="text-text-tertiary text-sm">%</span>
+                <input
+                  type="number"
+                  value={entry.gpaPoints}
+                  onChange={(e) => handleLetterGradeChange(i, 'gpaPoints', Number(e.target.value))}
+                  className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                  step={0.1}
+                  min={0}
+                  max={parseFloat(gpaScale)}
+                  placeholder={t('gradesModule.policyForm.gpaPlaceholder')}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Category Weights */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-semibold text-text-primary">
+              {t('gradesModule.policyForm.categoryWeights')}
+            </h4>
+            <div className="flex items-center gap-2">
+              <span
+                className={`text-xs font-medium ${
+                  isWeightValid
+                    ? 'text-[rgb(var(--state-success-fg))]'
+                    : 'text-[rgb(var(--state-danger-fg))]'
+                }`}
+              >
+                {t('gradesModule.policyForm.totalWeight', {
+                  total: formatNumber(totalWeight),
+                })}
+              </span>
+              {!isWeightValid && (
+                <AlertCircle className="w-3.5 h-3.5 text-[rgb(var(--state-danger-fg))]" />
+              )}
+            </div>
+          </div>
+
+          {/* Weight Bar Visualization */}
+          <div className="h-3 bg-surface-secondary rounded-full overflow-hidden flex mb-3">
+            {categories.map((cat, i) => (
+              <div
+                key={cat.categoryId}
+                // allow-presentation-style: data-driven weight bar width + per-category hue
+                className="h-full transition-all"
+                style={{
+                  width: `${cat.weight}%`,
+                  backgroundColor: `hsl(${(i * 60) % 360}, 60%, 50%)`,
+                }}
+                title={`${cat.categoryName}: ${cat.weight}%`}
+              />
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            {categories.map((cat, i) => (
+              <div key={cat.categoryId} className="flex items-center gap-3">
+                <input
+                  type="text"
+                  value={cat.categoryName}
+                  onChange={(e) => handleCategoryChange(i, 'categoryName', e.target.value)}
+                  className="flex-1 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                  placeholder={t('gradesModule.policyForm.categoryNamePlaceholder')}
+                />
+                <input
+                  type="number"
+                  value={cat.weight}
+                  onChange={(e) => handleCategoryChange(i, 'weight', Number(e.target.value))}
+                  className="w-20 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                  min={0}
+                  max={100}
+                />
+                <span className="text-text-tertiary text-sm">%</span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    value={cat.dropLowest ?? 0}
+                    onChange={(e) => handleCategoryChange(i, 'dropLowest', Number(e.target.value))}
+                    className="w-14 px-2 py-1.5 bg-surface-secondary border border-border-secondary rounded text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                    min={0}
+                    max={5}
+                    title={t('gradesModule.policyForm.dropLowestTitle')}
+                  />
+                  <span className="text-text-tertiary text-xs whitespace-nowrap">
+                    {t('gradesModule.policyForm.drop')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeCategory(i)}
+                  disabled={categories.length <= 1}
+                  className="p-1.5 rounded-md text-text-tertiary hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)] transition-colors disabled:opacity-30"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={addCategory}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary bg-surface-secondary hover:bg-surface-hover rounded-lg transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t('gradesModule.policyForm.addCategory')}
+            </button>
+          </div>
+        </div>
+
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -11,9 +11,9 @@
  *  - Recent records table: last 10 with date, status badge, notes
  */
 
-import { Fragment, useMemo } from 'react'
-import { Dialog, Transition } from '@headlessui/react'
-import { X, Calendar, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { useMemo } from 'react'
+import { Modal } from '@edforge/ui'
+import { Calendar, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import {
   useStudentAttendance,
   useStudentAttendanceSummary,
@@ -281,184 +281,142 @@ export function StudentAttendanceModal({
   // F3.T1 — directional trend for the student detail.
   const trend = useMemo(() => computeTrend(heatmapRecords), [heatmapRecords])
 
+  const initials = studentName
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
   return (
-    <Transition appear show={open} as={Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={onClose}>
-        {/* Backdrop */}
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-200"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-150"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={studentName}
+      icon={
+        <div className="w-10 h-10 rounded-full bg-[rgb(var(--state-info-bg)/0.18)] flex items-center justify-center text-sm font-bold text-[rgb(var(--action-secondary-fg))]">
+          {initials}
+        </div>
+      }
+      description={
+        summary ? (
+          <span className="flex items-center gap-2">
+            <RateBadge rate={summary.attendanceRate} />
+            {trend && <TrendChip trend={trend} />}
+          </span>
+        ) : undefined
+      }
+      footer={
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-4 py-2 text-sm font-medium rounded-lg bg-surface-secondary border border-border-secondary text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
         >
-          <div className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.40)] backdrop-blur-sm" />
-        </Transition.Child>
+          {t('attendance.modal.close')}
+        </button>
 
-        {/* Modal */}
-        <div className="fixed inset-0 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4">
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-200"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-150"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <Dialog.Panel className="w-full max-w-lg transform overflow-hidden rounded-2xl bg-surface-primary border border-border-primary shadow-xl transition-all">
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border-secondary">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[rgb(var(--state-info-bg)/0.18)] flex items-center justify-center text-sm font-bold text-[rgb(var(--action-secondary-fg))]">
-                      {studentName
-                        .split(' ')
-                        .map((w) => w[0])
-                        .join('')
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </div>
-                    <div>
-                      <Dialog.Title className="text-lg font-semibold text-text-primary">
-                        {studentName}
-                      </Dialog.Title>
-                      {summary && (
-                        <div className="mt-0.5 flex items-center gap-2">
-                          <RateBadge rate={summary.attendanceRate} />
-                          {trend && <TrendChip trend={trend} />}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="p-1.5 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-hover transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+      }
+    >
+      {isLoading ? (
+        <ModalSkeleton />
+      ) : (
+        <div className="space-y-6">
+          {/* Summary Stats Row */}
+          {summary && (
+            <div className="grid grid-cols-6 gap-2 p-4 bg-surface-secondary rounded-xl">
+              <SummaryStatRow label={t('attendance.modal.total')} value={formatNumber(summary.totalDays)} />
+              <SummaryStatRow
+                label={t('attendance.status.present.label')}
+                value={formatNumber(summary.present)}
+                color="text-[rgb(var(--state-success-fg))]"
+              />
+              <SummaryStatRow
+                label={t('attendance.status.absent.label')}
+                value={formatNumber(summary.absent)}
+                color="text-[rgb(var(--state-danger-fg))]"
+              />
+              <SummaryStatRow
+                label={t('attendance.status.late.label')}
+                value={formatNumber(summary.late)}
+                color="text-[rgb(var(--state-warning-fg))]"
+              />
+              <SummaryStatRow
+                label={t('attendance.status.excused.label')}
+                value={formatNumber(summary.excused)}
+                color="text-[rgb(var(--state-info-fg))]"
+              />
+              <SummaryStatRow
+                label={t('attendance.modal.rate')}
+                value={`${summary.attendanceRate.toFixed(1)}%`}
+                color={
+                  summary.attendanceRate >= 90
+                    ? 'text-[rgb(var(--state-success-fg))]'
+                    : 'text-[rgb(var(--state-danger-fg))]'
+                }
+              />
+            </div>
+          )}
 
-                {/* Content */}
-                <div className="px-6 py-5 max-h-[65vh] overflow-y-auto">
-                  {isLoading ? (
-                    <ModalSkeleton />
-                  ) : (
-                    <div className="space-y-6">
-                      {/* Summary Stats Row */}
-                      {summary && (
-                        <div className="grid grid-cols-6 gap-2 p-4 bg-surface-secondary rounded-xl">
-                          <SummaryStatRow label={t('attendance.modal.total')} value={formatNumber(summary.totalDays)} />
-                          <SummaryStatRow
-                            label={t('attendance.status.present.label')}
-                            value={formatNumber(summary.present)}
-                            color="text-[rgb(var(--state-success-fg))]"
-                          />
-                          <SummaryStatRow
-                            label={t('attendance.status.absent.label')}
-                            value={formatNumber(summary.absent)}
-                            color="text-[rgb(var(--state-danger-fg))]"
-                          />
-                          <SummaryStatRow
-                            label={t('attendance.status.late.label')}
-                            value={formatNumber(summary.late)}
-                            color="text-[rgb(var(--state-warning-fg))]"
-                          />
-                          <SummaryStatRow
-                            label={t('attendance.status.excused.label')}
-                            value={formatNumber(summary.excused)}
-                            color="text-[rgb(var(--state-info-fg))]"
-                          />
-                          <SummaryStatRow
-                            label={t('attendance.modal.rate')}
-                            value={`${summary.attendanceRate.toFixed(1)}%`}
-                            color={
-                              summary.attendanceRate >= 90
-                                ? 'text-[rgb(var(--state-success-fg))]'
-                                : 'text-[rgb(var(--state-danger-fg))]'
-                            }
-                          />
-                        </div>
-                      )}
+          {/* Calendar Heatmap */}
+          <CalendarHeatmap records={heatmapRecords} />
 
-                      {/* Calendar Heatmap */}
-                      <CalendarHeatmap records={heatmapRecords} />
-
-                      {/* Recent Records Table */}
-                      <div>
-                        <h4 className="text-xs font-medium text-text-tertiary uppercase tracking-wider mb-2">
-                          {t('attendance.modal.recentRecords')}
-                        </h4>
-                        {recentRecords.length === 0 ? (
-                          <p className="text-sm text-text-tertiary py-4 text-center">
-                            {t('attendance.modal.noRecords')}
-                          </p>
-                        ) : (
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                              <thead>
-                                <tr className="border-b border-border-secondary">
-                                  <th className="text-left py-1.5 pr-4 text-text-tertiary font-medium text-xs">
-                                    {t('attendance.modal.date')}
-                                  </th>
-                                  <th className="text-left py-1.5 px-4 text-text-tertiary font-medium text-xs">
-                                    {t('attendance.modal.status')}
-                                  </th>
-                                  <th className="text-left py-1.5 pl-4 text-text-tertiary font-medium text-xs">
-                                    {t('attendance.modal.notes')}
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {recentRecords.map((record) => {
-                                  const dateLabel = formatDate(record.date, { year: 'numeric', month: 'numeric', day: 'numeric' })
-                                  return (
-                                    <tr
-                                      key={record.date}
-                                      className="border-b border-border-secondary last:border-b-0"
-                                    >
-                                      <td className="py-2 pr-4 text-text-primary text-xs">
-                                        {dateLabel}
-                                      </td>
-                                      <td className="py-2 px-4">
-                                        <StatusBadge
-                                          status={record.status as AttendanceStatus}
-                                          variant="compact"
-                                        />
-                                      </td>
-                                      <td className="py-2 pl-4 text-text-secondary text-xs truncate max-w-40">
-                                        {record.notes || '—'}
-                                      </td>
-                                    </tr>
-                                  )
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Footer */}
-                <div className="px-6 py-4 border-t border-border-secondary flex justify-end">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-4 py-2 text-sm font-medium rounded-lg bg-surface-secondary border border-border-secondary text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
-                  >
-                    {t('attendance.modal.close')}
-                  </button>
-                </div>
-              </Dialog.Panel>
-            </Transition.Child>
+          {/* Recent Records Table */}
+          <div>
+            <h4 className="text-xs font-medium text-text-tertiary uppercase tracking-wider mb-2">
+              {t('attendance.modal.recentRecords')}
+            </h4>
+            {recentRecords.length === 0 ? (
+              <p className="text-sm text-text-tertiary py-4 text-center">
+                {t('attendance.modal.noRecords')}
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border-secondary">
+                      <th className="text-left py-1.5 pr-4 text-text-tertiary font-medium text-xs">
+                        {t('attendance.modal.date')}
+                      </th>
+                      <th className="text-left py-1.5 px-4 text-text-tertiary font-medium text-xs">
+                        {t('attendance.modal.status')}
+                      </th>
+                      <th className="text-left py-1.5 pl-4 text-text-tertiary font-medium text-xs">
+                        {t('attendance.modal.notes')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentRecords.map((record) => {
+                      const dateLabel = formatDate(record.date, { year: 'numeric', month: 'numeric', day: 'numeric' })
+                      return (
+                        <tr
+                          key={record.date}
+                          className="border-b border-border-secondary last:border-b-0"
+                        >
+                          <td className="py-2 pr-4 text-text-primary text-xs">
+                            {dateLabel}
+                          </td>
+                          <td className="py-2 px-4">
+                            <StatusBadge
+                              status={record.status as AttendanceStatus}
+                              variant="compact"
+                            />
+                          </td>
+                          <td className="py-2 pl-4 text-text-secondary text-xs truncate max-w-40">
+                            {record.notes || '—'}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
-      </Dialog>
-    </Transition>
+      )}
+
+    </Modal>
   )
 }
