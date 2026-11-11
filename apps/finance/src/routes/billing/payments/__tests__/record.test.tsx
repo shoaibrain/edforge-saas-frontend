@@ -1,0 +1,433 @@
+/**
+ * Record Payment shows everything a student (or family) owes: every open
+ * invoice and what is left of a previous balance, each with its own amount.
+ * These tests pin the request the page sends for each combination, because
+ * the server stores a payment according to the shape it receives.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import type * as FinanceServices from '@edforge/finance-services'
+
+const h = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+  refetchPayables: vi.fn(),
+  refetchFamily: vi.fn(),
+  payables: { openInvoices: [] as unknown[], previousBalanceRemaining: 0 },
+  payablesState: { isLoading: false, isError: false },
+  family: null as null | { id: string; name: string; primaryContact: { name: string } },
+  familyOpenInvoices: undefined as unknown,
+  search: {} as { invoiceId?: string; amount?: string },
+}))
+
+const ELDER = 'stu-elder'
+const YOUNGER = 'stu-younger'
+
+const invoice = (id: string, amountDue: number, studentId = ELDER) => ({
+  id,
+  invoiceNumber: id.toUpperCase(),
+  studentId,
+  studentName: 'Snapshot name',
+  status: 'issued',
+  amountDue,
+  dueDate: '2026-10-15',
+})
+
+vi.mock('@edforge/finance-services', async (importOriginal) => {
+  const actual = await importOriginal<typeof FinanceServices>()
+  return {
+    ...actual,
+    useRecordManualPayment: () => ({ mutateAsync: h.mutateAsync, isPending: false }),
+    useStudentPayables: (_school: string, studentId: string | null) => ({
+      data: studentId ? h.payables : undefined,
+      isLoading: h.payablesState.isLoading,
+      isError: h.payablesState.isError,
+      refetch: h.refetchPayables,
+    }),
+    useStudentFamily: (_school: string, studentId: string | null) => ({
+      data: studentId && h.family ? { family: h.family } : undefined,
+      isLoading: false,
+    }),
+    useFamilyOpenInvoices: (_school: string, familyId: string | null) => ({
+      data: familyId ? h.familyOpenInvoices : undefined,
+      isLoading: false,
+      refetch: h.refetchFamily,
+    }),
+  }
+})
+
+vi.mock('../../../../components/billing/StudentSearchInput', () => ({
+  StudentSearchInput: ({ onChange }: any) => (
+    <button type="button" onClick={() => onChange({ studentId: ELDER, studentName: 'Asha Thakur' })}>
+      pick student
+    </button>
+  ),
+}))
+
+vi.mock('../../../../stores/app.store', () => ({
+  useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }),
+}))
+
+vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({
+    currency: 'NPR',
+    timezone: 'Asia/Kathmandu',
+    dateFormat: 'YYYY-MM-DD',
+    timeFormat: '12h',
+    calendarSystem: 'gregorian',
+    enableDualDateDisplay: false,
+    numberFormat: 'south_asian',
+    locale: 'ne-NP',
+    weekStartsOn: 'sunday',
+  }),
+}))
+
+vi.mock('@tanstack/react-router', () => ({
+  useSearch: () => h.search,
+  Link: ({ children, to, params }: any) => (
+    <a href={String(to).replace('$paymentId', params?.paymentId ?? '').replace('$invoiceId', params?.invoiceId ?? '')}>
+      {children}
+    </a>
+  ),
+}))
+
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+  normalizePlatformLanguage: (l: string) => l,
+}))
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }))
+
+import { toast } from 'sonner'
+import RecordPaymentPage from '../record'
+import { previousBalanceKey } from '../payment-allocation'
+
+const amountInput = (key: string) => document.getElementById(`alloc-${key}`) as HTMLInputElement
+const setAmount = (key: string, value: string) => fireEvent.change(amountInput(key), { target: { value } })
+const submit = () => fireEvent.click(screen.getByRole('button', { name: /recordPayment\.title/ }))
+const sent = () => h.mutateAsync.mock.calls[0][0]
+
+function renderForStudent() {
+  render(<RecordPaymentPage />)
+  fireEvent.click(screen.getByText('pick student'))
+}
+
+function renderForFamily() {
+  render(<RecordPaymentPage />)
+  fireEvent.click(screen.getByText('recordPayment.family.modeFamily'))
+  fireEvent.click(screen.getByText('pick student'))
+}
+
+beforeEach(() => {
+  h.mutateAsync.mockReset().mockResolvedValue({ id: 'pay-1', invoiceId: null, receiptNumber: 'RCP-1' })
+  h.refetchPayables.mockReset()
+  h.refetchFamily.mockReset()
+  h.payables = { openInvoices: [], previousBalanceRemaining: 0 }
+  h.payablesState = { isLoading: false, isError: false }
+  h.family = null
+  h.familyOpenInvoices = undefined
+  h.search = {}
+  vi.mocked(toast.error).mockReset()
+  vi.mocked(toast.warning).mockReset()
+})
+afterEach(cleanup)
+
+describe('student mode', () => {
+  it('lists every open invoice and the previous balance, filled with everything owed', () => {
+    h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+
+    expect(amountInput('prior').value).toBe('4100')
+    expect(amountInput('kartik').value).toBe('4100')
+    expect(amountInput(previousBalanceKey(ELDER)).value).toBe('22550')
+    expect(screen.getByText('recordPayment.allocation.previousBalance')).toBeTruthy()
+  })
+
+  it('the principal’s scenario: one payment for both invoices and the previous balance', async () => {
+    h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent()).toMatchObject({
+      amount: 30750,
+      gateway: 'cash',
+      applications: [
+        { invoiceId: 'prior', amount: 4100 },
+        { invoiceId: 'kartik', amount: 4100 },
+        { targetType: 'opening_balance', studentId: ELDER, amount: 22550 },
+      ],
+    })
+    expect(sent().invoiceId).toBeUndefined()
+    expect(sent().familyId).toBeUndefined()
+    expect(sent().idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('one invoice and nothing else is still the single-invoice request', async () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent()).toMatchObject({ invoiceId: 'kartik', amount: 4100 })
+    expect(sent().applications).toBeUndefined()
+  })
+
+  it('a previous balance can be paid when there is no invoice at all', async () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
+    renderForStudent()
+    setAmount(previousBalanceKey(ELDER), '5000')
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent()).toMatchObject({
+      amount: 5000,
+      applications: [{ targetType: 'opening_balance', studentId: ELDER, amount: 5000 }],
+    })
+  })
+
+  it('one invoice with part of the previous balance', async () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+    setAmount(previousBalanceKey(ELDER), '900')
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent()).toMatchObject({
+      amount: 5000,
+      applications: [
+        { invoiceId: 'kartik', amount: 4100 },
+        { targetType: 'opening_balance', studentId: ELDER, amount: 900 },
+      ],
+    })
+  })
+
+  it('"amount received" spreads over the rows, oldest invoice first, then the previous balance', () => {
+    h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+
+    fireEvent.change(document.getElementById('amount-received')!, { target: { value: '10000' } })
+    fireEvent.click(screen.getByText('recordPayment.allocation.spread'))
+
+    expect(amountInput('prior').value).toBe('4100')
+    expect(amountInput('kartik').value).toBe('4100')
+    expect(amountInput(previousBalanceKey(ELDER)).value).toBe('1800')
+  })
+
+  it('warns when the amount received is more than everything owed', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+
+    fireEvent.change(document.getElementById('amount-received')!, { target: { value: '5000' } })
+    fireEvent.click(screen.getByText('recordPayment.allocation.spread'))
+
+    expect(toast.warning).toHaveBeenCalledTimes(1)
+    expect(amountInput('kartik').value).toBe('4100')
+  })
+
+  it('refuses an amount above what remains of the previous balance, before calling the server', () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 1000 }
+    renderForStudent()
+    setAmount(previousBalanceKey(ELDER), '1000.01')
+    submit()
+
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith('recordPayment.family.validation.previousBalanceOverAllocated')
+  })
+
+  it('says so when nothing is owed, and cannot submit', () => {
+    renderForStudent()
+    expect(screen.getByText('recordPayment.allocation.nothingOwed')).toBeTruthy()
+    expect((screen.getByRole('button', { name: /recordPayment\.title/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('a failed load shows an error with a retry, never an empty list that looks like "nothing owed"', () => {
+    h.payablesState = { isLoading: false, isError: true }
+    renderForStudent()
+
+    expect(screen.getByText('recordPayment.allocation.loadFailed')).toBeTruthy()
+    expect(screen.queryByText('recordPayment.allocation.nothingOwed')).toBeNull()
+    fireEvent.click(screen.getByText('recordPayment.allocation.retry'))
+    expect(h.refetchPayables).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('retries and stale figures', () => {
+  const staleError = {
+    response: {
+      data: {
+        code: 'PAYMENT_EXCEEDS_ALLOCATABLE',
+        message: 'Previous-balance amount (22550) exceeds what remains of it (20000).',
+      },
+    },
+  }
+
+  it('a retry of the same payment reuses its idempotency key', async () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
+    h.mutateAsync.mockRejectedValueOnce(new Error('network'))
+    renderForStudent()
+
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+
+    expect(h.mutateAsync.mock.calls[1][0].idempotencyKey).toBe(h.mutateAsync.mock.calls[0][0].idempotencyKey)
+  })
+
+  it('a changed payment gets a new key, so it is never mistaken for the earlier attempt', async () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
+    h.mutateAsync.mockRejectedValueOnce(new Error('network'))
+    renderForStudent()
+
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    setAmount(previousBalanceKey(ELDER), '5000')
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+
+    expect(h.mutateAsync.mock.calls[1][0].idempotencyKey).not.toBe(h.mutateAsync.mock.calls[0][0].idempotencyKey)
+  })
+
+  it('when the server says the figures are stale, it reloads them and keeps the explanation on screen', async () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
+    h.mutateAsync.mockRejectedValueOnce(staleError)
+    renderForStudent()
+    submit()
+
+    await waitFor(() => expect(h.refetchPayables).toHaveBeenCalledTimes(1))
+    expect(screen.getByText(staleError.response.data.message)).toBeTruthy()
+    expect(screen.getByText('recordPayment.allocation.staleRefreshed')).toBeTruthy()
+  })
+
+  it('the success screen links to the receipt', async () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
+    renderForStudent()
+    submit()
+
+    const link = await screen.findByText('recordPayment.viewReceipt')
+    expect(link.closest('a')?.getAttribute('href')).toBe('/payments/pay-1/receipt')
+  })
+})
+
+describe('family mode', () => {
+  const familyData = (students: unknown[], openInvoices: unknown[], suggestedAllocation: unknown[]) => ({
+    familyId: 'fam-1',
+    familyName: 'Thakur family',
+    students,
+    openInvoices,
+    totalDue: 0,
+    suggestedAllocation,
+  })
+  const familyInvoice = (invoiceId: string, studentId: string, amountDue: number) => ({
+    invoiceId,
+    invoiceNumber: invoiceId.toUpperCase(),
+    studentId,
+    studentName: studentId === ELDER ? 'Asha Thakur' : 'Bikash Thakur',
+    status: 'issued',
+    amountDue,
+    dueDate: '2026-10-15',
+    currency: 'NPR',
+  })
+
+  beforeEach(() => {
+    h.family = { id: 'fam-1', name: 'Thakur family', primaryContact: { name: 'R. Thakur' } }
+  })
+
+  it('offers a previous-balance row for each sibling who has one', () => {
+    h.familyOpenInvoices = familyData(
+      [
+        { studentId: ELDER, studentName: 'Asha Thakur', previousBalanceRemaining: 22550 },
+        { studentId: YOUNGER, studentName: 'Bikash Thakur', previousBalanceRemaining: 0 },
+      ],
+      [familyInvoice('inv-a', ELDER, 4100), familyInvoice('inv-b', YOUNGER, 2500)],
+      [{ invoiceId: 'inv-a', amount: 4100 }, { invoiceId: 'inv-b', amount: 2500 }],
+    )
+    renderForFamily()
+
+    expect(amountInput(previousBalanceKey(ELDER)).value).toBe('22550')
+    expect(amountInput(previousBalanceKey(YOUNGER))).toBeNull()
+  })
+
+  it('sends siblings’ invoices and previous balances in one payment, stamped with the family', async () => {
+    h.familyOpenInvoices = familyData(
+      [
+        { studentId: ELDER, studentName: 'Asha Thakur', previousBalanceRemaining: 22550 },
+        { studentId: YOUNGER, studentName: 'Bikash Thakur', previousBalanceRemaining: 3000 },
+      ],
+      [familyInvoice('inv-a', ELDER, 4100), familyInvoice('inv-b', YOUNGER, 2500)],
+      [{ invoiceId: 'inv-a', amount: 4100 }, { invoiceId: 'inv-b', amount: 2500 }],
+    )
+    renderForFamily()
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent()).toMatchObject({
+      familyId: 'fam-1',
+      amount: 32150,
+      applications: [
+        { invoiceId: 'inv-a', amount: 4100 },
+        { invoiceId: 'inv-b', amount: 2500 },
+        { targetType: 'opening_balance', studentId: ELDER, amount: 22550 },
+        { targetType: 'opening_balance', studentId: YOUNGER, amount: 3000 },
+      ],
+    })
+    expect(sent().idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('a family that owes only previous balances can still pay', async () => {
+    h.familyOpenInvoices = familyData(
+      [{ studentId: YOUNGER, studentName: 'Bikash Thakur', previousBalanceRemaining: 3000 }],
+      [],
+      [],
+    )
+    renderForFamily()
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent().applications).toEqual([{ targetType: 'opening_balance', studentId: YOUNGER, amount: 3000 }])
+  })
+
+  it('works against a server that does not report previous balances yet', async () => {
+    h.familyOpenInvoices = familyData(
+      [{ studentId: ELDER, studentName: 'Asha Thakur' }, { studentId: YOUNGER, studentName: 'Bikash Thakur' }],
+      [familyInvoice('inv-a', ELDER, 4100), familyInvoice('inv-b', YOUNGER, 2500)],
+      [{ invoiceId: 'inv-a', amount: 4100 }, { invoiceId: 'inv-b', amount: 2500 }],
+    )
+    renderForFamily()
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent().applications).toEqual([
+      { invoiceId: 'inv-a', amount: 4100 },
+      { invoiceId: 'inv-b', amount: 2500 },
+    ])
+  })
+
+  it('refuses one invoice with a sibling’s previous balance, which the server cannot store', () => {
+    h.familyOpenInvoices = familyData(
+      [
+        { studentId: ELDER, studentName: 'Asha Thakur', previousBalanceRemaining: 0 },
+        { studentId: YOUNGER, studentName: 'Bikash Thakur', previousBalanceRemaining: 3000 },
+      ],
+      [familyInvoice('inv-a', ELDER, 4100)],
+      [{ invoiceId: 'inv-a', amount: 4100 }],
+    )
+    renderForFamily()
+    submit()
+
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith('recordPayment.family.validation.singleInvoiceOtherStudent')
+  })
+})
+
+describe('deep link to one invoice', () => {
+  it('pays that invoice by the amount given, with no student chosen', async () => {
+    h.search = { invoiceId: 'inv-linked', amount: '1500' }
+    render(<RecordPaymentPage />)
+    submit()
+
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(sent()).toMatchObject({ invoiceId: 'inv-linked', amount: 1500, gateway: 'cash' })
+    expect(sent().idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
+  })
+})

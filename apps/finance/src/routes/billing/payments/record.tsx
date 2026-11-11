@@ -2,11 +2,13 @@
  * Record Manual Payment Page
  *
  * Admin page for recording cash, bank transfer, or cheque payments.
- * Two-step flow: select student → pick their unpaid invoice → fill payment details.
+ * Select a student (or their family) → see everything owed: each open invoice
+ * and what is left of a previous balance → enter what is being paid toward
+ * each → fill payment details. One payment can clear all of it.
  * Route: /finance/billing/payments/record
  */
 
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { Button, SegmentedControl } from '@edforge/ui'
 import {
@@ -17,6 +19,7 @@ import {
   FileText,
   Info,
   AlertTriangle,
+  Receipt,
 } from 'lucide-react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -24,22 +27,36 @@ import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
 import {
   useRecordManualPayment,
-  useInvoices,
+  useStudentPayables,
   useStudentFamily,
   useFamilyOpenInvoices,
 } from '@edforge/finance-services'
-import { formatGatewayLabel, type Invoice, type Payment } from '@edforge/types'
+import {
+  formatGatewayLabel,
+  type Payment,
+  type RecordManualPaymentDto,
+} from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDate } from '../../../utils/format-date'
 import { StudentSearchInput } from '../../../components/billing/StudentSearchInput'
-import { FamilyAllocationList } from '../../../components/billing/payments/FamilyAllocationList'
+import {
+  PaymentAllocationList,
+  type AllocationInvoice,
+  type AllocationPreviousBalance,
+} from '../../../components/billing/payments/PaymentAllocationList'
 import {
   extractValidationErrors,
   extractApiMessage,
+  extractApiErrorCode,
   type ApiValidationError,
 } from '../../../lib/api-validation-errors'
-import { validateFamilyPayment } from './validate-family-payment'
+import {
+  allocateEverything,
+  buildManualPaymentTargets,
+  spreadAmount,
+  validatePaymentAllocation,
+} from './payment-allocation'
 
 type PaymentMode = 'single' | 'family'
 
@@ -55,141 +72,21 @@ function todayISO(): string {
   return new Date().toISOString().split('T')[0]
 }
 
-// ============================================================================
-// PAYABLE STATUSES
-// ============================================================================
-
-const PAYABLE_STATUSES = ['issued', 'partially_paid', 'overdue'] as const
-
-function statusBadgeClass(status: string): string {
-  switch (status) {
-    case 'overdue':
-      return 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]  dark:text-[rgb(var(--state-danger-fg))]'
-    case 'partially_paid':
-      return 'bg-[rgb(var(--state-warning-bg)/0.18)] text-[rgb(var(--state-warning-fg))]  '
-    default:
-      return 'bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]  dark:text-[rgb(var(--state-info-fg))]'
-  }
-}
-
-function statusLabel(status: string): string {
-  return status === 'partially_paid' ? 'partial' : status
-}
+/**
+ * Server codes that mean the figures on screen are out of date: another
+ * payment landed, or a previous balance was revised, since they were loaded.
+ */
+const STALE_FIGURES_CODES = new Set([
+  'PAYMENT_APPLICATION_EXCEEDS_DUE',
+  'PAYMENT_EXCEEDS_ALLOCATABLE',
+  'CONCURRENT_UPDATE',
+])
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 function formatPaymentMethod(method: string, t: Translate): string {
   const key = method === 'bank_transfer' ? 'bankTransfer' : method
   return t(`gateway.${key}`, { defaultValue: formatGatewayLabel(method) })
-}
-
-// ============================================================================
-// STUDENT INVOICE LIST
-// ============================================================================
-
-function StudentInvoiceList({
-  schoolId,
-  studentId,
-  selectedInvoiceId,
-  onSelect,
-}: {
-  schoolId: string
-  studentId: string
-  selectedInvoiceId: string
-  onSelect: (invoiceId: string, amountDue: number, label: string) => void
-}) {
-  const { t } = useTranslation('payments')
-  const listSettings = useFinanceSettings()
-  const { format } = useCurrency(listSettings)
-  const { data: invoiceData, isLoading } = useInvoices(schoolId, { studentId })
-
-  const payableInvoices: Invoice[] = useMemo(() => {
-    if (!invoiceData) return []
-    const items = Array.isArray(invoiceData)
-      ? invoiceData
-      : 'items' in invoiceData && Array.isArray(invoiceData.items)
-        ? invoiceData.items
-        : []
-    return items.filter((inv) =>
-      (PAYABLE_STATUSES as readonly string[]).includes(inv.status),
-    )
-  }, [invoiceData])
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-6">
-        <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
-        <span className="ml-2 text-sm text-[rgb(var(--text-tertiary))]">
-          {t('recordPayment.loadingInvoices')}
-        </span>
-      </div>
-    )
-  }
-
-  if (payableInvoices.length === 0) {
-    return (
-      <div className="py-6 text-center">
-        <FileText className="w-6 h-6 mx-auto mb-1.5 text-[rgb(var(--text-tertiary))] opacity-40" />
-        <p className="text-sm text-[rgb(var(--text-tertiary))]">
-          {t('recordPayment.noUnpaidInvoices')}
-        </p>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-2">
-      {payableInvoices.map((invoice) => {
-        const isSelected = selectedInvoiceId === invoice.id
-        return (
-          <button
-            key={invoice.id}
-            type="button"
-            onClick={() =>
-              onSelect(
-                invoice.id,
-                invoice.amountDue,
-                `${invoice.invoiceNumber} - ${invoice.studentName}`,
-              )
-            }
-            className={`w-full text-left px-3 py-2.5 rounded-lg border transition-colors ${
-              isSelected
-                ? 'border-[rgb(var(--border-focus))] bg-[rgb(var(--state-info-bg)/0.18)]  border-[rgb(var(--border-focus))]'
-                : 'border-[rgb(var(--border-primary))] hover:bg-[rgb(var(--background-secondary))]'
-            }`}
-          >
-            <div className="flex items-start gap-2.5">
-              <FileText className="w-4 h-4 mt-0.5 text-[rgb(var(--text-tertiary))] flex-shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-[rgb(var(--text-primary))] truncate">
-                    {invoice.invoiceNumber}
-                  </span>
-                  <span className="text-sm font-semibold text-[rgb(var(--action-secondary-fg))]  flex-shrink-0">
-                    {format(invoice.amountDue)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 mt-0.5">
-                  <span className="text-xs text-[rgb(var(--text-secondary))] truncate">
-                    {invoice.dueDate
-                      ? t('recordPayment.dueDate', {
-                          date: formatDate(invoice.dueDate, listSettings),
-                        })
-                      : ''}
-                  </span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded-full ${statusBadgeClass(invoice.status)}`}>
-                    {t(`status.${invoice.status}`, {
-                      defaultValue: statusLabel(invoice.status),
-                    })}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </button>
-        )
-      })}
-    </div>
-  )
 }
 
 // ============================================================================
@@ -211,10 +108,9 @@ export default function RecordPaymentPage() {
     studentId: string
     studentName: string
   } | null>(null)
+  // Set only by a deep link (`?invoiceId=`): pay that one invoice without
+  // picking a student. Cleared as soon as a student is chosen.
   const [invoiceId, setInvoiceId] = useState(searchParams.invoiceId ?? '')
-  const [invoiceLabel, setInvoiceLabel] = useState('')
-  // Selected invoice's amountDue — drives the single-mode overpay warning.
-  const [invoiceAmountDue, setInvoiceAmountDue] = useState<number | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
   const [amount, setAmount] = useState(searchParams.amount ?? '')
   const [referenceNumber, setReferenceNumber] = useState('')
@@ -224,8 +120,13 @@ export default function RecordPaymentPage() {
   const [successPayment, setSuccessPayment] = useState<Payment | null>(null)
   // Backend 400 validation errors from the last failed submit, verbatim.
   const [submitErrors, setSubmitErrors] = useState<ApiValidationError[]>([])
-  // Family mode: invoiceId → raw amount input string.
+  // Target key (invoiceId, or previousBalanceKey(studentId)) → raw amount input.
   const [allocations, setAllocations] = useState<Record<string, string>>({})
+  // "Amount received" helper: spread over the rows oldest first.
+  const [received, setReceived] = useState('')
+  // One key per distinct request: a retry of the same payment reuses it, so
+  // the server returns the first result instead of recording twice.
+  const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
 
   const recordMutation = useRecordManualPayment(schoolId ?? '')
 
@@ -238,8 +139,11 @@ export default function RecordPaymentPage() {
     familyStudentId,
   )
   const family = studentFamily?.family ?? null
-  const { data: familyOpenInvoices, isLoading: openInvoicesLoading } =
-    useFamilyOpenInvoices(schoolId ?? '', mode === 'family' ? family?.id ?? null : null)
+  const {
+    data: familyOpenInvoices,
+    isLoading: openInvoicesLoading,
+    refetch: refetchFamilyOpenInvoices,
+  } = useFamilyOpenInvoices(schoolId ?? '', mode === 'family' ? family?.id ?? null : null)
 
   const openInvoices = useMemo(
     () => familyOpenInvoices?.openInvoices ?? [],
@@ -250,61 +154,104 @@ export default function RecordPaymentPage() {
     [familyOpenInvoices],
   )
 
-  // Prefill allocations from the server's suggestion once the open-invoice
-  // set resolves for a freshly-picked family. Keyed on a stable signature so
-  // re-seeding only happens when the suggestion set itself changes (new family
-  // picked), never on every keystroke.
-  const suggestionSignature = useMemo(
-    () => suggestedAllocation.map((s) => `${s.invoiceId}:${s.amount}`).join('|'),
-    [suggestedAllocation],
+  // ── Student mode data ────────────────────────────────────────────────────
+  const payablesStudentId = mode === 'single' ? selectedStudent?.studentId ?? null : null
+  const {
+    data: studentPayables,
+    isLoading: payablesLoading,
+    isError: payablesFailed,
+    refetch: refetchPayables,
+  } = useStudentPayables(schoolId ?? '', payablesStudentId)
+
+  // ── What can be paid, in either mode ─────────────────────────────────────
+  const targetInvoices: AllocationInvoice[] = useMemo(() => {
+    if (mode === 'family') return openInvoices
+    return (studentPayables?.openInvoices ?? []).map((inv) => ({
+      invoiceId: inv.id,
+      invoiceNumber: inv.invoiceNumber,
+      studentId: inv.studentId,
+      studentName: selectedStudent?.studentName ?? inv.studentName,
+      amountDue: inv.amountDue,
+    }))
+  }, [mode, openInvoices, studentPayables, selectedStudent])
+
+  const targetPreviousBalances: AllocationPreviousBalance[] = useMemo(() => {
+    if (mode === 'family') {
+      return (familyOpenInvoices?.students ?? [])
+        .filter((s) => (s.previousBalanceRemaining ?? 0) > 0)
+        .map((s) => ({
+          studentId: s.studentId,
+          studentName: s.studentName,
+          remaining: s.previousBalanceRemaining ?? 0,
+        }))
+    }
+    const remaining = studentPayables?.previousBalanceRemaining ?? 0
+    return selectedStudent && remaining > 0
+      ? [{ studentId: selectedStudent.studentId, studentName: selectedStudent.studentName, remaining }]
+      : []
+  }, [mode, familyOpenInvoices, studentPayables, selectedStudent])
+
+  // Prefill the rows with everything owed once the figures resolve; in family
+  // mode the invoices take the server's suggestion. Keyed on a signature of
+  // the figures, so it re-seeds when they change (a new student or family, or
+  // a refresh after a stale submit) and never on a keystroke.
+  const targetSignature = useMemo(
+    () =>
+      [
+        mode,
+        ...targetInvoices.map((inv) => `${inv.invoiceId}:${inv.amountDue}`),
+        ...targetPreviousBalances.map((p) => `previous:${p.studentId}:${p.remaining}`),
+        ...suggestedAllocation.map((s) => `suggested:${s.invoiceId}:${s.amount}`),
+      ].join('|'),
+    [mode, targetInvoices, targetPreviousBalances, suggestedAllocation],
   )
   useEffect(() => {
-    if (mode !== 'family' || openInvoices.length === 0) return
-    const suggestedById = new Map(
-      suggestedAllocation.map((s) => [s.invoiceId, s.amount]),
-    )
-    const next: Record<string, string> = {}
-    for (const inv of openInvoices) {
-      const suggested = suggestedById.get(inv.invoiceId)
-      next[inv.invoiceId] = suggested != null && suggested > 0 ? String(suggested) : ''
+    const next = allocateEverything(targetInvoices, targetPreviousBalances)
+    if (mode === 'family') {
+      const suggestedById = new Map(suggestedAllocation.map((s) => [s.invoiceId, s.amount]))
+      for (const inv of targetInvoices) {
+        const suggested = suggestedById.get(inv.invoiceId)
+        next[inv.invoiceId] = suggested != null && suggested > 0 ? String(suggested) : ''
+      }
     }
     setAllocations(next)
+    setReceived('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suggestionSignature, mode])
+  }, [targetSignature])
 
-  const familyAllocatedTotal = useMemo(
-    () =>
-      openInvoices.reduce((sum, inv) => {
-        const parsed = parseFloat(allocations[inv.invoiceId] ?? '')
-        return sum + (Number.isFinite(parsed) && parsed > 0 ? parsed : 0)
-      }, 0),
-    [openInvoices, allocations],
+  const paymentTargets = useMemo(
+    () => buildManualPaymentTargets(allocations, targetInvoices, targetPreviousBalances),
+    [allocations, targetInvoices, targetPreviousBalances],
   )
+  const targetCount = 'applications' in paymentTargets
+    ? paymentTargets.applications.length
+    : paymentTargets.amount > 0 ? 1 : 0
 
-  const familyInvoiceCount = useMemo(
-    () =>
-      openInvoices.filter((inv) => {
-        const parsed = parseFloat(allocations[inv.invoiceId] ?? '')
-        return Number.isFinite(parsed) && parsed > 0
-      }).length,
-    [openInvoices, allocations],
-  )
+  // A deep link pays one known invoice by amount, with no student chosen.
+  const isDeepLink = mode === 'single' && !selectedStudent && !!invoiceId.trim()
+  const hasTargets = targetInvoices.length > 0 || targetPreviousBalances.length > 0
 
-  // Unified "amount to be recorded" — the single-invoice amount, or the
-  // derived allocation sum in family mode. Drives Preview + Submit gating.
-  const previewAmount = mode === 'family' ? familyAllocatedTotal : parsedAmount
-  const canSubmit =
-    mode === 'family'
-      ? !!family && familyAllocatedTotal > 0
-      : !!invoiceId.trim() && parsedAmount > 0
+  // Unified "amount to be recorded": the typed amount for a deep link, the sum
+  // of the rows otherwise. Drives Preview + Submit gating.
+  const previewAmount = isDeepLink ? parsedAmount : paymentTargets.amount
+  const canSubmit = isDeepLink
+    ? parsedAmount > 0
+    : (mode === 'single' ? !!selectedStudent : !!family) && paymentTargets.amount > 0
+
+  const idempotencyKeyFor = (dto: RecordManualPaymentDto): string => {
+    const signature = JSON.stringify(dto)
+    if (idempotencyRef.current?.signature !== signature) {
+      idempotencyRef.current = { signature, key: crypto.randomUUID() }
+    }
+    return idempotencyRef.current.key
+  }
 
   const resetSelection = useCallback(() => {
     setSelectedStudent(null)
     setInvoiceId('')
-    setInvoiceLabel('')
-    setInvoiceAmountDue(null)
     setAmount('')
     setAllocations({})
+    setReceived('')
     setSubmitErrors([])
   }, [])
 
@@ -326,32 +273,70 @@ export default function RecordPaymentPage() {
       setSelectedStudent(value)
       // Reset invoice/allocation selection when student changes
       setInvoiceId('')
-      setInvoiceLabel('')
-      setInvoiceAmountDue(null)
       setAmount('')
       setAllocations({})
+      setReceived('')
       setSubmitErrors([])
     },
     [],
   )
 
-  const handleInvoiceSelect = useCallback(
-    (id: string, amountDue: number, label: string) => {
-      setInvoiceId(id)
-      setInvoiceLabel(label)
-      setInvoiceAmountDue(amountDue)
-      if (amountDue > 0) {
-        setAmount(String(amountDue))
-      }
-    },
-    [],
-  )
-
-  const handleSingleSubmit = async () => {
-    if (!invoiceId.trim()) {
-      toast.error(t('recordPayment.selectInvoiceError'))
+  const handleSpread = () => {
+    const total = parseFloat(received) || 0
+    if (total <= 0) {
+      toast.error(t('recordPayment.validAmountError'))
       return
     }
+    const spread = spreadAmount(total, targetInvoices, targetPreviousBalances)
+    setAllocations(spread.allocations)
+    if (spread.unallocated > 0) {
+      toast.warning(
+        t('recordPayment.allocation.spreadLeftover', { amount: formatCurr(spread.unallocated) }),
+      )
+    }
+  }
+
+  const handleFillEverything = () => {
+    setAllocations(allocateEverything(targetInvoices, targetPreviousBalances))
+    setReceived('')
+  }
+
+  /** Records the payment; on failure keeps the server's explanation on screen. */
+  const submitPayment = async (dto: RecordManualPaymentDto, fallbackMessage: string) => {
+    setSubmitErrors([])
+    try {
+      const payment = await recordMutation.mutateAsync({
+        ...dto,
+        idempotencyKey: idempotencyKeyFor(dto),
+      })
+      idempotencyRef.current = null
+      toast.success(t('recordPayment.recordSuccess'))
+      setSuccessPayment(payment)
+    } catch (err) {
+      const validationErrors = extractValidationErrors(err)
+      const apiMessage = extractApiMessage(err)
+      const stale = STALE_FIGURES_CODES.has(extractApiErrorCode(err) ?? '')
+      setSubmitErrors([
+        ...(validationErrors.length > 0
+          ? validationErrors
+          : apiMessage
+            ? [{ path: '', message: apiMessage }]
+            : []),
+        ...(stale ? [{ path: '', message: t('recordPayment.allocation.staleRefreshed') }] : []),
+      ])
+      if (stale) {
+        // Reload what is owed; the rows re-seed from the fresh figures.
+        if (mode === 'family') void refetchFamilyOpenInvoices()
+        else void refetchPayables()
+      }
+      toast.error(validationErrors[0]?.message ?? apiMessage ?? fallbackMessage)
+    }
+  }
+
+  const referenceMissing =
+    (paymentMethod === 'bank_transfer' || paymentMethod === 'cheque') && !referenceNumber.trim()
+
+  const handleDeepLinkSubmit = async () => {
     if (parsedAmount <= 0) {
       toast.error(t('recordPayment.validAmountError'))
       return
@@ -364,106 +349,81 @@ export default function RecordPaymentPage() {
       )
       return
     }
-    if ((paymentMethod === 'bank_transfer' || paymentMethod === 'cheque') && !referenceNumber.trim()) {
+    if (referenceMissing) {
       toast.error(t('recordPayment.referenceRequired'))
       return
     }
-
-    setSubmitErrors([])
-    try {
-      // `currency` is intentionally omitted: the backend always inherits it
-      // from the invoice and rejects any mismatch (PAYMENT_CURRENCY_MISMATCH).
-      const payment = await recordMutation.mutateAsync({
+    // `currency` is intentionally omitted: the backend always inherits it
+    // from the invoice and rejects any mismatch (PAYMENT_CURRENCY_MISMATCH).
+    await submitPayment(
+      {
         invoiceId: invoiceId.trim(),
         gateway: paymentMethod,
         amount: parsedAmount,
         referenceNumber: referenceNumber.trim() || undefined,
         notes: notes.trim() || undefined,
         paidDate: paidDate || undefined,
-      })
-      toast.success(t('recordPayment.recordSuccess'))
-      setSuccessPayment(payment)
-    } catch (err) {
-      const validationErrors = extractValidationErrors(err)
-      setSubmitErrors(validationErrors)
-      toast.error(
-        validationErrors[0]?.message ??
-          extractApiMessage(err) ??
-          t('recordPayment.recordFailed'),
-      )
-    }
+      },
+      t('recordPayment.recordFailed'),
+    )
   }
 
-  const handleFamilySubmit = async () => {
-    if (!family) {
+  const handleAllocationSubmit = async () => {
+    if (mode === 'family' && !family) {
       toast.error(t('recordPayment.family.noFamilyError'))
       return
     }
-    const validation = validateFamilyPayment(allocations, openInvoices)
+    const validation = validatePaymentAllocation(
+      allocations,
+      targetInvoices,
+      targetPreviousBalances,
+      { allowSingleInvoice: mode === 'single' },
+    )
     if (!validation.valid) {
       toast.error(t(validation.errors[0]))
       return
     }
-    if ((paymentMethod === 'bank_transfer' || paymentMethod === 'cheque') && !referenceNumber.trim()) {
+    if (paymentTargets.amount > MAX_PAYMENT_AMOUNT) {
+      toast.error(
+        t('recordPayment.amountTooLarge', {
+          max: formatCurr(MAX_PAYMENT_AMOUNT),
+        }),
+      )
+      return
+    }
+    if (referenceMissing) {
       toast.error(t('recordPayment.referenceRequired'))
       return
     }
-
-    const applications = openInvoices
-      .map((inv) => {
-        const parsed = parseFloat(allocations[inv.invoiceId] ?? '')
-        const amt = Number.isFinite(parsed) && parsed > 0 ? parsed : 0
-        // Round to 2dp so a float-epsilon per-line value can't make the
-        // top-level total drift from the exact sum of the applications.
-        return { invoiceId: inv.invoiceId, amount: Math.round(amt * 100) / 100 }
-      })
-      .filter((a) => a.amount > 0)
-
-    // Derived from the already-rounded application amounts, then rounded again
-    // to swallow the accumulation epsilon — so `amount === sum(applications)`.
-    const sumTotal =
-      Math.round(applications.reduce((s, a) => s + a.amount, 0) * 100) / 100
-
-    setSubmitErrors([])
-    try {
-      // `currency` omitted — inherited from the invoices server-side.
-      const payment = await recordMutation.mutateAsync({
-        familyId: family.id,
-        applications,
+    // `currency` omitted: inherited from the invoices, or from the school
+    // when only a previous balance is paid.
+    await submitPayment(
+      {
+        ...paymentTargets,
+        ...(mode === 'family' && family ? { familyId: family.id } : {}),
         gateway: paymentMethod,
-        amount: sumTotal,
         referenceNumber: referenceNumber.trim() || undefined,
         notes: notes.trim() || undefined,
         paidDate: paidDate || undefined,
-      })
-      toast.success(t('recordPayment.recordSuccess'))
-      setSuccessPayment(payment)
-    } catch (err) {
-      const validationErrors = extractValidationErrors(err)
-      setSubmitErrors(validationErrors)
-      toast.error(
-        validationErrors[0]?.message ??
-          extractApiMessage(err) ??
-          t('recordPayment.family.recordFailed'),
-      )
-    }
+      },
+      t(mode === 'family' ? 'recordPayment.family.recordFailed' : 'recordPayment.recordFailed'),
+    )
   }
 
   const handleSubmit = () =>
-    mode === 'family' ? handleFamilySubmit() : handleSingleSubmit()
+    isDeepLink ? handleDeepLinkSubmit() : handleAllocationSubmit()
 
   const handleRecordAnother = () => {
     setMode('single')
     setSelectedStudent(null)
     setInvoiceId('')
-    setInvoiceLabel('')
-    setInvoiceAmountDue(null)
     setPaymentMethod('cash')
     setAmount('')
     setReferenceNumber('')
     setPaidDate(todayISO())
     setNotes('')
     setAllocations({})
+    setReceived('')
     setSubmitErrors([])
     setSuccessPayment(null)
   }
@@ -507,6 +467,15 @@ export default function RecordPaymentPage() {
               <RotateCcw className="w-4 h-4 mr-1.5" />
               {t('recordPayment.recordAnother')}
             </Button>
+            <Link
+              to="/payments/$paymentId/receipt"
+              params={{ paymentId: successPayment.id }}
+            >
+              <Button variant="outline">
+                <Receipt className="w-4 h-4 mr-1.5" />
+                {t('recordPayment.viewReceipt')}
+              </Button>
+            </Link>
             {successPayment.invoiceId ? (
               <Link
                 to="/invoices/$invoiceId"
@@ -572,18 +541,41 @@ export default function RecordPaymentPage() {
             />
           </div>
 
-          {/* Step 2 (single mode): Select Invoice */}
+          {/* Step 2 (student mode): everything this student owes */}
           {mode === 'single' && selectedStudent && (
             <div>
               <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-                {t('recordPayment.invoiceRequired')}
+                {t('recordPayment.allocation.header')}
               </label>
-              <StudentInvoiceList
-                schoolId={schoolId}
-                studentId={selectedStudent.studentId}
-                selectedInvoiceId={invoiceId}
-                onSelect={handleInvoiceSelect}
-              />
+              {payablesLoading ? (
+                <div className="flex items-center justify-center py-6">
+                  <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
+                  <span className="ml-2 text-sm text-[rgb(var(--text-tertiary))]">
+                    {t('recordPayment.loadingInvoices')}
+                  </span>
+                </div>
+              ) : payablesFailed ? (
+                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-[rgb(var(--state-danger-border)/0.4)] bg-[rgb(var(--state-danger-bg)/0.10)]">
+                  <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-[rgb(var(--state-danger-fg))]" />
+                  <div className="space-y-2">
+                    <p className="text-sm text-[rgb(var(--state-danger-fg))]">
+                      {t('recordPayment.allocation.loadFailed')}
+                    </p>
+                    <Button variant="outline" size="sm" onClick={() => void refetchPayables()}>
+                      {t('recordPayment.allocation.retry')}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <PaymentAllocationList
+                  openInvoices={targetInvoices}
+                  previousBalances={targetPreviousBalances}
+                  allocations={allocations}
+                  onChange={handleAllocationChange}
+                  format={formatCurr}
+                  emptyMessage={t('recordPayment.allocation.nothingOwed')}
+                />
+              )}
             </div>
           )}
 
@@ -628,12 +620,14 @@ export default function RecordPaymentPage() {
                         </span>
                       </div>
                     ) : (
-                      <FamilyAllocationList
-                        openInvoices={openInvoices}
+                      <PaymentAllocationList
+                        openInvoices={targetInvoices}
+                        previousBalances={targetPreviousBalances}
                         suggestedAllocation={suggestedAllocation}
                         allocations={allocations}
                         onChange={handleAllocationChange}
                         format={formatCurr}
+                        emptyMessage={t('recordPayment.allocation.familyNothingOwed')}
                       />
                     )}
                   </div>
@@ -675,8 +669,49 @@ export default function RecordPaymentPage() {
             </div>
           </div>
 
-          {/* Amount (single mode only — family mode derives it from allocations) */}
-          {mode === 'single' && (
+          {/* Amount received: spreads over the rows above, oldest first */}
+          {!isDeepLink && hasTargets && (
+            <div>
+              <label
+                htmlFor="amount-received"
+                className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1"
+              >
+                {t('recordPayment.allocation.amountReceived', { currency: settings.currency })}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="amount-received"
+                  type="number"
+                  inputMode="decimal"
+                  value={received}
+                  onChange={(e) => setReceived(e.target.value)}
+                  placeholder="0.00"
+                  min="0"
+                  max={MAX_PAYMENT_AMOUNT}
+                  step="0.01"
+                  className="min-w-0 flex-1 px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+                />
+                <Button variant="outline" onClick={handleSpread}>
+                  {t('recordPayment.allocation.spread')}
+                </Button>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="text-xs text-[rgb(var(--text-tertiary))]">
+                  {t('recordPayment.allocation.amountReceivedHint')}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleFillEverything}
+                  className="text-xs font-medium text-[rgb(var(--action-secondary-fg))] hover:underline flex-shrink-0"
+                >
+                  {t('recordPayment.allocation.fillEverything')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Amount (deep link to one invoice: typed directly) */}
+          {isDeepLink && (
             <div>
               <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
                 {t('recordPayment.amountRequired', { currency: settings.currency })}
@@ -691,13 +726,6 @@ export default function RecordPaymentPage() {
                 step="0.01"
                 className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
               />
-              {invoiceAmountDue != null && parsedAmount > invoiceAmountDue && (
-                <p className="mt-1 text-xs text-[rgb(var(--state-warning-fg))]">
-                  {t('recordPayment.overpayWarning', {
-                    due: formatCurr(invoiceAmountDue),
-                  })}
-                </p>
-              )}
             </div>
           )}
 
@@ -758,21 +786,21 @@ export default function RecordPaymentPage() {
               {t('recordPayment.preview')}
             </h3>
             <div className="space-y-1.5">
-              {mode === 'family' ? (
+              {isDeepLink ? (
                 <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                  <span>{t('recordPayment.family.previewTarget')}</span>
+                  <span>{t('invoices.invoiceNumber')}</span>
                   <span className="font-medium text-[rgb(var(--text-primary))] max-w-[60%] truncate text-right">
-                    {t('recordPayment.family.previewInvoiceCount', {
-                      count: familyInvoiceCount,
-                      family: family?.name ?? '--',
-                    })}
+                    {invoiceId}
                   </span>
                 </div>
               ) : (
                 <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                  <span>{t('invoices.invoiceNumber')}</span>
+                  <span>{t('recordPayment.allocation.previewLabel')}</span>
                   <span className="font-medium text-[rgb(var(--text-primary))] max-w-[60%] truncate text-right">
-                    {invoiceLabel || invoiceId || '--'}
+                    {t('recordPayment.allocation.previewTargets', {
+                      count: targetCount,
+                      name: (mode === 'family' ? family?.name : selectedStudent?.studentName) ?? '--',
+                    })}
                   </span>
                 </div>
               )}
