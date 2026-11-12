@@ -170,9 +170,9 @@ export function StatementDownload({
           aria-labelledby={titleId}
           // allow-presentation-style: fixed coordinates measured from the button
           style={place}
-          className="fixed z-50 w-88 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-elevated))] text-left shadow-popover"
+          className="fixed z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-elevated))] text-left shadow-popover"
         >
-          <div className="px-4 pb-1 pt-3.5">
+          <div className="shrink-0 px-4 pb-1 pt-3.5">
             <h2 id={titleId} className="text-sm font-semibold text-[rgb(var(--text-primary))]">
               {t('studentAccount.statementPicker.title')}
             </h2>
@@ -180,7 +180,7 @@ export function StatementDownload({
               {t('studentAccount.statementPicker.hint')}
             </p>
           </div>
-          <div className="flex flex-col gap-2 p-3">
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
             <RadioGroup
               aria-labelledby={titleId}
               variant="card"
@@ -221,7 +221,7 @@ export function StatementDownload({
               </p>
             )}
           </div>
-          <div className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-3">
+          <div className="flex shrink-0 items-center gap-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-3">
             <span className="flex-1 text-xs text-[rgb(var(--text-tertiary))]">
               {t('studentAccount.statementPicker.downloadsPdf')}
             </span>
