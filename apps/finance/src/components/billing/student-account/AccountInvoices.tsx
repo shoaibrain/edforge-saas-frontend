@@ -94,10 +94,17 @@ export function AccountInvoices({
         <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.invoices.newestFirst')}</span>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-160 border-collapse">
+        <table className="w-full min-w-140 table-fixed border-collapse">
+          <colgroup>
+            <col />
+            <col className="w-32" />
+            <col className="w-28" />
+            <col className="w-32" />
+            <col className="w-32" />
+          </colgroup>
           <thead className="bg-[rgb(var(--background-secondary))]">
             <tr>
-              {(['invoice', 'for', 'status', 'due', 'total', 'stillDue'] as const).map((col) => (
+              {(['invoice', 'status', 'due', 'total', 'stillDue'] as const).map((col) => (
                 <th
                   key={col}
                   scope="col"
@@ -115,7 +122,7 @@ export function AccountInvoices({
               const kind = filterOf(invoice)
               return (
                 <tr key={invoice.id} className="border-t border-[rgb(var(--border-primary))]">
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className="min-w-0 px-4 py-3">
                     <Link
                       to="/invoices/$invoiceId"
                       params={{ invoiceId: invoice.id }}
@@ -123,9 +130,9 @@ export function AccountInvoices({
                     >
                       {invoice.invoiceNumber}
                     </Link>
-                  </td>
-                  <td className="max-w-64 truncate px-4 py-3 text-sm text-[rgb(var(--text-secondary))]" title={invoiceLabel(invoice)}>
-                    {invoiceLabel(invoice)}
+                    <p className="truncate text-xs text-[rgb(var(--text-secondary))]" title={invoiceLabel(invoice)}>
+                      {invoiceLabel(invoice)}
+                    </p>
                   </td>
                   <td className="px-4 py-3">
                     <FinanceStatusChip status={invoice.status} size="xs" />

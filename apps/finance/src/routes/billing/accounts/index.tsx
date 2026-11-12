@@ -74,8 +74,11 @@ function buildColumns(
   t: Translate,
 ): ColumnDef<StudentAccount, unknown>[] {
   return [
-  createSelectColumn<StudentAccount>(),
-  createExpandColumn<StudentAccount>(),
+  // The table's default minimum column width (80px) would widen these, and
+  // the open-account column, past their own sizes; the row then overflows
+  // the list at laptop widths.
+  { ...createSelectColumn<StudentAccount>(), minSize: 48 },
+  { ...createExpandColumn<StudentAccount>(), minSize: 40 },
   {
     accessorKey: 'studentName',
     header: t('studentAccount.columns.studentName'),
@@ -164,7 +167,8 @@ function buildColumns(
   {
     id: 'actions',
     header: () => <span className="sr-only">{t('studentAccount.row.openAccount')}</span>,
-    size: 56,
+    size: 48,
+    minSize: 48,
     enableSorting: false,
     enableHiding: false,
     cell: ({ row }) => {

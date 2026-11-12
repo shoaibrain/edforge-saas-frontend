@@ -1702,7 +1702,6 @@
       },
       "columns": {
         "invoice": "Invoice",
-        "for": "For",
         "status": "Status",
         "due": "Due",
         "total": "Total",

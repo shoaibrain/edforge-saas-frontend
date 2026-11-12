@@ -2,13 +2,17 @@
  * "Download statement": a button that opens a small period picker and
  * downloads the statement PDF for the period chosen.
  *
- * The picker closes on Escape, Cancel, a finished download, or a click
- * elsewhere in the app. A click inside a date picker does not close it: the
- * date picker renders into a portal on `document.body`, outside this
- * component and outside the app's own root.
+ * The picker renders into `document.body`, fixed beside its button, so a
+ * scrolling table (the Student Accounts list) cannot clip it. It opens on the
+ * side with more room and scrolls inside when even that is short.
+ *
+ * It closes on Escape, Cancel, a finished download, or a click elsewhere in
+ * the app. A click inside it or inside a date picker does not close it: both
+ * render outside the app's own root.
  */
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { Download, Loader2 } from 'lucide-react'
 import { Button, DateInput, RadioGroup, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -57,6 +61,7 @@ export function StatementDownload({
   const triggerRef = useRef<HTMLButtonElement>(null)
 
   const [open, setOpen] = useState(false)
+  const [place, setPlace] = useState<CSSProperties>({})
   const [key, setKey] = useState<PeriodKey>('thisMonth')
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
@@ -82,7 +87,7 @@ export function StatementDownload({
     panelRef.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as Node
-      if (rootRef.current?.contains(target)) return
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return
       const app = bodyChildOf(rootRef.current)
       if (app && !app.contains(target)) return
       setOpen(false)
@@ -98,6 +103,31 @@ export function StatementDownload({
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    const GAP = 8
+    const EDGE = 16
+    const position = () => {
+      const button = triggerRef.current?.getBoundingClientRect()
+      if (!button) return
+      const below = window.innerHeight - button.bottom - GAP - EDGE
+      const above = button.top - GAP - EDGE
+      const right = Math.max(EDGE, window.innerWidth - button.right)
+      setPlace(
+        below >= above
+          ? { top: button.bottom + GAP, right, maxHeight: below }
+          : { bottom: window.innerHeight - button.top + GAP, right, maxHeight: above },
+      )
+    }
+    position()
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
+    return () => {
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
     }
   }, [open])
 
@@ -133,12 +163,14 @@ export function StatementDownload({
         {label}
       </Button>
 
-      {open && (
+      {open && createPortal(
         <div
           ref={panelRef}
           role="dialog"
           aria-labelledby={titleId}
-          className="absolute right-0 z-30 mt-2 w-88 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-elevated))] text-left shadow-popover"
+          // allow-presentation-style: fixed coordinates measured from the button
+          style={place}
+          className="fixed z-50 w-88 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-elevated))] text-left shadow-popover"
         >
           <div className="px-4 pb-1 pt-3.5">
             <h2 id={titleId} className="text-sm font-semibold text-[rgb(var(--text-primary))]">
@@ -207,7 +239,8 @@ export function StatementDownload({
               {t('studentAccount.statementPicker.download')}
             </Button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
