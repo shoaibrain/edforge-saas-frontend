@@ -1,44 +1,32 @@
 /**
  * FeePaymentPage (v2)
  *
- * Parent-facing page for viewing invoices and making payments.
+ * Parent-facing page for viewing a child's invoices.
  *
- * ┌─────────────────────────────────────────────────────────────────────────┐
- * │  CRITICAL: PageView state machine preserved from v1.                   │
- * │                                                                        │
- * │  view === 'list'   → NEW v2 assembly (stat strip, year progress,      │
- * │                       invoice ledger with filter tabs, payment          │
- * │                       history, category breakdown)                      │
- * │  view === 'detail' → UNCHANGED InvoiceDetail component                │
- * │  view === 'pay'    → UNCHANGED PaymentForm component                  │
- * │                                                                        │
- * │  The view/setView state management, selectedInvoice, gateway           │
- * │  integration, and all callback handlers remain exactly as-is.          │
- * └─────────────────────────────────────────────────────────────────────────┘
+ *   view === 'list'   → stat strip, year progress, invoice ledger with
+ *                       filter tabs, payment history, category breakdown
+ *   view === 'detail' → InvoiceDetail
  *
- * Inline apiGet migration: Not applicable — FeePaymentPage already uses
- * useInvoices and useEnabledGateways hooks (no inline apiGet calls).
+ * There is no online Pay action: online payments are off in V1 (FIN-9.8),
+ * and the Parent role holds `billing:view` only (FIN-1.9). InvoiceDetail
+ * tells the family to pay at the school office.
  *
- * ABAC: billing:view (Student, Parent), billing:create (Parent only).
+ * ABAC: billing:view (Student, Parent).
  */
 
 import { useState } from 'react'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
-import { useNavigate } from '@tanstack/react-router'
 import { CreditCard, ShieldX, AlertTriangle } from 'lucide-react'
 import { WidgetErrorBoundaryV2, ContentSection } from '@edforge/ui'
 import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 import { useParentPortal } from './ParentPortalLayout'
 import { useInvoices } from '../../hooks/usePayments'
-import { useEnabledGateways } from '@edforge/finance-services'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
 
-// Existing payment flow components — UNCHANGED
 import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
-import { PaymentForm } from '../../components/payments/PaymentForm'
 
 // New v2 section components
 import { FeeStatStrip } from './sections/FeeStatStrip'
@@ -47,11 +35,7 @@ import { InvoiceLedger } from './sections/InvoiceLedger'
 import { PaymentHistory, type PaymentHistoryEntry } from './sections/PaymentHistory'
 import { CategoryBreakdown } from './sections/CategoryBreakdown'
 
-// ============================================================================
-// PAGE VIEW STATE MACHINE — preserved exactly from v1
-// ============================================================================
-
-type PageView = 'list' | 'detail' | 'pay'
+type PageView = 'list' | 'detail'
 
 // ============================================================================
 // COMPONENT
@@ -59,13 +43,11 @@ type PageView = 'list' | 'detail' | 'pay'
 
 export default function FeePaymentPage() {
   const { t } = useTranslation('payments')
-  const navigate = useNavigate()
   const settings = useSettings()
   const { format } = useCurrency(settings)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const { activeChild } = useParentPortal()
 
-  // ---- State machine (PRESERVED from v1) ----
   const [view, setView] = useState<PageView>('list')
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
 
@@ -79,37 +61,18 @@ export default function FeePaymentPage() {
     studentId: activeChild?.studentId,
   })
 
-  const { data: gateways } = useEnabledGateways(schoolId ?? '')
-  // With no gateway enabled the server refuses online payment, so the Pay
-  // buttons are not offered at all.
-  const canPayOnline = (gateways?.length ?? 0) > 0
-
   const allInvoices: Invoice[] = Array.isArray(allInvoiceData)
     ? allInvoiceData
     : (allInvoiceData?.items ?? [])
 
-  // ---- Callbacks (PRESERVED from v1) ----
   const handleSelectInvoice = (invoice: Invoice) => {
     setSelectedInvoice(invoice)
     setView('detail')
   }
 
-  const handlePayInvoice = (invoice: Invoice) => {
-    setSelectedInvoice(invoice)
-    setView('pay')
-  }
-
   const handleBackToList = () => {
     setSelectedInvoice(null)
     setView('list')
-  }
-
-  const handleBackToDetail = () => {
-    setView('detail')
-  }
-
-  const handlePaymentComplete = (paymentId: string) => {
-    navigate({ to: `/payments/${paymentId}/receipt` as string })
   }
 
   // ---- Payment history entries from ledger data ----
@@ -161,41 +124,13 @@ export default function FeePaymentPage() {
     )
   }
 
-  // ===========================================================================
-  // VIEW ROUTING — the PageView state machine
-  // ===========================================================================
-
-  // DETAIL VIEW — UNCHANGED from v1
   if (view === 'detail' && selectedInvoice) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-6">
-        <InvoiceDetail
-          invoice={selectedInvoice}
-          onBack={handleBackToList}
-          onPay={canPayOnline ? () => setView('pay') : undefined}
-        />
+        <InvoiceDetail invoice={selectedInvoice} onBack={handleBackToList} />
       </div>
     )
   }
-
-  // PAY VIEW — UNCHANGED from v1
-  if (view === 'pay' && selectedInvoice && canPayOnline) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
-        <PaymentForm
-          invoice={selectedInvoice}
-          schoolId={schoolId}
-          gateways={gateways ?? []}
-          onBack={handleBackToDetail}
-          onComplete={handlePaymentComplete}
-        />
-      </div>
-    )
-  }
-
-  // ===========================================================================
-  // LIST VIEW — NEW v2 assembly
-  // ===========================================================================
 
   return (
     <div className="px-7 py-8 space-y-10 max-w-5xl mx-auto">
@@ -231,7 +166,6 @@ export default function FeePaymentPage() {
           loading={allInvoicesLoading}
           formatCurrency={format}
           onSelectInvoice={handleSelectInvoice}
-          onPayInvoice={canPayOnline ? handlePayInvoice : undefined}
           staggerIndex={3}
         />
       </WidgetErrorBoundaryV2>

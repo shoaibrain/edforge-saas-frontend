@@ -3,6 +3,10 @@
  *
  * Gateway selection + payment confirmation flow.
  * Uses the usePaymentFlow state machine for clean transitions.
+ *
+ * Not rendered anywhere since FIN-1.10: online payments are off in V1
+ * (FIN-9.8), so the parent fee page offers no Pay action. Kept for the
+ * gateway roadmap; re-wire it from FeePaymentPage when a gateway ships.
  */
 
 import { useEffect, useState } from 'react'

@@ -86,4 +86,47 @@ test.describe('Portal home — Parent', () => {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
     }
   })
+
+  // FIN-1.10: viewing needs billing:view only; online payments are off in V1,
+  // so no Pay action is offered and no gateway list is requested.
+  test('Parent fee page lists the child invoices with no Pay action', async ({ page }) => {
+    await page.route('**/api/academics/students?**', (route) =>
+      route.fulfill({
+        json: {
+          items: [{ studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', gradeLevel: '9', status: 'active' }],
+        },
+      }),
+    )
+    await page.route('**/api/finance/schools/*/invoices**', (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id: 'inv-fees-1',
+              invoiceNumber: 'INV-2083-0001',
+              studentId: 'stu-aarav',
+              status: 'issued',
+              grandTotal: 4100,
+              amountPaid: 0,
+              amountDue: 4100,
+              dueDate: '2099-01-01',
+              issuedDate: '2026-11-01',
+              lineItems: [],
+            },
+          ],
+          hasMore: false,
+        },
+      }),
+    )
+    const gatewayRequests: string[] = []
+    page.on('request', (req) => {
+      if (req.url().includes('/payment-gateways')) gatewayRequests.push(req.url())
+    })
+
+    await page.goto('/parent-portal/fees')
+
+    await expect(page.getByText('INV-2083-0001').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Pay', exact: true })).toHaveCount(0)
+    expect(gatewayRequests, 'the fee page should not ask for payment gateways').toEqual([])
+  })
 })

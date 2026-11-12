@@ -1,0 +1,75 @@
+/**
+ * FIN-1.10: the parent's fee page reads invoices and nothing more. Online
+ * payments are off in V1 and the Parent role holds billing:view only, so no
+ * Pay action is offered in the list or on an invoice.
+ */
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import type { Invoice } from '@edforge/types'
+import FeePaymentPage from '../FeePaymentPage'
+
+const useInvoices = vi.fn()
+
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+}))
+vi.mock('@edforge/types/use-currency', () => ({
+  useCurrency: () => ({ format: (n: number) => String(n) }),
+}))
+vi.mock('../../../lib/shell-context', () => ({ useSettings: () => ({}) }))
+vi.mock('../../../stores/app.store', () => ({
+  useAppStore: (select: (s: { activeSchoolId: string }) => unknown) => select({ activeSchoolId: 'school-1' }),
+}))
+vi.mock('../ParentPortalLayout', () => ({
+  useParentPortal: () => ({ activeChild: { studentId: 'stu-1', firstName: 'Aarav' } }),
+}))
+vi.mock('../../../hooks/usePayments', () => ({
+  useInvoices: (...args: unknown[]) => useInvoices(...args),
+}))
+
+const invoice = (id: string, status: Invoice['status']): Invoice =>
+  ({
+    id,
+    invoiceNumber: id.toUpperCase(),
+    status,
+    grandTotal: 4100,
+    amountPaid: 0,
+    amountDue: 4100,
+    subtotal: 4100,
+    taxTotal: 0,
+    discountTotal: 0,
+    dueDate: '2099-01-01',
+    issuedDate: '2026-11-01',
+    lineItems: [],
+  }) as unknown as Invoice
+
+afterEach(cleanup)
+
+describe('FeePaymentPage (parent)', () => {
+  it('lists the child invoices with no Pay action', () => {
+    useInvoices.mockReturnValue({
+      data: { items: [invoice('inv-issued', 'issued'), invoice('inv-part', 'partially_paid')] },
+      isLoading: false,
+      error: null,
+    })
+    render(<FeePaymentPage />)
+
+    expect(useInvoices).toHaveBeenCalledWith('school-1', { studentId: 'stu-1' })
+    expect(screen.getAllByText('INV-ISSUED').length).toBeGreaterThan(0)
+    expect(screen.queryAllByRole('button', { name: 'Pay' })).toHaveLength(0)
+  })
+
+  it('an owed invoice says to pay at the school office and offers no Pay now button', () => {
+    useInvoices.mockReturnValue({
+      data: { items: [invoice('inv-issued', 'issued')] },
+      isLoading: false,
+      error: null,
+    })
+    render(<FeePaymentPage />)
+
+    fireEvent.click(screen.getAllByRole('button', { name: /INV-ISSUED/ })[0])
+
+    expect(screen.getByText('parent.payAtSchool')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /actions\.payNow/ })).toBeNull()
+  })
+})
