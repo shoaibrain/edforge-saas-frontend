@@ -57,6 +57,9 @@ test.describe('Student account page (Accountant)', () => {
     await page.route('**/api/finance/schools/*/student-accounts**', (route: Route) => {
       const path = new URL(route.request().url()).pathname
       if (path.endsWith('/summary')) return route.fulfill(json(SUMMARY))
+      if (path.endsWith('/statement/pdf')) {
+        return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
+      }
       if (path.endsWith('/statement')) return route.fulfill(json(STATEMENT))
       return route.fulfill(json({ items: [ACCOUNT], hasMore: false }))
     })
@@ -77,5 +80,27 @@ test.describe('Student account page (Accountant)', () => {
       'href',
       /\/finance\/payments\/pay-1\/receipt$/,
     )
+  })
+
+  test('the statement bar downloads the period chosen @smoke', async ({ page }) => {
+    await page.goto('/finance/accounts/stu-aarav')
+    await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Statement', exact: true }).click()
+    const bar = page.getByRole('dialog', { name: 'Statement PDF' })
+    await expect(bar).toBeVisible()
+    await expect(bar.getByRole('radio', { name: 'This month' })).toHaveAttribute('aria-checked', 'true')
+
+    await bar.getByRole('radio', { name: 'Last month' }).click()
+    const request = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement/pdf'))
+    await bar.getByRole('button', { name: 'Download' }).click()
+    const url = new URL((await request).url())
+
+    const from = url.searchParams.get('from') ?? ''
+    const to = url.searchParams.get('to') ?? ''
+    const today = new Date().toISOString().slice(0, 10)
+    expect(from < to).toBe(true)
+    expect(to < today).toBe(true)
+    await expect(bar).toBeHidden()
   })
 })

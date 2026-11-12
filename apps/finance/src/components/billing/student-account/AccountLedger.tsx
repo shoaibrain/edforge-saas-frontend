@@ -1,7 +1,7 @@
 /**
  * The Ledger tab: the statement for a period, on screen and newest first.
  *
- * What it lists is exactly what "Download this statement" puts in the PDF:
+ * What it lists is exactly what its Download puts in the PDF:
  * the balance brought forward, the period's charges and payments (reversals
  * netted in, as the PDF totals them), then each entry with its signed effect
  * and the balance after it. Bounded by the period, not by the account's history.
@@ -12,16 +12,14 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowUpRight,
   Ban,
-  Download,
   Eraser,
   FileText,
   History,
-  Loader2,
   RotateCcw,
   SlidersHorizontal,
   Wallet,
 } from 'lucide-react'
-import { Button, DateInput, SegmentedControl, Select, Skeleton, cn } from '@edforge/ui'
+import { Button, DateInput, PdfAction, SegmentedControl, Select, Skeleton, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -127,19 +125,16 @@ export function AccountLedger({
           buttonClassName="min-w-44"
         />
         <span className="flex-1" />
-        <button
-          type="button"
-          disabled={!valid || download.isPending}
+        <PdfAction
+          size="inline"
+          label={t('studentAccount.ledger.download')}
+          pendingLabel={t('pdf.preparing')}
+          doneLabel={t('pdf.downloaded')}
+          pending={download.isPending}
+          failed={download.isError}
+          disabled={!valid}
           onClick={() => download.mutate({ schoolId, accountId, from: period.from, to: period.to, studentName })}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {download.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Download className="h-4 w-4" aria-hidden="true" />
-          )}
-          {t('studentAccount.ledger.download')}
-        </button>
+        />
       </div>
 
       {periodKey === 'custom' && (
