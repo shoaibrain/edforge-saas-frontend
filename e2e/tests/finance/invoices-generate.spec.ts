@@ -1,4 +1,4 @@
-// Single invoice generate vs active agreements (FB-3.10) + the FB-5.5
+// Generate invoices (One student) vs active agreements (FB-3.10) + the FB-5.5
 // billing-source facet. Pins:
 //   - 409 AGREEMENT_ACTIVE opens the override dialog BOTH with and WITHOUT
 //     existingInvoiceId (the optional-field regression — the dialog once
@@ -15,17 +15,14 @@ import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
 
 async function submitSingleGenerate(page: Page) {
-  // exact: true — "Bulk Generate Invoices" substring-matches otherwise.
-  await page.getByRole('button', { name: 'Generate Invoice', exact: true }).click()
-  const modal = page.getByRole('dialog', { name: 'Generate Invoice' })
-  await expect(modal).toBeVisible()
+  await page.getByRole('button', { name: 'Generate invoices', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Generate invoices' })).toBeVisible()
 
-  await modal.getByPlaceholder('Search by name or student number...').fill('aar')
-  await modal.getByRole('button', { name: /Aarav Sharma/ }).click()
-  await modal.getByText('Tuition Fee', { exact: true }).click()
-  await modal.locator('input[type="date"]').fill('2026-08-01')
-  await modal.getByRole('button', { name: 'Generate Invoice', exact: true }).click()
-  return modal
+  await page.getByPlaceholder('Search student by name or number…').fill('aar')
+  await page.getByRole('button', { name: /Aarav Sharma/ }).click()
+  await page.getByRole('checkbox', { name: 'Include Tuition Fee' }).check()
+  await page.getByRole('radio', { name: 'First Term' }).click()
+  await page.getByRole('button', { name: /^Generate and issue/ }).click()
 }
 
 test.describe('Invoice generate — AGREEMENT_ACTIVE override (Accountant)', () => {

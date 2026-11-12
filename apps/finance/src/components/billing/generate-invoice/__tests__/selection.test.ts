@@ -1,12 +1,11 @@
 /**
  * selection.ts — pure-function tests
  *
- * Pins the wizard's selection state machine:
+ * Pins the batch selection state machine:
  *   - toggleStudent / addStudents / removeStudents are immutable + idempotent
  *   - gradeGroupState returns tri-state correctly
  *   - toggleGradeGroup off → on → off
- *   - applySegmentMembers only adds on toggle-ON (toggle-OFF does NOT auto-remove)
- *   - summarize buckets by grade in canonical order
+ *   - bucketByGrade groups in canonical grade order
  */
 
 import { describe, it, expect } from 'vitest'
@@ -15,13 +14,9 @@ import {
   addStudents,
   removeStudents,
   clearSelection,
-  setMode,
   gradeGroupState,
   toggleGradeGroup,
-  toggleSegment,
-  applySegmentMembers,
   bucketByGrade,
-  summarize,
 } from '../selection'
 import { emptySelection } from '../types'
 import type { StudentSearchResult } from '@edforge/finance-services'
@@ -79,30 +74,15 @@ describe('addStudents / removeStudents', () => {
   })
 })
 
-describe('clearSelection / setMode', () => {
-  it('clearSelection drops IDs and segments', () => {
-    let s = addStudents(emptySelection(), ['a', 'b'])
-    s = toggleSegment(s, 'outstanding')
-    s = clearSelection(s)
+describe('clearSelection', () => {
+  it('drops every selected id', () => {
+    const s = clearSelection(addStudents(emptySelection(), ['a', 'b']))
     expect(s.selectedIds.size).toBe(0)
-    expect(s.activeSegments.size).toBe(0)
   })
 
-  it('clearSelection is a no-op when nothing is selected', () => {
+  it('is a no-op when nothing is selected', () => {
     const s = emptySelection()
     expect(clearSelection(s)).toBe(s)
-  })
-
-  it('setMode flips the view; selectedIds untouched', () => {
-    const s0 = addStudents(emptySelection(), ['a'])
-    const s1 = setMode(s0, 'student')
-    expect(s1.mode).toBe('student')
-    expect(s1.selectedIds).toBe(s0.selectedIds)
-  })
-
-  it('setMode is a no-op when mode unchanged', () => {
-    const s = setMode(emptySelection(), 'grade') // default IS grade
-    expect(setMode(s, 'grade')).toBe(s)
   })
 })
 
@@ -159,33 +139,6 @@ describe('toggleGradeGroup (the per-row deselection power tool)', () => {
   })
 })
 
-describe('toggleSegment / applySegmentMembers', () => {
-  it("toggleSegment flips chip on/off; doesn't touch selectedIds", () => {
-    const s0 = addStudents(emptySelection(), ['ind-1'])
-    const s1 = toggleSegment(s0, 'outstanding')
-    expect(s1.activeSegments.has('outstanding')).toBe(true)
-    expect(s1.selectedIds.has('ind-1')).toBe(true)
-  })
-
-  it('applySegmentMembers on toggle-ON adds members; toggle-OFF leaves selectedIds intact', () => {
-    const s0 = emptySelection()
-    const s1 = applySegmentMembers(s0, 'outstanding', ['a', 'b'])
-    expect([...s1.selectedIds].sort()).toEqual(['a', 'b'])
-    expect(s1.activeSegments.has('outstanding')).toBe(true)
-
-    const s2 = applySegmentMembers(s1, 'outstanding', ['a', 'b'])
-    expect(s2.activeSegments.has('outstanding')).toBe(false)
-    // selectedIds preserved — operator may want to keep them
-    expect([...s2.selectedIds].sort()).toEqual(['a', 'b'])
-  })
-
-  it('applySegmentMembers union-merges with existing individual ticks', () => {
-    const s0 = addStudents(emptySelection(), ['ind-1'])
-    const s1 = applySegmentMembers(s0, 'outstanding', ['seg-1', 'seg-2'])
-    expect([...s1.selectedIds].sort()).toEqual(['ind-1', 'seg-1', 'seg-2'])
-  })
-})
-
 describe('bucketByGrade', () => {
   it('groups students by grade, sorts buckets by canonical order, sorts names alphabetically inside', () => {
     const buckets = bucketByGrade([G5_E, G4_C, G4_A, G5_D, G4_B])
@@ -202,24 +155,5 @@ describe('bucketByGrade', () => {
 
   it('returns empty array on empty input', () => {
     expect(bucketByGrade([])).toEqual([])
-  })
-})
-
-describe('summarize (rail rollup)', () => {
-  const all = [G4_A, G4_B, G4_C, G5_D, G5_E]
-
-  it('zero selected → total 0, empty perGrade', () => {
-    expect(summarize(emptySelection(), all)).toEqual({ total: 0, perGrade: [] })
-  })
-
-  it('mixed selection counts per grade in canonical order', () => {
-    const s = addStudents(emptySelection(), [G4_A.studentId, G4_C.studentId, G5_E.studentId])
-    expect(summarize(s, all)).toEqual({
-      total: 3,
-      perGrade: [
-        { grade: '4', count: 2 },
-        { grade: '5', count: 1 },
-      ],
-    })
   })
 })

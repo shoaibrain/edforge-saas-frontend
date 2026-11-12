@@ -17,7 +17,7 @@ import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
 import InvoicesPage from './routes/billing/invoices/index'
 import InvoiceDetailPage from './routes/billing/invoices/$invoiceId'
-import BulkInvoicesPage from './routes/billing/invoices/bulk-generate'
+import GenerateInvoicesPage from './routes/billing/invoices/generate'
 import PaymentsPage from './routes/billing/payments/index'
 import RecordPaymentPage from './routes/billing/payments/record'
 import FinanceReceiptPage from './routes/billing/payments/receipt'
@@ -51,25 +51,55 @@ const indexRoute = createRoute({
     component: Overview,
 })
 
-// Invoices List
+const INVOICE_STATUSES = ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const
+
+// Invoices List. `status` opens the list filtered, e.g. to the drafts a batch made.
 const invoicesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/invoices',
     component: InvoicesPage,
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { status?: (typeof INVOICE_STATUSES)[number] } => ({
+        status: (INVOICE_STATUSES as readonly unknown[]).includes(search.status)
+            ? (search.status as (typeof INVOICE_STATUSES)[number])
+            : undefined,
+    }),
 })
 
-// Invoice Detail
+// Invoice Detail. `generated` is set by Generate invoices so the page opens
+// with a banner saying whether the invoice was issued or kept as a draft.
 const invoiceDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/invoices/$invoiceId',
     component: InvoiceDetailPage,
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { generated?: 'issued' | 'draft' } => ({
+        generated: search.generated === 'issued' || search.generated === 'draft' ? search.generated : undefined,
+    }),
 })
 
-// Bulk Generate Invoices
-const bulkGenerateRoute = createRoute({
+// Generate invoices: one student, or a batch (`mode=batch`). `studentId`
+// opens One student on that student.
+const generateInvoicesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/invoices/generate',
+    component: GenerateInvoicesPage,
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { mode?: 'batch'; studentId?: string; studentName?: string } => ({
+        mode: search.mode === 'batch' ? 'batch' : undefined,
+        studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
+        studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
+    }),
+})
+
+// The old Bulk Generate page is now the Batch tab of Generate invoices.
+const bulkGenerateRedirect = createRoute({
     getParentRoute: () => rootRoute,
     path: '/invoices/bulk-generate',
-    component: BulkInvoicesPage,
+    beforeLoad: () => { throw redirect({ to: '/invoices/generate', search: { mode: 'batch' } }) },
 })
 
 // Payments List
@@ -204,7 +234,9 @@ const billingAccountsRedirect = createRoute({
 
 const routeTree = rootRoute.addChildren([
     indexRoute,
-    bulkGenerateRoute,  // Must be before invoiceDetailRoute so /bulk-generate matches before /$invoiceId
+    // Both must be before invoiceDetailRoute so they match before /$invoiceId.
+    generateInvoicesRoute,
+    bulkGenerateRedirect,
     invoicesRoute,
     invoiceDetailRoute,
     paymentsRoute,

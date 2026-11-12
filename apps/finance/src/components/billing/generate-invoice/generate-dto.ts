@@ -1,0 +1,274 @@
+/**
+ * Generate invoices — request bodies and totals. Pure: the page passes the
+ * operator's choices in and posts what comes out.
+ */
+
+import type { FeeStructure, GenerateInvoiceDto } from '@edforge/types'
+import type { BulkGenerateInvoiceDto, BulkPreviewResponse } from '@edforge/finance-services'
+import { computeBatch, resolveCustomLineItems } from './compute'
+import type {
+  ComputedInvoice,
+  CustomLine,
+  InvoiceSettings,
+  SelectedFeesMap,
+  StudentAgreementPricing,
+  StudentSearchResult,
+} from './types'
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** A typed amount as a number: blank, partial or invalid text counts as 0. */
+export function parseMoney(raw: string | undefined): number {
+  const n = Number(raw)
+  return Number.isFinite(n) && n > 0 ? round2(n) : 0
+}
+
+// ---------------------------------------------------------------------------
+// One student
+// ---------------------------------------------------------------------------
+
+export interface SingleTotals {
+  feeCount: number
+  feesSubtotal: number
+  discountTotal: number
+  taxTotal: number
+  oneOffCount: number
+  oneOffSubtotal: number
+  total: number
+  /** Fee ids whose discount is larger than the fee. */
+  overDiscounted: string[]
+}
+
+/**
+ * What the invoice will come to, line by line as the server bills it: a
+ * discount comes off the fee before tax (`InvoiceLineItem.taxAmount`).
+ */
+export function singleInvoiceTotals(
+  fees: ReadonlyArray<Pick<FeeStructure, 'id' | 'amount' | 'taxRate'>>,
+  discounts: Readonly<Record<string, string>>,
+  customLines: ReadonlyArray<CustomLine>,
+  fallbackName: string,
+): SingleTotals {
+  let feesSubtotal = 0
+  let discountTotal = 0
+  let taxTotal = 0
+  const overDiscounted: string[] = []
+  for (const fee of fees) {
+    const base = Number(fee.amount) || 0
+    const asked = parseMoney(discounts[fee.id])
+    if (asked > base) overDiscounted.push(fee.id)
+    const discount = Math.min(asked, base)
+    feesSubtotal += base
+    discountTotal += discount
+    taxTotal += ((base - discount) * (Number(fee.taxRate) || 0)) / 100
+  }
+  const oneOffs = resolveCustomLineItems(customLines, fallbackName)
+  const oneOffSubtotal = oneOffs.reduce((sum, line) => sum + line.amount, 0)
+  return {
+    feeCount: fees.length,
+    feesSubtotal: round2(feesSubtotal),
+    discountTotal: round2(discountTotal),
+    taxTotal: round2(taxTotal),
+    oneOffCount: oneOffs.length,
+    oneOffSubtotal: round2(oneOffSubtotal),
+    total: round2(feesSubtotal - discountTotal + taxTotal + oneOffSubtotal),
+    overDiscounted,
+  }
+}
+
+export function buildSingleDto(input: {
+  studentId: string
+  feeStructureIds: string[]
+  discounts: Readonly<Record<string, string>>
+  customLines: ReadonlyArray<CustomLine>
+  settings: InvoiceSettings
+  issue: boolean
+  fallbackName: string
+}): GenerateInvoiceDto {
+  const { settings } = input
+  const discounts = input.feeStructureIds
+    .map((feeStructureId) => ({ feeStructureId, amount: parseMoney(input.discounts[feeStructureId]) }))
+    .filter((d) => d.amount > 0)
+  const customLineItems = resolveCustomLineItems(input.customLines, input.fallbackName)
+  const notes = settings.notes.trim()
+  return {
+    studentId: input.studentId,
+    feeStructureIds: input.feeStructureIds,
+    academicYear: settings.academicYear,
+    billingPeriod: settings.billingPeriod.trim(),
+    dueDate: settings.dueDate,
+    ...(notes ? { notes } : {}),
+    ...(discounts.length > 0 ? { discounts } : {}),
+    ...(customLineItems.length > 0 ? { customLineItems } : {}),
+    ...(input.issue ? { autoIssue: true } : {}),
+    // On by default server-side; sent only to turn it off.
+    ...(settings.includeBalanceBroughtForward ? {} : { includeBalanceBroughtForward: false }),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Batch
+// ---------------------------------------------------------------------------
+
+export type BatchTarget =
+  | { kind: 'grades'; gradeLevels: string[] }
+  | { kind: 'students'; studentIds: string[] }
+
+export function buildBatchDto(input: {
+  target: BatchTarget
+  feeStructureIds: string[]
+  customLines: ReadonlyArray<CustomLine>
+  settings: InvoiceSettings
+  fallbackName: string
+}): BulkGenerateInvoiceDto {
+  const { settings, target } = input
+  const customLineItems = resolveCustomLineItems(input.customLines, input.fallbackName)
+  const notes = settings.notes.trim()
+  return {
+    ...(target.kind === 'grades'
+      ? { selectionMode: 'grades' as const, gradeLevels: target.gradeLevels }
+      : { selectionMode: 'students' as const, studentIds: target.studentIds }),
+    feeStructureIds: input.feeStructureIds,
+    academicYear: settings.academicYear,
+    billingPeriod: settings.billingPeriod.trim(),
+    dueDate: settings.dueDate,
+    ...(notes ? { notes } : {}),
+    ...(customLineItems.length > 0 ? { customLineItems } : {}),
+    skipZeroTotal: settings.skipZeroTotal,
+    // On by default server-side; sent only to turn it off.
+    ...(settings.includeBalanceBroughtForward ? {} : { includeBalanceBroughtForward: false }),
+  }
+}
+
+export type CheckedStudent = ComputedInvoice & {
+  agreement?: StudentAgreementPricing
+  /** Why the server will not bill this student; absent when it will. */
+  excluded?: 'agreement_blocked' | 'duplicate' | 'no_fee' | 'zero_total'
+  /** The invoice that already bills this student for the period. */
+  billedOn?: { invoiceId: string; invoiceNumber: string }
+}
+
+export interface GradeCheck {
+  grade: string
+  /** Students this page counted for the grade. */
+  rosterCount: number
+  /** Students the server resolved for the grade, once previewed. */
+  serverCount?: number
+  invoices: number
+  duplicates: number
+  /** The server named who the duplicates are (each is on a student row). */
+  duplicatesNamed: boolean
+  agreementPriced: number
+  agreementBlocked: number
+  noFee: number
+  zeroTotal: number
+  total: number
+  /** The amount every standard student in the grade is billed, when they all match. */
+  eachAmount?: number
+  students: CheckedStudent[]
+}
+
+export interface BatchCheck {
+  grades: GradeCheck[]
+  students: number
+  invoices: number
+  duplicates: number
+  agreementPriced: number
+  /** Agreement-blocked, no fee and zero-total students together. */
+  nothingToBill: number
+  total: number
+  average: number
+}
+
+/**
+ * The batch as the server will bill it, grade by grade.
+ *
+ * Duplicates are named when the server lists them (shoaibrain/edforge#537).
+ * An older server reports only a count per preview, so that many are taken
+ * off the grade's standard (non-agreement) students: in a grade those all
+ * bill the same fees, so the count and the total stay exact without guessing
+ * who was billed.
+ *
+ * `agreementBlocked` is per student and authoritative (#465). The
+ * no-applicable-fee skip (shoaibrain/edforge#477) is reported only as a
+ * count, so the students come from the client's own projection and the
+ * server's count gates it: against a backend that skips none, nobody is
+ * excluded on that basis.
+ */
+export function summarizeBatchCheck(
+  groups: ReadonlyArray<{ grade: string; students: ReadonlyArray<StudentSearchResult>; preview?: BulkPreviewResponse }>,
+  fees: ReadonlyArray<FeeStructure>,
+  selectedFees: SelectedFeesMap,
+  customLines: ReadonlyArray<CustomLine>,
+  skipZeroTotal: boolean,
+): BatchCheck {
+  const grades: GradeCheck[] = groups.map(({ grade, students, preview }) => {
+    const agreements: Record<string, StudentAgreementPricing> = {}
+    for (const row of preview?.students ?? []) {
+      if (row.suppressedFeeStructureIds?.length || row.agreementAmount || row.agreementBlocked) {
+        agreements[row.studentId] = {
+          billingSource: row.billingSource,
+          suppressedFeeStructureIds: row.suppressedFeeStructureIds,
+          agreementAmount: row.agreementAmount,
+          agreementBlocked: row.agreementBlocked,
+        }
+      }
+    }
+    const batch = computeBatch(students, fees, selectedFees, customLines, { agreements })
+    const serverSkipsNoFee = (preview?.noApplicableFeesCount ?? 0) > 0
+    const named = preview?.duplicates
+      ? new Map(preview.duplicates.map((d) => [d.studentId, { invoiceId: d.invoiceId, invoiceNumber: d.invoiceNumber }]))
+      : null
+    const checked: CheckedStudent[] = batch.perStudent.map((inv) => {
+      const agreement = agreements[inv.studentId]
+      const billedOn = named?.get(inv.studentId)
+      let excluded: CheckedStudent['excluded']
+      if (agreement?.agreementBlocked) excluded = 'agreement_blocked'
+      else if (billedOn) excluded = 'duplicate'
+      else if (serverSkipsNoFee && !inv.lines.some((l) => l.feeStructureId)) excluded = 'no_fee'
+      else if (skipZeroTotal && inv.total === 0) excluded = 'zero_total'
+      return { ...inv, agreement, ...(excluded ? { excluded } : {}), ...(billedOn ? { billedOn } : {}) }
+    })
+
+    const billable = checked.filter((s) => !s.excluded)
+    const standard = billable.filter((s) => !s.agreement)
+    const unnamedDuplicates = named ? 0 : Math.min(preview?.duplicateCount ?? 0, standard.length)
+    const duplicates = named ? checked.filter((s) => s.excluded === 'duplicate').length : unnamedDuplicates
+    const standardTotals = new Set(standard.map((s) => s.total))
+    const eachAmount = standardTotals.size === 1 ? [...standardTotals][0] : undefined
+    const duplicateTotal = standard
+      .slice(standard.length - unnamedDuplicates)
+      .reduce((sum, s) => sum + s.total, 0)
+    const total = billable.reduce((sum, s) => sum + s.total, 0) - duplicateTotal
+
+    return {
+      grade,
+      rosterCount: students.length,
+      serverCount: preview?.studentCount,
+      invoices: billable.length - unnamedDuplicates,
+      duplicates,
+      duplicatesNamed: !!named,
+      agreementPriced: billable.filter((s) => s.agreement).length,
+      agreementBlocked: checked.filter((s) => s.excluded === 'agreement_blocked').length,
+      noFee: checked.filter((s) => s.excluded === 'no_fee').length,
+      zeroTotal: checked.filter((s) => s.excluded === 'zero_total').length,
+      total: round2(total),
+      eachAmount,
+      students: checked,
+    }
+  })
+
+  const sum = (pick: (g: GradeCheck) => number) => grades.reduce((n, g) => n + pick(g), 0)
+  const invoices = sum((g) => g.invoices)
+  const total = round2(sum((g) => g.total))
+  return {
+    grades,
+    students: sum((g) => g.rosterCount),
+    invoices,
+    duplicates: sum((g) => g.duplicates),
+    agreementPriced: sum((g) => g.agreementPriced),
+    nothingToBill: sum((g) => g.agreementBlocked + g.noFee + g.zeroTotal),
+    total,
+    average: invoices > 0 ? round2(total / invoices) : 0,
+  }
+}

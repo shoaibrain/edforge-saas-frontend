@@ -14,7 +14,6 @@ import {
   computeStudentInvoice,
   computeBatch,
   resolveCustomLineItems,
-  buildNumberPreview,
 } from '../compute'
 import type { StudentSearchResult } from '@edforge/finance-services'
 import type { FeeStructure } from '@edforge/types'
@@ -233,39 +232,5 @@ describe('resolveCustomLineItems (BE submit shape)', () => {
       feeType: 'miscellaneous' as const,
     }))
     expect(resolveCustomLineItems(many, 'Custom line item')).toHaveLength(10)
-  })
-})
-
-describe('buildNumberPreview', () => {
-  it('constructs INV-<code>-<year>-<term>-<seq>', () => {
-    const { prefix, first, last } = buildNumberPreview({
-      schoolCode: 'DPPSW',
-      academicYear: '2083 BS · 2026-27 AD',
-      billingPeriod: 'First Term',
-      studentCount: 86,
-    })
-    expect(prefix).toBe('INV-DPPSW-2026-T1-')
-    expect(first).toBe('INV-DPPSW-2026-T1-0001')
-    expect(last).toBe('INV-DPPSW-2026-T1-0086')
-  })
-
-  it("falls back to YYYY when AY doesn't contain a 4-digit year", () => {
-    const out = buildNumberPreview({
-      schoolCode: '',
-      academicYear: '',
-      billingPeriod: '',
-      studentCount: 1,
-    })
-    expect(out.prefix).toBe('INV-XXX-YYYY-BP-')
-  })
-
-  it('uppercases school code', () => {
-    const out = buildNumberPreview({
-      schoolCode: 'dppsw',
-      academicYear: '2026',
-      billingPeriod: 'Second Term',
-      studentCount: 5,
-    })
-    expect(out.prefix).toBe('INV-DPPSW-2026-T2-')
   })
 })

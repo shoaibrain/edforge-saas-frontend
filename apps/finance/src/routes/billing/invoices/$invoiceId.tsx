@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, FileText } from 'lucide-react'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
@@ -40,10 +40,12 @@ import {
   InvoiceSummaryBand,
   RecordPaymentDrawer,
 } from '../../../components/billing/invoice-detail'
+import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 
 export default function InvoiceDetailPage() {
   const navigate = useNavigate()
   const { invoiceId } = useParams({ strict: false }) as { invoiceId: string }
+  const { generated } = useSearch({ strict: false }) as { generated?: 'issued' | 'draft' }
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
@@ -140,6 +142,15 @@ export default function InvoiceDetailPage() {
         <ArrowLeft className="h-4 w-4" />
         {t('invoiceDetail.backToInvoices')}
       </button>
+
+      {generated && (
+        <GeneratedBanner
+          generated={generated}
+          onDismiss={() =>
+            void navigate({ to: '/invoices/$invoiceId', params: { invoiceId }, search: {}, replace: true })
+          }
+        />
+      )}
 
       <InvoiceStateBanner invoice={invoice} settings={settings} />
 

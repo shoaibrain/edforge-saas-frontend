@@ -1,26 +1,9 @@
 /**
- * Bulk Generate Invoices — selection state helpers.
- *
- * Pure functions over a `SelectionState`. No React, no I/O. Wizard owns
- * the state and calls these to produce the next state on every operator
- * action.
- *
- * The recipient set is one Set<string>; individual ticks, grade-group
- * ticks, and segment chips all manipulate the same set. Selection survives
- * mode switches (operator can toggle between "By student" and "By grade"
- * without losing their work).
+ * Batch selection helpers. Pure functions over a `SelectionState`; the page
+ * owns the state. Whole grades and single picks edit the same set of ids.
  */
 
-import type {
-  SelectionState,
-  SelectionMode,
-  SegmentId,
-  StudentSearchResult,
-} from './types'
-
-// ---------------------------------------------------------------------------
-// Single-student / many-student ticks
-// ---------------------------------------------------------------------------
+import type { SelectionState, StudentSearchResult } from './types'
 
 export function toggleStudent(state: SelectionState, id: string): SelectionState {
   const next = new Set(state.selectedIds)
@@ -50,17 +33,8 @@ export function removeStudents(
 }
 
 export function clearSelection(state: SelectionState): SelectionState {
-  if (state.selectedIds.size === 0 && state.activeSegments.size === 0) return state
-  return {
-    ...state,
-    selectedIds: new Set<string>(),
-    activeSegments: new Set<SegmentId>(),
-  }
-}
-
-export function setMode(state: SelectionState, mode: SelectionMode): SelectionState {
-  if (state.mode === mode) return state
-  return { ...state, mode }
+  if (state.selectedIds.size === 0) return state
+  return { ...state, selectedIds: new Set<string>() }
 }
 
 // ---------------------------------------------------------------------------
@@ -98,37 +72,6 @@ export function toggleGradeGroup(
 }
 
 // ---------------------------------------------------------------------------
-// Segment chips
-// ---------------------------------------------------------------------------
-
-export function toggleSegment(state: SelectionState, segment: SegmentId): SelectionState {
-  const nextSegs = new Set(state.activeSegments)
-  if (nextSegs.has(segment)) nextSegs.delete(segment)
-  else nextSegs.add(segment)
-  return { ...state, activeSegments: nextSegs }
-}
-
-/**
- * Apply a segment chip's resolved student set to the selection. Phase 1
- * only invokes this for the three derivable segments — the others stay
- * greyed in the UI because we have no way to compute their membership
- * client-side without Phase 2 demographic fields on student.
- */
-export function applySegmentMembers(
-  state: SelectionState,
-  segment: SegmentId,
-  memberIds: ReadonlyArray<string>,
-): SelectionState {
-  const stWithSeg = toggleSegment(state, segment)
-  // Only ADD members on the toggle-on transition; toggle-off doesn't auto-
-  // remove (operator may have ticked individuals; we don't second-guess).
-  if (stWithSeg.activeSegments.has(segment)) {
-    return addStudents(stWithSeg, memberIds)
-  }
-  return stWithSeg
-}
-
-// ---------------------------------------------------------------------------
 // Grouping for display
 // ---------------------------------------------------------------------------
 
@@ -136,6 +79,9 @@ export interface GradeBucket {
   grade: string
   students: StudentSearchResult[]
 }
+
+/** Students with no grade on record share this bucket. */
+export const UNKNOWN_GRADE = 'Unknown'
 
 const GRADE_ORDER_INDEX: ReadonlyMap<string, number> = new Map(
   [
@@ -145,12 +91,19 @@ const GRADE_ORDER_INDEX: ReadonlyMap<string, number> = new Map(
   ].map((g, i) => [g, i]),
 )
 
+export function compareGrades(a: string, b: string): number {
+  const ai = GRADE_ORDER_INDEX.get(a) ?? 999
+  const bi = GRADE_ORDER_INDEX.get(b) ?? 999
+  if (ai !== bi) return ai - bi
+  return a.localeCompare(b)
+}
+
 export function bucketByGrade(
   students: ReadonlyArray<StudentSearchResult>,
 ): GradeBucket[] {
   const buckets = new Map<string, StudentSearchResult[]>()
   for (const s of students) {
-    const g = s.currentGradeLevel || 'Unknown'
+    const g = s.currentGradeLevel || UNKNOWN_GRADE
     const arr = buckets.get(g) ?? []
     arr.push(s)
     buckets.set(g, arr)
@@ -162,45 +115,5 @@ export function bucketByGrade(
   }
   return [...buckets.entries()]
     .map(([grade, ss]) => ({ grade, students: ss }))
-    .sort((a, b) => {
-      const ai = GRADE_ORDER_INDEX.get(a.grade) ?? 999
-      const bi = GRADE_ORDER_INDEX.get(b.grade) ?? 999
-      if (ai !== bi) return ai - bi
-      return a.grade.localeCompare(b.grade)
-    })
-}
-
-// ---------------------------------------------------------------------------
-// Resolved-selection summary for the rail
-// ---------------------------------------------------------------------------
-
-export interface SelectionSummary {
-  /** Total students in the selection. */
-  total: number
-  /** Per-grade breakdown of the SELECTED set (skips empty grades). */
-  perGrade: Array<{ grade: string; count: number }>
-}
-
-export function summarize(
-  state: SelectionState,
-  allStudents: ReadonlyArray<StudentSearchResult>,
-): SelectionSummary {
-  if (state.selectedIds.size === 0) {
-    return { total: 0, perGrade: [] }
-  }
-  const counts = new Map<string, number>()
-  for (const s of allStudents) {
-    if (!state.selectedIds.has(s.studentId)) continue
-    const g = s.currentGradeLevel || 'Unknown'
-    counts.set(g, (counts.get(g) ?? 0) + 1)
-  }
-  const perGrade = [...counts.entries()]
-    .map(([grade, count]) => ({ grade, count }))
-    .sort((a, b) => {
-      const ai = GRADE_ORDER_INDEX.get(a.grade) ?? 999
-      const bi = GRADE_ORDER_INDEX.get(b.grade) ?? 999
-      if (ai !== bi) return ai - bi
-      return a.grade.localeCompare(b.grade)
-    })
-  return { total: state.selectedIds.size, perGrade }
+    .sort((a, b) => compareGrades(a.grade, b.grade))
 }
