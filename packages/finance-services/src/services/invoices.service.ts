@@ -5,6 +5,7 @@
  */
 
 import { api, apiGet, apiPost, apiPatch, apiPostWithStatus } from '@edforge/api-client'
+import type { InvoicePreviewLine } from './billing-resolution.service'
 import type {
   Invoice,
   InvoiceFilterDto,
@@ -296,6 +297,8 @@ export interface BulkPreviewParams {
   gradeLevels?: string[]
   feeStructureIds?: string[]
   billingPeriod?: string
+  /** `'lines'`: each student row carries the server's resolved invoice lines. */
+  detail?: 'lines'
 }
 
 export interface BulkPreviewResponse {
@@ -332,7 +335,14 @@ export interface BulkPreviewResponse {
     agreementAmount?: number
     /** The agreement already priced this term — generation will reject. */
     agreementBlocked?: boolean
+    /** With `detail=lines`: what the server will do with this student. */
+    status?: 'billable' | 'duplicate' | 'agreement_blocked' | 'no_applicable_fees' | 'zero_total'
+    duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
+    lines?: InvoicePreviewLine[]
+    total?: number
   }>
+  /** With `detail=lines`: the batch as the server will bill it. */
+  totals?: { invoices: number; students: number; total: number }
   /** #465 — how many students are blocked by the once-per-term guard. */
   agreementBlockedCount?: number
   /**
@@ -396,10 +406,14 @@ export async function getBulkPreview(
   return mergeBulkPreviews(parts)
 }
 
-/** One grade of a batch: the whole grade, or the students picked from it. */
+/**
+ * One grade of a batch: the whole grade, or the students picked from it, with
+ * the fees that apply to that grade. Sending only those keeps the server's
+ * duplicate check (every requested fee on one invoice) meaningful per grade.
+ */
 export type GradePreviewRequest =
-  | { grade: string; studentIds?: undefined }
-  | { grade: string; studentIds: string[] }
+  | { grade: string; studentIds?: undefined; feeStructureIds: string[] }
+  | { grade: string; studentIds: string[]; feeStructureIds: string[] }
 
 export interface GradePreview {
   grade: string
@@ -414,7 +428,7 @@ export interface GradePreview {
 export async function getBulkPreviewByGrade(
   schoolId: string,
   groups: readonly GradePreviewRequest[],
-  params: Pick<BulkPreviewParams, 'feeStructureIds' | 'billingPeriod'>,
+  params: Pick<BulkPreviewParams, 'billingPeriod' | 'detail'>,
 ): Promise<GradePreview[]> {
   const out: GradePreview[] = new Array(groups.length)
   let next = 0
@@ -428,8 +442,8 @@ export async function getBulkPreviewByGrade(
           preview: await getBulkPreview(
             schoolId,
             group.studentIds
-              ? { ...params, selectionMode: 'students', studentIds: group.studentIds }
-              : { ...params, selectionMode: 'grades', gradeLevels: [group.grade] },
+              ? { ...params, feeStructureIds: group.feeStructureIds, selectionMode: 'students', studentIds: group.studentIds }
+              : { ...params, feeStructureIds: group.feeStructureIds, selectionMode: 'grades', gradeLevels: [group.grade] },
           ),
         }
       }
@@ -467,6 +481,15 @@ export function mergeBulkPreviews(parts: BulkPreviewResponse[]): BulkPreviewResp
       : {}),
     ...(everyHasNoApplicable ? { noApplicableFeesCount: sum((p) => p.noApplicableFeesCount ?? 0) } : {}),
     ...(everyHasDuplicates ? { duplicates: parts.flatMap((p) => p.duplicates ?? []) } : {}),
+    ...(parts.every((p) => p.totals !== undefined)
+      ? {
+          totals: {
+            invoices: sum((p) => p.totals?.invoices ?? 0),
+            students: sum((p) => p.totals?.students ?? 0),
+            total: Math.round(sum((p) => p.totals?.total ?? 0) * 100) / 100,
+          },
+        }
+      : {}),
   }
 }
 
@@ -486,6 +509,7 @@ async function fetchBulkPreview(
     q.feeStructureIds = params.feeStructureIds.join(',')
   }
   if (params.billingPeriod) q.billingPeriod = params.billingPeriod
+  if (params.detail) q.detail = params.detail
   return apiGet<BulkPreviewResponse>(
     `/finance/schools/${schoolId}/invoices/bulk-preview`,
     q,
@@ -496,10 +520,11 @@ export interface BulkIssueInvoicesDto {
   invoiceIds: string[]
 }
 
+/** What `POST …/invoices/bulk-issue` returns: counts, and one message per failure. */
 export interface BulkIssueInvoicesResponse {
   issued: number
-  skipped: number
-  errors?: { invoiceId: string; reason: string }[]
+  failed: number
+  errors?: string[]
 }
 
 export async function bulkIssueInvoices(
@@ -521,25 +546,56 @@ export const ISSUE_CHUNK_SIZE = 50
 
 export interface IssueInChunksResult {
   issued: number
-  failed: number
+  /** Invoices still drafts after the run: retry these. */
+  failedIds: string[]
 }
 
+/**
+ * Issue `invoiceIds` 50 at a time. A chunk whose request fails is not
+ * re-sent blind: some of its invoices may have been issued before the
+ * failure, and issuing an issued invoice is an error. Its invoices are read
+ * back and only the ones still drafts are reported as failed.
+ */
 export async function issueInvoicesInChunks(
   schoolId: string,
   invoiceIds: readonly string[],
   onProgress?: (done: number, total: number) => void,
 ): Promise<IssueInChunksResult> {
   let issued = 0
-  let failed = 0
+  const failedIds: string[] = []
   for (let i = 0; i < invoiceIds.length; i += ISSUE_CHUNK_SIZE) {
     const chunk = invoiceIds.slice(i, i + ISSUE_CHUNK_SIZE)
-    const result = await bulkIssueInvoices(schoolId, { invoiceIds: chunk })
-    const chunkIssued = Math.min(chunk.length, Math.max(0, Number(result?.issued) || 0))
-    issued += chunkIssued
-    failed += chunk.length - chunkIssued
+    try {
+      const result = await bulkIssueInvoices(schoolId, { invoiceIds: chunk })
+      const chunkIssued = Math.min(chunk.length, Math.max(0, Number(result?.issued) || 0))
+      issued += chunkIssued
+      if (chunkIssued < chunk.length) {
+        const stillDraft = await draftsAmong(schoolId, chunk)
+        failedIds.push(...stillDraft)
+      }
+    } catch {
+      const stillDraft = await draftsAmong(schoolId, chunk)
+      issued += chunk.length - stillDraft.length
+      failedIds.push(...stillDraft)
+    }
     onProgress?.(Math.min(i + chunk.length, invoiceIds.length), invoiceIds.length)
   }
-  return { issued, failed }
+  return { issued, failedIds }
+}
+
+/** The invoices among `ids` that are still drafts; unreadable ones count as drafts. */
+async function draftsAmong(schoolId: string, ids: readonly string[]): Promise<string[]> {
+  const states = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const invoice = await getInvoice(schoolId, id)
+        return invoice.status === 'draft' ? id : null
+      } catch {
+        return id
+      }
+    }),
+  )
+  return states.filter((id): id is string => id !== null)
 }
 
 // ============================================================================

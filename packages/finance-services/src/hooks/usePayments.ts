@@ -197,6 +197,7 @@ export function useGenerateInvoice(schoolId: string) {
       return generateInvoice(schoolId, data, { overrideAgreement })
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'studentPayables', schoolId] })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
@@ -677,7 +678,7 @@ export function useIssueInvoicesInChunks(schoolId: string) {
 export function useBulkPreviewByGrade(
   schoolId: string,
   groups: readonly GradePreviewRequest[],
-  params: Pick<BulkPreviewParams, 'feeStructureIds' | 'billingPeriod'>,
+  params: Pick<BulkPreviewParams, 'billingPeriod' | 'detail'>,
   options: { enabled?: boolean } = {},
 ) {
   const enabled = options.enabled !== false && !!schoolId && groups.length > 0
@@ -686,11 +687,14 @@ export function useBulkPreviewByGrade(
       ...paymentKeys.invoices(schoolId),
       'bulk-preview-by-grade',
       groups
-        .map((g) => `${g.grade}:${g.studentIds ? g.studentIds.slice().sort().join('.') : '*'}`)
+        .map(
+          (g) =>
+            `${g.grade}:${g.studentIds ? g.studentIds.slice().sort().join('.') : '*'}:${g.feeStructureIds.slice().sort().join('.')}`,
+        )
         .sort()
         .join(','),
-      (params.feeStructureIds ?? []).slice().sort().join(','),
       params.billingPeriod ?? '',
+      params.detail ?? '',
     ],
     queryFn: () => getBulkPreviewByGrade(schoolId, groups, params),
     enabled,

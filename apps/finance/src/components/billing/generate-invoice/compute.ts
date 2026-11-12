@@ -88,6 +88,20 @@ export function coverageOf(
 }
 
 /**
+ * A line's tax exactly as the server bills it (`invoices.service.ts`): tax on
+ * the amount after discount, `Math.round(amount × rate) / 100`, then the line
+ * rounded to cents. Agreement and one-off lines carry no tax.
+ */
+export function lineTax(afterDiscount: number, taxRate: number): number {
+  if (afterDiscount <= 0 || !taxRate) return 0
+  return Math.round(Math.round(afterDiscount * taxRate) / 100 * 100) / 100
+}
+
+export function lineTotalWithTax(afterDiscount: number, taxRate: number): number {
+  return Math.round((afterDiscount + lineTax(afterDiscount, taxRate)) * 100) / 100
+}
+
+/**
  * Project ONE student's invoice. Returns the line breakdown + totals so the
  * Check's student rows can render them and the skipZeroTotal projection can
  * compare totals to 0.
@@ -130,14 +144,15 @@ export function computeStudentInvoice(
       })
       continue
     }
+    const total = lineTotalWithTax(base, Number(fee.taxRate) || 0)
     lines.push({
       key: fee.id,
       name: fee.name,
       feeStructureId: fee.id,
       base,
-      total: base,
+      total,
     })
-    subtotal += base
+    subtotal += total
   }
 
   const agreementAmount = Number(agreement?.agreementAmount) || 0

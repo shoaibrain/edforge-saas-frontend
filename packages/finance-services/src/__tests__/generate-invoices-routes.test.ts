@@ -29,25 +29,26 @@ const SCHOOL = 'sch-1'
 describe('getBulkPreviewByGrade', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('sends a whole grade as its grade code, one request per grade', async () => {
-    const out = await getBulkPreviewByGrade(SCHOOL, [{ grade: '1' }, { grade: '2' }], {
-      feeStructureIds: ['f1'],
-      billingPeriod: 'First Term',
-    })
+  it('sends a whole grade as its grade code, one request per grade, with that grade’s fees', async () => {
+    const out = await getBulkPreviewByGrade(
+      SCHOOL,
+      [{ grade: '1', feeStructureIds: ['f1'] }, { grade: '2', feeStructureIds: ['f2'] }],
+      { billingPeriod: 'First Term', detail: 'lines' },
+    )
     expect(out.map((p) => p.grade)).toEqual(['1', '2'])
     expect(mockApiGet).toHaveBeenCalledTimes(2)
     const params = mockApiGet.mock.calls.map(([, q]) => q as Record<string, string>)
     expect(params).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ selectionMode: 'grades', gradeLevels: '1', feeStructureIds: 'f1', billingPeriod: 'First Term' }),
-        expect.objectContaining({ selectionMode: 'grades', gradeLevels: '2' }),
+        expect.objectContaining({ selectionMode: 'grades', gradeLevels: '1', feeStructureIds: 'f1', billingPeriod: 'First Term', detail: 'lines' }),
+        expect.objectContaining({ selectionMode: 'grades', gradeLevels: '2', feeStructureIds: 'f2' }),
       ]),
     )
     for (const q of params) expect(q).not.toHaveProperty('studentIds')
   })
 
   it('sends picked students by id, keeping the grade they were picked from', async () => {
-    const out = await getBulkPreviewByGrade(SCHOOL, [{ grade: '3', studentIds: ['a', 'b'] }], { feeStructureIds: ['f1'] })
+    const out = await getBulkPreviewByGrade(SCHOOL, [{ grade: '3', studentIds: ['a', 'b'], feeStructureIds: ['f1'] }], {})
     expect(out[0].grade).toBe('3')
     const [, q] = mockApiGet.mock.calls[0] as [string, Record<string, string>]
     expect(q).toMatchObject({ selectionMode: 'students', studentIds: 'a,b' })
@@ -95,12 +96,24 @@ describe('issueInvoicesInChunks', () => {
     expect((mockApiPost.mock.calls[0][1] as { invoiceIds: string[] }).invoiceIds).toHaveLength(ISSUE_CHUNK_SIZE)
     expect((mockApiPost.mock.calls[2][1] as { invoiceIds: string[] }).invoiceIds).toHaveLength(3)
     expect(progress.at(-1)).toEqual([ids.length, ids.length])
-    expect(result).toEqual({ issued: ids.length, failed: 0 })
+    expect(result).toEqual({ issued: ids.length, failedIds: [] })
   })
 
-  it('counts the invoices a chunk did not issue as failed', async () => {
-    mockApiPost.mockResolvedValueOnce({ issued: 1, skipped: 0 })
+  it('reads back a chunk the server only partly issued and reports the drafts left', async () => {
+    mockApiPost.mockResolvedValueOnce({ issued: 1, failed: 2 })
+    mockApiGet.mockImplementation((url: string) =>
+      Promise.resolve({ status: url.endsWith('/a') ? 'issued' : 'draft' }),
+    )
     const result = await issueInvoicesInChunks(SCHOOL, ['a', 'b', 'c'])
-    expect(result).toEqual({ issued: 1, failed: 2 })
+    expect(result).toEqual({ issued: 1, failedIds: ['b', 'c'] })
+  })
+
+  it('does not count a failed request as all failed: some of its invoices may be issued', async () => {
+    mockApiPost.mockRejectedValueOnce(new Error('timeout'))
+    mockApiGet.mockImplementation((url: string) =>
+      Promise.resolve({ status: url.endsWith('/c') ? 'draft' : 'issued' }),
+    )
+    const result = await issueInvoicesInChunks(SCHOOL, ['a', 'b', 'c'])
+    expect(result).toEqual({ issued: 2, failedIds: ['c'] })
   })
 })

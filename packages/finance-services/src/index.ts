@@ -122,6 +122,19 @@ export {
   useDeleteFeeStructure,
 } from './hooks/useFeeStructures'
 export {
+  getStudentBillableFees,
+  previewInvoice,
+  isUnsupportedRoute,
+} from './services/billing-resolution.service'
+export type {
+  BillableFee,
+  StudentBillableFees,
+  InvoicePreview,
+  InvoicePreviewLine,
+  InvoicePreviewBlocker,
+} from './services/billing-resolution.service'
+export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
+export {
   useStudentPayables,
   loadStudentPayables,
   PAYABLE_INVOICE_STATUSES,

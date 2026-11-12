@@ -255,7 +255,7 @@ export default function InvoicesPage() {
     try {
       const result = await bulkIssueMutation.mutateAsync({ invoiceIds: selectedDraftIds })
       const issued = result.issued ?? selectedDraftIds.length
-      const skipped = result.skipped ?? 0
+      const skipped = result.failed ?? 0
       toast.success(
         skipped > 0
           ? t('invoices.bulkIssueSuccessWithSkipped', { count: issued, skipped })

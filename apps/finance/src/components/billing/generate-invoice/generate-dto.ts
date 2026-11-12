@@ -5,7 +5,7 @@
 
 import type { FeeStructure, GenerateInvoiceDto } from '@edforge/types'
 import type { BulkGenerateInvoiceDto, BulkPreviewResponse } from '@edforge/finance-services'
-import { computeBatch, resolveCustomLineItems } from './compute'
+import { computeBatch, lineTax, resolveCustomLineItems } from './compute'
 import type {
   ComputedInvoice,
   CustomLine,
@@ -60,7 +60,7 @@ export function singleInvoiceTotals(
     const discount = Math.min(asked, base)
     feesSubtotal += base
     discountTotal += discount
-    taxTotal += ((base - discount) * (Number(fee.taxRate) || 0)) / 100
+    taxTotal += lineTax(base - discount, Number(fee.taxRate) || 0)
   }
   const oneOffs = resolveCustomLineItems(customLines, fallbackName)
   const oneOffSubtotal = oneOffs.reduce((sum, line) => sum + line.amount, 0)
