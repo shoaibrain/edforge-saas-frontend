@@ -10,7 +10,7 @@ import { useTranslation } from '@edforge/i18n'
 import { gradeGroupState, toggleGradeGroup, toggleStudent, UNKNOWN_GRADE, type GradeBucket } from './selection'
 import { gradeLabelOf } from './labels'
 import type { SelectionState } from './types'
-import { CARD, CARD_HEAD, CARD_TITLE, STEP_BADGE } from './styles'
+import { CARD, CARD_HEAD, CARD_TITLE } from './styles'
 
 export type WhoMode = 'grades' | 'students'
 
@@ -55,7 +55,6 @@ export function BatchWho(props: BatchWhoProps) {
   return (
     <section aria-label={t('generateInvoices.batch.who')} className={CARD}>
       <div className={CARD_HEAD}>
-        <span className={STEP_BADGE}>1</span>
         <h2 className={CARD_TITLE}>{t('generateInvoices.batch.who')}</h2>
         <span className="text-sm">{summary}</span>
         <SegmentedControl

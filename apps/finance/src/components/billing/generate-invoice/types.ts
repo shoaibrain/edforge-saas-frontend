@@ -81,8 +81,6 @@ export interface InvoiceSettings {
   /** When true (the default), each issued invoice states what the student
    *  already owed and the total due. */
   includeBalanceBroughtForward: boolean
-  /** Batch only: drop students whose projected total is 0. */
-  skipZeroTotal: boolean
 }
 
 /** A date `days` after `from`, as YYYY-MM-DD in the operator's time zone. */
@@ -104,7 +102,6 @@ export function defaultSettings(today: Date = new Date()): InvoiceSettings {
     dueDate: localDatePlus(30, today),
     notes: '',
     includeBalanceBroughtForward: true,
-    skipZeroTotal: true,
   }
 }
 

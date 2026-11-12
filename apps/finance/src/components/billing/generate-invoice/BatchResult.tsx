@@ -53,19 +53,25 @@ export function BatchResult(props: BatchResultProps) {
   const { outcome } = props
   const issue = useIssueInvoicesInChunks(props.schoolId)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
-  const [issued, setIssued] = useState<{ issued: number; failed: number } | null>(null)
-  const ids = outcome.invoiceIds ?? []
-  const canIssue = ids.length > 0 && !issued
+  const [issued, setIssued] = useState(0)
+  // What still needs issuing: every draft at first, then whatever a run left.
+  const [pending, setPending] = useState<string[]>(outcome.invoiceIds ?? [])
+  const [ran, setRan] = useState(false)
+  const allIds = outcome.invoiceIds ?? []
+  // A failure that names no student (the server's plain-text errors) can't be retried by id.
+  const retryable = outcome.failures.map((f) => f.studentId).filter(Boolean)
 
   const issueAll = () => {
-    setProgress({ done: 0, total: ids.length })
+    setProgress({ done: 0, total: pending.length })
     issue.mutate(
-      { invoiceIds: ids, onProgress: (done, total) => setProgress({ done, total }) },
+      { invoiceIds: pending, onProgress: (done, total) => setProgress({ done, total }) },
       {
         onSuccess: (result) => {
-          setIssued(result)
-          if (result.failed === 0) toast.success(t('generateInvoices.result.issued', { count: result.issued }))
-          else toast.warning(t('generateInvoices.result.issuedSome', { issued: result.issued, failed: result.failed }))
+          setRan(true)
+          setIssued((n) => n + result.issued)
+          setPending(result.failedIds)
+          if (result.failedIds.length === 0) toast.success(t('generateInvoices.result.issued', { count: issued + result.issued }))
+          else toast.warning(t('generateInvoices.result.issuedSome', { issued: issued + result.issued, failed: result.failedIds.length }))
         },
         onError: () => toast.error(t('generateInvoices.result.issueFailed')),
         onSettled: () => setProgress(null),
@@ -113,21 +119,23 @@ export function BatchResult(props: BatchResultProps) {
         </div>
         <div className="space-y-3.5 p-4">
           <p className="max-w-3xl text-sm text-[rgb(var(--text-secondary))]">
-            {issued
-              ? issued.failed === 0
-                ? t('generateInvoices.result.issued', { count: issued.issued })
-                : t('generateInvoices.result.issuedSome', { issued: issued.issued, failed: issued.failed })
-              : ids.length > 0
+            {ran
+              ? pending.length === 0
+                ? t('generateInvoices.result.issued', { count: issued })
+                : t('generateInvoices.result.issuedSome', { issued, failed: pending.length })
+              : allIds.length > 0
                 ? t('generateInvoices.result.issueBody')
                 : t('generateInvoices.result.issueUnavailable')}
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
-            {canIssue && (
+            {pending.length > 0 && (
               <Button className="h-11 px-5" onClick={issueAll} disabled={issue.isPending}>
                 {issue.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
                 {progress && issue.isPending
                   ? t('generateInvoices.result.issuing', { done: progress.done, total: progress.total })
-                  : t('generateInvoices.result.issueAll', { count: ids.length })}
+                  : ran
+                    ? t('generateInvoices.result.issueRemaining', { count: pending.length })
+                    : t('generateInvoices.result.issueAll', { count: pending.length })}
               </Button>
             )}
             <Link
@@ -182,16 +190,18 @@ export function BatchResult(props: BatchResultProps) {
           <div className={CARD_HEAD}>
             <AlertCircle className="h-4 w-4 text-[rgb(var(--state-danger-fg))]" />
             <h2 className={CARD_TITLE}>{t('generateInvoices.result.failuresTitle')}</h2>
-            <Button
-              variant="outline"
-              size="sm"
-              className="ml-auto"
-              onClick={() => props.onRetryFailed(outcome.failures.map((f) => f.studentId).filter(Boolean))}
-              disabled={props.retryPending}
-            >
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-              {t('generateInvoices.result.retryFailed', { count: outcome.failures.length })}
-            </Button>
+            {retryable.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                onClick={() => props.onRetryFailed(retryable)}
+                disabled={props.retryPending}
+              >
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                {t('generateInvoices.result.retryFailed', { count: retryable.length })}
+              </Button>
+            )}
           </div>
           <ul>
             {outcome.failures.map((failure, i) => {

@@ -706,5 +706,15 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     return route.fulfill(json(found))
   })
 
+  // Server-side billing resolution (billable fees, invoice dry run): not on
+  // this backend yet. 404 is how an older backend answers, so the page uses
+  // its own rules — registered last so these win over the broader routes.
+  await page.route('**/api/finance/schools/*/students/*/billable-fees**', (route) =>
+    route.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404)),
+  )
+  await page.route('**/api/finance/schools/*/invoices/preview', (route) =>
+    route.fulfill(json({ statusCode: 404, message: 'Cannot POST' }, 404)),
+  )
+
   return captured
 }

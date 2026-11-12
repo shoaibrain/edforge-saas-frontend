@@ -1,10 +1,10 @@
 /**
  * Generate invoices — Batch. Whole grades go to the server as grade codes,
- * picked students by id; a batch is always drafts, and the result screen
- * issues them when the server reports their ids.
+ * picked students by id; each grade's check carries only its own fees; a
+ * batch is always drafts, and the result screen issues them.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 
@@ -19,12 +19,28 @@ const student = (id: string, name: string, grade: string): Student => ({
   status: 'active',
 })
 
+const fee = (id: string, gradeLevels: string[], over: Record<string, unknown> = {}) => ({
+  id,
+  name: id,
+  amount: 2000,
+  taxRate: 0,
+  gradeLevels,
+  isActive: true,
+  feeType: 'exam',
+  frequency: 'quarterly',
+  academicYearId: 'ay-26',
+  academicYear: '2026-2027',
+  createdAt: '2026-04-01T00:00:00Z',
+  ...over,
+})
+
 const h = vi.hoisted(() => ({
   roster: [] as Student[],
   generate: vi.fn(),
   issue: vi.fn(),
   job: undefined as unknown,
   navigate: vi.fn(),
+  previewCalls: [] as unknown[][],
 }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
@@ -34,27 +50,17 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useEnrolledStudents: () => ({ data: h.roster, isLoading: false, isError: false, refetch: vi.fn() }),
     useFeeStructures: () => ({
       isLoading: false,
-      data: [
-        {
-          id: 'Exam',
-          name: 'Exam',
-          amount: 2000,
-          taxRate: 0,
-          gradeLevels: [],
-          isActive: true,
-          feeType: 'exam',
-          frequency: 'quarterly',
-          academicYearId: 'ay-26',
-          academicYear: '2026-2027',
-        },
-      ],
+      data: [fee('Exam', []), fee('Grade 1 Fee', ['1'], { feeType: 'tuition', frequency: 'annual', amount: 3000 })],
     }),
     useAcademicYears: () => ({
       isLoading: false,
       data: [{ yearId: 'ay-26', name: '2026-2027', status: 'active', isCurrent: true, startDate: '2026-04-14' }],
     }),
     useBulkGenerateInvoices: () => ({ mutate: h.generate, isPending: false }),
-    useBulkPreviewByGrade: () => ({ data: undefined, isFetching: false, isError: false }),
+    useBulkPreviewByGrade: (...args: unknown[]) => {
+      h.previewCalls.push(args)
+      return { data: undefined, isFetching: false, isError: false }
+    },
     useAsyncBulkJob: () => ({ data: h.job }),
     useIssueInvoicesInChunks: () => ({ mutate: h.issue, isPending: false }),
   }
@@ -76,7 +82,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => h.navigate,
-  Link: ({ children, to, search }: any) => (
+  Link: ({ children, to, search }: { children: React.ReactNode; to: string; search?: { status?: string } }) => (
     <a href={`${to}${search?.status ? `?status=${search.status}` : ''}`}>{children}</a>
   ),
 }))
@@ -105,10 +111,30 @@ function renderBatch() {
 }
 
 const gradeButton = (grade: string) => screen.getByText(`generateInvoices.gradeLabel|${grade}`).closest('button')!
-const tickExam = () => fireEvent.click(screen.getByRole('checkbox', { name: 'generateInvoices.charges.includeFee|Exam' }))
-const pickFirstTerm = () => fireEvent.click(screen.getByRole('radio', { name: 'generateInvoices.settings.termFirst' }))
-const generateButton = () => screen.getByText('generateInvoices.batch.generate')
-const lastCall = () => h.generate.mock.calls.at(-1) as [{ data: Record<string, unknown>; options: { idempotencyKey: string } }, { onSuccess: (r: unknown) => void }]
+const pickFee = (name: string) => {
+  fireEvent.focus(screen.getByRole('combobox', { name: 'generateInvoices.picker.label' }))
+  fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${name}`) }))
+}
+const choosePeriod = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'generateInvoices.settings.billingPeriod' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'generateInvoices.settings.termFirst' }))
+}
+const checked = () => waitFor(() => expect(screen.getByText('generateInvoices.batch.upToDate')).toBeInTheDocument())
+const generateButton = () => screen.getByRole('button', { name: /^generateInvoices\.batch\.(generatePeriod|generateShort)/ })
+const lastCall = () =>
+  h.generate.mock.calls.at(-1) as [
+    { data: Record<string, unknown>; options: { idempotencyKey: string } },
+    { onSuccess: (r: unknown) => void; onError: (e: unknown) => void },
+  ]
+
+async function readyOneGrade(students: Student[] = [student('a', 'Asha', '1'), student('b', 'Bikram', '1')]) {
+  h.roster = students
+  renderBatch()
+  fireEvent.click(gradeButton(students[0].currentGradeLevel))
+  pickFee('Exam')
+  await choosePeriod()
+  await checked()
+}
 
 afterEach(() => {
   cleanup()
@@ -116,119 +142,161 @@ afterEach(() => {
   h.issue.mockReset()
   h.navigate.mockReset()
   h.job = undefined
+  h.previewCalls = []
 })
 
-describe('Batch — who gets an invoice', () => {
-  it('sends whole grades as grade codes, not the roster', () => {
-    h.roster = [student('a', 'Asha', '1'), student('b', 'Bikram', '1'), student('c', 'Chandra', '2')]
+describe('Batch — who and what', () => {
+  it('offers no fees until students are chosen', () => {
+    h.roster = [student('a', 'Asha', '1')]
     renderBatch()
-    fireEvent.click(gradeButton('1'))
-    tickExam()
-    pickFirstTerm()
+    expect(screen.getByRole('combobox', { name: 'generateInvoices.picker.label' })).toBeDisabled()
+  })
+
+  it('sends whole grades as grade codes, not the roster', async () => {
+    await readyOneGrade()
     fireEvent.click(generateButton())
 
     expect(h.generate).toHaveBeenCalledTimes(1)
     const [{ data, options }] = lastCall()
-    expect(data).toMatchObject({
-      selectionMode: 'grades',
-      gradeLevels: ['1'],
-      feeStructureIds: ['Exam'],
-      billingPeriod: 'First Term',
-      academicYear: '2026-2027',
-    })
+    expect(data).toMatchObject({ selectionMode: 'grades', gradeLevels: ['1'], feeStructureIds: ['Exam'], billingPeriod: 'First Term' })
     expect(data).not.toHaveProperty('studentIds')
+    expect(data).not.toHaveProperty('skipZeroTotal')
     expect(options.idempotencyKey).toEqual(expect.any(String))
   })
 
-  it('sends picked students by id', () => {
+  it('checks each grade with only the fees that grade gets, and asks for per-student lines', async () => {
+    h.roster = [student('a', 'Asha', '1'), student('c', 'Chandra', '2')]
+    renderBatch()
+    fireEvent.click(gradeButton('1'))
+    fireEvent.click(gradeButton('2'))
+    pickFee('Exam')
+    pickFee('Grade 1 Fee')
+    await choosePeriod()
+    await checked()
+
+    const [, requests, params] = h.previewCalls.at(-1) as [string, Array<{ grade: string; feeStructureIds: string[] }>, { detail?: string }]
+    expect(params.detail).toBe('lines')
+    expect(requests.find((r) => r.grade === '1')?.feeStructureIds.sort()).toEqual(['Exam', 'Grade 1 Fee'])
+    expect(requests.find((r) => r.grade === '2')?.feeStructureIds).toEqual(['Exam'])
+  })
+
+  it('warns when a grade gets no tuition fee', async () => {
+    h.roster = [student('c', 'Chandra', '2')]
+    renderBatch()
+    fireEvent.click(gradeButton('2'))
+    pickFee('Exam')
+    await choosePeriod()
+    expect(await screen.findByText('generateInvoices.batch.noTuition')).toBeInTheDocument()
+  })
+
+  it('sends picked students by id', async () => {
     h.roster = [student('a', 'Asha', '1'), student('b', 'Bikram', '1')]
     renderBatch()
     fireEvent.click(screen.getByRole('button', { name: 'generateInvoices.batch.pickStudents' }))
     fireEvent.change(screen.getByPlaceholderText('generateInvoices.batch.searchPlaceholder'), { target: { value: 'Bik' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'generateInvoices.batch.selectStudent|Bikram' }))
-    tickExam()
-    pickFirstTerm()
-    fireEvent.click(generateButton())
-
-    const [{ data }] = lastCall()
-    expect(data).toMatchObject({ selectionMode: 'students', studentIds: ['b'] })
-    expect(data).not.toHaveProperty('gradeLevels')
-  })
-
-  it('starts the pick list from the grades already chosen, so one untick leaves a student out', () => {
-    h.roster = [student('a', 'Asha', '1'), student('b', 'Bikram', '1')]
-    renderBatch()
-    fireEvent.click(gradeButton('1'))
-    fireEvent.click(screen.getByRole('button', { name: 'generateInvoices.batch.pickStudents' }))
-    fireEvent.change(screen.getByPlaceholderText('generateInvoices.batch.searchPlaceholder'), { target: { value: 'Asha' } })
-    fireEvent.click(screen.getByRole('checkbox', { name: 'generateInvoices.batch.selectStudent|Asha' }))
-    tickExam()
-    pickFirstTerm()
+    pickFee('Exam')
+    await choosePeriod()
+    await checked()
     fireEvent.click(generateButton())
 
     expect(lastCall()[0].data).toMatchObject({ selectionMode: 'students', studentIds: ['b'] })
   })
 
-  it('asks before generating for more than 100 students', () => {
-    h.roster = Array.from({ length: 101 }, (_, i) => student(`s${i}`, `Student ${i}`, '3'))
-    renderBatch()
-    fireEvent.click(gradeButton('3'))
-    tickExam()
-    pickFirstTerm()
+  it('asks before generating for more than 100 students', async () => {
+    await readyOneGrade(Array.from({ length: 101 }, (_, i) => student(`s${i}`, `Student ${i}`, '3')))
     fireEvent.click(generateButton())
 
     expect(h.generate).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('generateInvoices.batch.confirmAction'))
     expect(h.generate).toHaveBeenCalledTimes(1)
   })
+})
 
-  it('reuses the Idempotency-Key when the same batch is submitted twice', () => {
-    h.roster = [student('a', 'Asha', '1')]
-    renderBatch()
-    fireEvent.click(gradeButton('1'))
-    tickExam()
-    pickFirstTerm()
+describe('Batch — the Idempotency-Key', () => {
+  const keys = () => h.generate.mock.calls.map(([arg]) => (arg as { options: { idempotencyKey: string } }).options.idempotencyKey)
+
+  it('reuses the key while the first request has no answer', async () => {
+    await readyOneGrade()
     fireEvent.click(generateButton())
     fireEvent.click(generateButton())
+    expect(keys()[0]).toBe(keys()[1])
+  })
 
-    const keys = h.generate.mock.calls.map(([arg]) => (arg as { options: { idempotencyKey: string } }).options.idempotencyKey)
-    expect(keys).toHaveLength(2)
-    expect(keys[0]).toBe(keys[1])
+  it('takes a new key after the server answered with an error', async () => {
+    await readyOneGrade()
+    fireEvent.click(generateButton())
+    act(() => lastCall()[1].onError({ response: { status: 400, data: { message: 'No students resolved' } } }))
+    fireEvent.click(generateButton())
+    expect(keys()[0]).not.toBe(keys()[1])
+  })
+
+  it('keeps the key, and says so, while the server is still running it', async () => {
+    await readyOneGrade()
+    fireEvent.click(generateButton())
+    act(() => lastCall()[1].onError({ response: { status: 409, data: { code: 'IDEMPOTENCY_REQUEST_IN_FLIGHT' } } }))
+    expect(screen.getByText('generateInvoices.batch.inFlight')).toBeInTheDocument()
+    fireEvent.click(generateButton())
+    expect(keys()[0]).toBe(keys()[1])
   })
 })
 
 describe('Batch — after generating', () => {
-  const generateOneGrade = () => {
-    h.roster = [student('a', 'Asha', '1'), student('b', 'Bikram', '1')]
-    renderBatch()
-    fireEvent.click(gradeButton('1'))
-    tickExam()
-    pickFirstTerm()
+  it('issues the drafts the server reported, and offers to finish the ones left', async () => {
+    await readyOneGrade()
     fireEvent.click(generateButton())
-  }
-
-  it('offers Issue all for the drafts the server reported', async () => {
-    generateOneGrade()
-    act(() => lastCall()[1].onSuccess({
-      mode: 'sync',
-      generated: 2,
-      skipped: 1,
-      errors: [],
-      invoiceIds: ['i1', 'i2'],
-      skippedStudents: [{ studentId: 'b', reason: 'duplicate', invoiceId: 'old-1' }],
-    }))
+    act(() =>
+      lastCall()[1].onSuccess({
+        mode: 'sync',
+        generated: 2,
+        skipped: 1,
+        errors: ['Something failed for a student'],
+        invoiceIds: ['i1', 'i2'],
+        skippedStudents: [{ studentId: 'b', reason: 'duplicate', invoiceId: 'old-1' }],
+      }),
+    )
 
     await screen.findByText('generateInvoices.result.title')
     expect(screen.getByText('generateInvoices.result.reasonDuplicate')).toBeInTheDocument()
-    expect(screen.getByText('generateInvoices.result.viewInvoice').closest('a')).toHaveAttribute('href', '/invoices/$invoiceId')
+    // Plain-text failures name no student, so there is nothing to retry by id.
+    expect(screen.queryByText('generateInvoices.result.retryFailed')).toBeNull()
 
     fireEvent.click(screen.getByText('generateInvoices.result.issueAll'))
-    expect(h.issue).toHaveBeenCalledTimes(1)
+    const [args, handlers] = h.issue.mock.calls[0] as [{ invoiceIds: string[] }, { onSuccess: (r: unknown) => void; onSettled: () => void }]
+    expect(args.invoiceIds).toEqual(['i1', 'i2'])
+    act(() => {
+      handlers.onSuccess({ issued: 1, failedIds: ['i2'] })
+      handlers.onSettled()
+    })
+    fireEvent.click(screen.getByText('generateInvoices.result.issueRemaining'))
+    expect((h.issue.mock.calls[1][0] as { invoiceIds: string[] }).invoiceIds).toEqual(['i2'])
+  })
+
+  it('keeps the first result when retrying named failures, and merges the drafts', async () => {
+    await readyOneGrade()
+    fireEvent.click(generateButton())
+    h.job = undefined
+    act(() =>
+      lastCall()[1].onSuccess({
+        mode: 'sync',
+        generated: 1,
+        skipped: 0,
+        errors: [{ studentId: 'b', reason: 'timeout' }],
+        invoiceIds: ['i1'],
+      }),
+    )
+    fireEvent.click(await screen.findByText('generateInvoices.result.retryFailed'))
+    expect(screen.getByText('generateInvoices.result.title')).toBeInTheDocument()
+    expect(lastCall()[0].data).toMatchObject({ selectionMode: 'students', studentIds: ['b'] })
+    act(() => lastCall()[1].onSuccess({ mode: 'sync', generated: 1, skipped: 0, errors: [], invoiceIds: ['i2'] }))
+
+    fireEvent.click(await screen.findByText('generateInvoices.result.issueAll'))
     expect((h.issue.mock.calls[0][0] as { invoiceIds: string[] }).invoiceIds).toEqual(['i1', 'i2'])
   })
 
-  it('shows a background run, then its drafts, to review from Invoices when no ids came back', async () => {
-    generateOneGrade()
+  it('shows a background run, and leaves for the drafts list on request', async () => {
+    await readyOneGrade()
+    fireEvent.click(generateButton())
     act(() => lastCall()[1].onSuccess({ mode: 'async', jobId: 'job-1' }))
 
     await screen.findByText('generateInvoices.batch.runningTitle')
@@ -236,18 +304,10 @@ describe('Batch — after generating', () => {
     expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices', search: { status: 'draft' } })
   })
 
-  it('turns a finished background run into the result, without Issue all when it reported no ids', async () => {
-    generateOneGrade()
-    h.job = {
-      jobId: 'job-1',
-      status: 'succeeded',
-      totalRecords: 2,
-      succeeded: 2,
-      failed: 0,
-      skipped: 0,
-      createdAt: '',
-      updatedAt: '',
-    }
+  it('points to the drafts list when a background run reported no ids', async () => {
+    await readyOneGrade()
+    h.job = { jobId: 'job-1', status: 'succeeded', totalRecords: 2, succeeded: 2, failed: 0, skipped: 0, createdAt: '', updatedAt: '' }
+    fireEvent.click(generateButton())
     act(() => lastCall()[1].onSuccess({ mode: 'async', jobId: 'job-1' }))
 
     await screen.findByText('generateInvoices.result.title')

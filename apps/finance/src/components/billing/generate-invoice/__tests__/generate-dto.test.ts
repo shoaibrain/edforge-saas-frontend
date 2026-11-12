@@ -7,6 +7,7 @@ import {
   parseMoney,
   singleInvoiceTotals,
   summarizeBatchCheck,
+  summarizeServerCheck,
 } from '../generate-dto'
 import { defaultSettings, type CustomLine, type InvoiceSettings } from '../types'
 
@@ -116,7 +117,8 @@ describe('buildBatchDto', () => {
       settings: settings({ notes: '  Pay at the counter ' }),
       fallbackName: 'One-off',
     })
-    expect(dto).toMatchObject({ selectionMode: 'grades', gradeLevels: ['1', '2'], notes: 'Pay at the counter', skipZeroTotal: true })
+    expect(dto).toMatchObject({ selectionMode: 'grades', gradeLevels: ['1', '2'], notes: 'Pay at the counter' })
+    expect(dto).not.toHaveProperty('skipZeroTotal')
     expect(dto).not.toHaveProperty('studentIds')
     expect(dto).not.toHaveProperty('customLineItems')
   })
@@ -126,7 +128,7 @@ describe('buildBatchDto', () => {
       target: { kind: 'students', studentIds: ['a', 'b'] },
       feeStructureIds: ['f1'],
       customLines: [line('Picnic', '200')],
-      settings: settings({ includeBalanceBroughtForward: false, skipZeroTotal: false }),
+      settings: settings({ includeBalanceBroughtForward: false }),
       fallbackName: 'One-off',
     })
     expect(dto).toMatchObject({
@@ -134,7 +136,6 @@ describe('buildBatchDto', () => {
       studentIds: ['a', 'b'],
       customLineItems: [{ name: 'Picnic', amount: 200, feeType: 'miscellaneous' }],
       includeBalanceBroughtForward: false,
-      skipZeroTotal: false,
     })
     expect(dto).not.toHaveProperty('gradeLevels')
   })
@@ -152,7 +153,6 @@ describe('summarizeBatchCheck', () => {
       fees,
       selected,
       [],
-      true,
     )
     expect(check.grades.map((g) => [g.grade, g.invoices, g.total, g.eachAmount])).toEqual([
       ['1', 2, 10000, 5000],
@@ -171,7 +171,6 @@ describe('summarizeBatchCheck', () => {
       fees,
       selected,
       [],
-      true,
     )
     const grade = check.grades[0]
     expect(grade).toMatchObject({ invoices: 2, duplicates: 1, duplicatesNamed: true, total: 34000 })
@@ -187,7 +186,6 @@ describe('summarizeBatchCheck', () => {
       fees,
       selected,
       [],
-      true,
     )
     const grade = check.grades[0]
     expect(grade).toMatchObject({ invoices: 1, duplicates: 2, duplicatesNamed: false, total: 17000 })
@@ -209,7 +207,6 @@ describe('summarizeBatchCheck', () => {
       fees,
       selected,
       [],
-      true,
     )
     const grade = check.grades[0]
     expect(grade).toMatchObject({ invoices: 2, agreementPriced: 1, agreementBlocked: 1, total: 11000 + 17000 })
@@ -218,23 +215,51 @@ describe('summarizeBatchCheck', () => {
 
   it('skips students with no fee only when the server says it does', () => {
     const onlyG1 = { g1: true } as const
-    const without = summarizeBatchCheck([{ grade: '2', students: g2 }], fees, onlyG1, [], false)
+    const without = summarizeBatchCheck([{ grade: '2', students: g2 }], fees, onlyG1, [])
     expect(without.grades[0].noFee).toBe(0)
     const withSkip = summarizeBatchCheck(
       [{ grade: '2', students: g2, preview: preview({ noApplicableFeesCount: 3 }) }],
       fees,
       onlyG1,
       [],
-      false,
     )
     expect(withSkip.grades[0]).toMatchObject({ noFee: 3, invoices: 0 })
   })
 
-  it('counts zero-total students as skipped only with the skip switched on', () => {
-    const free = [fee('free', 0)]
-    const on = summarizeBatchCheck([{ grade: '1', students: g1 }], free, { free: true }, [], true)
-    const off = summarizeBatchCheck([{ grade: '1', students: g1 }], free, { free: true }, [], false)
-    expect(on.grades[0]).toMatchObject({ zeroTotal: 2, invoices: 0 })
-    expect(off.grades[0]).toMatchObject({ zeroTotal: 0, invoices: 2 })
+  it('bills VAT per line the way the server does', () => {
+    const taxed = [fee('tuition', 50000, [], { taxRate: 13 })]
+    const check = summarizeBatchCheck([{ grade: '1', students: g1 }], taxed, { tuition: true }, [])
+    expect(check.grades[0]).toMatchObject({ eachAmount: 56500, total: 113000 })
+  })
+})
+
+describe('summarizeServerCheck', () => {
+  const g2 = [student('b1', '2'), student('b2', '2')]
+  const line = (total: number) => ({ feeStructureId: 'g2', kind: 'fee' as const, name: 'Grade 2 fee', amount: total, discount: 0, taxAmount: 0, total })
+
+  it('uses the server’s per-student lines, totals and reasons', () => {
+    const check = summarizeServerCheck([
+      {
+        grade: '2',
+        students: g2,
+        preview: preview({
+          studentCount: 2,
+          students: [
+            { studentId: 'b1', billingSource: 'standard', status: 'billable', lines: [line(17000)], total: 16000 },
+            { studentId: 'b2', billingSource: 'standard', status: 'duplicate', duplicateInvoice: { invoiceId: 'i9', invoiceNumber: 'INV-9' }, lines: [], total: 0 },
+          ],
+        }),
+      },
+    ])!
+    expect(check).toMatchObject({ invoices: 1, duplicates: 1, total: 16000 })
+    expect(check.grades[0].students.find((s) => s.studentId === 'b2')).toMatchObject({
+      studentName: 'b2',
+      excluded: 'duplicate',
+      billedOn: { invoiceId: 'i9', invoiceNumber: 'INV-9' },
+    })
+  })
+
+  it('is null when a preview has no per-student lines (an older backend)', () => {
+    expect(summarizeServerCheck([{ grade: '2', students: g2, preview: preview({ studentCount: 2 }) }])).toBeNull()
   })
 })

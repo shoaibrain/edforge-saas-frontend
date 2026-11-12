@@ -3,6 +3,7 @@
  * Batch of whole grades or picked students (`?mode=batch`).
  */
 
+import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { SegmentedControl } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -22,6 +23,11 @@ export default function GenerateInvoicesPage() {
       search: next === 'batch' ? { mode: 'batch' } : {},
       replace: true,
     })
+
+  const dropDeepLink = useCallback(
+    () => void navigate({ to: '/invoices/generate', search: {}, replace: true }),
+    [navigate],
+  )
 
   if (!schoolId) {
     return (
@@ -57,6 +63,7 @@ export default function GenerateInvoicesPage() {
         <OneStudent
           schoolId={schoolId}
           initialStudent={search.studentId ? { studentId: search.studentId, studentName: search.studentName } : undefined}
+          onDeepLinkUsed={dropDeepLink}
           onSwitchToBatch={() => setMode('batch')}
         />
       )}

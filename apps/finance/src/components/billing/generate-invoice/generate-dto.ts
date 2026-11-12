@@ -80,6 +80,8 @@ export function buildSingleDto(input: {
   studentId: string
   feeStructureIds: string[]
   discounts: Readonly<Record<string, string>>
+  /** Why, per fee id; printed with the discount. */
+  discountReasons?: Readonly<Record<string, string>>
   customLines: ReadonlyArray<CustomLine>
   settings: InvoiceSettings
   issue: boolean
@@ -87,7 +89,10 @@ export function buildSingleDto(input: {
 }): GenerateInvoiceDto {
   const { settings } = input
   const discounts = input.feeStructureIds
-    .map((feeStructureId) => ({ feeStructureId, amount: parseMoney(input.discounts[feeStructureId]) }))
+    .map((feeStructureId) => {
+      const reason = input.discountReasons?.[feeStructureId]?.trim()
+      return { feeStructureId, amount: parseMoney(input.discounts[feeStructureId]), ...(reason ? { reason } : {}) }
+    })
     .filter((d) => d.amount > 0)
   const customLineItems = resolveCustomLineItems(input.customLines, input.fallbackName)
   const notes = settings.notes.trim()
@@ -134,7 +139,6 @@ export function buildBatchDto(input: {
     dueDate: settings.dueDate,
     ...(notes ? { notes } : {}),
     ...(customLineItems.length > 0 ? { customLineItems } : {}),
-    skipZeroTotal: settings.skipZeroTotal,
     // On by default server-side; sent only to turn it off.
     ...(settings.includeBalanceBroughtForward ? {} : { includeBalanceBroughtForward: false }),
   }
@@ -143,7 +147,7 @@ export function buildBatchDto(input: {
 export type CheckedStudent = ComputedInvoice & {
   agreement?: StudentAgreementPricing
   /** Why the server will not bill this student; absent when it will. */
-  excluded?: 'agreement_blocked' | 'duplicate' | 'no_fee' | 'zero_total'
+  excluded?: 'agreement_blocked' | 'duplicate' | 'no_fee'
   /** The invoice that already bills this student for the period. */
   billedOn?: { invoiceId: string; invoiceNumber: string }
 }
@@ -161,7 +165,6 @@ export interface GradeCheck {
   agreementPriced: number
   agreementBlocked: number
   noFee: number
-  zeroTotal: number
   total: number
   /** The amount every standard student in the grade is billed, when they all match. */
   eachAmount?: number
@@ -174,7 +177,7 @@ export interface BatchCheck {
   invoices: number
   duplicates: number
   agreementPriced: number
-  /** Agreement-blocked, no fee and zero-total students together. */
+  /** Agreement-blocked and no-fee students together. */
   nothingToBill: number
   total: number
   average: number
@@ -200,7 +203,6 @@ export function summarizeBatchCheck(
   fees: ReadonlyArray<FeeStructure>,
   selectedFees: SelectedFeesMap,
   customLines: ReadonlyArray<CustomLine>,
-  skipZeroTotal: boolean,
 ): BatchCheck {
   const grades: GradeCheck[] = groups.map(({ grade, students, preview }) => {
     const agreements: Record<string, StudentAgreementPricing> = {}
@@ -226,7 +228,6 @@ export function summarizeBatchCheck(
       if (agreement?.agreementBlocked) excluded = 'agreement_blocked'
       else if (billedOn) excluded = 'duplicate'
       else if (serverSkipsNoFee && !inv.lines.some((l) => l.feeStructureId)) excluded = 'no_fee'
-      else if (skipZeroTotal && inv.total === 0) excluded = 'zero_total'
       return { ...inv, agreement, ...(excluded ? { excluded } : {}), ...(billedOn ? { billedOn } : {}) }
     })
 
@@ -251,7 +252,6 @@ export function summarizeBatchCheck(
       agreementPriced: billable.filter((s) => s.agreement).length,
       agreementBlocked: checked.filter((s) => s.excluded === 'agreement_blocked').length,
       noFee: checked.filter((s) => s.excluded === 'no_fee').length,
-      zeroTotal: checked.filter((s) => s.excluded === 'zero_total').length,
       total: round2(total),
       eachAmount,
       students: checked,
@@ -267,7 +267,88 @@ export function summarizeBatchCheck(
     invoices,
     duplicates: sum((g) => g.duplicates),
     agreementPriced: sum((g) => g.agreementPriced),
-    nothingToBill: sum((g) => g.agreementBlocked + g.noFee + g.zeroTotal),
+    nothingToBill: sum((g) => g.agreementBlocked + g.noFee),
+    total,
+    average: invoices > 0 ? round2(total / invoices) : 0,
+  }
+}
+
+/**
+ * The batch exactly as the server will bill it, from bulk-preview's
+ * per-student lines (`detail=lines`). `null` when a preview did not carry
+ * them (an older backend): the caller falls back to `summarizeBatchCheck`.
+ */
+export function summarizeServerCheck(
+  groups: ReadonlyArray<{ grade: string; students: ReadonlyArray<StudentSearchResult>; preview?: BulkPreviewResponse }>,
+): BatchCheck | null {
+  if (groups.length === 0) return null
+  if (!groups.every((g) => g.preview?.students?.every((row) => row.status !== undefined))) return null
+
+  const grades: GradeCheck[] = groups.map(({ grade, students, preview }) => {
+    const names = new Map(students.map((s) => [s.studentId, s.fullName]))
+    const rows = preview?.students ?? []
+    const checked: CheckedStudent[] = rows.map((row) => {
+      const lines = (row.lines ?? []).map((l, i) => ({
+        key: `${row.studentId}-${i}`,
+        name: l.name,
+        feeStructureId: l.kind === 'fee' ? l.feeStructureId : undefined,
+        base: l.amount,
+        total: l.total,
+        isCustom: l.kind === 'one_off',
+        isAgreement: l.kind === 'agreement',
+        isSuppressed: !!l.suppressed,
+      }))
+      const total = Number(row.total) || 0
+      const excluded: CheckedStudent['excluded'] =
+        row.status === 'duplicate'
+          ? 'duplicate'
+          : row.status === 'agreement_blocked'
+            ? 'agreement_blocked'
+            : row.status === 'no_applicable_fees' || row.status === 'zero_total'
+              ? 'no_fee'
+              : undefined
+      return {
+        studentId: row.studentId,
+        studentName: names.get(row.studentId) ?? row.studentId,
+        gradeLevel: grade,
+        lines,
+        subtotal: total,
+        total,
+        ...(row.billingSource && row.billingSource !== 'standard'
+          ? { agreement: { billingSource: row.billingSource, agreementAmount: row.agreementAmount } }
+          : {}),
+        ...(excluded ? { excluded } : {}),
+        ...(row.duplicateInvoice ? { billedOn: row.duplicateInvoice } : {}),
+      }
+    })
+    const billable = checked.filter((s) => !s.excluded)
+    const standardTotals = new Set(billable.filter((s) => !s.agreement).map((s) => s.total))
+    return {
+      grade,
+      rosterCount: students.length,
+      serverCount: preview?.studentCount,
+      invoices: billable.length,
+      duplicates: checked.filter((s) => s.excluded === 'duplicate').length,
+      duplicatesNamed: true,
+      agreementPriced: billable.filter((s) => s.agreement).length,
+      agreementBlocked: checked.filter((s) => s.excluded === 'agreement_blocked').length,
+      noFee: checked.filter((s) => s.excluded === 'no_fee').length,
+      total: round2(billable.reduce((sum, s) => sum + s.total, 0)),
+      eachAmount: standardTotals.size === 1 ? [...standardTotals][0] : undefined,
+      students: checked,
+    }
+  })
+
+  const sum = (pick: (g: GradeCheck) => number) => grades.reduce((n, g) => n + pick(g), 0)
+  const invoices = sum((g) => g.invoices)
+  const total = round2(sum((g) => g.total))
+  return {
+    grades,
+    students: sum((g) => g.serverCount ?? g.rosterCount),
+    invoices,
+    duplicates: sum((g) => g.duplicates),
+    agreementPriced: sum((g) => g.agreementPriced),
+    nothingToBill: sum((g) => g.agreementBlocked + g.noFee),
     total,
     average: invoices > 0 ? round2(total / invoices) : 0,
   }
