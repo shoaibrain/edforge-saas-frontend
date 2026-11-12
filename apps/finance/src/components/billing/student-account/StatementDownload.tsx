@@ -20,7 +20,6 @@ import { DateInput, FileMark, PdfAction, cn, focusRing } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrentAcademicYear, useDownloadStatementPdf } from '@edforge/finance-services'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDate } from '../../../utils/format-date'
 import { localIsoDate, statementPeriods, type PeriodKey } from './statement-periods'
 import { periodName, periodRange } from './period-label'
 
@@ -132,13 +131,13 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
   const chosen = key === 'custom' ? { from: customFrom, to: customTo } : preset ?? periods[0]
   const invalid = !chosen.from || !chosen.to || chosen.from > chosen.to
 
-  const caption = (() => {
-    if (key === 'custom') {
-      return invalid ? t('studentAccount.statementPicker.pickDates') : `${formatDate(customFrom, settings)} – ${formatDate(customTo, settings)}`
-    }
-    if (key === 'all') return t('studentAccount.statementPicker.everything')
-    return (preset && periodName(preset, i18n.language)) ?? ''
-  })()
+  // With Dates chosen, the two date fields show the range themselves.
+  const caption =
+    key === 'custom'
+      ? null
+      : key === 'all'
+        ? t('studentAccount.statementPicker.everything')
+        : (preset && periodName(preset, i18n.language)) ?? ''
 
   const tooltipOf = (k: PeriodKey) => {
     if (k === 'custom') return t('studentAccount.statementPicker.customHint')
@@ -219,9 +218,11 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
                   )
                 })}
               </div>
-              <span className="min-w-24 whitespace-nowrap px-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]" aria-live="polite">
-                {caption}
-              </span>
+              {caption !== null && (
+                <span className="min-w-24 whitespace-nowrap px-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]" aria-live="polite">
+                  {caption}
+                </span>
+              )}
               <button
                 type="button"
                 onClick={submit}
@@ -243,23 +244,26 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
             </div>
 
             {key === 'custom' && (
-              <div className="flex flex-wrap items-end gap-2 px-1 pb-1">
+              <div className="flex flex-wrap items-center gap-1.5 px-0.5 pb-0.5">
                 <DateInput
+                  compact
                   value={customFrom}
                   onChange={setCustomFrom}
                   label={t('studentAccount.statement.from')}
+                  placeholder={t('studentAccount.statementPicker.pickDate')}
                   calendarSystem={settings.calendarSystem}
-                  className="w-40"
                 />
+                <span className="text-xs text-[rgb(var(--text-tertiary))]" aria-hidden="true">→</span>
                 <DateInput
+                  compact
                   value={customTo}
                   onChange={setCustomTo}
                   label={t('studentAccount.statement.to')}
+                  placeholder={t('studentAccount.statementPicker.pickDate')}
                   calendarSystem={settings.calendarSystem}
-                  className="w-40"
                 />
                 {customFrom && customTo && customFrom > customTo && (
-                  <p role="alert" className="pb-2 text-xs text-[rgb(var(--state-danger-fg))]">
+                  <p role="alert" className="px-1 text-xs text-[rgb(var(--state-danger-fg))]">
                     {t('studentAccount.statement.invalidPeriod')}
                   </p>
                 )}

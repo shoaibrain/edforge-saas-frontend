@@ -1734,7 +1734,7 @@
         "custom": "Dates"
       },
       "everything": "Everything",
-      "pickDates": "Pick dates",
+      "pickDate": "Pick a date",
       "customHint": "Choose a start and end date",
       "download": "Download",
       "preparing": "Preparing…"

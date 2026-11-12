@@ -78,8 +78,8 @@ describe('StatementDownload', () => {
   it('asks for dates before downloading a chosen range', () => {
     openBar()
     fireEvent.click(chip('custom'))
-    expect(screen.getByText('studentAccount.statement.from')).toBeTruthy()
-    expect(screen.getByText('studentAccount.statementPicker.pickDates')).toBeTruthy()
+    expect(screen.getByLabelText('studentAccount.statement.from')).toBeTruthy()
+    expect(screen.queryByText('November 2026')).toBeNull()
     expect(downloadButton().getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(downloadButton())
     expect(h.mutate).not.toHaveBeenCalled()
