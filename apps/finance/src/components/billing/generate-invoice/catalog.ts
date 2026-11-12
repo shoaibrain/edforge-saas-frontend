@@ -22,7 +22,11 @@ export interface CatalogFee {
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 
-/** Two fee structures with the same key bill exactly the same thing. */
+/**
+ * Two fee structures with the same key bill exactly the same thing. Unlike the
+ * server's duplicate check, effective dates are not part of the key: dated
+ * versions of one fee share a row, billed by the version in effect.
+ */
 export function catalogKey(fee: FeeStructure): string {
   return [
     fee.feeType ?? '',
@@ -30,9 +34,10 @@ export function catalogKey(fee: FeeStructure): string {
     Number(fee.amount) || 0,
     fee.frequency ?? '',
     Number(fee.taxRate) || 0,
-    fee.taxType ?? '',
-    [...(fee.gradeLevels ?? [])].sort().join(','),
-    [...(fee.enrollmentTypes ?? [])].sort().join(','),
+    fee.taxType || 'none',
+    [...new Set(fee.gradeLevels ?? [])].sort().join(','),
+    [...new Set(fee.enrollmentTypes ?? [])].sort().join(','),
+    fee.autoApplyOnEnrollment ? 'auto' : '',
   ].join('|')
 }
 

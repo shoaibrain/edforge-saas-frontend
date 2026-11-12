@@ -46,12 +46,23 @@ describe('collapseFees', () => {
   })
 
   it('keeps fees apart when anything billed differs', () => {
-    const rows = collapseFees([fee('a'), fee('b', { amount: 6000 }), fee('c', { gradeLevels: ['1'] }), fee('d', { taxRate: 13 })], '')
-    expect(rows).toHaveLength(4)
+    const rows = collapseFees(
+      [
+        fee('a'),
+        fee('b', { amount: 6000 }),
+        fee('c', { gradeLevels: ['1'] }),
+        fee('d', { taxRate: 13 }),
+        fee('e', { enrollmentTypes: ['new_admission'] }),
+        fee('f', { autoApplyOnEnrollment: true }),
+      ],
+      '',
+    )
+    expect(rows).toHaveLength(6)
   })
 
-  it('treats grade order as irrelevant', () => {
-    expect(catalogKey(fee('a', { gradeLevels: ['2', '1'] }))).toBe(catalogKey(fee('b', { gradeLevels: ['1', '2'] })))
+  it('treats grade order, repeats and an unset tax type as the server does', () => {
+    expect(catalogKey(fee('a', { gradeLevels: ['2', '1', '2'] }))).toBe(catalogKey(fee('b', { gradeLevels: ['1', '2'] })))
+    expect(catalogKey(fee('a', { taxType: 'none' }))).toBe(catalogKey(fee('b')))
   })
 })
 
