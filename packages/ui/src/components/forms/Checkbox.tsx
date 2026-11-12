@@ -27,7 +27,7 @@ const checkboxBoxVariants = cva(
       },
       checked: {
         true: 'border-[rgb(var(--action-primary-bg))] bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]',
-        false: 'border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-transparent hover:border-[rgb(var(--border-focus))]',
+        false: 'border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-transparent peer-hover:border-[rgb(var(--border-focus))]',
       },
       invalid: {
         true: 'border-[rgb(var(--state-danger-border))]',
@@ -108,6 +108,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
             {...props}
           />
+          {/* The box is positioned, so it paints over the transparent input; it
+              must let the pointer through or clicks on the square do nothing. */}
           <span
             aria-hidden="true"
             className={cn(
@@ -116,6 +118,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
                 checked: resolvedChecked || indeterminate,
                 invalid: resolvedInvalid,
               }),
+              'pointer-events-none',
               'peer-checked:border-[rgb(var(--action-primary-bg))] peer-checked:bg-[rgb(var(--action-primary-bg))] peer-checked:text-[rgb(var(--action-primary-fg))]',
               'peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[rgb(var(--border-focus))] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[rgb(var(--background-primary))]'
             )}
