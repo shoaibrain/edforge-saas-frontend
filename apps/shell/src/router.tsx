@@ -20,6 +20,8 @@ import { ShellProvider, useShell } from './lib/shell-context'
 import { AppShell } from './components/layout/AppShell'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { NotFound } from './components/layout/NotFound'
+import { AccessDenied } from './components/layout/AccessDenied'
+import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
 import { LoginPage } from './components/layout/LoginPage'
 import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
@@ -684,14 +686,18 @@ const academicsRoute = createRoute({
   ),
 })
 
+// Finance is staff-only (FIN-1.11): the sidebar already hides it from other
+// roles, and this stops a typed /finance URL from loading the module for them.
 const financeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/finance/$',
   errorComponent: RemoteModuleError,
   component: () => (
-    <Suspense fallback={<LoadingScreen />}>
-      <FinanceModule />
-    </Suspense>
+    <RequirePermission action="view" resource="billing" fallback={<AccessDenied />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <FinanceModule />
+      </Suspense>
+    </RequirePermission>
   ),
 })
 

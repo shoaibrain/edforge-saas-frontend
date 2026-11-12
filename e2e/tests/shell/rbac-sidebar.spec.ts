@@ -130,3 +130,28 @@ test.describe('Portal home — Parent', () => {
     expect(gatewayRequests, 'the fee page should not ask for payment gateways').toEqual([])
   })
 })
+
+// FIN-1.11: finance is staff-only. A typed /finance URL shows Access Denied to
+// every role without view:billing instead of the finance module.
+const FINANCE_URL_ROLES: E2ERole[] = ['Parent', 'Student', 'Staff', 'Teacher', 'Accountant']
+
+for (const role of FINANCE_URL_ROLES) {
+  test.describe(`Finance URL — ${role}`, () => {
+    test.use({ role })
+
+    test(`${role} typing /finance/invoices gets what view:billing allows`, async ({ page }) => {
+      const user = ROLE_USERS[role]
+      const allowed = can(user, { action: 'view', resource: 'billing', schoolId: E2E_TENANT.schoolId })
+
+      await page.goto('/finance/invoices')
+      await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
+
+      const denied = page.getByRole('heading', { name: 'Access Denied' })
+      if (allowed) {
+        await expect(denied).toHaveCount(0)
+      } else {
+        await expect(denied).toBeVisible()
+      }
+    })
+  })
+}
