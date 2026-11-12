@@ -17,7 +17,7 @@ vi.mock('@edforge/api-client', () => ({
 }))
 
 import { apiGet } from '@edforge/api-client'
-import { searchStudents, listAllStudents, getStudentFamily } from '../services/students.service'
+import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
 
 const mockApiGet = vi.mocked(apiGet)
 
@@ -77,5 +77,22 @@ describe('students.service route shapes', () => {
       `/academics/students/${STUDENT}/family`,
       { schoolId: SCHOOL },
     )
+  })
+
+  it('getGradeCounts → GET /academics/students/grade-counts, active students only', async () => {
+    mockApiGet.mockResolvedValueOnce({ counts: [{ gradeLevel: '1', count: 13 }] })
+    await expect(getGradeCounts(SCHOOL)).resolves.toEqual([{ gradeLevel: '1', count: 13 }])
+    expect(mockApiGet).toHaveBeenCalledWith(
+      '/academics/students/grade-counts',
+      { schoolId: SCHOOL, status: 'active' },
+      { meta: { gracefulDegradation: true } },
+    )
+  })
+
+  it('getGradeCounts is null on a backend without the route, so Batch counts the roster', async () => {
+    mockApiGet.mockRejectedValueOnce(Object.assign(new Error('404'), { response: { status: 404, data: {} } }))
+    await expect(getGradeCounts(SCHOOL)).resolves.toBeNull()
+    mockApiGet.mockResolvedValueOnce({ items: [], hasMore: false })
+    await expect(getGradeCounts(SCHOOL)).resolves.toBeNull()
   })
 })

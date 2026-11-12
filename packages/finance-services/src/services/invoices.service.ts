@@ -5,6 +5,7 @@
  */
 
 import { api, apiGet, apiPost, apiPatch, apiPostWithStatus } from '@edforge/api-client'
+import type { InvoicePreviewLine } from './billing-resolution.service'
 import type {
   Invoice,
   InvoiceFilterDto,
@@ -176,10 +177,20 @@ export async function getStudentLedger(
 // BULK OPERATIONS
 // ============================================================================
 
+/** Why a batch left a student out (shoaibrain/edforge#537). */
+export interface BulkSkippedStudent {
+  studentId: string
+  reason: 'duplicate' | 'zero_total' | 'agreement_blocked' | 'no_applicable_fees'
+  /** The existing invoice (`duplicate`), or the agreement's (`agreement_blocked`). */
+  invoiceId?: string
+}
+
 export interface BulkGenerateInvoiceResponse {
   generated: number
   skipped: number
   invoiceIds?: string[]
+  /** Absent from a backend older than shoaibrain/edforge#537. */
+  skippedStudents?: BulkSkippedStudent[]
   errors?: { studentId: string; reason: string }[] | string[]
   /** Sprint C — populated when caller used grades/legacy paths; mirrors resolvedStudentCount on the BE. */
   resolvedStudentCount?: number
@@ -287,6 +298,12 @@ export interface BulkPreviewParams {
   gradeLevels?: string[]
   feeStructureIds?: string[]
   billingPeriod?: string
+  /** Required with `detail`. */
+  academicYear?: string
+  /** Priced into each student's lines with `detail`, as the run will bill them. */
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
+  /** `'lines'`: each student row carries the server's resolved invoice lines. */
+  detail?: 'lines'
 }
 
 export interface BulkPreviewResponse {
@@ -311,6 +328,10 @@ export interface BulkPreviewResponse {
    */
   students?: Array<{
     studentId: string
+    /** With `detail=lines`, from a backend that names its rows. */
+    studentName?: string
+    studentNumber?: string
+    gradeLevel?: string | null
     billingSource: 'standard' | 'agreement' | 'mixed'
     coveredFeeTypes?: string[]
     /**
@@ -323,9 +344,24 @@ export interface BulkPreviewResponse {
     agreementAmount?: number
     /** The agreement already priced this term — generation will reject. */
     agreementBlocked?: boolean
+    /** With `detail=lines`: what the server will do with this student. */
+    status?: 'billable' | 'duplicate' | 'agreement_blocked' | 'no_applicable_fees' | 'zero_total' | 'unavailable'
+    /** With status `unavailable`: why the server could not check this student. Not in `totals`. */
+    error?: string
+    duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
+    lines?: InvoicePreviewLine[]
+    total?: number
   }>
+  /** With `detail=lines`: the batch as the server will bill it. */
+  totals?: { invoices: number; students: number; total: number }
   /** #465 — how many students are blocked by the once-per-term guard. */
   agreementBlockedCount?: number
+  /**
+   * Who is already billed for the period, and on which invoice
+   * (shoaibrain/edforge#537); `duplicateCount` is its length. Absent from an
+   * older backend.
+   */
+  duplicates?: Array<{ studentId: string; invoiceId: string; invoiceNumber: string }>
   /**
    * shoaibrain/edforge#477 — how many students no requested fee structure
    * applies to, because their grade is excluded from every one of them.
@@ -382,6 +418,65 @@ export async function getBulkPreview(
 }
 
 /**
+ * One grade of a batch: the whole grade, or the students picked from it, with
+ * the fees that apply to that grade. Sending only those keeps the server's
+ * duplicate check (every requested fee on one invoice) meaningful per grade.
+ */
+export type GradePreviewRequest =
+  | { grade: string; studentIds?: undefined; feeStructureIds: string[] }
+  | { grade: string; studentIds: string[]; feeStructureIds: string[] }
+
+export interface GradePreview {
+  grade: string
+  preview: BulkPreviewResponse
+}
+
+/**
+ * One preview per grade, so a batch reports its duplicates and eligibility
+ * grade by grade. A whole grade is sent as its grade code and the server
+ * resolves the students, so that request does not grow with the roster.
+ */
+export async function getBulkPreviewByGrade(
+  schoolId: string,
+  groups: readonly GradePreviewRequest[],
+  params: Pick<BulkPreviewParams, 'billingPeriod' | 'academicYear' | 'customLineItems' | 'detail'>,
+): Promise<GradePreview[]> {
+  const out: GradePreview[] = new Array(groups.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(PREVIEW_CONCURRENCY, groups.length) }, async () => {
+      while (next < groups.length) {
+        const i = next++
+        const group = groups[i]
+        const request = (p: typeof params) =>
+          getBulkPreview(
+            schoolId,
+            group.studentIds
+              ? { ...p, feeStructureIds: group.feeStructureIds, selectionMode: 'students', studentIds: group.studentIds }
+              : { ...p, feeStructureIds: group.feeStructureIds, selectionMode: 'grades', gradeLevels: [group.grade] },
+          )
+        let preview: BulkPreviewResponse
+        try {
+          preview = await request(params)
+        } catch (err) {
+          // The server prices at most 500 students per request with lines; a
+          // larger grade still gets its counts and duplicates.
+          if (!params.detail || !isDetailLimitExceeded(err)) throw err
+          preview = await request({ ...params, detail: undefined })
+        }
+        out[i] = { grade: group.grade, preview }
+      }
+    }),
+  )
+  return out
+}
+
+function isDetailLimitExceeded(err: unknown): boolean {
+  const response = (err as { response?: { status?: number; data?: { code?: unknown } } })?.response
+  return response?.status === 413 && response.data?.code === 'BULK_PREVIEW_DETAIL_LIMIT_EXCEEDED'
+}
+
+/**
  * Combine previews of disjoint student chunks.
  *
  * Only fields that are per-student counts or rows over the chunk's own ids add
@@ -395,6 +490,7 @@ export function mergeBulkPreviews(parts: BulkPreviewResponse[]): BulkPreviewResp
   const eligibleCount = sum((p) => p.eligibleCount)
   const everyHasStudents = parts.every((p) => p.students !== undefined)
   const everyHasNoApplicable = parts.every((p) => p.noApplicableFeesCount !== undefined)
+  const everyHasDuplicates = parts.every((p) => p.duplicates !== undefined)
   return {
     studentCount: sum((p) => p.studentCount),
     eligibleCount,
@@ -408,6 +504,16 @@ export function mergeBulkPreviews(parts: BulkPreviewResponse[]): BulkPreviewResp
         }
       : {}),
     ...(everyHasNoApplicable ? { noApplicableFeesCount: sum((p) => p.noApplicableFeesCount ?? 0) } : {}),
+    ...(everyHasDuplicates ? { duplicates: parts.flatMap((p) => p.duplicates ?? []) } : {}),
+    ...(parts.every((p) => p.totals !== undefined)
+      ? {
+          totals: {
+            invoices: sum((p) => p.totals?.invoices ?? 0),
+            students: sum((p) => p.totals?.students ?? 0),
+            total: Math.round(sum((p) => p.totals?.total ?? 0) * 100) / 100,
+          },
+        }
+      : {}),
   }
 }
 
@@ -427,6 +533,11 @@ async function fetchBulkPreview(
     q.feeStructureIds = params.feeStructureIds.join(',')
   }
   if (params.billingPeriod) q.billingPeriod = params.billingPeriod
+  if (params.academicYear) q.academicYear = params.academicYear
+  if (params.customLineItems && params.customLineItems.length > 0) {
+    q.customLineItems = JSON.stringify(params.customLineItems)
+  }
+  if (params.detail) q.detail = params.detail
   return apiGet<BulkPreviewResponse>(
     `/finance/schools/${schoolId}/invoices/bulk-preview`,
     q,
@@ -437,10 +548,11 @@ export interface BulkIssueInvoicesDto {
   invoiceIds: string[]
 }
 
+/** What `POST …/invoices/bulk-issue` returns: counts, and one message per failure. */
 export interface BulkIssueInvoicesResponse {
   issued: number
-  skipped: number
-  errors?: { invoiceId: string; reason: string }[]
+  failed: number
+  errors?: string[]
 }
 
 export async function bulkIssueInvoices(
@@ -451,6 +563,67 @@ export async function bulkIssueInvoices(
     `/finance/schools/${schoolId}/invoices/bulk-issue`,
     data,
   )
+}
+
+/**
+ * The server issues a bulk-issue request ten invoices at a time inside one
+ * HTTP call, so a whole batch in one request would outlive the API Gateway
+ * timeout. 50 per request keeps each call short.
+ */
+export const ISSUE_CHUNK_SIZE = 50
+
+export interface IssueInChunksResult {
+  issued: number
+  /** Invoices still drafts after the run: retry these. */
+  failedIds: string[]
+}
+
+/**
+ * Issue `invoiceIds` 50 at a time. A chunk whose request fails is not
+ * re-sent blind: some of its invoices may have been issued before the
+ * failure, and issuing an issued invoice is an error. Its invoices are read
+ * back and only the ones still drafts are reported as failed.
+ */
+export async function issueInvoicesInChunks(
+  schoolId: string,
+  invoiceIds: readonly string[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<IssueInChunksResult> {
+  let issued = 0
+  const failedIds: string[] = []
+  for (let i = 0; i < invoiceIds.length; i += ISSUE_CHUNK_SIZE) {
+    const chunk = invoiceIds.slice(i, i + ISSUE_CHUNK_SIZE)
+    try {
+      const result = await bulkIssueInvoices(schoolId, { invoiceIds: chunk })
+      const chunkIssued = Math.min(chunk.length, Math.max(0, Number(result?.issued) || 0))
+      issued += chunkIssued
+      if (chunkIssued < chunk.length) {
+        const stillDraft = await draftsAmong(schoolId, chunk)
+        failedIds.push(...stillDraft)
+      }
+    } catch {
+      const stillDraft = await draftsAmong(schoolId, chunk)
+      issued += chunk.length - stillDraft.length
+      failedIds.push(...stillDraft)
+    }
+    onProgress?.(Math.min(i + chunk.length, invoiceIds.length), invoiceIds.length)
+  }
+  return { issued, failedIds }
+}
+
+/** The invoices among `ids` that are still drafts; unreadable ones count as drafts. */
+async function draftsAmong(schoolId: string, ids: readonly string[]): Promise<string[]> {
+  const states = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const invoice = await getInvoice(schoolId, id)
+        return invoice.status === 'draft' ? id : null
+      } catch {
+        return id
+      }
+    }),
+  )
+  return states.filter((id): id is string => id !== null)
 }
 
 // ============================================================================

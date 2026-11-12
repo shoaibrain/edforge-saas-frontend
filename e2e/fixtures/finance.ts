@@ -457,6 +457,10 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   // Single dispatch route: /academics/students?search=… vs /academics/students/:id/family
   await page.route('**/api/academics/students**', (route) => {
     const url = new URL(route.request().url())
+    // Grade counts are not on this backend yet; Batch counts from the roster.
+    if (url.pathname.endsWith('/students/grade-counts')) {
+      return route.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404))
+    }
     if (/\/students\/[^/]+\/family$/.test(url.pathname)) {
       // Backend 400s without ?schoolId= — mirror that so a missing param is
       // a loud failure in specs, not a silently-working mock.
@@ -705,6 +709,16 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     }
     return route.fulfill(json(found))
   })
+
+  // Server-side billing resolution (billable fees, invoice dry run): not on
+  // this backend yet. 404 is how an older backend answers, so the page uses
+  // its own rules — registered last so these win over the broader routes.
+  await page.route('**/api/finance/schools/*/students/*/billable-fees**', (route) =>
+    route.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404)),
+  )
+  await page.route('**/api/finance/schools/*/invoices/preview', (route) =>
+    route.fulfill(json({ statusCode: 404, message: 'Cannot POST' }, 404)),
+  )
 
   return captured
 }

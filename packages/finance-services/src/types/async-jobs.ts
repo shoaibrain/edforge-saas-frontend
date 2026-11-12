@@ -43,6 +43,14 @@ export interface AsyncBulkJobResult {
   failed: number
   skipped: number
   failures?: AsyncBulkJobFailure[]
+  /** An invoice-generate job's drafts, once it succeeded (shoaibrain/edforge#537). */
+  invoiceIds?: string[]
+  /** An invoice-generate job's skipped students, once it succeeded (shoaibrain/edforge#537). */
+  skippedStudents?: Array<{
+    studentId: string
+    reason: 'duplicate' | 'zero_total' | 'agreement_blocked' | 'no_applicable_fees'
+    invoiceId?: string
+  }>
   startedAt?: string
   completedAt?: string
   durationMs?: number

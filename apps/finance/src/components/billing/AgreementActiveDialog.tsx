@@ -9,9 +9,8 @@
  *
  * Mirrors the CancelInvoiceDialog / BulkIssueConfirmModal idiom in
  * routes/billing/invoices/index.tsx (fixed overlay + framer-motion card + Esc
- * to close). The 409 attaches to the single-generate modal ONLY — bulk-generate
- * records per-student failures in its job result, handled by the existing bulk
- * failure UI.
+ * to close). The 409 attaches to Generate invoices' One student ONLY — a batch
+ * reports agreement-blocked students as skipped in its result.
  */
 
 import { useCallback, useEffect } from 'react'

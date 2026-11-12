@@ -32,7 +32,6 @@ import {
 import { EntityIdDisplay, UuidBadge } from '@edforge/archetype'
 import {
   Plus,
-  FileStack,
   FileText,
   Loader2,
   Check,
@@ -43,7 +42,7 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import type { RowSelectionState } from '@tanstack/react-table'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useAppStore } from '../../../stores/app.store'
@@ -51,33 +50,19 @@ import {
   useInvoicesInfinite,
   useDashboardSummary,
   buildServerPaginationProps,
-  useGenerateInvoice,
   useIssueInvoice,
   useCancelInvoice,
   useBulkIssueInvoices,
   useDownloadInvoicePdf,
-  useFeeStructures,
-  useAcademicYears,
 } from '@edforge/finance-services'
-import type { FeeStructure, Invoice } from '@edforge/types'
+import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
-import { StudentSearchInput, type SelectedStudent } from '../../../components/billing/StudentSearchInput'
-import { feeApplies, isBillableFee } from '../../../components/billing/bulk/compute'
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
-import { AgreementActiveDialog } from '../../../components/billing/AgreementActiveDialog'
 import { FinanceStatusChip } from '../../../components/shared'
-import {
-  extractValidationErrors,
-  extractApiMessage,
-} from '../../../lib/api-validation-errors'
-import {
-  parseAgreementActive,
-  type AgreementActiveError,
-} from '../../../lib/agreement-errors'
 
 type InvoiceStatusFilter = '' | 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled'
 
@@ -145,12 +130,13 @@ export default function InvoicesPage() {
   // settings are still resolving — placeholder until they settle.
   const money = (amount: number) => (settingsReady ? formatCompact(amount) : '—')
 
-  const [statusFilter, setStatusFilter] = useState<InvoiceStatusFilter>('')
+  // `?status=` opens the list filtered, e.g. on the drafts a batch made.
+  const { status: statusFromUrl } = useSearch({ strict: false }) as { status?: InvoiceStatusFilter }
+  const [statusFilter, setStatusFilter] = useState<InvoiceStatusFilter>(statusFromUrl ?? '')
   // Sprint B.4 — grade filter routes the backend through GSI14.
   const [gradeFilter, setGradeFilter] = useState('')
   // FB-5.5 — billing-source filter (standard / agreement / mixed).
   const [billingSourceFilter, setBillingSourceFilter] = useState('')
-  const [showGenerateForm, setShowGenerateForm] = useState(false)
 
   // Row selection state (controlled by DataTable)
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
@@ -264,7 +250,7 @@ export default function InvoicesPage() {
     try {
       const result = await bulkIssueMutation.mutateAsync({ invoiceIds: selectedDraftIds })
       const issued = result.issued ?? selectedDraftIds.length
-      const skipped = result.skipped ?? 0
+      const skipped = result.failed ?? 0
       toast.success(
         skipped > 0
           ? t('invoices.bulkIssueSuccessWithSkipped', { count: issued, skipped })
@@ -636,15 +622,10 @@ export default function InvoicesPage() {
             attention={<AttentionCornerPill />}
             actions={[
               {
-                label: t('bulkGenerate.title'),
-                icon: <FileStack className="h-3.5 w-3.5" />,
-                onClick: () => navigate({ to: '/invoices/bulk-generate' }),
-              },
-              {
-                label: t('invoices.generateInvoice'),
+                label: t('generateInvoices.title'),
                 icon: <Plus className="h-3.5 w-3.5" />,
                 primary: true,
-                onClick: () => setShowGenerateForm(true),
+                onClick: () => navigate({ to: '/invoices/generate' }),
               },
             ]}
           />
@@ -727,20 +708,12 @@ export default function InvoicesPage() {
           title: t('invoices.noInvoices'),
           description: t('invoices.generateFirstInvoice'),
           action: {
-            label: t('invoices.generateInvoice'),
-            onClick: () => setShowGenerateForm(true),
+            label: t('generateInvoices.title'),
+            onClick: () => navigate({ to: '/invoices/generate' }),
           },
         }}
         maxHeight="calc(100vh - 24rem)"
       />
-
-      {/* Generate Invoice Modal */}
-      {showGenerateForm && (
-        <GenerateInvoiceModal
-          schoolId={schoolId}
-          onClose={() => setShowGenerateForm(false)}
-        />
-      )}
 
       {/* Bulk Send Reminder Drawer (#236 — D2) */}
       <BulkSendInvoiceReminderDrawer
@@ -949,372 +922,6 @@ function BulkIssueConfirmModal({
           </Button>
         </div>
       </motion.div>
-    </div>
-  )
-}
-
-// ============================================================================
-// GENERATE INVOICE MODAL
-// ============================================================================
-
-function GenerateInvoiceModal({
-  schoolId,
-  onClose,
-}: {
-  schoolId: string
-  onClose: () => void
-}) {
-  const { t } = useTranslation('payments')
-  const finSettings = useFinanceSettings()
-  const { format: formatCurr } = useCurrency(finSettings)
-  const generateMutation = useGenerateInvoice(schoolId)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !generateMutation.isPending) onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose, generateMutation.isPending])
-
-  const { data: feeStructureData } = useFeeStructures(schoolId)
-  const { data: academicYearsData } = useAcademicYears(schoolId)
-  const feeStructures = Array.isArray(feeStructureData) ? feeStructureData : []
-
-  // Filter to active/planning years, sorted most recent first
-  const academicYears = useMemo(() => {
-    const raw = Array.isArray(academicYearsData) ? academicYearsData : []
-    return raw
-      .filter((y) => y.status === 'active' || y.status === 'planning')
-      .sort((a, b) => b.startDate.localeCompare(a.startDate))
-  }, [academicYearsData])
-
-  const [selectedStudent, setSelectedStudent] = useState<SelectedStudent | null>(null)
-  const [selectedFees, setSelectedFees] = useState<string[]>([])
-  const [dueDate, setDueDate] = useState('')
-  const [academicYear, setAcademicYear] = useState('')
-
-  // Auto-select current academic year
-  useEffect(() => {
-    if (!academicYear && academicYears.length > 0) {
-      const current = academicYears.find((y) => y.isCurrent)
-      setAcademicYear(current?.name ?? academicYears[0].name)
-    }
-  }, [academicYears, academicYear])
-  const [billingPeriod, setBillingPeriod] = useState('')
-  const [notes, setNotes] = useState('')
-  const [includeBroughtForward, setIncludeBroughtForward] = useState(true)
-  // FB-3.10 — set when generate() returns 409 AGREEMENT_ACTIVE.
-  const [agreementConflict, setAgreementConflict] = useState<AgreementActiveError | null>(null)
-
-  // The server bills whatever fee structure ids it is sent; this list is the
-  // only check that a fee is active, in the chosen year, and for this grade.
-  const yearOf = (name: string) => ({ id: academicYears.find((y) => y.name === name)?.yearId, name })
-  const appliesTo = (fee: FeeStructure, student: SelectedStudent) =>
-    feeApplies(fee, { currentGradeLevel: student.currentGradeLevel ?? '' })
-  const yearFees = feeStructures.filter((f) => isBillableFee(f, yearOf(academicYear)))
-  const feeOptions = selectedStudent
-    ? [
-        ...yearFees.filter((f) => appliesTo(f, selectedStudent)).map((fee) => ({ fee, applies: true })),
-        ...yearFees.filter((f) => !appliesTo(f, selectedStudent)).map((fee) => ({ fee, applies: false })),
-      ]
-    : []
-
-  // A fee chosen for one student or year must not ride along, unseen, after
-  // the operator switches to another.
-  const keepSelectable = (student: SelectedStudent | null, yearName: string) => {
-    const year = yearOf(yearName)
-    setSelectedFees((prev) =>
-      prev.filter((id) => {
-        const fee = feeStructures.find((f) => f.id === id)
-        return !!student && !!fee && isBillableFee(fee, year) && appliesTo(fee, student)
-      }),
-    )
-  }
-  const changeStudent = (student: SelectedStudent | null) => {
-    setSelectedStudent(student)
-    keepSelectable(student, academicYear)
-  }
-  const changeAcademicYear = (yearName: string) => {
-    setAcademicYear(yearName)
-    keepSelectable(selectedStudent, yearName)
-  }
-
-  const selectedFeeStructures = feeStructures.filter((f: any) => selectedFees.includes(f.id))
-  const subtotal = selectedFeeStructures.reduce((sum: number, f: any) => sum + (f.amount || 0), 0)
-  const taxTotal = selectedFeeStructures.reduce(
-    (sum: number, f: any) => sum + ((f.amount || 0) * (f.taxRate || 0)) / 100,
-    0
-  )
-  const grandTotal = subtotal + taxTotal
-
-  const buildDto = () => ({
-    studentId: selectedStudent!.studentId,
-    feeStructureIds: selectedFees,
-    dueDate,
-    academicYear,
-    billingPeriod: billingPeriod || undefined,
-    notes: notes || undefined,
-    // On by default server-side; sent only to turn it off.
-    ...(includeBroughtForward ? {} : { includeBalanceBroughtForward: false }),
-  })
-
-  const handleSubmit = async () => {
-    if (!selectedStudent || selectedFees.length === 0 || !dueDate || !academicYear) {
-      toast.error(t('invoices.requiredFields'))
-      return
-    }
-    try {
-      await generateMutation.mutateAsync({ data: buildDto() })
-      toast.success(t('invoices.generated'))
-      onClose()
-    } catch (err) {
-      // FB-3.10 — an active agreement covers this student; surface the override
-      // dialog instead of a generic error toast.
-      const conflict = parseAgreementActive(err)
-      if (conflict) {
-        setAgreementConflict(conflict)
-        return
-      }
-      // Surface the backend's own message (first Zod validation error, then
-      // the top-level message); the generic string is the last resort only.
-      toast.error(
-        extractValidationErrors(err)[0]?.message ??
-          extractApiMessage(err) ??
-          t('invoices.generateFailed'),
-      )
-    }
-  }
-
-  // FB-3.10 — retry as standard (catalog) billing, bypassing the agreement.
-  // Requires billing:manage — the dialog only exposes this action to managers.
-  const handleOverride = async () => {
-    if (!selectedStudent) return
-    try {
-      await generateMutation.mutateAsync({ data: buildDto(), overrideAgreement: true })
-      toast.success(t('agreement.overrideSuccess'))
-      setAgreementConflict(null)
-      onClose()
-    } catch {
-      toast.error(t('agreement.overrideFailed'))
-    }
-  }
-
-  const toggleFee = (feeId: string) => {
-    setSelectedFees((prev) =>
-      prev.includes(feeId) ? prev.filter((id) => id !== feeId) : [...prev, feeId]
-    )
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-lg max-h-[80vh] overflow-y-auto p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="generate-invoice-title"
-      >
-        <h2 id="generate-invoice-title" className="text-lg font-semibold text-[rgb(var(--text-primary))] mb-4">
-          {t('invoices.generateInvoice')}
-        </h2>
-
-        <div className="space-y-4">
-          {/* Student */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.studentRequired')}
-            </label>
-            <StudentSearchInput
-              schoolId={schoolId}
-              value={selectedStudent}
-              onChange={changeStudent}
-            />
-          </div>
-
-          {/* Fee Structures */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.feeStructuresRequired')}
-            </label>
-            {selectedStudent && !selectedStudent.currentGradeLevel && (
-              <p role="status" className="text-xs text-[rgb(var(--state-warning-fg))] mb-1">
-                {t('invoices.feeGradeUnknown')}
-              </p>
-            )}
-            <div className="space-y-2 max-h-40 overflow-y-auto border border-[rgb(var(--border-primary))] rounded-lg p-2">
-              {!selectedStudent ? (
-                <p className="text-xs text-[rgb(var(--text-tertiary))] p-2">
-                  {t('invoices.chooseStudentForFees')}
-                </p>
-              ) : feeOptions.length === 0 ? (
-                <p className="text-xs text-[rgb(var(--text-tertiary))] p-2">
-                  {t('invoices.noFeesForYear', { year: academicYear })}
-                </p>
-              ) : (
-                feeOptions.map(({ fee, applies }) => (
-                  <label
-                    key={fee.id}
-                    className={[
-                      'flex items-center gap-2 px-2 py-1.5 rounded',
-                      applies
-                        ? 'hover:bg-[rgb(var(--background-secondary))] cursor-pointer'
-                        : 'opacity-60 cursor-not-allowed',
-                    ].join(' ')}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedFees.includes(fee.id)}
-                      disabled={!applies}
-                      onChange={() => toggleFee(fee.id)}
-                      className="rounded border-[rgb(var(--border-primary))]"
-                    />
-                    <span className="flex-1 text-sm text-[rgb(var(--text-primary))]">
-                      {fee.name}
-                      {!applies && (
-                        <span className="block text-xs text-[rgb(var(--text-tertiary))]">
-                          {t('bulkGenerate.common.gradesList', { grades: fee.gradeLevels.join(', ') })}
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">
-                      {formatCurr(fee.amount)}
-                    </span>
-                  </label>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Academic Year + Due Date */}
-          <div className="grid grid-cols-2 gap-3">
-            <Select
-              label={t('feeStructure.fields.academicYear')}
-              required
-              value={academicYear}
-              onChange={(v) => changeAcademicYear(v ?? '')}
-              placeholder={t('invoices.selectAcademicYear')}
-              options={academicYears.map((y) => ({
-                value: y.name,
-                label: `${y.name}${y.isCurrent ? ` (${t('feeStructure.academicYearStatus.current')})` : ''}`,
-              }))}
-            />
-            <div>
-              <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-                {t('invoices.dueDateRequired')}
-              </label>
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]"
-              />
-            </div>
-          </div>
-
-          {/* Billing Period */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.billingPeriod')}
-            </label>
-            <input
-              type="text"
-              value={billingPeriod}
-              onChange={(e) => setBillingPeriod(e.target.value)}
-              maxLength={50}
-              placeholder={t('invoices.billingPeriodPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]"
-            />
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('invoices.notes')}
-            </label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              maxLength={500}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none"
-            />
-          </div>
-
-          {/* Balance brought forward */}
-          <label className="flex items-start gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
-            <input
-              type="checkbox"
-              checked={includeBroughtForward}
-              onChange={(e) => setIncludeBroughtForward(e.target.checked)}
-              className="mt-0.5"
-            />
-            <span>
-              <span className="font-medium text-[rgb(var(--text-primary))]">
-                {t('invoices.includeBalanceBroughtForward')}
-              </span>
-              <span className="block text-xs text-[rgb(var(--text-tertiary))]">
-                {t('invoices.includeBalanceBroughtForwardHelp')}
-              </span>
-            </span>
-          </label>
-
-          {/* Totals Preview */}
-          {selectedFees.length > 0 && (
-            <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 space-y-1">
-              <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                <span>{t('summary.subtotal')}</span>
-                <span>{formatCurr(subtotal)}</span>
-              </div>
-              {taxTotal > 0 && (
-                <div className="flex justify-between text-sm text-[rgb(var(--text-secondary))]">
-                  <span>{t('summary.taxTotal')}</span>
-                  <span>{formatCurr(taxTotal)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-sm font-semibold text-[rgb(var(--text-primary))] border-t border-[rgb(var(--border-primary))] pt-1">
-                <span>{t('summary.grandTotal')}</span>
-                <span>{formatCurr(grandTotal)}</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Actions — Cancel is gated while the mutation is pending (matching
-            the Escape-key gate above) so the modal can't be dismissed
-            mid-generate. */}
-        <div className="flex justify-end gap-2 mt-6">
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={generateMutation.isPending}
-          >
-            {t('actions.cancel')}
-          </Button>
-          <Button onClick={handleSubmit} disabled={generateMutation.isPending}>
-            {generateMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-            ) : null}
-            {t('invoices.generateInvoice')}
-          </Button>
-        </div>
-      </motion.div>
-
-      {/* FB-3.10 — active-agreement conflict (409 AGREEMENT_ACTIVE) */}
-      <AnimatePresence>
-        {agreementConflict && (
-          <AgreementActiveDialog
-            schoolId={schoolId}
-            agreementId={agreementConflict.agreementId}
-            existingInvoiceId={agreementConflict.existingInvoiceId}
-            coveredFeeTypes={agreementConflict.coveredFeeTypes ?? []}
-            onOverride={handleOverride}
-            isOverriding={generateMutation.isPending}
-            onClose={() => setAgreementConflict(null)}
-          />
-        )}
-      </AnimatePresence>
     </div>
   )
 }

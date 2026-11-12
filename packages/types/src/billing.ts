@@ -58,6 +58,10 @@ export interface FeeStructure {
   effectiveFrom: string // ISO date
   effectiveTo?: string // ISO date, null = indefinite
   version?: number
+  /** The first version's id; every later version of this fee carries it. */
+  versionParentId?: string
+  /** Who this fee is for (empty = everyone). */
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
   createdAt: string
   updatedAt: string
 }
@@ -275,8 +279,17 @@ export interface GenerateInvoiceDto {
     amount: number
     reason?: string
   }>
+  /** One-off charges billed alongside the catalog fees (at most 10). */
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
+  /** Issue the invoice in the same call; omitted, it is saved as a draft. */
+  autoIssue?: boolean
   /** Send `false` for an invoice that states its own charges only. */
   includeBalanceBroughtForward?: boolean
+  /**
+   * The student's grade. Only when it is sent does the server refuse fees the
+   * grade or the student's enrollment type does not get.
+   */
+  gradeLevel?: string
 }
 
 export interface InvoiceFilterDto {

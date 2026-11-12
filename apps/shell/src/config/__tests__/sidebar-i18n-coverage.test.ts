@@ -8,7 +8,7 @@ type NavMessages = Record<string, unknown>;
 const CRITICAL_BREADCRUMB_SEGMENTS = [
   "finance",
   "invoices",
-  "bulk-generate",
+  "generate",
   "configuration",
   "fee-structures",
   "accounts",

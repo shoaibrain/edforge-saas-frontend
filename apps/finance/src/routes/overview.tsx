@@ -262,7 +262,7 @@ function FinanceOverviewContent({ schoolId }: { schoolId: string }) {
                 label: t("overview.actions.bulkInvoice"),
                 icon: <FileStack className="h-3.5 w-3.5" />,
                 ariaLabel: t("overview.actions.bulkInvoiceAria"),
-                onClick: () => navigate({ to: "/invoices/bulk-generate" }),
+                onClick: () => navigate({ to: "/invoices/generate", search: { mode: "batch" } }),
               },
               {
                 label: t("overview.actions.recordPayment"),

@@ -1,18 +1,15 @@
 /**
- * Bulk Generate Invoices — invoice math projections.
+ * Generate invoices — batch invoice math.
  *
  * Pure functions over already-resolved students + selected fees +
- * customLines. Used by:
- *   - Step 2 live rail (grand total preview as operator picks fees).
- *   - Step 4 per-student preview (line-item breakdown rendered before
- *     commit).
- *   - skipZeroTotal client-side projection (matches the BE pre-filter so
- *     the operator-visible count and the actual generated count agree).
+ * customLines. Used by the batch Check (per-grade totals and the per-student
+ * rows) and the skipZeroTotal projection, which matches the server's
+ * pre-filter so the count shown and the count generated agree.
  *
  * NO discounts: the backend's bulkGenerateInvoiceSchema carries no discounts
- * field, so bulk invoices always bill full price. Discounts are only
- * supported on the single-invoice generate path — the projection here must
- * match what the BE actually bills.
+ * field, so batch invoices always bill full price. Discounts are only
+ * supported on One student — the projection here must match what the
+ * server actually bills.
  *
  * Phase 1 simplifications (lift in Phase 2):
  *   - No per-grade fee bands. Today's FeeStructure has flat `amount`; the
@@ -77,7 +74,7 @@ export function isBillableFee(
 
 /**
  * Count how many of the selected students each fee actually applies to.
- * Drives the Step 2 coverage chip ("Applies to all 86" / "62 of 86 · 24 skipped").
+ * Drives the batch charges table's "Applies to" column.
  */
 export function coverageOf(
   fee: FeeStructure,
@@ -91,9 +88,23 @@ export function coverageOf(
 }
 
 /**
- * Project ONE student's invoice from the wizard's current state. Returns
- * the line breakdown + totals so the per-student preview (Step 4) can
- * render them and the skipZeroTotal projection can compare totals to 0.
+ * A line's tax exactly as the server bills it (`invoices.service.ts`): tax on
+ * the amount after discount, `Math.round(amount × rate) / 100`, then the line
+ * rounded to cents. Agreement and one-off lines carry no tax.
+ */
+export function lineTax(afterDiscount: number, taxRate: number): number {
+  if (afterDiscount <= 0 || !taxRate) return 0
+  return Math.round(Math.round(afterDiscount * taxRate) / 100 * 100) / 100
+}
+
+export function lineTotalWithTax(afterDiscount: number, taxRate: number): number {
+  return Math.round((afterDiscount + lineTax(afterDiscount, taxRate)) * 100) / 100
+}
+
+/**
+ * Project ONE student's invoice. Returns the line breakdown + totals so the
+ * Check's student rows can render them and the skipZeroTotal projection can
+ * compare totals to 0.
  *
  * Custom lines are added regardless of fee applicability — they're
  * operator-supplied "applies to everyone" line items by definition.
@@ -133,14 +144,15 @@ export function computeStudentInvoice(
       })
       continue
     }
+    const total = lineTotalWithTax(base, Number(fee.taxRate) || 0)
     lines.push({
       key: fee.id,
       name: fee.name,
       feeStructureId: fee.id,
       base,
-      total: base,
+      total,
     })
-    subtotal += base
+    subtotal += total
   }
 
   const agreementAmount = Number(agreement?.agreementAmount) || 0
@@ -184,12 +196,11 @@ export function computeStudentInvoice(
 }
 
 /**
- * Project every selected student → roll up to a batch summary. Used by
- * Step 2's live rail and Step 4's grand-total card.
+ * Project every selected student → roll up to a batch summary.
  *
  * When `skipZeroTotal` is true, students whose total = 0 are excluded
  * from `billableTotal` and `avgPerStudent`; `zeroCount` exposes how many
- * — so the wizard can show "12 invoices will be skipped (zero total)".
+ * — so the Check can say how many zero-total students are skipped.
  */
 export function computeBatch(
   students: ReadonlyArray<StudentSearchResult>,
@@ -253,37 +264,4 @@ export function resolveCustomLineItems(
     if (out.length >= 10) break
   }
   return out
-}
-
-/**
- * Build the invoice-number prefix preview shown in Step 3. Format:
- *   INV-{schoolCode}-{ayShort}-{termCode}-{0001..N}
- * No reservation — Phase 2 (P2.4) adds an actual reservation API. For
- * now this is operator confirmation copy.
- */
-export function buildNumberPreview(opts: {
-  schoolCode: string
-  academicYear: string
-  billingPeriod: string
-  studentCount: number
-}): { prefix: string; first: string; last: string } {
-  const sc = (opts.schoolCode || 'XXX').toUpperCase()
-  // AY: take last 4 digits if present (e.g. "2083 BS · 2026-27 AD" → "2026")
-  const ayMatch = opts.academicYear.match(/\d{4}/g)
-  const ay = ayMatch ? ayMatch[ayMatch.length - 1] : 'YYYY'
-  const term = termCode(opts.billingPeriod)
-  const prefix = `INV-${sc}-${ay}-${term}-`
-  const n = Math.max(1, opts.studentCount)
-  const first = prefix + '0001'
-  const last = prefix + String(n).padStart(4, '0')
-  return { prefix, first, last }
-}
-
-function termCode(billingPeriod: string): string {
-  const bp = billingPeriod.toLowerCase()
-  if (bp.includes('first') || bp.includes('1')) return 'T1'
-  if (bp.includes('second') || bp.includes('2')) return 'T2'
-  if (bp.includes('third') || bp.includes('3')) return 'T3'
-  if (bp.includes('fourth') || bp.includes('4')) return 'T4'
-  return 'BP'
 }

@@ -19,13 +19,17 @@ export {
   getStudentLedger,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  issueInvoicesInChunks,
+  ISSUE_CHUNK_SIZE,
   downloadInvoicePdf,
   getBulkPreview,
+  getBulkPreviewByGrade,
   invoicesService,
 } from './services/invoices.service'
 export type {
   InvoiceListParams,
   BulkGenerateInvoiceResponse,
+  BulkSkippedStudent,
   BulkGenerateInvoiceDto,
   BulkGenerateOptions,
   BulkGenerateResult,
@@ -33,6 +37,9 @@ export type {
   BulkIssueInvoicesResponse,
   BulkPreviewParams,
   BulkPreviewResponse,
+  GradePreview,
+  GradePreviewRequest,
+  IssueInChunksResult,
 } from './services/invoices.service'
 export type {
   FinancePaginatedResponse,
@@ -83,8 +90,9 @@ export {
   searchStudents,
   listAllStudents,
   getStudentFamily,
+  getGradeCounts,
 } from './services/students.service'
-export type { StudentSearchResult } from './services/students.service'
+export type { StudentSearchResult, GradeCount } from './services/students.service'
 
 // Pilot Onboarding Hardening PD.3.1 — opening-balance write
 export { setOpeningBalance } from './services/student-accounts.service'
@@ -115,10 +123,24 @@ export {
   useDeleteFeeStructure,
 } from './hooks/useFeeStructures'
 export {
+  getStudentBillableFees,
+  previewInvoice,
+  isUnsupportedRoute,
+} from './services/billing-resolution.service'
+export type {
+  BillableFee,
+  StudentBillableFees,
+  InvoicePreview,
+  InvoicePreviewLine,
+  InvoicePreviewBlocker,
+} from './services/billing-resolution.service'
+export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
+export {
   useStudentPayables,
   loadStudentPayables,
   PAYABLE_INVOICE_STATUSES,
   type StudentPayables,
+  type BilledFee,
 } from './hooks/useStudentPayables'
 export {
   useStudentInvoiceHistory,
@@ -154,7 +176,9 @@ export {
   useCreateRefund,
   useBulkGenerateInvoices,
   useBulkPreview,
+  useBulkPreviewByGrade,
   useBulkIssueInvoices,
+  useIssueInvoicesInChunks,
   useDashboardSummary,
   useExportInvoicesCsv,
   useExportPaymentsCsv,
@@ -164,6 +188,7 @@ export {
   useSearchStudents,
   useStudentFamily,
   useEnrolledStudents,
+  useGradeCounts,
 } from './hooks/usePayments'
 
 // Family-billing (FB) — agreements hooks
