@@ -8,6 +8,7 @@ vi.mock('@edforge/api-client', () => ({
 
 import { apiGet } from '@edforge/api-client'
 import { loadStudentInvoiceHistory } from '../hooks/useStudentInvoiceHistory'
+import { paymentKeys } from '../hooks/usePayments'
 
 const mockApiGet = vi.mocked(apiGet)
 
@@ -37,5 +38,13 @@ describe('loadStudentInvoiceHistory', () => {
       limit: 100,
       cursor: 'c2',
     })
+  })
+})
+
+describe("a student's invoice keys", () => {
+  it("sit under the school's invoices, so issuing or cancelling an invoice refreshes them", () => {
+    const invoices = [...paymentKeys.invoices('school-a')]
+    expect(paymentKeys.studentInvoiceHistory('school-a', 'stu-1').slice(0, invoices.length)).toEqual(invoices)
+    expect(paymentKeys.studentPayables('school-a', 'stu-1').slice(0, invoices.length)).toEqual(invoices)
   })
 })

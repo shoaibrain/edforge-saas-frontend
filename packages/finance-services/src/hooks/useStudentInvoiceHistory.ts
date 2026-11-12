@@ -31,7 +31,7 @@ export async function loadStudentInvoiceHistory(
 
 export function useStudentInvoiceHistory(schoolId: string, studentId: string | null) {
   return useQuery({
-    queryKey: [...paymentKeys.all, 'studentInvoiceHistory', schoolId, studentId ?? ''] as const,
+    queryKey: paymentKeys.studentInvoiceHistory(schoolId, studentId ?? ''),
     queryFn: () => loadStudentInvoiceHistory(schoolId, studentId!),
     enabled: !!schoolId && !!studentId,
     staleTime: 30 * 1000,
