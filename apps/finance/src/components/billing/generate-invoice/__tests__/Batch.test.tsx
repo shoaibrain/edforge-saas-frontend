@@ -34,6 +34,10 @@ const fee = (id: string, gradeLevels: string[], over: Record<string, unknown> = 
   ...over,
 })
 
+// One array each, as React Query hands back the same data between renders.
+const FEES = [fee('Exam', []), fee('Grade 1 Fee', ['1'], { feeType: 'tuition', frequency: 'annual', amount: 3000 })]
+const YEARS = [{ yearId: 'ay-26', name: '2026-2027', status: 'active', isCurrent: true, startDate: '2026-04-14' }]
+
 const h = vi.hoisted(() => ({
   roster: [] as Student[],
   generate: vi.fn(),
@@ -41,6 +45,7 @@ const h = vi.hoisted(() => ({
   job: undefined as unknown,
   navigate: vi.fn(),
   previewCalls: [] as unknown[][],
+  freshFees: false,
 }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
@@ -48,14 +53,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
   return {
     ...actual,
     useEnrolledStudents: () => ({ data: h.roster, isLoading: false, isError: false, refetch: vi.fn() }),
-    useFeeStructures: () => ({
-      isLoading: false,
-      data: [fee('Exam', []), fee('Grade 1 Fee', ['1'], { feeType: 'tuition', frequency: 'annual', amount: 3000 })],
-    }),
-    useAcademicYears: () => ({
-      isLoading: false,
-      data: [{ yearId: 'ay-26', name: '2026-2027', status: 'active', isCurrent: true, startDate: '2026-04-14' }],
-    }),
+    useFeeStructures: () => ({ isLoading: false, data: h.freshFees ? FEES.map((f) => ({ ...f })) : FEES }),
+    useAcademicYears: () => ({ isLoading: false, data: YEARS }),
     useBulkGenerateInvoices: () => ({ mutate: h.generate, isPending: false }),
     useBulkPreviewByGrade: (...args: unknown[]) => {
       h.previewCalls.push(args)
@@ -143,6 +142,7 @@ afterEach(() => {
   h.navigate.mockReset()
   h.job = undefined
   h.previewCalls = []
+  h.freshFees = false
 })
 
 describe('Batch — who and what', () => {
@@ -178,6 +178,12 @@ describe('Batch — who and what', () => {
     expect(params.detail).toBe('lines')
     expect(requests.find((r) => r.grade === '1')?.feeStructureIds.sort()).toEqual(['Exam', 'Grade 1 Fee'])
     expect(requests.find((r) => r.grade === '2')?.feeStructureIds).toEqual(['Exam'])
+  })
+
+  it('finishes the check when the fee list comes back as a new copy of the same fees', async () => {
+    h.freshFees = true
+    await readyOneGrade()
+    expect(generateButton()).not.toHaveAttribute('aria-disabled', 'true')
   })
 
   it('warns when a grade gets no tuition fee', async () => {

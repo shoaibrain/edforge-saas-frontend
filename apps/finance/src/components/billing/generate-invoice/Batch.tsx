@@ -147,13 +147,18 @@ export function Batch({ schoolId }: { schoolId: string }) {
     }),
     [groups, whoMode, feeIds, selectedRows, period],
   )
-  const debounced = useDebouncedValue(previewInputs, CHECK_DEBOUNCE_MS)
+  // Compared by value: a refetch that returns the same roster or fees must
+  // not restart the check.
+  const inputsKey = JSON.stringify(previewInputs)
+  const debouncedKey = useDebouncedValue(inputsKey, CHECK_DEBOUNCE_MS)
+  const debounced = useMemo(() => JSON.parse(debouncedKey) as typeof previewInputs, [debouncedKey])
+  const settled = debouncedKey === inputsKey
   const waiting = groups.length === 0 || feeIds.length === 0 || !period
   const previewQuery = useBulkPreviewByGrade(
     schoolId,
     debounced.requests,
     { billingPeriod: debounced.period, detail: 'lines' },
-    { enabled: !waiting && debounced === previewInputs },
+    { enabled: !waiting && settled },
   )
   const previews = useMemo(() => new Map((previewQuery.data ?? []).map((p) => [p.grade, p.preview])), [previewQuery.data])
   const checkGroups = useMemo(() => groups.map((g) => ({ ...g, preview: previews.get(g.grade) })), [groups, previews])
@@ -162,7 +167,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
     () => serverCheck ?? summarizeBatchCheck(checkGroups, selectedRows.map((r) => r.fee), selectedMap, customLines),
     [serverCheck, checkGroups, selectedRows, selectedMap, customLines],
   )
-  const checking = !waiting && (debounced !== previewInputs || previewQuery.isFetching)
+  const checking = !waiting && (!settled || previewQuery.isFetching)
   const tuitionMissing = waiting
     ? []
     : groups
