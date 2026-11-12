@@ -22,9 +22,9 @@ interface ReceiptDetailAsideProps {
   status: string
   settings: ResolvedSettings
   /**
-   * Link the student's account. Off for a payment spread over several
-   * targets: it may cover several children, and `receipt.studentId` names
-   * only the first. The shares card links each child's account instead.
+   * Link the student's account. Off for a family payment: it covers several
+   * children, and `receipt.studentId` names only the first. The shares card
+   * links each child's account instead.
    */
   showAccountLink?: boolean
 }

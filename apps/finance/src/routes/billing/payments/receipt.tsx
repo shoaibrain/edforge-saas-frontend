@@ -231,7 +231,7 @@ export default function FinanceReceiptPage() {
           receipt={receipt}
           status={status}
           settings={settings}
-          showAccountLink={shape.kind === 'invoice'}
+          showAccountLink={shape.kind === 'invoice' || !payment?.familyId}
         />
       </div>
 
