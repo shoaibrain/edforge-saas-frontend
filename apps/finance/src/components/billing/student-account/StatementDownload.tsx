@@ -88,7 +88,10 @@ export function StatementDownload({
       setOpen(false)
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close(true)
+      if (e.key !== 'Escape') return
+      // A date input's calendar open inside the panel closes first, on its own.
+      if (panelRef.current?.querySelector('[aria-expanded="true"]')) return
+      close(true)
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)

@@ -274,6 +274,8 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
           ref={triggerRef}
           type="button"
           disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={showPicker}
           onClick={() => !disabled && setShowPicker(!showPicker)}
           className={`
             w-full flex items-center gap-2 px-3 py-2 rounded-xl border text-sm text-left transition-all
