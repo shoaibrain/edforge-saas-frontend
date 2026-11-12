@@ -197,6 +197,7 @@ describe('interactive primitive focus-ring baseline', () => {
       TablePresetTabs: 'semantic-pass',
       TableBulkBar: 'semantic-pass',
       'PageHeader pagebar': 'semantic-pass',
+      PdfAction: 'semantic-pass',
       Accordion: 'semantic-pass',
       Dropdown: 'semantic-pass',
       'AttendanceHeatmap navigation': 'semantic-pass',
