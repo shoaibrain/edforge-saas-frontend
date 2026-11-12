@@ -285,6 +285,11 @@ export interface GenerateInvoiceDto {
   autoIssue?: boolean
   /** Send `false` for an invoice that states its own charges only. */
   includeBalanceBroughtForward?: boolean
+  /**
+   * The student's grade. Only when it is sent does the server refuse fees the
+   * grade or the student's enrollment type does not get.
+   */
+  gradeLevel?: string
 }
 
 export interface InvoiceFilterDto {

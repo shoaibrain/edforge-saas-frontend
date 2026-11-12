@@ -297,6 +297,10 @@ export interface BulkPreviewParams {
   gradeLevels?: string[]
   feeStructureIds?: string[]
   billingPeriod?: string
+  /** Required with `detail`. */
+  academicYear?: string
+  /** Priced into each student's lines with `detail`, as the run will bill them. */
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
   /** `'lines'`: each student row carries the server's resolved invoice lines. */
   detail?: 'lines'
 }
@@ -336,7 +340,9 @@ export interface BulkPreviewResponse {
     /** The agreement already priced this term — generation will reject. */
     agreementBlocked?: boolean
     /** With `detail=lines`: what the server will do with this student. */
-    status?: 'billable' | 'duplicate' | 'agreement_blocked' | 'no_applicable_fees' | 'zero_total'
+    status?: 'billable' | 'duplicate' | 'agreement_blocked' | 'no_applicable_fees' | 'zero_total' | 'unavailable'
+    /** With status `unavailable`: why the server could not check this student. Not in `totals`. */
+    error?: string
     duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
     lines?: InvoicePreviewLine[]
     total?: number
@@ -428,7 +434,7 @@ export interface GradePreview {
 export async function getBulkPreviewByGrade(
   schoolId: string,
   groups: readonly GradePreviewRequest[],
-  params: Pick<BulkPreviewParams, 'billingPeriod' | 'detail'>,
+  params: Pick<BulkPreviewParams, 'billingPeriod' | 'academicYear' | 'customLineItems' | 'detail'>,
 ): Promise<GradePreview[]> {
   const out: GradePreview[] = new Array(groups.length)
   let next = 0
@@ -437,19 +443,32 @@ export async function getBulkPreviewByGrade(
       while (next < groups.length) {
         const i = next++
         const group = groups[i]
-        out[i] = {
-          grade: group.grade,
-          preview: await getBulkPreview(
+        const request = (p: typeof params) =>
+          getBulkPreview(
             schoolId,
             group.studentIds
-              ? { ...params, feeStructureIds: group.feeStructureIds, selectionMode: 'students', studentIds: group.studentIds }
-              : { ...params, feeStructureIds: group.feeStructureIds, selectionMode: 'grades', gradeLevels: [group.grade] },
-          ),
+              ? { ...p, feeStructureIds: group.feeStructureIds, selectionMode: 'students', studentIds: group.studentIds }
+              : { ...p, feeStructureIds: group.feeStructureIds, selectionMode: 'grades', gradeLevels: [group.grade] },
+          )
+        let preview: BulkPreviewResponse
+        try {
+          preview = await request(params)
+        } catch (err) {
+          // The server prices at most 500 students per request with lines; a
+          // larger grade still gets its counts and duplicates.
+          if (!params.detail || !isDetailLimitExceeded(err)) throw err
+          preview = await request({ ...params, detail: undefined })
         }
+        out[i] = { grade: group.grade, preview }
       }
     }),
   )
   return out
+}
+
+function isDetailLimitExceeded(err: unknown): boolean {
+  const response = (err as { response?: { status?: number; data?: { code?: unknown } } })?.response
+  return response?.status === 413 && response.data?.code === 'BULK_PREVIEW_DETAIL_LIMIT_EXCEEDED'
 }
 
 /**
@@ -509,6 +528,10 @@ async function fetchBulkPreview(
     q.feeStructureIds = params.feeStructureIds.join(',')
   }
   if (params.billingPeriod) q.billingPeriod = params.billingPeriod
+  if (params.academicYear) q.academicYear = params.academicYear
+  if (params.customLineItems && params.customLineItems.length > 0) {
+    q.customLineItems = JSON.stringify(params.customLineItems)
+  }
   if (params.detail) q.detail = params.detail
   return apiGet<BulkPreviewResponse>(
     `/finance/schools/${schoolId}/invoices/bulk-preview`,

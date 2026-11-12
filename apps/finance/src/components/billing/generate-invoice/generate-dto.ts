@@ -78,6 +78,8 @@ export function singleInvoiceTotals(
 
 export function buildSingleDto(input: {
   studentId: string
+  /** Sent so the server enforces the same fee rules the picker showed. */
+  gradeLevel?: string
   feeStructureIds: string[]
   discounts: Readonly<Record<string, string>>
   /** Why, per fee id; printed with the discount. */
@@ -98,6 +100,7 @@ export function buildSingleDto(input: {
   const notes = settings.notes.trim()
   return {
     studentId: input.studentId,
+    ...(input.gradeLevel ? { gradeLevel: input.gradeLevel } : {}),
     feeStructureIds: input.feeStructureIds,
     academicYear: settings.academicYear,
     billingPeriod: settings.billingPeriod.trim(),
@@ -146,8 +149,11 @@ export function buildBatchDto(input: {
 
 export type CheckedStudent = ComputedInvoice & {
   agreement?: StudentAgreementPricing
-  /** Why the server will not bill this student; absent when it will. */
-  excluded?: 'agreement_blocked' | 'duplicate' | 'no_fee'
+  /**
+   * Why the server will not bill this student; absent when it will.
+   * `unchecked`: the server could not check them, and the run will try again.
+   */
+  excluded?: 'agreement_blocked' | 'duplicate' | 'no_fee' | 'unchecked'
   /** The invoice that already bills this student for the period. */
   billedOn?: { invoiceId: string; invoiceNumber: string }
 }
@@ -165,6 +171,8 @@ export interface GradeCheck {
   agreementPriced: number
   agreementBlocked: number
   noFee: number
+  /** Students the server could not check; outside `invoices` and `total`. */
+  unchecked: number
   total: number
   /** The amount every standard student in the grade is billed, when they all match. */
   eachAmount?: number
@@ -252,6 +260,7 @@ export function summarizeBatchCheck(
       agreementPriced: billable.filter((s) => s.agreement).length,
       agreementBlocked: checked.filter((s) => s.excluded === 'agreement_blocked').length,
       noFee: checked.filter((s) => s.excluded === 'no_fee').length,
+      unchecked: 0,
       total: round2(total),
       eachAmount,
       students: checked,
@@ -306,7 +315,9 @@ export function summarizeServerCheck(
             ? 'agreement_blocked'
             : row.status === 'no_applicable_fees' || row.status === 'zero_total'
               ? 'no_fee'
-              : undefined
+              : row.status === 'unavailable'
+                ? 'unchecked'
+                : undefined
       return {
         studentId: row.studentId,
         studentName: names.get(row.studentId) ?? row.studentId,
@@ -333,6 +344,7 @@ export function summarizeServerCheck(
       agreementPriced: billable.filter((s) => s.agreement).length,
       agreementBlocked: checked.filter((s) => s.excluded === 'agreement_blocked').length,
       noFee: checked.filter((s) => s.excluded === 'no_fee').length,
+      unchecked: checked.filter((s) => s.excluded === 'unchecked').length,
       total: round2(billable.reduce((sum, s) => sum + s.total, 0)),
       eachAmount: standardTotals.size === 1 ? [...standardTotals][0] : undefined,
       students: checked,

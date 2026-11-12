@@ -99,12 +99,16 @@ describe('buildSingleDto', () => {
     expect(buildSingleDto({ ...base, settings: settings(), issue: false })).not.toHaveProperty('autoIssue')
   })
 
-  it('sends includeBalanceBroughtForward only to turn it off, and never a grade', () => {
+  it('sends includeBalanceBroughtForward only to turn it off', () => {
     const on = buildSingleDto({ ...base, settings: settings(), issue: true })
     const off = buildSingleDto({ ...base, settings: settings({ includeBalanceBroughtForward: false }), issue: true })
     expect(on).not.toHaveProperty('includeBalanceBroughtForward')
     expect(off.includeBalanceBroughtForward).toBe(false)
-    expect(on).not.toHaveProperty('gradeLevel')
+  })
+
+  it('sends the student’s grade when known, so the server checks the fee rules', () => {
+    expect(buildSingleDto({ ...base, gradeLevel: '4', settings: settings(), issue: false }).gradeLevel).toBe('4')
+    expect(buildSingleDto({ ...base, settings: settings(), issue: false })).not.toHaveProperty('gradeLevel')
   })
 })
 
@@ -257,6 +261,25 @@ describe('summarizeServerCheck', () => {
       excluded: 'duplicate',
       billedOn: { invoiceId: 'i9', invoiceNumber: 'INV-9' },
     })
+  })
+
+  it('lists students the server could not check, outside the invoices and the total', () => {
+    const check = summarizeServerCheck([
+      {
+        grade: '2',
+        students: g2,
+        preview: preview({
+          studentCount: 2,
+          students: [
+            { studentId: 'b1', billingSource: 'standard', status: 'billable', lines: [line(17000)], total: 17000 },
+            { studentId: 'b2', billingSource: 'standard', status: 'unavailable', error: 'timeout', lines: [], total: 0 },
+          ],
+        }),
+      },
+    ])!
+    expect(check).toMatchObject({ invoices: 1, total: 17000 })
+    expect(check.grades[0]).toMatchObject({ unchecked: 1, invoices: 1 })
+    expect(check.grades[0].students.find((s) => s.studentId === 'b2')?.excluded).toBe('unchecked')
   })
 
   it('is null when a preview has no per-student lines (an older backend)', () => {

@@ -38,7 +38,7 @@ import { InvoiceLines, type FeeLineView } from './InvoiceLines'
 import { InvoiceSettingsFields } from './InvoiceSettingsFields'
 import { PeriodControl } from './PeriodControl'
 import { collapseFees, type CatalogFee } from './catalog'
-import { coverageOf, feeApplies, isBillableFee } from './compute'
+import { coverageOf, feeApplies, isBillableFee, resolveCustomLineItems } from './compute'
 import { lineMeta, pickerGroups } from './fee-views'
 import { buildBatchDto, summarizeBatchCheck, summarizeServerCheck, type BatchTarget } from './generate-dto'
 import { gradeLabelOf, usableAcademicYears } from './labels'
@@ -131,6 +131,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
 
   // ── The server's check, one request per grade with that grade's fees ────
   const period = invoice.billingPeriod.trim()
+  const oneOffFallback = t('generateInvoices.charges.oneOffFallback')
   const previewInputs = useMemo(
     () => ({
       requests: groups.map<GradePreviewRequest>((g) => {
@@ -144,8 +145,10 @@ export function Batch({ schoolId }: { schoolId: string }) {
           : { grade: g.grade, studentIds: g.students.map((s) => s.studentId), feeStructureIds: ids }
       }),
       period,
+      academicYear: invoice.academicYear,
+      customLineItems: resolveCustomLineItems(customLines, oneOffFallback),
     }),
-    [groups, whoMode, feeIds, selectedRows, period],
+    [groups, whoMode, feeIds, selectedRows, period, invoice.academicYear, customLines, oneOffFallback],
   )
   // Compared by value: a refetch that returns the same roster or fees must
   // not restart the check.
@@ -153,11 +156,16 @@ export function Batch({ schoolId }: { schoolId: string }) {
   const debouncedKey = useDebouncedValue(inputsKey, CHECK_DEBOUNCE_MS)
   const debounced = useMemo(() => JSON.parse(debouncedKey) as typeof previewInputs, [debouncedKey])
   const settled = debouncedKey === inputsKey
-  const waiting = groups.length === 0 || feeIds.length === 0 || !period
+  const waiting = groups.length === 0 || feeIds.length === 0 || !period || !invoice.academicYear
   const previewQuery = useBulkPreviewByGrade(
     schoolId,
     debounced.requests,
-    { billingPeriod: debounced.period, detail: 'lines' },
+    {
+      billingPeriod: debounced.period,
+      academicYear: debounced.academicYear,
+      customLineItems: debounced.customLineItems,
+      detail: 'lines',
+    },
     { enabled: !waiting && settled },
   )
   const previews = useMemo(() => new Map((previewQuery.data ?? []).map((p) => [p.grade, p.preview])), [previewQuery.data])

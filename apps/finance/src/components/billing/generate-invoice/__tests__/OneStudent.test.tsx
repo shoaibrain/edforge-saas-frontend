@@ -250,8 +250,9 @@ describe('One student — generating', () => {
       academicYear: '2026-2027',
       billingPeriod: 'First Term',
       autoIssue: true,
+      // So the server refuses the same fees the picker greys out.
+      gradeLevel: '9',
     })
-    expect(data).not.toHaveProperty('gradeLevel')
     expect(data).not.toHaveProperty('includeBalanceBroughtForward')
     await waitFor(() =>
       expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices/$invoiceId', params: { invoiceId: 'inv-new' }, search: { generated: 'issued' } }),

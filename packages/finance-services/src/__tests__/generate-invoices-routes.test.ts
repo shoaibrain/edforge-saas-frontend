@@ -47,6 +47,27 @@ describe('getBulkPreviewByGrade', () => {
     for (const q of params) expect(q).not.toHaveProperty('studentIds')
   })
 
+  it('sends the year and the one-off lines the server prices into each student’s lines', async () => {
+    await getBulkPreviewByGrade(SCHOOL, [{ grade: '1', feeStructureIds: ['f1'] }], {
+      academicYear: '2026-2027',
+      customLineItems: [{ name: 'Picnic', amount: 500, feeType: 'miscellaneous' }],
+      detail: 'lines',
+    })
+    const [, q] = mockApiGet.mock.calls[0] as [string, Record<string, string>]
+    expect(q.academicYear).toBe('2026-2027')
+    expect(JSON.parse(q.customLineItems)).toEqual([{ name: 'Picnic', amount: 500, feeType: 'miscellaneous' }])
+  })
+
+  it('asks again without lines for a grade over the server’s per-request limit', async () => {
+    mockApiGet.mockRejectedValueOnce(
+      Object.assign(new Error('413'), { response: { status: 413, data: { code: 'BULK_PREVIEW_DETAIL_LIMIT_EXCEEDED' } } }),
+    )
+    const out = await getBulkPreviewByGrade(SCHOOL, [{ grade: '1', feeStructureIds: ['f1'] }], { academicYear: 'y', detail: 'lines' })
+    expect(mockApiGet).toHaveBeenCalledTimes(2)
+    expect((mockApiGet.mock.calls[1] as [string, Record<string, string>])[1]).not.toHaveProperty('detail')
+    expect(out[0].preview.studentCount).toBe(1)
+  })
+
   it('sends picked students by id, keeping the grade they were picked from', async () => {
     const out = await getBulkPreviewByGrade(SCHOOL, [{ grade: '3', studentIds: ['a', 'b'], feeStructureIds: ['f1'] }], {})
     expect(out[0].grade).toBe('3')

@@ -33,6 +33,7 @@ const hasException = (g: GradeCheck) =>
   || g.agreementPriced > 0
   || g.agreementBlocked > 0
   || g.noFee > 0
+  || g.unchecked > 0
   || (g.serverCount !== undefined && g.serverCount !== g.rosterCount)
 
 export function BatchCheck({ check, period, waiting, loading, failed, fromServer, tuitionMissing, format }: BatchCheckProps) {
@@ -155,7 +156,9 @@ function GradeBlock({
         ? t('generateInvoices.batch.rowBlocked')
         : s.excluded === 'no_fee'
           ? t('generateInvoices.batch.rowNoFees')
-          : s.agreement
+          : s.excluded === 'unchecked'
+            ? t('generateInvoices.batch.rowUnchecked')
+            : s.agreement
             ? t('generateInvoices.batch.rowAgreement')
             : null
   const listed = exceptionsOnly ? grade.students.filter((s) => s.excluded || s.agreement) : grade.students
@@ -168,6 +171,7 @@ function GradeBlock({
         {grade.agreementPriced > 0 && <Chip tone="info">{t('generateInvoices.batch.noteAgreement', { count: grade.agreementPriced })}</Chip>}
         {grade.agreementBlocked > 0 && <Chip tone="warn">{t('generateInvoices.batch.noteBlocked', { count: grade.agreementBlocked })}</Chip>}
         {grade.noFee > 0 && <Chip tone="muted">{t('generateInvoices.batch.noteNoFees', { count: grade.noFee })}</Chip>}
+        {grade.unchecked > 0 && <Chip tone="warn">{t('generateInvoices.batch.noteUnchecked', { count: grade.unchecked })}</Chip>}
         <span className="ml-auto text-xs text-[rgb(var(--text-tertiary))]">
           {t('generateInvoices.batch.gradeLine', { invoices: grade.invoices, students: grade.serverCount ?? grade.rosterCount })}{' '}
           <span className="font-mono">{format(grade.total)}</span>

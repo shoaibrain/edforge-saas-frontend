@@ -207,6 +207,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
     student && selectedRows.length > 0 && period && invoice.dueDate && invoice.academicYear && overDiscounted.size === 0
       ? buildSingleDto({
           studentId: student.studentId,
+          gradeLevel: server?.gradeLevel || grade || undefined,
           feeStructureIds: selectedRows.map(feeIdOf),
           discounts: discountsById,
           discountReasons: reasonsById,

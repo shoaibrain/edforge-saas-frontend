@@ -24,8 +24,10 @@ export interface BillableFee {
 }
 
 export interface StudentBillableFees {
-  gradeLevel?: string
-  enrollmentType?: string
+  /** Null when academics could not place the student. */
+  gradeLevel?: string | null
+  /** Null when the student has no enrollment that year, or no fee depends on it. */
+  enrollmentType?: string | null
   fees: BillableFee[]
 }
 

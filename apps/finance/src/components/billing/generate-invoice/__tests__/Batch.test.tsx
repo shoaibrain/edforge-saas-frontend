@@ -174,8 +174,12 @@ describe('Batch — who and what', () => {
     await choosePeriod()
     await checked()
 
-    const [, requests, params] = h.previewCalls.at(-1) as [string, Array<{ grade: string; feeStructureIds: string[] }>, { detail?: string }]
-    expect(params.detail).toBe('lines')
+    const [, requests, params] = h.previewCalls.at(-1) as [
+      string,
+      Array<{ grade: string; feeStructureIds: string[] }>,
+      { detail?: string; academicYear?: string },
+    ]
+    expect(params).toMatchObject({ detail: 'lines', academicYear: '2026-2027' })
     expect(requests.find((r) => r.grade === '1')?.feeStructureIds.sort()).toEqual(['Exam', 'Grade 1 Fee'])
     expect(requests.find((r) => r.grade === '2')?.feeStructureIds).toEqual(['Exam'])
   })

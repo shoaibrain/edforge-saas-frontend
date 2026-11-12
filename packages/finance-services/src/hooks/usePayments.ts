@@ -678,7 +678,7 @@ export function useIssueInvoicesInChunks(schoolId: string) {
 export function useBulkPreviewByGrade(
   schoolId: string,
   groups: readonly GradePreviewRequest[],
-  params: Pick<BulkPreviewParams, 'billingPeriod' | 'detail'>,
+  params: Pick<BulkPreviewParams, 'billingPeriod' | 'academicYear' | 'customLineItems' | 'detail'>,
   options: { enabled?: boolean } = {},
 ) {
   const enabled = options.enabled !== false && !!schoolId && groups.length > 0
@@ -694,6 +694,8 @@ export function useBulkPreviewByGrade(
         .sort()
         .join(','),
       params.billingPeriod ?? '',
+      params.academicYear ?? '',
+      JSON.stringify(params.customLineItems ?? []),
       params.detail ?? '',
     ],
     queryFn: () => getBulkPreviewByGrade(schoolId, groups, params),
