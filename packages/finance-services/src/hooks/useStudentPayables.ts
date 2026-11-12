@@ -36,6 +36,8 @@ export interface BilledFee {
   invoiceId: string
   invoiceNumber: string
   academicYear: string
+  billingPeriod?: string
+  status: string
 }
 
 export async function loadStudentPayables(
@@ -70,6 +72,8 @@ export async function loadStudentPayables(
         invoiceId: invoice.id,
         invoiceNumber: invoice.invoiceNumber,
         academicYear: invoice.academicYear,
+        billingPeriod: invoice.billingPeriod,
+        status: invoice.status,
       })),
   )
 

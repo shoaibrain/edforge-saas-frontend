@@ -58,6 +58,10 @@ export interface FeeStructure {
   effectiveFrom: string // ISO date
   effectiveTo?: string // ISO date, null = indefinite
   version?: number
+  /** The first version's id; every later version of this fee carries it. */
+  versionParentId?: string
+  /** Who this fee is for (empty = everyone). */
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
   createdAt: string
   updatedAt: string
 }

@@ -28,7 +28,7 @@ describe('billing resolution routes', () => {
     mockPost.mockResolvedValueOnce({ lines: [], blockers: [], subtotal: 0, discountTotal: 0, taxTotal: 0, total: 0 })
     const dto = { studentId: 's', academicYear: 'y', feeStructureIds: ['f'], dueDate: '2026-12-01' }
     await previewInvoice('sch-1', dto)
-    expect(mockPost).toHaveBeenCalledWith('/finance/schools/sch-1/invoices/preview', dto)
+    expect(mockPost).toHaveBeenCalledWith('/finance/schools/sch-1/invoices/preview', dto, { meta: { gracefulDegradation: true } })
   })
 
   it('reads a backend without these routes as null, not an error', async () => {

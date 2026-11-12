@@ -78,13 +78,15 @@ export async function getStudentBillableFees(
   params: { academicYear: string; billingPeriod?: string },
 ): Promise<StudentBillableFees | null> {
   try {
-    return await apiGet<StudentBillableFees>(
+    const result = await apiGet<StudentBillableFees>(
       `/finance/schools/${schoolId}/students/${studentId}/billable-fees`,
       {
         academicYear: params.academicYear,
         ...(params.billingPeriod ? { billingPeriod: params.billingPeriod } : {}),
       },
     )
+    // Anything without a fee list is not this route's answer.
+    return Array.isArray(result?.fees) ? result : null
   } catch (err) {
     if (isUnsupportedRoute(err)) return null
     throw err
@@ -96,10 +98,14 @@ export async function previewInvoice(
   dto: GenerateInvoiceDto & { overrideAgreement?: boolean },
 ): Promise<InvoicePreview | null> {
   try {
-    return await apiPost<InvoicePreview, GenerateInvoiceDto & { overrideAgreement?: boolean }>(
+    const result = await apiPost<InvoicePreview, GenerateInvoiceDto & { overrideAgreement?: boolean }>(
       `/finance/schools/${schoolId}/invoices/preview`,
       dto,
+      // An older API answers 403 "Missing Authentication Token"; that is a
+      // fallback, not an access problem to toast about.
+      { meta: { gracefulDegradation: true } },
     )
+    return Array.isArray(result?.lines) ? { ...result, blockers: result.blockers ?? [] } : null
   } catch (err) {
     if (isUnsupportedRoute(err)) return null
     throw err
