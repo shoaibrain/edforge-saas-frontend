@@ -312,16 +312,22 @@ export function openReportCardPrint(
   schoolName?: string,
   options?: ReportCardPrintOptions,
 ): boolean {
-  const win = window.open('', '_blank', 'noopener,noreferrer,width=900,height=1100')
+  // No `noopener` in the features: with it, window.open always returns null,
+  // so the card could never be written and nothing printed. The window is
+  // cut loose from this page with `opener = null` instead.
+  const win = window.open('', '_blank', 'width=900,height=1100')
   if (!win) return false
+  win.opener = null
   win.document.open()
   win.document.write(buildReportCardHtml(card, exam, schoolName, options))
   win.document.close()
   // Print once the new document has laid out. The window stays open so the
   // operator can cancel / re-print / Save-as-PDF.
-  win.onload = () => {
+  const print = () => {
     win.focus()
     win.print()
   }
+  if (win.document.readyState === 'complete') print()
+  else win.onload = print
   return true
 }
