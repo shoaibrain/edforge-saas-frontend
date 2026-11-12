@@ -41,9 +41,9 @@ describe('plural keys', () => {
     }
   }
 
-  it('renders the Bulk Generate total as a plural at the pilot school size', () => {
+  it('renders the batch student count as a plural at the pilot school size', () => {
     i18n.changeLanguage('en')
-    expect(i18n.t('bulkGenerate.step1.studentTotalCount', { ns: 'payments', count: 607 })).toMatch(/607 students/)
-    expect(i18n.t('bulkGenerate.step1.studentTotalCount', { ns: 'payments', count: 1 })).toMatch(/1 student\b(?!s)/)
+    expect(i18n.t('generateInvoices.batch.students', { ns: 'payments', count: 607 })).toMatch(/607 students/)
+    expect(i18n.t('generateInvoices.batch.students', { ns: 'payments', count: 1 })).toMatch(/1 student\b(?!s)/)
   })
 })
