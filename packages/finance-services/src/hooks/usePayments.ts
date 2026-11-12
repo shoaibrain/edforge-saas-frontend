@@ -26,8 +26,10 @@ import {
   cancelInvoice,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  issueInvoicesInChunks,
   downloadInvoicePdf,
   getBulkPreview,
+  getBulkPreviewByGrade,
   getStudentAccountSummary,
   getAccountStatement,
   downloadStatementPdf,
@@ -39,6 +41,8 @@ import type {
   BulkIssueInvoicesDto,
   BulkPreviewParams,
   BulkPreviewResponse,
+  GradePreview,
+  GradePreviewRequest,
 } from '../services/invoices.service'
 import {
   initiatePayment,
@@ -647,6 +651,50 @@ export function useBulkIssueInvoices(schoolId: string) {
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
     },
+  })
+}
+
+/** Issues a whole batch in short requests, reporting progress as it goes. */
+export function useIssueInvoicesInChunks(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      invoiceIds,
+      onProgress,
+    }: {
+      invoiceIds: readonly string[]
+      onProgress?: (done: number, total: number) => void
+    }) => issueInvoicesInChunks(schoolId, invoiceIds, onProgress),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+    },
+  })
+}
+
+/** `useBulkPreview`, one request per grade (see `getBulkPreviewByGrade`). */
+export function useBulkPreviewByGrade(
+  schoolId: string,
+  groups: readonly GradePreviewRequest[],
+  params: Pick<BulkPreviewParams, 'feeStructureIds' | 'billingPeriod'>,
+  options: { enabled?: boolean } = {},
+) {
+  const enabled = options.enabled !== false && !!schoolId && groups.length > 0
+  return useQuery<GradePreview[]>({
+    queryKey: [
+      ...paymentKeys.invoices(schoolId),
+      'bulk-preview-by-grade',
+      groups
+        .map((g) => `${g.grade}:${g.studentIds ? g.studentIds.slice().sort().join('.') : '*'}`)
+        .sort()
+        .join(','),
+      (params.feeStructureIds ?? []).slice().sort().join(','),
+      params.billingPeriod ?? '',
+    ],
+    queryFn: () => getBulkPreviewByGrade(schoolId, groups, params),
+    enabled,
+    staleTime: 30 * 1000,
   })
 }
 

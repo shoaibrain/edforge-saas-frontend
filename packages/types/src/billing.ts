@@ -275,6 +275,10 @@ export interface GenerateInvoiceDto {
     amount: number
     reason?: string
   }>
+  /** One-off charges billed alongside the catalog fees (at most 10). */
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
+  /** Issue the invoice in the same call; omitted, it is saved as a draft. */
+  autoIssue?: boolean
   /** Send `false` for an invoice that states its own charges only. */
   includeBalanceBroughtForward?: boolean
 }

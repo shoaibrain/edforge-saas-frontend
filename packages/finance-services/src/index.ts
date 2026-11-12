@@ -19,13 +19,17 @@ export {
   getStudentLedger,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  issueInvoicesInChunks,
+  ISSUE_CHUNK_SIZE,
   downloadInvoicePdf,
   getBulkPreview,
+  getBulkPreviewByGrade,
   invoicesService,
 } from './services/invoices.service'
 export type {
   InvoiceListParams,
   BulkGenerateInvoiceResponse,
+  BulkSkippedStudent,
   BulkGenerateInvoiceDto,
   BulkGenerateOptions,
   BulkGenerateResult,
@@ -33,6 +37,9 @@ export type {
   BulkIssueInvoicesResponse,
   BulkPreviewParams,
   BulkPreviewResponse,
+  GradePreview,
+  GradePreviewRequest,
+  IssueInChunksResult,
 } from './services/invoices.service'
 export type {
   FinancePaginatedResponse,
@@ -119,6 +126,7 @@ export {
   loadStudentPayables,
   PAYABLE_INVOICE_STATUSES,
   type StudentPayables,
+  type BilledFee,
 } from './hooks/useStudentPayables'
 
 export {
@@ -150,7 +158,9 @@ export {
   useCreateRefund,
   useBulkGenerateInvoices,
   useBulkPreview,
+  useBulkPreviewByGrade,
   useBulkIssueInvoices,
+  useIssueInvoicesInChunks,
   useDashboardSummary,
   useExportInvoicesCsv,
   useExportPaymentsCsv,

@@ -175,10 +175,20 @@ export async function getStudentLedger(
 // BULK OPERATIONS
 // ============================================================================
 
+/** Why a batch left a student out (shoaibrain/edforge#537). */
+export interface BulkSkippedStudent {
+  studentId: string
+  reason: 'duplicate' | 'zero_total' | 'agreement_blocked' | 'no_applicable_fees'
+  /** The existing invoice (`duplicate`), or the agreement's (`agreement_blocked`). */
+  invoiceId?: string
+}
+
 export interface BulkGenerateInvoiceResponse {
   generated: number
   skipped: number
   invoiceIds?: string[]
+  /** Absent from a backend older than shoaibrain/edforge#537. */
+  skippedStudents?: BulkSkippedStudent[]
   errors?: { studentId: string; reason: string }[] | string[]
   /** Sprint C — populated when caller used grades/legacy paths; mirrors resolvedStudentCount on the BE. */
   resolvedStudentCount?: number
@@ -326,6 +336,12 @@ export interface BulkPreviewResponse {
   /** #465 — how many students are blocked by the once-per-term guard. */
   agreementBlockedCount?: number
   /**
+   * Who is already billed for the period, and on which invoice
+   * (shoaibrain/edforge#537); `duplicateCount` is its length. Absent from an
+   * older backend.
+   */
+  duplicates?: Array<{ studentId: string; invoiceId: string; invoiceNumber: string }>
+  /**
    * shoaibrain/edforge#477 — how many students no requested fee structure
    * applies to, because their grade is excluded from every one of them.
    * Generation skips these rather than billing them, so they are outside
@@ -380,6 +396,48 @@ export async function getBulkPreview(
   return mergeBulkPreviews(parts)
 }
 
+/** One grade of a batch: the whole grade, or the students picked from it. */
+export type GradePreviewRequest =
+  | { grade: string; studentIds?: undefined }
+  | { grade: string; studentIds: string[] }
+
+export interface GradePreview {
+  grade: string
+  preview: BulkPreviewResponse
+}
+
+/**
+ * One preview per grade, so a batch reports its duplicates and eligibility
+ * grade by grade. A whole grade is sent as its grade code and the server
+ * resolves the students, so that request does not grow with the roster.
+ */
+export async function getBulkPreviewByGrade(
+  schoolId: string,
+  groups: readonly GradePreviewRequest[],
+  params: Pick<BulkPreviewParams, 'feeStructureIds' | 'billingPeriod'>,
+): Promise<GradePreview[]> {
+  const out: GradePreview[] = new Array(groups.length)
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(PREVIEW_CONCURRENCY, groups.length) }, async () => {
+      while (next < groups.length) {
+        const i = next++
+        const group = groups[i]
+        out[i] = {
+          grade: group.grade,
+          preview: await getBulkPreview(
+            schoolId,
+            group.studentIds
+              ? { ...params, selectionMode: 'students', studentIds: group.studentIds }
+              : { ...params, selectionMode: 'grades', gradeLevels: [group.grade] },
+          ),
+        }
+      }
+    }),
+  )
+  return out
+}
+
 /**
  * Combine previews of disjoint student chunks.
  *
@@ -394,6 +452,7 @@ export function mergeBulkPreviews(parts: BulkPreviewResponse[]): BulkPreviewResp
   const eligibleCount = sum((p) => p.eligibleCount)
   const everyHasStudents = parts.every((p) => p.students !== undefined)
   const everyHasNoApplicable = parts.every((p) => p.noApplicableFeesCount !== undefined)
+  const everyHasDuplicates = parts.every((p) => p.duplicates !== undefined)
   return {
     studentCount: sum((p) => p.studentCount),
     eligibleCount,
@@ -407,6 +466,7 @@ export function mergeBulkPreviews(parts: BulkPreviewResponse[]): BulkPreviewResp
         }
       : {}),
     ...(everyHasNoApplicable ? { noApplicableFeesCount: sum((p) => p.noApplicableFeesCount ?? 0) } : {}),
+    ...(everyHasDuplicates ? { duplicates: parts.flatMap((p) => p.duplicates ?? []) } : {}),
   }
 }
 
@@ -450,6 +510,36 @@ export async function bulkIssueInvoices(
     `/finance/schools/${schoolId}/invoices/bulk-issue`,
     data,
   )
+}
+
+/**
+ * The server issues a bulk-issue request ten invoices at a time inside one
+ * HTTP call, so a whole batch in one request would outlive the API Gateway
+ * timeout. 50 per request keeps each call short.
+ */
+export const ISSUE_CHUNK_SIZE = 50
+
+export interface IssueInChunksResult {
+  issued: number
+  failed: number
+}
+
+export async function issueInvoicesInChunks(
+  schoolId: string,
+  invoiceIds: readonly string[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<IssueInChunksResult> {
+  let issued = 0
+  let failed = 0
+  for (let i = 0; i < invoiceIds.length; i += ISSUE_CHUNK_SIZE) {
+    const chunk = invoiceIds.slice(i, i + ISSUE_CHUNK_SIZE)
+    const result = await bulkIssueInvoices(schoolId, { invoiceIds: chunk })
+    const chunkIssued = Math.min(chunk.length, Math.max(0, Number(result?.issued) || 0))
+    issued += chunkIssued
+    failed += chunk.length - chunkIssued
+    onProgress?.(Math.min(i + chunk.length, invoiceIds.length), invoiceIds.length)
+  }
+  return { issued, failed }
 }
 
 // ============================================================================
