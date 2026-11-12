@@ -68,6 +68,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
+  useSearch: () => ({}),
 }))
 
 vi.mock('@edforge/i18n', () => ({
