@@ -60,11 +60,27 @@ describe('ledger rows', () => {
     expect(linkOf('previousChanged')).toBeUndefined()
   })
 
-  it('adds the period up by kind, so brought forward plus the figures is the balance', () => {
+  it('totals the period as the statement and its PDF do, with reversals netted in', () => {
     const figures = ledgerFigures(LINES)
-    expect(figures).toEqual({ charges: 1500, payments: 3500, refunds: 2500, adjustments: -1000 })
+    expect(figures).toEqual({ charges: 500, payments: 1000, takenOff: 1500, returned: 2500 })
     const broughtForward = 39398
-    expect(broughtForward + figures.charges - figures.payments + figures.refunds + figures.adjustments).toBe(38898)
+    expect(broughtForward + figures.charges - figures.payments).toBe(38898)
+  })
+
+  it('merges a payment whose entries were written a millisecond apart', () => {
+    const rows = ledgerRows([
+      line({ entryId: 'p1', entryType: 'payment', referenceId: 'pay-1', credit: 700, balance: 300, createdAt: '2026-11-12T05:00:00.000Z' }),
+      line({ entryId: 'p2', entryType: 'payment', referenceId: 'pay-1', credit: 300, balance: 0, createdAt: '2026-11-12T05:00:00.001Z' }),
+    ])
+    expect(rows.map((r) => [r.kind, r.amount, r.descriptions.length])).toEqual([['payment', -1000, 2]])
+  })
+
+  it('keeps two write-offs of one invoice on one day apart', () => {
+    const rows = ledgerRows([
+      line({ entryId: 'w1', entryType: 'write_off', referenceId: 'inv-1', debit: -100, createdAt: 'a' }),
+      line({ entryId: 'w2', entryType: 'write_off', referenceId: 'inv-1', debit: -200, createdAt: 'b' }),
+    ])
+    expect(rows).toHaveLength(2)
   })
 
   it('groups rows by the day they were recorded', () => {

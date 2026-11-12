@@ -42,6 +42,8 @@ export function AccountOwedPanel({ account, schoolId }: { account: StudentAccoun
   const breakdown = owedBreakdown(open, previousForPayables)
   const inCredit = account.balance < 0
   const nothingOwed = payables.isSuccess && items.length === 0
+  // Nothing open explains a balance due: say so rather than "nothing".
+  const unexplained = nothingOwed && account.balance > 0.01
   const nextDue = items.find((i) => i.kind === 'invoice' && i.state !== 'late' && i.dueDate)
 
   const lead = (() => {
@@ -58,7 +60,7 @@ export function AccountOwedPanel({ account, schoolId }: { account: StudentAccoun
         </>
       )
     }
-    if (payables.isError) {
+    if (payables.isError || unexplained) {
       return (
         <>
           <p className="text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
@@ -141,7 +143,11 @@ export function AccountOwedPanel({ account, schoolId }: { account: StudentAccoun
     if (inCredit || nothingOwed) {
       return (
         <p className="px-2.5 py-2 text-sm text-[rgb(var(--text-secondary))]">
-          {inCredit ? t('studentAccount.row.inCreditBody') : t('studentAccount.row.nothingOwed')}
+          {inCredit
+            ? t('studentAccount.row.inCreditBody')
+            : unexplained
+              ? t('studentAccount.owed.unexplained', { balance: format(account.balance) })
+              : t('studentAccount.row.nothingOwed')}
         </p>
       )
     }

@@ -2,8 +2,9 @@
  * The Ledger tab: the statement for a period, on screen and newest first.
  *
  * What it lists is exactly what "Download this statement" puts in the PDF:
- * the balance brought forward, then each entry with its signed effect and the
- * balance after it. Bounded by the period, not by the account's history.
+ * the balance brought forward, the period's charges and payments (reversals
+ * netted in, as the PDF totals them), then each entry with its signed effect
+ * and the balance after it. Bounded by the period, not by the account's history.
  */
 
 import { useState, type ReactNode } from 'react'
@@ -184,28 +185,30 @@ export function AccountLedger({
             role="group"
             className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]"
           >
-            <Figure label={t('studentAccount.ledger.broughtForward')} value={format(statement.previousBalance)} />
-            <Op>+</Op>
-            <Figure label={t('studentAccount.ledger.charges')} value={format(figures.charges)} />
+            {(periodKey !== 'all' || statement.previousBalance !== 0) && (
+              <>
+                <Figure label={t('studentAccount.ledger.broughtForward')} value={format(statement.previousBalance)} />
+                <Op>+</Op>
+              </>
+            )}
+            <Figure
+              label={t('studentAccount.ledger.charges')}
+              value={format(figures.charges)}
+              detail={figures.takenOff > 0 ? t('studentAccount.ledger.afterTakenOff', { amount: format(figures.takenOff) }) : undefined}
+            />
             <Op>−</Op>
-            <Figure label={t('studentAccount.ledger.payments')} value={format(figures.payments)} />
-            {figures.refunds !== 0 && (
-              <>
-                <Op>{figures.refunds < 0 ? '−' : '+'}</Op>
-                <Figure label={t('studentAccount.ledger.refunds')} value={format(Math.abs(figures.refunds))} />
-              </>
-            )}
-            {figures.adjustments !== 0 && (
-              <>
-                <Op>{figures.adjustments < 0 ? '−' : '+'}</Op>
-                <Figure label={t('studentAccount.ledger.adjustments')} value={format(Math.abs(figures.adjustments))} />
-              </>
-            )}
+            <Figure
+              label={t('studentAccount.ledger.payments')}
+              value={format(figures.payments)}
+              detail={figures.returned > 0 ? t('studentAccount.ledger.afterReturned', { amount: format(figures.returned) }) : undefined}
+            />
             <Op>=</Op>
             <Figure label={t('studentAccount.ledger.balance')} value={format(statement.closingBalance)} />
             <span className="flex-1" />
             <span className="text-xs text-[rgb(var(--text-tertiary))]">
-              {`${formatDate(statement.periodFrom, settings)} – ${formatDate(statement.periodTo, settings)}`}
+              {periodKey === 'all'
+                ? t('studentAccount.ledger.periods.allSub')
+                : `${formatDate(statement.periodFrom, settings)} – ${formatDate(statement.periodTo, settings)}`}
               {periodKey !== 'custom' && periodKey !== 'all' && name ? ` · ${name}` : ''}
             </span>
           </div>
@@ -268,12 +271,16 @@ export function AccountLedger({
                   </Button>
                 )}
                 <span className="flex-1" />
-                <span className="text-sm text-[rgb(var(--text-secondary))]">
-                  {t('studentAccount.ledger.broughtForwardBefore', { date: formatDate(statement.periodFrom, settings) })}
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
-                  {format(statement.previousBalance)}
-                </span>
+                {periodKey !== 'all' && (
+                  <>
+                    <span className="text-sm text-[rgb(var(--text-secondary))]">
+                      {t('studentAccount.ledger.broughtForwardBefore', { date: formatDate(statement.periodFrom, settings) })}
+                    </span>
+                    <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
+                      {format(statement.previousBalance)}
+                    </span>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -284,13 +291,14 @@ export function AccountLedger({
 }
 
 function Op({ children }: { children: ReactNode }) {
-  return <span aria-hidden="true">{children}</span>
+  return <span>{children}</span>
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+function Figure({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
     <span>
       {label} <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{value}</b>
+      {detail && <span className="text-xs text-[rgb(var(--text-tertiary))]"> ({detail})</span>}
     </span>
   )
 }

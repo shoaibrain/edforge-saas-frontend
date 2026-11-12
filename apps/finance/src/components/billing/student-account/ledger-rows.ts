@@ -45,11 +45,16 @@ export interface LedgerRow {
   link?: LedgerLink
 }
 
+/**
+ * The period as the statement and its PDF total it: charges are every debit and
+ * payments every credit, reversals included, so a write-off lowers charges and
+ * a refund lowers payments. `taken off` and `returned` say by how much.
+ */
 export interface LedgerFigures {
   charges: number
   payments: number
-  refunds: number
-  adjustments: number
+  takenOff: number
+  returned: number
 }
 
 function round2(n: number): number {
@@ -103,6 +108,13 @@ function linkOf(kind: LedgerKind, line: StatementLine): LedgerLink | undefined {
   return undefined
 }
 
+/**
+ * A payment, a refund and a void each write all their entries at once, under
+ * their own id, so the reference alone marks the transaction. An invoice can be
+ * written off or changed more than once in a day, so the rest also need the time.
+ */
+const ONE_TRANSACTION_PER_REFERENCE = new Set<LedgerKind>(['payment', 'refund', 'void'])
+
 /** Rows in write order, entries of one transaction merged. */
 function groupLines(lines: readonly StatementLine[]): LedgerRow[] {
   const rows: LedgerRow[] = []
@@ -117,7 +129,7 @@ function groupLines(lines: readonly StatementLine[]): LedgerRow[] {
       && prev.referenceId === line.referenceId
       && prev.date === line.date
       && kindOf(prev) === kind
-      && (prev.createdAt === undefined || prev.createdAt === line.createdAt)
+      && (ONE_TRANSACTION_PER_REFERENCE.has(kind) || prev.createdAt === undefined || prev.createdAt === line.createdAt)
     if (sameTransaction) {
       last.amount = round2(last.amount + effectOf(line))
       last.balance = line.balance
@@ -143,19 +155,17 @@ export function ledgerRows(lines: readonly StatementLine[]): LedgerRow[] {
 }
 
 export function ledgerFigures(lines: readonly StatementLine[]): LedgerFigures {
-  const figures: LedgerFigures = { charges: 0, payments: 0, refunds: 0, adjustments: 0 }
+  let charges = 0
+  let payments = 0
+  let takenOff = 0
+  let returned = 0
   for (const line of lines) {
-    const group = GROUP[kindOf(line)]
-    const effect = effectOf(line)
-    if (group === 'payments') figures.payments += -effect
-    else figures[group] += effect
+    charges += line.debit
+    payments += line.credit
+    if (line.debit < 0) takenOff -= line.debit
+    if (line.credit < 0) returned -= line.credit
   }
-  return {
-    charges: round2(figures.charges),
-    payments: round2(figures.payments),
-    refunds: round2(figures.refunds),
-    adjustments: round2(figures.adjustments),
-  }
+  return { charges: round2(charges), payments: round2(payments), takenOff: round2(takenOff), returned: round2(returned) }
 }
 
 /** Rows grouped by the day they were recorded, newest day first. */

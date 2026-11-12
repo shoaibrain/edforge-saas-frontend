@@ -59,7 +59,8 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({
-    t: (k: string, o?: Record<string, unknown>) => (o?.count !== undefined ? `${k}:${o.count}` : k),
+    t: (k: string, o?: Record<string, unknown>) =>
+      o?.count !== undefined ? `${k}:${o.count}` : o?.total !== undefined ? `${k}:${o.shown}/${o.total}` : k,
     i18n: { language: 'en' },
   }),
 }))
@@ -165,7 +166,15 @@ describe('StudentAccountPage', () => {
     h.search = { tab: 'invoices' }
     render(<StudentAccountPage />)
     expect(screen.getByText('INV-0087')).toBeTruthy()
-    expect(screen.getByText('studentAccount.invoices.count')).toBeTruthy()
+    expect(screen.getByText('studentAccount.invoices.count:3/3')).toBeTruthy()
+  })
+
+  it('says so when nothing open explains the balance due', () => {
+    h.accounts = [{ ...ACCOUNT, openingBalanceRemaining: 0 }]
+    h.invoices = []
+    render(<StudentAccountPage />)
+    const owed = screen.getByRole('region', { name: 'studentAccount.owed.title' })
+    expect(within(owed).getByText('studentAccount.owed.unexplained')).toBeTruthy()
   })
 
   it('says when the student has no account at this school yet', () => {

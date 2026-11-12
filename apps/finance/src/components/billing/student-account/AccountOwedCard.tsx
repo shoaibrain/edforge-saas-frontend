@@ -71,7 +71,11 @@ export function AccountOwedCard({
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <p className="p-4 text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.owed.nothing')}</p>
+        <p className="p-4 text-sm text-[rgb(var(--text-secondary))]">
+          {balance !== null && balance > 0.01
+            ? t('studentAccount.owed.unexplained', { balance: format(balance) })
+            : t('studentAccount.owed.nothing')}
+        </p>
       ) : (
         <>
           <ul>

@@ -125,6 +125,15 @@ describe('AccountOwedPanel', () => {
     expect(screen.queryByText('studentAccount.row.recordPayment')).toBeNull()
   })
 
+  it('says so when nothing open explains a balance due', () => {
+    h.payables = { ...h.payables, data: { openInvoices: [], previousBalanceRemaining: 0 } }
+    render(<AccountOwedPanel account={{ ...account, balance: 5000, openingBalance: undefined }} schoolId="school-a" />)
+
+    expect(screen.getByText('studentAccount.owed.unexplained')).toBeTruthy()
+    expect(screen.getByText('5000.00')).toBeTruthy()
+    expect(screen.queryByText('studentAccount.row.nothingOwed')).toBeNull()
+  })
+
   it('shows a credit as a credit', () => {
     h.payables = { ...h.payables, data: { openInvoices: [], previousBalanceRemaining: 0 } }
     render(<AccountOwedPanel account={{ ...account, balance: -500, openingBalance: undefined }} schoolId="school-a" />)

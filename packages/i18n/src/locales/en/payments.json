@@ -1630,7 +1630,8 @@
       "total": "Total owed",
       "nothing": "Nothing owed.",
       "mismatch": "These add up to {{amount}}; the account balance is {{balance}}.",
-      "loadFailed": "Couldn't load the open invoices."
+      "loadFailed": "Couldn't load the open invoices.",
+      "unexplained": "No open invoices or previous balance, yet the account balance is {{balance}}. The ledger shows how it got there."
     },
     "ledger": {
       "tab": "Ledger",
@@ -1657,8 +1658,6 @@
       "broughtForward": "Brought forward",
       "charges": "Charges",
       "payments": "Payments",
-      "refunds": "Refunds and voids",
-      "adjustments": "Write-offs and adjustments",
       "balance": "Balance",
       "entryColumn": "Entry · by date recorded",
       "amount": "Amount",
@@ -1675,8 +1674,8 @@
         "previousChanged": "Previous balance changed",
         "adjustment": "Adjustment"
       },
-      "kindAcross": "{{kind}} · {{count}} invoice",
-      "kindAcross_other": "{{kind}} · {{count}} invoices",
+      "kindAcross": "{{kind}} · in {{count}} part",
+      "kindAcross_other": "{{kind}} · in {{count}} parts",
       "viewInvoice": "View invoice",
       "viewReceipt": "View receipt",
       "viewPayment": "View payment",
@@ -1687,7 +1686,9 @@
       "emptyHint": "Try a longer period.",
       "showAll": "Show all",
       "truncated": "This period has more entries than one statement can hold. The list and the figures stop early; choose a shorter period.",
-      "loadFailed": "Couldn't load the ledger for this period."
+      "loadFailed": "Couldn't load the ledger for this period.",
+      "afterTakenOff": "after {{amount}} taken off",
+      "afterReturned": "after {{amount}} refunded or voided"
     },
     "invoices": {
       "show": "Show invoices",
