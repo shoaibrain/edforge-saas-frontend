@@ -5,14 +5,18 @@
  *
  * The check is the server's own resolution per student (grade, enrollment
  * type, agreements, sibling discounts, VAT, duplicates), one request per
- * grade. A backend without per-student lines falls back to the page's
- * projection.
+ * grade. A grade without per-student lines (an older backend, or one over the
+ * server's limit) falls back to the page's estimate, on its own.
+ *
+ * Whole grades need no student list when the server counts them; the full
+ * roster loads only to pick students by hand, or from a backend that can't
+ * count.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { AlertTriangle, FileStack, Loader2, Plus } from 'lucide-react'
+import { AlertTriangle, FileStack, Loader2 } from 'lucide-react'
 import { Button, Modal, ModalFooter, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -22,9 +26,11 @@ import {
   useBulkPreviewByGrade,
   useEnrolledStudents,
   useFeeStructures,
+  useGradeCounts,
   type BulkGenerateInvoiceDto,
   type BulkGenerateResult,
   type GradePreviewRequest,
+  type StudentSearchResult,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -33,17 +39,23 @@ import { AsyncJobProgress } from '../AsyncJobProgress'
 import { BatchCheck } from './BatchCheck'
 import { BatchResult, type BatchOutcome } from './BatchResult'
 import { BatchWho, type WhoMode } from './BatchWho'
-import { FeePicker } from './FeePicker'
-import { InvoiceLines, type FeeLineView } from './InvoiceLines'
+import { FeeChecklist, type ChecklistBadge, type ChecklistRow } from './FeeChecklist'
 import { InvoiceSettingsFields } from './InvoiceSettingsFields'
 import { PeriodControl } from './PeriodControl'
 import { collapseFees, type CatalogFee } from './catalog'
-import { coverageOf, feeApplies, isBillableFee, resolveCustomLineItems } from './compute'
-import { lineMeta, pickerGroups } from './fee-views'
-import { buildBatchDto, summarizeBatchCheck, summarizeServerCheck, type BatchTarget } from './generate-dto'
+import { feeApplies, isBillableFee, resolveCustomLineItems } from './compute'
+import { rowMeta, sortForList, typeLabel } from './fee-views'
+import {
+  buildBatchDto,
+  combineGrades,
+  serverGradeCheck,
+  summarizeBatchCheck,
+  type BatchTarget,
+  type GradeCheck,
+} from './generate-dto'
 import { gradeLabelOf, usableAcademicYears } from './labels'
-import { bucketByGrade, UNKNOWN_GRADE } from './selection'
-import { CARD, CARD_HEAD, CARD_TITLE, LINK_BUTTON } from './styles'
+import { bucketByGrade, compareGrades, UNKNOWN_GRADE } from './selection'
+import { CARD, CARD_HEAD, CARD_TITLE } from './styles'
 import { TERM_OPTIONS, defaultAcademicYear, defaultSettings, emptySelection, type CustomLine, type InvoiceSettings, type SelectionState } from './types'
 import { useDebouncedValue } from './use-debounced'
 
@@ -54,13 +66,52 @@ export const BATCH_CONFIRM_THRESHOLD = 100
 const CHECK_DEBOUNCE_MS = 400
 const TERM_KEYS = ['termFirst', 'termSecond', 'termThird', 'termFourth'] as const
 
+interface WhoGroup {
+  grade: string
+  /** The page's list of the grade's chosen students; empty when the server counts them instead. */
+  students: StudentSearchResult[]
+  count: number
+}
+
+/** Stand-ins for a grade the page only has a count for, so its estimate can be priced. */
+const unnamedStudents = (grade: string, count: number): StudentSearchResult[] =>
+  Array.from({ length: count }, (_, i) => ({
+    studentId: `${grade}#${i}`,
+    firstName: '',
+    lastName: '',
+    fullName: '',
+    currentGradeLevel: grade,
+    status: 'active',
+  }))
+
+const isRecurring = (row: CatalogFee) => row.fee.frequency === 'monthly' || row.fee.frequency === 'quarterly'
+
 export function Batch({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
 
-  const rosterQuery = useEnrolledStudents(schoolId)
+  const [whoMode, setWhoMode] = useState<WhoMode>('grades')
+  const [selectedGrades, setSelectedGrades] = useState<Set<string>>(new Set())
+  const [selection, setSelection] = useState<SelectionState>(emptySelection)
+  const [preselect, setPreselect] = useState<ReadonlySet<string> | null>(null)
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+  const [customLines, setCustomLines] = useState<CustomLine[]>([])
+  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings())
+  const [removedNotice, setRemovedNotice] = useState<number>(0)
+  const [showErrors, setShowErrors] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [outcome, setOutcome] = useState<BatchOutcome | null>(null)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [submitted, setSubmitted] = useState<{ invoices: number; total: number } | null>(null)
+  const [inFlight, setInFlight] = useState(false)
+
+  const countsQuery = useGradeCounts(schoolId)
+  const serverCounts = countsQuery.data
+  const countsKnown = Array.isArray(serverCounts)
+  const rosterNeeded = !countsQuery.isLoading && (!countsKnown || whoMode === 'students')
+  const rosterQuery = useEnrolledStudents(schoolId, { enabled: rosterNeeded })
   const feesQuery = useFeeStructures(schoolId)
   const yearsQuery = useAcademicYears(schoolId)
   const generate = useBulkGenerateInvoices(schoolId)
@@ -69,22 +120,24 @@ export function Batch({ schoolId }: { schoolId: string }) {
   const fees = useMemo(() => (Array.isArray(feesQuery.data) ? feesQuery.data : []), [feesQuery.data])
   const academicYears = useMemo(() => usableAcademicYears(yearsQuery.data), [yearsQuery.data])
   const buckets = useMemo(() => bucketByGrade(students), [students])
-
-  const [whoMode, setWhoMode] = useState<WhoMode>('grades')
-  const [selectedGrades, setSelectedGrades] = useState<Set<string>>(new Set())
-  const [selection, setSelection] = useState<SelectionState>(emptySelection)
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
-  const [customLines, setCustomLines] = useState<CustomLine[]>([])
-  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings())
-  const [showErrors, setShowErrors] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [outcome, setOutcome] = useState<BatchOutcome | null>(null)
-  const [jobId, setJobId] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState<{ invoices: number; total: number } | null>(null)
-  const [inFlight, setInFlight] = useState(false)
+  const gradeTiles = useMemo(
+    () =>
+      countsKnown
+        ? serverCounts
+            .filter((c) => c.count > 0)
+            .map((c) => ({ grade: c.gradeLevel, count: c.count }))
+            .sort((a, b) => compareGrades(a.grade, b.grade))
+        : buckets.map((b) => ({ grade: b.grade, count: b.students.length })),
+    [countsKnown, serverCounts, buckets],
+  )
 
   if (!invoice.academicYear && academicYears.length > 0) {
     setInvoice((s) => ({ ...s, academicYear: defaultAcademicYear(academicYears) }))
+  }
+  // Picking starts from the whole grades already chosen, once their students are here.
+  if (preselect && rosterQuery.data) {
+    setSelection({ selectedIds: new Set(buckets.filter((b) => preselect.has(b.grade)).flatMap((b) => b.students.map((s) => s.studentId))) })
+    setPreselect(null)
   }
 
   const catalog = useMemo(() => {
@@ -94,21 +147,22 @@ export function Batch({ schoolId }: { schoolId: string }) {
   const byKey = useMemo(() => new Map(catalog.map((row) => [row.key, row])), [catalog])
 
   // ── Who ────────────────────────────────────────────────────────────────
-  const groups = useMemo(
+  const groups = useMemo<WhoGroup[]>(
     () =>
       whoMode === 'grades'
-        ? buckets.filter((b) => b.grade !== UNKNOWN_GRADE && selectedGrades.has(b.grade))
+        ? gradeTiles
+            .filter((g) => g.grade !== UNKNOWN_GRADE && selectedGrades.has(g.grade))
+            .map((g) => ({ grade: g.grade, students: buckets.find((b) => b.grade === g.grade)?.students ?? [], count: g.count }))
         : buckets
             .map((b) => ({ grade: b.grade, students: b.students.filter((s) => selection.selectedIds.has(s.studentId)) }))
-            .filter((b) => b.students.length > 0),
-    [whoMode, buckets, selectedGrades, selection],
+            .filter((b) => b.students.length > 0)
+            .map((b) => ({ ...b, count: b.students.length })),
+    [whoMode, gradeTiles, buckets, selectedGrades, selection],
   )
-  const chosen = useMemo(() => groups.flatMap((g) => g.students), [groups])
+  const chosenCount = groups.reduce((n, g) => n + g.count, 0)
   const changeWhoMode = (mode: WhoMode) => {
-    // Picking starts from the whole grades already chosen, so leaving one
-    // student out is a single untick.
-    if (mode === 'students' && whoMode === 'grades' && selection.selectedIds.size === 0) {
-      setSelection({ selectedIds: new Set(groups.flatMap((g) => g.students.map((s) => s.studentId))) })
+    if (mode === 'students' && whoMode === 'grades' && selection.selectedIds.size === 0 && selectedGrades.size > 0) {
+      setPreselect(new Set(selectedGrades))
     }
     setWhoMode(mode)
   }
@@ -120,12 +174,17 @@ export function Batch({ schoolId }: { schoolId: string }) {
   )
   const feeIds = useMemo(() => selectedRows.map((r) => r.fee.id), [selectedRows])
   const selectedMap = useMemo(() => Object.fromEntries(feeIds.map((id) => [id, true as const])), [feeIds])
-  const coverage = (row: CatalogFee) => coverageOf(row.fee, chosen)
-  const add = (key: string) => setSelectedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]))
+  /** Chosen students this fee applies to, by grade. */
+  const reach = (row: CatalogFee) =>
+    groups.reduce((n, g) => n + (feeApplies(row.fee, { currentGradeLevel: g.grade }) ? g.count : 0), 0)
+  const toggle = (key: string, on: boolean) =>
+    setSelectedKeys((prev) => (on ? (prev.includes(key) ? prev : [...prev, key]) : prev.filter((k) => k !== key)))
   const changeYear = (yearName: string) => {
     const nextYear = { id: academicYears.find((y) => y.name === yearName)?.yearId, name: yearName }
     const nextKeys = new Set(collapseFees(fees.filter((f) => isBillableFee(f, nextYear)), invoice.dueDate).map((r) => r.key))
-    setSelectedKeys((prev) => prev.filter((k) => nextKeys.has(k)))
+    const kept = selectedKeys.filter((k) => nextKeys.has(k))
+    setRemovedNotice(selectedKeys.length - kept.length)
+    setSelectedKeys(kept)
     setInvoice((s) => ({ ...s, academicYear: yearName }))
   }
 
@@ -169,12 +228,28 @@ export function Batch({ schoolId }: { schoolId: string }) {
     { enabled: !waiting && settled },
   )
   const previews = useMemo(() => new Map((previewQuery.data ?? []).map((p) => [p.grade, p.preview])), [previewQuery.data])
-  const checkGroups = useMemo(() => groups.map((g) => ({ ...g, preview: previews.get(g.grade) })), [groups, previews])
-  const serverCheck = useMemo(() => summarizeServerCheck(checkGroups), [checkGroups])
-  const check = useMemo(
-    () => serverCheck ?? summarizeBatchCheck(checkGroups, selectedRows.map((r) => r.fee), selectedMap, customLines),
-    [serverCheck, checkGroups, selectedRows, selectedMap, customLines],
+  const gradeChecks = useMemo(
+    () =>
+      groups.map((g): { check: GradeCheck; server: boolean } => {
+        const preview = previews.get(g.grade)
+        const fromServer = serverGradeCheck({ grade: g.grade, students: g.students, rosterCount: g.count, preview })
+        if (fromServer) return { check: fromServer, server: true }
+        // Priced by the page. A grade it only has a count for is priced on
+        // stand-ins, whom it can't name: duplicates come off by count.
+        const named = g.students.length === g.count
+        const estimate = summarizeBatchCheck(
+          [{ grade: g.grade, students: named ? g.students : unnamedStudents(g.grade, g.count), preview: named || !preview ? preview : { ...preview, duplicates: undefined } }],
+          selectedRows.map((r) => r.fee),
+          selectedMap,
+          customLines,
+        ).grades[0]
+        return { check: named ? estimate : { ...estimate, students: [] }, server: false }
+      }),
+    [groups, previews, selectedRows, selectedMap, customLines],
   )
+  const check = useMemo(() => combineGrades(gradeChecks.map((g) => g.check)), [gradeChecks])
+  const fromServer = gradeChecks.length > 0 && gradeChecks.every((g) => g.server)
+  const estimatedGrades = gradeChecks.filter((g) => !g.server).map((g) => gradeLabelOf(g.check.grade, t))
   const checking = !waiting && (!settled || previewQuery.isFetching)
   const tuitionMissing = waiting
     ? []
@@ -183,48 +258,46 @@ export function Batch({ schoolId }: { schoolId: string }) {
         .filter((g) => !selectedRows.some((r) => r.fee.feeType === 'tuition' && feeApplies(r.fee, { currentGradeLevel: g.grade })))
         .map((g) => gradeLabelOf(g.grade, t))
 
-  // ── Lines, picker, suggestions ─────────────────────────────────────────
+  // ── The list: every fee these students can be billed, ticked when on ────
   const reachOf = (row: CatalogFee): number => {
-    if (!serverCheck) return coverage(row)
-    return serverCheck.grades.reduce(
+    if (!fromServer) return reach(row)
+    return check.grades.reduce(
       (n, g) => n + g.students.filter((s) => !s.excluded && s.lines.some((l) => l.feeStructureId === row.fee.id)).length,
       0,
     )
   }
-  const lineViews: FeeLineView[] = selectedRows.map((row) => {
-    const reach = reachOf(row)
-    const everyone = serverCheck ? serverCheck.invoices : chosen.length
-    return {
-      key: row.key,
-      name: row.fee.name,
-      meta: lineMeta(row.fee, t),
-      amount: Number(row.fee.amount) || 0,
-      coverage: chosen.length > 0 && reach < everyone ? t('generateInvoices.lines.reach', { count: reach, total: everyone }) : undefined,
-      copiesNote: row.copyIds.length > 1 ? t('generateInvoices.lines.copies', { count: row.copyIds.length - 1 }) : undefined,
-      flag: chosen.length > 0 && coverage(row) === 0 ? { text: t('generateInvoices.lines.reachesNobody') } : undefined,
-    }
-  })
-  const reachable = chosen.length > 0 ? catalog.filter((row) => coverage(row) > 0) : []
-  const groupsForPicker = pickerGroups(
-    reachable.map((row) => ({
-      row,
-      disabledReason: selectedKeys.includes(row.key) ? t('generateInvoices.picker.onInvoice') : undefined,
-      meta: row.fee.autoApplyOnEnrollment ? t('generateInvoices.picker.atEnrollment') : undefined,
-    })),
-    t,
-  )
-  const due = period
-    ? reachable.filter(
-        (row) =>
-          (row.fee.frequency === 'monthly' || row.fee.frequency === 'quarterly')
-          && !row.fee.autoApplyOnEnrollment
-          && !selectedKeys.includes(row.key),
-      )
-    : []
   const periodLabel = (() => {
     const i = (TERM_OPTIONS as readonly string[]).indexOf(period)
     return i >= 0 ? t(`generateInvoices.settings.${TERM_KEYS[i]}`) : period
   })()
+  const reachable = chosenCount > 0 ? catalog.filter((row) => reach(row) > 0) : catalog
+  const listed = sortForList(chosenCount > 0 ? catalog.filter((row) => reach(row) > 0 || selectedKeys.includes(row.key)) : catalog)
+  const isDue = (row: CatalogFee) => !!period && isRecurring(row) && !row.fee.autoApplyOnEnrollment && (chosenCount === 0 || reach(row) > 0)
+  const due = listed.filter((row) => isDue(row) && !selectedKeys.includes(row.key))
+  const everyone = fromServer ? check.invoices : chosenCount
+  const rows: ChecklistRow[] = listed.map((row) => {
+    const checked = selectedKeys.includes(row.key)
+    const reached = reach(row)
+    const badges: ChecklistBadge[] = []
+    if (isDue(row)) badges.push({ text: t('generateInvoices.checklist.due', { period: periodLabel }), tone: 'due' })
+    if (row.fee.autoApplyOnEnrollment) badges.push({ text: t('generateInvoices.picker.atEnrollment'), tone: 'muted' })
+    if (!checked && chosenCount > 0 && reached < chosenCount) {
+      badges.push({ text: t('generateInvoices.lines.reach', { count: reached, total: chosenCount }), tone: 'muted' })
+    }
+    const billed = checked ? reachOf(row) : 0
+    return {
+      key: row.key,
+      name: row.fee.name,
+      group: typeLabel(row.fee, t),
+      meta: rowMeta(row.fee, t),
+      amount: Number(row.fee.amount) || 0,
+      checked,
+      badges,
+      coverage: checked && chosenCount > 0 && billed < everyone ? t('generateInvoices.lines.reach', { count: billed, total: everyone }) : undefined,
+      copiesNote: checked && row.copyIds.length > 1 ? t('generateInvoices.lines.copies', { count: row.copyIds.length - 1 }) : undefined,
+      flag: checked && chosenCount > 0 && reached === 0 ? { text: t('generateInvoices.lines.reachesNobody') } : undefined,
+    }
+  })
 
   // ── Generate ───────────────────────────────────────────────────────────
   // One Idempotency-Key per distinct submission. The server keeps a key
@@ -243,7 +316,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
   const target = (): BatchTarget =>
     whoMode === 'grades'
       ? { kind: 'grades', gradeLevels: groups.map((g) => g.grade) }
-      : { kind: 'students', studentIds: chosen.map((s) => s.studentId) }
+      : { kind: 'students', studentIds: groups.flatMap((g) => g.students.map((s) => s.studentId)) }
 
   const toOutcome = (result: Extract<BulkGenerateResult, { mode: 'sync' }>): BatchOutcome => {
     const failures = (result.errors ?? []).map((e) =>
@@ -310,7 +383,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
   }
 
   const blockedReason =
-    chosen.length === 0
+    chosenCount === 0
       ? t('generateInvoices.batch.nobody')
       : feeIds.length === 0
         ? t('generateInvoices.charges.needFee')
@@ -327,7 +400,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
       setShowErrors(true)
       return
     }
-    if (chosen.length > BATCH_CONFIRM_THRESHOLD) {
+    if (Math.max(chosenCount, check.students) > BATCH_CONFIRM_THRESHOLD) {
       setConfirmOpen(true)
       return
     }
@@ -363,10 +436,13 @@ export function Batch({ schoolId }: { schoolId: string }) {
     setSelection(emptySelection())
     setSelectedKeys([])
     setCustomLines([])
+    setRemovedNotice(0)
     setShowErrors(false)
   }
 
-  const nameOf = (studentId: string) => students.find((s) => s.studentId === studentId)?.fullName
+  const nameOf = (studentId: string) =>
+    students.find((s) => s.studentId === studentId)?.fullName
+    ?? (check.grades.flatMap((g) => g.students).find((s) => s.studentId === studentId)?.studentName || undefined)
 
   if (feesQuery.isLoading || yearsQuery.isLoading) {
     return (
@@ -425,8 +501,15 @@ export function Batch({ schoolId }: { schoolId: string }) {
   }
 
   const count = check.invoices
-  const background = chosen.length > RUNS_IN_BACKGROUND_ABOVE
-  const seconds = Math.max(1, Math.ceil(Math.max(count, chosen.length) * 0.3))
+  const studentCount = Math.max(chosenCount, check.students)
+  const background = studentCount > RUNS_IN_BACKGROUND_ABOVE
+  const seconds = Math.max(1, Math.ceil(Math.max(count, studentCount) * 0.3))
+  const whoLoading = countsQuery.isLoading || (rosterNeeded && rosterQuery.isLoading)
+  const whoFailed = rosterNeeded && rosterQuery.isError
+  const countLabel = [
+    t('generateInvoices.checklist.count', { selected: selectedRows.length, total: reachable.length }),
+    ...(customLines.length > 0 ? [t('generateInvoices.checklist.oneOffCount', { count: customLines.length })] : []),
+  ].join(' · ')
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
@@ -434,21 +517,22 @@ export function Batch({ schoolId }: { schoolId: string }) {
         <BatchWho
           mode={whoMode}
           onModeChange={changeWhoMode}
+          gradeTiles={gradeTiles}
           buckets={buckets}
           selectedGrades={selectedGrades}
           onSelectedGradesChange={setSelectedGrades}
           selection={selection}
           onSelectionChange={setSelection}
-          chosenCount={chosen.length}
+          chosenCount={chosenCount}
           chosenGradeCount={groups.length}
-          rosterLoading={rosterQuery.isLoading}
-          rosterFailed={rosterQuery.isError}
+          rosterLoading={whoLoading}
+          rosterFailed={whoFailed}
           onRetryRoster={() => rosterQuery.refetch()}
         />
 
-        <InvoiceLines
+        <FeeChecklist
           title={t('generateInvoices.lines.batchTitle')}
-          count={selectedRows.length + customLines.length}
+          countLabel={countLabel}
           headerRight={
             <PeriodControl
               billingPeriod={invoice.billingPeriod}
@@ -459,60 +543,36 @@ export function Batch({ schoolId }: { schoolId: string }) {
               showErrors={showErrors}
             />
           }
-          before={
-            due.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2 border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary)/0.6)] px-4 py-3">
-                <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('generateInvoices.suggest.dueBatch', { period: periodLabel })}</span>
-                {due.map((row) => (
-                  <button
-                    key={row.key}
-                    type="button"
-                    onClick={() => add(row.key)}
-                    aria-label={t('generateInvoices.suggest.add', { name: row.fee.name })}
-                    className="inline-flex h-8 items-center gap-2 rounded-full border border-dashed border-[rgb(var(--state-success-fg)/0.5)] bg-[rgb(var(--state-success-bg)/0.5)] px-3 text-sm text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--state-success-bg))]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {row.fee.name}
-                    <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{format(Number(row.fee.amount) || 0)}</span>
-                  </button>
-                ))}
-                {due.length > 1 && (
-                  <button type="button" onClick={() => due.forEach((row) => add(row.key))} className={LINK_BUTTON}>
-                    {t('generateInvoices.suggest.addAll', { count: due.length })}
-                  </button>
-                )}
-              </div>
-            ) : undefined
+          notice={
+            <>
+              {removedNotice > 0 && (
+                <p role="status" className="border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--state-warning-bg)/0.5)] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
+                  {t('generateInvoices.lines.removedForYear', { count: removedNotice, year: invoice.academicYear })}
+                </p>
+              )}
+              {chosenCount === 0 && catalog.length > 0 && (
+                <p className="border-b border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm text-[rgb(var(--text-tertiary))]">
+                  {t('generateInvoices.picker.pickWhoFirst')}
+                </p>
+              )}
+            </>
           }
-          after={
-            <div className="space-y-3">
-              <FeePicker
-                groups={groupsForPicker}
-                notApplicable={{
-                  label: t('generateInvoices.picker.notForChosen'),
-                  names: chosen.length > 0 ? catalog.filter((row) => coverage(row) === 0).map((row) => row.fee.name) : [],
-                }}
-                onAdd={add}
-                format={format}
-                disabled={chosen.length === 0}
-                disabledMessage={t('generateInvoices.picker.pickWhoFirst')}
-              />
-              <button
-                type="button"
-                onClick={() => setCustomLines((prev) => [...prev, { id: `line-${Date.now().toString(36)}-${prev.length}`, name: '', amount: '', feeType: 'miscellaneous' }])}
-                disabled={customLines.length >= 10}
-                className={LINK_BUTTON}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {t('generateInvoices.charges.addOneOffBatch')}
-              </button>
-            </div>
+          rows={rows}
+          onToggle={toggle}
+          bulkAction={
+            due.length > 1 && chosenCount > 0
+              ? { label: t('generateInvoices.checklist.tickAllDue', { count: due.length }), onClick: () => due.forEach((row) => toggle(row.key, true)) }
+              : undefined
           }
-          fees={lineViews}
-          onRemoveFee={(key) => setSelectedKeys((prev) => prev.filter((k) => k !== key))}
+          disabled={chosenCount === 0}
           customLines={customLines}
           onCustomLinesChange={setCustomLines}
-          emptyText={chosen.length === 0 ? t('generateInvoices.picker.pickWhoFirst') : t('generateInvoices.lines.emptyBatch')}
+          addOneOffLabel={t('generateInvoices.charges.addOneOffBatch')}
+          notApplicable={{
+            label: t('generateInvoices.picker.notForChosen'),
+            names: chosenCount > 0 ? catalog.filter((row) => reach(row) === 0 && !selectedKeys.includes(row.key)).map((row) => row.fee.name) : [],
+          }}
+          emptyText={t('generateInvoices.checklist.noFees', { year: invoice.academicYear })}
           format={format}
         />
 
@@ -522,7 +582,8 @@ export function Batch({ schoolId }: { schoolId: string }) {
           waiting={waiting}
           loading={checking}
           failed={previewQuery.isError}
-          fromServer={!!serverCheck}
+          fromServer={fromServer}
+          estimatedGrades={estimatedGrades}
           tuitionMissing={tuitionMissing}
           format={format}
         />
@@ -546,9 +607,11 @@ export function Batch({ schoolId }: { schoolId: string }) {
               <span className="font-semibold text-[rgb(var(--text-primary))]">{t('generateInvoices.batch.total')}</span>
               <span className="font-mono text-xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(check.total)}</span>
             </div>
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-              {serverCheck ? t('generateInvoices.batch.totalFromServer') : t('generateInvoices.one.fallbackNote')}
-            </p>
+            {!waiting && !checking && (
+              <p className="text-xs text-[rgb(var(--text-tertiary))]">
+                {fromServer ? t('generateInvoices.batch.totalFromServer') : t('generateInvoices.one.fallbackNote')}
+              </p>
+            )}
             {inFlight && (
               <p role="status" className="rounded-lg bg-[rgb(var(--state-info-bg))] px-3 py-2 text-xs text-[rgb(var(--state-info-fg))]">
                 {t('generateInvoices.batch.inFlight')}
@@ -561,11 +624,13 @@ export function Batch({ schoolId }: { schoolId: string }) {
               onClick={submit}
             >
               {generate.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {generate.isPending
-                ? t('generateInvoices.batch.generating')
-                : count > 0 && period
-                  ? t('generateInvoices.batch.generatePeriod', { count, period: periodLabel })
-                  : t('generateInvoices.batch.generateShort')}
+              <span className="min-w-0 truncate">
+                {generate.isPending
+                  ? t('generateInvoices.batch.generating')
+                  : count > 0 && period
+                    ? t('generateInvoices.batch.generatePeriod', { count, period: periodLabel })
+                    : t('generateInvoices.batch.generateShort')}
+              </span>
             </Button>
             {blockedReason ? (
               <p id="batch-blocked-reason" className="text-xs text-[rgb(var(--state-warning-fg))]">{blockedReason}</p>

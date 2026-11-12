@@ -5,6 +5,7 @@ import {
   buildBatchDto,
   buildSingleDto,
   parseMoney,
+  serverGradeCheck,
   singleInvoiceTotals,
   summarizeBatchCheck,
   summarizeServerCheck,
@@ -284,5 +285,38 @@ describe('summarizeServerCheck', () => {
 
   it('is null when a preview has no per-student lines (an older backend)', () => {
     expect(summarizeServerCheck([{ grade: '2', students: g2, preview: preview({ studentCount: 2 }) }])).toBeNull()
+  })
+})
+
+describe('serverGradeCheck', () => {
+  const line = (total: number) => ({ feeStructureId: 'g2', kind: 'fee' as const, name: 'Grade 2 fee', amount: total, discount: 0, taxAmount: 0, total })
+  const row = (studentId: string, over: Record<string, unknown> = {}) => ({
+    studentId,
+    billingSource: 'standard' as const,
+    status: 'billable' as const,
+    lines: [line(17000)],
+    total: 17000,
+    ...over,
+  })
+
+  it('names a student from the server’s row, and marks one the page did not list', () => {
+    const grade = serverGradeCheck({
+      grade: '2',
+      students: [student('b1', '2')],
+      preview: preview({ studentCount: 2, students: [row('b1'), row('n1', { studentName: 'New One' })] }),
+    })!
+    expect(grade.students.find((s) => s.studentId === 'n1')).toMatchObject({ studentName: 'New One', offRoster: true })
+    expect(grade.students.find((s) => s.studentId === 'b1')?.offRoster).toBeUndefined()
+  })
+
+  it('takes the count, and calls nobody unlisted, when the page has no list for the grade', () => {
+    const grade = serverGradeCheck({
+      grade: '2',
+      students: [],
+      rosterCount: 2,
+      preview: preview({ studentCount: 2, students: [row('b1'), row('b2')] }),
+    })!
+    expect(grade).toMatchObject({ rosterCount: 2, serverCount: 2, invoices: 2 })
+    expect(grade.students.some((s) => s.offRoster)).toBe(false)
   })
 })

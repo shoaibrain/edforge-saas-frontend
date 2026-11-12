@@ -1,12 +1,17 @@
 /**
  * The server's view of what will be billed (see billing-resolution.service).
  * A `null` result means this backend has no such route yet.
+ *
+ * Both keys sit under `paymentKeys.invoices`, so generating, issuing or
+ * cancelling an invoice asks again.
  */
 
 import { useQuery } from '@tanstack/react-query'
 import type { GenerateInvoiceDto } from '@edforge/types'
 import { getStudentBillableFees, previewInvoice } from '../services/billing-resolution.service'
 import { paymentKeys } from './usePayments'
+
+const STUDENT_KEY_INDEX = paymentKeys.invoices('').length + 1
 
 export function useStudentBillableFees(
   schoolId: string,
@@ -15,9 +20,8 @@ export function useStudentBillableFees(
 ) {
   return useQuery({
     queryKey: [
-      ...paymentKeys.all,
+      ...paymentKeys.invoices(schoolId),
       'billableFees',
-      schoolId,
       studentId ?? '',
       params.academicYear,
       params.billingPeriod ?? '',
@@ -25,7 +29,10 @@ export function useStudentBillableFees(
     queryFn: () => getStudentBillableFees(schoolId, studentId!, params),
     enabled: !!schoolId && !!studentId && !!params.academicYear,
     staleTime: 30 * 1000,
-    placeholderData: (previous) => previous,
+    // Another period's answer stands in while this one loads; another
+    // student's never does.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[STUDENT_KEY_INDEX] === (studentId ?? '') ? previous : undefined,
   })
 }
 
@@ -39,7 +46,7 @@ export function useInvoicePreview(
   dto: (GenerateInvoiceDto & { overrideAgreement?: boolean }) | null,
 ) {
   return useQuery({
-    queryKey: [...paymentKeys.all, 'invoicePreview', schoolId, dto ? JSON.stringify(dto) : ''] as const,
+    queryKey: [...paymentKeys.invoices(schoolId), 'invoicePreview', dto ? JSON.stringify(dto) : ''] as const,
     queryFn: () => previewInvoice(schoolId, dto!),
     enabled: !!schoolId && !!dto,
     staleTime: 15 * 1000,

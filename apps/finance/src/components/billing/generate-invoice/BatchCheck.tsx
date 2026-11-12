@@ -23,6 +23,8 @@ interface BatchCheckProps {
   failed: boolean
   /** The figures are the server's own (per-student lines). */
   fromServer: boolean
+  /** Grades the page estimated while the rest are the server's (too large for per-student lines). */
+  estimatedGrades?: string[]
   /** Grades none of whose fees is tuition. */
   tuitionMissing: string[]
   format: (amount: number) => string
@@ -34,9 +36,10 @@ const hasException = (g: GradeCheck) =>
   || g.agreementBlocked > 0
   || g.noFee > 0
   || g.unchecked > 0
+  || g.students.some((s) => s.offRoster)
   || (g.serverCount !== undefined && g.serverCount !== g.rosterCount)
 
-export function BatchCheck({ check, period, waiting, loading, failed, fromServer, tuitionMissing, format }: BatchCheckProps) {
+export function BatchCheck({ check, period, waiting, loading, failed, fromServer, estimatedGrades = [], tuitionMissing, format }: BatchCheckProps) {
   const { t } = useTranslation('payments')
   const [showAll, setShowAll] = useState(false)
   const exceptions = check.grades.filter(hasException)
@@ -87,17 +90,19 @@ export function BatchCheck({ check, period, waiting, loading, failed, fromServer
           )}
 
           {exceptions.map((g) => (
-            <GradeBlock key={g.grade} grade={g} period={period} format={format} exceptionsOnly />
+            <GradeBlock key={g.grade} grade={g} period={period} format={format} exceptionsOnly={!showAll} />
           ))}
 
-          {quiet.length > 0 && (
+          {check.grades.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm text-[rgb(var(--text-tertiary))]">
-              <span>
-                {t('generateInvoices.batch.quietGrades', {
-                  grades: quiet.map((g) => gradeLabelOf(g.grade, t)).join(', '),
-                  count: quiet.reduce((n, g) => n + g.invoices, 0),
-                })}
-              </span>
+              {quiet.length > 0 && (
+                <span>
+                  {t('generateInvoices.batch.quietGrades', {
+                    grades: quiet.map((g) => gradeLabelOf(g.grade, t)).join(', '),
+                    count: quiet.reduce((n, g) => n + g.invoices, 0),
+                  })}
+                </span>
+              )}
               <button
                 type="button"
                 aria-expanded={showAll}
@@ -111,7 +116,9 @@ export function BatchCheck({ check, period, waiting, loading, failed, fromServer
           {showAll && quiet.map((g) => <GradeBlock key={g.grade} grade={g} period={period} format={format} />)}
           {!fromServer && !failed && (
             <p className="border-t border-[rgb(var(--border-primary))] px-4 py-2 text-xs text-[rgb(var(--text-tertiary))]">
-              {t('generateInvoices.batch.estimateNote')}
+              {estimatedGrades.length > 0 && estimatedGrades.length < check.grades.length
+                ? t('generateInvoices.batch.estimateSomeNote', { grades: estimatedGrades.join(', ') })
+                : t('generateInvoices.batch.estimateNote')}
             </p>
           )}
         </div>
@@ -158,10 +165,12 @@ function GradeBlock({
           ? t('generateInvoices.batch.rowNoFees')
           : s.excluded === 'unchecked'
             ? t('generateInvoices.batch.rowUnchecked')
-            : s.agreement
-            ? t('generateInvoices.batch.rowAgreement')
-            : null
-  const listed = exceptionsOnly ? grade.students.filter((s) => s.excluded || s.agreement) : grade.students
+            : s.offRoster
+              ? t('generateInvoices.batch.rowOffRoster')
+              : s.agreement
+                ? t('generateInvoices.batch.rowAgreement')
+                : null
+  const listed = exceptionsOnly ? grade.students.filter((s) => s.excluded || s.agreement || s.offRoster) : grade.students
 
   return (
     <div className="border-t border-[rgb(var(--border-primary))] px-4 py-3">
@@ -192,7 +201,7 @@ function GradeBlock({
             const why = reason(s)
             return (
               <li key={s.studentId} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-                <span className="min-w-48 flex-1 text-[rgb(var(--text-primary))]">{s.studentName}</span>
+                <span className="min-w-48 flex-1 text-[rgb(var(--text-primary))]">{s.studentName || t('generateInvoices.batch.unnamedStudent')}</span>
                 {why && <span className="text-xs text-[rgb(var(--text-tertiary))]">{why}</span>}
                 {s.billedOn && (
                   <Link to="/invoices/$invoiceId" params={{ invoiceId: s.billedOn.invoiceId }} className="font-mono text-xs text-[rgb(var(--state-success-fg))] hover:underline">

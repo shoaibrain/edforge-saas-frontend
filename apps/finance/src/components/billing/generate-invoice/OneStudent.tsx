@@ -1,7 +1,7 @@
 /**
- * Generate invoices — One student. The student, then the invoice itself
- * ("On this invoice": what will be billed, added from what's due or from the
- * fee list); the due date, totals and action on the right.
+ * Generate invoices — One student. The student, then the invoice itself: every
+ * fee that can be billed to them, ticked when it is on the invoice, as soon as
+ * the student is picked; the due date, totals and action on the right.
  *
  * The server decides what applies and what is already billed (billable
  * fees), and dry-runs the invoice so lines, sibling discounts, VAT and the
@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { AlertTriangle, ArrowRight, CheckCircle2, FileText, Loader2, Plus, Search, Users } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, FileText, Loader2, Search, Users } from 'lucide-react'
 import { Avatar, Button, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -34,16 +34,15 @@ import { extractApiMessage, extractValidationErrors } from '../../../lib/api-val
 import { parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
 import { StudentSearchInput, type SelectedStudent } from '../StudentSearchInput'
-import { FeePicker } from './FeePicker'
-import { InvoiceLines, type FeeLineView } from './InvoiceLines'
+import { FeeChecklist, type ChecklistBadge, type ChecklistRow } from './FeeChecklist'
 import { InvoiceSettingsFields } from './InvoiceSettingsFields'
 import { PeriodControl } from './PeriodControl'
 import { billedFor, collapseFees, isDueEachPeriod, serverVerdict, type CatalogFee } from './catalog'
 import { feeApplies, isBillableFee } from './compute'
-import { lineMeta, pickerGroups } from './fee-views'
+import { rowMeta, sortForList, typeLabel } from './fee-views'
 import { buildSingleDto, parseMoney, singleInvoiceTotals } from './generate-dto'
 import { gradeLabelOf, usableAcademicYears } from './labels'
-import { CARD, CARD_HEAD, CARD_TITLE, LINK_BUTTON } from './styles'
+import { CARD, CARD_HEAD, CARD_TITLE } from './styles'
 import { TERM_OPTIONS, defaultAcademicYear, defaultSettings, type CustomLine, type InvoiceSettings } from './types'
 import { useDebouncedValue } from './use-debounced'
 
@@ -56,12 +55,6 @@ interface OneStudentProps {
   onSwitchToBatch: () => void
 }
 
-const START_STEPS = [
-  ['generateInvoices.start.step1Title', 'generateInvoices.start.step1Body'],
-  ['generateInvoices.start.step2Title', 'generateInvoices.start.step2Body'],
-  ['generateInvoices.start.step3Title', 'generateInvoices.start.step3Body'],
-] as const
-
 const TERM_KEYS = ['termFirst', 'termSecond', 'termThird', 'termFourth'] as const
 const PREVIEW_DEBOUNCE_MS = 400
 const LINE_BLOCKERS = new Set<InvoicePreviewBlocker['code']>(['DUPLICATE_PERIOD', 'DUPLICATE_ONE_TIME', 'NOT_APPLICABLE'])
@@ -71,7 +64,11 @@ interface Verdict {
   notApplicable?: 'grade' | 'enrollment_type'
   billed?: { invoiceId: string; invoiceNumber: string }
   auto: boolean
+  agreementCovered: boolean
 }
+
+/** Billed once per period, so "already billed" waits for the period. */
+const billedPerPeriod = (row: CatalogFee) => row.fee.frequency === 'monthly' || row.fee.frequency === 'quarterly'
 
 export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchToBatch }: OneStudentProps) {
   const { t } = useTranslation('payments')
@@ -86,6 +83,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const academicYears = useMemo(() => usableAcademicYears(yearsQuery.data), [yearsQuery.data])
 
   const [student, setStudent] = useState<SelectedStudent | null>(null)
+  const [changingStudent, setChangingStudent] = useState(false)
+  const [discountsCleared, setDiscountsCleared] = useState(false)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [discounts, setDiscounts] = useState<Record<string, { amount: string; reason: string }>>({})
   const [customLines, setCustomLines] = useState<CustomLine[]>([])
@@ -125,6 +124,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
 
   // ── What applies, and what is already billed ─────────────────────────────
   const period = invoice.billingPeriod.trim()
+  // A typed "Other" period asks the server once typing pauses.
+  const checkedPeriod = useDebouncedValue(period, PREVIEW_DEBOUNCE_MS)
   const year = { id: academicYears.find((y) => y.name === invoice.academicYear)?.yearId, name: invoice.academicYear }
   const yearFees = useMemo(
     () => fees.filter((fee) => isBillableFee(fee, { id: year.id, name: year.name })),
@@ -136,7 +137,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const payablesQuery = useStudentPayables(schoolId, student?.studentId ?? null)
   const billableQuery = useStudentBillableFees(schoolId, student?.studentId ?? null, {
     academicYear: invoice.academicYear,
-    billingPeriod: period || undefined,
+    billingPeriod: checkedPeriod || undefined,
   })
   const server = billableQuery.data
   const historyLoading = !!student && (payablesQuery.isLoading || billableQuery.isLoading)
@@ -145,20 +146,26 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const gradeLabel = grade ? gradeLabelOf(grade, t) : t('generateInvoices.unknownGrade')
 
   const verdictOf = (row: CatalogFee): Verdict => {
+    // The page's own check covers every copy and earlier version of a fee,
+    // which a server without fee families does not; either one billing it is
+    // enough.
+    const own = billedFor(row, payablesQuery.data?.billedFees ?? [], fees, invoice.academicYear, period)
+    const ownBilled = own ? { invoiceId: own.invoiceId, invoiceNumber: own.invoiceNumber } : undefined
     const fromServer = server ? serverVerdict(row, server) : undefined
     if (fromServer) {
       return {
         applies: fromServer.applies,
         notApplicable: fromServer.notApplicableReason,
-        billed: fromServer.billed,
+        billed: fromServer.billed ?? ownBilled,
         auto: fromServer.autoAppliedAtEnrollment,
+        agreementCovered: !!fromServer.agreementCovered,
       }
     }
-    const billed = billedFor(row, payablesQuery.data?.billedFees ?? [], fees, invoice.academicYear, period)
     return {
       applies: feeApplies(row.fee, { currentGradeLevel: grade }),
-      billed: billed ? { invoiceId: billed.invoiceId, invoiceNumber: billed.invoiceNumber } : undefined,
+      billed: ownBilled,
       auto: !!row.fee.autoApplyOnEnrollment,
+      agreementCovered: false,
     }
   }
   const notApplicableText = (v: Verdict) =>
@@ -167,8 +174,11 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
       : t('generateInvoices.picker.notForGrade', { grade: gradeLabel })
 
   // ── Choices ──────────────────────────────────────────────────────────────
-  const add = (key: string) => setSelectedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]))
-  const remove = (key: string) => {
+  const toggle = (key: string, on: boolean) => {
+    if (on) {
+      setSelectedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]))
+      return
+    }
     setSelectedKeys((prev) => prev.filter((k) => k !== key))
     setDiscounts((prev) => {
       const next = { ...prev }
@@ -176,7 +186,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
       return next
     })
   }
-  const changeStudent = (next: SelectedStudent | null) => {
+  const pickStudent = (next: SelectedStudent | null) => {
     deepLinkUsed.current = true
     setStudent(next)
     setSubmitError(null)
@@ -184,6 +194,16 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
       setSelectedKeys([])
       setDiscounts({})
     }
+  }
+  /** Another student keeps the fees and one-offs; the server judges them afresh. */
+  const switchStudent = (next: SelectedStudent) => {
+    deepLinkUsed.current = true
+    setChangingStudent(false)
+    if (next.studentId === student?.studentId) return
+    setStudent(next)
+    setSubmitError(null)
+    setDiscountsCleared(Object.values(discounts).some((d) => d.amount || d.reason))
+    setDiscounts({})
   }
   const changeYear = (yearName: string) => {
     const nextYear = { id: academicYears.find((y) => y.name === yearName)?.yearId, name: yearName }
@@ -233,9 +253,40 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const agreementBlocker = blockers.find((b) => b.code === 'AGREEMENT_ACTIVE')
   const lineBlockers = blockers.filter((b) => LINE_BLOCKERS.has(b.code))
 
-  // ── Lines ───────────────────────────────────────────────────────────────
-  const lineViews: FeeLineView[] = selectedRows.map((row) => {
-    const v = verdictOf(row)
+  // ── The list: every fee for the student, ticked when on the invoice ──────
+  const verdicts = new Map(catalog.map((row) => [row.key, verdictOf(row)]))
+  const applicableCount = catalog.filter((row) => verdicts.get(row.key)!.applies).length
+  // A ticked fee that stopped applying (another student, grade) stays, flagged.
+  const listed = sortForList(catalog.filter((row) => verdicts.get(row.key)!.applies || selectedKeys.includes(row.key)))
+  const periodLabel = (() => {
+    const i = (TERM_OPTIONS as readonly string[]).indexOf(period)
+    return i >= 0 ? t(`generateInvoices.settings.${TERM_KEYS[i]}`) : period
+  })()
+  const isDue = (row: CatalogFee, v: Verdict) => !!period && isDueEachPeriod(row.fee) && !v.billed && !v.auto
+  const due = listed.filter((row) => !selectedKeys.includes(row.key) && verdicts.get(row.key)!.applies && isDue(row, verdicts.get(row.key)!))
+
+  const rows: ChecklistRow[] = listed.map((row) => {
+    const v = verdicts.get(row.key)!
+    const checked = selectedKeys.includes(row.key)
+    const amount = Number(row.fee.amount) || 0
+    const badges: ChecklistBadge[] = []
+    if (isDue(row, v)) badges.push({ text: t('generateInvoices.checklist.due', { period: periodLabel }), tone: 'due' })
+    if (v.auto) badges.push({ text: t('generateInvoices.picker.atEnrollment'), tone: 'muted' })
+    if (v.agreementCovered) badges.push({ text: t('generateInvoices.checklist.agreementCovered'), tone: 'info' })
+    if (!period && billedPerPeriod(row) && !v.billed) badges.push({ text: t('generateInvoices.checklist.checkedWithPeriod'), tone: 'muted' })
+
+    if (!checked) {
+      return {
+        key: row.key,
+        name: row.fee.name,
+        group: typeLabel(row.fee, t),
+        meta: rowMeta(row.fee, t),
+        amount,
+        checked,
+        badges,
+        locked: v.billed ? { text: t('generateInvoices.checklist.billedOn'), invoice: v.billed } : undefined,
+      }
+    }
     const serverLine = fresh ? fresh.lines.find((l) => l.feeStructureId === row.fee.id) : undefined
     const blocker = lineBlockers.find((b) => b.feeStructureIds?.includes(row.fee.id))
     const flag = !v.applies
@@ -248,13 +299,15 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
               invoice: blocker.invoiceId && blocker.invoiceNumber ? { invoiceId: blocker.invoiceId, invoiceNumber: blocker.invoiceNumber } : undefined,
             }
           : undefined
-    const discount = parseMoney(discounts[row.key]?.amount)
     return {
       key: row.key,
       name: row.fee.name,
-      meta: lineMeta(row.fee, t),
-      amount: Number(row.fee.amount) || 0,
-      total: serverLine ? serverLine.total : Math.max(0, (Number(row.fee.amount) || 0) - discount),
+      group: typeLabel(row.fee, t),
+      meta: rowMeta(row.fee, t),
+      amount,
+      checked,
+      badges,
+      total: serverLine ? serverLine.total : Math.max(0, amount - parseMoney(discounts[row.key]?.amount)),
       serverNote:
         serverLine?.discountSource === 'sibling_rule' && serverLine.discount > 0
           ? t('generateInvoices.lines.siblingDiscount', { amount: format(serverLine.discount) })
@@ -264,32 +317,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
       flag,
     }
   })
-  const flagged = lineViews.some((l) => l.flag)
-
-  // ── Picker and suggestions ──────────────────────────────────────────────
-  const verdicts = new Map(catalog.map((row) => [row.key, verdictOf(row)]))
-  const applicable = catalog.filter((row) => verdicts.get(row.key)!.applies)
-  const groups = pickerGroups(
-    applicable.map((row) => {
-      const v = verdicts.get(row.key)!
-      return {
-        row,
-        disabledReason: selectedKeys.includes(row.key)
-          ? t('generateInvoices.picker.onInvoice')
-          : v.billed
-            ? t('generateInvoices.picker.billedOn', { invoiceNumber: v.billed.invoiceNumber })
-            : undefined,
-        meta: v.auto ? t('generateInvoices.picker.atEnrollment') : undefined,
-      }
-    }),
-    t,
-  )
-  const due = period
-    ? applicable.filter((row) => {
-        const v = verdicts.get(row.key)!
-        return isDueEachPeriod(row.fee) && !v.billed && !v.auto && !selectedKeys.includes(row.key)
-      })
-    : []
+  const flagged = rows.some((r) => r.flag)
 
   // ── Totals ──────────────────────────────────────────────────────────────
   const totals = fresh
@@ -309,10 +337,6 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
     (payablesQuery.data?.openInvoices ?? []).reduce((sum, inv) => sum + inv.amountDue, 0)
     + (payablesQuery.data?.previousBalanceRemaining ?? 0)
   const overdueCount = (payablesQuery.data?.openInvoices ?? []).filter((inv) => daysPastDue(inv.dueDate) > 0).length
-  const periodLabel = (() => {
-    const i = (TERM_OPTIONS as readonly string[]).indexOf(period)
-    return i >= 0 ? t(`generateInvoices.settings.${TERM_KEYS[i]}`) : period
-  })()
 
   // ── Why the action can't run yet (shown, never a dead button) ───────────
   const blockedReason =
@@ -391,7 +415,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
             <StudentSearchInput
               schoolId={schoolId}
               value={null}
-              onChange={changeStudent}
+              onChange={pickStudent}
               placeholder={t('generateInvoices.start.searchPlaceholder')}
             />
           </section>
@@ -416,19 +440,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
             <FileText className="h-4 w-4" />
             <h2 className={CARD_TITLE}>{t('generateInvoices.start.panelTitle')}</h2>
           </div>
-          <ol className="space-y-4 px-4 py-5">
-            {START_STEPS.map(([title, body], i) => (
-              <li key={title} className="flex gap-3">
-                <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-sm font-bold text-[rgb(var(--state-success-fg))]">
-                  {i + 1}
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-[rgb(var(--text-primary))]">{t(title)}</span>
-                  <span className="mt-0.5 block text-sm text-[rgb(var(--text-tertiary))]">{t(body)}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
+          <p className="px-4 py-5 text-sm text-[rgb(var(--text-tertiary))]">{t('generateInvoices.start.panelHint')}</p>
         </section>
       </div>
     )
@@ -440,6 +452,12 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
       ? t('generateInvoices.settings.broughtForwardOwes', { name: firstName, owed: format(owedNow), total: format(owedNow + totals.total) })
       : undefined
   const agreementLines = !!fresh && fresh.lines.some((l) => l.kind === 'agreement')
+  const issueLabel = period ? t('generateInvoices.one.issuePeriod', { period: periodLabel }) : t('generateInvoices.one.issueShort')
+  const draftLabel = period ? t('generateInvoices.one.draftPeriod', { period: periodLabel }) : t('generateInvoices.one.draft')
+  const countLabel = [
+    t('generateInvoices.checklist.count', { selected: selectedRows.length, total: applicableCount }),
+    ...(customLines.length > 0 ? [t('generateInvoices.checklist.oneOffCount', { count: customLines.length })] : []),
+  ].join(' · ')
 
   return (
     <>
@@ -447,35 +465,54 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
         aria-label={t('generateInvoices.student.region')}
         className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3.5"
       >
-        <Avatar name={student.studentName} size="md" className="flex-none" />
-        <div className="min-w-48 flex-1">
-          <p className="text-base font-semibold text-[rgb(var(--text-primary))]">{student.studentName}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-tertiary))]">
-            <span>{gradeLabel}</span>
-            {student.studentNumber && <span className="font-mono text-xs">· {student.studentNumber}</span>}
-            <Link to="/accounts" className="inline-flex items-center gap-1 font-medium text-[rgb(var(--state-success-fg))] hover:underline">
-              · {t('generateInvoices.student.viewAccount')}
-              <ArrowRight className="h-3 w-3" />
-            </Link>
-          </p>
-        </div>
-        {payablesQuery.data && (
-          <div className="flex items-center gap-4">
-            <span className="text-right">
-              <span className="block text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{t('generateInvoices.student.owesNow')}</span>
-              <span className="block font-mono text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">{format(owedNow)}</span>
-            </span>
-            {overdueCount > 0 && (
-              <span className="rounded-full bg-[rgb(var(--state-danger-bg))] px-2 py-0.5 text-xs font-medium text-[rgb(var(--state-danger-fg))]">
-                {t('generateInvoices.student.overdue', { count: overdueCount })}
-              </span>
+        {changingStudent ? (
+          <>
+            <div className="min-w-60 flex-1">
+              <StudentSearchInput
+                schoolId={schoolId}
+                value={null}
+                onChange={(next) => next && switchStudent(next)}
+                placeholder={t('generateInvoices.start.searchPlaceholder')}
+                autoFocus
+              />
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setChangingStudent(false)}>
+              {t('actions.cancel')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Avatar name={student.studentName} size="md" className="flex-none" />
+            <div className="min-w-48 flex-1">
+              <p className="text-base font-semibold text-[rgb(var(--text-primary))]">{student.studentName}</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-tertiary))]">
+                <span>{gradeLabel}</span>
+                {student.studentNumber && <span className="font-mono text-xs">· {student.studentNumber}</span>}
+                <Link to="/accounts" className="inline-flex items-center gap-1 font-medium text-[rgb(var(--state-success-fg))] hover:underline">
+                  · {t('generateInvoices.student.viewAccount')}
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </p>
+            </div>
+            {payablesQuery.data && (
+              <div className="flex items-center gap-4">
+                <span className="text-right">
+                  <span className="block text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{t('generateInvoices.student.owesNow')}</span>
+                  <span className="block font-mono text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">{format(owedNow)}</span>
+                </span>
+                {overdueCount > 0 && (
+                  <span className="rounded-full bg-[rgb(var(--state-danger-bg))] px-2 py-0.5 text-xs font-medium text-[rgb(var(--state-danger-fg))]">
+                    {t('generateInvoices.student.overdue', { count: overdueCount })}
+                  </span>
+                )}
+              </div>
             )}
-          </div>
+            <Button variant="outline" size="sm" onClick={() => setChangingStudent(true)}>
+              <Search className="mr-1.5 h-3.5 w-3.5" />
+              {t('generateInvoices.student.change')}
+            </Button>
+          </>
         )}
-        <Button variant="outline" size="sm" onClick={() => changeStudent(null)}>
-          <Search className="mr-1.5 h-3.5 w-3.5" />
-          {t('generateInvoices.student.change')}
-        </Button>
       </section>
 
       {!grade && (
@@ -493,9 +530,9 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
               <Button variant="outline" size="sm" onClick={() => feesQuery.refetch()}>{t('actions.retry')}</Button>
             </div>
           ) : (
-            <InvoiceLines
+            <FeeChecklist
               title={t('generateInvoices.lines.oneTitle')}
-              count={selectedRows.length + customLines.length}
+              countLabel={countLabel}
               headerRight={
                 <PeriodControl
                   billingPeriod={invoice.billingPeriod}
@@ -506,51 +543,52 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
                   showErrors={showErrors}
                 />
               }
-              before={
+              notice={
                 <>
                   {removedNotice > 0 && (
                     <p role="status" className="border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--state-warning-bg)/0.5)] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
                       {t('generateInvoices.lines.removedForYear', { count: removedNotice, year: invoice.academicYear })}
                     </p>
                   )}
-                  {due.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary)/0.6)] px-4 py-3">
-                      <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('generateInvoices.suggest.dueOne', { period: periodLabel })}</span>
-                      {due.map((row) => (
-                        <button
-                          key={row.key}
-                          type="button"
-                          onClick={() => add(row.key)}
-                          aria-label={t('generateInvoices.suggest.add', { name: row.fee.name })}
-                          className="inline-flex h-8 items-center gap-2 rounded-full border border-dashed border-[rgb(var(--state-success-fg)/0.5)] bg-[rgb(var(--state-success-bg)/0.5)] px-3 text-sm text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--state-success-bg))]"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          {row.fee.name}
-                          <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{format(Number(row.fee.amount) || 0)}</span>
-                        </button>
-                      ))}
-                      {due.length > 1 && (
-                        <button type="button" onClick={() => due.forEach((row) => add(row.key))} className={LINK_BUTTON}>
-                          {t('generateInvoices.suggest.addAll', { count: due.length })}
-                        </button>
-                      )}
-                    </div>
+                  {discountsCleared && (
+                    <p role="status" className="border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--state-info-bg)/0.6)] px-4 py-2.5 text-sm text-[rgb(var(--state-info-fg))]">
+                      {t('generateInvoices.checklist.discountsCleared', { name: firstName })}
+                    </p>
                   )}
                 </>
               }
-              after={
-                <div className="space-y-3">
-                  <FeePicker
-                    groups={groups}
-                    notApplicable={{
-                      label: t('generateInvoices.picker.notForGroup', { grade: gradeLabel }),
-                      names: catalog.filter((row) => !verdicts.get(row.key)!.applies).map((row) => row.fee.name),
-                    }}
-                    onAdd={add}
-                    format={format}
-                    disabled={historyLoading || feesQuery.isLoading}
-                    disabledMessage={t('generateInvoices.one.checkingHistory')}
-                  />
+              rows={rows}
+              onToggle={toggle}
+              bulkAction={
+                due.length > 1
+                  ? { label: t('generateInvoices.checklist.tickAllDue', { count: due.length }), onClick: () => due.forEach((row) => toggle(row.key, true)) }
+                  : undefined
+              }
+              discount={{
+                values: discounts,
+                onChange: (key, value) => {
+                  setDiscountsCleared(false)
+                  setDiscounts((prev) => ({ ...prev, [key]: value }))
+                },
+                overDiscounted,
+              }}
+              customLines={customLines}
+              onCustomLinesChange={setCustomLines}
+              addOneOffLabel={t('generateInvoices.charges.addOneOff')}
+              notApplicable={{
+                label: t('generateInvoices.picker.notForGroup', { grade: gradeLabel }),
+                names: catalog.filter((row) => !verdicts.get(row.key)!.applies && !selectedKeys.includes(row.key)).map((row) => row.fee.name),
+              }}
+              emptyText={feesQuery.isLoading ? t('generateInvoices.loading') : t('generateInvoices.checklist.noFees', { year: invoice.academicYear })}
+              format={format}
+              footer={
+                <>
+                  {historyLoading && (
+                    <p role="status" className="flex items-center gap-2 text-sm text-[rgb(var(--text-tertiary))]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      {t('generateInvoices.one.checkingHistory')}
+                    </p>
+                  )}
                   {historyFailed && (
                     <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
                       {t('generateInvoices.one.historyFailed')}{' '}
@@ -559,15 +597,6 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
                       </button>
                     </p>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setCustomLines((prev) => [...prev, { id: `line-${Date.now().toString(36)}-${prev.length}`, name: '', amount: '', feeType: 'miscellaneous' }])}
-                    disabled={customLines.length >= 10}
-                    className={LINK_BUTTON}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {t('generateInvoices.charges.addOneOff')}
-                  </button>
                   {fresh && (
                     <p role="status" className="flex items-start gap-2 rounded-lg bg-[rgb(var(--state-success-bg)/0.6)] px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-success-fg))]" />
@@ -578,19 +607,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
                           : t('generateInvoices.one.checkedOk', { name: firstName, period: periodLabel })}
                     </p>
                   )}
-                </div>
+                </>
               }
-              fees={lineViews}
-              onRemoveFee={remove}
-              discount={{
-                values: discounts,
-                onChange: (key, value) => setDiscounts((prev) => ({ ...prev, [key]: value })),
-                overDiscounted,
-              }}
-              customLines={customLines}
-              onCustomLinesChange={setCustomLines}
-              emptyText={period ? t('generateInvoices.lines.emptyOne') : t('generateInvoices.lines.choosePeriod')}
-              format={format}
             />
           )}
         </div>
@@ -631,23 +649,21 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
                 className={cn('mt-1.5 h-12 w-full text-base', blockedReason && 'opacity-60')}
                 aria-disabled={!!blockedReason || generate.isPending}
                 aria-describedby={blockedReason ? 'one-blocked-reason' : undefined}
+                title={issueLabel}
                 onClick={() => !generate.isPending && submit(true)}
               >
                 {pendingIssue === true && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {pendingIssue === true
-                  ? t('generateInvoices.one.working')
-                  : period && totals.total > 0
-                    ? t('generateInvoices.one.issuePeriod', { period: periodLabel, amount: format(totals.total) })
-                    : t('generateInvoices.one.issueShort')}
+                <span className="min-w-0 truncate">{pendingIssue === true ? t('generateInvoices.one.working') : issueLabel}</span>
               </Button>
               <Button
                 variant="outline"
                 className={cn('w-full', blockedReason && 'opacity-60')}
                 aria-disabled={!!blockedReason || generate.isPending}
+                title={draftLabel}
                 onClick={() => !generate.isPending && submit(false)}
               >
                 {pendingIssue === false && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {period ? t('generateInvoices.one.draftPeriod', { period: periodLabel }) : t('generateInvoices.one.draft')}
+                <span className="min-w-0 truncate">{draftLabel}</span>
               </Button>
               {blockedReason ? (
                 <p id="one-blocked-reason" className="text-xs text-[rgb(var(--state-warning-fg))]">{blockedReason}</p>

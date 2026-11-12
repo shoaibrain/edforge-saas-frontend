@@ -328,6 +328,10 @@ export interface BulkPreviewResponse {
    */
   students?: Array<{
     studentId: string
+    /** With `detail=lines`, from a backend that names its rows. */
+    studentName?: string
+    studentNumber?: string
+    gradeLevel?: string | null
     billingSource: 'standard' | 'agreement' | 'mixed'
     coveredFeeTypes?: string[]
     /**

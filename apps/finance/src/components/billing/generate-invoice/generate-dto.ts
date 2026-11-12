@@ -156,6 +156,8 @@ export type CheckedStudent = ComputedInvoice & {
   excluded?: 'agreement_blocked' | 'duplicate' | 'no_fee' | 'unchecked'
   /** The invoice that already bills this student for the period. */
   billedOn?: { invoiceId: string; invoiceNumber: string }
+  /** The server bills this student, but the page's list of the grade doesn't have them. */
+  offRoster?: boolean
 }
 
 export interface GradeCheck {
@@ -267,90 +269,11 @@ export function summarizeBatchCheck(
     }
   })
 
-  const sum = (pick: (g: GradeCheck) => number) => grades.reduce((n, g) => n + pick(g), 0)
-  const invoices = sum((g) => g.invoices)
-  const total = round2(sum((g) => g.total))
-  return {
-    grades,
-    students: sum((g) => g.rosterCount),
-    invoices,
-    duplicates: sum((g) => g.duplicates),
-    agreementPriced: sum((g) => g.agreementPriced),
-    nothingToBill: sum((g) => g.agreementBlocked + g.noFee),
-    total,
-    average: invoices > 0 ? round2(total / invoices) : 0,
-  }
+  return combineGrades(grades)
 }
 
-/**
- * The batch exactly as the server will bill it, from bulk-preview's
- * per-student lines (`detail=lines`). `null` when a preview did not carry
- * them (an older backend): the caller falls back to `summarizeBatchCheck`.
- */
-export function summarizeServerCheck(
-  groups: ReadonlyArray<{ grade: string; students: ReadonlyArray<StudentSearchResult>; preview?: BulkPreviewResponse }>,
-): BatchCheck | null {
-  if (groups.length === 0) return null
-  if (!groups.every((g) => g.preview?.students?.every((row) => row.status !== undefined))) return null
-
-  const grades: GradeCheck[] = groups.map(({ grade, students, preview }) => {
-    const names = new Map(students.map((s) => [s.studentId, s.fullName]))
-    const rows = preview?.students ?? []
-    const checked: CheckedStudent[] = rows.map((row) => {
-      const lines = (row.lines ?? []).map((l, i) => ({
-        key: `${row.studentId}-${i}`,
-        name: l.name,
-        feeStructureId: l.kind === 'fee' ? l.feeStructureId : undefined,
-        base: l.amount,
-        total: l.total,
-        isCustom: l.kind === 'one_off',
-        isAgreement: l.kind === 'agreement',
-        isSuppressed: !!l.suppressed,
-      }))
-      const total = Number(row.total) || 0
-      const excluded: CheckedStudent['excluded'] =
-        row.status === 'duplicate'
-          ? 'duplicate'
-          : row.status === 'agreement_blocked'
-            ? 'agreement_blocked'
-            : row.status === 'no_applicable_fees' || row.status === 'zero_total'
-              ? 'no_fee'
-              : row.status === 'unavailable'
-                ? 'unchecked'
-                : undefined
-      return {
-        studentId: row.studentId,
-        studentName: names.get(row.studentId) ?? row.studentId,
-        gradeLevel: grade,
-        lines,
-        subtotal: total,
-        total,
-        ...(row.billingSource && row.billingSource !== 'standard'
-          ? { agreement: { billingSource: row.billingSource, agreementAmount: row.agreementAmount } }
-          : {}),
-        ...(excluded ? { excluded } : {}),
-        ...(row.duplicateInvoice ? { billedOn: row.duplicateInvoice } : {}),
-      }
-    })
-    const billable = checked.filter((s) => !s.excluded)
-    const standardTotals = new Set(billable.filter((s) => !s.agreement).map((s) => s.total))
-    return {
-      grade,
-      rosterCount: students.length,
-      serverCount: preview?.studentCount,
-      invoices: billable.length,
-      duplicates: checked.filter((s) => s.excluded === 'duplicate').length,
-      duplicatesNamed: true,
-      agreementPriced: billable.filter((s) => s.agreement).length,
-      agreementBlocked: checked.filter((s) => s.excluded === 'agreement_blocked').length,
-      noFee: checked.filter((s) => s.excluded === 'no_fee').length,
-      unchecked: checked.filter((s) => s.excluded === 'unchecked').length,
-      total: round2(billable.reduce((sum, s) => sum + s.total, 0)),
-      eachAmount: standardTotals.size === 1 ? [...standardTotals][0] : undefined,
-      students: checked,
-    }
-  })
-
+/** The batch from its grades. */
+export function combineGrades(grades: GradeCheck[]): BatchCheck {
   const sum = (pick: (g: GradeCheck) => number) => grades.reduce((n, g) => n + pick(g), 0)
   const invoices = sum((g) => g.invoices)
   const total = round2(sum((g) => g.total))
@@ -363,5 +286,89 @@ export function summarizeServerCheck(
     nothingToBill: sum((g) => g.agreementBlocked + g.noFee),
     total,
     average: invoices > 0 ? round2(total / invoices) : 0,
+  }
+}
+
+interface CheckGroup {
+  grade: string
+  /** The page's own list of the grade, when it has one. */
+  students: ReadonlyArray<StudentSearchResult>
+  /** How many students the page counts in the grade; the list's length by default. */
+  rosterCount?: number
+  preview?: BulkPreviewResponse
+}
+
+/**
+ * The batch exactly as the server will bill it, from bulk-preview's
+ * per-student lines (`detail=lines`). `null` when a preview did not carry
+ * them (an older backend): the caller falls back to `summarizeBatchCheck`.
+ */
+export function summarizeServerCheck(groups: ReadonlyArray<CheckGroup>): BatchCheck | null {
+  if (groups.length === 0) return null
+  const grades = groups.map(serverGradeCheck)
+  return grades.every((g): g is GradeCheck => g !== null) ? combineGrades(grades) : null
+}
+
+/**
+ * One grade as the server will bill it; `null` when its preview has no
+ * per-student lines (an older backend, or a grade over the server's limit).
+ */
+export function serverGradeCheck({ grade, students, rosterCount, preview }: CheckGroup): GradeCheck | null {
+  if (!preview?.students?.every((row) => row.status !== undefined)) return null
+  const names = new Map(students.map((s) => [s.studentId, s.fullName]))
+  const checked: CheckedStudent[] = preview.students.map((row) => {
+    const lines = (row.lines ?? []).map((l, i) => ({
+      key: `${row.studentId}-${i}`,
+      name: l.name,
+      feeStructureId: l.kind === 'fee' ? l.feeStructureId : undefined,
+      base: l.amount,
+      total: l.total,
+      isCustom: l.kind === 'one_off',
+      isAgreement: l.kind === 'agreement',
+      isSuppressed: !!l.suppressed,
+    }))
+    const total = Number(row.total) || 0
+    const excluded: CheckedStudent['excluded'] =
+      row.status === 'duplicate'
+        ? 'duplicate'
+        : row.status === 'agreement_blocked'
+          ? 'agreement_blocked'
+          : row.status === 'no_applicable_fees' || row.status === 'zero_total'
+            ? 'no_fee'
+            : row.status === 'unavailable'
+              ? 'unchecked'
+              : undefined
+    return {
+      studentId: row.studentId,
+      // Empty when neither the server nor the page can name them.
+      studentName: row.studentName ?? names.get(row.studentId) ?? '',
+      gradeLevel: grade,
+      lines,
+      subtotal: total,
+      total,
+      ...(row.billingSource && row.billingSource !== 'standard'
+        ? { agreement: { billingSource: row.billingSource, agreementAmount: row.agreementAmount } }
+        : {}),
+      ...(excluded ? { excluded } : {}),
+      ...(row.duplicateInvoice ? { billedOn: row.duplicateInvoice } : {}),
+      ...(students.length > 0 && !names.has(row.studentId) ? { offRoster: true } : {}),
+    }
+  })
+  const billable = checked.filter((s) => !s.excluded)
+  const standardTotals = new Set(billable.filter((s) => !s.agreement).map((s) => s.total))
+  return {
+    grade,
+    rosterCount: rosterCount ?? students.length,
+    serverCount: preview.studentCount,
+    invoices: billable.length,
+    duplicates: checked.filter((s) => s.excluded === 'duplicate').length,
+    duplicatesNamed: true,
+    agreementPriced: billable.filter((s) => s.agreement).length,
+    agreementBlocked: checked.filter((s) => s.excluded === 'agreement_blocked').length,
+    noFee: checked.filter((s) => s.excluded === 'no_fee').length,
+    unchecked: checked.filter((s) => s.excluded === 'unchecked').length,
+    total: round2(billable.reduce((sum, s) => sum + s.total, 0)),
+    eachAmount: standardTotals.size === 1 ? [...standardTotals][0] : undefined,
+    students: checked,
   }
 }

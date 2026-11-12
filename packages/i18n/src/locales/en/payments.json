@@ -1696,12 +1696,7 @@
       "batchBody": "Batch bills many students at once, skips anyone already billed for the period, and lets you issue them together.",
       "batchAction": "Switch to Batch",
       "linkWithoutName": "This link doesn't name the student. Search for them below.",
-      "step1Title": "Pick the student",
-      "step1Body": "Only fees for their grade and this year are offered.",
-      "step2Title": "Tick the charges",
-      "step2Body": "Add a discount to a fee, or a one-off charge.",
-      "step3Title": "Set the period and due date",
-      "step3Body": "Issue it now, or keep it as a draft."
+      "panelHint": "Pick a student to see every fee you can bill them, then tick what goes on this invoice."
     },
     "student": {
       "region": "Student",
@@ -1723,7 +1718,7 @@
       "oneOffType": "Revenue type for {{name}}",
       "oneOffAmount": "Amount for {{name}}",
       "oneOffFallback": "One-off charge",
-      "needFee": "Tick at least one fee from the catalog.",
+      "needFee": "Tick at least one fee.",
       "loadFailed": "The fee list could not be loaded."
     },
     "settings": {
@@ -1772,7 +1767,7 @@
       "draftPeriod": "Save {{period}} invoice as draft",
       "fallbackNote": "Any sibling discount is applied when the invoice is generated.",
       "historyFailed": "The student's billing history could not be loaded, so already-billed fees can't be marked.",
-      "issuePeriod": "Issue {{period}} invoice · {{amount}}",
+      "issuePeriod": "Issue {{period}} invoice",
       "resolveFlags": "Remove or replace the charges marked above."
     },
     "batch": {
@@ -1850,7 +1845,10 @@
       "sentenceSkipping": "Skipping {{count}}; see below.",
       "sentenceSkipping_other": "Skipping {{count}}; see below.",
       "showAll": "Show every student",
-      "totalFromServer": "As the server will bill it, with VAT and any sibling discounts."
+      "totalFromServer": "As the server will bill it, with VAT and any sibling discounts.",
+      "rowOffRoster": "Not in this page's list; the server bills them",
+      "unnamedStudent": "A student not in this list",
+      "estimateSomeNote": "{{grades}}: estimated on this page, as the grade is too large for the server's full check; sibling discounts aren't counted there."
     },
     "result": {
       "title": "{{count}} draft invoice created",
@@ -1902,15 +1900,10 @@
       "beforeDiscount": "was {{amount}}",
       "billedOn": "Already billed for {{period}} on",
       "billsOneMonth": "bills one month",
-      "choosePeriod": "Choose the billing period to see what's due.",
       "copies": "Set up {{count}} more time in Fee Structures; students billed with that copy aren't caught as already billed.",
       "copies_other": "Set up {{count}} more times in Fee Structures; students billed with those copies aren't caught as already billed.",
-      "count": "{{count}} charge",
-      "count_other": "{{count}} charges",
       "discountReason": "Reason for the discount on {{name}}",
       "discountReasonPlaceholder": "Reason (optional)",
-      "emptyBatch": "No fees yet. Add from what's due, or from the list.",
-      "emptyOne": "Nothing on this invoice yet. Add from what's due, or from the list.",
       "oneTitle": "On this invoice",
       "reach": "{{count}} of {{total}} invoice",
       "reach_other": "{{count}} of {{total}} invoices",
@@ -1925,25 +1918,27 @@
       "choose": "Choose period"
     },
     "picker": {
-      "added": "{{name}} added",
       "atEnrollment": "Billed at enrollment",
-      "billedOn": "Billed on {{invoiceNumber}}",
-      "label": "Add a fee",
-      "noMatch": "No fee matches “{{query}}”.",
       "notForChosen": "Not for the chosen students:",
       "notForEnrollment": "Not for this student's enrollment type",
       "notForGrade": "Not for {{grade}}",
       "notForGroup": "Not for {{grade}}:",
-      "onInvoice": "On this invoice",
-      "pickWhoFirst": "Pick grades or students first.",
-      "placeholder": "Type to narrow, or pick from the list"
+      "pickWhoFirst": "Pick grades or students first."
     },
-    "suggest": {
-      "add": "Add {{name}}",
-      "addAll": "Add all {{count}}",
-      "addAll_other": "Add all {{count}}",
-      "dueBatch": "Due each term for these grades:",
-      "dueOne": "Due for {{period}}, not billed yet:"
+    "checklist": {
+      "count": "{{selected}} of {{total}} fees",
+      "oneOffCount": "{{count}} one-off",
+      "oneOffCount_other": "{{count}} one-offs",
+      "filter": "Find a fee",
+      "noMatch": "No fee matches “{{query}}”.",
+      "oneOffs": "One-off charges",
+      "due": "Due for {{period}}",
+      "agreementCovered": "Covered by agreement",
+      "checkedWithPeriod": "Checked once you choose the period",
+      "billedOn": "Already billed on",
+      "tickAllDue": "Tick all due ({{count}})",
+      "discountsCleared": "Discounts were cleared for {{name}}. Add any that apply.",
+      "noFees": "No fees are set up for {{year}}. Add them in Fee Structures."
     }
   },
   "pdf": {

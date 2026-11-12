@@ -90,8 +90,9 @@ export {
   searchStudents,
   listAllStudents,
   getStudentFamily,
+  getGradeCounts,
 } from './services/students.service'
-export type { StudentSearchResult } from './services/students.service'
+export type { StudentSearchResult, GradeCount } from './services/students.service'
 
 // Pilot Onboarding Hardening PD.3.1 — opening-balance write
 export { setOpeningBalance } from './services/student-accounts.service'
@@ -187,6 +188,7 @@ export {
   useSearchStudents,
   useStudentFamily,
   useEnrolledStudents,
+  useGradeCounts,
 } from './hooks/usePayments'
 
 // Family-billing (FB) — agreements hooks

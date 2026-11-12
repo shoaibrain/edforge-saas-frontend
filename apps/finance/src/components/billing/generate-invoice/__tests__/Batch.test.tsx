@@ -40,6 +40,11 @@ const YEARS = [{ yearId: 'ay-26', name: '2026-2027', status: 'active', isCurrent
 
 const h = vi.hoisted(() => ({
   roster: [] as Student[],
+  /** The server's per-grade counts; `null` is a backend that can't count. */
+  counts: null as Array<{ gradeLevel: string; count: number }> | null,
+  rosterEnabled: [] as boolean[],
+  /** The server's preview per grade; unset grades get no answer. */
+  previews: null as Record<string, unknown> | null,
   generate: vi.fn(),
   issue: vi.fn(),
   job: undefined as unknown,
@@ -52,13 +57,22 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
     ...actual,
-    useEnrolledStudents: () => ({ data: h.roster, isLoading: false, isError: false, refetch: vi.fn() }),
+    useGradeCounts: () => ({ data: h.counts, isLoading: false, isError: false }),
+    useEnrolledStudents: (_school: string, options?: { enabled?: boolean }) => {
+      const enabled = options?.enabled ?? true
+      h.rosterEnabled.push(enabled)
+      return { data: enabled ? h.roster : undefined, isLoading: false, isError: false, refetch: vi.fn() }
+    },
     useFeeStructures: () => ({ isLoading: false, data: h.freshFees ? FEES.map((f) => ({ ...f })) : FEES }),
     useAcademicYears: () => ({ isLoading: false, data: YEARS }),
     useBulkGenerateInvoices: () => ({ mutate: h.generate, isPending: false }),
     useBulkPreviewByGrade: (...args: unknown[]) => {
       h.previewCalls.push(args)
-      return { data: undefined, isFetching: false, isError: false }
+      const requests = args[1] as Array<{ grade: string }>
+      const data = h.previews
+        ? requests.filter((r) => h.previews![r.grade]).map((r) => ({ grade: r.grade, preview: h.previews![r.grade] }))
+        : undefined
+      return { data, isFetching: false, isError: false }
     },
     useAsyncBulkJob: () => ({ data: h.job }),
     useIssueInvoicesInChunks: () => ({ mutate: h.issue, isPending: false }),
@@ -110,10 +124,17 @@ function renderBatch() {
 }
 
 const gradeButton = (grade: string) => screen.getByText(`generateInvoices.gradeLabel|${grade}`).closest('button')!
-const pickFee = (name: string) => {
-  fireEvent.focus(screen.getByRole('combobox', { name: 'generateInvoices.picker.label' }))
-  fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${name}`) }))
-}
+const feeBox = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) })
+const pickFee = (name: string) => fireEvent.click(feeBox(name))
+const line = (feeStructureId: string, total: number) => ({ feeStructureId, kind: 'fee', name: feeStructureId, amount: total, discount: 0, taxAmount: 0, total })
+const billable = (studentId: string, total: number, over: Record<string, unknown> = {}) => ({
+  studentId,
+  billingSource: 'standard',
+  status: 'billable',
+  lines: [line('Exam', total)],
+  total,
+  ...over,
+})
 const choosePeriod = async () => {
   fireEvent.click(screen.getByRole('button', { name: 'generateInvoices.settings.billingPeriod' }))
   fireEvent.click(await screen.findByRole('option', { name: 'generateInvoices.settings.termFirst' }))
@@ -143,13 +164,69 @@ afterEach(() => {
   h.job = undefined
   h.previewCalls = []
   h.freshFees = false
+  h.counts = null
+  h.rosterEnabled = []
+  h.previews = null
 })
 
 describe('Batch — who and what', () => {
-  it('offers no fees until students are chosen', () => {
+  it('lists the fees but takes no tick until students are chosen', () => {
     h.roster = [student('a', 'Asha', '1')]
     renderBatch()
-    expect(screen.getByRole('combobox', { name: 'generateInvoices.picker.label' })).toBeDisabled()
+    expect(feeBox('Exam')).toBeDisabled()
+    expect(screen.getByText('generateInvoices.picker.pickWhoFirst')).toBeInTheDocument()
+  })
+
+  it('counts whole grades on the server, without loading the roster', async () => {
+    h.counts = [{ gradeLevel: '1', count: 120 }, { gradeLevel: '2', count: 0 }]
+    h.roster = [student('a', 'Asha', '1')]
+    renderBatch()
+
+    expect(gradeButton('1')).toBeInTheDocument()
+    expect(screen.queryByText('generateInvoices.gradeLabel|2')).toBeNull()
+    fireEvent.click(gradeButton('1'))
+    pickFee('Exam')
+    await choosePeriod()
+    await checked()
+    expect(h.rosterEnabled.every((enabled) => !enabled)).toBe(true)
+
+    // 120 counted students still ask first, and go to the server as a grade code.
+    fireEvent.click(generateButton())
+    fireEvent.click(screen.getByText('generateInvoices.batch.confirmAction'))
+    expect(lastCall()[0].data).toMatchObject({ selectionMode: 'grades', gradeLevels: ['1'] })
+  })
+
+  it('names the students the server bills that the page did not list', async () => {
+    h.previews = {
+      '1': {
+        studentCount: 3,
+        eligibleCount: 3,
+        duplicateCount: 0,
+        estimatedDurationSec: 1,
+        students: [billable('a', 2000), billable('b', 2000), billable('z', 2000, { studentName: 'Zara New' })],
+      },
+    }
+    await readyOneGrade()
+
+    expect(screen.getByText('Zara New')).toBeInTheDocument()
+    expect(screen.getByText('generateInvoices.batch.rowOffRoster')).toBeInTheDocument()
+    expect(screen.getByText('generateInvoices.batch.showAll')).toBeInTheDocument()
+  })
+
+  it('estimates only the grade the server could not check student by student', async () => {
+    h.roster = [student('a', 'Asha', '1'), student('c', 'Chandra', '2')]
+    h.previews = {
+      '1': { studentCount: 1, eligibleCount: 1, duplicateCount: 0, estimatedDurationSec: 1, students: [billable('a', 2000)] },
+      '2': { studentCount: 1, eligibleCount: 1, duplicateCount: 0, estimatedDurationSec: 1 },
+    }
+    renderBatch()
+    fireEvent.click(gradeButton('1'))
+    fireEvent.click(gradeButton('2'))
+    pickFee('Exam')
+    await choosePeriod()
+    await checked()
+
+    expect(screen.getByText('generateInvoices.batch.estimateSomeNote')).toBeInTheDocument()
   })
 
   it('sends whole grades as grade codes, not the roster', async () => {

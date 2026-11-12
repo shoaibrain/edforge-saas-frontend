@@ -20,8 +20,7 @@ async function submitSingleGenerate(page: Page) {
 
   await page.getByPlaceholder('Search student by name or number…').fill('aar')
   await page.getByRole('button', { name: /Aarav Sharma/ }).click()
-  await page.getByRole('combobox', { name: 'Add a fee' }).focus()
-  await page.getByRole('option', { name: /^Tuition Fee/ }).click()
+  await page.getByRole('checkbox', { name: /^Tuition Fee/ }).check()
   await page.getByRole('button', { name: 'Billing period' }).click()
   await page.getByRole('option', { name: 'First Term' }).click()
   await page.getByRole('button', { name: /^Issue First Term invoice/ }).click()

@@ -1,8 +1,9 @@
 /**
- * Generate invoices — One student. The invoice is built from what's due and
- * the fee list; the server's billable-fees and dry run decide what applies,
- * what is billed already, and the total. Without those routes the page
- * falls back to its own rules.
+ * Generate invoices — One student. Every fee the student can be billed is
+ * listed as soon as they are picked, ticked when it is on the invoice; the
+ * server's billable-fees and dry run decide what applies, what is billed
+ * already, and the total. Without those routes the page falls back to its
+ * own rules.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
@@ -121,13 +122,9 @@ function renderPage(props: Partial<React.ComponentProps<typeof OneStudent>> = {}
   )
 }
 
-const picker = () => screen.getByRole('combobox', { name: 'generateInvoices.picker.label' })
-const openPicker = () => fireEvent.focus(picker())
-const pickFee = (name: string) => {
-  openPicker()
-  fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${name}`) }))
-}
-const onInvoice = (name: string) => screen.queryByRole('button', { name: `generateInvoices.lines.remove|${name}` })
+const feeBox = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) })
+const queryFeeBox = (name: string) => screen.queryByRole('checkbox', { name: new RegExp(`^${name}`) })
+const tick = (name: string) => fireEvent.click(feeBox(name))
 const choosePeriod = async () => {
   fireEvent.click(screen.getByRole('button', { name: 'generateInvoices.settings.billingPeriod' }))
   fireEvent.click(await screen.findByRole('option', { name: 'generateInvoices.settings.termFirst' }))
@@ -144,83 +141,124 @@ afterEach(() => {
   h.searchMatches = undefined
 })
 
-describe('One student — choosing the charges', () => {
-  it('waits for a student before offering anything', () => {
+describe('One student — the fee list', () => {
+  it('waits for a student before listing anything', () => {
     renderPage()
     expect(screen.getByText('generateInvoices.start.who')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'generateInvoices.picker.label' })).toBeNull()
+    expect(screen.getByText('generateInvoices.start.panelHint')).toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 
-  it('opens the fee list on focus with this year’s fees for the student’s grade', () => {
+  it('lists this year’s fees for the student’s grade before a period is chosen', () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    openPicker()
 
-    expect(screen.getByRole('option', { name: /^Tuition/ })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /^Computer 8-10/ })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /^Computer 4-7/ })).toBeNull()
+    expect(feeBox('Tuition')).not.toBeChecked()
+    expect(feeBox('Computer 8-10')).toBeInTheDocument()
+    expect(queryFeeBox('Computer 4-7')).toBeNull()
     expect(screen.getByText(/Computer 4-7/)).toBeInTheDocument()
     expect(screen.queryByText('Retired fee')).toBeNull()
     expect(screen.queryByText('Last year')).toBeNull()
+    // A monthly fee's "already billed" waits for the period.
+    expect(screen.getByText('generateInvoices.checklist.checkedWithPeriod')).toBeInTheDocument()
   })
 
-  it('puts a picked fee on the invoice and marks it in the list', () => {
+  it('puts a ticked fee on the invoice, with its discount', () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    pickFee('Tuition')
+    tick('Tuition')
 
-    expect(onInvoice('Tuition')).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /^Tuition/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(feeBox('Tuition')).toBeChecked()
+    expect(screen.getByText('generateInvoices.lines.addDiscount')).toBeInTheDocument()
+    tick('Tuition')
+    expect(feeBox('Tuition')).not.toBeChecked()
   })
 
-  it('suggests what is due for the period, never one-time fees', async () => {
+  it('marks what is due for the period, never one-time fees, and ticks them all at once', async () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
     await choosePeriod()
 
-    expect(screen.getByRole('button', { name: 'generateInvoices.suggest.add|Tuition' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'generateInvoices.suggest.add|Computer 8-10' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'generateInvoices.suggest.add|Admission' })).toBeNull()
-
-    fireEvent.click(screen.getByText('generateInvoices.suggest.addAll'))
-    expect(onInvoice('Tuition')).toBeInTheDocument()
-    expect(onInvoice('Computer 8-10')).toBeInTheDocument()
+    expect(screen.getAllByText('generateInvoices.checklist.due')).toHaveLength(2)
+    fireEvent.click(screen.getByText('generateInvoices.checklist.tickAllDue'))
+    expect(feeBox('Tuition')).toBeChecked()
+    expect(feeBox('Computer 8-10')).toBeChecked()
+    expect(feeBox('Admission')).not.toBeChecked()
   })
 
-  it('greys out a one-time fee already billed this year, with its invoice', () => {
+  it('locks a one-time fee already billed this year, with its invoice', () => {
     h.billedFees = [{ feeStructureId: 'Admission', invoiceId: 'inv-7', invoiceNumber: 'INV-7', academicYear: '2026-2027', status: 'paid' }]
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    openPicker()
 
-    expect(screen.getByRole('option', { name: /^Admission/ })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByText('generateInvoices.picker.billedOn')).toBeInTheDocument()
+    expect(feeBox('Admission')).toBeDisabled()
+    expect(screen.getByText('generateInvoices.checklist.billedOn')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'INV-7' })).toHaveAttribute('href', '/invoices/inv-7')
   })
 
-  it('takes applicability and billed fees from the server when it answers', () => {
+  it('takes applicability, billed fees and agreements from the server when it answers', () => {
     h.billable = {
       gradeLevel: '9',
       enrollmentType: 'returning',
       fees: [
-        { feeStructureId: 'Tuition', applies: true, autoAppliedAtEnrollment: false },
+        { feeStructureId: 'Tuition', applies: true, autoAppliedAtEnrollment: false, agreementCovered: { agreementId: 'ag-1' } },
         { feeStructureId: 'Computer 8-10', applies: false, notApplicableReason: 'enrollment_type', autoAppliedAtEnrollment: false },
         { feeStructureId: 'Admission', applies: true, autoAppliedAtEnrollment: true, billed: { invoiceId: 'i1', invoiceNumber: 'INV-1', status: 'issued' } },
       ],
     }
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    openPicker()
 
-    expect(screen.queryByRole('option', { name: /^Computer 8-10/ })).toBeNull()
-    expect(screen.getByRole('option', { name: /^Admission/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(queryFeeBox('Computer 8-10')).toBeNull()
+    expect(feeBox('Admission')).toBeDisabled()
+    expect(screen.getByText('generateInvoices.checklist.agreementCovered')).toBeInTheDocument()
+    expect(screen.getByText('generateInvoices.picker.atEnrollment')).toBeInTheDocument()
   })
 
-  it('says why every fee is offered when the student has no grade', () => {
+  it('treats a fee as billed when its own history says so, even if the server does not', () => {
+    h.billable = {
+      gradeLevel: '9',
+      enrollmentType: 'returning',
+      fees: [{ feeStructureId: 'Admission', applies: true, autoAppliedAtEnrollment: false }],
+    }
+    h.billedFees = [{ feeStructureId: 'Admission', invoiceId: 'inv-7', invoiceNumber: 'INV-7', academicYear: '2026-2027', status: 'issued' }]
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+
+    expect(feeBox('Admission')).toBeDisabled()
+  })
+
+  it('says why every fee is listed when the student has no grade', () => {
     renderPage()
     fireEvent.click(screen.getByText('pick no grade'))
-    openPicker()
     expect(screen.getByText('generateInvoices.student.gradeUnknown')).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /^Computer 4-7/ })).toBeInTheDocument()
+    expect(feeBox('Computer 4-7')).toBeInTheDocument()
+  })
+})
+
+describe('One student — changing the student', () => {
+  it('keeps the ticked fees and one-offs for the next student, and clears discounts with a notice', () => {
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    fireEvent.click(screen.getByText('generateInvoices.lines.addDiscount'))
+    fireEvent.change(screen.getByLabelText('generateInvoices.charges.discountFor|Tuition'), { target: { value: '100' } })
+
+    fireEvent.click(screen.getByText('generateInvoices.student.change'))
+    expect(screen.getByRole('button', { name: 'actions.cancel' })).toBeInTheDocument()
+    fireEvent.click(screen.getByText('pick no grade'))
+
+    expect(feeBox('Tuition')).toBeChecked()
+    expect(screen.getByText('generateInvoices.checklist.discountsCleared|Unknown')).toBeInTheDocument()
+    expect(screen.getByLabelText('generateInvoices.charges.discountFor|Tuition')).toHaveValue('')
+  })
+
+  it('goes back to the same student on Cancel', () => {
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    fireEvent.click(screen.getByText('generateInvoices.student.change'))
+    fireEvent.click(screen.getByRole('button', { name: 'actions.cancel' }))
+    expect(screen.getByText('Nine Student')).toBeInTheDocument()
   })
 })
 
@@ -228,7 +266,7 @@ describe('One student — generating', () => {
   it('says what is missing instead of generating without a billing period', () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    pickFee('Tuition')
+    tick('Tuition')
     fireEvent.click(issueButton())
 
     expect(h.mutateAsync).not.toHaveBeenCalled()
@@ -238,7 +276,7 @@ describe('One student — generating', () => {
   it('issues in the same call and lands on the new invoice', async () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    pickFee('Computer 8-10')
+    tick('Computer 8-10')
     await choosePeriod()
     fireEvent.click(issueButton())
 
@@ -250,7 +288,7 @@ describe('One student — generating', () => {
       academicYear: '2026-2027',
       billingPeriod: 'First Term',
       autoIssue: true,
-      // So the server refuses the same fees the picker greys out.
+      // So the server refuses the same fees the list locks.
       gradeLevel: '9',
     })
     expect(data).not.toHaveProperty('includeBalanceBroughtForward')
@@ -262,7 +300,7 @@ describe('One student — generating', () => {
   it('saves a draft without issuing it', async () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    pickFee('Tuition')
+    tick('Tuition')
     await choosePeriod()
     fireEvent.click(screen.getByRole('button', { name: /^generateInvoices\.one\.draft/ }))
 
@@ -274,7 +312,7 @@ describe('One student — generating', () => {
   it('sends a discount with its reason, and a one-off charge', async () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    pickFee('Tuition')
+    tick('Tuition')
     fireEvent.click(screen.getByText('generateInvoices.lines.addDiscount'))
     fireEvent.change(screen.getByLabelText('generateInvoices.charges.discountFor|Tuition'), { target: { value: '100' } })
     fireEvent.change(screen.getByLabelText('generateInvoices.lines.discountReason|Tuition'), { target: { value: 'Sibling' } })
@@ -304,8 +342,8 @@ describe('One student — generating', () => {
     }
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
-    pickFee('Tuition')
-    pickFee('Computer 8-10')
+    tick('Tuition')
+    tick('Computer 8-10')
     await choosePeriod()
 
     expect(await screen.findByText('generateInvoices.lines.siblingDiscount')).toBeInTheDocument()
@@ -317,7 +355,7 @@ describe('One student — generating', () => {
 })
 
 describe('One student — deep link', () => {
-  it('opens on the linked student once, and stays on the search after Change', async () => {
+  it('opens on the linked student once, and does not reopen it after Change', async () => {
     h.searchMatches = [{ studentId: 's-9', fullName: 'Nine Student', currentGradeLevel: '9', firstName: 'Nine', lastName: 'Student', status: 'active' }]
     const onDeepLinkUsed = vi.fn()
     renderPage({ initialStudent: { studentId: 's-9', studentName: 'Nine Student' }, onDeepLinkUsed })
@@ -325,6 +363,8 @@ describe('One student — deep link', () => {
     expect(await screen.findByText('Nine Student')).toBeInTheDocument()
     expect(onDeepLinkUsed).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByText('generateInvoices.student.change'))
-    expect(await screen.findByText('generateInvoices.start.who')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('pick no grade'))
+    expect(await screen.findByText('Unknown')).toBeInTheDocument()
+    expect(onDeepLinkUsed).toHaveBeenCalledTimes(1)
   })
 })

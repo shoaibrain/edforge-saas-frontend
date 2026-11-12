@@ -1,6 +1,7 @@
 /**
  * Batch — who gets an invoice: whole grades (sent to the server as grade
- * codes), or students picked by hand, grouped by grade.
+ * codes), or students picked by hand, grouped by grade. Grade tiles take
+ * counts, so they need no student list when the server counts them.
  */
 
 import { useMemo, useState } from 'react'
@@ -19,6 +20,9 @@ const SEARCH_LIMIT = 50
 interface BatchWhoProps {
   mode: WhoMode
   onModeChange: (mode: WhoMode) => void
+  /** Whole grades: each grade's active students. */
+  gradeTiles: ReadonlyArray<{ grade: string; count: number }>
+  /** Picking: the students, by grade. */
   buckets: ReadonlyArray<GradeBucket>
   selectedGrades: ReadonlySet<string>
   onSelectedGradesChange: (grades: Set<string>) => void
@@ -35,7 +39,7 @@ export function BatchWho(props: BatchWhoProps) {
   const { t } = useTranslation('payments')
   const { mode, buckets, selectedGrades } = props
   const totalStudents = buckets.reduce((n, b) => n + b.students.length, 0)
-  const gradeBuckets = buckets.filter((b) => b.grade !== UNKNOWN_GRADE)
+  const tiles = props.gradeTiles.filter((g) => g.grade !== UNKNOWN_GRADE)
 
   const summary =
     props.chosenCount === 0
@@ -84,14 +88,14 @@ export function BatchWho(props: BatchWhoProps) {
       ) : mode === 'grades' ? (
         <>
           <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
-            {gradeBuckets.map((bucket) => {
-              const on = selectedGrades.has(bucket.grade)
+            {tiles.map((tile) => {
+              const on = selectedGrades.has(tile.grade)
               return (
                 <button
-                  key={bucket.grade}
+                  key={tile.grade}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => toggleGrade(bucket.grade)}
+                  onClick={() => toggleGrade(tile.grade)}
                   className={cn(
                     'flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-xl border px-3 py-2 text-left transition-colors',
                     on
@@ -100,11 +104,11 @@ export function BatchWho(props: BatchWhoProps) {
                   )}
                 >
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--text-primary))]">
-                    {gradeLabelOf(bucket.grade, t)}
+                    {gradeLabelOf(tile.grade, t)}
                     {on && <Check className="h-3.5 w-3.5 text-[rgb(var(--state-success-fg))]" aria-hidden="true" />}
                   </span>
                   <span className={cn('text-xs', on ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
-                    {t('generateInvoices.batch.students', { count: bucket.students.length })}
+                    {t('generateInvoices.batch.students', { count: tile.count })}
                   </span>
                 </button>
               )
@@ -113,10 +117,10 @@ export function BatchWho(props: BatchWhoProps) {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary)/0.6)] px-4 py-2.5 text-sm">
             <button
               type="button"
-              onClick={() => props.onSelectedGradesChange(new Set(gradeBuckets.map((b) => b.grade)))}
+              onClick={() => props.onSelectedGradesChange(new Set(tiles.map((g) => g.grade)))}
               className="font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
             >
-              {t('generateInvoices.batch.allGrades', { count: gradeBuckets.reduce((n, b) => n + b.students.length, 0) })}
+              {t('generateInvoices.batch.allGrades', { count: tiles.reduce((n, g) => n + g.count, 0) })}
             </button>
             {selectedGrades.size > 0 && (
               <button

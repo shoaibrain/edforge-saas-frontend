@@ -457,6 +457,10 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   // Single dispatch route: /academics/students?search=… vs /academics/students/:id/family
   await page.route('**/api/academics/students**', (route) => {
     const url = new URL(route.request().url())
+    // Grade counts are not on this backend yet; Batch counts from the roster.
+    if (url.pathname.endsWith('/students/grade-counts')) {
+      return route.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404))
+    }
     if (/\/students\/[^/]+\/family$/.test(url.pathname)) {
       // Backend 400s without ?schoolId= — mirror that so a missing param is
       // a loud failure in specs, not a silently-working mock.

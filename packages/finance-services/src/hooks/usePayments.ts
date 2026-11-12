@@ -59,7 +59,7 @@ import {
   exportPaymentsCsv,
   downloadReceiptPdf,
 } from '../services/payments.service'
-import { searchStudents, listAllStudents, getStudentFamily } from '../services/students.service'
+import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import {
   trackPdfDownloadStarted,
@@ -737,6 +737,8 @@ export const studentKeys = {
     [...studentKeys.all, 'search', schoolId, search] as const,
   enrolled: (schoolId: string) =>
     [...studentKeys.all, 'enrolled', schoolId] as const,
+  gradeCounts: (schoolId: string) =>
+    [...studentKeys.all, 'gradeCounts', schoolId] as const,
   // Family-billing (FB) — student → family group resolution.
   family: (schoolId: string, studentId: string) =>
     [...studentKeys.all, 'studentFamily', schoolId, studentId] as const,
@@ -769,10 +771,20 @@ export function useStudentFamily(schoolId: string, studentId: string | null) {
 }
 
 /** Every active student at the school, for Bulk Generate's recipient picker. */
-export function useEnrolledStudents(schoolId: string) {
+export function useEnrolledStudents(schoolId: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: studentKeys.enrolled(schoolId),
     queryFn: () => listAllStudents(schoolId, { status: 'active' }),
+    enabled: !!schoolId && (options.enabled ?? true),
+    staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** Active students per grade, from the server; `null` when it can't count them. */
+export function useGradeCounts(schoolId: string) {
+  return useQuery({
+    queryKey: studentKeys.gradeCounts(schoolId),
+    queryFn: () => getGradeCounts(schoolId),
     enabled: !!schoolId,
     staleTime: 2 * 60 * 1000,
   })
