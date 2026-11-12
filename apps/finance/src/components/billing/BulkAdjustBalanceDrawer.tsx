@@ -33,6 +33,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { AsyncJobProgress } from './AsyncJobProgress'
 import { formatAsyncJobToast } from './async-job-i18n'
+import { sanitizeAmountInput } from '../../utils/amount'
 
 export interface BulkAdjustBalanceDrawerProps {
   open: boolean
@@ -258,12 +259,10 @@ export function BulkAdjustBalanceDrawer({
                         </label>
                         <input
                           id="bulk-adjust-amount"
-                          type="number"
+                          type="text"
                           inputMode="decimal"
-                          min="0"
-                          step="0.01"
                           value={form.amount}
-                          onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+                          onChange={(e) => setForm((f) => ({ ...f, amount: sanitizeAmountInput(e.target.value, f.amount) }))}
                           placeholder="0.00"
                           className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
                         />

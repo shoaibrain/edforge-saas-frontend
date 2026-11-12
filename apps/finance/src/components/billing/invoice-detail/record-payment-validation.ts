@@ -36,20 +36,3 @@ export function validateRecordPayment(
   }
   return null
 }
-
-/**
- * What the amount field accepts as the operator types: digits and one
- * decimal point with at most two places. Fees and balances carry paisa.
- */
-export function sanitizeAmountInput(raw: string): string {
-  const cleaned = raw.replace(/[^0-9.]/g, '')
-  const dot = cleaned.indexOf('.')
-  if (dot < 0) return cleaned
-  return cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, '').slice(0, 2)
-}
-
-/** The amount the field holds, to the paisa; 0 when empty or not a number. */
-export function parseAmountInput(text: string): number {
-  const n = Number.parseFloat(text)
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0
-}

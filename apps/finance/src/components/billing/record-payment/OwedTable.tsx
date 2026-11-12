@@ -23,6 +23,7 @@ import {
   type OwedSummary,
   type RowStanding,
 } from '../../../routes/billing/payments/payment-allocation'
+import { parseAmountInput } from '../../../utils/amount'
 
 export interface AllocationInvoice {
   invoiceId: string
@@ -58,8 +59,7 @@ interface OwedTableProps {
 }
 
 function parseAmount(raw: string | undefined): number {
-  const parsed = parseFloat(raw ?? '')
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+  return Math.max(0, parseAmountInput(raw))
 }
 
 const HEAD =

@@ -59,6 +59,7 @@ import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaym
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
+import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -86,7 +87,7 @@ function RefundPaymentDialog({
   const { t } = useTranslation('payments')
   const refundSettings = useFinanceSettings()
   const { format: formatAmount } = useCurrency(refundSettings)
-  const [amount, setAmount] = useState(String(payment.amount))
+  const [amount, setAmount] = useState(() => amountInputValue(payment.amount))
   const [reason, setReason] = useState('')
   const [amountError, setAmountError] = useState('')
   const backdropRef = useRef<HTMLDivElement>(null)
@@ -95,7 +96,7 @@ function RefundPaymentDialog({
   const totalRefunded = (payment.refunds ?? [])
     .filter((r) => r.status === 'completed')
     .reduce((sum, r) => sum + r.amount, 0)
-  const maxRefundable = payment.amount - totalRefunded
+  const maxRefundable = roundMoney(payment.amount - totalRefunded)
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -114,10 +115,11 @@ function RefundPaymentDialog({
   }
 
   // Validate amount on change
-  const handleAmountChange = (value: string) => {
+  const handleAmountChange = (raw: string) => {
+    const value = sanitizeAmountInput(raw, amount)
     setAmount(value)
-    const parsed = parseFloat(value)
-    if (!value.trim() || isNaN(parsed)) {
+    const parsed = parseAmountInput(value)
+    if (!value.trim() || value === '.') {
       setAmountError('')
       return
     }
@@ -134,7 +136,7 @@ function RefundPaymentDialog({
     }
   }
 
-  const parsedAmount = parseFloat(amount) || 0
+  const parsedAmount = parseAmountInput(amount)
   const isValid =
     parsedAmount > 0 &&
     parsedAmount <= maxRefundable &&
@@ -217,12 +219,10 @@ function RefundPaymentDialog({
               {t('paymentsList.refundAmount', { currency: refundSettings.currency })}
             </label>
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
               value={amount}
               onChange={(e) => handleAmountChange(e.target.value)}
-              max={maxRefundable}
-              min="0"
-              step="0.01"
               className={`w-full px-3 py-2 text-sm border rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 ${
                 amountError
                   ? 'border-[rgb(var(--state-danger-border))] focus:ring-[rgb(var(--border-focus)/0.35)]'

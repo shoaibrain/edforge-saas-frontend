@@ -39,11 +39,10 @@ import { FinanceDrawerShell } from '../../shared'
 import { bsSubOf } from './invoice-detail-utils'
 import {
   MANUAL_PAYMENT_MAX,
-  parseAmountInput,
-  sanitizeAmountInput,
   validateRecordPayment,
   type ManualPaymentGateway,
 } from './record-payment-validation'
+import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 
 export interface RecordPaymentDrawerProps {
   open: boolean
@@ -112,7 +111,7 @@ export function RecordPaymentDrawer({
   const wasOpen = useRef(false)
   useEffect(() => {
     if (open && !wasOpen.current) {
-      setAmountText(due > 0 ? String(due) : '')
+      setAmountText(amountInputValue(due))
       setGateway('cash')
       setReference('')
       setPaidDate(localIsoToday())
@@ -253,7 +252,7 @@ export function RecordPaymentDrawer({
               className="font-mono"
               invalid={over}
               value={amountText}
-              onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value))}
+              onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value, amountText))}
               aria-label={t('recordPayment.drawer.amountLabel')}
             />
             {validationError === 'overpayment' && (
@@ -288,7 +287,7 @@ export function RecordPaymentDrawer({
             <div className="mt-2 flex gap-1.5">
               <AmountChip
                 label={t('recordPayment.drawer.chipFull')}
-                onClick={() => setAmountText(String(due))}
+                onClick={() => setAmountText(amountInputValue(due))}
               />
               <AmountChip
                 label={t('recordPayment.drawer.chipHalf')}

@@ -6,6 +6,7 @@
 import type { FeeStructure, GenerateInvoiceDto } from '@edforge/types'
 import type { BulkGenerateInvoiceDto, BulkPreviewResponse } from '@edforge/finance-services'
 import { computeBatch, lineTax, resolveCustomLineItems } from './compute'
+import { parseAmountInput, roundMoney } from '../../../utils/amount'
 import type {
   ComputedInvoice,
   CustomLine,
@@ -15,12 +16,11 @@ import type {
   StudentSearchResult,
 } from './types'
 
-const round2 = (n: number) => Math.round(n * 100) / 100
+const round2 = roundMoney
 
 /** A typed amount as a number: blank, partial or invalid text counts as 0. */
 export function parseMoney(raw: string | undefined): number {
-  const n = Number(raw)
-  return Number.isFinite(n) && n > 0 ? round2(n) : 0
+  return Math.max(0, parseAmountInput(raw))
 }
 
 // ---------------------------------------------------------------------------
