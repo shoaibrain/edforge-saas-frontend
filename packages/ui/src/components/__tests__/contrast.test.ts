@@ -102,6 +102,8 @@ function collectSupportedMatrixFailures(): ContrastFailure[] {
       ['border-secondary', 'background-primary'],
       ['border-tertiary', 'background-primary'],
       ['border-focus', 'background-elevated'],
+      ['file-tile-fg', 'file-tile'],
+      ['file-pdf-fg', 'file-pdf'],
     ] as const
 
     for (const [fg, bg] of uiPairs) {

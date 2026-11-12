@@ -77,6 +77,13 @@ const checks: FocusCheck[] = [
     semanticEvidence: /--border-focus|focusRing/,
   },
   {
+    primitive: 'PdfAction',
+    file: 'packages/ui/src/components/PdfAction.tsx',
+    interactiveEvidence: /<button/,
+    focusEvidence: /focus-visible:ring|focus:ring|focus-visible:outline|focusRing/,
+    semanticEvidence: /--border-focus|focusRing/,
+  },
+  {
     primitive: 'Accordion',
     file: 'packages/ui/src/components/Accordion.tsx',
     interactiveEvidence: /aria-expanded|onKeyDown/,
