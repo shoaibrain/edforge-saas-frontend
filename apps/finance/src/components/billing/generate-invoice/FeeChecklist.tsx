@@ -8,7 +8,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, Plus, Search, X } from 'lucide-react'
-import { Checkbox, Input, Select, cn } from '@edforge/ui'
+import { Input, Select, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { sanitizeAmountInput } from '../../../routes/billing/payments/payment-allocation'
 import { AD_HOC_FEE_TYPES, MAX_CUSTOM_LINES, type AdHocFeeType, type CustomLine } from './types'
@@ -246,12 +246,14 @@ function FeeRow({ row, props }: { row: ChecklistRow; props: FeeChecklistProps })
   return (
     <li className={cn('border-b border-[rgb(var(--border-primary))] px-4 py-2.5', row.checked && 'bg-[rgb(var(--state-success-bg)/0.25)]')}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Checkbox
+        {/* Native: @edforge/ui's Checkbox paints its box over the input, so the box itself takes no click. */}
+        <input
           id={id}
+          type="checkbox"
           checked={row.checked}
           disabled={lockedOff || (props.disabled && !row.checked)}
           onChange={(e) => props.onToggle(row.key, e.target.checked)}
-          className="flex-none"
+          className="h-4 w-4 flex-none cursor-pointer accent-[rgb(var(--action-primary-bg))] disabled:cursor-not-allowed"
         />
         <label htmlFor={id} className={cn('min-w-56 flex-1', lockedOff ? 'cursor-not-allowed' : 'cursor-pointer')}>
           <span className={cn('block text-sm font-medium', lockedOff ? 'text-[rgb(var(--text-tertiary))]' : 'text-[rgb(var(--text-primary))]')}>
