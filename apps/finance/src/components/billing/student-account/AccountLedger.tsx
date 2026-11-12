@@ -1,0 +1,356 @@
+/**
+ * The Ledger tab: the statement for a period, on screen and newest first.
+ *
+ * What it lists is exactly what "Download this statement" puts in the PDF:
+ * the balance brought forward, then each entry with its signed effect and the
+ * balance after it. Bounded by the period, not by the account's history.
+ */
+
+import { useState, type ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import {
+  ArrowUpRight,
+  Ban,
+  Download,
+  Eraser,
+  FileText,
+  History,
+  Loader2,
+  RotateCcw,
+  SlidersHorizontal,
+  Wallet,
+} from 'lucide-react'
+import { Button, DateInput, SegmentedControl, Select, Skeleton, cn } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
+import { useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
+import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { formatDate } from '../../../utils/format-date'
+import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
+import { ledgerFigures, ledgerRows, rowsByDay, type LedgerGroup, type LedgerKind, type LedgerRow } from './ledger-rows'
+import type { PeriodKey, StatementPeriod } from './statement-periods'
+import { periodName } from './period-label'
+
+const STEP = 25
+type Filter = 'all' | LedgerGroup
+
+const KIND_ICON: Record<LedgerKind, { icon: ReactNode; tone: string }> = {
+  invoice: { icon: <FileText className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
+  previous: { icon: <History className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
+  payment: { icon: <Wallet className="h-4 w-4" />, tone: 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' },
+  refund: { icon: <RotateCcw className="h-4 w-4" />, tone: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' },
+  void: { icon: <Ban className="h-4 w-4" />, tone: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' },
+  writeOff: { icon: <Eraser className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
+  cancelled: { icon: <Eraser className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
+  previousChanged: { icon: <History className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
+  adjustment: { icon: <SlidersHorizontal className="h-4 w-4" />, tone: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]' },
+}
+
+function signed(amount: number, format: (n: number) => string): string {
+  return `${amount < 0 ? '−' : '+'}${format(Math.abs(amount))}`
+}
+
+export interface AccountLedgerProps {
+  schoolId: string
+  accountId: string
+  studentName: string
+  periods: StatementPeriod[]
+  periodKey: PeriodKey
+  period: { from: string; to: string }
+  onPeriodKeyChange: (key: PeriodKey) => void
+  onCustomChange: (range: { from: string; to: string }) => void
+  today: string
+  settings: ResolvedSettings
+  format: (amount: number) => string
+}
+
+export function AccountLedger({
+  schoolId,
+  accountId,
+  studentName,
+  periods,
+  periodKey,
+  period,
+  onPeriodKeyChange,
+  onCustomChange,
+  today,
+  settings,
+  format,
+}: AccountLedgerProps) {
+  const { t, i18n } = useTranslation('payments')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [shown, setShown] = useState(STEP)
+  const download = useDownloadStatementPdf()
+
+  const valid = !!period.from && !!period.to && period.from <= period.to
+  const statementQuery = useAccountStatement(schoolId, accountId, period, { enabled: valid })
+  const statement = valid ? statementQuery.data : undefined
+
+  const allRows = statement ? ledgerRows(statement.lines) : []
+  const rows = filter === 'all' ? allRows : allRows.filter((row) => row.group === filter)
+  const figures = statement ? ledgerFigures(statement.lines) : null
+  const chosen = periods.find((p) => p.key === periodKey)
+  const name = chosen ? periodName(chosen, i18n.language) : null
+
+  const periodTabs = [...periods.map((p) => p.key), 'custom' as const].map((key) => ({
+    id: key,
+    label: t(`studentAccount.ledger.periods.${key}`),
+  }))
+  const filterOptions = (['all', 'charges', 'payments', 'refunds', 'adjustments'] as const).map((key) => ({
+    value: key,
+    label: t(`studentAccount.ledger.filters.${key}`),
+  }))
+
+  const resetPaging = () => setShown(STEP)
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2.5 border-b border-[rgb(var(--border-primary))] px-4 py-3">
+        <SegmentedControl
+          tabs={periodTabs}
+          value={periodKey}
+          onChange={(key) => {
+            resetPaging()
+            onPeriodKeyChange(key as PeriodKey)
+          }}
+          aria-label={t('studentAccount.ledger.period')}
+        />
+        <Select
+          size="sm"
+          value={filter}
+          onChange={(value) => {
+            resetPaging()
+            setFilter((value as Filter | null) ?? 'all')
+          }}
+          options={filterOptions}
+          aria-label={t('studentAccount.ledger.show')}
+          buttonClassName="min-w-44"
+        />
+        <span className="flex-1" />
+        <button
+          type="button"
+          disabled={!valid || download.isPending}
+          onClick={() => download.mutate({ schoolId, accountId, from: period.from, to: period.to, studentName })}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {download.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-4 w-4" aria-hidden="true" />
+          )}
+          {t('studentAccount.ledger.download')}
+        </button>
+      </div>
+
+      {periodKey === 'custom' && (
+        <div className="flex flex-wrap items-end gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">
+          <DateInput
+            value={period.from}
+            onChange={(from) => onCustomChange({ from, to: period.to })}
+            label={t('studentAccount.statement.from')}
+            calendarSystem={settings.calendarSystem}
+          />
+          <DateInput
+            value={period.to}
+            onChange={(to) => onCustomChange({ from: period.from, to })}
+            label={t('studentAccount.statement.to')}
+            calendarSystem={settings.calendarSystem}
+          />
+          {period.from && period.to && period.from > period.to && (
+            <p role="alert" className="pb-2 text-xs text-[rgb(var(--state-danger-fg))]">
+              {t('studentAccount.statement.invalidPeriod')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!valid ? null : statementQuery.isLoading ? (
+        <div className="flex flex-col gap-4 p-4" aria-busy="true">
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-5/6" />
+        </div>
+      ) : statementQuery.isError || !statement || !figures ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm text-[rgb(var(--state-danger-fg))]">
+          <span className="flex-1">{t('studentAccount.ledger.loadFailed')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void statementQuery.refetch()}>
+            {t('actions.retry')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div
+            aria-label={t('studentAccount.ledger.figures')}
+            role="group"
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]"
+          >
+            <Figure label={t('studentAccount.ledger.broughtForward')} value={format(statement.previousBalance)} />
+            <Op>+</Op>
+            <Figure label={t('studentAccount.ledger.charges')} value={format(figures.charges)} />
+            <Op>−</Op>
+            <Figure label={t('studentAccount.ledger.payments')} value={format(figures.payments)} />
+            {figures.refunds !== 0 && (
+              <>
+                <Op>{figures.refunds < 0 ? '−' : '+'}</Op>
+                <Figure label={t('studentAccount.ledger.refunds')} value={format(Math.abs(figures.refunds))} />
+              </>
+            )}
+            {figures.adjustments !== 0 && (
+              <>
+                <Op>{figures.adjustments < 0 ? '−' : '+'}</Op>
+                <Figure label={t('studentAccount.ledger.adjustments')} value={format(Math.abs(figures.adjustments))} />
+              </>
+            )}
+            <Op>=</Op>
+            <Figure label={t('studentAccount.ledger.balance')} value={format(statement.closingBalance)} />
+            <span className="flex-1" />
+            <span className="text-xs text-[rgb(var(--text-tertiary))]">
+              {`${formatDate(statement.periodFrom, settings)} – ${formatDate(statement.periodTo, settings)}`}
+              {periodKey !== 'custom' && periodKey !== 'all' && name ? ` · ${name}` : ''}
+            </span>
+          </div>
+
+          {statement.truncated && (
+            <p role="status" className="border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--state-warning-bg))] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
+              {t('studentAccount.ledger.truncated')}
+            </p>
+          )}
+
+          {rows.length === 0 ? (
+            <div className="px-4 py-8 text-center">
+              <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+                {filter === 'all' ? t('studentAccount.ledger.empty') : t('studentAccount.ledger.emptyFilter')}
+              </p>
+              {filter === 'all' && periodKey !== 'all' && (
+                <>
+                  <p className="mt-1 text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.ledger.emptyHint')}</p>
+                  <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => onPeriodKeyChange('all')}>
+                    {t('studentAccount.ledger.showAll')}
+                  </Button>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <div
+                aria-hidden="true"
+                className="flex gap-3 px-4 py-2 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]"
+              >
+                <span className="w-8" />
+                <span className="flex-1">{t('studentAccount.ledger.entryColumn')}</span>
+                <span className="w-28 text-right">{t('studentAccount.ledger.amount')}</span>
+                <span className="hidden w-28 text-right sm:block">{t('studentAccount.ledger.balance')}</span>
+              </div>
+              {rowsByDay(rows.slice(0, shown)).map((day) => {
+                const bs = bsSubOf(day.date, settings)
+                return (
+                  <section key={day.date} aria-label={formatDate(day.date, settings)}>
+                    <h3 className="flex items-baseline gap-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-2 text-xs font-semibold text-[rgb(var(--text-primary))]">
+                      {formatDate(day.date, settings)}
+                      <span className="font-normal text-[rgb(var(--text-tertiary))]">
+                        {[bs ? `BS ${bs}` : null, day.date === today ? t('studentAccount.ledger.today') : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </h3>
+                    <ul>
+                      {day.rows.map((row) => (
+                        <LedgerLine key={row.key} row={row} format={format} />
+                      ))}
+                    </ul>
+                  </section>
+                )
+              })}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[rgb(var(--border-primary))] px-4 py-3">
+                {rows.length > shown && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setShown(shown + STEP)}>
+                    {t('studentAccount.ledger.showMore', { count: Math.min(STEP, rows.length - shown) })}
+                  </Button>
+                )}
+                <span className="flex-1" />
+                <span className="text-sm text-[rgb(var(--text-secondary))]">
+                  {t('studentAccount.ledger.broughtForwardBefore', { date: formatDate(statement.periodFrom, settings) })}
+                </span>
+                <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
+                  {format(statement.previousBalance)}
+                </span>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Op({ children }: { children: ReactNode }) {
+  return <span aria-hidden="true">{children}</span>
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <span>
+      {label} <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{value}</b>
+    </span>
+  )
+}
+
+const LINK =
+  'inline-flex items-center gap-0.5 text-xs font-semibold text-[rgb(var(--state-success-fg))] hover:underline'
+
+function LedgerLine({ row, format }: { row: LedgerRow; format: (amount: number) => string }) {
+  const { t } = useTranslation('payments')
+  const look = KIND_ICON[row.kind]
+  const many = row.descriptions.length > 1
+
+  return (
+    <li className="flex items-start gap-3 border-t border-[rgb(var(--border-primary))] px-4 py-3">
+      <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-lg', look.tone)} aria-hidden="true">
+        {look.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
+          {many
+            ? t('studentAccount.ledger.kindAcross', {
+                kind: t(`studentAccount.ledger.kinds.${row.kind}`),
+                count: row.descriptions.length,
+              })
+            : t(`studentAccount.ledger.kinds.${row.kind}`)}
+          {row.link?.to === 'invoice' && (
+            <Link to="/invoices/$invoiceId" params={{ invoiceId: row.link.id }} className={LINK}>
+              {t('studentAccount.ledger.viewInvoice')}
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          )}
+          {row.link?.to === 'payment' && (
+            <Link to="/payments/$paymentId/receipt" params={{ paymentId: row.link.id }} className={LINK}>
+              {row.kind === 'void' ? t('studentAccount.ledger.viewPayment') : t('studentAccount.ledger.viewReceipt')}
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          )}
+        </p>
+        {row.descriptions.map((description, index) => (
+          <p key={index} className="mt-0.5 break-words text-sm text-[rgb(var(--text-tertiary))]">
+            {description}
+          </p>
+        ))}
+        <p className="mt-0.5 text-xs tabular-nums text-[rgb(var(--text-tertiary))] sm:hidden">
+          {t('studentAccount.ledger.balanceAfter', { amount: format(row.balance) })}
+        </p>
+      </div>
+      <span
+        className={cn(
+          'w-28 shrink-0 text-right text-sm font-semibold tabular-nums',
+          row.amount < 0 ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-primary))]',
+        )}
+      >
+        <span className="sr-only">{t('studentAccount.ledger.amount')} </span>
+        {signed(row.amount, format)}
+      </span>
+      <span className="hidden w-28 shrink-0 text-right text-sm tabular-nums text-[rgb(var(--text-tertiary))] sm:block">
+        <span className="sr-only">{t('studentAccount.ledger.balance')} </span>
+        {format(row.balance)}
+      </span>
+    </li>
+  )
+}
