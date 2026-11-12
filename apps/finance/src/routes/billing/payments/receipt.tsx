@@ -227,7 +227,12 @@ export default function FinanceReceiptPage() {
             />
           )}
         </div>
-        <ReceiptDetailAside receipt={receipt} status={status} settings={settings} />
+        <ReceiptDetailAside
+          receipt={receipt}
+          status={status}
+          settings={settings}
+          showAccountLink={shape.kind === 'invoice' || !payment?.familyId}
+        />
       </div>
 
       <AnimatePresence>

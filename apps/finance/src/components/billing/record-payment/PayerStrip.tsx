@@ -76,7 +76,9 @@ export function PayerStrip({ student, family, familyStudents = [], onChange }: P
       </div>
 
       <Link
-        to="/accounts"
+        to="/accounts/$studentId"
+        params={{ studentId: student.studentId }}
+        search={{ studentName: student.studentName }}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--state-success-fg))] hover:underline"
       >
         {t('recordPayment.payer.viewAccount')}

@@ -212,9 +212,16 @@ interface DateInputProps {
   error?: string
   disabled?: boolean
   className?: string
+  /**
+   * One 32px line for toolbars and bars: the label becomes a muted prefix
+   * inside the field (and its accessible name) instead of a line above it.
+   */
+  compact?: boolean
+  /** Shown when there is no date. */
+  placeholder?: string
 }
 
-export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className }: DateInputProps) {
+export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder }: DateInputProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
   const [showPicker, setShowPicker] = useState(false)
@@ -269,14 +276,18 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
 
     return (
       <div className={className}>
-        {label && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
+        {label && !compact && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
         <button
           ref={triggerRef}
           type="button"
           disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={showPicker}
+          aria-label={compact && label ? `${label}: ${displayValue || placeholder || 'Select date (BS)'}` : undefined}
           onClick={() => !disabled && setShowPicker(!showPicker)}
           className={`
-            w-full flex items-center gap-2 px-3 py-2 rounded-xl border text-sm text-left transition-all
+            w-full flex items-center text-left transition-all border bg-[rgb(var(--background-secondary))]
+            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap' : 'gap-2 px-3 py-2 rounded-xl text-sm'}
             ${showPicker
               ? 'border-[rgb(var(--border-focus))] ring-2 ring-[rgb(var(--border-focus)/0.24)]'
               : 'border-[rgb(var(--border-primary))] hover:border-[rgb(var(--border-secondary))]'
@@ -285,21 +296,28 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
             ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
           `}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[rgb(var(--text-tertiary))] flex-shrink-0"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-          <span className={displayValue ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'}>
-            {displayValue || 'Select date (BS)'}
+          {compact && label ? (
+            <span className="shrink-0 text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[rgb(var(--text-tertiary))] flex-shrink-0"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          )}
+          <span className={`${compact ? 'min-w-0 flex-1 truncate font-medium ' : ''}${displayValue ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
+            {displayValue || placeholder || 'Select date (BS)'}
           </span>
-          {value && !disabled && (
+          {value && !disabled ? (
             <span
               role="button"
               tabIndex={-1}
               onClick={(e) => { e.stopPropagation(); onChange(''); setShowPicker(false) }}
-              className="ml-auto text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+              className="ml-auto shrink-0 text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
               aria-label="Clear date"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
             </span>
-          )}
+          ) : compact ? (
+            // Keep the clear button's slot so the field does not change size when a date is picked.
+            <span className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : null}
         </button>
         {showPicker && createPortal(
           <div ref={popupRef} style={getPopupStyle()}>
@@ -317,6 +335,23 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
   }
 
   // Standard Gregorian date input
+  if (compact) {
+    return (
+      <div className={className}>
+        <label className={`flex h-8 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] pl-2.5 pr-1.5 text-sm focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]`}>
+          {label && <span className="whitespace-nowrap text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>}
+          <input
+            type="date"
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={disabled}
+            className="min-w-0 flex-1 bg-transparent font-medium text-[rgb(var(--text-primary))] outline-none"
+          />
+        </label>
+        {error && <p className="text-xs text-[rgb(var(--state-danger-fg))] mt-1">{error}</p>}
+      </div>
+    )
+  }
   return (
     <div className={className}>
       {label && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}

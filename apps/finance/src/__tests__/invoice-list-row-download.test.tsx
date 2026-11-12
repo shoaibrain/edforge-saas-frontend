@@ -20,10 +20,10 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Download, Loader2 } from 'lucide-react'
+import { PdfAction } from '@edforge/ui'
 
 const apiGetMock = vi.fn()
 vi.mock('@edforge/api-client', () => ({
@@ -65,20 +65,19 @@ function InvoiceDownloadIconButton({
 }) {
   const downloadInvoice = useDownloadInvoicePdf()
   return (
-    <button
-      type="button"
+    <PdfAction
+      size="icon"
       data-testid={`btn-${invoiceId}`}
       onClick={() => downloadInvoice.mutate({ schoolId, invoiceId })}
-      disabled={downloadInvoice.isPending}
-      aria-label={tMock('actions.downloadPdf')}
-    >
-      {downloadInvoice.isPending ? (
-        <Loader2 data-testid={`spinner-${invoiceId}`} />
-      ) : (
-        <Download data-testid={`icon-${invoiceId}`} />
-      )}
-    </button>
+      pending={downloadInvoice.isPending}
+      aria-label={tMock('pdf.downloadInvoice')}
+    />
   )
+}
+
+/** Whether a row's PDF mark is spinning. */
+function busy(id: string): boolean {
+  return screen.getByTestId(`btn-${id}`).querySelector('[data-file-mark]')?.getAttribute('data-state') === 'busy'
 }
 
 function ThreeRowTable() {
@@ -153,14 +152,14 @@ describe('Invoice list — per-row Download button (M1.6)', () => {
 
     fireEvent.click(row2Button)
     // Wait for the per-row re-render to flip row 2 into pending.
-    await screen.findByTestId('spinner-inv-2')
+    await waitFor(() => expect(busy('inv-2')).toBe(true))
 
     // Per-row isolation invariant:
-    expect(row2Button).toBeDisabled()
-    expect(row1Button).not.toBeDisabled()
-    expect(row3Button).not.toBeDisabled()
-    expect(screen.queryByTestId('spinner-inv-1')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('spinner-inv-3')).not.toBeInTheDocument()
+    expect(row2Button).toHaveAttribute('aria-busy', 'true')
+    expect(row1Button).not.toHaveAttribute('aria-busy')
+    expect(row3Button).not.toHaveAttribute('aria-busy')
+    expect(busy('inv-1')).toBe(false)
+    expect(busy('inv-3')).toBe(false)
   })
 
   it('rows 1 + 3 can be clicked independently while row 2 is still pending', async () => {
@@ -178,7 +177,7 @@ describe('Invoice list — per-row Download button (M1.6)', () => {
 
     // Click row 2 → it hangs.
     fireEvent.click(within(screen.getByTestId('row-2')).getByRole('button'))
-    await screen.findByTestId('spinner-inv-2')
+    await waitFor(() => expect(busy('inv-2')).toBe(true))
 
     // Row 1 still clickable. We expect TWO additional apiGet calls
     // (one per row), and crucially row 2 isn't re-fired.

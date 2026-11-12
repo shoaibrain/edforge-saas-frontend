@@ -12,6 +12,14 @@ export { cn, focusRing, focusRingInset, getUserAvatar } from './utils'
 export { Button, buttonVariants, type ButtonProps } from './components/Button'
 export { IconButton, type IconButtonProps } from './components/IconButton'
 export {
+  FileMark,
+  PdfAction,
+  type FileMarkKind,
+  type FileMarkProps,
+  type FileMarkState,
+  type PdfActionProps,
+} from './components/PdfAction'
+export {
   Card,
   CardHeader,
   CardContent,

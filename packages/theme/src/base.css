@@ -194,6 +194,12 @@
   --state-info-fg: 0 95 115;
   --state-info-border: 0 122 147;
 
+  /* File marks (PdfAction): resting tile, and the PDF red it takes on hover/focus. */
+  --file-tile: 236 230 218; /* #ECE6DA */
+  --file-tile-fg: 55 65 81;
+  --file-pdf: 180 35 24; /* #B42318 */
+  --file-pdf-fg: 255 255 255;
+
   /* Semantic color aliases — resolved (not undefined) so component fallbacks
      to light, sub-AA hex (#1D9E75/#EF9F27/#E24B4A) never fire. Map to the
      AA-compliant state foregrounds above. */
@@ -301,6 +307,11 @@
   --state-info-bg: 0 78 94;
   --state-info-fg: 125 244 247;
   --state-info-border: 0 122 147;
+
+  --file-tile: 42 49 66;
+  --file-tile-fg: 200 204 216;
+  --file-pdf: 217 45 32; /* #D92D20 */
+  --file-pdf-fg: 255 255 255;
 
   /* Semantic color aliases (dark) — bright-on-dark state foregrounds. */
   --color-success: rgb(var(--state-success-fg));

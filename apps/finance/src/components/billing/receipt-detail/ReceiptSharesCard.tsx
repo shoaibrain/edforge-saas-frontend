@@ -52,7 +52,17 @@ export function ReceiptSharesCard({ rows, total, schoolId, format }: ReceiptShar
                       {row.kind === 'previous' ? t('recordPayment.allocation.previousBalance') : row.line}
                     </span>
                     {row.kind === 'previous' && row.line && (
-                      <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">{row.line}</span>
+                      row.studentId ? (
+                        <Link
+                          to="/accounts/$studentId"
+                          params={{ studentId: row.studentId }}
+                          className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-success-fg))] hover:underline"
+                        >
+                          {row.line}
+                        </Link>
+                      ) : (
+                        <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">{row.line}</span>
+                      )
                     )}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
@@ -102,7 +112,14 @@ function InvoiceShareRow({
           {invoice?.invoiceNumber ?? row.line ?? invoiceId}
         </Link>
         {invoice?.studentName && (
-          <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">{invoice.studentName}</span>
+          <Link
+            to="/accounts/$studentId"
+            params={{ studentId: invoice.studentId }}
+            search={{ studentName: invoice.studentName }}
+            className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-success-fg))] hover:underline"
+          >
+            {invoice.studentName}
+          </Link>
         )}
       </td>
       <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">

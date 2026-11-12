@@ -540,14 +540,23 @@ export interface InvoiceProvenance {
  * holds by construction.
  */
 export interface StatementLine {
+  /** The day the entry was recorded (UTC), not the date a payment was made. */
   date: string
   entryType: string
   referenceId: string
   description: string
+  /**
+   * Signed. `debit − credit` is the entry's effect on the balance: a refund or
+   * a voided payment is a negative credit, a write-off or a cancelled invoice
+   * a negative debit.
+   */
   debit: number
   credit: number
   /** Running account balance after this entry. */
   balance: number
+  /** Present once the backend lists lines in write order. */
+  entryId?: string
+  createdAt?: string
 }
 
 export interface AccountStatement {

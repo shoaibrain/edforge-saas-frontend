@@ -141,6 +141,10 @@ export {
   type StudentPayables,
   type BilledFee,
 } from './hooks/useStudentPayables'
+export {
+  useStudentInvoiceHistory,
+  loadStudentInvoiceHistory,
+} from './hooks/useStudentInvoiceHistory'
 
 export {
   paymentKeys,
