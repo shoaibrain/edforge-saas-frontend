@@ -279,6 +279,8 @@ export function BulkGenerateWizard({
       t('bulkGenerate.step2.customLineFallback'),
     ),
     skipZeroTotal: details.skipZeroTotal,
+    // On by default server-side; sent only to turn it off.
+    ...(details.includeBalanceBroughtForward ? {} : { includeBalanceBroughtForward: false }),
   })
 
   const handleSubmitResult = (response: BulkGenerateResult) => {

@@ -130,7 +130,10 @@ describe('Generate Invoice fee list', () => {
     const dialog = openModal()
 
     expect(dialog.getByText('invoices.chooseStudentForFees')).toBeInTheDocument()
-    expect(dialog.queryByRole('checkbox')).toBeNull()
+    // The only checkbox before a student is chosen is the invoice option.
+    expect(dialog.queryAllByRole('checkbox')).toEqual([
+      dialog.getByLabelText(/invoices\.includeBalanceBroughtForward/),
+    ])
   })
 
   it('offers this year’s active fees, with other grades’ fees disabled and labelled', () => {
@@ -189,5 +192,21 @@ describe('Generate Invoice fee list', () => {
     const [{ data }] = mutateAsync.mock.calls[0] as unknown as [{ data: Record<string, unknown> }]
     expect(data).toMatchObject({ studentId: 's-9', feeStructureIds: ['Computer 8-10'], academicYear: '2026-2027' })
     expect(data).not.toHaveProperty('gradeLevel')
+    // The balance brought forward is on by default server-side.
+    expect(data).not.toHaveProperty('includeBalanceBroughtForward')
+  })
+
+  it('sends includeBalanceBroughtForward: false when the option is turned off', async () => {
+    const dialog = openModal()
+    fireEvent.click(dialog.getByText('pick grade 9'))
+    fireEvent.click(box(dialog, 'Computer 8-10'))
+    fireEvent.click(dialog.getByLabelText(/invoices\.includeBalanceBroughtForward/))
+    const dueDate = dialog.getByText('invoices.dueDateRequired').parentElement!.querySelector('input')!
+    fireEvent.change(dueDate, { target: { value: '2026-12-15' } })
+    fireEvent.click(dialog.getAllByText('invoices.generateInvoice').at(-1)!)
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
+    const [{ data }] = mutateAsync.mock.calls[0] as unknown as [{ data: Record<string, unknown> }]
+    expect(data.includeBalanceBroughtForward).toBe(false)
   })
 })

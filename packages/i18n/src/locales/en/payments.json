@@ -222,7 +222,9 @@
     "selection": {
       "noDrafts": "No drafts in selection",
       "noneRemindable": "Paid invoices don’t need reminders"
-    }
+    },
+    "includeBalanceBroughtForward": "Show the balance brought forward",
+    "includeBalanceBroughtForwardHelp": "When issued, the invoice also states what the student already owed and the total due. Nothing is charged twice."
   },
   "invoiceDetail": {
     "backToInvoices": "Back to Invoices",
@@ -246,7 +248,8 @@
       "payment": "Payment",
       "via": "via {{gateway}}",
       "empty": "No payments recorded on this invoice yet.",
-      "recordFirst": "Record the first payment"
+      "recordFirst": "Record the first payment",
+      "partOf": "of a {{total}} payment"
     },
     "metadata": {
       "created": "Created: {{date}}",
@@ -324,6 +327,14 @@
     "error": {
       "forbidden": "You don't have permission to view this invoice.",
       "notFound": "We couldn't find this invoice. It may have been deleted."
+    },
+    "broughtForward": {
+      "title": "Total due when issued",
+      "titleAsOf": "Total due when issued ({{date}})",
+      "thisInvoice": "This invoice",
+      "balance": "Balance brought forward",
+      "totalDue": "Total due",
+      "note": "Recorded when the invoice was issued. Payments and invoices since then are not reflected here; the student account shows what is owed now."
     }
   },
   "lineItems": {
@@ -926,7 +937,9 @@
       "reviewEveryInvoice": "Review every invoice before generating",
       "reviewEveryInvoiceHelp": "Show a per-student line-item preview on the next step.",
       "skipZeroTotal": "Skip students whose total comes to zero",
-      "skipZeroTotalHelp": "Do not issue zero-amount invoices."
+      "skipZeroTotalHelp": "Do not issue zero-amount invoices.",
+      "includeBalanceBroughtForward": "Show the balance brought forward",
+      "includeBalanceBroughtForwardHelp": "Each issued invoice also states what the student already owed and the total due. Nothing is charged twice."
     },
     "step4": {
       "verifyIntro": "Verify everything below. {{count}} invoice will be generated",
@@ -1080,7 +1093,8 @@
       "viewReceipt": "View receipt",
       "doneVia": "Payment recorded via {{method}} · {{date}}",
       "donePaidInFull": "This invoice is now paid in full.",
-      "doneRemains": "{{amount}} remains due on this invoice."
+      "doneRemains": "{{amount}} remains due on this invoice.",
+      "payEverything": "Collect everything this student owes instead"
     },
     "allocation": {
       "previousBalance": "Previous balance",
@@ -1756,5 +1770,8 @@
       "stillHeld": "{{amount}} still held",
       "refunds": "Refunds"
     }
+  },
+  "parent": {
+    "payAtSchool": "Online payment is not available for this school. Please pay at the school office."
   }
 }

@@ -3,7 +3,7 @@
  */
 
 import { toBSString } from '@edforge/date-utils'
-import type { Invoice, InvoiceStatus } from '@edforge/types'
+import type { Invoice, InvoiceStatus, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 
 /** Statuses on which a payment can be recorded / a reminder makes sense. */
@@ -47,4 +47,22 @@ export function bsSubOf(
   } catch {
     return null
   }
+}
+
+/**
+ * How much of a payment went to this invoice. A payment can also cover other
+ * invoices or a previous balance; its `amount` is the whole payment. Only a
+ * payment with no breakdown at all (recorded before it existed) is taken to
+ * have paid this invoice in full; a breakdown that does not name this invoice
+ * applied nothing to it.
+ */
+export function amountAppliedToInvoice(
+  payment: Pick<Payment, 'amount' | 'applications'>,
+  invoiceId: string,
+): number {
+  if (!payment.applications) return payment.amount
+  const legs = payment.applications.filter(
+    (a) => a.targetType === 'invoice' && a.invoiceId === invoiceId,
+  )
+  return Math.round(legs.reduce((sum, leg) => sum + leg.amount, 0) * 100) / 100
 }

@@ -132,4 +132,41 @@ describe('buildInvoiceTimeline', () => {
     ])
     expect(events.filter((e) => e.kind === 'payment')).toEqual([])
   })
+
+  it('a payment shared with other targets counts only what went to this invoice', () => {
+    const events = buildInvoiceTimeline(makeInvoice(), [
+      makePayment({
+        amount: 26650,
+        invoiceId: null,
+        applications: [
+          { targetType: 'invoice', invoiceId: 'inv-other', amount: 4100 },
+          { targetType: 'invoice', invoiceId: 'inv-1', amount: 4100 },
+          { targetType: 'opening_balance', studentId: 'stu-1', amount: 18450 },
+        ],
+      }),
+    ])
+
+    expect(events.find((e) => e.kind === 'payment')?.amount).toBe(4100)
+  })
+
+  it('a breakdown that does not name this invoice applied nothing to it', () => {
+    const events = buildInvoiceTimeline(makeInvoice(), [
+      makePayment({
+        amount: 26650,
+        invoiceId: null,
+        applications: [
+          { targetType: 'invoice', invoiceId: 'inv-other', amount: 4100 },
+          { targetType: 'opening_balance', studentId: 'stu-1', amount: 22550 },
+        ],
+      }),
+    ])
+
+    expect(events.find((e) => e.kind === 'payment')?.amount).toBe(0)
+  })
+
+  it('a payment with no breakdown counts in full', () => {
+    const events = buildInvoiceTimeline(makeInvoice(), [makePayment({ amount: 8000 })])
+
+    expect(events.find((e) => e.kind === 'payment')?.amount).toBe(8000)
+  })
 })

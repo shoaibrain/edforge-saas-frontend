@@ -605,3 +605,19 @@ describe('deep link to one invoice', () => {
     expect(sent().idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
   })
 })
+
+describe('opened from an invoice with ?studentId=', () => {
+  afterEach(() => {
+    h.search = {}
+  })
+
+  it('shows that student’s dues without picking the student again', async () => {
+    h.search = { studentId: ELDER, studentName: 'Asha Thakur' }
+    h.payables = { openInvoices: [invoice('inv-kartik', 4100)], previousBalanceRemaining: 22550 }
+
+    render(<RecordPaymentPage />)
+
+    await waitFor(() => expect(amountInput('inv-kartik')).toBeTruthy())
+    expect(amountInput(previousBalanceKey(ELDER))).toBeTruthy()
+  })
+})

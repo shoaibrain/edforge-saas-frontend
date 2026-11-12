@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { defaultAcademicYear } from '../types'
+import { defaultAcademicYear, defaultDetails } from '../types'
 
 describe('defaultAcademicYear', () => {
   it('picks the current year even when the API lists another year first', () => {
@@ -17,5 +17,11 @@ describe('defaultAcademicYear', () => {
 
   it('is empty when the school has no academic years', () => {
     expect(defaultAcademicYear([])).toBe('')
+  })
+})
+
+describe('defaultDetails', () => {
+  it('states the balance brought forward on issued invoices unless turned off', () => {
+    expect(defaultDetails().includeBalanceBroughtForward).toBe(true)
   })
 })

@@ -39,6 +39,8 @@ import { FinanceDrawerShell } from '../../shared'
 import { bsSubOf } from './invoice-detail-utils'
 import {
   MANUAL_PAYMENT_MAX,
+  parseAmountInput,
+  sanitizeAmountInput,
   validateRecordPayment,
   type ManualPaymentGateway,
 } from './record-payment-validation'
@@ -121,10 +123,7 @@ export function RecordPaymentDrawer({
     wasOpen.current = open
   }, [open, due])
 
-  const amount = useMemo(() => {
-    const n = Number.parseInt(amountText.replace(/[^0-9]/g, ''), 10)
-    return Number.isFinite(n) ? n : 0
-  }, [amountText])
+  const amount = useMemo(() => parseAmountInput(amountText), [amountText])
 
   const validationError = validateRecordPayment({ amount, amountDue: due, gateway, reference })
   const over = validationError === 'overpayment' || validationError === 'over_cap'
@@ -142,7 +141,6 @@ export function RecordPaymentDrawer({
         invoiceId: invoice.id,
         gateway,
         amount,
-        currency: invoice.currency,
         referenceNumber: gateway === 'cash' ? undefined : reference.trim(),
         notes: note.trim() || undefined,
         paidDate,
@@ -245,7 +243,7 @@ export function RecordPaymentDrawer({
             </div>
             <Input
               id="record-payment-amount"
-              inputMode="numeric"
+              inputMode="decimal"
               autoComplete="off"
               prefix={
                 <span className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">
@@ -255,7 +253,7 @@ export function RecordPaymentDrawer({
               className="font-mono"
               invalid={over}
               value={amountText}
-              onChange={(e) => setAmountText(e.target.value.replace(/[^0-9]/g, ''))}
+              onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value))}
               aria-label={t('recordPayment.drawer.amountLabel')}
             />
             {validationError === 'overpayment' && (
@@ -273,6 +271,20 @@ export function RecordPaymentDrawer({
                 {t('recordPayment.drawer.partialHint', { amount: format(due - amount) })}
               </p>
             )}
+            {/* This drawer pays one invoice. Other invoices and a previous
+                balance are collected together on the Record Payment page. */}
+            <button
+              type="button"
+              onClick={() =>
+                navigate({
+                  to: '/payments/record',
+                  search: { studentId: invoice.studentId, studentName: invoice.studentName },
+                })
+              }
+              className="mt-2 text-xs font-medium text-[rgb(var(--state-info-fg))] underline-offset-4 hover:underline"
+            >
+              {t('recordPayment.drawer.payEverything')}
+            </button>
             <div className="mt-2 flex gap-1.5">
               <AmountChip
                 label={t('recordPayment.drawer.chipFull')}

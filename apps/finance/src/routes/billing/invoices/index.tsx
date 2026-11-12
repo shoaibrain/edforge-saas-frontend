@@ -1008,6 +1008,7 @@ function GenerateInvoiceModal({
   }, [academicYears, academicYear])
   const [billingPeriod, setBillingPeriod] = useState('')
   const [notes, setNotes] = useState('')
+  const [includeBroughtForward, setIncludeBroughtForward] = useState(true)
   // FB-3.10 — set when generate() returns 409 AGREEMENT_ACTIVE.
   const [agreementConflict, setAgreementConflict] = useState<AgreementActiveError | null>(null)
 
@@ -1059,6 +1060,8 @@ function GenerateInvoiceModal({
     academicYear,
     billingPeriod: billingPeriod || undefined,
     notes: notes || undefined,
+    // On by default server-side; sent only to turn it off.
+    ...(includeBroughtForward ? {} : { includeBalanceBroughtForward: false }),
   })
 
   const handleSubmit = async () => {
@@ -1243,6 +1246,24 @@ function GenerateInvoiceModal({
               className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none"
             />
           </div>
+
+          {/* Balance brought forward */}
+          <label className="flex items-start gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
+            <input
+              type="checkbox"
+              checked={includeBroughtForward}
+              onChange={(e) => setIncludeBroughtForward(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-medium text-[rgb(var(--text-primary))]">
+                {t('invoices.includeBalanceBroughtForward')}
+              </span>
+              <span className="block text-xs text-[rgb(var(--text-tertiary))]">
+                {t('invoices.includeBalanceBroughtForwardHelp')}
+              </span>
+            </span>
+          </label>
 
           {/* Totals Preview */}
           {selectedFees.length > 0 && (

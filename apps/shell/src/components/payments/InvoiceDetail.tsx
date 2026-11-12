@@ -16,7 +16,8 @@ import { PaymentSummary } from './PaymentSummary'
 interface InvoiceDetailProps {
   invoice: Invoice
   onBack: () => void
-  onPay: () => void
+  /** Omitted when the school takes no online payments. */
+  onPay?: () => void
 }
 
 export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
@@ -138,8 +139,14 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
         </div>
       )}
 
+      {canPay && !onPay && (
+        <p className="rounded-xl border border-[rgb(var(--border-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
+          {t('parent.payAtSchool')}
+        </p>
+      )}
+
       {/* Pay button */}
-      {canPay && (
+      {canPay && onPay && (
         <div className="sticky bottom-0 pt-4 pb-2 bg-gradient-to-t from-[rgb(var(--bg-primary))]">
           <button
             type="button"
