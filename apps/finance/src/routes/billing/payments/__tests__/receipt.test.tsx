@@ -139,7 +139,7 @@ describe('a one-invoice receipt', () => {
   it('has no Print button: the PDF is the printable copy', () => {
     render(<FinanceReceiptPage />)
     expect(screen.queryByRole('button', { name: /print/i })).toBeNull()
-    expect(screen.getByRole('button', { name: 'receipt.downloadPdf' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'pdf.downloadReceipt' })).toBeTruthy()
   })
 
   it('shows the day it was paid, with its BS date', () => {

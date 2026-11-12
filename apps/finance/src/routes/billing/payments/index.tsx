@@ -21,6 +21,8 @@ import {
   Select,
   FilterSelect,
   SelectionContextBar,
+  PdfAction,
+  FileMark,
   type SelectionAction,
 } from '@edforge/ui'
 import type { ColumnDef } from '@edforge/ui'
@@ -34,7 +36,6 @@ import {
   RotateCcw,
   X,
   Receipt,
-  Download,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
@@ -309,10 +310,16 @@ function ReceiptDownloadIconButton({
 }) {
   const downloadReceipt = useDownloadReceiptPdf()
   const { t } = useTranslation('payments')
-  const label = t('actions.downloadPdf')
+  // A React-owned tooltip, not `title=`: the native one orphaned at the
+  // page's top-left when the row unmounted mid-hover (Issue #22).
   return (
-    <button
-      type="button"
+    <PdfAction
+      size="icon"
+      tooltip={t('pdf.receipt')}
+      aria-label={t('pdf.downloadReceipt', { number: receiptNumber ?? '' })}
+      pending={downloadReceipt.isPending}
+      failed={downloadReceipt.isError}
+      data-testid={`receipt-download-${paymentId}`}
       onClick={() =>
         downloadReceipt.mutate({
           schoolId,
@@ -320,22 +327,7 @@ function ReceiptDownloadIconButton({
           receiptNumber: receiptNumber ?? undefined,
         })
       }
-      disabled={downloadReceipt.isPending}
-      className="p-1.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] disabled:opacity-50 disabled:cursor-not-allowed"
-      // Sprint M1.5-FU.7.5 — `title=` removed; the browser-native tooltip
-      // it produced orphaned in the top-left of the page when this row
-      // unmounted mid-hover (Issue #22 Hypothesis 2). `aria-label` keeps
-      // the accessible name for screen readers. If we ever want a
-      // sighted-user tooltip back, mount a Radix Tooltip primitive whose
-      // lifecycle is scoped to this row.
-      aria-label={label}
-    >
-      {downloadReceipt.isPending ? (
-        <Loader2 className="w-4 h-4 animate-spin" data-testid={`receipt-download-spinner-${paymentId}`} />
-      ) : (
-        <Download className="w-4 h-4" data-testid={`receipt-download-icon-${paymentId}`} />
-      )}
-    </button>
+    />
   )
 }
 
@@ -724,8 +716,8 @@ export default function PaymentsPage() {
       },
       {
         id: 'pdf-export',
-        label: t('paymentsList.bulkReceiptPdfExport.menuLabel'),
-        icon: <Download className="h-3.5 w-3.5" />,
+        label: t('pdf.many', { count: completedIds.length }),
+        icon: <FileMark />,
         applicableIds: completedIds,
         disabledReason: t('paymentsList.selection.noneCompleted'),
         onAction: (ids) => setBulkPdfExportTarget(rowsFor(Array.from(new Set(ids)))),

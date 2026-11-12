@@ -4,9 +4,8 @@
  * Locks in the call-site contract added in
  * `apps/finance/src/routes/billing/invoices/$invoiceId.tsx`:
  *   - Click → mutationFn called with { schoolId, invoiceId, invoiceNumber }
- *   - Button disabled while `mutation.isPending`
- *   - aria-label uses the localized i18n key (`payments.actions.downloadPdf`)
- *   - Mirrors the existing Print button style (`<Button variant="outline">`)
+ *   - The PdfAction is busy (spinner mark, aria-busy) while `mutation.isPending`
+ *   - aria-label names the file (`payments.pdf.downloadInvoice`)
  *
  * Full page render would require mocking `useInvoice` + `useInvoicePayments`
  * + `useFinanceSettings` + `useAppStore` + `@tanstack/react-router` params
@@ -23,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Download, Loader2 } from 'lucide-react'
+import { PdfAction } from '@edforge/ui'
 
 // Mock the api-client transport (same approach as the M1.4 hook spec).
 const apiGetMock = vi.fn()
@@ -36,7 +35,7 @@ vi.mock('@edforge/api-client', () => ({
 
 // Mock @edforge/i18n so the button's localized aria-label is
 // predictable.
-const tMock = vi.fn((key: string) => key)
+const tMock = vi.fn((key: string, _options?: Record<string, unknown>) => key)
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: tMock }),
 }))
@@ -69,8 +68,12 @@ function InvoiceDownloadButton(props: {
 }) {
   const downloadInvoice = useDownloadInvoicePdf()
   return (
-    <button
-      type="button"
+    <PdfAction
+      label={tMock('pdf.invoice')}
+      pendingLabel={tMock('pdf.preparing')}
+      aria-label={tMock('pdf.downloadInvoice', { number: props.invoiceNumber })}
+      pending={downloadInvoice.isPending}
+      failed={downloadInvoice.isError}
       onClick={() =>
         downloadInvoice.mutate({
           schoolId: props.schoolId,
@@ -78,16 +81,7 @@ function InvoiceDownloadButton(props: {
           invoiceNumber: props.invoiceNumber,
         })
       }
-      disabled={downloadInvoice.isPending}
-      aria-label={tMock('actions.downloadPdf')}
-    >
-      {downloadInvoice.isPending ? (
-        <Loader2 data-testid="spinner" />
-      ) : (
-        <Download data-testid="download-icon" />
-      )}
-      {tMock('actions.downloadPdf')}
-    </button>
+    />
   )
 }
 
@@ -124,7 +118,7 @@ describe('Invoice detail Download PDF button (M1.5)', () => {
       </Wrapper>,
     )
 
-    const button = screen.getByRole('button', { name: /actions.downloadPdf/ })
+    const button = screen.getByRole('button', { name: /pdf.downloadInvoice/ })
     await act(async () => {
       fireEvent.click(button)
       // Flush microtasks so the mutation resolves before we assert.
@@ -137,31 +131,29 @@ describe('Invoice detail Download PDF button (M1.5)', () => {
     )
   })
 
-  it('uses the localized aria-label from payments.actions.downloadPdf', () => {
+  it('names the file in its aria-label (payments.pdf.downloadInvoice)', () => {
     render(
       <Wrapper>
         <InvoiceDownloadButton schoolId="s" invoiceId="i" />
       </Wrapper>,
     )
-    // The mocked t() echoes the key; in prod, real i18n resolves to
-    // "Download PDF" (en) or "PDF डाउनलोड गर्नुहोस्" (ne).
+    // The mocked t() echoes the key; in prod it resolves to
+    // "Download invoice INV-… as PDF".
     expect(screen.getByRole('button')).toHaveAttribute(
       'aria-label',
-      'actions.downloadPdf',
+      'pdf.downloadInvoice',
     )
   })
 
-  it('renders the Download icon by default, Loader2 spinner while pending', async () => {
-    // First render: default state. The Download icon (NOT spinner)
-    // should be present.
+  it('rests on the PDF mark, and spins and says busy while pending', async () => {
     apiGetMock.mockImplementation(() => new Promise(() => {})) // never resolves
     render(
       <Wrapper>
         <InvoiceDownloadButton schoolId="s" invoiceId="i" />
       </Wrapper>,
     )
-    expect(screen.getByTestId('download-icon')).toBeInTheDocument()
-    expect(screen.queryByTestId('spinner')).not.toBeInTheDocument()
+    const mark = () => screen.getByRole('button').querySelector('[data-file-mark]')
+    expect(mark()).toHaveAttribute('data-state', 'rest')
 
     // Click → mutation never resolves → button enters pending state.
     // `findByTestId` (= waitFor + getByTestId) polls until the
@@ -169,10 +161,9 @@ describe('Invoice detail Download PDF button (M1.5)', () => {
     // microtask but React Query schedules the isPending update across
     // more turns than that, so single-flush is not enough.
     fireEvent.click(screen.getByRole('button'))
-    const spinner = await screen.findByTestId('spinner')
-    expect(spinner).toBeInTheDocument()
-    expect(screen.queryByTestId('download-icon')).not.toBeInTheDocument()
-    expect(screen.getByRole('button')).toBeDisabled()
+    await screen.findByText('pdf.preparing')
+    expect(mark()).toHaveAttribute('data-state', 'busy')
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true')
   })
 
   it('passes invoiceNumber through so the filename matches the on-screen invoice number', async () => {
