@@ -13,9 +13,9 @@
 
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Loader2, ClipboardList, ArrowLeft, CheckCircle2, Lock, Printer, AlertCircle } from 'lucide-react'
+import { X, Loader2, ClipboardList, ArrowLeft, CheckCircle2, Lock, AlertCircle } from 'lucide-react'
 import { UuidBadge } from '@edforge/archetype'
-import { Avatar } from '@edforge/ui'
+import { Avatar, PdfAction } from '@edforge/ui'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
 import {
   useResultCards,
@@ -368,8 +368,10 @@ function ReportCardDetail({
             : t('examModule.resultCards.draftReview')}
         </span>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <PdfAction
+            kind="print"
+            compact
+            label={t('examModule.resultCards.printPdf')}
             onClick={() =>
               openReportCardPrint(card, exam, schoolName, {
                 printedOn: formatDate(new Date()),
@@ -413,11 +415,7 @@ function ReportCardDetail({
                 },
               })
             }
-            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-text-secondary border border-border-secondary rounded-lg hover:bg-surface-secondary transition-colors"
-          >
-            <Printer className="w-4 h-4" />
-            {t('examModule.resultCards.printPdf')}
-          </button>
+          />
           {isDraft && (
             <button
               type="button"

@@ -80,6 +80,13 @@ export const paymentKeys = {
   provenance: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.invoices(schoolId), invoiceId, 'provenance'] as const,
 
+  // One student's invoices at a school. Under `invoices`, so issuing,
+  // cancelling or generating an invoice refreshes them.
+  studentInvoiceHistory: (schoolId: string, studentId: string) =>
+    [...paymentKeys.invoices(schoolId), 'studentHistory', studentId] as const,
+  studentPayables: (schoolId: string, studentId: string) =>
+    [...paymentKeys.invoices(schoolId), 'studentPayables', studentId] as const,
+
   // Payments (per invoice)
   invoicePayments: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.all, 'history', schoolId, invoiceId] as const,

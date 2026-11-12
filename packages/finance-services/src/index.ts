@@ -120,6 +120,10 @@ export {
   PAYABLE_INVOICE_STATUSES,
   type StudentPayables,
 } from './hooks/useStudentPayables'
+export {
+  useStudentInvoiceHistory,
+  loadStudentInvoiceHistory,
+} from './hooks/useStudentInvoiceHistory'
 
 export {
   paymentKeys,

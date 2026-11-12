@@ -35,8 +35,6 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       error: null,
       refetch: vi.fn(),
     }),
-    useStudentLedger: () => ({ data: [], isLoading: false, isError: false }),
-    useInvoices: () => ({ data: [], isLoading: false }),
   }
 })
 
@@ -54,7 +52,14 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
 }))
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
+  Link: ({ children, to, params, 'aria-label': label }: any) => (
+    <a href={String(to).replace('$studentId', params?.studentId ?? '')} aria-label={label}>
+      {children}
+    </a>
+  ),
+}))
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
@@ -98,5 +103,18 @@ describe('StudentAccountsPage pagination (#357)', () => {
     expect(await screen.findByText(/of 20\+ results/)).toBeTruthy()
     // The KPI cards must not claim the loaded slice is the whole school.
     expect((await screen.findAllByText('20+')).length).toBeGreaterThan(0)
+  })
+
+  it("links every row to its student's account page", async () => {
+    const client = new QueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <StudentAccountsPage />
+      </QueryClientProvider>,
+    )
+
+    const links = await screen.findAllByRole('link', { name: 'studentAccount.row.openAccountFor' })
+    expect(links).toHaveLength(20)
+    expect(links[0].getAttribute('href')).toBe('/accounts/s-0')
   })
 })

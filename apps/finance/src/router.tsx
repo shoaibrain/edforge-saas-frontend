@@ -22,6 +22,7 @@ import PaymentsPage from './routes/billing/payments/index'
 import RecordPaymentPage from './routes/billing/payments/record'
 import FinanceReceiptPage from './routes/billing/payments/receipt'
 import StudentAccountsPage from './routes/billing/accounts/index'
+import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
 import AgreementsListPage from './routes/billing/agreements/index'
@@ -122,6 +123,21 @@ const accountsRoute = createRoute({
     component: StudentAccountsPage,
 })
 
+// One student's account, keyed by the student: every page that links here
+// knows the student, not all know the account id. `studentName` names a
+// student who has no account at this school yet.
+const accountDetailRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/accounts/$studentId',
+    component: StudentAccountPage,
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { tab?: 'invoices'; studentName?: string } => ({
+        tab: search.tab === 'invoices' ? 'invoices' : undefined,
+        studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
+    }),
+})
+
 // Agreements List (FB-2.8)
 const agreementsRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -211,6 +227,7 @@ const routeTree = rootRoute.addChildren([
     recordPaymentRoute,
     receiptRoute,
     accountsRoute,
+    accountDetailRoute,
     createAgreementRoute,  // Must be before agreementDetailRoute so /agreements/create matches before /$agreementId
     agreementsRoute,
     agreementDetailRoute,

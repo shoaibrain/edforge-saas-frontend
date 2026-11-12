@@ -129,8 +129,9 @@ export async function cancelInvoice(
 // ============================================================================
 
 /**
- * List student billing accounts. Backend supports searchTerm (name filter),
- * not studentId — do not send studentId (B-2).
+ * List student billing accounts. `studentId` resolves one student's account
+ * at this school by key (and comes back with the academics name and grade);
+ * `searchTerm` only filters the page already fetched.
  */
 export async function getStudentAccounts(
   schoolId: string,

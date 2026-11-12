@@ -125,7 +125,10 @@ export function Tooltip({
                 position: 'fixed',
                 left: position.x,
                 top: position.y,
-                transform: `translate(${translate.x}, ${translate.y})`,
+                // motion owns `transform` while it animates scale; a plain
+                // `transform` translate is dropped, so pass it as x/y.
+                x: translate.x,
+                y: translate.y,
                 transformOrigin: getTransformOrigin(),
                 zIndex: 9999,
               }}

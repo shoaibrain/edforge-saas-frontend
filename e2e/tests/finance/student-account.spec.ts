@@ -1,0 +1,106 @@
+// Student account page. Pins:
+//   - every Student Accounts row links to its student's account page
+//   - the page shows what is owed (open invoices, linked) and the ledger for
+//     the period, with a payment linked to its receipt
+
+import type { Route } from '@playwright/test'
+import { test, expect } from '../../fixtures/test'
+import { invoice, mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
+
+const ACCOUNT = {
+  id: 'acct-aarav',
+  studentId: 'stu-aarav',
+  schoolId: SCHOOL_ID,
+  studentName: 'Aarav Sharma',
+  studentFullName: 'Aarav Sharma',
+  gradeLevel: '5',
+  balance: 5000,
+  totalPaid: 1500,
+  lastPaymentDate: '2026-06-01',
+  createdAt: '2026-05-01T00:00:00.000Z',
+  updatedAt: '2026-06-01T00:00:00.000Z',
+}
+
+const STATEMENT = {
+  accountId: ACCOUNT.id,
+  studentId: ACCOUNT.studentId,
+  schoolId: SCHOOL_ID,
+  studentName: ACCOUNT.studentName,
+  currency: 'NPR',
+  periodFrom: '2026-06-01',
+  periodTo: '2026-06-30',
+  previousBalance: 1500,
+  lines: [
+    { entryId: 'e1', date: '2026-06-01', entryType: 'invoice', referenceId: 'inv-1', description: 'Invoice INV-2082-0001 issued', debit: 5000, credit: 0, balance: 6500, createdAt: '2026-06-01T04:00:00.000Z' },
+    { entryId: 'e2', date: '2026-06-02', entryType: 'payment', referenceId: 'pay-1', description: 'Payment RCP-2082-0001 via cash → invoice INV-2082-0001', debit: 0, credit: 1500, balance: 5000, createdAt: '2026-06-02T04:00:00.000Z' },
+  ],
+  periodCharges: 5000,
+  periodPayments: 1500,
+  closingBalance: 5000,
+  truncated: false,
+  generatedAt: '2026-06-02T05:00:00.000Z',
+}
+
+const SUMMARY = { totalAccounts: 1, accountsWithBalance: 1, accountsFullyPaid: 0, totalOutstanding: 5000, totalPaid: 1500, truncated: false }
+
+function json(body: unknown) {
+  return { status: 200, contentType: 'application/json', body: JSON.stringify(body) }
+}
+
+test.describe('Student account page (Accountant)', () => {
+  test.use({ role: 'Accountant' })
+
+  test.beforeEach(async ({ page }) => {
+    // Dev-mode MF remotes compile on first hit — allow for the cold start.
+    test.setTimeout(60_000)
+    await mockFinanceApi(page, { invoices: [invoice()] })
+    await page.route('**/api/finance/schools/*/student-accounts**', (route: Route) => {
+      const path = new URL(route.request().url()).pathname
+      if (path.endsWith('/summary')) return route.fulfill(json(SUMMARY))
+      if (path.endsWith('/statement/pdf')) {
+        return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
+      }
+      if (path.endsWith('/statement')) return route.fulfill(json(STATEMENT))
+      return route.fulfill(json({ items: [ACCOUNT], hasMore: false }))
+    })
+  })
+
+  test('a row opens the account, which shows what is owed and the ledger @smoke', async ({ page }) => {
+    await page.goto('/finance/accounts')
+    await page.getByRole('link', { name: "Open Aarav Sharma's account" }).click()
+
+    await expect(page).toHaveURL(/\/finance\/accounts\/stu-aarav/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
+
+    const owed = page.getByRole('region', { name: "What's owed" })
+    await expect(owed.getByRole('link', { name: 'INV-2082-0001' })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
+
+    await expect(page.getByText('Payment received')).toBeVisible()
+    await expect(page.getByRole('link', { name: /View receipt/ })).toHaveAttribute(
+      'href',
+      /\/finance\/payments\/pay-1\/receipt$/,
+    )
+  })
+
+  test('the statement bar downloads the period chosen @smoke', async ({ page }) => {
+    await page.goto('/finance/accounts/stu-aarav')
+    await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Statement', exact: true }).click()
+    const bar = page.getByRole('dialog', { name: 'Statement PDF' })
+    await expect(bar).toBeVisible()
+    await expect(bar.getByRole('radio', { name: 'This month' })).toHaveAttribute('aria-checked', 'true')
+
+    await bar.getByRole('radio', { name: 'Last month' }).click()
+    const request = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement/pdf'))
+    await bar.getByRole('button', { name: 'Download' }).click()
+    const url = new URL((await request).url())
+
+    const from = url.searchParams.get('from') ?? ''
+    const to = url.searchParams.get('to') ?? ''
+    const today = new Date().toISOString().slice(0, 10)
+    expect(from < to).toBe(true)
+    expect(to < today).toBe(true)
+    await expect(bar).toBeHidden()
+  })
+})

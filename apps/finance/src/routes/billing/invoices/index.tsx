@@ -16,6 +16,8 @@ import {
   AttentionCornerPill,
   AttentionCornerShade,
   SelectionContextBar,
+  PdfAction,
+  FileMark,
   useSignalAcks,
   type Signal,
   type SelectionAction,
@@ -36,7 +38,6 @@ import {
   Check,
   X,
   Eye,
-  Download,
   Send,
   Clock,
   AlertTriangle,
@@ -114,10 +115,14 @@ function InvoiceDownloadIconButton({
 }) {
   const downloadInvoice = useDownloadInvoicePdf()
   const { t } = useTranslation('payments')
-  const label = t('actions.downloadPdf')
   return (
-    <button
-      type="button"
+    <PdfAction
+      size="icon"
+      tooltip={t('pdf.invoice')}
+      aria-label={t('pdf.downloadInvoice', { number: invoiceNumber ?? '' })}
+      pending={downloadInvoice.isPending}
+      failed={downloadInvoice.isError}
+      data-testid={`invoice-download-${invoiceId}`}
       onClick={() =>
         downloadInvoice.mutate({
           schoolId,
@@ -125,17 +130,7 @@ function InvoiceDownloadIconButton({
           invoiceNumber: invoiceNumber ?? undefined,
         })
       }
-      disabled={downloadInvoice.isPending}
-      className="p-1.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] disabled:opacity-50 disabled:cursor-not-allowed"
-      title={label}
-      aria-label={label}
-    >
-      {downloadInvoice.isPending ? (
-        <Loader2 className="w-4 h-4 animate-spin" data-testid={`invoice-download-spinner-${invoiceId}`} />
-      ) : (
-        <Download className="w-4 h-4" data-testid={`invoice-download-icon-${invoiceId}`} />
-      )}
-    </button>
+    />
   )
 }
 
@@ -499,8 +494,8 @@ export default function InvoicesPage() {
       },
       {
         id: 'pdf-export',
-        label: t('invoices.bulkPdfExport.menuLabel'),
-        icon: <Download className="h-3.5 w-3.5" />,
+        label: t('pdf.many', { count: selectedInvoices.length }),
+        icon: <FileMark />,
         applicableIds: selectedInvoices.map((i) => i.id),
         onAction: (ids) => setBulkPdfExportTarget(rowsFor(Array.from(new Set(ids)))),
       },

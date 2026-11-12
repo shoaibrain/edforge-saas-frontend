@@ -1,13 +1,13 @@
 /**
  * Receipt header: mono receipt number + status chip, who paid and what for,
- * and the actions — Download PDF (the printable copy), Send to guardian, and
+ * and the actions — Receipt PDF (the printable copy), Send to guardian, and
  * a menu with Copy link and Void payment.
  */
 
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Ban, Download, Link2, Loader2, Send } from 'lucide-react'
+import { ArrowUpRight, Ban, Link2, Send } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar, Button } from '@edforge/ui'
+import { Avatar, Button, PdfAction } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Receipt } from '@edforge/types'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
@@ -129,7 +129,14 @@ export function ReceiptDetailHeader({
           <Send className="mr-1.5 h-4 w-4" />
           {t('receiptDetail.sendToGuardian')}
         </Button>
-        <Button
+        <PdfAction
+          label={t('pdf.receipt')}
+          pendingLabel={t('pdf.preparing')}
+          doneLabel={t('pdf.downloaded')}
+          aria-label={t('pdf.downloadReceipt', { number: receipt.receiptNumber })}
+          pending={download.isPending}
+          failed={download.isError}
+          disabled={!schoolId}
           onClick={() =>
             schoolId &&
             download.mutate({
@@ -138,16 +145,7 @@ export function ReceiptDetailHeader({
               receiptNumber: receipt.receiptNumber,
             })
           }
-          disabled={download.isPending || !schoolId}
-          aria-label={t('receipt.downloadPdf')}
-        >
-          {download.isPending ? (
-            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="mr-1.5 h-4 w-4" />
-          )}
-          {t('receipt.downloadPdf')}
-        </Button>
+        />
         <ActionsMenu items={menuItems} label={t('receiptDetail.moreActions')} />
       </div>
     </div>

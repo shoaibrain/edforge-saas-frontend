@@ -58,7 +58,7 @@ export async function loadStudentPayables(
 
 export function useStudentPayables(schoolId: string, studentId: string | null) {
   return useQuery({
-    queryKey: [...paymentKeys.all, 'studentPayables', schoolId, studentId ?? ''] as const,
+    queryKey: paymentKeys.studentPayables(schoolId, studentId ?? ''),
     queryFn: () => loadStudentPayables(schoolId, studentId!),
     enabled: !!schoolId && !!studentId,
     staleTime: 30 * 1000,
