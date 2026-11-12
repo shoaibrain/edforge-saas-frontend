@@ -134,10 +134,11 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
   // With Dates chosen, the two date fields show the range themselves.
   const caption =
     key === 'custom'
-      ? null
+      ? ''
       : key === 'all'
         ? t('studentAccount.statementPicker.everything')
         : (preset && periodName(preset, i18n.language)) ?? ''
+  const reversed = key === 'custom' && !!customFrom && !!customTo && customFrom > customTo
 
   const tooltipOf = (k: PeriodKey) => {
     if (k === 'custom') return t('studentAccount.statementPicker.customHint')
@@ -218,18 +219,18 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
                   )
                 })}
               </div>
-              {caption !== null && (
-                <span className="min-w-24 whitespace-nowrap px-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]" aria-live="polite">
-                  {caption}
-                </span>
-              )}
+              {/* A fixed slot: switching periods never resizes the bar. */}
+              <span className="w-32 truncate px-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]" aria-live="polite">
+                {caption}
+              </span>
               <button
                 type="button"
                 onClick={submit}
                 aria-disabled={invalid || download.isPending || undefined}
                 aria-busy={download.isPending || undefined}
+                title={reversed ? t('studentAccount.statement.invalidPeriod') : undefined}
                 className={cn(
-                  'group/file ml-auto inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-[rgb(var(--text-primary))] pl-2 pr-3 text-sm font-semibold text-[rgb(var(--background-secondary))] transition-opacity hover:opacity-90',
+                  'group/file ml-auto inline-flex h-9 min-w-32 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[rgb(var(--text-primary))] pl-2 pr-3 text-sm font-semibold text-[rgb(var(--background-secondary))] transition-opacity hover:opacity-90',
                   focusRing,
                   (invalid || download.isPending) && 'cursor-not-allowed opacity-60 hover:opacity-60',
                 )}
@@ -244,7 +245,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
             </div>
 
             {key === 'custom' && (
-              <div className="flex flex-wrap items-center gap-1.5 px-0.5 pb-0.5">
+              <div className="flex items-center gap-1.5 px-0.5 pb-0.5">
                 <DateInput
                   compact
                   value={customFrom}
@@ -252,6 +253,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
                   label={t('studentAccount.statement.from')}
                   placeholder={t('studentAccount.statementPicker.pickDate')}
                   calendarSystem={settings.calendarSystem}
+                  className="w-48"
                 />
                 <span className="text-xs text-[rgb(var(--text-tertiary))]" aria-hidden="true">→</span>
                 <DateInput
@@ -261,12 +263,12 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
                   label={t('studentAccount.statement.to')}
                   placeholder={t('studentAccount.statementPicker.pickDate')}
                   calendarSystem={settings.calendarSystem}
+                  className="w-48"
                 />
-                {customFrom && customTo && customFrom > customTo && (
-                  <p role="alert" className="px-1 text-xs text-[rgb(var(--state-danger-fg))]">
-                    {t('studentAccount.statement.invalidPeriod')}
-                  </p>
-                )}
+                {/* Announced, and on Download's tooltip; it adds no row. */}
+                <span role="alert" className="sr-only">
+                  {reversed ? t('studentAccount.statement.invalidPeriod') : ''}
+                </span>
               </div>
             )}
           </div>,
