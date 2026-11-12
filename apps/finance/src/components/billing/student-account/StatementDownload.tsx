@@ -1,35 +1,37 @@
 /**
- * "Download statement": a button that opens a small period picker and
- * downloads the statement PDF for the period chosen.
+ * "Statement ▾": a PDF button that opens one compact bar — period chips, the
+ * period's name, Download — and downloads the statement PDF for that period.
+ * Each chip's tooltip gives its exact dates; Dates adds a second row with From
+ * and To.
  *
- * The picker renders into `document.body`, fixed beside its button, so a
- * scrolling table (the Student Accounts list) cannot clip it. It opens on the
- * side with more room and scrolls inside when even that is short.
+ * The bar renders into `document.body`, fixed beside its button, so a
+ * scrolling table (the Student Accounts list) cannot clip it; it opens below
+ * the button, or above it when there is more room there.
  *
- * It closes on Escape, Cancel, a finished download, or a click elsewhere in
- * the app. A click inside it or inside a date picker does not close it: both
- * render outside the app's own root.
+ * It closes on Escape (an open calendar closes first), a finished download or
+ * a click elsewhere in the app, and focus goes back to the button. A click
+ * inside it or inside a date picker does not close it: both render outside the
+ * app's own root.
  */
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Download, Loader2 } from 'lucide-react'
-import { Button, DateInput, RadioGroup, cn } from '@edforge/ui'
+import { DateInput, FileMark, PdfAction, cn, focusRing } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrentAcademicYear, useDownloadStatementPdf } from '@edforge/finance-services'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { formatDate } from '../../../utils/format-date'
 import { localIsoDate, statementPeriods, type PeriodKey } from './statement-periods'
-import { periodRange } from './period-label'
+import { periodName, periodRange } from './period-label'
 
 export interface StatementDownloadProps {
   schoolId: string
   accountId: string
   studentName: string
-  /** The period selected when the picker opens; the account page passes its ledger's. */
+  /** The period selected when the bar opens; the account page passes its ledger's. */
   initial?: { key: PeriodKey; from: string; to: string }
-  size?: 'sm' | 'md'
-  /** "Statement" instead of "Download statement", for the compact row. */
-  short?: boolean
+  /** Stretch the button to its container at the small height (the compact row's action column). */
+  fill?: boolean
   className?: string
 }
 
@@ -42,60 +44,56 @@ function bodyChildOf(node: Element | null): Element | null {
   return current
 }
 
-export function StatementDownload({
-  schoolId,
-  accountId,
-  studentName,
-  initial,
-  size = 'md',
-  short = false,
-  className,
-}: StatementDownloadProps) {
+const GAP = 8
+const EDGE = 16
+
+export function StatementDownload({ schoolId, accountId, studentName, initial, fill = false, className }: StatementDownloadProps) {
   const { t, i18n } = useTranslation('payments')
   const settings = useFinanceSettings()
   const { data: academicYear } = useCurrentAcademicYear(schoolId)
   const download = useDownloadStatementPdf()
-  const titleId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
   const [open, setOpen] = useState(false)
-  const [place, setPlace] = useState<CSSProperties>({})
+  const [place, setPlace] = useState<CSSProperties>({ visibility: 'hidden' })
   const [key, setKey] = useState<PeriodKey>('thisMonth')
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
 
   const today = localIsoDate()
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
+  const keys: PeriodKey[] = [...periods.map((p) => p.key), 'custom']
 
   const close = (returnFocus: boolean) => {
     setOpen(false)
     if (returnFocus) triggerRef.current?.focus()
   }
 
-  const openPicker = () => {
+  const openBar = () => {
     const start = initial?.key ?? 'thisMonth'
-    setKey(start === 'academicYear' && !periods.some((p) => p.key === 'academicYear') ? 'thisMonth' : start)
+    setKey(keys.includes(start) ? start : 'thisMonth')
     setCustomFrom(initial?.key === 'custom' ? initial.from : '')
     setCustomTo(initial?.key === 'custom' ? initial.to : today)
+    setPlace({ visibility: 'hidden' })
     setOpen(true)
   }
 
   useEffect(() => {
     if (!open) return
-    panelRef.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
+    barRef.current?.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="true"]')?.focus()
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as Node
-      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return
+      if (rootRef.current?.contains(target) || barRef.current?.contains(target)) return
       const app = bodyChildOf(rootRef.current)
       if (app && !app.contains(target)) return
       setOpen(false)
     }
-    const onKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape') return
-      // A date input's calendar open inside the panel closes first, on its own.
-      if (panelRef.current?.querySelector('[aria-expanded="true"]')) return
+      // A date input's calendar open inside the bar closes first, on its own.
+      if (barRef.current?.querySelector('[aria-expanded="true"]')) return
       close(true)
     }
     document.addEventListener('mousedown', onPointerDown)
@@ -108,18 +106,17 @@ export function StatementDownload({
 
   useLayoutEffect(() => {
     if (!open) return
-    const GAP = 8
-    const EDGE = 16
     const position = () => {
       const button = triggerRef.current?.getBoundingClientRect()
       if (!button) return
+      const height = barRef.current?.offsetHeight ?? 0
       const below = window.innerHeight - button.bottom - GAP - EDGE
       const above = button.top - GAP - EDGE
       const right = Math.max(EDGE, window.innerWidth - button.right)
       setPlace(
-        below >= above
-          ? { top: button.bottom + GAP, right, maxHeight: below }
-          : { bottom: window.innerHeight - button.top + GAP, right, maxHeight: above },
+        height <= below || below >= above
+          ? { top: button.bottom + GAP, right }
+          : { bottom: window.innerHeight - button.top + GAP, right },
       )
     }
     position()
@@ -129,13 +126,35 @@ export function StatementDownload({
       window.removeEventListener('resize', position)
       window.removeEventListener('scroll', position, true)
     }
-  }, [open])
+  }, [open, key])
 
-  const chosen =
-    key === 'custom'
-      ? { from: customFrom, to: customTo }
-      : periods.find((p) => p.key === key) ?? periods[0]
+  const preset = periods.find((p) => p.key === key)
+  const chosen = key === 'custom' ? { from: customFrom, to: customTo } : preset ?? periods[0]
   const invalid = !chosen.from || !chosen.to || chosen.from > chosen.to
+
+  const caption = (() => {
+    if (key === 'custom') {
+      return invalid ? t('studentAccount.statementPicker.pickDates') : `${formatDate(customFrom, settings)} – ${formatDate(customTo, settings)}`
+    }
+    if (key === 'all') return t('studentAccount.statementPicker.everything')
+    return (preset && periodName(preset, i18n.language)) ?? ''
+  })()
+
+  const tooltipOf = (k: PeriodKey) => {
+    if (k === 'custom') return t('studentAccount.statementPicker.customHint')
+    if (k === 'all') return t('studentAccount.ledger.periods.allSub')
+    const period = periods.find((p) => p.key === k)
+    return period ? periodRange(period, settings, i18n.language) : ''
+  }
+
+  const onChipKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+    if (!step) return
+    event.preventDefault()
+    const next = keys[(keys.indexOf(key) + step + keys.length) % keys.length]
+    setKey(next)
+    barRef.current?.querySelector<HTMLButtonElement>(`[data-period="${next}"]`)?.focus()
+  }
 
   const submit = () => {
     if (invalid || download.isPending) return
@@ -145,103 +164,110 @@ export function StatementDownload({
     )
   }
 
-  const label = short ? t('studentAccount.statementPicker.short') : t('studentAccount.statementPicker.button')
-
   return (
-    <div ref={rootRef} className={cn('relative', className)}>
-      <Button
+    <div ref={rootRef} className={cn(fill && 'w-full', className)}>
+      <PdfAction
         ref={triggerRef}
-        type="button"
-        variant="outline"
-        size={size}
+        label={t('studentAccount.statementPicker.short')}
+        caret
+        compact={fill}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => (open ? close(false) : openPicker())}
-        className="w-full"
-      >
-        <Download className="h-4 w-4" aria-hidden="true" />
-        {label}
-      </Button>
+        onClick={() => (open ? close(false) : openBar())}
+        className={cn(fill && 'w-full justify-center')}
+      />
 
-      {open && createPortal(
-        <div
-          ref={panelRef}
-          role="dialog"
-          aria-labelledby={titleId}
-          // allow-presentation-style: fixed coordinates measured from the button
-          style={place}
-          className="fixed z-50 flex w-88 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-elevated))] text-left shadow-popover"
-        >
-          <div className="shrink-0 px-4 pb-1 pt-3.5">
-            <h2 id={titleId} className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-              {t('studentAccount.statementPicker.title')}
-            </h2>
-            <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">
-              {t('studentAccount.statementPicker.hint')}
-            </p>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
-            <RadioGroup
-              aria-labelledby={titleId}
-              variant="card"
-              className="gap-1.5"
-              value={key}
-              onChange={(value) => setKey(value as PeriodKey)}
-              options={[
-                ...periods.map((period) => ({
-                  value: period.key,
-                  label: t(`studentAccount.ledger.periods.${period.key}`),
-                  description:
-                    period.key === 'all'
-                      ? t('studentAccount.ledger.periods.allSub')
-                      : periodRange(period, settings, i18n.language),
-                })),
-                { value: 'custom', label: t('studentAccount.ledger.periods.custom') },
-              ]}
-            />
+      {open &&
+        createPortal(
+          <div
+            ref={barRef}
+            role="dialog"
+            aria-label={t('studentAccount.statementPicker.title')}
+            // allow-presentation-style: fixed coordinates measured from the button
+            style={place}
+            className="fixed z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-1.5 rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-elevated))] p-1.5 text-left shadow-popover"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div
+                role="radiogroup"
+                aria-label={t('studentAccount.statementPicker.period')}
+                className="flex gap-0.5 rounded-lg bg-[rgb(var(--background-tertiary))] p-0.5"
+              >
+                {keys.map((k) => {
+                  const checked = k === key
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      tabIndex={checked ? 0 : -1}
+                      data-period={k}
+                      title={tooltipOf(k)}
+                      onClick={() => setKey(k)}
+                      onKeyDown={onChipKey}
+                      className={cn(
+                        'h-8 whitespace-nowrap rounded-md px-2.5 text-sm transition-colors',
+                        focusRing,
+                        checked
+                          ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm'
+                          : 'font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary)/0.6)] hover:text-[rgb(var(--text-primary))]',
+                      )}
+                    >
+                      {t(`studentAccount.statementPicker.chips.${k}`)}
+                    </button>
+                  )
+                })}
+              </div>
+              <span className="min-w-24 whitespace-nowrap px-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]" aria-live="polite">
+                {caption}
+              </span>
+              <button
+                type="button"
+                onClick={submit}
+                aria-disabled={invalid || download.isPending || undefined}
+                aria-busy={download.isPending || undefined}
+                className={cn(
+                  'group/file ml-auto inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-[rgb(var(--text-primary))] pl-2 pr-3 text-sm font-semibold text-[rgb(var(--background-secondary))] transition-opacity hover:opacity-90',
+                  focusRing,
+                  (invalid || download.isPending) && 'cursor-not-allowed opacity-60 hover:opacity-60',
+                )}
+              >
+                <FileMark
+                  state={download.isPending ? 'busy' : 'rest'}
+                  inert={invalid}
+                  className="bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]"
+                />
+                {download.isPending ? t('studentAccount.statementPicker.preparing') : t('studentAccount.statementPicker.download')}
+              </button>
+            </div>
+
             {key === 'custom' && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-wrap items-end gap-2 px-1 pb-1">
                 <DateInput
                   value={customFrom}
                   onChange={setCustomFrom}
                   label={t('studentAccount.statement.from')}
                   calendarSystem={settings.calendarSystem}
+                  className="w-40"
                 />
                 <DateInput
                   value={customTo}
                   onChange={setCustomTo}
                   label={t('studentAccount.statement.to')}
                   calendarSystem={settings.calendarSystem}
+                  className="w-40"
                 />
+                {customFrom && customTo && customFrom > customTo && (
+                  <p role="alert" className="pb-2 text-xs text-[rgb(var(--state-danger-fg))]">
+                    {t('studentAccount.statement.invalidPeriod')}
+                  </p>
+                )}
               </div>
             )}
-            {key === 'custom' && customFrom && customTo && customFrom > customTo && (
-              <p role="alert" className="text-xs text-[rgb(var(--state-danger-fg))]">
-                {t('studentAccount.statement.invalidPeriod')}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-3">
-            <span className="flex-1 text-xs text-[rgb(var(--text-tertiary))]">
-              {t('studentAccount.statementPicker.downloadsPdf')}
-            </span>
-            <Button type="button" variant="ghost" size="sm" onClick={() => close(true)}>
-              {t('studentAccount.statementPicker.cancel')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={submit}
-              aria-disabled={invalid || download.isPending}
-              className={cn((invalid || download.isPending) && 'cursor-not-allowed opacity-60')}
-            >
-              {download.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {t('studentAccount.statementPicker.download')}
-            </Button>
-          </div>
-        </div>,
-        document.body,
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

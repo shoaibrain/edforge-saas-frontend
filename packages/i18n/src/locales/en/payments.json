@@ -195,9 +195,6 @@
     "searchPlaceholder": "Search by invoice # or student...",
     "issueSelected": "Issue Selected ({{count}})",
     "sendReminder": "Send reminder",
-    "bulkPdfExport": {
-      "menuLabel": "Download PDFs"
-    },
     "cancelTitle": "Cancel Invoice {{invoiceNumber}}?",
     "cancelDescriptionPrefix": "This action is",
     "irreversible": "irreversible",
@@ -410,7 +407,6 @@
     "studentNumber": "Student No.",
     "emisStudentId": "EMIS ID",
     "schoolName": "School",
-    "downloadPdf": "Download PDF",
     "emailReceipt": "Email Receipt",
     "taxInvoice": "Tax Invoice",
     "panNumber": "PAN",
@@ -1046,9 +1042,6 @@
     "exportSuccess": "Payments CSV exported",
     "exportFailed": "Failed to export payments CSV",
     "recordManualPayment": "Record Manual Payment",
-    "bulkReceiptPdfExport": {
-      "menuLabel": "Download PDFs"
-    },
     "selection": {
       "noneVoidable": "No selected payments can be voided — only completed payments with a receipt qualify.",
       "noneCompleted": "No completed payments in the selection."
@@ -1653,7 +1646,7 @@
         "refunds": "Refunds and voids",
         "adjustments": "Write-offs and adjustments"
       },
-      "download": "Download this statement",
+      "download": "Download",
       "figures": "The period in figures",
       "broughtForward": "Brought forward",
       "charges": "Charges",
@@ -1730,13 +1723,21 @@
       "accountId": "Account ID"
     },
     "statementPicker": {
-      "button": "Download statement",
       "short": "Statement",
-      "title": "Statement period",
-      "hint": "The PDF lists what was charged and paid, with the balance brought forward.",
-      "downloadsPdf": "Downloads a PDF",
-      "cancel": "Cancel",
-      "download": "Download PDF"
+      "title": "Statement PDF",
+      "period": "Statement period",
+      "chips": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "academicYear": "This year",
+        "all": "All",
+        "custom": "Dates"
+      },
+      "everything": "Everything",
+      "pickDates": "Pick dates",
+      "customHint": "Choose a start and end date",
+      "download": "Download",
+      "preparing": "Preparing…"
     },
     "row": {
       "overdue": "Overdue",
@@ -1771,7 +1772,6 @@
     "payNow": "Pay Now",
     "viewReceipt": "View Receipt",
     "viewInvoice": "View Invoice",
-    "downloadPdf": "Download PDF",
     "exportCsv": "Export CSV",
     "cancel": "Cancel",
     "confirm": "Confirm",
@@ -1915,5 +1915,15 @@
   },
   "parent": {
     "payAtSchool": "Online payment is not available for this school. Please pay at the school office."
+  },
+  "pdf": {
+    "invoice": "Invoice PDF",
+    "receipt": "Receipt PDF",
+    "preparing": "Preparing…",
+    "downloaded": "Downloaded",
+    "downloadInvoice": "Download invoice {{number}} as PDF",
+    "downloadReceipt": "Download receipt {{number}} as PDF",
+    "many": "{{count}} PDF",
+    "many_other": "{{count}} PDFs"
   }
 }

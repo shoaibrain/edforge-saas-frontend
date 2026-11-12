@@ -195,9 +195,6 @@
     "searchPlaceholder": "बीजक नं. वा विद्यार्थीबाट खोज्नुहोस्...",
     "issueSelected": "चयनित जारी गर्नुहोस् ({{count}})",
     "sendReminder": "रिमाइन्डर पठाउनुहोस्",
-    "bulkPdfExport": {
-      "menuLabel": "PDF हरू डाउनलोड"
-    },
     "cancelTitle": "बीजक {{invoiceNumber}} रद्द गर्ने?",
     "cancelDescriptionPrefix": "यो कार्य",
     "irreversible": "फिर्ता गर्न नसकिने",
@@ -410,7 +407,6 @@
     "studentNumber": "विद्यार्थी नं.",
     "emisStudentId": "EMIS ID",
     "schoolName": "विद्यालय",
-    "downloadPdf": "PDF डाउनलोड गर्नुहोस्",
     "emailReceipt": "रसिद इमेल गर्नुहोस्",
     "taxInvoice": "कर बीजक",
     "panNumber": "PAN",
@@ -1046,9 +1042,6 @@
     "exportSuccess": "भुक्तानी CSV निर्यात भयो",
     "exportFailed": "भुक्तानी CSV निर्यात गर्न असफल भयो",
     "recordManualPayment": "म्यानुअल भुक्तानी रेकर्ड गर्नुहोस्",
-    "bulkReceiptPdfExport": {
-      "menuLabel": "PDF हरू डाउनलोड"
-    },
     "selection": {
       "noneVoidable": "चयन गरिएका कुनै पनि भुक्तानी भोइड गर्न मिल्दैन — रसिद भएका पूरा भुक्तानीहरू मात्र योग्य हुन्छन्।",
       "noneCompleted": "चयनमा कुनै पूरा भएको भुक्तानी छैन।"
@@ -1653,7 +1646,7 @@
         "refunds": "फिर्ता र रद्द भुक्तानी",
         "adjustments": "मिनाहा र समायोजन"
       },
-      "download": "यो विवरण डाउनलोड गर्नुहोस्",
+      "download": "डाउनलोड",
       "figures": "अवधिका अंकहरू",
       "broughtForward": "अघिल्लो मौज्दात",
       "charges": "शुल्कहरू",
@@ -1730,13 +1723,21 @@
       "accountId": "खाता ID"
     },
     "statementPicker": {
-      "button": "खाता विवरण डाउनलोड गर्नुहोस्",
       "short": "खाता विवरण",
-      "title": "विवरणको अवधि",
-      "hint": "PDF मा लगाइएको शुल्क र भुक्तानी, अघिल्लो मौज्दातसहित हुन्छ।",
-      "downloadsPdf": "PDF डाउनलोड हुन्छ",
-      "cancel": "रद्द गर्नुहोस्",
-      "download": "PDF डाउनलोड गर्नुहोस्"
+      "title": "खाता विवरण PDF",
+      "period": "विवरणको अवधि",
+      "chips": {
+        "thisMonth": "यो महिना",
+        "lastMonth": "गत महिना",
+        "academicYear": "यो वर्ष",
+        "all": "सबै",
+        "custom": "मितिहरू"
+      },
+      "everything": "सबै कारोबार",
+      "pickDates": "मिति छान्नुहोस्",
+      "customHint": "सुरु र अन्त्य मिति छान्नुहोस्",
+      "download": "डाउनलोड",
+      "preparing": "तयार हुँदैछ…"
     },
     "row": {
       "overdue": "म्याद नाघेको",
@@ -1771,7 +1772,6 @@
     "payNow": "अहिले भुक्तानी गर्नुहोस्",
     "viewReceipt": "रसिद हेर्नुहोस्",
     "viewInvoice": "बीजक हेर्नुहोस्",
-    "downloadPdf": "PDF डाउनलोड गर्नुहोस्",
     "exportCsv": "CSV निर्यात गर्नुहोस्",
     "cancel": "रद्द गर्नुहोस्",
     "confirm": "पुष्टि गर्नुहोस्",
@@ -1915,5 +1915,15 @@
   },
   "parent": {
     "payAtSchool": "यस विद्यालयमा अनलाइन भुक्तानी उपलब्ध छैन। कृपया विद्यालयको कार्यालयमा भुक्तानी गर्नुहोस्।"
+  },
+  "pdf": {
+    "invoice": "बिल PDF",
+    "receipt": "रसिद PDF",
+    "preparing": "तयार हुँदैछ…",
+    "downloaded": "डाउनलोड भयो",
+    "downloadInvoice": "बिल {{number}} PDF मा डाउनलोड गर्नुहोस्",
+    "downloadReceipt": "रसिद {{number}} PDF मा डाउनलोड गर्नुहोस्",
+    "many": "{{count}} PDF",
+    "many_other": "{{count}} PDF"
   }
 }

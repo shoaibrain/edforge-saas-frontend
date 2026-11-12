@@ -204,8 +204,7 @@ export function AccountOwedPanel({ account, schoolId }: { account: StudentAccoun
             schoolId={schoolId}
             accountId={account.id}
             studentName={name}
-            size="sm"
-            short
+            fill
           />
           <Link
             to="/accounts/$studentId"
