@@ -66,3 +66,15 @@ export function amountAppliedToInvoice(
   )
   return Math.round(legs.reduce((sum, leg) => sum + leg.amount, 0) * 100) / 100
 }
+
+/** Payments that still hold money on an invoice: completed, or only partly refunded. */
+export function paymentsHeldOn(
+  payments: ReadonlyArray<Payment>,
+  invoiceId: string,
+): Array<{ id: string; receiptNumber: string | null; applied: number }> {
+  return payments
+    .filter((p) => p.status === 'completed' || p.status === 'partially_refunded')
+    .map((p) => ({ id: p.id, receiptNumber: p.receiptNumber ?? null, applied: amountAppliedToInvoice(p, invoiceId) }))
+    .filter((p) => p.applied > 0)
+}
+

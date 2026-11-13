@@ -203,7 +203,10 @@
     "selection": {
       "noDrafts": "No drafts in selection",
       "noneRemindable": "Paid invoices don’t need reminders"
-    }
+    },
+    "cancelHeldPayments": "This invoice holds {{amount}} in payments, so it cannot be cancelled. Void or refund those payments first, then cancel it.",
+    "cancelHeldPaymentNoReceipt": "Payment without a receipt number",
+    "cancelHeldPaymentsOpen": "Open the invoice to see its payments"
   },
   "invoiceDetail": {
     "backToInvoices": "Back to Invoices",

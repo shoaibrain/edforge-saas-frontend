@@ -6,7 +6,7 @@
  * Route: /finance/billing/invoices
  */
 
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import {
@@ -63,6 +63,7 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
 import { FinanceStatusChip } from '../../../components/shared'
+import { CancelInvoiceDialog } from '../../../components/billing/invoice-detail'
 
 type InvoiceStatusFilter = '' | 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled'
 
@@ -148,7 +149,7 @@ export default function InvoicesPage() {
   const [bulkPdfExportTarget, setBulkPdfExportTarget] = useState<Invoice[] | null>(null)
 
   // Cancel dialog state
-  const [cancelTarget, setCancelTarget] = useState<{ id: string; invoiceNumber: string } | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<{ id: string; invoiceNumber: string; amountPaid: number } | null>(null)
 
   // Sprint B-tail: list page opts into the Unknown-grade chip so operators
   // can audit rows the A.5 backfill flagged `gradeLevelResolutionStatus:
@@ -232,6 +233,7 @@ export default function InvoicesPage() {
     setCancelTarget({
       id: invoiceId,
       invoiceNumber: inv?.invoiceNumber || invoiceId.slice(0, 8),
+      amountPaid: inv?.amountPaid ?? 0,
     })
   }
 
@@ -754,6 +756,9 @@ export default function InvoicesPage() {
         {cancelTarget && (
           <CancelInvoiceDialog
             invoiceNumber={cancelTarget.invoiceNumber}
+            invoiceId={cancelTarget.id}
+            amountPaid={cancelTarget.amountPaid}
+            format={format}
             isPending={cancelMutation.isPending}
             onConfirm={handleConfirmCancel}
             onClose={() => setCancelTarget(null)}
@@ -764,100 +769,6 @@ export default function InvoicesPage() {
   )
 }
 
-// ============================================================================
-// CANCEL INVOICE DIALOG
-// ============================================================================
-
-function CancelInvoiceDialog({
-  invoiceNumber,
-  isPending,
-  onConfirm,
-  onClose,
-}: {
-  invoiceNumber: string
-  isPending: boolean
-  onConfirm: (reason: string) => void
-  onClose: () => void
-}) {
-  const { t } = useTranslation('payments')
-  const [reason, setReason] = useState('')
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) onClose()
-    },
-    [isPending, onClose]
-  )
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-sm p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cancel-invoice-title"
-      >
-        <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] ">
-            <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]" />
-          </div>
-          <div>
-            <h3 id="cancel-invoice-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">
-              {t('invoices.cancelTitle', { invoiceNumber })}
-            </h3>
-            <p className="text-sm text-[rgb(var(--text-secondary))] mt-1">
-              {t('invoices.cancelDescriptionPrefix')}{' '}
-              <span className="font-semibold text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">
-                {t('invoices.irreversible')}
-              </span>
-              . {t('invoices.cancelDescriptionSuffix')}
-            </p>
-          </div>
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-            {t('invoices.cancelReason')}
-          </label>
-          <textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder={t('invoices.cancelReasonPlaceholder')}
-            rows={3}
-            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            autoFocus
-          />
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            {t('invoices.keepInvoice')}
-          </Button>
-          <Button
-            onClick={() => onConfirm(reason.trim())}
-            disabled={isPending || !reason.trim()}
-            className="bg-[rgb(var(--action-danger-bg))] hover:brightness-95 text-[rgb(var(--action-primary-fg))]"
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-            ) : (
-              <X className="w-4 h-4 mr-1.5" />
-            )}
-            {t('invoices.cancelInvoice')}
-          </Button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
 
 // ============================================================================
 // BULK ISSUE CONFIRMATION MODAL
