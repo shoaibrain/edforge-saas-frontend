@@ -185,6 +185,7 @@
     "cancelDescriptionSuffix": "बीजक स्थायी रूपमा रद्द हुनेछ र फेरि जारी गर्न सकिँदैन।",
     "cancelReason": "रद्द गर्ने कारण *",
     "cancelReasonPlaceholder": "यो बीजक रद्द गर्ने कारण प्रविष्ट गर्नुहोस्...",
+    "cancelReasonCount": "{{count}} / {{max}}",
     "keepInvoice": "बीजक राख्नुहोस्",
     "cancelInvoice": "बीजक रद्द गर्नुहोस्",
     "bulkIssueTitle": "{{count}} बीजक जारी गर्ने?",

@@ -119,14 +119,18 @@ export async function issueInvoice(
   )
 }
 
+/**
+ * Cancel an invoice. The reason goes into the status history as `reason`; it
+ * never touches the invoice's own notes.
+ */
 export async function cancelInvoice(
   schoolId: string,
   invoiceId: string,
-  reason?: string,
+  reason: string,
 ): Promise<Invoice> {
-  return apiPatch<Invoice, { status: string; notes?: string }>(
+  return apiPatch<Invoice, { status: 'cancelled'; reason: string }>(
     `/finance/schools/${schoolId}/invoices/${invoiceId}`,
-    { status: 'cancelled', ...(reason && { notes: reason }) },
+    { status: 'cancelled', reason: reason.trim() },
   )
 }
 

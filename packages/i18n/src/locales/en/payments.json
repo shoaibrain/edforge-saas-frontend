@@ -185,6 +185,7 @@
     "cancelDescriptionSuffix": "The invoice will be permanently cancelled and cannot be re-issued.",
     "cancelReason": "Reason for cancellation *",
     "cancelReasonPlaceholder": "Enter the reason for cancelling this invoice...",
+    "cancelReasonCount": "{{count}} / {{max}}",
     "keepInvoice": "Keep Invoice",
     "cancelInvoice": "Cancel Invoice",
     "bulkIssueTitle": "Issue {{count}} invoice?",

@@ -53,6 +53,18 @@ describe('CancelInvoiceDialog', () => {
     expect(onConfirm).toHaveBeenCalledWith('Billed twice')
   })
 
+  it('refuses a reason longer than 500 characters (FIN-5.1)', () => {
+    const { onConfirm } = renderDialog()
+    const box = screen.getByPlaceholderText('invoices.cancelReasonPlaceholder')
+    fireEvent.change(box, { target: { value: 'x'.repeat(501) } })
+    expect(box).toHaveAttribute('aria-invalid', 'true')
+    expect(cancelButton()).toBeDisabled()
+    fireEvent.change(box, { target: { value: 'x'.repeat(500) } })
+    expect(box).not.toHaveAttribute('aria-invalid')
+    fireEvent.click(cancelButton())
+    expect(onConfirm).toHaveBeenCalledWith('x'.repeat(500))
+  })
+
   it('refuses to cancel an invoice that holds payments, and links to each payment', () => {
     const { onConfirm } = renderDialog({
       amountPaid: 400,
