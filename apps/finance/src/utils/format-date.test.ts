@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatDateDual, formatDateTime } from './format-date'
+import { formatDate, formatDateDual, formatDateTime, formatTime } from './format-date'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 
 const BASE_SETTINGS: ResolvedSettings = {
@@ -91,5 +91,29 @@ describe('formatDateTime', () => {
     // UTC midnight is 20:00 previous day in New York (March = EDT, UTC-4)
     const result = formatDateTime('2026-03-18T00:00:00Z', settings)
     expect(result).toContain('20:00')
+  })
+})
+
+describe('formatTime (FIN-8.6)', () => {
+  const at = '2026-11-12T19:05:00.000Z'
+  it("uses the tenant's time zone and 12h clock, not the device's", () => {
+    expect(formatTime(at, { ...BASE_SETTINGS, locale: 'en-US', timezone: 'Asia/Kathmandu', timeFormat: '12h' })).toBe('12:50 AM')
+  })
+  it('uses a 24h clock when the tenant does', () => {
+    expect(formatTime(at, { ...BASE_SETTINGS, locale: 'en-GB', timezone: 'Asia/Kathmandu', timeFormat: '24h' })).toBe('00:50')
+  })
+  it('shows a dash for a missing or unparsable value', () => {
+    expect(formatTime(null, BASE_SETTINGS)).toBe('\u2014')
+    expect(formatTime('not a date', BASE_SETTINGS)).toBe('\u2014')
+  })
+})
+
+describe('tenant date format per setting (FIN-8.6)', () => {
+  it.each([
+    ['DD/MM/YYYY', '13/11/2026'],
+    ['MM/DD/YYYY', '11/13/2026'],
+    ['YYYY-MM-DD', '2026-11-13'],
+  ] as const)('%s', (dateFormat, expected) => {
+    expect(formatDate('2026-11-13', { ...BASE_SETTINGS, dateFormat })).toBe(expected)
   })
 })

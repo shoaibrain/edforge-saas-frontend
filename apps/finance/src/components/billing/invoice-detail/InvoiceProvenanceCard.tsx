@@ -24,6 +24,8 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice, InvoiceProvenanceLine, ProvenanceLineSource } from '@edforge/types'
 import { useInvoiceProvenance } from '@edforge/finance-services'
 import { BillingSourceChip, type BillingSource } from '../../shared'
+import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { formatDateTime } from '../../../utils/format-date'
 
 export interface InvoiceProvenanceCardProps {
   schoolId: string
@@ -74,6 +76,7 @@ function ProvenanceBody({
   format: (amount: number) => string
 }) {
   const { t } = useTranslation('payments')
+  const settings = useFinanceSettings()
   const { data: provenance, isLoading, isError, refetch } = useInvoiceProvenance(schoolId, invoiceId)
 
   if (isLoading) {
@@ -150,7 +153,7 @@ function ProvenanceBody({
                 })}
               </p>
               {ov.bypassedAt && (
-                <p className="text-[rgb(var(--text-tertiary))]">{formatBypassedAt(ov.bypassedAt)}</p>
+                <p className="text-[rgb(var(--text-tertiary))]">{formatDateTime(ov.bypassedAt, settings)}</p>
               )}
             </div>
           ))}
@@ -224,8 +227,4 @@ function ProvenanceLineRow({
   )
 }
 
-/** ISO datetime → locale date string; falls back to the raw value on parse failure. */
-function formatBypassedAt(iso: string): string {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
-}
+
