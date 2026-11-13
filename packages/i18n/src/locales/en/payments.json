@@ -219,7 +219,8 @@
       "issueInvoice": "Issue Invoice",
       "sendReminder": "Send reminder",
       "cancelDraft": "Cancel draft",
-      "moreActions": "More actions"
+      "moreActions": "More actions",
+      "adjustCharge": "Adjust charge"
     },
     "sections": {
       "lineItems": "Line Items",
@@ -258,7 +259,8 @@
       "settledInFull": "settled in full",
       "outstandingBalance": "outstanding balance",
       "dueDate": "Due Date",
-      "daysLate": "{{days}}d late"
+      "daysLate": "{{days}}d late",
+      "chargeReduced": "Charge reduced by {{amount}}"
     },
     "lineItems": {
       "qtyAt": "{{quantity}} × {{amount}}"
@@ -285,7 +287,12 @@
       "paidSub": "Balance settled",
       "cancelled": "Invoice cancelled",
       "writtenOff": "Written off",
-      "by": "by {{name}}"
+      "by": "by {{name}}",
+      "adjusted": {
+        "charge_adjustment": "Charge reduced by {{amount}}",
+        "refund": "Charge reduced by {{amount}} with a refund",
+        "credit_note": "Credit note applied: {{amount}}"
+      }
     },
     "provenance": {
       "title": "Billing provenance",
@@ -823,7 +830,24 @@
       "notEligible": "This payment can no longer be refunded (it is {{status}}). The figures have been refreshed.",
       "splitPartial": "This payment also settled a previous balance, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
       "multiTargetPartial": "This payment covers several invoices, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
-      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead."
+      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead.",
+      "singleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Choose Return money instead.",
+      "notAdjustable": "This invoice's charge cannot be lowered by that amount (it is cancelled, written off or has less paid). Choose Return money instead.",
+      "adjustmentsDisabled": "Lowering the charge is not turned on for this school yet, so that option is no longer offered. Refund with Return money instead.",
+      "approverRequired": "This refund lowers what the family owes, so it needs the school's Principal or a tenant administrator."
+    },
+    "refundMode": {
+      "label": "What does this refund do to the charge?",
+      "return_money": {
+        "title": "Return money",
+        "consequence": "The charge stays as it is; the refunded amount becomes due again on the invoice."
+      },
+      "price_reduced": {
+        "title": "Price reduced",
+        "consequence": "The charge is reduced by the refunded amount; nothing becomes due.",
+        "singleInvoiceOnly": "Only for a payment made against a single invoice. Refund this one without lowering the charge, then adjust each invoice.",
+        "approverOnly": "Only the school's Principal or a tenant administrator can lower a charge. Use Return money, or ask the Principal."
+      }
     }
   },
   "recordPayment": {
@@ -2005,7 +2029,34 @@
     "billingPeriodNotMapped": "This billing period does not name a month or term, so the fee cannot be priced for a student who joined mid-year. Choose a month or term.",
     "proRateLookupUnavailable": "The student's enrollment could not be checked just now. Try again in a moment.",
     "studentNotInSchool": "This student is not enrolled at this school.",
-    "identityUnavailable": "Your access could not be checked just now. Try again in a moment."
+    "identityUnavailable": "Your access could not be checked just now. Try again in a moment.",
+    "feeStructureNotBillable": "That fee is not set up to be billed (it is inactive, or for another school or year). Check the fee structure and try again.",
+    "idempotencyKeyRequired": "The request was missing its safety key, so nothing was saved. Reload the page and try again.",
+    "idempotencyKeyReused": "This request was already sent with different details, so it was not repeated. Close the form, check the record, and start again.",
+    "idempotencyRequestCommitted": "This was already saved, but the answer was lost on the way back. Open the record instead of sending it again.",
+    "statusChangeReasonRequired": "Give a reason to cancel or write off this invoice.",
+    "approverRequired": "This needs the school's Principal or a tenant administrator. Ask the Principal to do it.",
+    "refundAdjustmentSingleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Refund it without lowering the charge.",
+    "chargeAdjustmentsDisabled": "Lowering charges is not turned on for this school yet.",
+    "adjustmentExceedsAmountDue": "That is more than is still due on the invoice. Enter a smaller amount.",
+    "invoiceNotAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or overdue invoice can.",
+    "creditNoteNotActive": "This credit note is no longer active, so it cannot be applied.",
+    "creditNoteBalanceExceeded": "That is more than the credit note has left.",
+    "creditNoteStudentMismatch": "A credit note applies only to its own student's invoices.",
+    "transactionTooLarge": "This change touches too many records to make in one step. Contact support.",
+    "invalidCursor": "The list could not continue from where it was. Reload it from the start.",
+    "creditNoteCurrencyMismatch": "The credit note is in a different currency from the invoice.",
+    "creditNoteNotEffective": "This credit note is not in effect yet.",
+    "creditNoteExpired": "This credit note has expired.",
+    "creditNoteTypeNotApplicable": "This kind of credit note cannot be applied to an invoice.",
+    "approverRequiredFor": {
+      "write_off": "Writing off an invoice needs the school's Principal or a tenant administrator.",
+      "cancel_overdue": "Cancelling an overdue invoice needs the school's Principal or a tenant administrator.",
+      "charge_adjustment": "Adjusting a charge needs the school's Principal or a tenant administrator.",
+      "price_reduced_refund": "A refund that lowers the charge needs the school's Principal or a tenant administrator.",
+      "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
+      "reversal_on_written_off": "Voiding or refunding a payment on a written-off invoice needs the school's Principal or a tenant administrator."
+    }
   },
   "auditTrail": {
     "title": "Audit trail",
@@ -2062,6 +2113,31 @@
       "SchoolAdmin": "School administrator",
       "Registrar": "Registrar",
       "system": "System"
+    }
+  },
+  "adjustCharge": {
+    "title": "Adjust charge on {{invoiceNumber}}",
+    "amount": "Reduce the charge by *",
+    "amountHint": "At most {{amount}}, what is still due.",
+    "reason": "Reason *",
+    "reasonPlaceholder": "Why is the charge being reduced?",
+    "consequence": "The charge comes down by this amount and it is no longer owed. No money is refunded.",
+    "submit": "Reduce charge",
+    "success": "Charge reduced by {{amount}}",
+    "failed": "The charge could not be adjusted. Try again.",
+    "blocked": {
+      "amount": "Enter the amount to take off the charge.",
+      "exceeds": "That is more than is still due ({{amount}}).",
+      "reason": "Add the reason for the adjustment.",
+      "reasonTooLong": "Keep the reason to {{max}} characters."
+    },
+    "refused": {
+      "exceeds": "That is more than is still due on this invoice ({{amount}}). Enter a smaller amount.",
+      "notAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or overdue invoice can.",
+      "disabled": "Adjusting charges is not turned on for this school yet, so the action has been removed.",
+      "approverRequired": "Adjusting a charge needs the school's Principal or a tenant administrator.",
+      "keyReused": "This adjustment was already sent with different details. Close the dialog and start again.",
+      "concurrent": "The invoice changed while you were adjusting it. Close the dialog and try again."
     }
   }
 }

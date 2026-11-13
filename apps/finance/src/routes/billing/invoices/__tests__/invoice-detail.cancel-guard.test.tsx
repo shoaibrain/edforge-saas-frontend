@@ -28,6 +28,7 @@ vi.mock('@edforge/finance-services', () => ({
   useInvoicePayments: () => ({ data: h.payments }),
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()

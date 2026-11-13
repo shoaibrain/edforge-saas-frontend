@@ -24,4 +24,34 @@ describe('finance error messages', () => {
     expect(typeof lookup(en, key)).toBe('string')
     expect(typeof lookup(ne, key)).toBe('string')
   })
+
+  it('maps the Sprint 4/5 codes (backend finance-errors.ts + idempotency interceptor)', () => {
+    const t = (k: string) => k
+    const codes = [
+      'FEE_STRUCTURE_NOT_BILLABLE', 'IDEMPOTENCY_KEY_REQUIRED', 'IDEMPOTENCY_KEY_REUSED', 'IDEMPOTENCY_REQUEST_COMMITTED',
+      'STATUS_CHANGE_REASON_REQUIRED', 'APPROVER_REQUIRED', 'REFUND_ADJUSTMENT_SINGLE_INVOICE_ONLY',
+      'CHARGE_ADJUSTMENTS_DISABLED', 'ADJUSTMENT_EXCEEDS_AMOUNT_DUE', 'INVOICE_NOT_ADJUSTABLE', 'CREDIT_NOTE_NOT_ACTIVE',
+      'CREDIT_NOTE_BALANCE_EXCEEDED', 'CREDIT_NOTE_STUDENT_MISMATCH', 'CREDIT_NOTE_CURRENCY_MISMATCH',
+      'CREDIT_NOTE_NOT_EFFECTIVE', 'CREDIT_NOTE_EXPIRED', 'CREDIT_NOTE_TYPE_NOT_APPLICABLE', 'TRANSACTION_TOO_LARGE',
+      'INVALID_CURSOR',
+    ]
+    for (const code of codes) expect(financeErrorMessage(refusal(code), t)).toMatch(/^financeErrors\./)
+    expect(FINANCE_ERROR_KEYS).not.toHaveProperty('WRITE_OFF_APPROVER_REQUIRED')
+  })
+
+  it.each(['write_off', 'cancel_overdue', 'charge_adjustment', 'price_reduced_refund', 'credit_note_create', 'reversal_on_written_off'])(
+    'APPROVER_REQUIRED for %s names the concession, in English and Nepali',
+    (action) => {
+      const err = Object.assign(new Error('x'), { response: { status: 403, data: { code: 'APPROVER_REQUIRED', params: { action } } } })
+      const key = financeErrorMessage(err, (k) => k)
+      expect(key).toBe(`financeErrors.approverRequiredFor.${action}`)
+      expect(typeof lookup(en, key!)).toBe('string')
+      expect(typeof lookup(ne, key!)).toBe('string')
+    },
+  )
+
+  it('APPROVER_REQUIRED with an unknown action falls back to the general message', () => {
+    const err = Object.assign(new Error('x'), { response: { status: 403, data: { code: 'APPROVER_REQUIRED', params: { action: 'new_thing' } } } })
+    expect(financeErrorMessage(err, (k) => k)).toBe('financeErrors.approverRequired')
+  })
 })

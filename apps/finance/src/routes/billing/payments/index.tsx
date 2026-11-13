@@ -57,6 +57,7 @@ import { RefundPaymentDialog } from '../../../components/billing/payments/Refund
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -401,8 +402,8 @@ export default function PaymentsPage() {
       })
       toast.success(t('paymentsList.voidSuccess'))
       setVoidTarget(null)
-    } catch {
-      toast.error(t('paymentsList.voidFailed'))
+    } catch (err) {
+      toast.error(financeErrorMessage(err, t) ?? t('paymentsList.voidFailed'))
     }
   }
 

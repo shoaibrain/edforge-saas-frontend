@@ -219,6 +219,8 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, disable
  * clipping in modals and overflow containers.
  */
 interface DateInputProps {
+  /** Id for the field (the native input, or the BS picker's button), so an outside <label htmlFor> names it. */
+  id?: string
   value?: string
   onChange: (isoDate: string) => void
   calendarSystem?: string
@@ -239,7 +241,7 @@ interface DateInputProps {
   today?: string
 }
 
-export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max, today }: DateInputProps) {
+export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max, today }: DateInputProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
   const [showPicker, setShowPicker] = useState(false)
@@ -296,6 +298,7 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
       <div className={className}>
         {label && !compact && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
         <button
+          id={id}
           ref={triggerRef}
           type="button"
           disabled={disabled}
@@ -361,6 +364,7 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
         <label className={`flex h-8 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] pl-2.5 pr-1.5 text-sm focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]`}>
           {label && <span className="whitespace-nowrap text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>}
           <input
+            id={id}
             type="date"
             value={value || ''}
             max={max}
@@ -375,8 +379,9 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
   }
   return (
     <div className={className}>
-      {label && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
+      {label && <label htmlFor={id} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
       <input
+        id={id}
         type="date"
         value={value || ''}
         max={max}

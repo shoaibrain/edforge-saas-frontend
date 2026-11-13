@@ -15,7 +15,7 @@ import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 
 /** Longest status-change reason the server accepts. */
-export const STATUS_CHANGE_REASON_MAX = 500
+const STATUS_CHANGE_REASON_MAX = 500
 
 export interface CancelInvoiceDialogProps {
   invoiceNumber: string
@@ -28,6 +28,8 @@ export interface CancelInvoiceDialogProps {
   heldPaymentsLoading?: boolean
   format: (amount: number) => string
   isPending: boolean
+  /** Cancelling an overdue invoice is a concession; others see why they cannot. */
+  approverOnly?: boolean
   onConfirm: (reason: string) => void
   onClose: () => void
 }
@@ -40,6 +42,7 @@ export function CancelInvoiceDialog({
   heldPaymentsLoading = false,
   format,
   isPending,
+  approverOnly = false,
   onConfirm,
   onClose,
 }: CancelInvoiceDialogProps) {
@@ -90,6 +93,14 @@ export function CancelInvoiceDialog({
           </div>
         </div>
 
+        {approverOnly && !holdsPayments && (
+          <p
+            role="alert"
+            className="mb-4 rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.18)] px-3 py-2.5 text-sm text-[rgb(var(--text-primary))]"
+          >
+            {t('financeErrors.approverRequiredFor.cancel_overdue')}
+          </p>
+        )}
         {holdsPayments ? (
           <div
             role="alert"
@@ -158,7 +169,7 @@ export function CancelInvoiceDialog({
           </Button>
           <Button
             onClick={() => onConfirm(trimmed)}
-            disabled={holdsPayments || isPending || !trimmed || tooLong}
+            disabled={holdsPayments || approverOnly || isPending || !trimmed || tooLong}
             className="bg-[rgb(var(--action-danger-bg))] hover:brightness-95 text-[rgb(var(--action-primary-fg))]"
           >
             {isPending ? (

@@ -7,7 +7,7 @@
  * invoice's own dates when `statusHistory` is absent (older rows).
  */
 
-import type { Invoice, Payment } from '@edforge/types'
+import type { Invoice, InvoiceAdjustmentSource, Payment } from '@edforge/types'
 import { amountAppliedToInvoice } from './invoice-detail-utils'
 
 export type InvoiceTimelineEventKind =
@@ -18,6 +18,7 @@ export type InvoiceTimelineEventKind =
   | 'paid'
   | 'cancelled'
   | 'written_off'
+  | 'adjusted'
 
 export interface InvoiceTimelineEvent {
   kind: InvoiceTimelineEventKind
@@ -26,8 +27,10 @@ export interface InvoiceTimelineEvent {
   /** Display name (or user id on older rows) that triggered it, if known. */
   by?: string
   reason?: string
-  /** Payment events only. */
+  /** Payment and adjustment events. */
   amount?: number
+  /** Adjustment events: what lowered the charge. */
+  source?: InvoiceAdjustmentSource
   gateway?: string
   receiptNumber?: string
   paymentId?: string
@@ -101,6 +104,15 @@ export function buildInvoiceTimeline(
   const statusEvents =
     (invoice.statusHistory?.length ?? 0) > 0 ? historyEvents(invoice) : synthesizedEvents(invoice)
 
+  const adjustmentEvents: InvoiceTimelineEvent[] = (invoice.adjustments ?? []).map((a) => ({
+    kind: 'adjusted' as const,
+    at: a.createdAt,
+    by: a.createdBy,
+    reason: a.reason,
+    amount: a.amount,
+    source: a.source,
+  }))
+
   const paymentEvents: InvoiceTimelineEvent[] = payments
     .filter((p) => PAYMENT_LIKE_STATUSES.has(p.status))
     .map((p) => ({
@@ -122,8 +134,9 @@ export function buildInvoiceTimeline(
     paid: 4,
     cancelled: 4,
     written_off: 4,
+    adjusted: 3,
   }
-  return [...statusEvents, ...paymentEvents].sort((a, b) => {
+  return [...statusEvents, ...adjustmentEvents, ...paymentEvents].sort((a, b) => {
     const dt = Date.parse(b.at) - Date.parse(a.at)
     if (dt !== 0) return dt
     return RANK[b.kind] - RANK[a.kind]

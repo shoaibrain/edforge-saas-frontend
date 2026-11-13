@@ -7,16 +7,20 @@
  *   a retry after a lost answer reuses it, an edited request gets a new one.
  * - Maps the server's refund refusals to plain language and re-reads the
  *   payment, so the figures on screen are the server's.
- * - States the consequence: the refunded amount becomes due again on the
- *   invoice (until a refund can also reduce the charge, FIN-5.7).
+ * - Two modes (FIN-5.8), each with its consequence spelled out:
+ *   `return_money` (default): the amount becomes due again on the invoice;
+ *   `price_reduced`: the charge comes down and nothing becomes due. The
+ *   second is offered only while charge adjustments are on, only for a
+ *   payment made against a single invoice, and only to a Principal at the
+ *   school or a TenantAdmin (a concession).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, RadioGroup } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import type { CreateRefundDto, Payment } from '@edforge/types'
+import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -24,6 +28,9 @@ import { formatDate } from '../../../utils/format-date'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import { extractApiErrorBody, extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
+import { markChargeAdjustmentsDisabled, useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
+import { useIsConcessionApprover } from '../../../lib/concession-approver'
+import { canReducePrice } from './refund-mode'
 
 const REFUSAL_KEYS: Record<string, string> = {
   PAYMENT_REFUND_EXCEEDS_AMOUNT: 'paymentsList.refundRefused.exceeds',
@@ -31,7 +38,14 @@ const REFUSAL_KEYS: Record<string, string> = {
   PAYMENT_REFUND_SPLIT_PARTIAL_UNSUPPORTED: 'paymentsList.refundRefused.splitPartial',
   PAYMENT_REFUND_MULTI_TARGET_PARTIAL_UNSUPPORTED: 'paymentsList.refundRefused.multiTargetPartial',
   PAYMENT_REFUND_PREVIOUS_BALANCE_UNSUPPORTED: 'paymentsList.refundRefused.previousBalance',
+  REFUND_ADJUSTMENT_SINGLE_INVOICE_ONLY: 'paymentsList.refundRefused.singleInvoiceOnly',
+  INVOICE_NOT_ADJUSTABLE: 'paymentsList.refundRefused.notAdjustable',
+  CHARGE_ADJUSTMENTS_DISABLED: 'paymentsList.refundRefused.adjustmentsDisabled',
+  APPROVER_REQUIRED: 'paymentsList.refundRefused.approverRequired',
 }
+
+
+const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
 
 export function refundableOf(payment: Pick<Payment, 'amount' | 'refunds'>): number {
   const refunded = (payment.refunds ?? [])
@@ -76,6 +90,12 @@ export function RefundPaymentDialog({
     setAmountNotice(t('paymentsList.refundAmountUpdated', { amount: format(maxRefundable) }))
   }, [maxRefundable, t, format])
   const [reason, setReason] = useState('')
+  const adjustmentsOn = useChargeAdjustmentsEnabled()
+  const singleInvoice = canReducePrice(payment)
+  const approver = useIsConcessionApprover(schoolId)
+  const [chosenMode, setMode] = useState<RefundMode>('return_money')
+  const priceReducedBlock = !approver ? 'approverOnly' : !singleInvoice ? 'singleInvoiceOnly' : null
+  const mode: RefundMode = adjustmentsOn && !priceReducedBlock ? chosenMode : 'return_money'
   const [submitError, setSubmitError] = useState<string | null>(null)
   const keyRef = useRef<{ signature: string; key: string } | null>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
@@ -106,14 +126,23 @@ export function RefundPaymentDialog({
   const submit = async () => {
     if (blocker || isPending) return
     setSubmitError(null)
-    const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim() }
+    const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim(), mode }
     const signature = JSON.stringify(request)
     if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() }
     try {
-      await onConfirm({ amount: request.amount, reason: request.reason, idempotencyKey: keyRef.current.key })
+      await onConfirm({
+        amount: request.amount,
+        reason: request.reason,
+        idempotencyKey: keyRef.current.key,
+        ...(mode === 'price_reduced' && { mode }),
+      })
     } catch (err) {
       const code = extractApiErrorCode(err) ?? ''
       const refusal = REFUSAL_KEYS[code]
+      if (code === 'CHARGE_ADJUSTMENTS_DISABLED') {
+        markChargeAdjustmentsDisabled()
+        setMode('return_money')
+      }
       // A refusal is the server's final answer for this request: a different
       // request (another amount) must not inherit its key.
       if (refusal) keyRef.current = null
@@ -240,7 +269,34 @@ export function RefundPaymentDialog({
             />
           </div>
 
-          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('paymentsList.refundConsequence')}</p>
+          {adjustmentsOn ? (
+            <div>
+              <p id="refund-mode-label" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+                {t('paymentsList.refundMode.label')}
+              </p>
+              <RadioGroup
+                aria-labelledby="refund-mode-label"
+                name="refund-mode"
+                variant="card"
+                value={mode}
+                onChange={(m) => setMode(m as RefundMode)}
+                disabled={isPending}
+                options={REFUND_MODES.map((m) => {
+                  const unavailable = m === 'price_reduced' ? priceReducedBlock : null
+                  return {
+                    value: m,
+                    label: t(`paymentsList.refundMode.${m}.title`),
+                    description: unavailable
+                      ? t(`paymentsList.refundMode.price_reduced.${unavailable}`)
+                      : t(`paymentsList.refundMode.${m}.consequence`),
+                    disabled: !!unavailable,
+                  }
+                })}
+              />
+            </div>
+          ) : (
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('paymentsList.refundConsequence')}</p>
+          )}
 
           {submitError && (
             <p

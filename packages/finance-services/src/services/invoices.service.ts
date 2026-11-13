@@ -7,6 +7,7 @@
 import { api, apiGet, apiPost, apiPatch, apiPostWithStatus } from '@edforge/api-client'
 import type { InvoicePreviewLine } from './billing-resolution.service'
 import type {
+  CreateChargeAdjustmentDto,
   Invoice,
   InvoiceFilterDto,
   GenerateInvoiceDto,
@@ -131,6 +132,21 @@ export async function cancelInvoice(
   return apiPatch<Invoice, { status: 'cancelled'; reason: string }>(
     `/finance/schools/${schoolId}/invoices/${invoiceId}`,
     { status: 'cancelled', reason: reason.trim() },
+  )
+}
+
+/**
+ * Lower an issued charge (FIN-5.6). A concession: the server allows it only
+ * while charge adjustments are on, and only for the Principal or a TenantAdmin.
+ */
+export async function adjustInvoiceCharge(
+  schoolId: string,
+  invoiceId: string,
+  data: CreateChargeAdjustmentDto,
+): Promise<Invoice> {
+  return apiPost<Invoice, CreateChargeAdjustmentDto>(
+    `/finance/schools/${schoolId}/invoices/${invoiceId}/adjustments`,
+    { amount: data.amount, reason: data.reason.trim(), idempotencyKey: data.idempotencyKey },
   )
 }
 

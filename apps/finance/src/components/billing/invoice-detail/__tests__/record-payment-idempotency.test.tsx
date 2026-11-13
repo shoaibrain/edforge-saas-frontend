@@ -83,12 +83,15 @@ vi.mock('@edforge/types/use-currency', () => ({
 }))
 
 let timezone: string | undefined
+let calendar: { calendarSystem: string; enableDualDateDisplay: boolean; dateFormat?: string } = {
+  calendarSystem: 'gregorian',
+  enableDualDateDisplay: false,
+}
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
-    calendarSystem: 'gregorian',
-    enableDualDateDisplay: false,
+    ...calendar,
     timezone,
   }),
 }))
@@ -143,6 +146,7 @@ const keys = () => recordedDtos.map((dto) => dto.idempotencyKey)
 
 function resetAll() {
   cleanup()
+  calendar = { calendarSystem: 'gregorian', enableDualDateDisplay: false }
   recordedDtos.length = 0
   outcomes = []
   onCall = null
@@ -225,6 +229,25 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
     expect(recordButton()?.disabled).toBe(true)
     await submit()
     expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('shows the chosen day in the tenant format; the value stays ISO (FIN-5 drawer date)', () => {
+    calendar = { calendarSystem: 'gregorian', enableDualDateDisplay: false, dateFormat: 'DD/MM/YYYY' }
+    renderDrawer()
+    const date = document.getElementById('record-payment-date') as HTMLInputElement
+    fireEvent.change(date, { target: { value: '2026-01-15' } })
+    expect(date.value).toBe('2026-01-15')
+    expect(screen.getByTestId('record-payment-date-tenant').textContent).toBe('15/01/2026')
+  })
+
+  it('a Bikram Sambat tenant picks the day on the BS calendar, labelled by the field', () => {
+    calendar = { calendarSystem: 'bikram_sambat', enableDualDateDisplay: true, dateFormat: 'DD/MM/YYYY' }
+    renderDrawer()
+    const trigger = document.getElementById('record-payment-date') as HTMLElement
+    expect(trigger.tagName).toBe('BUTTON')
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(screen.getByLabelText('recordPayment.drawer.dateLabel')).toBe(trigger)
+    expect(screen.getByTestId('record-payment-date-tenant').textContent).toMatch(/· BS /)
   })
 
   it('a past paid date is accepted', () => {

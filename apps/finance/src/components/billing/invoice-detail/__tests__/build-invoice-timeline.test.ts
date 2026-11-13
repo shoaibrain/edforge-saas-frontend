@@ -169,4 +169,21 @@ describe('buildInvoiceTimeline', () => {
 
     expect(events.find((e) => e.kind === 'payment')?.amount).toBe(8000)
   })
+
+  it('adds one event per adjustment, with its source, amount, reason and actor (FIN-5.9)', () => {
+    const events = buildInvoiceTimeline(
+      makeInvoice({
+        adjustments: [
+          { id: 'a1', amount: 300, reason: 'Sibling discount', source: 'charge_adjustment', createdAt: '2026-06-05T00:00:00Z', createdBy: 'u-1' },
+          { id: 'a2', amount: 200, reason: 'Fee waived', source: 'refund', refId: 'ref-1', createdAt: '2026-06-06T00:00:00Z', createdBy: 'u-2' },
+        ],
+      }),
+      [],
+    )
+    const adjusted = events.filter((e) => e.kind === 'adjusted')
+    expect(adjusted).toEqual([
+      { kind: 'adjusted', at: '2026-06-06T00:00:00Z', by: 'u-2', reason: 'Fee waived', amount: 200, source: 'refund' },
+      { kind: 'adjusted', at: '2026-06-05T00:00:00Z', by: 'u-1', reason: 'Sibling discount', amount: 300, source: 'charge_adjustment' },
+    ])
+  })
 })

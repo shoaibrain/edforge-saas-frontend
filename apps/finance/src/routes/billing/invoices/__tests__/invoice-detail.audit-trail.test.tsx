@@ -28,6 +28,7 @@ vi.mock('@edforge/finance-services', () => ({
   useInvoicePayments: () => ({ data: h.payments }),
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useLedgerAudit: (...args: unknown[]) => {
     h.auditCalls.push(args)
     return { items: [], isLoading: false, isFetchingNextPage: false, hasMore: false, loadMore: vi.fn(), error: null, errorStatus: undefined, loadMoreFailed: false, refetch: vi.fn() }

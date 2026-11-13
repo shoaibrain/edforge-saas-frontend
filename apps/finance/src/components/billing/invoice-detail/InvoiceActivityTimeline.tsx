@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  MinusCircle,
   Send,
   Wallet,
   XCircle,
@@ -45,6 +46,7 @@ const KIND_TONE: Record<InvoiceTimelineEventKind, Tone> = {
   paid: 'success',
   cancelled: 'danger',
   written_off: 'danger',
+  adjusted: 'info',
 }
 
 const KIND_ICON: Record<InvoiceTimelineEventKind, ReactNode> = {
@@ -55,6 +57,7 @@ const KIND_ICON: Record<InvoiceTimelineEventKind, ReactNode> = {
   paid: <CheckCircle2 className="h-3.5 w-3.5" />,
   cancelled: <XCircle className="h-3.5 w-3.5" />,
   written_off: <XCircle className="h-3.5 w-3.5" />,
+  adjusted: <MinusCircle className="h-3.5 w-3.5" />,
 }
 
 const TONE_DOT: Record<Tone, string> = {
@@ -97,6 +100,8 @@ export function InvoiceActivityTimeline({
         return t('invoiceDetail.timeline.cancelled')
       case 'written_off':
         return t('invoiceDetail.timeline.writtenOff')
+      case 'adjusted':
+        return t(`invoiceDetail.timeline.adjusted.${e.source ?? 'charge_adjustment'}`, { amount: format(e.amount ?? 0) })
     }
   }
 
@@ -121,6 +126,7 @@ export function InvoiceActivityTimeline({
           .filter(Boolean)
           .join(' · ') || null
       case 'written_off':
+      case 'adjusted':
         return [e.reason, byLine(e.by)]
           .filter(Boolean)
           .join(' · ') || null

@@ -65,6 +65,15 @@ describe('CancelInvoiceDialog', () => {
     expect(onConfirm).toHaveBeenCalledWith('x'.repeat(500))
   })
 
+  it('an overdue invoice, for someone who is not an approver, says who can cancel it and stays disabled', () => {
+    const { onConfirm } = renderDialog({ approverOnly: true })
+    expect(screen.getByRole('alert')).toHaveTextContent('financeErrors.approverRequiredFor.cancel_overdue')
+    fireEvent.change(screen.getByPlaceholderText('invoices.cancelReasonPlaceholder'), { target: { value: 'Duplicate' } })
+    expect(cancelButton()).toBeDisabled()
+    fireEvent.click(cancelButton())
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
   it('refuses to cancel an invoice that holds payments, and links to each payment', () => {
     const { onConfirm } = renderDialog({
       amountPaid: 400,
