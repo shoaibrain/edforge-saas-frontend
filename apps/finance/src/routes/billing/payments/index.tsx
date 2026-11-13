@@ -57,7 +57,6 @@ import { RefundPaymentDialog } from '../../../components/billing/payments/Refund
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
-import { extractApiMessage } from '../../../lib/api-validation-errors'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -414,12 +413,8 @@ export default function PaymentsPage() {
 
   const handleRefundConfirm = async (data: CreateRefundDto) => {
     if (!refundTarget) return
-    try {
-      await refundMutation.mutateAsync({ paymentId: refundTarget.id, data })
-    } catch (err) {
-      toast.error(extractApiMessage(err) ?? t('paymentsList.refundFailed'))
-      throw err
-    }
+    // A refusal is explained inside the dialog, which stays open.
+    await refundMutation.mutateAsync({ paymentId: refundTarget.id, data })
     toast.success(t('paymentsList.refundSuccess'))
     setRefundTarget(null)
   }
