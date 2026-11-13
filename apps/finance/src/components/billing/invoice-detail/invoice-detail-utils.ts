@@ -5,6 +5,7 @@
 import { toBSString } from '@edforge/date-utils'
 import type { Invoice, InvoiceStatus, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { tenantIsoDay } from '../../../utils/format-date'
 
 /** Statuses on which a payment can be recorded / a reminder makes sense. */
 export const PAYABLE_STATUSES: ReadonlyArray<InvoiceStatus> = [
@@ -43,7 +44,7 @@ export function bsSubOf(
   if (!dateStr) return null
   if (settings.calendarSystem !== 'bikram_sambat' || !settings.enableDualDateDisplay) return null
   try {
-    return toBSString(dateStr)
+    return toBSString(tenantIsoDay(dateStr, settings))
   } catch {
     return null
   }

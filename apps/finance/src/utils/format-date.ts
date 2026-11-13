@@ -9,6 +9,7 @@
 
 import { toBSString } from '@edforge/date-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { schoolIsoDate } from './school-date'
 
 // ============================================================================
 // INTERNAL HELPERS
@@ -59,6 +60,15 @@ function isDateOnly(dateStr: string): boolean {
 // ============================================================================
 // PUBLIC API
 // ============================================================================
+
+/**
+ * The tenant's calendar day for a value. A date-only string already is one; a
+ * timestamp becomes the day it falls on in the tenant's time zone, so its
+ * Bikram Sambat date names the same day as the Gregorian date shown beside it.
+ */
+export function tenantIsoDay(dateStr: string, settings: ResolvedSettings): string {
+  return isDateOnly(dateStr) ? dateStr : schoolIsoDate(settings.timezone, parseDate(dateStr))
+}
 
 /**
  * Format an ISO date string for display.
@@ -137,7 +147,7 @@ export function formatDateDual(
   if (!showDual) return adStr
 
   try {
-    const bsStr = toBSString(dateStr)
+    const bsStr = toBSString(tenantIsoDay(dateStr, settings))
     return `${adStr} (BS: ${bsStr})`
   } catch {
     return adStr

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatDateDual, formatDateTime, formatTime } from './format-date'
+import { formatDate, formatDateDual, formatDateTime, formatTime, tenantIsoDay } from './format-date'
+import { bsSubOf } from '../components/billing/invoice-detail/invoice-detail-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 
 const BASE_SETTINGS: ResolvedSettings = {
@@ -119,5 +120,27 @@ describe('tenant date format per setting (FIN-8.6)', () => {
     ['', '2026-11-13'],
   ] as const)('%s', (dateFormat, expected) => {
     expect(formatDate('2026-11-13', { ...BASE_SETTINGS, dateFormat })).toBe(expected)
+  })
+})
+
+describe('Bikram Sambat date of a timestamp names the tenant day (FIN-8.6)', () => {
+  const pabson: ResolvedSettings = {
+    ...BASE_SETTINGS,
+    timezone: 'Asia/Kathmandu',
+    dateFormat: 'YYYY-MM-DD',
+    calendarSystem: 'bikram_sambat',
+    enableDualDateDisplay: true,
+  }
+
+  // 20:00 UTC on 12 Nov is 01:45 on 13 Nov in Kathmandu: BS 2083/07/28.
+  it('takes the BS date from the tenant day, not the device day', () => {
+    expect(tenantIsoDay('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13')
+    expect(formatDateDual('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13 (BS: 2083/07/28)')
+    expect(bsSubOf('2026-11-12T20:00:00Z', pabson)).toBe('2083/07/28')
+  })
+
+  it('leaves a date-only value on its own day', () => {
+    expect(tenantIsoDay('2026-11-12', pabson)).toBe('2026-11-12')
+    expect(formatDateDual('2026-11-12', pabson)).toBe('2026-11-12 (BS: 2083/07/27)')
   })
 })
