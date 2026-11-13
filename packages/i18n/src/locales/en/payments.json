@@ -809,6 +809,19 @@
     "selection": {
       "noneVoidable": "No selected payments can be voided — only completed payments with a receipt qualify.",
       "noneCompleted": "No completed payments in the selection."
+    },
+    "refundConsequence": "The refunded amount becomes due again on the invoice.",
+    "refundBlocked": {
+      "nothingLeft": "Nothing is left to refund on this payment.",
+      "amount": "Enter the amount to refund.",
+      "reason": "Add the reason for the refund."
+    },
+    "refundRefused": {
+      "exceeds": "That is more than is left to refund on this payment ({{amount}}). The figures have been refreshed.",
+      "notEligible": "This payment can no longer be refunded (it is {{status}}). The figures have been refreshed.",
+      "splitPartial": "This payment also settled a previous balance, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
+      "multiTargetPartial": "This payment covers several invoices, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
+      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead."
     }
   },
   "recordPayment": {

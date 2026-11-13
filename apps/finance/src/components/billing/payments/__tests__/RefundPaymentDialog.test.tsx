@@ -1,0 +1,138 @@
+/**
+ * FIN-3.7: the refund dialog prefills what is left, says why Refund is
+ * disabled, keys each request, explains the server's refusals and re-reads
+ * the payment, and states that the refunded amount becomes due again.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
+import type { CreateRefundDto, Payment } from '@edforge/types'
+
+const h = vi.hoisted(() => ({
+  fresh: undefined as unknown,
+  refetch: vi.fn(),
+}))
+
+vi.mock('@edforge/finance-services', () => ({
+  usePayment: () => ({ data: h.fresh, refetch: h.refetch }),
+}))
+vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({ currency: 'NPR', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', locale: 'en-US' }),
+}))
+vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `NPR ${n}` }) }))
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.amount ? `${k}:${o.amount}` : k) }),
+}))
+vi.mock('framer-motion', () => ({
+  motion: { div: ({ children, initial: _i, animate: _a, exit: _e, ...rest }: Record<string, unknown>) => <div {...rest}>{children as React.ReactNode}</div> },
+}))
+
+import { RefundPaymentDialog, refundableOf } from '../RefundPaymentDialog'
+
+const payment = (over: Partial<Payment> = {}): Payment =>
+  ({
+    id: 'pay-1',
+    amount: 500,
+    gateway: 'cash',
+    status: 'partially_refunded',
+    paidAt: '2026-11-01T00:00:00.000Z',
+    createdAt: '2026-11-01T00:00:00.000Z',
+    refunds: [{ id: 'r1', amount: 100, status: 'completed' }],
+    ...over,
+  }) as unknown as Payment
+
+const amountField = () => document.getElementById('refund-amount') as HTMLInputElement
+const reasonField = () => document.getElementById('refund-reason') as HTMLTextAreaElement
+const refundButton = () =>
+  screen.getAllByRole('button').find((b) => /paymentsList\.refund(Payment|Partial)/.test(b.textContent ?? '')) as HTMLButtonElement
+
+function renderDialog(onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
+  render(
+    <RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} onConfirm={onConfirm} onCancel={vi.fn()} />,
+  )
+  return onConfirm
+}
+
+beforeEach(() => {
+  h.fresh = undefined
+  h.refetch.mockReset()
+})
+afterEach(cleanup)
+
+describe('RefundPaymentDialog', () => {
+  it('refundableOf counts only completed refunds', () => {
+    expect(refundableOf(payment())).toBe(400)
+    expect(refundableOf(payment({ refunds: [{ amount: 100, status: 'pending' }] as never }))).toBe(500)
+  })
+
+  it('prefills what is left (400), not the original 500, and says the amount becomes due again', () => {
+    renderDialog()
+    expect(amountField().value).toBe('400')
+    expect(screen.getByText('paymentsList.refundConsequence')).toBeTruthy()
+  })
+
+  it('prefills from the fresh read of the payment when it differs from the list', () => {
+    h.fresh = payment({ refunds: [{ id: 'r1', amount: 100, status: 'completed' }, { id: 'r2', amount: 150, status: 'completed' }] as never })
+    renderDialog()
+    expect(amountField().value).toBe('250')
+  })
+
+  it('says why Refund is disabled: no reason, then too much', () => {
+    renderDialog()
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.refundBlocked.reason')).toBeTruthy()
+
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    fireEvent.change(amountField(), { target: { value: '450' } })
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('paymentsList.exceedsRefundable:NPR 400')).toBeTruthy()
+
+    fireEvent.change(amountField(), { target: { value: '400' } })
+    expect(refundButton().disabled).toBe(false)
+  })
+
+  it('nothing left to refund is said, and Refund stays disabled', () => {
+    h.fresh = payment({ refunds: [{ id: 'r1', amount: 500, status: 'completed' }] as never })
+    renderDialog()
+    expect(screen.getByText('paymentsList.refundBlocked.nothingLeft')).toBeTruthy()
+    expect(refundButton().disabled).toBe(true)
+  })
+
+  it('sends a key; a retry of the same request reuses it, an edited one gets a new key', async () => {
+    const calls: CreateRefundDto[] = []
+    const onConfirm = vi.fn(async (d: CreateRefundDto) => {
+      calls.push(d)
+      if (calls.length === 1) throw new Error('network timeout')
+    })
+    renderDialog(onConfirm)
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+    await act(async () => fireEvent.click(refundButton()))
+    fireEvent.change(amountField(), { target: { value: '300' } })
+    await act(async () => fireEvent.click(refundButton()))
+
+    expect(calls.map((c) => c.amount)).toEqual([400, 400, 300])
+    expect(calls[0].idempotencyKey).toBeTruthy()
+    expect(calls[1].idempotencyKey).toBe(calls[0].idempotencyKey)
+    expect(calls[2].idempotencyKey).not.toBe(calls[0].idempotencyKey)
+  })
+
+  it('a server refusal is explained in plain language and the payment is re-read', async () => {
+    const refusal = Object.assign(new Error('x'), {
+      response: { status: 400, data: { code: 'PAYMENT_REFUND_EXCEEDS_AMOUNT', message: 'Refund amount (400) exceeds refundable amount (300)' } },
+    })
+    renderDialog(vi.fn(async () => { throw refusal }))
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+
+    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 400')
+    expect(h.refetch).toHaveBeenCalled()
+  })
+
+  it("another failure shows the server's own message", async () => {
+    const failure = Object.assign(new Error('x'), { response: { status: 500, data: { message: 'Storage unavailable' } } })
+    renderDialog(vi.fn(async () => { throw failure }))
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+    expect(screen.getByRole('alert').textContent).toBe('Storage unavailable')
+  })
+})

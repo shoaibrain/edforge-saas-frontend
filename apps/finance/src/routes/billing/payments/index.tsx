@@ -5,12 +5,11 @@
  * Route: /finance/billing/payments
  */
 
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import {
-  Button,
   TanstackDataTable,
   createActionsColumn,
   createSelectColumn,
@@ -29,12 +28,10 @@ import type { ColumnDef } from '@edforge/ui'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { EntityIdDisplay } from '@edforge/archetype'
 import {
-  Loader2,
   CreditCard,
   Eye,
   Ban,
   RotateCcw,
-  X,
   Receipt,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -49,235 +46,20 @@ import {
 } from '@edforge/finance-services'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { formatGatewayLabel } from '@edforge/types'
-import type { Payment } from '@edforge/types'
+import type { CreateRefundDto, Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDate, formatDateDual } from '../../../utils/format-date'
+import { formatDateDual } from '../../../utils/format-date'
 import { FinanceStatusChip, ExportCsvButton } from '../../../components/shared'
 import { BulkVoidPaymentsDrawer } from '../../../components/billing/BulkVoidPaymentsDrawer'
 import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
+import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
-import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
+import { extractApiMessage } from '../../../lib/api-validation-errors'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
-
-// ============================================================================
-// STYLED DIALOG COMPONENTS
-// ============================================================================
-
-/**
- * RefundPaymentDialog
- *
- * Supports full or partial refund with client-side amount validation
- * and inline error display. Closes on Escape key or backdrop click.
- */
-function RefundPaymentDialog({
-  payment,
-  isPending,
-  onConfirm,
-  onCancel,
-}: {
-  payment: Payment
-  isPending: boolean
-  onConfirm: (amount: number, reason: string) => void
-  onCancel: () => void
-}) {
-  const { t } = useTranslation('payments')
-  const refundSettings = useFinanceSettings()
-  const { format: formatAmount } = useCurrency(refundSettings)
-  const [amount, setAmount] = useState(() => amountInputValue(payment.amount))
-  const [reason, setReason] = useState('')
-  const [amountError, setAmountError] = useState('')
-  const backdropRef = useRef<HTMLDivElement>(null)
-
-  // Compute the maximum refundable amount (original minus already refunded)
-  const totalRefunded = (payment.refunds ?? [])
-    .filter((r) => r.status === 'completed')
-    .reduce((sum, r) => sum + r.amount, 0)
-  const maxRefundable = roundMoney(payment.amount - totalRefunded)
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) onCancel()
-    },
-    [onCancel, isPending],
-  )
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
-
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === backdropRef.current && !isPending) onCancel()
-  }
-
-  // Validate amount on change
-  const handleAmountChange = (raw: string) => {
-    const value = sanitizeAmountInput(raw, amount)
-    setAmount(value)
-    const parsed = parseAmountInput(value)
-    if (!value.trim() || value === '.') {
-      setAmountError('')
-      return
-    }
-    if (parsed <= 0) {
-      setAmountError(t('paymentsList.amountGreaterThanZero'))
-    } else if (parsed > maxRefundable) {
-      setAmountError(
-        t('paymentsList.exceedsRefundable', {
-          amount: formatAmount(maxRefundable),
-        }),
-      )
-    } else {
-      setAmountError('')
-    }
-  }
-
-  const parsedAmount = parseAmountInput(amount)
-  const isValid =
-    parsedAmount > 0 &&
-    parsedAmount <= maxRefundable &&
-    reason.trim().length > 0
-
-  return (
-    <div
-      ref={backdropRef}
-      onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]"
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-sm mx-4 p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="refund-payment-title"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <h3 id="refund-payment-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-            {t('paymentsList.refundPayment')}
-          </h3>
-          <button
-            onClick={onCancel}
-            disabled={isPending}
-            className="p-1 rounded-md hover:bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] disabled:opacity-50"
-            aria-label={t('actions.close')}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Payment details */}
-        <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.originalAmount')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">
-              {formatAmount(payment.amount)}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
-              {formatGatewayForLocale(payment.gateway, t)}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">
-              {payment.paidAt
-                ? formatDate(payment.paidAt, refundSettings)
-                : payment.createdAt
-                  ? formatDate(payment.createdAt, refundSettings)
-                  : '-'}
-            </span>
-          </div>
-          {totalRefunded > 0 && (
-            <div className="flex justify-between text-sm">
-              <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.alreadyRefunded')}</span>
-              <span className="font-medium text-[rgb(var(--state-warning-fg))] ">
-                {formatAmount(totalRefunded)}
-              </span>
-            </div>
-          )}
-          <div className="flex justify-between text-sm border-t border-[rgb(var(--border-primary))] pt-1.5 mt-1.5">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.maxRefundable')}</span>
-            <span className="font-semibold text-[rgb(var(--text-primary))]">
-              {formatAmount(maxRefundable)}
-            </span>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          {/* Amount input */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.refundAmount', { currency: refundSettings.currency })}
-            </label>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => handleAmountChange(e.target.value)}
-              className={`w-full px-3 py-2 text-sm border rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 ${
-                amountError
-                  ? 'border-[rgb(var(--state-danger-border))] focus:ring-[rgb(var(--border-focus)/0.35)]'
-                  : 'border-[rgb(var(--border-primary))] focus:ring-[rgb(var(--border-focus)/0.35)]'
-              }`}
-              autoFocus
-            />
-            {amountError && (
-              <p className="mt-1 text-xs text-[rgb(var(--state-danger-fg))]">{amountError}</p>
-            )}
-          </div>
-
-          {/* Reason input */}
-          <div>
-            <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.reasonRequired')}
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              placeholder={t('paymentsList.refundReasonPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3 mt-6">
-          <Button
-            variant="outline"
-            onClick={onCancel}
-            disabled={isPending}
-            className="flex-1"
-          >
-            {t('actions.cancel')}
-          </Button>
-          <button
-            type="button"
-            onClick={() => onConfirm(parsedAmount, reason.trim())}
-            disabled={isPending || !isValid}
-            className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" />
-            ) : null}
-            {parsedAmount > 0 && parsedAmount < payment.amount
-              ? t('paymentsList.refundPartial')
-              : t('paymentsList.refundPayment')}
-          </button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
 
 // ============================================================================
 // PER-ROW DOWNLOAD BUTTON (M1.5-FU.4)
@@ -630,18 +412,16 @@ export default function PaymentsPage() {
     setRefundTarget(payment)
   }, [])
 
-  const handleRefundConfirm = async (amount: number, reason: string) => {
+  const handleRefundConfirm = async (data: CreateRefundDto) => {
     if (!refundTarget) return
     try {
-      await refundMutation.mutateAsync({
-        paymentId: refundTarget.id,
-        data: { amount, reason },
-      })
-      toast.success(t('paymentsList.refundSuccess'))
-      setRefundTarget(null)
-    } catch {
-      toast.error(t('paymentsList.refundFailed'))
+      await refundMutation.mutateAsync({ paymentId: refundTarget.id, data })
+    } catch (err) {
+      toast.error(extractApiMessage(err) ?? t('paymentsList.refundFailed'))
+      throw err
     }
+    toast.success(t('paymentsList.refundSuccess'))
+    setRefundTarget(null)
   }
 
   const columns = usePaymentColumns(
@@ -932,6 +712,7 @@ export default function PaymentsPage() {
         {refundTarget && (
           <RefundPaymentDialog
             payment={refundTarget}
+            schoolId={schoolId ?? ''}
             isPending={refundMutation.isPending}
             onConfirm={handleRefundConfirm}
             onCancel={() => setRefundTarget(null)}
