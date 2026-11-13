@@ -74,6 +74,10 @@ export interface ShellContextValue {
   sidebarCollapsed: boolean
   toggleSidebar: () => void
 
+  /** The /users/me profile could not be loaded, so role-based gates are unknown, not denied. */
+  profileLoadFailed: boolean
+  retryProfileLoad: () => void
+
   // Navigation
   navigate: (path: string) => void
 }
@@ -131,6 +135,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     data: userProfile,
     isLoading: isUserProfileLoading,
     isError: isUserProfileError,
+    refetch: refetchUserProfile,
   } = useQuery({
     queryKey: ['userProfile'],
     queryFn: () => tenantService.getCurrentUser(),
@@ -154,7 +159,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     setProfileSynced(true)
 
     const assignmentsKey = userProfile.assignments
-      ? JSON.stringify(userProfile.assignments.map(a => `${a.schoolId}:${a.role}`).sort())
+      ? JSON.stringify(userProfile.assignments.map(a => `${a.schoolId}:${a.role}:${(a.roles ?? []).join('|')}`).sort())
       : null
 
     // Derive proper name from API profile (API returns firstName, lastName, displayName)
@@ -538,6 +543,10 @@ export function ShellProvider({ children }: ShellProviderProps) {
       sidebarCollapsed,
       toggleSidebar,
       navigate,
+      profileLoadFailed: isUserProfileError && !profileSynced,
+      retryProfileLoad: () => {
+        void refetchUserProfile()
+      },
     }),
     [
       user,
@@ -565,6 +574,9 @@ export function ShellProvider({ children }: ShellProviderProps) {
       theme,
       sidebarCollapsed,
       toggleSidebar,
+      isUserProfileError,
+      profileSynced,
+      refetchUserProfile,
     ]
   )
 

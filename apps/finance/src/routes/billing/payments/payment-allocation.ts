@@ -19,6 +19,7 @@
  */
 
 import type { ManualPaymentApplicationInput } from '@edforge/types'
+import { amountInputValue, parseAmountInput, roundMoney } from '../../../utils/amount'
 
 export interface OpenInvoiceRow {
   invoiceId: string
@@ -49,12 +50,6 @@ export function previousBalanceKey(studentId: string): string {
   return `${PREVIOUS_BALANCE_PREFIX}${studentId}`
 }
 
-const round2 = (n: number): number => Math.round(n * 100) / 100
-
-function parseAmount(raw: string | undefined): number {
-  const parsed = parseFloat(raw ?? '')
-  return Number.isFinite(parsed) ? parsed : 0
-}
 
 export function validatePaymentAllocation(
   allocations: Record<string, string>,
@@ -72,7 +67,7 @@ export function validatePaymentAllocation(
   const paidPreviousBalances: PreviousBalanceRow[] = []
 
   for (const [key, raw] of Object.entries(allocations)) {
-    const amount = parseAmount(raw)
+    const amount = parseAmountInput(raw)
     const invoice = invoiceById.get(key)
     const previous = remainingByKey.get(key)
 
@@ -140,17 +135,17 @@ export function buildManualPaymentTargets(
   previousBalances: readonly PreviousBalanceRow[] = [],
 ): ManualPaymentTargets {
   const invoiceEntries = openInvoices
-    .map((inv) => ({ invoiceId: inv.invoiceId, amount: round2(Math.max(0, parseAmount(allocations[inv.invoiceId]))) }))
+    .map((inv) => ({ invoiceId: inv.invoiceId, amount: roundMoney(Math.max(0, parseAmountInput(allocations[inv.invoiceId]))) }))
     .filter((entry) => entry.amount > 0)
   const previousEntries = previousBalances
     .map((p) => ({
       targetType: 'opening_balance' as const,
       studentId: p.studentId,
-      amount: round2(Math.max(0, parseAmount(allocations[previousBalanceKey(p.studentId)]))),
+      amount: roundMoney(Math.max(0, parseAmountInput(allocations[previousBalanceKey(p.studentId)]))),
     }))
     .filter((entry) => entry.amount > 0)
 
-  const amount = round2(
+  const amount = roundMoney(
     [...invoiceEntries, ...previousEntries].reduce((sum, entry) => sum + entry.amount, 0),
   )
 
@@ -167,10 +162,10 @@ export function allocateEverything(
 ): Record<string, string> {
   const allocations: Record<string, string> = {}
   for (const inv of openInvoices) {
-    allocations[inv.invoiceId] = inv.amountDue > 0 ? String(inv.amountDue) : ''
+    allocations[inv.invoiceId] = amountInputValue(inv.amountDue)
   }
   for (const p of previousBalances) {
-    allocations[previousBalanceKey(p.studentId)] = p.remaining > 0 ? String(p.remaining) : ''
+    allocations[previousBalanceKey(p.studentId)] = amountInputValue(p.remaining)
   }
   return allocations
 }
@@ -185,12 +180,12 @@ export function spreadAmount(
   openInvoices: readonly OpenInvoiceRow[],
   previousBalances: readonly PreviousBalanceRow[] = [],
 ): { allocations: Record<string, string>; unallocated: number } {
-  let remaining = round2(Math.max(0, total))
+  let remaining = roundMoney(Math.max(0, total))
   const allocations: Record<string, string> = {}
   const take = (key: string, cap: number) => {
-    const slice = round2(Math.min(remaining, Math.max(0, cap)))
-    allocations[key] = slice > 0 ? String(slice) : ''
-    remaining = round2(remaining - slice)
+    const slice = roundMoney(Math.min(remaining, Math.max(0, cap)))
+    allocations[key] = amountInputValue(slice)
+    remaining = roundMoney(remaining - slice)
   }
   for (const inv of openInvoices) take(inv.invoiceId, inv.amountDue)
   for (const p of previousBalances) take(previousBalanceKey(p.studentId), p.remaining)
@@ -199,8 +194,8 @@ export function spreadAmount(
 
 /** The sum of the positive amounts entered, to 2dp. */
 export function allocatedTotal(allocations: Record<string, string>): number {
-  return round2(
-    Object.values(allocations).reduce((sum, raw) => sum + Math.max(0, parseAmount(raw)), 0),
+  return roundMoney(
+    Object.values(allocations).reduce((sum, raw) => sum + Math.max(0, parseAmountInput(raw)), 0),
   )
 }
 
@@ -224,7 +219,7 @@ export type RowStanding = 'none' | 'part' | 'cleared' | 'over'
 export function rowStanding(owed: number, paying: number): RowStanding {
   if (paying > owed + 0.004) return 'over'
   if (paying <= 0) return 'none'
-  return round2(owed - paying) <= 0 ? 'cleared' : 'part'
+  return roundMoney(owed - paying) <= 0 ? 'cleared' : 'part'
 }
 
 export interface OwedSummary {
@@ -270,7 +265,7 @@ export function summarizeOwed(
     overAllocated: false,
   }
   const apply = (owed: number, raw: string | undefined) => {
-    const paying = Math.max(0, parseAmount(raw))
+    const paying = Math.max(0, parseAmountInput(raw))
     const standing = rowStanding(owed, paying)
     summary.totalOwed += owed
     summary.paying += paying
@@ -293,11 +288,11 @@ export function summarizeOwed(
     apply(p.remaining, allocations[previousBalanceKey(p.studentId)])
     summary.previousTotal += p.remaining
   }
-  summary.totalOwed = round2(summary.totalOwed)
-  summary.overdueTotal = round2(summary.overdueTotal)
-  summary.previousTotal = round2(summary.previousTotal)
-  summary.paying = round2(summary.paying)
-  summary.leftAfter = round2(summary.leftAfter)
+  summary.totalOwed = roundMoney(summary.totalOwed)
+  summary.overdueTotal = roundMoney(summary.overdueTotal)
+  summary.previousTotal = roundMoney(summary.previousTotal)
+  summary.paying = roundMoney(summary.paying)
+  summary.leftAfter = roundMoney(summary.leftAfter)
   return summary
 }
 
@@ -310,24 +305,8 @@ export function allocateOverdue(
   const allocations: Record<string, string> = {}
   for (const inv of invoices) {
     allocations[inv.invoiceId] =
-      daysPastDue(inv.dueDate, now) > 0 && inv.amountDue > 0 ? String(inv.amountDue) : ''
+      daysPastDue(inv.dueDate, now) > 0 ? amountInputValue(inv.amountDue) : ''
   }
   for (const p of previousBalances) allocations[previousBalanceKey(p.studentId)] = ''
   return allocations
-}
-
-const AMOUNT_TEXT = /^\d*(\.\d*)?$/
-
-/**
- * What an amount field keeps of a keystroke or paste: digits with at most two
- * decimals. A value with anything else in it (`1e5`, `-50`, letters) leaves
- * the field as it was, and extra decimals are cut, never rounded, so the
- * amount recorded is one the operator typed. Commas are dropped.
- */
-export function sanitizeAmountInput(raw: string, previous: string): string {
-  const value = raw.replace(/,/g, '').trim()
-  if (value === '') return ''
-  if (!AMOUNT_TEXT.test(value)) return previous
-  const [whole, fraction] = value.split('.')
-  return fraction === undefined ? whole : `${whole}.${fraction.slice(0, 2)}`
 }

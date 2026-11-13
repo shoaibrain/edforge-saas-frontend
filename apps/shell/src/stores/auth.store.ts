@@ -15,6 +15,7 @@ import {
   logout as amplifyLogout,
   subscribeToAuthChanges,
   mapCognitoToUserIdentity,
+  mapSchoolRoles,
   type CognitoIdTokenPayload,
   type SchoolAssignment,
 } from '@edforge/auth'
@@ -154,7 +155,7 @@ export const useAuthStore = create<AuthStore>()(
           }, {} as Record<string, SchoolRole>)
 
           set({
-            user: { ...user, assignments: updatedAssignments },
+            user: { ...user, assignments: updatedAssignments, schoolRoles: mapSchoolRoles(assignments) },
             isAuthenticated: true,
           })
         } else {

@@ -134,3 +134,16 @@ describe('RecordPaymentDrawer idempotency key (#501)', () => {
     expect(keys()[1]).not.toBe(keys()[0])
   })
 })
+
+describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
+  it('keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read', () => {
+    renderDrawer()
+    const input = screen.getByLabelText('recordPayment.drawer.amountLabel') as HTMLInputElement
+    const shown = ['50', '1e5', '-5', '12.345', '१२५'].map((v) => {
+      fireEvent.change(input, { target: { value: v } })
+      return input.value
+    })
+    expect(shown).toEqual(['50', '50', '50', '12.34', '125'])
+  })
+})
+

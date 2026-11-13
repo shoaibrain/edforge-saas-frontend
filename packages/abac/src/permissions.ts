@@ -395,7 +395,7 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     'parent-portal': ['view'],
     'parent-portal:grades': ['view'],
     'parent-portal:attendance': ['view'],
-    'parent-portal:fees': ['view', 'create'],
+    'parent-portal:fees': ['view'],
     'parent-portal:schedule': ['view'],
     settings: ['view'],
   },

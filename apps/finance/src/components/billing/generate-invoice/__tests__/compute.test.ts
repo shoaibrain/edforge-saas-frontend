@@ -234,3 +234,13 @@ describe('resolveCustomLineItems (BE submit shape)', () => {
     expect(resolveCustomLineItems(many, 'Custom line item')).toHaveLength(10)
   })
 })
+
+describe('computeBatch — VAT in the page estimate', () => {
+  it('prices a 13% VAT fee with its tax, per student and in total', () => {
+    const taxed = { ...F({ id: 'tui', amount: 1000 }), taxRate: 13 } as FeeStructure
+    const batch = computeBatch([S('a', '4'), S('b', '4')], [taxed], { tui: true as const }, [])
+    expect(batch.perStudent.map((inv) => inv.total)).toEqual([1130, 1130])
+    expect(batch.billableTotal).toBe(2260)
+  })
+})
+

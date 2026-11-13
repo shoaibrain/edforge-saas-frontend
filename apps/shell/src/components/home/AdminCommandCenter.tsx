@@ -25,6 +25,7 @@ import {
 } from '@edforge/ui'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { useGettingStarted } from '../../hooks/useGettingStarted'
@@ -93,8 +94,10 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const academicYearId = academicYear?.yearId
 
   const snapshot = useAcademicsSnapshot(schoolId, academicYearId)
+  // Finance is staff-only: a role without billing:view neither sees nor fetches it.
+  const canViewBilling = usePermission('view', 'billing', schoolId ?? undefined)
   const { data: financeSummary, isLoading: financeLoading, isError: financeError, refetch: financeRefetch } =
-    useFinanceSummary(schoolId)
+    useFinanceSummary(canViewBilling ? schoolId : null)
   const trend = useHomeAttendanceTrend(schoolId, !!schoolId)
 
   // Alerts (deferred until snapshot + finance load)
@@ -123,6 +126,26 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const rate = snapshot.todayAttendanceRate
   const attendanceState: StatBandState =
     rate == null ? 'normal' : rate >= 90 ? 'good' : rate >= 75 ? 'warn' : 'critical'
+
+  const financeMetric: StatMetric =
+    financeSummary && financeSummary.overdue > 0
+      ? {
+          label: t('homeV2.kpi.outstandingFees'),
+          value: formatShort(financeSummary.outstanding),
+          iconSignature: 'fees',
+          state: 'warn',
+          pill: { tone: 'warn', text: t('homeV2.kpi.overdue', { amount: formatShort(financeSummary.overdue) }) },
+          sub: t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) }),
+        }
+      : {
+          label: t('homeV2.kpi.outstandingFees'),
+          value: financeSummary ? formatShort(financeSummary.outstanding) : '—',
+          iconSignature: 'fees',
+          state: 'normal',
+          sub: financeSummary
+            ? t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) })
+            : undefined,
+        }
 
   const metrics: StatMetric[] = [
     {
@@ -155,24 +178,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
           iconSignature: 'metric_attendance',
           state: 'normal',
         },
-    financeSummary && financeSummary.overdue > 0
-      ? {
-          label: t('homeV2.kpi.outstandingFees'),
-          value: formatShort(financeSummary.outstanding),
-          iconSignature: 'fees',
-          state: 'warn',
-          pill: { tone: 'warn', text: t('homeV2.kpi.overdue', { amount: formatShort(financeSummary.overdue) }) },
-          sub: t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) }),
-        }
-      : {
-          label: t('homeV2.kpi.outstandingFees'),
-          value: financeSummary ? formatShort(financeSummary.outstanding) : '—',
-          iconSignature: 'fees',
-          state: 'normal',
-          sub: financeSummary
-            ? t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) })
-            : undefined,
-        },
+    ...(canViewBilling ? [financeMetric] : []),
   ]
 
   // ── ⑧ Attention Corner signals (replaces the AlertLane stack). Home has no
@@ -180,7 +186,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   // mounts as its own slim row: pill left, shade in flow below. Signals map
   // straight from useHomeAlerts and auto-resolve when the data heals.
   const { acked, ack, unack } = useSignalAcks()
-  const signals: Signal[] = alerts.map((a: HomeAlert) => ({
+  const signals: Signal[] = alerts.filter((a: HomeAlert) => canViewBilling || a.module !== 'finance').map((a: HomeAlert) => ({
     id: a.id,
     severity: a.severity === 'critical' ? 'critical' : 'warn',
     domain:
@@ -302,7 +308,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               title={t('homeV2.trend.attendanceTrend')}
               iconSignature="attendance"
               subtitle={t('homeV2.trend.rollingAverage')}
-              span={8}
+              span={canViewBilling ? 8 : 12}
               footer={<AttendanceTrendFooter />}
             >
               <AttendanceTrendCard
@@ -313,35 +319,37 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               />
             </WidgetCard>
 
-            <WidgetCard
-              title={t('homeV2.finance.financialOverview')}
-              iconSignature="fees"
-              span={4}
-              metric={
-                financeSummary && !financeLoading && !financeError
-                  ? t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) })
-                  : undefined
-              }
-              footer={<FinanceSummaryFooter />}
-            >
-              <FinanceSummaryCard
-                totalInvoiced={financeSummary?.totalInvoiced ?? 0}
-                totalCollected={financeSummary?.totalCollected ?? 0}
-                outstanding={financeSummary?.outstanding ?? 0}
-                overdue={financeSummary?.overdue ?? 0}
-                collectionRate={financeSummary?.collectionRate ?? 0}
-                byFeeType={financeSummary?.byFeeType}
-                isLoading={financeLoading}
-                isError={financeError}
-                onRetry={() => financeRefetch()}
-                bare
-              />
-            </WidgetCard>
+            {canViewBilling && (
+              <WidgetCard
+                title={t('homeV2.finance.financialOverview')}
+                iconSignature="fees"
+                span={4}
+                metric={
+                  financeSummary && !financeLoading && !financeError
+                    ? t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) })
+                    : undefined
+                }
+                footer={<FinanceSummaryFooter />}
+              >
+                <FinanceSummaryCard
+                  totalInvoiced={financeSummary?.totalInvoiced ?? 0}
+                  totalCollected={financeSummary?.totalCollected ?? 0}
+                  outstanding={financeSummary?.outstanding ?? 0}
+                  overdue={financeSummary?.overdue ?? 0}
+                  collectionRate={financeSummary?.collectionRate ?? 0}
+                  byFeeType={financeSummary?.byFeeType}
+                  isLoading={financeLoading}
+                  isError={financeError}
+                  onRetry={() => financeRefetch()}
+                  bare
+                />
+              </WidgetCard>
+            )}
 
             <WidgetCard
               title={t('homeV2.attendance.classroomAttendance')}
               iconSignature="sections"
-              span={8}
+              span={canViewBilling ? 8 : 12}
               metric={
                 snapshot.todayAttendanceRate != null
                   ? `${snapshot.todayAttendanceRate.toFixed(1)}% today`
@@ -357,14 +365,16 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               />
             </WidgetCard>
 
-            <WidgetCard
-              title={t('homeV2.activity.recentActivity')}
-              iconSignature="overview"
-              span={4}
-              link={{ label: t('homeV2.activity.viewAll'), href: '/finance/billing' }}
-            >
-              <RecentActivityFeed items={activityFeed.items} isLoading={activityFeed.isLoading} bare />
-            </WidgetCard>
+            {canViewBilling && (
+              <WidgetCard
+                title={t('homeV2.activity.recentActivity')}
+                iconSignature="overview"
+                span={4}
+                link={{ label: t('homeV2.activity.viewAll'), href: '/finance/billing' }}
+              >
+                <RecentActivityFeed items={activityFeed.items} isLoading={activityFeed.isLoading} bare />
+              </WidgetCard>
+            )}
           </WidgetGrid>
         </motion.div>
       </SectionErrorBoundary>

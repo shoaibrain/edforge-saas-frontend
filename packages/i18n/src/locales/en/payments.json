@@ -203,7 +203,11 @@
     "selection": {
       "noDrafts": "No drafts in selection",
       "noneRemindable": "Paid invoices don’t need reminders"
-    }
+    },
+    "cancelHeldPayments": "This invoice holds {{amount}} in payments, so it cannot be cancelled. Void or refund those payments first, then cancel it.",
+    "cancelHeldPaymentNoReceipt": "Payment without a receipt number",
+    "cancelHeldPaymentsOpen": "Open the invoice to see its payments",
+    "cancelHeldPaymentsLoading": "Loading the payments it holds…"
   },
   "invoiceDetail": {
     "backToInvoices": "Back to Invoices",
@@ -1848,7 +1852,8 @@
       "totalFromServer": "As the server will bill it, with VAT and any sibling discounts.",
       "rowOffRoster": "Not in this page's list; the server bills them",
       "unnamedStudent": "Name not available",
-      "estimateSomeNote": "{{grades}}: estimated on this page, as the grade is too large for the server's full check; sibling discounts aren't counted there."
+      "estimateSomeNote": "{{grades}}: estimated on this page, as the grade is too large for the server's full check; sibling discounts aren't counted there.",
+      "totalChecking": "Checking this total with the server…"
     },
     "result": {
       "title": "{{count}} draft invoice created",
@@ -1915,7 +1920,8 @@
     },
     "period": {
       "billingFor": "Billing for",
-      "choose": "Choose period"
+      "choose": "Choose period",
+      "perPeriodHint": "Monthly and quarterly fees are billed once per period: choose the period this invoice is for."
     },
     "picker": {
       "atEnrollment": "Billed at enrollment",

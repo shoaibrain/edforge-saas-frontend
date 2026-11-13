@@ -31,5 +31,10 @@
     "reportCardDownloadFailed": "Couldn't download report card PDF",
     "admitCardDownloadFailed": "Couldn't download admit card PDF",
     "statementDownloadFailed": "Couldn't download statement PDF"
+  },
+  "profileLoad": {
+    "title": "Couldn't load your account",
+    "description": "We couldn't load your school roles, so we can't tell yet whether this page is yours to see. Check your connection and try again.",
+    "retry": "Try again"
   }
 }

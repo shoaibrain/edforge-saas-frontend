@@ -25,6 +25,8 @@ interface PeriodControlProps {
   onAcademicYearChange: (year: string) => void
   academicYears: ReadonlyArray<{ name: string; isCurrent?: boolean }>
   showErrors?: boolean
+  /** A chosen fee bills once per month or quarter, so the period decides what is billed. */
+  perPeriodFees?: boolean
 }
 
 export function PeriodControl(props: PeriodControlProps) {
@@ -34,7 +36,8 @@ export function PeriodControl(props: PeriodControlProps) {
   const missing = props.showErrors && !props.billingPeriod.trim()
 
   return (
-    <div className="ml-auto flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
+    <div className="ml-auto flex flex-col items-end gap-1">
+    <div className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
       <span className="font-medium">{t('generateInvoices.period.billingFor')}</span>
       <Select
         size="sm"
@@ -80,6 +83,15 @@ export function PeriodControl(props: PeriodControlProps) {
           label: y.isCurrent ? `${y.name} (${t('generateInvoices.settings.current')})` : y.name,
         }))}
       />
+    </div>
+    {props.perPeriodFees && (
+      <p
+        className={`text-xs ${missing ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-tertiary))]'}`}
+        data-testid="period-per-period-hint"
+      >
+        {t('generateInvoices.period.perPeriodHint')}
+      </p>
+    )}
     </div>
   )
 }

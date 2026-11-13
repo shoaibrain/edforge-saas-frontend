@@ -1,4 +1,4 @@
-import { can, canAccess, getPermissions } from './engine'
+import { can, canAccess, getPermissions, getSchoolsWithPermission, rolesAtSchool } from './engine'
 import { ROLE_PERMISSIONS } from './permissions'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 
@@ -227,6 +227,51 @@ describe('ABAC Engine', () => {
 
     it('Student should not have staff access', () => {
       expect(ROLE_PERMISSIONS.Student.staff).toBeUndefined()
+    })
+  })
+
+  // ==========================================================================
+  // Multi-role users: the union of every role held at the school
+  // ==========================================================================
+
+  describe('multi-role users', () => {
+    const withRoles = (primary: SchoolRole, roles: SchoolRole[]): UserIdentity => ({
+      ...mockUser('StandardUser', { 'school-1': primary }),
+      schoolRoles: { 'school-1': roles },
+    })
+
+    it('a Teacher who is also Accountant at the school can view billing', () => {
+      const user = withRoles('Teacher', ['Teacher', 'Accountant'])
+      expect(can(user, { action: 'view', resource: 'billing', schoolId: 'school-1' })).toBe(true)
+      expect(getSchoolsWithPermission(user, 'view', 'billing')).toEqual(['school-1'])
+      expect(getPermissions(user, 'billing', 'school-1')).toEqual(
+        expect.arrayContaining(ROLE_PERMISSIONS.Accountant.billing ?? []),
+      )
+    })
+
+    it('a Teacher with no finance role is still refused billing', () => {
+      const user = withRoles('Teacher', ['Teacher'])
+      expect(can(user, { action: 'view', resource: 'billing', schoolId: 'school-1' })).toBe(false)
+    })
+
+    it('roles held at another school do not count here', () => {
+      const user: UserIdentity = {
+        ...mockUser('StandardUser', { 'school-1': 'Teacher', 'school-2': 'Accountant' }),
+        schoolRoles: { 'school-1': ['Teacher'], 'school-2': ['Accountant'] },
+      }
+      expect(can(user, { action: 'view', resource: 'billing', schoolId: 'school-1' })).toBe(false)
+      expect(can(user, { action: 'view', resource: 'billing', schoolId: 'school-2' })).toBe(true)
+    })
+
+    it('without schoolRoles the primary role stands alone', () => {
+      const user = mockUser('StandardUser', { 'school-1': 'Teacher' })
+      expect(rolesAtSchool(user, 'school-1')).toEqual(['Teacher'])
+      expect(can(user, { action: 'view', resource: 'billing', schoolId: 'school-1' })).toBe(false)
+    })
+
+    it('the primary role is always included, even if schoolRoles omits it', () => {
+      const user = withRoles('Accountant', ['Teacher'])
+      expect(rolesAtSchool(user, 'school-1').sort()).toEqual(['Accountant', 'Teacher'])
     })
   })
 })

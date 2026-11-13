@@ -1,0 +1,101 @@
+/**
+ * FIN-2.23 review fix: on the invoice page, cancelling a part-paid invoice is
+ * refused with the payments it holds; while those payments are still loading
+ * the dialog says so instead of linking to the page it is already on.
+ */
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import type * as InvoiceDetail from '../../../../components/billing/invoice-detail'
+
+const h = vi.hoisted(() => ({
+  payments: undefined as unknown,
+  invoice: {
+    id: 'inv-7',
+    invoiceNumber: 'INV-2082-0007',
+    studentId: 'stu-1',
+    studentName: 'Aarav Sharma',
+    status: 'overdue',
+    grandTotal: 5000,
+    amountPaid: 1500,
+    amountDue: 3500,
+    lineItems: [],
+    currency: 'NPR',
+  },
+}))
+
+vi.mock('@edforge/finance-services', () => ({
+  useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
+  useInvoicePayments: () => ({ data: h.payments }),
+  useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}))
+vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
+  const actual = await importOriginal<typeof InvoiceDetail>()
+  const Stub = () => null
+  return {
+    ...actual,
+    InvoiceDetailAside: Stub,
+    InvoiceBroughtForwardCard: Stub,
+    InvoiceLineItemsCard: Stub,
+    InvoiceProvenanceCard: Stub,
+    InvoicePaymentsCard: Stub,
+    InvoiceStateBanner: Stub,
+    InvoiceSummaryBand: Stub,
+    RecordPaymentDrawer: Stub,
+    InvoiceDetailHeader: ({ onCancel }: { onCancel: () => void }) => <button onClick={onCancel}>open cancel</button>,
+  }
+})
+vi.mock('../../../../components/billing/BulkSendInvoiceReminderDrawer', () => ({ BulkSendInvoiceReminderDrawer: () => null }))
+vi.mock('../../../../components/billing/generate-invoice', () => ({ GeneratedBanner: () => null }))
+vi.mock('../../../../stores/app.store', () => ({
+  useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }),
+}))
+vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'gregorian', dateFormat: 'YYYY-MM-DD', locale: 'en-US' }),
+  useFinanceSettingsReady: () => true,
+}))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
+  useParams: () => ({ invoiceId: 'inv-7' }),
+  useSearch: () => ({}),
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+}))
+
+import InvoiceDetailPage from '../$invoiceId'
+
+afterEach(() => {
+  cleanup()
+  h.payments = undefined
+})
+
+function openCancel() {
+  render(<InvoiceDetailPage />)
+  fireEvent.click(screen.getByText('open cancel'))
+  return screen.getByRole('dialog')
+}
+
+describe('InvoiceDetailPage cancel guard', () => {
+  it('a part-paid invoice: the dialog names its payments, has no reason field, and Cancel is disabled', () => {
+    h.payments = [
+      { id: 'pay-1', invoiceId: 'inv-7', amount: 1500, status: 'partially_refunded', receiptNumber: 'RCT-0001', refunds: [{ amount: 500, status: 'completed' }] },
+    ]
+    const dialog = openCancel()
+
+    const alert = within(dialog).getByRole('alert')
+    expect(within(alert).getByText('RCT-0001')).toBeTruthy()
+    // 1,500 applied, 500 refunded: 1,000 still held by this payment.
+    expect(within(alert).getByText(/1,?000/)).toBeTruthy()
+    expect(within(dialog).queryByRole('textbox')).toBeNull()
+    expect((within(dialog).getByRole('button', { name: 'invoices.cancelInvoice' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('while the payments load, it says so and does not link to this page', () => {
+    const dialog = openCancel()
+    const alert = within(dialog).getByRole('alert')
+    expect(within(alert).getByText('invoices.cancelHeldPaymentsLoading')).toBeTruthy()
+    expect(alert.querySelector('a')).toBeNull()
+  })
+})

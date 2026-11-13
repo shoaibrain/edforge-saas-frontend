@@ -10,7 +10,7 @@ import { Link } from '@tanstack/react-router'
 import { AlertTriangle, Plus, Search, X } from 'lucide-react'
 import { Input, Select, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { sanitizeAmountInput } from '../../../routes/billing/payments/payment-allocation'
+import { sanitizeAmountInput } from '../../../utils/amount'
 import { AD_HOC_FEE_TYPES, MAX_CUSTOM_LINES, type AdHocFeeType, type CustomLine } from './types'
 import { AMOUNT_INPUT, LINK_BUTTON } from './styles'
 

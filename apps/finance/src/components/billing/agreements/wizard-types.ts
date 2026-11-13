@@ -18,6 +18,7 @@ import type {
   FeeType,
   FeeFrequency,
 } from '@edforge/types'
+import { parseAmountInput } from '../../../utils/amount'
 
 /** Max students an agreement may cover (backend invariant). */
 export const MAX_AGREEMENT_STUDENTS = 30
@@ -116,8 +117,7 @@ export function pruneCells(
 
 /** Parse a form amount string to a number (empty/NaN → 0). */
 export function parseAmount(v: string | undefined): number {
-  const n = Number.parseFloat((v ?? '').trim())
-  return Number.isFinite(n) ? n : 0
+  return parseAmountInput(v?.trim())
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

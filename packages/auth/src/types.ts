@@ -64,6 +64,8 @@ export interface SchoolAssignment {
   schoolId: string
   schoolName: string
   role: SchoolRole
+  /** Every role held at this school; absent from a backend older than roles[] on /users/me. */
+  roles?: SchoolRole[]
 }
 
 /**

@@ -1,9 +1,14 @@
 /**
- * Cancel-invoice confirmation dialog (moved verbatim from the route file
- * during the detail-page redesign; behavior unchanged).
+ * Cancel-invoice confirmation dialog, used by the invoice list and the invoice
+ * page.
+ *
+ * An invoice that still holds payments cannot be cancelled here (D-2): the
+ * dialog names the amount held, links to those payments, and keeps the cancel
+ * button disabled. Void or refund the payments first.
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import { AlertTriangle, Loader2, X } from 'lucide-react'
 import { Button } from '@edforge/ui'
@@ -11,6 +16,14 @@ import { useTranslation } from '@edforge/i18n'
 
 export interface CancelInvoiceDialogProps {
   invoiceNumber: string
+  invoiceId: string
+  /** Money the invoice holds; above zero, cancelling is refused. */
+  amountPaid: number
+  /** The payments holding it, when the caller has them (the invoice page). */
+  heldPayments?: ReadonlyArray<{ id: string; receiptNumber: string | null; applied: number }>
+  /** The caller is still fetching those payments: say so, rather than link to the invoice. */
+  heldPaymentsLoading?: boolean
+  format: (amount: number) => string
   isPending: boolean
   onConfirm: (reason: string) => void
   onClose: () => void
@@ -18,12 +31,18 @@ export interface CancelInvoiceDialogProps {
 
 export function CancelInvoiceDialog({
   invoiceNumber,
+  invoiceId,
+  amountPaid,
+  heldPayments,
+  heldPaymentsLoading = false,
+  format,
   isPending,
   onConfirm,
   onClose,
 }: CancelInvoiceDialogProps) {
   const { t } = useTranslation('payments')
   const [reason, setReason] = useState('')
+  const holdsPayments = amountPaid > 0.005
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -66,6 +85,41 @@ export function CancelInvoiceDialog({
           </div>
         </div>
 
+        {holdsPayments ? (
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.18)] px-3 py-2.5 text-sm text-[rgb(var(--text-primary))]"
+          >
+            <p>{t('invoices.cancelHeldPayments', { amount: format(amountPaid) })}</p>
+            {heldPaymentsLoading ? (
+              <p className="mt-2 text-[rgb(var(--text-secondary))]">{t('invoices.cancelHeldPaymentsLoading')}</p>
+            ) : heldPayments && heldPayments.length > 0 ? (
+              <ul className="mt-2 space-y-1">
+                {heldPayments.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3">
+                    <Link
+                      to="/payments/$paymentId/receipt"
+                      params={{ paymentId: p.id }}
+                      search={{ invoiceId }}
+                      className="font-mono font-semibold underline underline-offset-4"
+                    >
+                      {p.receiptNumber ?? t('invoices.cancelHeldPaymentNoReceipt')}
+                    </Link>
+                    <span className="tabular-nums">{format(p.applied)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Link
+                to="/invoices/$invoiceId"
+                params={{ invoiceId }}
+                className="mt-2 inline-block font-semibold underline underline-offset-4"
+              >
+                {t('invoices.cancelHeldPaymentsOpen')}
+              </Link>
+            )}
+          </div>
+        ) : (
         <div className="mb-4">
           <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
             {t('invoices.cancelReason')}
@@ -79,6 +133,7 @@ export function CancelInvoiceDialog({
             autoFocus
           />
         </div>
+        )}
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -86,7 +141,7 @@ export function CancelInvoiceDialog({
           </Button>
           <Button
             onClick={() => onConfirm(reason.trim())}
-            disabled={isPending || !reason.trim()}
+            disabled={holdsPayments || isPending || !reason.trim()}
             className="bg-[rgb(var(--action-danger-bg))] hover:brightness-95 text-[rgb(var(--action-primary-fg))]"
           >
             {isPending ? (

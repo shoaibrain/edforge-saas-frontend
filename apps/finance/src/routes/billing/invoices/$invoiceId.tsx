@@ -39,6 +39,7 @@ import {
   InvoiceStateBanner,
   InvoiceSummaryBand,
   RecordPaymentDrawer,
+  paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 
@@ -213,6 +214,11 @@ export default function InvoiceDetailPage() {
           <CancelInvoiceDialog
             // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
             invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
+            invoiceId={invoice.id}
+            amountPaid={invoice.amountPaid ?? 0}
+            heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
+            heldPaymentsLoading={payments === undefined}
+            format={format}
             isPending={cancelMutation.isPending}
             onConfirm={handleConfirmCancel}
             onClose={() => setShowCancelDialog(false)}

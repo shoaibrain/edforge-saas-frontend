@@ -5,7 +5,7 @@
  * already, and the total. Without those routes the page falls back to its
  * own rules.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
@@ -273,6 +273,28 @@ describe('One student — generating', () => {
     expect(screen.getByText('generateInvoices.settings.billingPeriodRequired')).toBeInTheDocument()
   })
 
+  it('hints that a monthly fee is billed per period, and not for an annual-only choice', () => {
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    expect(screen.queryByTestId('period-per-period-hint')).not.toBeInTheDocument()
+    tick('Computer 8-10')
+    expect(screen.getByTestId('period-per-period-hint')).toHaveTextContent('generateInvoices.period.perPeriodHint')
+  })
+
+  it('refuses a period typed as spaces only', async () => {
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Computer 8-10')
+    fireEvent.click(screen.getByRole('button', { name: 'generateInvoices.settings.billingPeriod' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'generateInvoices.settings.termOther' }))
+    fireEvent.change(screen.getByLabelText('generateInvoices.settings.otherLabel'), { target: { value: '   ' } })
+    fireEvent.click(issueButton())
+
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('generateInvoices.settings.billingPeriodRequired')).toBeInTheDocument()
+  })
+
   it('issues in the same call and lands on the new invoice', async () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))
@@ -351,6 +373,101 @@ describe('One student — generating', () => {
     fireEvent.click(issueButton())
     expect(h.mutateAsync).not.toHaveBeenCalled()
     expect(screen.getByText('generateInvoices.one.resolveFlags')).toBeInTheDocument()
+  })
+})
+
+describe('One student — the Idempotency-Key', () => {
+  const keys = () => (h.mutateAsync.mock.calls as unknown as Array<[{ idempotencyKey: string }]>).map(([arg]) => arg.idempotencyKey)
+  const ready = async () => {
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Computer 8-10')
+    await choosePeriod()
+  }
+  beforeEach(() => {
+    h.mutateAsync.mockReset()
+    h.mutateAsync.mockImplementation(async () => ({ id: 'inv-new' }))
+  })
+
+  it('takes a new key after the server answered with an error', async () => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('bad'), { response: { status: 400, data: { code: 'VALIDATION_ERROR', message: 'Nope' } } })
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    await screen.findAllByText('Nope')
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).not.toBe(keys()[0])
+  })
+
+  it('keeps the key, and says so, while the server is still running the first request', async () => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('busy'), { response: { status: 409, data: { code: 'IDEMPOTENCY_REQUEST_IN_FLIGHT' } } })
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    expect((await screen.findAllByText('generateInvoices.batch.inFlight')).length).toBeGreaterThan(0)
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).toBe(keys()[0])
+  })
+
+  it('keeps the key after a lost answer (no response), so a retry cannot create a second invoice', async () => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw new Error('Network Error')
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).toBe(keys()[0])
+  })
+
+  it('the key is a UUID', async () => {
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(keys()[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+  })
+
+  it.each([504, 502])('keeps the key after a %i, which the create may have outlived', async (status) => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('gateway'), { response: { status, data: { message: 'Gateway Timeout' } } })
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).toBe(keys()[0])
+  })
+
+  it.each([400, 409, 500])('a definitive %i ends the key: the next press sends a new one', async (status) => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('no'), { response: { status, data: { message: 'Nope' } } })
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).not.toBe(keys()[0])
+  })
+
+  it('takes a new key when the invoice changes', async () => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw new Error('Network Error')
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    tick('Tuition')
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).not.toBe(keys()[0])
   })
 })
 

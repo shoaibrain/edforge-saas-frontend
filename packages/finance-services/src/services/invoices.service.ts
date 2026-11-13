@@ -78,11 +78,15 @@ export async function getInvoiceProvenance(
  * `coveredFeeTypes`). Pass `opts.overrideAgreement` to bypass the guard and
  * bill from the fee catalog anyway — the service posts
  * `{ ...data, overrideAgreement: true }` on the same route.
+ *
+ * Every create carries an `Idempotency-Key`. Callers pass one key per
+ * submission so a double click or a retry after a lost answer creates one
+ * invoice; the server refuses a create without the header (FIN-2.13).
  */
 export async function generateInvoice(
   schoolId: string,
   data: GenerateInvoiceDto,
-  opts?: { overrideAgreement?: boolean },
+  opts?: { overrideAgreement?: boolean; idempotencyKey?: string },
 ): Promise<Invoice> {
   const body = opts?.overrideAgreement
     ? { ...data, overrideAgreement: true }
@@ -90,6 +94,7 @@ export async function generateInvoice(
   return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean }>(
     `/finance/schools/${schoolId}/invoices`,
     body,
+    { headers: { 'Idempotency-Key': opts?.idempotencyKey ?? crypto.randomUUID() } },
   )
 }
 

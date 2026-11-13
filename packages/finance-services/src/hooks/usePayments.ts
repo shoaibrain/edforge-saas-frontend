@@ -191,17 +191,17 @@ export function useGenerateInvoice(schoolId: string) {
   return useMutation<
     Awaited<ReturnType<typeof generateInvoice>>,
     Error,
-    { data: GenerateInvoiceDto; overrideAgreement?: boolean } | GenerateInvoiceDto
+    { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } | GenerateInvoiceDto
   >({
     mutationFn: (input) => {
       const isWrapped = (
         v: unknown,
-      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean } =>
+      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } =>
         !!v && typeof v === 'object' && 'data' in (v as Record<string, unknown>)
-      const { data, overrideAgreement } = isWrapped(input)
-        ? { data: input.data, overrideAgreement: input.overrideAgreement }
-        : { data: input, overrideAgreement: undefined }
-      return generateInvoice(schoolId, data, { overrideAgreement })
+      const { data, overrideAgreement, idempotencyKey } = isWrapped(input)
+        ? { data: input.data, overrideAgreement: input.overrideAgreement, idempotencyKey: input.idempotencyKey }
+        : { data: input, overrideAgreement: undefined, idempotencyKey: undefined }
+      return generateInvoice(schoolId, data, { overrideAgreement, idempotencyKey })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'studentPayables', schoolId] })

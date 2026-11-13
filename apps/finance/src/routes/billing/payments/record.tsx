@@ -52,12 +52,12 @@ import {
   allocateEverything,
   allocateOverdue,
   allocatedTotal,
-  sanitizeAmountInput,
   buildManualPaymentTargets,
   spreadAmount,
   summarizeOwed,
   validatePaymentAllocation,
 } from './payment-allocation'
+import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 
 type PaymentMode = 'single' | 'family'
 
@@ -77,7 +77,7 @@ function todayISO(): string {
 /** The amount-received field's text for a set of row amounts. */
 function receivedFor(allocations: Record<string, string>): string {
   const total = allocatedTotal(allocations)
-  return total > 0 ? String(total) : ''
+  return amountInputValue(total)
 }
 
 /**
@@ -118,7 +118,8 @@ export default function RecordPaymentPage() {
   // picking a student. Cleared as soon as a student is chosen.
   const [invoiceId, setInvoiceId] = useState(searchParams.invoiceId ?? '')
   const [paymentMethod, setPaymentMethod] = useState<ManualMethod>('cash')
-  const [amount, setAmount] = useState(searchParams.amount ?? '')
+  // A deep link's ?amount= is typed text from a URL: it passes the same sanitiser as the field.
+  const [amount, setAmount] = useState(() => sanitizeAmountInput(String(searchParams.amount ?? '')))
   const [referenceNumber, setReferenceNumber] = useState('')
   // Set by a refusal for a missing reference: marks and focuses the field.
   const [referenceInvalid, setReferenceInvalid] = useState(false)
@@ -138,7 +139,7 @@ export default function RecordPaymentPage() {
 
   const recordMutation = useRecordManualPayment(schoolId ?? '')
 
-  const parsedAmount = parseFloat(amount) || 0
+  const parsedAmount = parseAmountInput(amount)
 
   // ── Family mode data ─────────────────────────────────────────────────────
   const familyStudentId = mode === 'family' ? selectedStudent?.studentId ?? null : null
@@ -246,7 +247,7 @@ export default function RecordPaymentPage() {
       const suggestedById = new Map(suggestedAllocation.map((s) => [s.invoiceId, s.amount]))
       for (const inv of targetInvoices) {
         const suggested = suggestedById.get(inv.invoiceId)
-        next[inv.invoiceId] = suggested != null && suggested > 0 ? String(suggested) : ''
+        next[inv.invoiceId] = suggested != null ? amountInputValue(suggested) : ''
       }
     }
     setAllocations(next)
@@ -319,7 +320,7 @@ export default function RecordPaymentPage() {
     const next = sanitizeAmountInput(value, received)
     setReceived(next)
     setAllocations(
-      spreadAmount(parseFloat(next) || 0, targetInvoices, targetPreviousBalances).allocations,
+      spreadAmount(parseAmountInput(next), targetInvoices, targetPreviousBalances).allocations,
     )
     setSubmitErrors([])
   }
@@ -496,7 +497,7 @@ export default function RecordPaymentPage() {
   }
 
   // ── What the payment panel says ──────────────────────────────────────────
-  const excess = Math.round(((parseFloat(received) || 0) - summary.paying) * 100) / 100
+  const excess = roundMoney(parseAmountInput(received) - summary.paying)
   let status: { tone: PaymentStatusTone; text: string } | null = null
   if (!isDeepLink && figuresReady && hasTargets) {
     if (summary.overAllocated) {
@@ -542,7 +543,7 @@ export default function RecordPaymentPage() {
     quickFills.push({
       label: t('recordPayment.panel.fillDue'),
       amount: linkedInvoice.amountDue,
-      onSelect: () => setAmount(String(linkedInvoice.amountDue)),
+      onSelect: () => setAmount(amountInputValue(linkedInvoice.amountDue)),
     })
   }
 

@@ -81,3 +81,14 @@ export function extractApiErrorCode(err: unknown): string | null {
 export function extractApiErrorBody(err: unknown): Record<string, unknown> | null {
   return responseData(err) as Record<string, unknown> | null
 }
+
+/**
+ * Whether a failed create may still have committed, so its Idempotency-Key
+ * must be kept for the retry: no response at all, or the gateway gave up
+ * (502/504; API Gateway stops waiting at 29 s while the handler can still
+ * commit). A definitive 4xx, or a 500 from the handler itself, ends the key.
+ */
+export function keepsIdempotencyKey(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } } | null | undefined)?.response?.status
+  return status === undefined || status === 502 || status === 504
+}
