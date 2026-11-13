@@ -284,3 +284,17 @@ export { normalizeFinanceListResponse } from './utils/normalize-finance-list-res
 export { flattenFinancePages } from './utils/flatten-finance-pages'
 export { buildServerPaginationProps } from './utils/build-server-pagination-props'
 export type { FinanceServerPaginationConfig } from './utils/build-server-pagination-props'
+
+// FIN-4.9 — ledger audit trail + display-name lookup
+export {
+  getLedgerAudit,
+  auditShares,
+  type LedgerAuditEntry,
+  type LedgerAuditPage,
+  type LedgerAuditQuery,
+  type LedgerAuditShare,
+  type LedgerAuditSubjectType,
+} from './services/ledger-audit.service'
+export { getUserDisplayName } from './services/user-names.service'
+export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
+export { useUserDisplayNames, isUserId, userNameKeys } from './hooks/useUserDisplayNames'

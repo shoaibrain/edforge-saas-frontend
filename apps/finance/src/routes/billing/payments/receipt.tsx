@@ -27,6 +27,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
 import {
   PaymentStateDetail,
@@ -223,6 +224,15 @@ export default function FinanceReceiptPage() {
               rows={shape.rows}
               total={receipt.amount}
               schoolId={activeSchoolId ?? ''}
+              format={format}
+            />
+          )}
+          {activeSchoolId && payment && (
+            <AuditTrailCard
+              schoolId={activeSchoolId}
+              entityType="PAYMENT"
+              entityId={payment.id}
+              settings={settings}
               format={format}
             />
           )}

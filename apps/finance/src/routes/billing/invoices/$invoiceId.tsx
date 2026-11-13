@@ -205,6 +205,7 @@ export default function InvoiceDetailPage() {
           )}
         </div>
         <InvoiceDetailAside
+          schoolId={schoolId ?? undefined}
           invoice={invoice}
           payments={paymentsList}
           settings={settings}

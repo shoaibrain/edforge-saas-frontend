@@ -17,6 +17,7 @@ import {
 import { cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
+import { useUserDisplayNames } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf } from './invoice-detail-utils'
@@ -74,6 +75,11 @@ export function InvoiceActivityTimeline({
 }: InvoiceActivityTimelineProps) {
   const { t } = useTranslation('payments')
   const events = buildInvoiceTimeline(invoice, payments)
+  const names = useUserDisplayNames(events.map((e) => e.by))
+  const byLine = (by: string | undefined): string | null => {
+    if (!by) return null
+    return t('invoiceDetail.timeline.by', { name: names[by] ?? t('auditTrail.unknownUser') })
+  }
 
   const titleOf = (e: InvoiceTimelineEvent): string => {
     switch (e.kind) {
@@ -97,9 +103,9 @@ export function InvoiceActivityTimeline({
   const subOf = (e: InvoiceTimelineEvent): string | null => {
     switch (e.kind) {
       case 'created':
-        return e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null
+        return byLine(e.by)
       case 'issued':
-        return e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null
+        return byLine(e.by)
       case 'overdue':
         return t('invoiceDetail.timeline.overdueSub')
       case 'payment': {
@@ -111,11 +117,13 @@ export function InvoiceActivityTimeline({
       case 'paid':
         return t('invoiceDetail.timeline.paidSub')
       case 'cancelled':
-        return [e.reason, e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null]
+        return [e.reason, byLine(e.by)]
           .filter(Boolean)
           .join(' · ') || null
       case 'written_off':
-        return e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null
+        return [e.reason, byLine(e.by)]
+          .filter(Boolean)
+          .join(' · ') || null
     }
   }
 

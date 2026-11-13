@@ -29,6 +29,18 @@ vi.mock('@edforge/finance-services', () => ({
   useInvoice: (_school: string, invoiceId: string) => ({ data: invoiceId ? h.invoices[invoiceId] : undefined }),
   useDownloadReceiptPdf: () => ({ mutate: vi.fn(), isPending: false }),
   useVoidPayment: () => ({ mutateAsync: h.voidMutate, isPending: false }),
+  useLedgerAudit: () => ({
+    items: [],
+    isLoading: false,
+    isFetchingNextPage: false,
+    hasMore: false,
+    loadMore: vi.fn(),
+    error: null,
+    errorStatus: undefined,
+    refetch: vi.fn(),
+  }),
+  useUserDisplayNames: () => ({}),
+  auditShares: () => [],
 }))
 
 vi.mock('../../../../stores/app.store', () => ({

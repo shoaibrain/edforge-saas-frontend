@@ -15,9 +15,12 @@ import { FinanceStatusChip } from '../../shared'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf } from './invoice-detail-utils'
 import { InvoiceActivityTimeline } from './InvoiceActivityTimeline'
+import { AuditTrailCard } from '../audit/AuditTrailCard'
 import type { ReactNode } from 'react'
 
 export interface InvoiceDetailAsideProps {
+  /** Active school; enables the server audit trail card (FIN-4.9). */
+  schoolId?: string
   invoice: Invoice
   payments: Payment[]
   settings: ResolvedSettings
@@ -41,6 +44,7 @@ function KvRow({ label, value, sub }: { label: string; value: ReactNode; sub?: s
 }
 
 export function InvoiceDetailAside({
+  schoolId,
   invoice,
   payments,
   settings,
@@ -109,6 +113,16 @@ export function InvoiceDetailAside({
         settings={settings}
         format={format}
       />
+
+      {schoolId && (
+        <AuditTrailCard
+          schoolId={schoolId}
+          entityType="INVOICE"
+          entityId={invoice.id}
+          settings={settings}
+          format={format}
+        />
+      )}
     </div>
   )
 }
