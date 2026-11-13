@@ -30,11 +30,15 @@ function formatInTenantPattern(date: Date, settings: ResolvedSettings, timeZone:
   switch (settings.dateFormat) {
     case 'YYYY-MM-DD':
       return `${part('year')}-${part('month')}-${part('day')}`
+    case 'YYYY/MM/DD':
+      return `${part('year')}/${part('month')}/${part('day')}`
     case 'DD/MM/YYYY':
       return `${part('day')}/${part('month')}/${part('year')}`
     case 'MM/DD/YYYY':
-    default:
       return `${part('month')}/${part('day')}/${part('year')}`
+    default:
+      // An unrecognised format must not silently reorder day and month.
+      return `${part('year')}-${part('month')}-${part('day')}`
   }
 }
 

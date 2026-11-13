@@ -113,6 +113,10 @@ describe('tenant date format per setting (FIN-8.6)', () => {
     ['DD/MM/YYYY', '13/11/2026'],
     ['MM/DD/YYYY', '11/13/2026'],
     ['YYYY-MM-DD', '2026-11-13'],
+    ['YYYY/MM/DD', '2026/11/13'],
+    // An unrecognised format falls back to ISO, never to a reordered day and month.
+    ['D.M.YYYY', '2026-11-13'],
+    ['', '2026-11-13'],
   ] as const)('%s', (dateFormat, expected) => {
     expect(formatDate('2026-11-13', { ...BASE_SETTINGS, dateFormat })).toBe(expected)
   })
