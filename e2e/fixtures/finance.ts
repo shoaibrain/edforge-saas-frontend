@@ -312,6 +312,10 @@ export interface FinanceMockOptions {
   validationErrors?: ValidationErrorEntry[]
   invoices?: Dict[]
   invoiceDetail?: Dict
+  /** Ledger audit rows for GET /finance/schools/:id/audit (FIN-4.9). */
+  auditItems?: Dict[]
+  /** userId → display name for GET /users/:id/display-name. */
+  displayNames?: Record<string, string>
   /**
    * Single-generate behavior:
    *   'ok'                          → 201 bare invoice
@@ -569,6 +573,15 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   })
 
   // ── Finance: agreements family (list / detail / versions / activate / cancel / create)
+  // ── Finance: ledger audit (FIN-4.9) + actor display names ───────────────
+  await page.route('**/api/finance/schools/*/audit?**', (route) =>
+    route.fulfill(json({ items: opts.auditItems ?? [], hasMore: false })),
+  )
+  await page.route('**/api/users/*/display-name', (route) => {
+    const userId = decodeURIComponent(new URL(route.request().url()).pathname.split('/').slice(-2)[0])
+    return route.fulfill(json({ userId, displayName: opts.displayNames?.[userId] ?? 'E2E Staff' }))
+  })
+
   await page.route('**/api/finance/schools/*/agreements**', (route) => {
     const req = route.request()
     const url = new URL(req.url())

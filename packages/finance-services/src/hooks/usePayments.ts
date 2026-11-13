@@ -37,6 +37,7 @@ import {
   getAccountStatement,
   downloadStatementPdf,
 } from '../services/invoices.service'
+import { ledgerAuditKeys } from './useLedgerAudit'
 import type {
   BulkGenerateInvoiceDto,
   BulkGenerateOptions,
@@ -221,6 +222,7 @@ export function useIssueInvoice(schoolId: string) {
   return useMutation({
     mutationFn: (invoiceId: string) => issueInvoice(schoolId, invoiceId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
@@ -235,6 +237,7 @@ export function useCancelInvoice(schoolId: string) {
     mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason?: string }) =>
       cancelInvoice(schoolId, invoiceId, reason),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
@@ -539,6 +542,7 @@ export function useRecordManualPayment(schoolId: string) {
     mutationFn: (data: RecordManualPaymentDto) =>
       recordManualPayment(schoolId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
@@ -557,6 +561,7 @@ export function useVoidPayment(schoolId: string) {
     mutationFn: ({ paymentId, data }: { paymentId: string; data: VoidPaymentDto }) =>
       voidPayment(schoolId, paymentId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
@@ -575,6 +580,7 @@ export function useCreateRefund(schoolId: string) {
     mutationFn: ({ paymentId, data }: { paymentId: string; data: CreateRefundDto }) =>
       createRefund(schoolId, paymentId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
@@ -686,6 +692,7 @@ export function useBulkIssueInvoices(schoolId: string) {
     mutationFn: (data: BulkIssueInvoicesDto) =>
       bulkIssueInvoices(schoolId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
     },
