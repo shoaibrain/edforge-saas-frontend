@@ -20,6 +20,7 @@ vi.mock('@edforge/finance-services', () => ({
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => h.approver }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
+  onSchoolChange: () => () => undefined,
 }))
 vi.mock('../../../hooks', () => ({ useUpdateStudent: () => ({ mutateAsync: vi.fn(async () => ({})) }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 's-1' }))
@@ -40,6 +41,8 @@ const student = {
 } as never
 
 const field = (name: string) => document.querySelector(`[name="${name}"]`) as HTMLInputElement
+const asOfInput = () => document.querySelector('input[type="date"][max]') as HTMLInputElement
+const sent = () => h.setOB.mock.calls.map((c) => c[0])
 const refusal = (status: number, code: string, params?: Record<string, unknown>) =>
   Object.assign(new Error(code), { response: { status, data: { code, params } } })
 
@@ -56,6 +59,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -80,7 +84,10 @@ describe('previous-balance editor (FIN-6.6)', () => {
     const [first, second] = h.setOB.mock.calls.map((c) => c[0])
     expect(first.payload).not.toHaveProperty('confirmExistingHistory')
     expect(second.payload).toMatchObject({ amount: 2500, confirmExistingHistory: true, note: 'Carried from BS 2082 books' })
-    expect(second.idempotencyKey).toBe(first.idempotencyKey)
+    // A different body gets its own key (the 4xx released the first).
+    expect(second.idempotencyKey).not.toBe(first.idempotencyKey)
+    // The revision was confirmed once; the confirmed resend does not ask again.
+    expect(window.confirm).toHaveBeenCalledTimes(1)
   })
 
   it('400 NOTE_REQUIRED is a field error on the note', async () => {
@@ -104,9 +111,9 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     fireEvent.change(field('openingBalance'), { target: { value: '1800' } })
     await save()
-    await waitFor(() =>
-      expect(screen.getAllByText('Only a Principal or a tenant administrator can lower a previous balance.').length).toBeGreaterThan(0),
-    )
+    // Approvers see no up-front hint, so this text is the field error.
+    await waitFor(() => expect(screen.getByText('Only a Principal or a tenant administrator can lower a previous balance.')).toBeTruthy())
+    expect(field('openingBalance').closest('div')?.parentElement?.textContent).toContain('Only a Principal')
   })
 
   it('someone who is not an approver cannot lower it: nothing is sent', async () => {
@@ -118,13 +125,87 @@ describe('previous-balance editor (FIN-6.6)', () => {
     expect(h.setOB).not.toHaveBeenCalled()
   })
 
-  it('a blank as-of date is sent as the school today; the account as-of is the prefill', async () => {
+  it('prefills the account as-of; a cleared date is sent as the school today, which is also the max', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-13T19:00:00Z')) // 00:45 on 14 Nov in Kathmandu
     h.setOB.mockResolvedValueOnce({})
     renderModal()
-    expect(field('openingBalanceAsOf')?.value ?? (document.querySelector('input[type="date"][max]') as HTMLInputElement).value).toBe('2026-04-01')
-    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    expect(asOfInput().value).toBe('2026-04-01')
+    expect(asOfInput().max).toBe('2026-11-14')
+    fireEvent.change(asOfInput(), { target: { value: '' } })
     await save()
     await waitFor(() => expect(h.setOB).toHaveBeenCalled())
-    expect(h.setOB.mock.calls[0][0].payload.asOf).toBe('2026-04-01')
+    expect(sent()[0].payload.asOf).toBe('2026-11-14')
+  })
+
+  it('OPENING_BALANCE_ASOF_FUTURE is a field error on the date', async () => {
+    h.setOB.mockRejectedValueOnce(refusal(400, 'OPENING_BALANCE_ASOF_FUTURE'))
+    renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    await waitFor(() => expect(screen.getByText("The as-of date can't be after the school's today.")).toBeTruthy())
+  })
+
+  it('a generic failure says so; the same body retries with the same key, an edited one gets a new key', async () => {
+    h.setOB.mockRejectedValueOnce(new Error('timeout')).mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce({})
+    renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    await waitFor(() => expect(screen.getByText('The previous balance could not be saved. Try again.')).toBeTruthy())
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(2))
+    fireEvent.change(field('openingBalance'), { target: { value: '2600' } })
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(3))
+    const [a, b, c] = sent()
+    expect(b.idempotencyKey).toBe(a.idempotencyKey)
+    expect(c.idempotencyKey).not.toBe(a.idempotencyKey)
+  })
+
+  it('IDEMPOTENCY_KEY_REUSED drops the key, so the next save of the same body gets a new one', async () => {
+    h.setOB.mockRejectedValueOnce(refusal(409, 'IDEMPOTENCY_KEY_REUSED')).mockResolvedValueOnce({})
+    renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(1))
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(2))
+    expect(sent()[1].idempotencyKey).not.toBe(sent()[0].idempotencyKey)
+  })
+
+  it('after a success the key is cleared: saving again mints a new one', async () => {
+    h.setOB.mockResolvedValue({})
+    renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(1))
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(2))
+    expect(sent()[1].idempotencyKey).not.toBe(sent()[0].idempotencyKey)
+  })
+
+  it('a non-approver may still raise it, or change only the note or date', async () => {
+    h.approver = false
+    h.setOB.mockResolvedValue({})
+    renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(1))
+    cleanup()
+    renderModal()
+    fireEvent.change(field('openingBalanceNote'), { target: { value: 'Corrected note' } })
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(2))
+    expect(sent()[1].payload).toMatchObject({ amount: 2000, note: 'Corrected note' })
+  })
+
+  it('after the history warning, saving without a note is held back on the client', async () => {
+    h.setOB.mockRejectedValueOnce(refusal(409, 'OPENING_BALANCE_HAS_HISTORY'))
+    renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    await waitFor(() => expect(screen.getByText(/already has invoices or payments in EdForge/)).toBeTruthy())
+    await save()
+    expect(h.setOB).toHaveBeenCalledTimes(1)
   })
 })

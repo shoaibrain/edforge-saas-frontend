@@ -27,7 +27,7 @@ import {
 } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
 import { useIsConcessionApprover } from '@edforge/abac'
-import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { getSchoolContext, onSchoolChange } from '@edforge/config/school-context-channel'
 import { useUpdateStudent } from '../../hooks'
 import { parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -171,11 +171,15 @@ export function EditStudentModal({
 
   const setOpeningBalanceMutation = useSetOpeningBalance(schoolId ?? '')
   const approver = useIsConcessionApprover(schoolId)
-  const regional = getSchoolContext().resolvedSettings
+  // Settings can arrive after mount; follow the shell's school context.
+  const [regional, setRegional] = useState(() => getSchoolContext().resolvedSettings)
+  useEffect(() => onSchoolChange((ctx) => setRegional(ctx.resolvedSettings)), [])
   const today = schoolToday(regional?.timezone)
-  // FIN-6.6: one Idempotency-Key per submission of the previous balance; a
-  // retry or the confirmed resend reuses it (a 4xx releases it server-side).
-  const openingKeyRef = useRef<string | null>(null)
+  // FIN-6.6: one Idempotency-Key per previous-balance request. A retry of the
+  // same body reuses it; an edited body gets a new key (the PUT sets an
+  // absolute amount, so a fresh key is safe), and so does a key the server
+  // reports as reused.
+  const openingKeyRef = useRef<{ signature: string; key: string } | null>(null)
   // The server said the account already has invoices or payments (409).
   const [historyConfirm, setHistoryConfirm] = useState(false)
   const [openingError, setOpeningError] = useState<string | null>(null)
@@ -288,7 +292,8 @@ export function EditStudentModal({
     // (not just the note or asOf). Operators expect a hard checkpoint
     // when money is being adjusted; a typo in the note shouldn't trip
     // the same dialog.
-    if (isRevision) {
+    // The confirmed resend after a history warning was already confirmed.
+    if (isRevision && !historyConfirm) {
       const ok = window.confirm(
         `Revise opening balance from ${formatNpr(billingAccount.openingBalance)} ` +
           `to ${formatNpr(typeof data.openingBalance === 'number' ? data.openingBalance : 0)}?\n\n` +
@@ -320,21 +325,25 @@ export function EditStudentModal({
       // update first (the visible "Save Changes" intent), then the
       // finance write.
       if (financialChanged && accountId) {
-        openingKeyRef.current ??= crypto.randomUUID()
+        const payload = {
+          amount: newAmount,
+          asOf: data.openingBalanceAsOf || today,
+          note: data.openingBalanceNote?.trim() || undefined,
+          ...(historyConfirm && { confirmExistingHistory: true }),
+        }
+        const signature = JSON.stringify([accountId, payload])
+        if (openingKeyRef.current?.signature !== signature) {
+          openingKeyRef.current = { signature, key: crypto.randomUUID() }
+        }
         try {
-          await setOpeningBalanceMutation.mutateAsync({
-            accountId,
-            idempotencyKey: openingKeyRef.current,
-            payload: {
-              amount: newAmount,
-              asOf: data.openingBalanceAsOf || today,
-              note: data.openingBalanceNote?.trim() || undefined,
-              ...(historyConfirm && { confirmExistingHistory: true }),
-            },
-          })
+          await setOpeningBalanceMutation.mutateAsync({ accountId, idempotencyKey: openingKeyRef.current.key, payload })
         } catch (error) {
           const { code, params } = refusalOf(error)
           switch (code) {
+            case 'IDEMPOTENCY_KEY_REUSED':
+              openingKeyRef.current = null
+              setOpeningError('The previous balance could not be saved. Try again.')
+              return
             case 'OPENING_BALANCE_HAS_HISTORY':
               setHistoryConfirm(true)
               if (!data.openingBalanceNote?.trim()) {
