@@ -8,6 +8,8 @@
  */
 
 import { apiGet } from '@edforge/api-client'
+import type { FinancePaginatedResponse } from '../types/pagination'
+import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-response'
 
 export type LedgerAuditSubjectType =
   | 'PAYMENT'
@@ -63,7 +65,10 @@ export async function getLedgerAudit(schoolId: string, query: LedgerAuditQuery):
   }
   if (query.limit) params.limit = query.limit
   if (query.cursor) params.cursor = query.cursor
-  return apiGet<LedgerAuditPage>(`/finance/schools/${schoolId}/audit`, params)
+  const page = normalizeFinanceListResponse(
+    await apiGet<FinancePaginatedResponse<LedgerAuditEntry>>(`/finance/schools/${schoolId}/audit`, params),
+  )
+  return { items: page.items, hasMore: page.hasMore, lastEvaluatedKey: page.lastEvaluatedKey }
 }
 
 /** The per-student shares a multi-student void or refund records in `after.shares`. */

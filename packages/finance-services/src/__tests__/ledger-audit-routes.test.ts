@@ -31,6 +31,15 @@ describe('ledger audit service', () => {
     expect(apiGet.mock.calls[0][1]).toEqual({ entityType: 'PAYMENT', entityId: 'p-1' })
   })
 
+  it('reads a page without items as empty, so the card never sees undefined rows', async () => {
+    apiGet.mockResolvedValue({})
+    await expect(getLedgerAudit('s-1', { entityType: 'INVOICE', entityId: 'i-1' })).resolves.toEqual({
+      items: [],
+      hasMore: false,
+      lastEvaluatedKey: undefined,
+    })
+  })
+
   it('reads well-formed shares and ignores anything else', () => {
     const entry = {
       after: { shares: [{ studentId: 's-a', amount: 10 }, { studentId: 5 }, null, 'x'] },
