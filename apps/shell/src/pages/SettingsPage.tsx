@@ -6,6 +6,7 @@
  * Features a Google Account-inspired overview with Account/Workspace sections.
  */
 
+import { usePermission } from '@edforge/abac'
 import { Outlet, useLocation } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import {
@@ -71,6 +72,7 @@ function SettingsOverviewContent({
   userRole?: string
 }) {
   const { t } = useTranslation('settings')
+  const canViewBilling = usePermission('view', 'billing')
 
   // Quick action items for the pill row
   const quickActions: QuickActionProps[] = [
@@ -82,8 +84,12 @@ function SettingsOverviewContent({
     // Sprint M2 — branding read; M3 will toggle the same page into edit
     // (Branding / Fee Structures / Payment Gateways have no bespoke glyph → generic motion.)
     { label: t('overview.actions.branding'), icon: Paintbrush, href: '/settings/branding' },
-    { label: t('overview.actions.feeStructures'), icon: CreditCard, href: '/finance/configuration/fee-structures' },
-    { label: t('overview.actions.paymentGateways'), icon: CreditCard, href: '/finance/configuration/payment-gateways' },
+    ...(canViewBilling
+      ? [
+          { label: t('overview.actions.feeStructures'), icon: CreditCard, href: '/finance/configuration/fee-structures' },
+          { label: t('overview.actions.paymentGateways'), icon: CreditCard, href: '/finance/configuration/payment-gateways' },
+        ]
+      : []),
   ]
 
   return (
