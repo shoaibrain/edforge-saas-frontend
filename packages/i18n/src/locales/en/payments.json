@@ -834,7 +834,7 @@
       "singleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Choose Return money instead.",
       "notAdjustable": "This invoice's charge cannot be lowered by that amount (it is cancelled, written off or has less paid). Choose Return money instead.",
       "adjustmentsDisabled": "Lowering the charge is not turned on for this school yet, so that option is no longer offered. Refund with Return money instead.",
-      "approverRequired": "Lowering the charge needs the school's Principal or a tenant administrator. Choose Return money, or ask the Principal."
+      "approverRequired": "This refund lowers what the family owes, so it needs the school's Principal or a tenant administrator."
     },
     "refundMode": {
       "label": "What does this refund do to the charge?",
@@ -2029,7 +2029,34 @@
     "billingPeriodNotMapped": "This billing period does not name a month or term, so the fee cannot be priced for a student who joined mid-year. Choose a month or term.",
     "proRateLookupUnavailable": "The student's enrollment could not be checked just now. Try again in a moment.",
     "studentNotInSchool": "This student is not enrolled at this school.",
-    "identityUnavailable": "Your access could not be checked just now. Try again in a moment."
+    "identityUnavailable": "Your access could not be checked just now. Try again in a moment.",
+    "feeStructureNotBillable": "That fee is not set up to be billed (it is inactive, or for another school or year). Check the fee structure and try again.",
+    "idempotencyKeyRequired": "The request was missing its safety key, so nothing was saved. Reload the page and try again.",
+    "idempotencyKeyReused": "This request was already sent with different details, so it was not repeated. Close the form, check the record, and start again.",
+    "idempotencyRequestCommitted": "This was already saved, but the answer was lost on the way back. Open the record instead of sending it again.",
+    "statusChangeReasonRequired": "Give a reason to cancel or write off this invoice.",
+    "approverRequired": "This needs the school's Principal or a tenant administrator. Ask the Principal to do it.",
+    "refundAdjustmentSingleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Refund it without lowering the charge.",
+    "chargeAdjustmentsDisabled": "Lowering charges is not turned on for this school yet.",
+    "adjustmentExceedsAmountDue": "That is more than is still due on the invoice. Enter a smaller amount.",
+    "invoiceNotAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or overdue invoice can.",
+    "creditNoteNotActive": "This credit note is no longer active, so it cannot be applied.",
+    "creditNoteBalanceExceeded": "That is more than the credit note has left.",
+    "creditNoteStudentMismatch": "A credit note applies only to its own student's invoices.",
+    "transactionTooLarge": "This change touches too many records to make in one step. Contact support.",
+    "invalidCursor": "The list could not continue from where it was. Reload it from the start.",
+    "creditNoteCurrencyMismatch": "The credit note is in a different currency from the invoice.",
+    "creditNoteNotEffective": "This credit note is not in effect yet.",
+    "creditNoteExpired": "This credit note has expired.",
+    "creditNoteTypeNotApplicable": "This kind of credit note cannot be applied to an invoice.",
+    "approverRequiredFor": {
+      "write_off": "Writing off an invoice needs the school's Principal or a tenant administrator.",
+      "cancel_overdue": "Cancelling an overdue invoice needs the school's Principal or a tenant administrator.",
+      "charge_adjustment": "Adjusting a charge needs the school's Principal or a tenant administrator.",
+      "price_reduced_refund": "A refund that lowers the charge needs the school's Principal or a tenant administrator.",
+      "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
+      "reversal_on_written_off": "Voiding or refunding a payment on a written-off invoice needs the school's Principal or a tenant administrator."
+    }
   },
   "auditTrail": {
     "title": "Audit trail",

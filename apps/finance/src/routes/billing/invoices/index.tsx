@@ -61,6 +61,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { formatDateDual } from '../../../utils/format-date'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { useIsConcessionApprover } from '../../../lib/concession-approver'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { utcDayStart } from '../../../utils/school-date'
 import { notifyComingSoon } from '../../../components/shared'
@@ -153,7 +154,7 @@ export default function InvoicesPage() {
   const [bulkPdfExportTarget, setBulkPdfExportTarget] = useState<Invoice[] | null>(null)
 
   // Cancel dialog state
-  const [cancelTarget, setCancelTarget] = useState<{ id: string; invoiceNumber: string; amountPaid: number } | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<{ id: string; invoiceNumber: string; amountPaid: number; status: Invoice['status'] } | null>(null)
 
   // Sprint B-tail: list page opts into the Unknown-grade chip so operators
   // can audit rows the A.5 backfill flagged `gradeLevelResolutionStatus:
@@ -193,6 +194,7 @@ export default function InvoicesPage() {
 
   const issueMutation = useIssueInvoice(schoolId ?? '')
   const cancelMutation = useCancelInvoice(schoolId ?? '')
+  const approver = useIsConcessionApprover(schoolId)
   const bulkIssueMutation = useBulkIssueInvoices(schoolId ?? '')
 
   const countSuffix = hasMore ? '+' : ''
@@ -239,6 +241,7 @@ export default function InvoicesPage() {
       id: invoice.id,
       invoiceNumber: invoice.invoiceNumber || invoice.id.slice(0, 8),
       amountPaid: invoice.amountPaid ?? 0,
+      status: invoice.status,
     })
   }
 
@@ -775,6 +778,7 @@ export default function InvoicesPage() {
             amountPaid={cancelTarget.amountPaid}
             format={format}
             isPending={cancelMutation.isPending}
+            approverOnly={cancelTarget.status === 'overdue' && !approver}
             onConfirm={handleConfirmCancel}
             onClose={() => setCancelTarget(null)}
           />

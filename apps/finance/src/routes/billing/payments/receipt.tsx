@@ -27,6 +27,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
 import {
@@ -71,8 +72,8 @@ export default function FinanceReceiptPage() {
       await voidMutation.mutateAsync({ paymentId: payment.id, data: { reason } })
       toast.success(t('paymentsList.voidSuccess'))
       setVoidOpen(false)
-    } catch {
-      toast.error(t('paymentsList.voidFailed'))
+    } catch (err) {
+      toast.error(financeErrorMessage(err, t) ?? t('paymentsList.voidFailed'))
     }
   }
 

@@ -236,6 +236,7 @@ export default function InvoiceDetailPage() {
             heldPaymentsLoading={payments === undefined}
             format={format}
             isPending={cancelMutation.isPending}
+            approverOnly={invoice.status === 'overdue' && !approver}
             onConfirm={handleConfirmCancel}
             onClose={() => setShowCancelDialog(false)}
           />
