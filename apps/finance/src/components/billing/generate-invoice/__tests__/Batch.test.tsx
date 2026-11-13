@@ -50,6 +50,8 @@ const h = vi.hoisted(() => ({
   job: undefined as unknown,
   navigate: vi.fn(),
   previewCalls: [] as unknown[][],
+  /** The preview request is still in flight. */
+  fetching: false,
   freshFees: false,
 }))
 
@@ -72,7 +74,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       const data = h.previews
         ? requests.filter((r) => h.previews![r.grade]).map((r) => ({ grade: r.grade, preview: h.previews![r.grade] }))
         : undefined
-      return { data, isFetching: false, isError: false }
+      return { data, isFetching: h.fetching, isError: false }
     },
     useAsyncBulkJob: () => ({ data: h.job }),
     useIssueInvoicesInChunks: () => ({ mutate: h.issue, isPending: false }),
@@ -167,6 +169,7 @@ afterEach(() => {
   h.counts = null
   h.rosterEnabled = []
   h.previews = null
+  h.fetching = false
 })
 
 describe('Batch — who and what', () => {
@@ -231,6 +234,18 @@ describe('Batch — who and what', () => {
     // The catalog says 2 × 2,000 with no VAT; the server bills 2 × 1,130.
     expect(total.startsWith('2260')).toBe(true)
     expect(screen.queryByText('generateInvoices.batch.estimateNote')).not.toBeInTheDocument()
+  })
+
+  it('dims the total and says it is being checked while the server prices it', async () => {
+    await readyOneGrade()
+    expect(screen.queryByText('generateInvoices.batch.totalChecking')).toBeNull()
+    h.fetching = true
+    pickFee('Exam')
+    pickFee('Exam')
+    expect(await screen.findByText('generateInvoices.batch.totalChecking')).toBeInTheDocument()
+    const total = screen.getByText('generateInvoices.batch.total').nextElementSibling as HTMLElement
+    expect(total.className).toContain('opacity-50')
+    expect(total.getAttribute('aria-busy')).toBe('true')
   })
 
   it('estimates only the grade the server could not check student by student', async () => {
@@ -377,6 +392,38 @@ describe('Batch — the Idempotency-Key', () => {
 })
 
 describe('Batch — after generating', () => {
+  it("reports the server's total as billed when the check came from the server", async () => {
+    const taxedLine = { feeStructureId: 'Exam', kind: 'fee', name: 'Exam', amount: 1000, discount: 0, taxAmount: 130, total: 1130 }
+    h.previews = {
+      '1': {
+        studentCount: 2,
+        eligibleCount: 2,
+        duplicateCount: 0,
+        estimatedDurationSec: 1,
+        students: [billable('a', 1130, { lines: [taxedLine] }), billable('b', 1130, { lines: [taxedLine] })],
+        totals: { invoices: 2, students: 2, total: 2260 },
+      },
+    }
+    await readyOneGrade()
+    fireEvent.click(generateButton())
+    act(() => lastCall()[1].onSuccess({ mode: 'sync', generated: 2, skipped: 0, errors: [], invoiceIds: ['i1', 'i2'] }))
+
+    await screen.findByText('generateInvoices.result.title')
+    expect(screen.getByText('generateInvoices.result.totalSub')).toBeInTheDocument()
+    expect(screen.queryByText('generateInvoices.result.totalUnknown')).toBeNull()
+  })
+
+  it('never calls the page estimate "Total billed"', async () => {
+    // No server answer: the panel total is the page's own estimate.
+    await readyOneGrade()
+    fireEvent.click(generateButton())
+    act(() => lastCall()[1].onSuccess({ mode: 'sync', generated: 2, skipped: 0, errors: [], invoiceIds: ['i1', 'i2'] }))
+
+    await screen.findByText('generateInvoices.result.title')
+    expect(screen.getByText('generateInvoices.result.totalUnknown')).toBeInTheDocument()
+    expect(screen.queryByText('generateInvoices.result.totalSub')).toBeNull()
+  })
+
   it('issues the drafts the server reported, and offers to finish the ones left', async () => {
     await readyOneGrade()
     fireEvent.click(generateButton())

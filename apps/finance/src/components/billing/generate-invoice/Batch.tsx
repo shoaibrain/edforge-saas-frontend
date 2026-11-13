@@ -105,7 +105,9 @@ export function Batch({ schoolId }: { schoolId: string }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [outcome, setOutcome] = useState<BatchOutcome | null>(null)
   const [jobId, setJobId] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState<{ invoices: number; total: number } | null>(null)
+  // `fromServer`: whether the total checked at dispatch was the server's pricing.
+  // Only then may the result call it "Total billed"; an estimate is not a bill.
+  const [submitted, setSubmitted] = useState<{ invoices: number; total: number; fromServer: boolean } | null>(null)
   const [inFlight, setInFlight] = useState(false)
 
   const countsQuery = useGradeCounts(schoolId)
@@ -357,7 +359,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
       fallbackName: t('generateInvoices.charges.oneOffFallback'),
     })
     retryBase.current = onlyStudentIds ? outcome : null
-    if (!onlyStudentIds) setSubmitted({ invoices: check.invoices, total: check.total })
+    if (!onlyStudentIds) setSubmitted({ invoices: check.invoices, total: check.total, fromServer: fromServer && !checking })
     setInFlight(false)
     generate.mutate(
       { data: dto, options: { idempotencyKey: keyFor(dto) } },
@@ -461,7 +463,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
         key={outcome.invoiceIds?.length ?? 0}
         schoolId={schoolId}
         outcome={outcome}
-        totalBilled={submitted && submitted.invoices === outcome.created ? submitted.total : undefined}
+        totalBilled={submitted?.fromServer && submitted.invoices === outcome.created ? submitted.total : undefined}
         period={periodLabel}
         academicYear={invoice.academicYear}
         dueLabel={formatDate(invoice.dueDate, settings)}
@@ -607,8 +609,19 @@ export function Batch({ schoolId }: { schoolId: string }) {
             </div>
             <div className="flex items-baseline justify-between gap-3 border-t border-[rgb(var(--border-primary))] pt-2">
               <span className="font-semibold text-[rgb(var(--text-primary))]">{t('generateInvoices.batch.total')}</span>
-              <span className="font-mono text-xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(check.total)}</span>
+              <span
+                className={cn(
+                  'font-mono text-xl font-bold tabular-nums text-[rgb(var(--text-primary))]',
+                  checking && 'opacity-50',
+                )}
+                aria-busy={checking || undefined}
+              >
+                {format(check.total)}
+              </span>
             </div>
+            {checking && (
+              <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('generateInvoices.batch.totalChecking')}</p>
+            )}
             {!waiting && !checking && (
               <p className="text-xs text-[rgb(var(--text-tertiary))]">
                 {fromServer ? t('generateInvoices.batch.totalFromServer') : t('generateInvoices.one.fallbackNote')}
