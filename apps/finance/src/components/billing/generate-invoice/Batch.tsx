@@ -58,6 +58,7 @@ import { bucketByGrade, compareGrades, UNKNOWN_GRADE } from './selection'
 import { CARD, CARD_HEAD, CARD_TITLE } from './styles'
 import { TERM_OPTIONS, defaultAcademicYear, defaultSettings, emptySelection, type CustomLine, type InvoiceSettings, type SelectionState } from './types'
 import { useDebouncedValue } from './use-debounced'
+import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 
 /** Above this many students the server runs the batch in the background. */
 const RUNS_IN_BACKGROUND_ABOVE = 25
@@ -375,7 +376,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
             setInFlight(true)
             return
           }
-          if (response) idempotency.current = null
+          if (!keepsIdempotencyKey(err)) idempotency.current = null
           toast.error(response?.data?.message ?? t('generateInvoices.batch.failed'))
         },
       },

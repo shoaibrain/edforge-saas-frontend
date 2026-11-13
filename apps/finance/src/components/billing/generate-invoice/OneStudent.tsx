@@ -30,7 +30,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { daysPastDue } from '../../../routes/billing/payments/payment-allocation'
-import { extractApiMessage, extractValidationErrors } from '../../../lib/api-validation-errors'
+import { extractApiMessage, extractValidationErrors, keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
 import { StudentSearchInput, type SelectedStudent } from '../StudentSearchInput'
@@ -406,7 +406,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
         toast.error(message)
         return
       }
-      if (response) idempotency.current = null
+      if (!keepsIdempotencyKey(err)) idempotency.current = null
       if (!overrideAgreement) {
         const conflict = parseAgreementActive(err)
         if (conflict) {

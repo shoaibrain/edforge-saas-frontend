@@ -426,6 +426,37 @@ describe('One student — the Idempotency-Key', () => {
     expect(keys()[1]).toBe(keys()[0])
   })
 
+  it('the key is a UUID', async () => {
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(keys()[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+  })
+
+  it.each([504, 502])('keeps the key after a %i, which the create may have outlived', async (status) => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('gateway'), { response: { status, data: { message: 'Gateway Timeout' } } })
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).toBe(keys()[0])
+  })
+
+  it.each([400, 409, 500])('a definitive %i ends the key: the next press sends a new one', async (status) => {
+    h.mutateAsync.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('no'), { response: { status, data: { message: 'Nope' } } })
+    })
+    await ready()
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    fireEvent.click(issueButton())
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(keys()[1]).not.toBe(keys()[0])
+  })
+
   it('takes a new key when the invoice changes', async () => {
     h.mutateAsync.mockImplementationOnce(async () => {
       throw new Error('Network Error')

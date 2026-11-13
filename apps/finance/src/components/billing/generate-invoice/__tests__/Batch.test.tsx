@@ -358,6 +358,14 @@ describe('Batch — the Idempotency-Key', () => {
     expect(keys()[0]).not.toBe(keys()[1])
   })
 
+  it.each([504, 502])('keeps the key after a %i, which the run may have outlived', async (status) => {
+    await readyOneGrade()
+    fireEvent.click(generateButton())
+    act(() => lastCall()[1].onError({ response: { status, data: { message: 'Gateway Timeout' } } }))
+    fireEvent.click(generateButton())
+    expect(keys()[0]).toBe(keys()[1])
+  })
+
   it('keeps the key, and says so, while the server is still running it', async () => {
     await readyOneGrade()
     fireEvent.click(generateButton())
