@@ -22,11 +22,13 @@ interface BsDatePickerProps {
   onChange: (isoDate: string) => void
   minDate?: string  // Gregorian ISO
   maxDate?: string  // Gregorian ISO
+  /** The day to open on when there is no value (e.g. the school's today); defaults to the device's day. */
+  today?: string  // Gregorian ISO
   disabled?: boolean
   className?: string
 }
 
-export function BsDatePicker({ value, onChange, disabled, className }: BsDatePickerProps) {
+export function BsDatePicker({ value, onChange, minDate, maxDate, today, disabled, className }: BsDatePickerProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
 
@@ -35,10 +37,13 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
     if (value) {
       try { return gregorianToBs(value) } catch { /* fall through */ }
     }
+    if (today) {
+      try { return gregorianToBs(today) } catch { /* fall through */ }
+    }
     const now = new Date()
     const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     return gregorianToBs(iso)
-  }, [value])
+  }, [value, today])
 
   const [viewYear, setViewYear] = useState(currentBs.year)
   const [viewMonth, setViewMonth] = useState(currentBs.month)
@@ -55,13 +60,21 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
     } catch { return 0 }
   }, [viewYear, viewMonth])
 
+  /** A day outside minDate…maxDate cannot be picked. */
+  const isOutOfRange = useCallback((day: number) => {
+    try {
+      const iso = bsToGregorian(viewYear, viewMonth, day)
+      return (!!minDate && iso < minDate) || (!!maxDate && iso > maxDate)
+    } catch { return true }
+  }, [viewYear, viewMonth, minDate, maxDate])
+
   const handleDayClick = useCallback((day: number) => {
-    if (disabled) return
+    if (disabled || isOutOfRange(day)) return
     try {
       const iso = bsToGregorian(viewYear, viewMonth, day)
       onChange(iso)
     } catch { /* invalid date */ }
-  }, [viewYear, viewMonth, onChange, disabled])
+  }, [viewYear, viewMonth, onChange, disabled, isOutOfRange])
 
   const navigateMonth = (delta: number) => {
     let newMonth = viewMonth + delta
@@ -165,11 +178,12 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
         {Array.from({ length: daysInMonth }).map((_, i) => {
           const day = i + 1
           const selected = isSelected(day)
+          const unavailable = disabled || isOutOfRange(day)
           return (
             <button
               key={day}
               type="button"
-              disabled={disabled}
+              disabled={unavailable}
               onClick={() => handleDayClick(day)}
               aria-label={`${day} ${getBsMonthName(viewMonth, bsLocale)} ${viewYear}`}
               aria-pressed={selected}
@@ -179,7 +193,7 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
                   ? 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] font-semibold shadow-sm'
                   : 'hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]'
                 }
-                ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+                ${unavailable ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
               `}
             >
               {day}
@@ -219,11 +233,13 @@ interface DateInputProps {
   compact?: boolean
   /** Shown when there is no date. */
   placeholder?: string
-  /** Latest selectable ISO date for the native picker (typed values are still the caller's to validate). */
+  /** Latest selectable ISO date, in both the native and the BS picker (typed values are still the caller's to validate). */
   max?: string
+  /** The day the BS picker opens on when there is no value (the school's today). */
+  today?: string
 }
 
-export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max }: DateInputProps) {
+export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max, today }: DateInputProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
   const [showPicker, setShowPicker] = useState(false)
@@ -326,6 +342,8 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
             <BsDatePicker
               value={value}
               onChange={(iso) => { onChange(iso); setShowPicker(false) }}
+              maxDate={max}
+              today={today}
               disabled={disabled}
             />
           </div>,
