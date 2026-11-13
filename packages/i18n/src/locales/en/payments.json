@@ -1801,10 +1801,12 @@
       "checkingHistory": "Checking the student's billing history…",
       "checkingInvoice": "Checking the invoice with the server…",
       "draftPeriod": "Save {{period}} invoice as draft",
-      "fallbackNote": "Any sibling discount is applied when the invoice is generated.",
+      "fallbackNote": "This is an estimate: pro-rating for a student who joined mid-year and any sibling discount are applied when the invoice is generated.",
       "historyFailed": "The student's billing history could not be loaded, so already-billed fees can't be marked.",
       "issuePeriod": "Issue {{period}} invoice",
-      "resolveFlags": "Remove or replace the charges marked above."
+      "resolveFlags": "Remove or replace the charges marked above.",
+      "priceChecking": "Checking the price with the server…",
+      "checkPriceAgain": "Check the price again"
     },
     "batch": {
       "who": "Who",
