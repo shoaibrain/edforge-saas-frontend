@@ -157,6 +157,7 @@ export {
   useIssueInvoice,
   useCancelInvoice,
   useInvoicePayments,
+  useRereadInvoice,
   useFamilyOpenInvoices,
   useInitiatePayment,
   useVerifyPayment,

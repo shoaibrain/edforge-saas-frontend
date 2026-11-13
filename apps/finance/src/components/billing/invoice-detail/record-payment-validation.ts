@@ -29,6 +29,7 @@ export type RecordPaymentValidationError =
   | 'overpayment'
   | 'over_cap'
   | 'reference_required'
+  | 'paid_date_required'
   | 'paid_date_future'
 
 export function validateRecordPayment(
@@ -40,6 +41,7 @@ export function validateRecordPayment(
   if (draft.gateway !== 'cash' && draft.reference.trim().length === 0) {
     return 'reference_required'
   }
+  if (draft.paidDate !== undefined && draft.paidDate.trim() === '') return 'paid_date_required'
   if (draft.paidDate && draft.schoolToday && isFuturePaidDate(draft.paidDate, draft.schoolToday)) {
     return 'paid_date_future'
   }

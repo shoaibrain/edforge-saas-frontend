@@ -14,16 +14,23 @@
  *   2. regenerated on the next drawer-open,
  * because (1) alone also passes on a hardcoded constant, which would make
  * every subsequent payment on that invoice a silent no-op.
+ *
+ * FIN-3.5 review: a request whose answer was lost may have been recorded.
+ * The drawer re-reads the invoice, shows a payment it finds as recorded,
+ * and otherwise lets only the SAME request go again unless the cashier
+ * confirms a change. The figures it shows come from the server.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Invoice, Payment, RecordManualPaymentDto } from '@edforge/types'
+import { toast } from 'sonner'
 
 const recordedDtos: RecordManualPaymentDto[] = []
 /** Queue of outcomes for successive mutateAsync calls; defaults to success. */
-type Outcome = 'ok' | 'fail' | { pay: Partial<Payment> } | { err: unknown }
+type Outcome = 'ok' | 'fail' | { pay: Partial<Payment> & { invoiceAmountDue?: number } } | { err: unknown }
 let outcomes: Outcome[] = []
+let onCall: (() => void) | null = null
 
 const payment = {
   id: 'pay-1',
@@ -32,38 +39,57 @@ const payment = {
 
 const mutateAsync = vi.fn(async (dto: RecordManualPaymentDto): Promise<Payment> => {
   recordedDtos.push(dto)
+  onCall?.()
   const outcome = outcomes[recordedDtos.length - 1]
-  if (outcome === 'fail') throw new Error('network timeout')
+  if (outcome === 'fail') throw new Error('timeout of 30000ms exceeded')
   if (outcome && typeof outcome === 'object' && 'err' in outcome) throw outcome.err
   if (outcome && typeof outcome === 'object' && 'pay' in outcome) return { ...payment, ...outcome.pay } as Payment
   return payment
 })
+
+/** What a re-read of the invoice returns, in order; the last one repeats. */
+type Reread = { invoice: Partial<Invoice>; payments: Partial<Payment>[] } | 'error'
+let rereads: Reread[] = []
+const rereadInvoice = vi.fn(async () => {
+  const next = rereads.length > 1 ? rereads.shift()! : rereads[0]
+  if (!next || next === 'error') throw new Error('network')
+  return next
+})
+let knownPayments: Partial<Payment>[] = []
 
 const apiError = (code: string, message: string) =>
   Object.assign(new Error(message), { response: { status: 409, data: { code, message } } })
 
 vi.mock('@edforge/finance-services', () => ({
   useRecordManualPayment: () => ({ mutateAsync, isPending: false }),
+  useRereadInvoice: () => rereadInvoice,
+  useInvoicePayments: () => ({ data: knownPayments }),
 }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
+// Values are kept in the rendered text, so the figures a message carries can be asserted.
 vi.mock('@edforge/i18n', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (key: string, o?: Record<string, unknown>) => (o ? `${key}${JSON.stringify(o)}` : key),
+    i18n: { language: 'en' },
+  }),
 }))
 
 vi.mock('@edforge/types/use-currency', () => ({
   useCurrency: () => ({ format: (n: number) => String(n), formatCompact: (n: number) => String(n) }),
 }))
 
+let timezone: string | undefined
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
     calendarSystem: 'gregorian',
     enableDualDateDisplay: false,
+    timezone,
   }),
 }))
 
@@ -73,7 +99,7 @@ vi.mock('../../../../hooks/useCurrentUserName', () => ({
 
 import { RecordPaymentDrawer } from '../RecordPaymentDrawer'
 
-const invoice = {
+let invoice = {
   id: 'inv-1',
   invoiceNumber: 'INV-0001',
   studentName: 'Test Student',
@@ -97,23 +123,39 @@ function renderDrawer() {
   return { setOpen }
 }
 
-async function submit() {
+const button = (pattern: RegExp) =>
+  screen.getAllByRole('button').find((b) => pattern.test(b.textContent ?? '')) as HTMLButtonElement | undefined
+
+const recordButton = () => button(/^recordPayment\.drawer\.(recordAmount|recordAgain|checking)/)
+
+async function press(target: HTMLButtonElement | undefined) {
+  if (!target) throw new Error('button not found')
   await act(async () => {
-    fireEvent.click(
-      screen.getByRole('button', { name: 'recordPayment.drawer.recordAmount' })
-    )
+    fireEvent.click(target)
   })
+}
+
+async function submit() {
+  await press(recordButton())
 }
 
 const keys = () => recordedDtos.map((dto) => dto.idempotencyKey)
 
+function resetAll() {
+  cleanup()
+  recordedDtos.length = 0
+  outcomes = []
+  onCall = null
+  rereads = [{ invoice: { amountDue: invoice.amountDue }, payments: [] }]
+  knownPayments = []
+  timezone = undefined
+  mutateAsync.mockClear()
+  rereadInvoice.mockClear()
+  vi.mocked(toast.success).mockClear()
+}
+
 describe('RecordPaymentDrawer idempotency key (#501)', () => {
-  beforeEach(() => {
-    cleanup()
-    recordedDtos.length = 0
-    outcomes = []
-    mutateAsync.mockClear()
-  })
+  beforeEach(resetAll)
 
   it('reuses one key when the operator retries a failed submit in the same drawer-open', async () => {
     outcomes = ['fail', 'ok']
@@ -144,6 +186,8 @@ describe('RecordPaymentDrawer idempotency key (#501)', () => {
 })
 
 describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
+  beforeEach(resetAll)
+
   it('keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read', () => {
     renderDrawer()
     const input = screen.getByLabelText('recordPayment.drawer.amountLabel') as HTMLInputElement
@@ -156,22 +200,29 @@ describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
 })
 
 describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
-  beforeEach(() => {
-    cleanup()
-    recordedDtos.length = 0
-    outcomes = []
-    mutateAsync.mockClear()
-  })
+  beforeEach(resetAll)
 
   it("refuses a paid date after the school's today and records nothing", async () => {
     renderDrawer()
     const date = document.getElementById('record-payment-date') as HTMLInputElement
     expect(date.max).toBe(date.value)
+    // happy-dom clears a value above `max`; the JS check is what is under test.
+    date.removeAttribute('max')
     fireEvent.change(date, { target: { value: '2099-01-01' } })
 
     expect(screen.getByRole('alert').textContent).toBe('recordPayment.paidDateFuture')
-    const record = screen.getByRole('button', { name: 'recordPayment.drawer.recordAmount' }) as HTMLButtonElement
-    expect(record.disabled).toBe(true)
+    expect(recordButton()?.disabled).toBe(true)
+    await submit()
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('a cleared paid date is refused, never sent as an empty string', async () => {
+    renderDrawer()
+    const date = document.getElementById('record-payment-date') as HTMLInputElement
+    fireEvent.change(date, { target: { value: '' } })
+
+    expect(screen.getByRole('alert').textContent).toBe('recordPayment.paidDateRequired')
+    expect(recordButton()?.disabled).toBe(true)
     await submit()
     expect(mutateAsync).not.toHaveBeenCalled()
   })
@@ -185,30 +236,111 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
 })
 
 describe('RecordPaymentDrawer request-bound key and truthful panel (FIN-3.5)', () => {
-  beforeEach(() => {
-    cleanup()
-    recordedDtos.length = 0
-    outcomes = []
-    mutateAsync.mockClear()
-  })
+  beforeEach(resetAll)
+  afterEach(() => vi.useRealTimers())
 
   const amountField = () => screen.getByLabelText('recordPayment.drawer.amountLabel') as HTMLInputElement
+  const panelText = () => document.body.textContent ?? ''
 
-  it('a timed-out submit followed by an edited amount is a new request with a new key', async () => {
-    outcomes = ['fail', 'ok']
+  it('the audit case: 2,000 due, 1,000 committed then the answer is lost — shown as recorded, nothing posted twice', async () => {
+    invoice = { ...invoice, amountDue: 2000 }
+    outcomes = ['fail']
+    rereads = [
+      {
+        invoice: { amountDue: 1000 },
+        payments: [{ id: 'pay-9', amount: 1000, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0009' }],
+      },
+    ]
     renderDrawer()
-    fireEvent.change(amountField(), { target: { value: '600' } })
-    await submit()
     fireEvent.change(amountField(), { target: { value: '1000' } })
     await submit()
 
-    expect(recordedDtos.map((d) => d.amount)).toEqual([600, 1000])
+    expect(recordedDtos).toHaveLength(1)
+    expect(screen.getByText('RCP-0009')).toBeTruthy()
+    expect(panelText()).toContain('recordPayment.drawer.doneRemains{"amount":"1000"}')
+    expect(panelText()).toContain('recordPayment.drawer.recoveredNote')
+    invoice = { ...invoice, amountDue: 5000 }
+  })
+
+  it('not on the invoice yet: the form is locked and only the same request can go again, under the same key', async () => {
+    invoice = { ...invoice, amountDue: 2000 }
+    outcomes = ['fail', { pay: { amount: 1000, receiptNumber: 'RCP-0010' } }]
+    rereads = [
+      { invoice: { amountDue: 2000 }, payments: [] },
+      { invoice: { amountDue: 1000 }, payments: [] },
+    ]
+    renderDrawer()
+    fireEvent.change(amountField(), { target: { value: '1000' } })
+    await submit()
+
+    expect(screen.getByRole('alert').textContent).toBe('recordPayment.drawer.mayBeRecorded')
+    expect(screen.getByRole('status').textContent).toBe('recordPayment.drawer.notFoundYet')
+    expect(amountField().disabled).toBe(true)
+    expect((document.getElementById('record-payment-note') as HTMLTextAreaElement).disabled).toBe(true)
+
+    await submit()
+    expect(recordedDtos.map((d) => d.amount)).toEqual([1000, 1000])
+    expect(keys()[1]).toBe(keys()[0])
+    expect(panelText()).toContain('recordPayment.drawer.doneRemains{"amount":"1000"}')
+    invoice = { ...invoice, amountDue: 5000 }
+  })
+
+  it('changing the request after a lost answer needs an explicit confirm, then goes out as a new payment', async () => {
+    outcomes = ['fail', 'ok']
+    renderDrawer()
+    fireEvent.change(amountField(), { target: { value: '1000' } })
+    await submit()
+
+    await press(button(/^recordPayment\.drawer\.changePayment/))
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toContain('recordPayment.drawer.changeWarning')
+    expect(recordedDtos).toHaveLength(1)
+    await press(button(/^recordPayment\.drawer\.changeKeep/))
+    expect(amountField().disabled).toBe(true)
+
+    await press(button(/^recordPayment\.drawer\.changePayment/))
+    await press(button(/^recordPayment\.drawer\.changeConfirm/))
+    expect(amountField().disabled).toBe(false)
+    fireEvent.change(amountField(), { target: { value: '600' } })
+    await submit()
+
+    expect(recordedDtos.map((d) => d.amount)).toEqual([1000, 600])
     expect(keys()[1]).not.toBe(keys()[0])
   })
 
-  it('the success panel shows what the server recorded, not what the form held', async () => {
+  it('when the invoice cannot be read again, Record stays off until a check succeeds', async () => {
+    outcomes = ['fail', 'ok']
+    rereads = ['error', { invoice: { amountDue: 5000 }, payments: [] }]
+    renderDrawer()
+    await submit()
+
+    expect(screen.getByRole('status').textContent).toBe('recordPayment.drawer.checkFailed')
+    expect(recordButton()).toBeUndefined()
+    await press(button(/^recordPayment\.drawer\.checkAgain/))
+    expect(screen.getByRole('status').textContent).toBe('recordPayment.drawer.notFoundYet')
+    await submit()
+    expect(keys()[1]).toBe(keys()[0])
+  })
+
+  it("an untouched paid date does not move across the school's midnight while a request is held", async () => {
+    timezone = 'Asia/Kathmandu'
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-12T18:14:50Z')) // 23:59:50 in Kathmandu
+    outcomes = ['fail', 'ok']
+    onCall = () => {
+      if (recordedDtos.length === 1) vi.setSystemTime(new Date('2026-11-12T18:15:20Z')) // 00:00:20 next day
+    }
+    renderDrawer()
+    await submit()
+    await submit()
+
+    expect(recordedDtos.map((d) => d.paidDate)).toEqual(['2026-11-12', '2026-11-12'])
+    expect(keys()[1]).toBe(keys()[0])
+  })
+
+  it('the success panel shows what the server recorded and the remaining due it reports', async () => {
     // The server answered with an earlier, committed 1,000 for this request.
     outcomes = [{ pay: { amount: 1000, receiptNumber: 'RCP-0009', paidAt: '2026-11-10T00:00:00.000Z' } }]
+    rereads = [{ invoice: { amountDue: 4000 }, payments: [] }]
     renderDrawer()
     fireEvent.change(amountField(), { target: { value: '600' } })
     await submit()
@@ -216,8 +348,18 @@ describe('RecordPaymentDrawer request-bound key and truthful panel (FIN-3.5)', (
     expect(screen.getByText('1000')).toBeTruthy()
     expect(screen.queryByText('600')).toBeNull()
     expect(screen.getByText('RCP-0009')).toBeTruthy()
-    // 5,000 due less the server's 1,000 leaves some due, so not "paid in full".
-    expect(screen.getByText(/recordPayment\.drawer\.doneRemains/)).toBeTruthy()
+    expect(panelText()).toContain('recordPayment.drawer.doneRemains{"amount":"4000"}')
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it("uses the response's invoiceAmountDue when the server sends it", async () => {
+    outcomes = [{ pay: { amount: 600, invoiceAmountDue: 1400 } }]
+    renderDrawer()
+    fireEvent.change(amountField(), { target: { value: '600' } })
+    await submit()
+
+    expect(panelText()).toContain('recordPayment.drawer.doneRemains{"amount":"1400"}')
+    expect(rereadInvoice).not.toHaveBeenCalled()
   })
 
   it.each(['IDEMPOTENCY_KEY_REUSED', 'PAYMENT_IDEMPOTENCY_KEY_VOIDED'])(
@@ -234,14 +376,14 @@ describe('RecordPaymentDrawer request-bound key and truthful panel (FIN-3.5)', (
     },
   )
 
-  it('a request still in flight says so and keeps its key', async () => {
+  it('a request still in flight says so, checks the invoice and keeps its key', async () => {
     outcomes = [{ err: apiError('IDEMPOTENCY_REQUEST_IN_FLIGHT', 'busy') }, 'ok']
     renderDrawer()
     await submit()
 
     expect(screen.getByRole('alert').textContent).toBe('recordPayment.drawer.inFlight')
+    expect(rereadInvoice).toHaveBeenCalled()
     await submit()
     expect(keys()[1]).toBe(keys()[0])
   })
 })
-

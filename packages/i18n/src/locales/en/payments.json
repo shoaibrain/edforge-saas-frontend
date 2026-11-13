@@ -865,7 +865,18 @@
       "donePaidInFull": "This invoice is now paid in full.",
       "doneRemains": "{{amount}} remains due on this invoice.",
       "payEverything": "Collect everything this student owes instead",
-      "inFlight": "The first attempt is still being recorded. Wait a moment, then check this invoice’s payments before trying again."
+      "inFlight": "The first attempt is still being recorded. Wait a moment, then check this invoice’s payments before trying again.",
+      "mayBeRecorded": "The connection dropped before the server answered. This payment may have been recorded.",
+      "checking": "Checking this invoice…",
+      "notFoundYet": "It isn't on this invoice yet. Record again sends the same payment, and the server records it once at most.",
+      "checkFailed": "Couldn't read this invoice again. Check again before recording.",
+      "checkAgain": "Check again",
+      "recordAgain": "Record {{amount}} again",
+      "changePayment": "Change this payment",
+      "changeWarning": "If the first attempt was recorded, changing the amount, method, date, reference or note records a second, separate payment. Check this invoice's payments first.",
+      "changeConfirm": "Change it anyway",
+      "changeKeep": "Keep the same payment",
+      "recoveredNote": "This payment was recorded before the connection dropped."
     },
     "allocation": {
       "previousBalance": "Previous balance",
@@ -1002,7 +1013,8 @@
       "due": "due {{date}}",
       "open": "Open invoice"
     },
-    "paidDateFuture": "The date paid can't be after today."
+    "paidDateFuture": "The date paid can't be after today.",
+    "paidDateRequired": "Enter the date paid."
   },
   "asyncJobs": {
     "common": {
