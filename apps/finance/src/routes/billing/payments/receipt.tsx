@@ -114,6 +114,15 @@ export default function FinanceReceiptPage() {
           settings={settings}
           format={format}
         />
+        {activeSchoolId && (
+          <AuditTrailCard
+            schoolId={activeSchoolId}
+            entityType="PAYMENT"
+            entityId={payment.id}
+            settings={settings}
+            format={format}
+          />
+        )}
       </div>
     )
   }
@@ -234,6 +243,7 @@ export default function FinanceReceiptPage() {
               entityId={payment.id}
               settings={settings}
               format={format}
+              knownStudents={receipt.studentId && receipt.studentName ? { [receipt.studentId]: receipt.studentName } : undefined}
             />
           )}
         </div>

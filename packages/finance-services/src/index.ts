@@ -297,4 +297,5 @@ export {
 } from './services/ledger-audit.service'
 export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
-export { useUserDisplayNames, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
+export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
+export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'

@@ -2011,7 +2011,7 @@
     "loading": "Loading…",
     "empty": "No audit records yet.",
     "loadError": "The audit trail could not be loaded.",
-    "invalidCursor": "This list changed while paging. Start again from the first page.",
+    "invalidCursor": "The list moved on since it was opened, so the next page could not be read. Retry reloads it from the start.",
     "retry": "Try again",
     "loadMore": "Load more",
     "unknownUser": "a staff member",
@@ -2046,6 +2046,21 @@
       "discount_rule_created": "Discount rule created",
       "discount_rule_updated": "Discount rule updated",
       "discount_rule_deleted": "Discount rule deleted"
+    },
+    "student": "Student:",
+    "statusChange": "{{from}} → {{to}}",
+    "roles": {
+      "TenantAdmin": "Tenant administrator",
+      "TenantUser": "Staff",
+      "StandardUser": "Staff",
+      "Principal": "Principal",
+      "VicePrincipal": "Vice principal",
+      "Accountant": "Accountant",
+      "Teacher": "Teacher",
+      "Admin": "Administrator",
+      "SchoolAdmin": "School administrator",
+      "Registrar": "Registrar",
+      "system": "System"
     }
   }
 }

@@ -19,8 +19,11 @@ export const userNameKeys = {
   one: (userId: string) => ['identity', 'user-display-name', userId] as const,
 }
 
-/** Map of every requested value → the name to show (or undefined when unknown). */
-export function useUserDisplayNames(values: Array<string | undefined | null>): Record<string, string | undefined> {
+/** Names for the requested values, and whether any lookup is still in flight. */
+export function useUserDisplayNamesState(values: Array<string | undefined | null>): {
+  names: Record<string, string | undefined>
+  loading: boolean
+} {
   const ids = useMemo(
     () => Array.from(new Set(values.filter(isUserId))).sort(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -35,8 +38,9 @@ export function useUserDisplayNames(values: Array<string | undefined | null>): R
       retry: false,
     })),
   })
+  const loading = results.some((r) => r.isLoading)
 
-  return useMemo(() => {
+  const names = useMemo(() => {
     const out: Record<string, string | undefined> = {}
     for (const v of values) {
       if (v && !isUserId(v)) out[v] = v
@@ -47,4 +51,11 @@ export function useUserDisplayNames(values: Array<string | undefined | null>): R
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, results.map((r) => r.data).join('|'), values.join('|')])
+
+  return { names, loading }
+}
+
+/** Map of every requested value → the name to show (or undefined when unknown). */
+export function useUserDisplayNames(values: Array<string | undefined | null>): Record<string, string | undefined> {
+  return useUserDisplayNamesState(values).names
 }

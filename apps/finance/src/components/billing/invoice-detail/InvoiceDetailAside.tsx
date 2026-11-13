@@ -121,6 +121,7 @@ export function InvoiceDetailAside({
           entityId={invoice.id}
           settings={settings}
           format={format}
+          knownStudents={invoice.studentId && invoice.studentName ? { [invoice.studentId]: invoice.studentName } : undefined}
         />
       )}
     </div>

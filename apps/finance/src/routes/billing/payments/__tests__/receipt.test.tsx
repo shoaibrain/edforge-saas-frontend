@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   navigate: vi.fn(),
   receiptError: null as unknown,
   voidMutate: vi.fn(),
+  auditCalls: [] as unknown[][],
 }))
 
 vi.mock('@edforge/finance-services', () => ({
@@ -29,7 +30,7 @@ vi.mock('@edforge/finance-services', () => ({
   useInvoice: (_school: string, invoiceId: string) => ({ data: invoiceId ? h.invoices[invoiceId] : undefined }),
   useDownloadReceiptPdf: () => ({ mutate: vi.fn(), isPending: false }),
   useVoidPayment: () => ({ mutateAsync: h.voidMutate, isPending: false }),
-  useLedgerAudit: () => ({
+  useLedgerAudit: (...args: unknown[]) => (h.auditCalls.push(args), {
     items: [],
     isLoading: false,
     isFetchingNextPage: false,
@@ -37,9 +38,12 @@ vi.mock('@edforge/finance-services', () => ({
     loadMore: vi.fn(),
     error: null,
     errorStatus: undefined,
+    loadMoreFailed: false,
     refetch: vi.fn(),
   }),
   useUserDisplayNames: () => ({}),
+  useUserDisplayNamesState: () => ({ names: {}, loading: false }),
+  useStudentNames: () => ({ names: {}, loading: false }),
   auditShares: () => [],
 }))
 
@@ -135,6 +139,7 @@ beforeEach(() => {
     'inv-585': { id: 'inv-585', invoiceNumber: 'INV-420-2605-0585', amountDue: 0, status: 'paid', studentName: 'Aastha Uraw' },
   }
   h.search = {}
+  h.auditCalls = []
   h.navigate.mockReset()
   h.receiptError = null
   h.voidMutate.mockReset().mockResolvedValue({})
@@ -146,6 +151,12 @@ describe('a one-invoice receipt', () => {
     render(<FinanceReceiptPage />)
     expect(hrefs().filter((href) => href === '/invoices/inv-585').length).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByText('INV-420-2605-0585').length).toBeGreaterThan(0)
+  })
+
+  it('shows the payment audit trail (FIN-4.9)', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.getByRole('region', { name: 'auditTrail.title' })).toBeTruthy()
+    expect(h.auditCalls.at(-1)?.slice(1, 3)).toEqual(['PAYMENT', (h.payment as Payment).id])
   })
 
   it('has no Print button: the PDF is the printable copy', () => {
@@ -320,6 +331,9 @@ describe('a payment without a receipt', () => {
     expect(screen.getByRole('heading', { name: 'RCP-420-2606-0005' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'actions.retry' })).toBeNull()
     expect(hrefs()).toContain('/invoices/inv-585')
+    // FIN-4.9: a voided payment still shows its audit trail.
+    expect(screen.getByRole('region', { name: 'auditTrail.title' })).toBeTruthy()
+    expect(h.auditCalls.at(-1)?.slice(1, 3)).toEqual(['PAYMENT', (h.payment as Payment).id])
   })
 
   it('part-refunded: shows what was refunded and what is still held', () => {
@@ -340,6 +354,7 @@ describe('a payment without a receipt', () => {
     expect(screen.getByText('receiptDetail.state.partialTitle')).toBeTruthy()
     expect(screen.getByText('receiptDetail.state.refunds')).toBeTruthy()
     expect(screen.getByText('Uniform returned')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'auditTrail.title' })).toBeTruthy()
   })
 
   it('still shows the error when the payment itself cannot be read', () => {

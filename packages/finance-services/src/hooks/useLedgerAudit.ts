@@ -47,7 +47,7 @@ export function useLedgerAudit(
   })
 
   const items = useMemo<LedgerAuditEntry[]>(
-    () => query.data?.pages.flatMap((p) => p.items) ?? [],
+    () => query.data?.pages.flatMap((p) => p?.items ?? []) ?? [],
     [query.data],
   )
   const loadMore = useCallback(() => {
@@ -62,6 +62,8 @@ export function useLedgerAudit(
     loadMore,
     error: query.error ?? null,
     errorStatus: query.error ? httpStatusOf(query.error) : undefined,
+    /** The last "Load more" failed; the pages already read stay on screen. */
+    loadMoreFailed: query.isFetchNextPageError,
     refetch: query.refetch,
   }
 }
