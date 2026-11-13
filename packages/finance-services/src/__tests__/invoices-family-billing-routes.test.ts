@@ -34,6 +34,8 @@ const GENERATE_BODY = {
   dueDate: '2026-05-01',
 }
 
+const KEYED = { headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } }
+
 describe('invoices.service family-billing route shapes', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -51,6 +53,7 @@ describe('invoices.service family-billing route shapes', () => {
     expect(mockApiPost).toHaveBeenCalledWith(
       `/finance/schools/${SCHOOL}/invoices`,
       GENERATE_BODY,
+      KEYED,
     )
   })
 
@@ -59,6 +62,7 @@ describe('invoices.service family-billing route shapes', () => {
     expect(mockApiPost).toHaveBeenCalledWith(
       `/finance/schools/${SCHOOL}/invoices`,
       { ...GENERATE_BODY, overrideAgreement: true },
+      KEYED,
     )
   })
 
@@ -67,6 +71,16 @@ describe('invoices.service family-billing route shapes', () => {
     expect(mockApiPost).toHaveBeenCalledWith(
       `/finance/schools/${SCHOOL}/invoices`,
       GENERATE_BODY,
+      KEYED,
+    )
+  })
+
+  it('generateInvoice sends the caller\'s Idempotency-Key unchanged', async () => {
+    await generateInvoice(SCHOOL, GENERATE_BODY, { idempotencyKey: '11111111-1111-4111-8111-111111111111' })
+    expect(mockApiPost).toHaveBeenCalledWith(
+      `/finance/schools/${SCHOOL}/invoices`,
+      GENERATE_BODY,
+      { headers: { 'Idempotency-Key': '11111111-1111-4111-8111-111111111111' } },
     )
   })
 })

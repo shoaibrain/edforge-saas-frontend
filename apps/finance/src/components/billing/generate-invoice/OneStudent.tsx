@@ -356,6 +356,18 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
                   ? t('generateInvoices.one.checkingInvoice')
                   : null
 
+  // One key per submission: a double click, or a retry after an answer that
+  // never arrived, sends the same key and the server creates one invoice. Any
+  // answer from the server ends the key, because the server keeps a failed
+  // attempt's key claimed and would refuse its reuse.
+  const idempotency = useRef<{ signature: string; key: string } | null>(null)
+  const keyFor = (signature: string) => {
+    if (idempotency.current?.signature !== signature) {
+      idempotency.current = { signature, key: crypto.randomUUID() }
+    }
+    return idempotency.current.key
+  }
+
   const submit = async (issue: boolean, overrideAgreement = false) => {
     if (!student || !dto) {
       setShowErrors(true)
@@ -369,8 +381,12 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
     setPendingIssue(issue)
     setLastIssue(issue)
     const body = { ...dto, ...(issue ? { autoIssue: true } : {}) }
+    const idempotencyKey = keyFor(JSON.stringify({ body, overrideAgreement }))
     try {
-      const created = await generate.mutateAsync(overrideAgreement ? { data: body, overrideAgreement: true } : { data: body })
+      const created = await generate.mutateAsync(
+        overrideAgreement ? { data: body, overrideAgreement: true, idempotencyKey } : { data: body, idempotencyKey },
+      )
+      idempotency.current = null
       setAgreementConflict(null)
       toast.success(
         overrideAgreement
@@ -383,6 +399,14 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
         search: { generated: issue ? 'issued' : 'draft' },
       })
     } catch (err) {
+      const response = (err as { response?: { data?: { code?: string } } })?.response
+      if (response?.data?.code === 'IDEMPOTENCY_REQUEST_IN_FLIGHT') {
+        const message = t('generateInvoices.batch.inFlight')
+        setSubmitError(message)
+        toast.error(message)
+        return
+      }
+      if (response) idempotency.current = null
       if (!overrideAgreement) {
         const conflict = parseAgreementActive(err)
         if (conflict) {
