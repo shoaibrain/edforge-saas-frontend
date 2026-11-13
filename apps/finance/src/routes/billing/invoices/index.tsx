@@ -228,12 +228,13 @@ export default function InvoicesPage() {
     }
   }
 
-  const openCancelDialog = (invoiceId: string) => {
-    const inv = invoices.find((i) => i.id === invoiceId)
+  // Takes the row itself: the columns are memoised without `invoices`, so a
+  // lookup by id here would read a stale list and see nothing paid.
+  const openCancelDialog = (invoice: Invoice) => {
     setCancelTarget({
-      id: invoiceId,
-      invoiceNumber: inv?.invoiceNumber || invoiceId.slice(0, 8),
-      amountPaid: inv?.amountPaid ?? 0,
+      id: invoice.id,
+      invoiceNumber: invoice.invoiceNumber || invoice.id.slice(0, 8),
+      amountPaid: invoice.amountPaid ?? 0,
     })
   }
 
@@ -376,7 +377,7 @@ export default function InvoicesPage() {
                     <Check className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => openCancelDialog(invoice.id)}
+                    onClick={() => openCancelDialog(invoice)}
                     disabled={cancelMutation.isPending}
                     className="p-1.5 rounded-md hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))] dark:hover:bg-[rgb(var(--state-danger-bg)/0.18)] dark:text-[rgb(var(--state-danger-fg))]"
                     title={t('actions.cancel')}
@@ -388,7 +389,7 @@ export default function InvoicesPage() {
               )}
               {(invoice.status === 'issued' || invoice.status === 'overdue') && (
                 <button
-                  onClick={() => openCancelDialog(invoice.id)}
+                  onClick={() => openCancelDialog(invoice)}
                   disabled={cancelMutation.isPending}
                   className="p-1.5 rounded-md hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))] dark:hover:bg-[rgb(var(--state-danger-bg)/0.18)] dark:text-[rgb(var(--state-danger-fg))]"
                   title={t('actions.cancel')}
