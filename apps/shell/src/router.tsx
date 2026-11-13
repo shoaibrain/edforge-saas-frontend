@@ -20,7 +20,7 @@ import { ShellProvider, useShell } from './lib/shell-context'
 import { AppShell } from './components/layout/AppShell'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { NotFound } from './components/layout/NotFound'
-import { AccessDenied } from './components/layout/AccessDenied'
+import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
 import { LoginPage } from './components/layout/LoginPage'
@@ -693,7 +693,7 @@ const financeRoute = createRoute({
   path: '/finance/$',
   errorComponent: RemoteModuleError,
   component: () => (
-    <RequirePermission action="view" resource="billing" fallback={<AccessDenied />}>
+    <RequirePermission action="view" resource="billing" fallback={<AccessFallback />}>
       <Suspense fallback={<LoadingScreen />}>
         <FinanceModule />
       </Suspense>
