@@ -43,7 +43,7 @@ import {
   type ManualPaymentGateway,
 } from './record-payment-validation'
 import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
-import { schoolIsoDate } from '../../../utils/school-date'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 
 export interface RecordPaymentDrawerProps {
   open: boolean
@@ -92,7 +92,12 @@ export function RecordPaymentDrawer({
   const [amountText, setAmountText] = useState('')
   const [gateway, setGateway] = useState<ManualPaymentGateway>('cash')
   const [reference, setReference] = useState('')
-  const [paidDate, setPaidDate] = useState(() => schoolIsoDate(settings.timezone))
+  const schoolToday = useSchoolToday()
+  const [paidDate, setPaidDate] = useState(schoolToday)
+  const paidDateTouched = useRef(false)
+  useEffect(() => {
+    if (!paidDateTouched.current) setPaidDate(schoolToday)
+  }, [schoolToday])
   const [note, setNote] = useState('')
   const [result, setResult] = useState<RecordedResult | null>(null)
 
@@ -108,13 +113,14 @@ export function RecordPaymentDrawer({
       setAmountText(amountInputValue(due))
       setGateway('cash')
       setReference('')
-      setPaidDate(schoolIsoDate(settings.timezone))
+      paidDateTouched.current = false
+      setPaidDate(schoolToday)
       setNote('')
       setResult(null)
       idempotencyKey.current = crypto.randomUUID()
     }
     wasOpen.current = open
-  }, [open, due])
+  }, [open, due, schoolToday])
 
   const amount = useMemo(() => parseAmountInput(amountText), [amountText])
 
@@ -364,8 +370,11 @@ export function RecordPaymentDrawer({
                 id="record-payment-date"
                 type="date"
                 value={paidDate}
-                max={schoolIsoDate(settings.timezone)}
-                onChange={(e) => setPaidDate(e.target.value)}
+                max={schoolToday}
+                onChange={(e) => {
+                  paidDateTouched.current = true
+                  setPaidDate(e.target.value)
+                }}
               />
               {bsHint && (
                 <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">BS {bsHint}</p>

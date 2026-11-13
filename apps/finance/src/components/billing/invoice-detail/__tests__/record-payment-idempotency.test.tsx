@@ -52,6 +52,7 @@ vi.mock('@edforge/types/use-currency', () => ({
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
     calendarSystem: 'gregorian',

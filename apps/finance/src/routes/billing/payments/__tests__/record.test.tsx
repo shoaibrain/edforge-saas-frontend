@@ -70,6 +70,7 @@ vi.mock('../../../../stores/app.store', () => ({
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
     timezone: 'Asia/Kathmandu',

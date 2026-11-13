@@ -58,7 +58,7 @@ import {
   validatePaymentAllocation,
 } from './payment-allocation'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
-import { schoolIsoDate } from '../../../utils/school-date'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 
 type PaymentMode = 'single' | 'family'
 
@@ -117,7 +117,12 @@ export default function RecordPaymentPage() {
   const [referenceNumber, setReferenceNumber] = useState('')
   // Set by a refusal for a missing reference: marks and focuses the field.
   const [referenceInvalid, setReferenceInvalid] = useState(false)
-  const [paidDate, setPaidDate] = useState(() => schoolIsoDate(settings.timezone))
+  const schoolToday = useSchoolToday()
+  const [paidDate, setPaidDate] = useState(schoolToday)
+  const paidDateTouched = useRef(false)
+  useEffect(() => {
+    if (!paidDateTouched.current) setPaidDate(schoolToday)
+  }, [schoolToday])
   const [notes, setNotes] = useState('')
   // Backend 400 validation errors from the last failed submit, verbatim.
   const [submitErrors, setSubmitErrors] = useState<ApiValidationError[]>([])
@@ -591,7 +596,10 @@ export default function RecordPaymentPage() {
       referenceInvalid={referenceInvalid}
       maxReferenceLength={MAX_REFERENCE_LENGTH}
       paidDate={paidDate}
-      onPaidDateChange={setPaidDate}
+      onPaidDateChange={(value: string) => {
+        paidDateTouched.current = true
+        setPaidDate(value)
+      }}
       calendarSystem={settings.calendarSystem}
       notes={notes}
       onNotesChange={setNotes}
