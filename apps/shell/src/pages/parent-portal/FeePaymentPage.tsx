@@ -11,7 +11,8 @@
  * and the Parent role holds `billing:view` only (FIN-1.9). InvoiceDetail
  * tells the family to pay at the school office.
  *
- * ABAC: billing:view (Student, Parent).
+ * ABAC: the route is gated by `parent-portal:fees` view; the invoice reads
+ * need the backend's `billing:view`, which the Parent role holds.
  */
 
 import { useState } from 'react'
