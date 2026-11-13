@@ -118,7 +118,8 @@ export default function RecordPaymentPage() {
   // picking a student. Cleared as soon as a student is chosen.
   const [invoiceId, setInvoiceId] = useState(searchParams.invoiceId ?? '')
   const [paymentMethod, setPaymentMethod] = useState<ManualMethod>('cash')
-  const [amount, setAmount] = useState(searchParams.amount ?? '')
+  // A deep link's ?amount= is typed text from a URL: it passes the same sanitiser as the field.
+  const [amount, setAmount] = useState(() => sanitizeAmountInput(String(searchParams.amount ?? '')))
   const [referenceNumber, setReferenceNumber] = useState('')
   // Set by a refusal for a missing reference: marks and focuses the field.
   const [referenceInvalid, setReferenceInvalid] = useState(false)

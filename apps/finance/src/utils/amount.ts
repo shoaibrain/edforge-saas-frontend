@@ -13,14 +13,19 @@
 
 const AMOUNT_TEXT = /^\d*(\.\d*)?$/
 
+/** Devanagari digits (०–९), as a Nepali keyboard types them, read as 0–9. */
+function asciiDigits(text: string): string {
+  return text.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+}
+
 /**
  * What an amount field keeps of a keystroke or paste. Commas are dropped and
  * decimals past the second are cut, never rounded, so the amount recorded is
- * one the operator typed. Anything else (`1e5`, `-50`, `+5`, letters, a second
- * point) leaves the field as it was.
+ * one the operator typed. Devanagari digits (०–९) are read as 0–9. Anything
+ * else (`1e5`, `-50`, `+5`, letters, a second point) leaves the field as it was.
  */
 export function sanitizeAmountInput(raw: string, previous = ''): string {
-  const value = raw.replace(/,/g, '').trim()
+  const value = asciiDigits(raw).replace(/,/g, '').trim()
   if (value === '') return ''
   if (!AMOUNT_TEXT.test(value)) return previous
   const [whole, fraction] = value.split('.')

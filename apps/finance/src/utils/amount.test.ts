@@ -30,6 +30,13 @@ describe('sanitizeAmountInput', () => {
     expect(sanitizeAmountInput(typed, previous)).toBe(previous)
   })
 
+  it('reads Devanagari digits as 0–9', () => {
+    expect(sanitizeAmountInput('१२३४.५६')).toBe('1234.56')
+    expect(sanitizeAmountInput('०.५')).toBe('0.5')
+    expect(sanitizeAmountInput('१,२५०')).toBe('1250')
+    expect(sanitizeAmountInput('१e५', '7')).toBe('7')
+  })
+
   it('defaults the previous value to empty', () => {
     expect(sanitizeAmountInput('-1')).toBe('')
   })

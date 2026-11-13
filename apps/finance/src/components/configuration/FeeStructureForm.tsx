@@ -23,6 +23,7 @@ import { Button, Select } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { ChevronDown, X } from 'lucide-react'
 import { FEE_TYPES, feeTypeLabel } from '../shared/fee-types'
+import { parseAmountInput, sanitizeAmountInput } from '../../utils/amount'
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
@@ -116,6 +117,7 @@ export function FeeStructureForm({
   enableDualDateDisplay = false,
 }: FeeStructureFormProps) {
   const { t } = useTranslation('payments')
+  const [amountText, setAmountText] = useState(() => (feeStructure ? String(feeStructure.amount) : ''))
 
   const validationError = (message?: string) =>
     message ? t(`feeStructure.validation.${message}`, { defaultValue: message }) : undefined
@@ -296,14 +298,26 @@ export function FeeStructureForm({
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[rgb(var(--text-tertiary))] pointer-events-none select-none">
                   {currency}
                 </span>
-                <input
-                  {...register('amount', { valueAsNumber: true })}
-                  type="number"
-                  min="0"
-                  max="10000000"
-                  step={currency === 'NPR' ? '1' : '0.01'}
-                  className="input pl-12"
-                  placeholder={currency === 'NPR' ? '0' : '0.00'}
+                <Controller
+                  name="amount"
+                  control={control}
+                  render={({ field }) => (
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      aria-label={t('feeStructure.fields.amount')}
+                      value={amountText}
+                      onChange={(e) => {
+                        const text = sanitizeAmountInput(e.target.value, amountText)
+                        setAmountText(text)
+                        // Empty is NaN, which the schema reports as "amount required".
+                        field.onChange(text === '' ? Number.NaN : parseAmountInput(text))
+                      }}
+                      onBlur={field.onBlur}
+                      className="input pl-12"
+                      placeholder={currency === 'NPR' ? '0' : '0.00'}
+                    />
+                  )}
                 />
               </div>
             </Field>

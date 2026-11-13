@@ -604,6 +604,17 @@ describe('deep link to one invoice', () => {
     expect(sent()).toMatchObject({ invoiceId: 'inv-linked', amount: 1500, gateway: 'cash' })
     expect(sent().idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
   })
+
+  it.each([
+    ['1e5', ''],
+    ['-500', ''],
+    ['1500.555', '1500.55'],
+    ['१५००', '1500'],
+  ])('an ?amount=%s in the link passes the field sanitiser (%s)', (fromLink, shown) => {
+    h.search = { invoiceId: 'inv-linked', amount: fromLink }
+    render(<RecordPaymentPage />)
+    expect((screen.getAllByRole('textbox').find((el) => el.getAttribute('inputmode') === 'decimal') as HTMLInputElement).value).toBe(shown)
+  })
 })
 
 describe('opened from an invoice with ?studentId=', () => {
