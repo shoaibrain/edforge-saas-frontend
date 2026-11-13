@@ -206,7 +206,8 @@
     },
     "cancelHeldPayments": "This invoice holds {{amount}} in payments, so it cannot be cancelled. Void or refund those payments first, then cancel it.",
     "cancelHeldPaymentNoReceipt": "Payment without a receipt number",
-    "cancelHeldPaymentsOpen": "Open the invoice to see its payments"
+    "cancelHeldPaymentsOpen": "Open the invoice to see its payments",
+    "cancelHeldPaymentsLoading": "Loading the payments it holds…"
   },
   "invoiceDetail": {
     "backToInvoices": "Back to Invoices",

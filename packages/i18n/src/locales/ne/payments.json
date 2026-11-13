@@ -206,7 +206,8 @@
     },
     "cancelHeldPayments": "यो बिलमा {{amount}} भुक्तानी छ, त्यसैले यसलाई रद्द गर्न मिल्दैन। पहिले ती भुक्तानी रद्द वा फिर्ता गर्नुहोस्, त्यसपछि बिल रद्द गर्नुहोस्।",
     "cancelHeldPaymentNoReceipt": "रसिद नम्बर नभएको भुक्तानी",
-    "cancelHeldPaymentsOpen": "भुक्तानी हेर्न बिल खोल्नुहोस्"
+    "cancelHeldPaymentsOpen": "भुक्तानी हेर्न बिल खोल्नुहोस्",
+    "cancelHeldPaymentsLoading": "यसले राखेका भुक्तानी लोड हुँदैछन्…"
   },
   "invoiceDetail": {
     "backToInvoices": "बीजकहरूमा फर्कनुहोस्",

@@ -107,4 +107,16 @@ describe('paymentsHeldOn', () => {
       ['e', 200],
     ])
   })
+
+  it('lists what each payment still holds: applied less its completed refunds', () => {
+    const held = paymentsHeldOn(
+      [
+        payment({ id: 'a', amount: 1500, status: 'partially_refunded', refunds: [{ amount: 500, status: 'completed' }, { amount: 200, status: 'pending' }] } as Partial<Payment>),
+        payment({ id: 'b', amount: 1000, status: 'completed', refunds: [] } as Partial<Payment>),
+      ],
+      'inv-1',
+    )
+    expect(held.map((p) => [p.id, p.applied])).toEqual([['a', 1000], ['b', 1000]])
+  })
 })
+

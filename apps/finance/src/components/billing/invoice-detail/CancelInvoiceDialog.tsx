@@ -21,6 +21,8 @@ export interface CancelInvoiceDialogProps {
   amountPaid: number
   /** The payments holding it, when the caller has them (the invoice page). */
   heldPayments?: ReadonlyArray<{ id: string; receiptNumber: string | null; applied: number }>
+  /** The caller is still fetching those payments: say so, rather than link to the invoice. */
+  heldPaymentsLoading?: boolean
   format: (amount: number) => string
   isPending: boolean
   onConfirm: (reason: string) => void
@@ -32,6 +34,7 @@ export function CancelInvoiceDialog({
   invoiceId,
   amountPaid,
   heldPayments,
+  heldPaymentsLoading = false,
   format,
   isPending,
   onConfirm,
@@ -88,7 +91,9 @@ export function CancelInvoiceDialog({
             className="mb-4 rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.18)] px-3 py-2.5 text-sm text-[rgb(var(--text-primary))]"
           >
             <p>{t('invoices.cancelHeldPayments', { amount: format(amountPaid) })}</p>
-            {heldPayments && heldPayments.length > 0 ? (
+            {heldPaymentsLoading ? (
+              <p className="mt-2 text-[rgb(var(--text-secondary))]">{t('invoices.cancelHeldPaymentsLoading')}</p>
+            ) : heldPayments && heldPayments.length > 0 ? (
               <ul className="mt-2 space-y-1">
                 {heldPayments.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-3">

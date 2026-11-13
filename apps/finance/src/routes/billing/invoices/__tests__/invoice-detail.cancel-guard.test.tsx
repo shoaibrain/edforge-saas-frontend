@@ -86,7 +86,16 @@ describe('InvoiceDetailPage cancel guard', () => {
 
     const alert = within(dialog).getByRole('alert')
     expect(within(alert).getByText('RCT-0001')).toBeTruthy()
+    // 1,500 applied, 500 refunded: 1,000 still held by this payment.
+    expect(within(alert).getByText(/1,?000/)).toBeTruthy()
     expect(within(dialog).queryByRole('textbox')).toBeNull()
     expect((within(dialog).getByRole('button', { name: 'invoices.cancelInvoice' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('while the payments load, it says so and does not link to this page', () => {
+    const dialog = openCancel()
+    const alert = within(dialog).getByRole('alert')
+    expect(within(alert).getByText('invoices.cancelHeldPaymentsLoading')).toBeTruthy()
+    expect(alert.querySelector('a')).toBeNull()
   })
 })

@@ -217,6 +217,7 @@ export default function InvoiceDetailPage() {
             invoiceId={invoice.id}
             amountPaid={invoice.amountPaid ?? 0}
             heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
+            heldPaymentsLoading={payments === undefined}
             format={format}
             isPending={cancelMutation.isPending}
             onConfirm={handleConfirmCancel}
