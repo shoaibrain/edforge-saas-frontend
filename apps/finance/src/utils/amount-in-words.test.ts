@@ -46,9 +46,26 @@ describe('amountInWords (Indian numbering — crore/lakh)', () => {
     )
   })
 
-  it('rounds fractional rupees', () => {
-    expect(amountInWords(99.6)).toBe('One Hundred Rupees Only')
-    expect(amountInWords(99.4)).toBe('Ninety Nine Rupees Only')
+  it('spells the paisa instead of rounding them away', () => {
+    expect(amountInWords(1_250.5)).toBe('One Thousand Two Hundred Fifty Rupees and Fifty Paisa Only')
+    expect(amountInWords(99.6)).toBe('Ninety Nine Rupees and Sixty Paisa Only')
+    expect(amountInWords(100.3)).toBe('One Hundred Rupees and Thirty Paisa Only')
+    expect(amountInWords(4_100.07)).toBe('Four Thousand One Hundred Rupees and Seven Paisa Only')
+  })
+
+  it('an amount under one rupee is paisa only', () => {
+    expect(amountInWords(0.4)).toBe('Forty Paisa Only')
+    expect(amountInWords(0.01)).toBe('One Paisa Only')
+  })
+
+  it('rounds to the nearest paisa, without float error', () => {
+    expect(amountInWords(1.005)).toBe('One Rupees and One Paisa Only')
+    expect(amountInWords(0.1 + 0.2)).toBe('Thirty Paisa Only')
+    expect(amountInWords(99.999)).toBe('One Hundred Rupees Only')
+  })
+
+  it('a whole crore with no paisa', () => {
+    expect(amountInWords(1_00_00_000)).toBe('One Crore Rupees Only')
   })
 
   it('guards non-finite input and negatives', () => {
