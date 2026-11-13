@@ -1915,7 +1915,8 @@
     },
     "period": {
       "billingFor": "Billing for",
-      "choose": "Choose period"
+      "choose": "Choose period",
+      "perPeriodHint": "Monthly and quarterly fees are billed once per period: choose the period this invoice is for."
     },
     "picker": {
       "atEnrollment": "Billed at enrollment",

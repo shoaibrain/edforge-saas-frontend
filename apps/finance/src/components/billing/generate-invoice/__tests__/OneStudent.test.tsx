@@ -273,6 +273,28 @@ describe('One student — generating', () => {
     expect(screen.getByText('generateInvoices.settings.billingPeriodRequired')).toBeInTheDocument()
   })
 
+  it('hints that a monthly fee is billed per period, and not for an annual-only choice', () => {
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    expect(screen.queryByTestId('period-per-period-hint')).not.toBeInTheDocument()
+    tick('Computer 8-10')
+    expect(screen.getByTestId('period-per-period-hint')).toHaveTextContent('generateInvoices.period.perPeriodHint')
+  })
+
+  it('refuses a period typed as spaces only', async () => {
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Computer 8-10')
+    fireEvent.click(screen.getByRole('button', { name: 'generateInvoices.settings.billingPeriod' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'generateInvoices.settings.termOther' }))
+    fireEvent.change(screen.getByLabelText('generateInvoices.settings.otherLabel'), { target: { value: '   ' } })
+    fireEvent.click(issueButton())
+
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('generateInvoices.settings.billingPeriodRequired')).toBeInTheDocument()
+  })
+
   it('issues in the same call and lands on the new invoice', async () => {
     renderPage()
     fireEvent.click(screen.getByText('pick grade 9'))

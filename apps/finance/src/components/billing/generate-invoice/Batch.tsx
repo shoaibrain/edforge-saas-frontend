@@ -541,6 +541,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
               onAcademicYearChange={changeYear}
               academicYears={academicYears}
               showErrors={showErrors}
+              perPeriodFees={selectedRows.some(isRecurring)}
             />
           }
           notice={

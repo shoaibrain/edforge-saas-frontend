@@ -541,6 +541,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
                   onAcademicYearChange={changeYear}
                   academicYears={academicYears}
                   showErrors={showErrors}
+                  perPeriodFees={selectedRows.some(billedPerPeriod)}
                 />
               }
               notice={

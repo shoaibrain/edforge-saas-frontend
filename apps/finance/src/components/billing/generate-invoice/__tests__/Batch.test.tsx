@@ -229,6 +229,26 @@ describe('Batch — who and what', () => {
     expect(screen.getByText('generateInvoices.batch.estimateSomeNote')).toBeInTheDocument()
   })
 
+  it('refuses to generate a quarterly fee with no billing period, and says why', () => {
+    h.roster = [student('a', 'Asha', '1')]
+    renderBatch()
+    fireEvent.click(gradeButton('1'))
+    pickFee('Exam')
+    expect(screen.getByTestId('period-per-period-hint')).toBeInTheDocument()
+    fireEvent.click(generateButton())
+
+    expect(h.generate).not.toHaveBeenCalled()
+    expect(screen.getAllByText('generateInvoices.settings.billingPeriodRequired').length).toBeGreaterThan(0)
+  })
+
+  it('shows no per-period hint for an annual fee alone', () => {
+    h.roster = [student('a', 'Asha', '1')]
+    renderBatch()
+    fireEvent.click(gradeButton('1'))
+    pickFee('Grade 1 Fee')
+    expect(screen.queryByTestId('period-per-period-hint')).not.toBeInTheDocument()
+  })
+
   it('sends whole grades as grade codes, not the roster', async () => {
     await readyOneGrade()
     fireEvent.click(generateButton())
