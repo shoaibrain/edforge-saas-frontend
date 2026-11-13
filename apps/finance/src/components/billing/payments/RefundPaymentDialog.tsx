@@ -22,7 +22,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDate } from '../../../utils/format-date'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
-import { extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
+import { extractApiErrorBody, extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 
 const REFUSAL_KEYS: Record<string, string> = {
@@ -64,9 +64,17 @@ export function RefundPaymentDialog({
 
   const [amount, setAmount] = useState(() => amountInputValue(refundableOf(listed)))
   const amountTouched = useRef(false)
+  // The prefill follows what is left to refund, and says so when a fresh
+  // read changes it, so an amount the cashier did not type never changes
+  // silently under them.
+  const prefilled = useRef(refundableOf(listed))
+  const [amountNotice, setAmountNotice] = useState<string | null>(null)
   useEffect(() => {
-    if (!amountTouched.current) setAmount(amountInputValue(maxRefundable))
-  }, [maxRefundable])
+    if (amountTouched.current || maxRefundable === prefilled.current) return
+    prefilled.current = maxRefundable
+    setAmount(amountInputValue(maxRefundable))
+    setAmountNotice(t('paymentsList.refundAmountUpdated', { amount: format(maxRefundable) }))
+  }, [maxRefundable, t, format])
   const [reason, setReason] = useState('')
   const [submitError, setSubmitError] = useState<string | null>(null)
   const keyRef = useRef<{ signature: string; key: string } | null>(null)
@@ -106,14 +114,26 @@ export function RefundPaymentDialog({
     } catch (err) {
       const code = extractApiErrorCode(err) ?? ''
       const refusal = REFUSAL_KEYS[code]
-      const message = refusal
-        ? t(refusal, { amount: format(maxRefundable), status: payment.status })
-        : (extractApiMessage(err) ?? t('paymentsList.refundFailed'))
       // A refusal is the server's final answer for this request: a different
       // request (another amount) must not inherit its key.
       if (refusal) keyRef.current = null
+      // The explanation uses the server's figures: the refusal's own
+      // refundable amount, else the payment as read again now.
+      let current: Payment = payment
+      try {
+        current = (await fresh.refetch())?.data ?? payment
+      } catch {
+        current = payment
+      }
+      const params = (extractApiErrorBody(err)?.params ?? {}) as { refundableAmount?: unknown }
+      const left = typeof params.refundableAmount === 'number' ? params.refundableAmount : refundableOf(current)
+      const message = refusal
+        ? t(refusal, {
+            amount: format(left),
+            status: t(`status.${current.status}`, { defaultValue: current.status.replace(/_/g, ' ') }),
+          })
+        : (extractApiMessage(err) ?? t('paymentsList.refundFailed'))
       setSubmitError(message)
-      void fresh.refetch()
     }
   }
 
@@ -193,11 +213,17 @@ export function RefundPaymentDialog({
               value={amount}
               onChange={(e) => {
                 amountTouched.current = true
+                setAmountNotice(null)
                 setAmount(sanitizeAmountInput(e.target.value, amount))
               }}
               className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
               autoFocus
             />
+            {amountNotice && (
+              <p role="status" className="mt-1.5 text-xs text-[rgb(var(--state-info-fg))]">
+                {amountNotice}
+              </p>
+            )}
           </div>
 
           <div>

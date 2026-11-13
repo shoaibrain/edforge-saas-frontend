@@ -20,7 +20,10 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `NPR ${n}` }) }))
 vi.mock('@edforge/i18n', () => ({
-  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.amount ? `${k}:${o.amount}` : k) }),
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) =>
+      `${k}${o?.amount ? `:${o.amount}` : ''}${typeof o?.status === 'string' ? `|${o.status}` : ''}`,
+  }),
 }))
 vi.mock('framer-motion', () => ({
   motion: { div: ({ children, initial: _i, animate: _a, exit: _e, ...rest }: Record<string, unknown>) => <div {...rest}>{children as React.ReactNode}</div> },
@@ -116,16 +119,62 @@ describe('RefundPaymentDialog', () => {
     expect(calls[2].idempotencyKey).not.toBe(calls[0].idempotencyKey)
   })
 
-  it('a server refusal is explained in plain language and the payment is re-read', async () => {
+  it("a refusal states the server's refundable amount, not the figure the dialog opened with", async () => {
     const refusal = Object.assign(new Error('x'), {
-      response: { status: 400, data: { code: 'PAYMENT_REFUND_EXCEEDS_AMOUNT', message: 'Refund amount (400) exceeds refundable amount (300)' } },
+      response: {
+        status: 400,
+        data: {
+          code: 'PAYMENT_REFUND_EXCEEDS_AMOUNT',
+          message: 'Refund amount (400) exceeds refundable amount (300)',
+          params: { refundAmount: 400, refundableAmount: 300 },
+        },
+      },
     })
     renderDialog(vi.fn(async () => { throw refusal }))
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
     await act(async () => fireEvent.click(refundButton()))
 
-    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 400')
+    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
     expect(h.refetch).toHaveBeenCalled()
+  })
+
+  it('without params the refusal uses the payment as read again', async () => {
+    const reread = payment({ refunds: [{ id: 'r1', amount: 100, status: 'completed' }, { id: 'r2', amount: 100, status: 'completed' }] as never })
+    h.refetch.mockResolvedValue({ data: reread })
+    const refusal = Object.assign(new Error('x'), {
+      response: { status: 400, data: { code: 'PAYMENT_REFUND_EXCEEDS_AMOUNT', message: 'no' } },
+    })
+    renderDialog(vi.fn(async () => { throw refusal }))
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+
+    expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
+  })
+
+  it("a not-eligible refusal names the payment's current status through its label", async () => {
+    h.refetch.mockResolvedValue({ data: payment({ status: 'cancelled' }) })
+    const refusal = Object.assign(new Error('x'), {
+      response: { status: 400, data: { code: 'PAYMENT_REFUND_NOT_ELIGIBLE', message: 'no' } },
+    })
+    renderDialog(vi.fn(async () => { throw refusal }))
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+
+    expect(screen.getByRole('alert').textContent).toContain('|status.cancelled')
+  })
+
+  it('an untouched amount that a fresh read changes is updated, and the dialog says so', () => {
+    const { rerender } = render(
+      <RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+    )
+    expect(amountField().value).toBe('400')
+    expect(screen.queryByRole('status')).toBeNull()
+
+    h.fresh = payment({ refunds: [{ id: 'r1', amount: 100, status: 'completed' }, { id: 'r2', amount: 100, status: 'completed' }] as never })
+    rerender(<RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} onConfirm={vi.fn()} onCancel={vi.fn()} />)
+
+    expect(amountField().value).toBe('300')
+    expect(screen.getByRole('status').textContent).toBe('paymentsList.refundAmountUpdated:NPR 300')
   })
 
   it("another failure shows the server's own message", async () => {

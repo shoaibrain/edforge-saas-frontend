@@ -792,6 +792,7 @@
     "refundReasonPlaceholder": "फिर्ताको कारण...",
     "amountGreaterThanZero": "रकम 0 भन्दा बढी हुनुपर्छ",
     "exceedsRefundable": "फिर्तायोग्य रकमभन्दा बढी ({{amount}})",
+    "refundAmountUpdated": "फिर्ता गर्न बाँकी रकम अब {{amount}} छ, त्यसैले रकम त्यसैमा बदलियो।",
     "voidSuccess": "भुक्तानी सफलतापूर्वक void भयो",
     "voidFailed": "भुक्तानी void गर्न असफल भयो",
     "refundSuccess": "फिर्ता प्रक्रिया सफलतापूर्वक सुरु भयो",

@@ -792,6 +792,7 @@
     "refundReasonPlaceholder": "Reason for refund...",
     "amountGreaterThanZero": "Amount must be greater than 0",
     "exceedsRefundable": "Exceeds refundable amount ({{amount}})",
+    "refundAmountUpdated": "What's left to refund is now {{amount}}, so the amount was changed to it.",
     "voidSuccess": "Payment voided successfully",
     "voidFailed": "Failed to void payment",
     "refundSuccess": "Refund initiated successfully",
