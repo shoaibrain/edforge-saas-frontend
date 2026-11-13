@@ -20,10 +20,12 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["PUBLIC_FINANCE_CHARGE_ADJUSTMENTS"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "dev": {
+      "passThroughEnv": ["PUBLIC_FINANCE_CHARGE_ADJUSTMENTS"],
       "cache": false,
       "persistent": true
     },

@@ -15,7 +15,7 @@ import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 
 /** Longest status-change reason the server accepts. */
-export const STATUS_CHANGE_REASON_MAX = 500
+const STATUS_CHANGE_REASON_MAX = 500
 
 export interface CancelInvoiceDialogProps {
   invoiceNumber: string

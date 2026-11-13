@@ -823,7 +823,24 @@
       "notEligible": "This payment can no longer be refunded (it is {{status}}). The figures have been refreshed.",
       "splitPartial": "This payment also settled a previous balance, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
       "multiTargetPartial": "This payment covers several invoices, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
-      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead."
+      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead.",
+      "singleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Choose Return money instead.",
+      "notAdjustable": "This invoice's charge cannot be lowered by that amount (it is cancelled, written off or has less paid). Choose Return money instead.",
+      "adjustmentsDisabled": "Lowering the charge is not turned on for this school yet, so that option is no longer offered. Refund with Return money instead.",
+      "approverRequired": "Lowering the charge needs the school's Principal or a tenant administrator. Choose Return money, or ask the Principal."
+    },
+    "refundMode": {
+      "label": "What does this refund do to the charge?",
+      "return_money": {
+        "title": "Return money",
+        "consequence": "The charge stays as it is; the refunded amount becomes due again on the invoice."
+      },
+      "price_reduced": {
+        "title": "Price reduced",
+        "consequence": "The charge is reduced by the refunded amount; nothing becomes due.",
+        "singleInvoiceOnly": "Only for a payment made against a single invoice. Refund this one without lowering the charge, then adjust each invoice.",
+        "approverOnly": "Only the school's Principal or a tenant administrator can lower a charge. Use Return money, or ask the Principal."
+      }
     }
   },
   "recordPayment": {

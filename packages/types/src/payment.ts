@@ -214,11 +214,20 @@ export interface VoidPaymentDto {
   reason: string
 }
 
+/**
+ * What a refund does to the charge (FIN-5.7). `return_money` (the default when
+ * omitted): the charge stands and the amount is due again. `price_reduced`:
+ * the charge is lowered by the amount; nothing becomes due.
+ */
+export type RefundMode = 'return_money' | 'price_reduced'
+
 export interface CreateRefundDto {
   amount: number
   reason: string
   /** One per refund request; a retry of the same request reuses it (FIN-3.6). */
   idempotencyKey?: string
+  /** Sent only for `price_reduced`; omitted means `return_money`. */
+  mode?: RefundMode
 }
 
 // ============================================================================
