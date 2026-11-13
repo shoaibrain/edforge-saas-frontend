@@ -851,7 +851,8 @@
       "doneVia": "Payment recorded via {{method}} · {{date}}",
       "donePaidInFull": "This invoice is now paid in full.",
       "doneRemains": "{{amount}} remains due on this invoice.",
-      "payEverything": "Collect everything this student owes instead"
+      "payEverything": "Collect everything this student owes instead",
+      "inFlight": "The first attempt is still being recorded. Wait a moment, then check this invoice’s payments before trying again."
     },
     "allocation": {
       "previousBalance": "Previous balance",

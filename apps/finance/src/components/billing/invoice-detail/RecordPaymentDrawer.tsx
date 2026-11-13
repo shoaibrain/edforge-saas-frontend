@@ -42,7 +42,8 @@ import {
   validateRecordPayment,
   type ManualPaymentGateway,
 } from './record-payment-validation'
-import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
+import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
+import { extractApiErrorCode, extractApiMessage, extractValidationErrors } from '../../../lib/api-validation-errors'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 
 export interface RecordPaymentDrawerProps {
@@ -101,10 +102,12 @@ export function RecordPaymentDrawer({
   const [note, setNote] = useState('')
   const [result, setResult] = useState<RecordedResult | null>(null)
 
-  // One key per drawer-open, deliberately REUSED across retries: a submit
-  // retried after a timeout is the case idempotency exists for, so minting a
-  // key per attempt would book a second payment however correct the server is.
-  const idempotencyKey = useRef<string | null>(null)
+  // One key per REQUEST, reused across retries of that same request: a
+  // submit retried after a timeout is the case idempotency exists for. A
+  // changed request (the cashier edited the amount) gets a new key, so the
+  // server never answers it with the first request's payment.
+  const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   // Reset ONLY when the drawer transitions closed→open (see file JSDoc).
   const wasOpen = useRef(false)
@@ -117,7 +120,8 @@ export function RecordPaymentDrawer({
       setPaidDate(schoolToday)
       setNote('')
       setResult(null)
-      idempotencyKey.current = crypto.randomUUID()
+      idempotencyRef.current = null
+      setSubmitError(null)
     }
     wasOpen.current = open
   }, [open, due, schoolToday])
@@ -134,24 +138,31 @@ export function RecordPaymentDrawer({
   const submit = async () => {
     if (!valid || recordPayment.isPending) return
     dueAtSubmit.current = due
-    const key = (idempotencyKey.current ??= crypto.randomUUID())
+    setSubmitError(null)
+    const dto = {
+      invoiceId: invoice.id,
+      gateway,
+      amount,
+      referenceNumber: gateway === 'cash' ? undefined : reference.trim(),
+      notes: note.trim() || undefined,
+      paidDate,
+    }
+    const signature = JSON.stringify(dto)
+    if (idempotencyRef.current?.signature !== signature) {
+      idempotencyRef.current = { signature, key: crypto.randomUUID() }
+    }
     try {
-      const payment: Payment = await recordPayment.mutateAsync({
-        invoiceId: invoice.id,
-        gateway,
-        amount,
-        referenceNumber: gateway === 'cash' ? undefined : reference.trim(),
-        notes: note.trim() || undefined,
-        paidDate,
-        idempotencyKey: key,
-      })
+      const payment: Payment = await recordPayment.mutateAsync({ ...dto, idempotencyKey: idempotencyRef.current.key })
+      idempotencyRef.current = null
+      // The panel reports what the SERVER recorded, not what the form held.
+      const recordedAmount = typeof payment.amount === 'number' ? payment.amount : amount
       const recorded: RecordedResult = {
-        amount,
+        amount: recordedAmount,
         gateway,
-        paidDate,
+        paidDate: payment.paidAt?.slice(0, 10) || paidDate,
         receiptNumber: payment.receiptNumber,
         paymentId: payment.id,
-        remainingAfter: Math.max(0, dueAtSubmit.current - amount),
+        remainingAfter: Math.max(0, roundMoney(dueAtSubmit.current - recordedAmount)),
       }
       setResult(recorded)
       toast.success(
@@ -170,8 +181,18 @@ export function RecordPaymentDrawer({
           },
         }
       )
-    } catch {
-      toast.error(t('recordPayment.recordFailed'))
+    } catch (err) {
+      const code = extractApiErrorCode(err) ?? ''
+      // Either way the old key cannot record this request: drop it, so pressing
+      // Record again sends this request under a new key.
+      const keyDone = code === 'PAYMENT_IDEMPOTENCY_KEY_VOIDED' || code === 'IDEMPOTENCY_KEY_REUSED'
+      if (keyDone) idempotencyRef.current = null
+      const message =
+        code === 'IDEMPOTENCY_REQUEST_IN_FLIGHT'
+          ? t('recordPayment.drawer.inFlight')
+          : extractValidationErrors(err)[0]?.message ?? extractApiMessage(err) ?? t('recordPayment.recordFailed')
+      setSubmitError(keyDone ? `${message} ${t('recordPayment.allocation.voidedKeyRetry')}` : message)
+      toast.error(message)
     }
   }
 
@@ -227,6 +248,14 @@ export function RecordPaymentDrawer({
         <SuccessPanel result={result} format={format} settings={settings} t={t} />
       ) : (
         <div className="space-y-5">
+          {submitError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]"
+            >
+              {submitError}
+            </p>
+          )}
           {/* Amount */}
           <div>
             <div className="mb-1.5 flex items-baseline justify-between">

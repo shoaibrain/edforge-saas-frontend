@@ -22,7 +22,8 @@ import type { Invoice, Payment, RecordManualPaymentDto } from '@edforge/types'
 
 const recordedDtos: RecordManualPaymentDto[] = []
 /** Queue of outcomes for successive mutateAsync calls; defaults to success. */
-let outcomes: Array<'ok' | 'fail'> = []
+type Outcome = 'ok' | 'fail' | { pay: Partial<Payment> } | { err: unknown }
+let outcomes: Outcome[] = []
 
 const payment = {
   id: 'pay-1',
@@ -31,9 +32,15 @@ const payment = {
 
 const mutateAsync = vi.fn(async (dto: RecordManualPaymentDto): Promise<Payment> => {
   recordedDtos.push(dto)
-  if (outcomes[recordedDtos.length - 1] === 'fail') throw new Error('network timeout')
+  const outcome = outcomes[recordedDtos.length - 1]
+  if (outcome === 'fail') throw new Error('network timeout')
+  if (outcome && typeof outcome === 'object' && 'err' in outcome) throw outcome.err
+  if (outcome && typeof outcome === 'object' && 'pay' in outcome) return { ...payment, ...outcome.pay } as Payment
   return payment
 })
+
+const apiError = (code: string, message: string) =>
+  Object.assign(new Error(message), { response: { status: 409, data: { code, message } } })
 
 vi.mock('@edforge/finance-services', () => ({
   useRecordManualPayment: () => ({ mutateAsync, isPending: false }),
@@ -174,6 +181,67 @@ describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
     const date = document.getElementById('record-payment-date') as HTMLInputElement
     fireEvent.change(date, { target: { value: '2026-01-15' } })
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('RecordPaymentDrawer request-bound key and truthful panel (FIN-3.5)', () => {
+  beforeEach(() => {
+    cleanup()
+    recordedDtos.length = 0
+    outcomes = []
+    mutateAsync.mockClear()
+  })
+
+  const amountField = () => screen.getByLabelText('recordPayment.drawer.amountLabel') as HTMLInputElement
+
+  it('a timed-out submit followed by an edited amount is a new request with a new key', async () => {
+    outcomes = ['fail', 'ok']
+    renderDrawer()
+    fireEvent.change(amountField(), { target: { value: '600' } })
+    await submit()
+    fireEvent.change(amountField(), { target: { value: '1000' } })
+    await submit()
+
+    expect(recordedDtos.map((d) => d.amount)).toEqual([600, 1000])
+    expect(keys()[1]).not.toBe(keys()[0])
+  })
+
+  it('the success panel shows what the server recorded, not what the form held', async () => {
+    // The server answered with an earlier, committed 1,000 for this request.
+    outcomes = [{ pay: { amount: 1000, receiptNumber: 'RCP-0009', paidAt: '2026-11-10T00:00:00.000Z' } }]
+    renderDrawer()
+    fireEvent.change(amountField(), { target: { value: '600' } })
+    await submit()
+
+    expect(screen.getByText('1000')).toBeTruthy()
+    expect(screen.queryByText('600')).toBeNull()
+    expect(screen.getByText('RCP-0009')).toBeTruthy()
+    // 5,000 due less the server's 1,000 leaves some due, so not "paid in full".
+    expect(screen.getByText(/recordPayment\.drawer\.doneRemains/)).toBeTruthy()
+  })
+
+  it.each(['IDEMPOTENCY_KEY_REUSED', 'PAYMENT_IDEMPOTENCY_KEY_VOIDED'])(
+    "%s shows the server's message and the next press records under a new key",
+    async (code) => {
+      outcomes = [{ err: apiError(code, 'The server says no.') }, 'ok']
+      renderDrawer()
+      await submit()
+
+      expect(screen.getByRole('alert').textContent).toContain('The server says no.')
+      expect(screen.getByRole('alert').textContent).toContain('recordPayment.allocation.voidedKeyRetry')
+      await submit()
+      expect(keys()[1]).not.toBe(keys()[0])
+    },
+  )
+
+  it('a request still in flight says so and keeps its key', async () => {
+    outcomes = [{ err: apiError('IDEMPOTENCY_REQUEST_IN_FLIGHT', 'busy') }, 'ok']
+    renderDrawer()
+    await submit()
+
+    expect(screen.getByRole('alert').textContent).toBe('recordPayment.drawer.inFlight')
+    await submit()
+    expect(keys()[1]).toBe(keys()[0])
   })
 })
 
