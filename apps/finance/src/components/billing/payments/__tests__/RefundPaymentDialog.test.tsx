@@ -135,4 +135,14 @@ describe('RefundPaymentDialog', () => {
     await act(async () => fireEvent.click(refundButton()))
     expect(screen.getByRole('alert').textContent).toBe('Storage unavailable')
   })
+
+  it('the amount keeps only a valid amount: 1e5 and -5 are refused, 12.345 is cut, Devanagari digits are read (FIN-2.0)', () => {
+    renderDialog()
+    const shown = ['50', '1e5', '-5', '12.345', '१२५'].map((v) => {
+      fireEvent.change(amountField(), { target: { value: v } })
+      return amountField().value
+    })
+    expect(shown).toEqual(['50', '50', '50', '12.34', '125'])
+  })
 })
+
