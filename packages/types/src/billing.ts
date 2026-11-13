@@ -166,6 +166,11 @@ export interface SetOpeningBalanceDto {
   amount: number // ≥ 0
   asOf: string // YYYY-MM-DD, ≤ today
   note?: string // ≤ 500 chars
+  /**
+   * FIN-6.3: the operator confirmed the account already has invoices or
+   * payments in EdForge (sent after a 409 OPENING_BALANCE_HAS_HISTORY, with a note).
+   */
+  confirmExistingHistory?: boolean
 }
 
 export interface SetOpeningBalanceResponse {
@@ -585,6 +590,8 @@ export interface StatementLine {
   balance: number
   /** Present once the backend lists lines in write order. */
   entryId?: string
+  /** FIN-6.4: the day a previous balance applies from (its `asOf`), YYYY-MM-DD. */
+  effectiveDate?: string
   createdAt?: string
 }
 

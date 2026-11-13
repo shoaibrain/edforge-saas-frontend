@@ -22,9 +22,13 @@ export interface UseSetOpeningBalanceArgs {
 export function useSetOpeningBalance(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<SetOpeningBalanceResponse, Error, { accountId: string; payload: SetOpeningBalanceDto }>({
-    mutationFn: ({ accountId, payload }) =>
-      setOpeningBalance(schoolId, accountId, payload),
+  return useMutation<
+    SetOpeningBalanceResponse,
+    Error,
+    { accountId: string; payload: SetOpeningBalanceDto; idempotencyKey?: string }
+  >({
+    mutationFn: ({ accountId, payload, idempotencyKey }) =>
+      setOpeningBalance(schoolId, accountId, payload, idempotencyKey),
     onSuccess: (_data, { accountId }) => {
       // Account aggregates (balance, openingBalance, openingBalanceRemaining)
       // and the ledger both change on every set/revise — invalidate both.

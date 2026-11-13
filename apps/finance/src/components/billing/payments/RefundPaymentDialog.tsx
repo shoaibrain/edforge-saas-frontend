@@ -29,7 +29,7 @@ import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } f
 import { extractApiErrorBody, extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { markChargeAdjustmentsDisabled, useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
-import { useIsConcessionApprover } from '../../../lib/concession-approver'
+import { useIsConcessionApprover } from '@edforge/abac'
 import { canReducePrice } from './refund-mode'
 
 const REFUSAL_KEYS: Record<string, string> = {

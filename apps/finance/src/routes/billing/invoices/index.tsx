@@ -61,7 +61,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { formatDateDual } from '../../../utils/format-date'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
-import { useIsConcessionApprover } from '../../../lib/concession-approver'
+import { useIsConcessionApprover } from '@edforge/abac'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { utcDayStart } from '../../../utils/school-date'
 import { notifyComingSoon } from '../../../components/shared'

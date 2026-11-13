@@ -15,7 +15,7 @@
  * audit trail.
  */
 
-import { useEffect, useRef, useMemo } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -26,12 +26,31 @@ import {
   useSetOpeningBalance,
 } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
+import { useIsConcessionApprover } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useUpdateStudent } from '../../hooks'
 import { parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+
+/** The school's calendar day (YYYY-MM-DD) in its own time zone; the device's day when unknown. */
+function schoolToday(timeZone: string | undefined): string {
+  try {
+    if (timeZone) return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  } catch {
+    /* fall through */
+  }
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+/** The refusal the opening-balance PUT answered with, if any. */
+function refusalOf(error: unknown): { code?: string; params?: Record<string, unknown> } {
+  const data = (error as { response?: { data?: { code?: string; params?: Record<string, unknown> } } } | null)?.response?.data
+  return { code: data?.code, params: data?.params }
+}
 
 // ============================================================================
 // TYPES
@@ -151,6 +170,15 @@ export function EditStudentModal({
   const hasAccount = Boolean(billingAccount)
 
   const setOpeningBalanceMutation = useSetOpeningBalance(schoolId ?? '')
+  const approver = useIsConcessionApprover(schoolId)
+  const regional = getSchoolContext().resolvedSettings
+  const today = schoolToday(regional?.timezone)
+  // FIN-6.6: one Idempotency-Key per submission of the previous balance; a
+  // retry or the confirmed resend reuses it (a 4xx releases it server-side).
+  const openingKeyRef = useRef<string | null>(null)
+  // The server said the account already has invoices or payments (409).
+  const [historyConfirm, setHistoryConfirm] = useState(false)
+  const [openingError, setOpeningError] = useState<string | null>(null)
 
   // Include student's current grade even if outside school range
   const gradeOptions = useMemo(() => {
@@ -187,9 +215,14 @@ export function EditStudentModal({
         email: student.contactInfo?.email || '',
         phone: student.contactInfo?.phone || '',
         openingBalance: billingAccount?.openingBalance,
+        // The account's own as-of (a date-only edit updates it, not the old
+        // ledger entry). Blank means the school's today, at submit.
         openingBalanceAsOf: billingAccount?.openingBalanceAsOf || '',
         openingBalanceNote: billingAccount?.openingBalanceNote || '',
       })
+      openingKeyRef.current = null
+      setHistoryConfirm(false)
+      setOpeningError(null)
     }
   }, [open, student, billingAccount, reset])
 
@@ -230,6 +263,22 @@ export function EditStudentModal({
 
   const onSubmit = handleSubmit(async (data) => {
     const financialChanged = isFinancialChanged(data)
+    setOpeningError(null)
+    const newAmount = typeof data.openingBalance === 'number' ? data.openingBalance : 0
+    // FIN-6.2: lowering a previous balance is a concession.
+    if (
+      financialChanged &&
+      !approver &&
+      billingAccount?.openingBalance !== undefined &&
+      newAmount < billingAccount.openingBalance
+    ) {
+      setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+      return
+    }
+    if (financialChanged && historyConfirm && !data.openingBalanceNote?.trim()) {
+      setError('openingBalanceNote', { message: 'Add a note: this account already has invoices or payments.' })
+      return
+    }
     const isRevision =
       financialChanged &&
       billingAccount?.openingBalance !== undefined &&
@@ -271,18 +320,47 @@ export function EditStudentModal({
       // update first (the visible "Save Changes" intent), then the
       // finance write.
       if (financialChanged && accountId) {
-        const amount = typeof data.openingBalance === 'number' ? data.openingBalance : 0
-        await setOpeningBalanceMutation.mutateAsync({
-          accountId,
-          payload: {
-            amount,
-            // backend defends asOf format + future date; fall back to
-            // today when operator left it blank so the operator-time
-            // intent is captured even without an explicit pick
-            asOf: data.openingBalanceAsOf || new Date().toISOString().slice(0, 10),
-            note: data.openingBalanceNote || undefined,
-          },
-        })
+        openingKeyRef.current ??= crypto.randomUUID()
+        try {
+          await setOpeningBalanceMutation.mutateAsync({
+            accountId,
+            idempotencyKey: openingKeyRef.current,
+            payload: {
+              amount: newAmount,
+              asOf: data.openingBalanceAsOf || today,
+              note: data.openingBalanceNote?.trim() || undefined,
+              ...(historyConfirm && { confirmExistingHistory: true }),
+            },
+          })
+        } catch (error) {
+          const { code, params } = refusalOf(error)
+          switch (code) {
+            case 'OPENING_BALANCE_HAS_HISTORY':
+              setHistoryConfirm(true)
+              if (!data.openingBalanceNote?.trim()) {
+                setError('openingBalanceNote', { message: 'Add a note: this account already has invoices or payments.' })
+              }
+              return
+            case 'OPENING_BALANCE_NOTE_REQUIRED':
+              setHistoryConfirm(true)
+              setError('openingBalanceNote', { message: 'A note is required for an account that already has invoices or payments.' })
+              return
+            case 'OPENING_BALANCE_BELOW_SETTLED':
+              setError('openingBalance', {
+                message: `Can't go below ${formatNpr(Number(params?.settled ?? 0))}, which is already collected. Void or refund those payments first.`,
+              })
+              return
+            case 'APPROVER_REQUIRED':
+              setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+              return
+            case 'OPENING_BALANCE_ASOF_FUTURE':
+              setError('openingBalanceAsOf', { message: "The as-of date can't be after the school's today." })
+              return
+          }
+          setOpeningError('The previous balance could not be saved. Try again.')
+          return
+        }
+        openingKeyRef.current = null
       }
       onClose()
     } catch (error) {
@@ -452,14 +530,36 @@ export function EditStudentModal({
                       value={field.value || undefined}
                       onChange={field.onChange}
                       disabled={isSubmitting}
-                      calendarSystem="bikram_sambat"
+                      max={today}
+                      today={today}
+                      placeholder="Today"
+                      calendarSystem={regional?.calendarSystem ?? 'bikram_sambat'}
                       error={errors.openingBalanceAsOf?.message}
                     />
                   )}
                 />
               </div>
+              {historyConfirm && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.18)] px-3 py-2 text-sm text-text-primary"
+                >
+                  This account already has invoices or payments in EdForge. Make sure the previous balance does not
+                  include any of them, add a note, and save again to confirm.
+                </p>
+              )}
+              {openingError && (
+                <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+                  {openingError}
+                </p>
+              )}
+              {!approver && billingAccount?.openingBalance !== undefined && (
+                <p className="text-xs text-text-tertiary">
+                  Only a Principal or a tenant administrator can lower a previous balance.
+                </p>
+              )}
               <Field
-                label="Note"
+                label={historyConfirm ? 'Note (required)' : 'Note'}
                 optionalText={null}
                 error={errors.openingBalanceNote?.message}
               >

@@ -255,7 +255,7 @@ export function AccountLedger({
                     </h3>
                     <ul>
                       {day.rows.map((row) => (
-                        <LedgerLine key={row.key} row={row} format={format} />
+                        <LedgerLine key={row.key} row={row} format={format} formatDay={(d) => formatDate(d, settings)} />
                       ))}
                     </ul>
                   </section>
@@ -303,7 +303,15 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
 const LINK =
   'inline-flex items-center gap-0.5 text-xs font-semibold text-[rgb(var(--state-success-fg))] hover:underline'
 
-function LedgerLine({ row, format }: { row: LedgerRow; format: (amount: number) => string }) {
+function LedgerLine({
+  row,
+  format,
+  formatDay,
+}: {
+  row: LedgerRow
+  format: (amount: number) => string
+  formatDay: (isoDay: string) => string
+}) {
   const { t } = useTranslation('payments')
   const look = KIND_ICON[row.kind]
   const many = row.descriptions.length > 1
@@ -334,6 +342,11 @@ function LedgerLine({ row, format }: { row: LedgerRow; format: (amount: number) 
             </Link>
           )}
         </p>
+        {row.effectiveDate && (
+          <p className="mt-0.5 text-xs text-[rgb(var(--text-secondary))]" data-testid="ledger-previous-as-of">
+            {t('studentAccount.ledger.previousAsOf', { date: formatDay(row.effectiveDate) })}
+          </p>
+        )}
         {row.descriptions.map((description, index) => (
           <p key={index} className="mt-0.5 break-words text-sm text-[rgb(var(--text-tertiary))]">
             {description}
