@@ -1270,6 +1270,10 @@
       "title": "कुनै विद्यालय कन्फिगर गरिएको छैन",
       "description": "Finance प्रयोग गर्नु अघि Settings > Organization मा आफ्नो संस्था सेटअप गर्नुहोस्।",
       "goToSettings": "Settings मा जानुहोस्"
+    },
+    "settingsFailed": {
+      "message": "विद्यालयको सेटिङ लोड हुन सकेन, त्यसैले मितिहरू यस यन्त्रको दिन अनुसार छन्।",
+      "retry": "फेरि प्रयास गर्नुहोस्"
     }
   },
   "paymentGateways": {

@@ -1,0 +1,29 @@
+/**
+ * Regional settings live on the tenant's workspace settings only (backend
+ * CLAUDE.md, "Archetype model"). The time zone in particular must be the one
+ * the backend's getTenantTimezone reads, so "today" agrees on both sides.
+ */
+import { describe, it, expect } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import type { School, WorkspaceSettings } from '@edforge/types'
+import { useResolvedSettings } from '../useResolvedSettings'
+
+describe('useResolvedSettings time zone', () => {
+  it("is the tenant workspace's time zone", () => {
+    const { result } = renderHook(() =>
+      useResolvedSettings({
+        workspaceSettings: { defaultTimezone: 'Asia/Kathmandu' } as WorkspaceSettings['regional'],
+        activeSchool: null,
+      }),
+    )
+    expect(result.current.timezone).toBe('Asia/Kathmandu')
+  })
+
+  it('falls back to the system default (UTC) when the tenant has none', () => {
+    const { result } = renderHook(() =>
+      useResolvedSettings({ workspaceSettings: null, activeSchool: { id: 'school-1' } as School }),
+    )
+    expect(result.current.timezone).toBe(SYSTEM_DEFAULTS.timezone)
+  })
+})

@@ -39,7 +39,7 @@ import {
   statementPeriods,
   type PeriodKey,
 } from '../../../components/billing/student-account'
-import { schoolIsoDate } from '../../../utils/school-date'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 
 type AccountTab = 'ledger' | 'invoices'
 
@@ -89,10 +89,11 @@ export default function StudentAccountPage() {
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const { data: academicYear } = useCurrentAcademicYear(schoolId)
 
-  const today = schoolIsoDate(settings.timezone)
+  const today = useSchoolToday()
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
   const [periodKey, setPeriodKey] = useState<PeriodKey>('thisMonth')
-  const [custom, setCustom] = useState({ from: '', to: today })
+  // Set from the shown period when the cashier switches to a custom one.
+  const [custom, setCustom] = useState({ from: '', to: '' })
   const preset = periods.find((p) => p.key === periodKey) ?? periods[0]
   const activeKey: PeriodKey = periodKey === 'custom' ? 'custom' : preset.key
   const period = periodKey === 'custom' ? custom : { from: preset.from, to: preset.to }

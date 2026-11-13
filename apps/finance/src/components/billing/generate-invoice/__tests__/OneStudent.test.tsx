@@ -82,6 +82,7 @@ vi.mock('../../StudentSearchInput', () => ({
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
     timezone: 'Asia/Kathmandu',

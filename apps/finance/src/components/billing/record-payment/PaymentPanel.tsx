@@ -216,6 +216,7 @@ export function PaymentPanel(props: PaymentPanelProps) {
           onChange={props.onPaidDateChange}
           error={props.paidDateError}
           max={props.maxPaidDate}
+          today={props.maxPaidDate}
           calendarSystem={props.calendarSystem}
         />
 

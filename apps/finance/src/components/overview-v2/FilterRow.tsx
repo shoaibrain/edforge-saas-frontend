@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { Loader2, Download, X } from "lucide-react";
 import { Select } from "@edforge/ui";
 import { useTranslation } from "@edforge/i18n";
-import { useFinanceSettings } from "../../layouts/FinanceLayout";
+import { useSchoolTimeZone } from "../../hooks/useSchoolToday";
 import { addIsoDays, schoolIsoDate } from "../../utils/school-date";
 
 interface FilterRowProps {
@@ -64,7 +64,7 @@ export function FilterRow({
   onExport,
 }: FilterRowProps) {
   const { t } = useTranslation("payments");
-  const { timezone } = useFinanceSettings();
+  const timezone = useSchoolTimeZone();
   const inputStyle = {
     background: "rgb(var(--background-secondary))",
     borderColor: "rgb(var(--border-primary) / 0.35)",

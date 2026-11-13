@@ -30,6 +30,8 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { daysPastDue } from '../../../routes/billing/payments/payment-allocation'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { localDateOf, utcDayStart } from '../../../utils/school-date'
 import { extractApiMessage, extractValidationErrors, keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
@@ -88,7 +90,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [discounts, setDiscounts] = useState<Record<string, { amount: string; reason: string }>>({})
   const [customLines, setCustomLines] = useState<CustomLine[]>([])
-  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings())
+  const schoolToday = useSchoolToday()
+  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings(localDateOf(schoolToday)))
   const [removedNotice, setRemovedNotice] = useState<number>(0)
   const [showErrors, setShowErrors] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -336,7 +339,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const owedNow =
     (payablesQuery.data?.openInvoices ?? []).reduce((sum, inv) => sum + inv.amountDue, 0)
     + (payablesQuery.data?.previousBalanceRemaining ?? 0)
-  const overdueCount = (payablesQuery.data?.openInvoices ?? []).filter((inv) => daysPastDue(inv.dueDate) > 0).length
+  const overdueCount = (payablesQuery.data?.openInvoices ?? []).filter((inv) => daysPastDue(inv.dueDate, utcDayStart(schoolToday)) > 0).length
 
   // ── Why the action can't run yet (shown, never a dead button) ───────────
   const blockedReason =

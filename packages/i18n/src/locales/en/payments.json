@@ -1270,6 +1270,10 @@
       "title": "No schools configured",
       "description": "Set up your organization in Settings > Organization before using Finance.",
       "goToSettings": "Go to Settings"
+    },
+    "settingsFailed": {
+      "message": "Couldn't load the school's settings, so dates use this device's day.",
+      "retry": "Retry"
     }
   },
   "paymentGateways": {

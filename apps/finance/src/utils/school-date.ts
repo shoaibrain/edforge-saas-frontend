@@ -28,6 +28,21 @@ export function schoolIsoDate(timeZone: string | undefined, now: Date = new Date
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
+/** A calendar day as a Date at that day's local midnight, for calendar math that uses local getters. */
+export function localDateOf(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+/**
+ * A calendar day as the instant of its UTC midnight. An ISO due date parses
+ * to UTC midnight too, so the whole days between them are calendar days,
+ * whatever the browser's time zone.
+ */
+export function utcDayStart(iso: string): Date {
+  return new Date(`${iso}T00:00:00.000Z`)
+}
+
 /** An ISO calendar date moved by whole days, without any time-zone arithmetic. */
 export function addIsoDays(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number)

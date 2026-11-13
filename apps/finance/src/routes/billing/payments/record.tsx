@@ -59,7 +59,7 @@ import {
 } from './payment-allocation'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { isFuturePaidDate } from '../../../utils/school-date'
+import { isFuturePaidDate, utcDayStart } from '../../../utils/school-date'
 
 type PaymentMode = 'single' | 'family'
 
@@ -137,7 +137,8 @@ export default function RecordPaymentPage() {
   useEffect(() => {
     if (!paidDateTouched.current && !idempotencyRef.current) setPaidDate(schoolToday)
   }, [schoolToday])
-  const now = useMemo(() => new Date(), [])
+  // Days late are counted from the school's day, not the device's.
+  const now = useMemo(() => utcDayStart(schoolToday), [schoolToday])
 
   const recordMutation = useRecordManualPayment(schoolId ?? '')
 
