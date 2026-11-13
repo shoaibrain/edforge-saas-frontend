@@ -25,6 +25,8 @@ import { useTranslation } from '@edforge/i18n'
 import type { FinanceJobRow } from '@edforge/finance-services'
 import { ExpiryRing } from './ExpiryRing'
 import { formatMmSs, useExpiryCountdown } from './useExpiryCountdown'
+import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { formatTime } from '../../../utils/format-date'
 import {
   bundleNameFor,
   failedIdsOf,
@@ -50,6 +52,7 @@ export function ExportResult({
   retryPending,
 }: ExportResultProps) {
   const { t } = useTranslation('payments')
+  const settings = useFinanceSettings()
   const [listOpen, setListOpen] = useState(false)
 
   const counters = job.counters
@@ -67,9 +70,7 @@ export function ExportResult({
     job.startedAt && job.completedAt
       ? Math.max(1, Math.round((Date.parse(job.completedAt) - Date.parse(job.startedAt)) / 1000))
       : null
-  const completedAtLabel = job.completedAt
-    ? new Date(job.completedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-    : null
+  const completedAtLabel = job.completedAt ? formatTime(job.completedAt, settings) : null
 
   const copyJobId = () => {
     void navigator.clipboard?.writeText(job.jobId)

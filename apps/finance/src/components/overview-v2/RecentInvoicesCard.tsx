@@ -112,6 +112,8 @@ export function RecentInvoicesCard({
                     {invoice.studentName || t("overview.recent.unknown")} ·{" "}
                     {formatRelativeDate(invoice.createdAt, {
                       locale: i18n.language,
+                      timeZone: settings.timezone,
+                      timeFormat: settings.timeFormat === "24h" ? "24h" : "12h",
                       today: t("overview.recent.today"),
                       yesterday: t("overview.recent.yesterday"),
                       daysAgo: (days: number) =>

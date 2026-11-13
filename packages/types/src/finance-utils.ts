@@ -102,44 +102,64 @@ export interface RelativeDateFormatOptions {
   today?: string;
   yesterday?: string;
   daysAgo?: (days: number) => string;
+  /** The tenant's IANA time zone. "Today" and the clock time are read there, not on the device. */
+  timeZone?: string;
+  /** The tenant's clock. Defaults to 12h. */
+  timeFormat?: "12h" | "24h";
+}
+
+/** A zone the runtime accepts, or undefined (device zone) for a missing or unknown one. */
+function usableZone(timeZone: string | undefined): string | undefined {
+  if (!timeZone) return undefined;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The calendar day of an instant in a zone, as days since the epoch. */
+function epochDayIn(date: Date, timeZone: string | undefined): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    ...(timeZone ? { timeZone } : {}),
+  }).formatToParts(date);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return Date.UTC(part("year"), part("month") - 1, part("day")) / 86_400_000;
 }
 
 export function formatRelativeDate(
   dateString: string,
   options: RelativeDateFormatOptions = {},
 ): string {
-  // A date-only value names a calendar day. It has no clock time, so it is
-  // parsed as LOCAL midnight and rendered without one (#349).
+  // A date-only value names a calendar day. It has no clock time, so none is
+  // shown, and it is never moved to another day by a time zone (#349).
   //
-  // Both halves used to be wrong. The zone test below is anchored on `T` now
-  // because `/[Z+-]\d{0,2}:?\d{0,2}$/` matched the date's own "-06", so
-  // "2026-09-06" was treated as already zoned, parsed as UTC midnight, and
-  // then read back through local getters: west of UTC that is the previous
-  // evening. A payment recorded today displayed as "Yesterday · 7:00 PM".
+  // The zone test is anchored on `T`: `/[Z+-]\d{0,2}:?\d{0,2}$/` matched the
+  // date's own "-06", so "2026-09-06" was treated as already zoned.
   const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString);
   const hasZone = /T.*(?:Z|[+-]\d{2}:?\d{2})$/.test(dateString);
-  const normalized = isDateOnly
-    ? `${dateString}T00:00:00`
-    : hasZone
-      ? dateString
-      : dateString + "Z";
-  const date = new Date(normalized);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const eventDay = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-  );
-  const diffDays = Math.floor(
-    (today.getTime() - eventDay.getTime()) / (1000 * 60 * 60 * 24),
-  );
+  const zone = usableZone(options.timeZone);
+
+  const date = isDateOnly
+    ? new Date(`${dateString}T00:00:00Z`)
+    : new Date(hasZone ? dateString : dateString + "Z");
+  const today = epochDayIn(new Date(), zone);
+  const eventDay = isDateOnly
+    ? Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86_400_000
+    : epochDayIn(date, zone);
+  const diffDays = Math.round(today - eventDay);
 
   const locale = options.locale?.startsWith("ne") ? "ne-NP" : "en-US";
+  const twelveHour = options.timeFormat !== "24h";
   const time = date.toLocaleTimeString(locale, {
-    hour: "numeric",
+    hour: twelveHour ? "numeric" : "2-digit",
     minute: "2-digit",
-    hour12: true,
+    hour12: twelveHour,
+    ...(zone ? { timeZone: zone } : {}),
   });
 
   // A date-only value carries no time, so none is shown.
@@ -153,6 +173,7 @@ export function formatRelativeDate(
   const monthDay = date.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
+    timeZone: isDateOnly ? "UTC" : zone,
   });
   return withTime(monthDay);
 }

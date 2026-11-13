@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatRelativeDate } from "./finance-utils";
 
 function daysAgoIso(days: number): string {
@@ -65,5 +65,41 @@ describe("formatRelativeDate — date-only values (#349)", () => {
   it("does not double-append a zone to an offset timestamp", () => {
     expect(() => formatRelativeDate("2020-01-02T03:04:05+05:45", opts)).not.toThrow();
     expect(formatRelativeDate("2020-01-02T03:04:05+05:45", opts)).toContain("·");
+  });
+});
+
+describe("formatRelativeDate — tenant time zone and clock (FIN-8.6)", () => {
+  const opts = { today: "Today", yesterday: "Yesterday" };
+  afterEach(() => vi.useRealTimers());
+
+  // 06:00 UTC on 13 Nov is 11:45 in Kathmandu. A payment at 19:15 UTC on the
+  // 12th was made at 01:00 on the 13th in Kathmandu: today, at 01:00.
+  it("reads today and the time in the tenant's zone, in the tenant's clock", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-13T06:00:00Z"));
+    expect(
+      formatRelativeDate("2026-11-12T19:15:00Z", { ...opts, timeZone: "Asia/Kathmandu", timeFormat: "24h" }),
+    ).toBe("Today · 01:00");
+  });
+
+  it("uses a 12h clock when the tenant does", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-13T06:00:00Z"));
+    expect(
+      formatRelativeDate("2026-11-12T19:15:00Z", { ...opts, timeZone: "Asia/Kathmandu", timeFormat: "12h" }),
+    ).toBe("Today · 1:00 AM");
+  });
+
+  it("falls back to the device zone for an unknown zone name", () => {
+    expect(() =>
+      formatRelativeDate(new Date().toISOString(), { ...opts, timeZone: "Not/AZone" }),
+    ).not.toThrow();
+  });
+
+  it("never moves a date-only value to another day", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-13T06:00:00Z"));
+    expect(formatRelativeDate("2026-11-13", { ...opts, timeZone: "Asia/Kathmandu" })).toBe("Today");
+    expect(formatRelativeDate("2026-11-12", { ...opts, timeZone: "Asia/Kathmandu" })).toBe("Yesterday");
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatDateDual, formatDateTime } from './format-date'
+import { formatDate, formatDateDual, formatDateTime, formatTime, tenantIsoDay } from './format-date'
+import { bsSubOf } from '../components/billing/invoice-detail/invoice-detail-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 
 const BASE_SETTINGS: ResolvedSettings = {
@@ -78,7 +79,7 @@ describe('formatDateTime', () => {
     }
     // UTC midnight should be 05:45 in Kathmandu
     const result = formatDateTime('2026-03-18T00:00:00Z', settings)
-    expect(result).toContain('05:45')
+    expect(result).toBe('03/18/2026, 05:45')
   })
 
   it('formats with America/New_York timezone', () => {
@@ -90,6 +91,74 @@ describe('formatDateTime', () => {
     }
     // UTC midnight is 20:00 previous day in New York (March = EDT, UTC-4)
     const result = formatDateTime('2026-03-18T00:00:00Z', settings)
-    expect(result).toContain('20:00')
+    // The previous day, in New York's day and the tenant's format.
+    expect(result).toBe('03/17/2026, 20:00')
+  })
+})
+
+describe('formatTime (FIN-8.6)', () => {
+  const at = '2026-11-12T19:05:00.000Z'
+  it("uses the tenant's time zone and 12h clock, not the device's", () => {
+    expect(formatTime(at, { ...BASE_SETTINGS, locale: 'en-US', timezone: 'Asia/Kathmandu', timeFormat: '12h' })).toBe('12:50 AM')
+  })
+  it('uses a 24h clock when the tenant does', () => {
+    expect(formatTime(at, { ...BASE_SETTINGS, locale: 'en-GB', timezone: 'Asia/Kathmandu', timeFormat: '24h' })).toBe('00:50')
+  })
+  it('shows a dash for a missing or unparsable value', () => {
+    expect(formatTime(null, BASE_SETTINGS)).toBe('\u2014')
+    expect(formatTime('not a date', BASE_SETTINGS)).toBe('\u2014')
+  })
+})
+
+describe('tenant date format per setting (FIN-8.6)', () => {
+  it.each([
+    ['DD/MM/YYYY', '13/11/2026'],
+    ['MM/DD/YYYY', '11/13/2026'],
+    ['YYYY-MM-DD', '2026-11-13'],
+    ['YYYY/MM/DD', '2026/11/13'],
+    // An unrecognised format falls back to ISO, never to a reordered day and month.
+    ['D.M.YYYY', '2026-11-13'],
+    ['', '2026-11-13'],
+  ] as const)('%s', (dateFormat, expected) => {
+    expect(formatDate('2026-11-13', { ...BASE_SETTINGS, dateFormat })).toBe(expected)
+  })
+})
+
+describe('Bikram Sambat date of a timestamp names the tenant day (FIN-8.6)', () => {
+  const pabson: ResolvedSettings = {
+    ...BASE_SETTINGS,
+    timezone: 'Asia/Kathmandu',
+    dateFormat: 'YYYY-MM-DD',
+    calendarSystem: 'bikram_sambat',
+    enableDualDateDisplay: true,
+  }
+
+  // 20:00 UTC on 12 Nov is 01:45 on 13 Nov in Kathmandu: BS 2083/07/28.
+  it('takes the BS date from the tenant day, not the device day', () => {
+    expect(tenantIsoDay('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13')
+    expect(formatDateDual('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13 (BS: 2083/07/28)')
+    expect(bsSubOf('2026-11-12T20:00:00Z', pabson)).toBe('2083/07/28')
+  })
+
+  it('leaves a date-only value on its own day', () => {
+    expect(tenantIsoDay('2026-11-12', pabson)).toBe('2026-11-12')
+    expect(formatDateDual('2026-11-12', pabson)).toBe('2026-11-12 (BS: 2083/07/27)')
+  })
+})
+
+describe('an unknown tenant time zone falls back to UTC (FIN-8.6)', () => {
+  const bad: ResolvedSettings = { ...BASE_SETTINGS, timezone: 'Not/AZone', dateFormat: 'DD/MM/YYYY', timeFormat: '24h' }
+
+  it('formats instead of throwing', () => {
+    expect(formatDate('2026-11-12T20:00:00Z', bad)).toBe('12/11/2026')
+    expect(formatTime('2026-11-12T20:00:00Z', bad)).toBe('20:00')
+    expect(formatDateTime('2026-11-12T20:00:00Z', bad)).toBe('12/11/2026, 20:00')
+  })
+})
+
+describe('formatDate of a timestamp is the tenant day (FIN-8.6)', () => {
+  it('moves 20:00 UTC on the 12th to the 13th for a Kathmandu tenant', () => {
+    const settings: ResolvedSettings = { ...BASE_SETTINGS, timezone: 'Asia/Kathmandu', dateFormat: 'DD/MM/YYYY' }
+    expect(formatDate('2026-11-12T20:00:00Z', settings)).toBe('13/11/2026')
   })
 })
