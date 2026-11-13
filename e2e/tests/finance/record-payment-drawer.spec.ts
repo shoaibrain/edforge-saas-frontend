@@ -37,9 +37,11 @@ test.describe('Record-payment drawer (Accountant)', () => {
     await amount.fill('1000')
     await page.getByRole('button', { name: /^Record .*1,000/ }).click()
 
-    await expect(page.getByText('RCT-2082-0043')).toBeVisible()
+    // The success panel, not the toast: the server's amount and receipt.
+    const drawer = page.getByRole('dialog', { name: 'Record Payment' })
+    await expect(drawer.getByText('RCT-2082-0043', { exact: true })).toBeVisible()
+    await expect(drawer.getByText('NPR 1,000.00')).toBeVisible()
     expect(posts.map((p) => p.amount)).toEqual([600, 1000])
     expect(posts[1].idempotencyKey).not.toBe(posts[0].idempotencyKey)
-    await expect(page.getByText(/1,000/).first()).toBeVisible()
   })
 })
