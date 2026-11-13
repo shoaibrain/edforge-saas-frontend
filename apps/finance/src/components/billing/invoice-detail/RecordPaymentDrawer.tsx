@@ -32,7 +32,7 @@ import {
   ReceiptText,
   Wallet,
 } from 'lucide-react'
-import { Button, Input, Textarea, cn } from '@edforge/ui'
+import { Button, DateInput, Input, Textarea, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import { useInvoicePayments, useRecordManualPayment, useRereadInvoice } from '@edforge/finance-services'
@@ -548,19 +548,23 @@ export function RecordPaymentDrawer({
               >
                 {t('recordPayment.drawer.dateLabel')}
               </label>
-              <Input
+              <DateInput
                 id="record-payment-date"
-                type="date"
+                calendarSystem={settings.calendarSystem}
                 value={paidDate}
                 max={schoolToday}
+                today={schoolToday}
                 disabled={locked}
-                onChange={(e) => {
+                onChange={(iso) => {
                   paidDateTouched.current = true
-                  setPaidDate(e.target.value)
+                  setPaidDate(iso)
                 }}
               />
-              {bsHint && (
-                <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">BS {bsHint}</p>
+              {paidDate && (
+                <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]" data-testid="record-payment-date-tenant">
+                  {formatDate(paidDate, settings)}
+                  {bsHint && ` · BS ${bsHint}`}
+                </p>
               )}
               {validationError === 'paid_date_required' && (
                 <p role="alert" className="mt-1.5 text-xs text-[rgb(var(--state-danger-fg))]">
