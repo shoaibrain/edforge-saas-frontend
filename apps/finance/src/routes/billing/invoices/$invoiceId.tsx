@@ -22,6 +22,7 @@ import {
   useInvoice,
   useIssueInvoice,
   useCancelInvoice,
+  useAdjustInvoiceCharge,
   useInvoicePayments,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -30,6 +31,7 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import {
   CancelInvoiceDialog,
+  AdjustChargeDialog,
   InvoiceDetailAside,
   InvoiceDetailHeader,
   InvoiceBroughtForwardCard,
@@ -44,6 +46,8 @@ import {
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
+import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
+import { useIsConcessionApprover } from '../../../lib/concession-approver'
 
 export default function InvoiceDetailPage() {
   const navigate = useNavigate()
@@ -64,10 +68,14 @@ export default function InvoiceDetailPage() {
   const { data: payments } = useInvoicePayments(schoolId ?? '', invoiceId)
   const issueMutation = useIssueInvoice(schoolId ?? '')
   const cancelMutation = useCancelInvoice(schoolId ?? '')
+  const adjustMutation = useAdjustInvoiceCharge(schoolId ?? '')
+  const adjustmentsOn = useChargeAdjustmentsEnabled()
+  const approver = useIsConcessionApprover(schoolId)
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [reminderOpen, setReminderOpen] = useState(false)
+  const [adjustOpen, setAdjustOpen] = useState(false)
 
   const handleIssue = async () => {
     try {
@@ -165,6 +173,9 @@ export default function InvoiceDetailPage() {
         onIssue={handleIssue}
         issuePending={issueMutation.isPending}
         onCancel={() => setShowCancelDialog(true)}
+        onAdjustCharge={
+          adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
+        }
         onRecordPayment={() => setRecordPaymentOpen(true)}
         // D2 backend not built — see notifyComingSoon. Restore
         // `setReminderOpen(true)` when it ships.
@@ -227,6 +238,23 @@ export default function InvoiceDetailPage() {
             isPending={cancelMutation.isPending}
             onConfirm={handleConfirmCancel}
             onClose={() => setShowCancelDialog(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Adjust charge (FIN-5.9) */}
+      <AnimatePresence>
+        {adjustOpen && (
+          <AdjustChargeDialog
+            invoice={invoice}
+            format={format}
+            isPending={adjustMutation.isPending}
+            onConfirm={async (data) => {
+              await adjustMutation.mutateAsync({ invoiceId: invoice.id, data })
+              toast.success(t('adjustCharge.success', { amount: format(data.amount) }))
+              setAdjustOpen(false)
+            }}
+            onClose={() => setAdjustOpen(false)}
           />
         )}
       </AnimatePresence>

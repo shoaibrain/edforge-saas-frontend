@@ -17,6 +17,7 @@ import type {
   InitiatePaymentRequest,
   RecordManualPaymentDto,
   VoidPaymentDto,
+  CreateChargeAdjustmentDto,
   CreateRefundDto,
   Invoice,
   Payment,
@@ -27,6 +28,7 @@ import {
   generateInvoice,
   issueInvoice,
   cancelInvoice,
+  adjustInvoiceCharge,
   bulkGenerateInvoices,
   bulkIssueInvoices,
   issueInvoicesInChunks,
@@ -584,6 +586,22 @@ export function useCreateRefund(schoolId: string) {
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+    },
+  })
+}
+
+/** Lower an issued charge (FIN-5.6); the caller supplies the idempotency key. */
+export function useAdjustInvoiceCharge(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ invoiceId, data }: { invoiceId: string; data: CreateChargeAdjustmentDto }) =>
+      adjustInvoiceCharge(schoolId, invoiceId, data),
+    onSuccess: (_invoice, { invoiceId }) => {
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.subject(schoolId, 'INVOICE', invoiceId) })
     },
   })
 }

@@ -224,6 +224,27 @@ export interface InvoiceStatusHistoryEntry {
  * Invoice represents a bill sent to a student/parent.
  * Contains line items, supports partial payments, and tracks status.
  */
+/** What lowered an issued charge (FIN-5.5). */
+export type InvoiceAdjustmentSource = 'charge_adjustment' | 'refund' | 'credit_note'
+
+export interface InvoiceAdjustment {
+  id: string
+  amount: number
+  reason: string
+  source: InvoiceAdjustmentSource
+  /** The refund or credit note that lowered it. */
+  refId?: string
+  createdAt: string
+  createdBy: string
+}
+
+/** Lower an issued charge by `amount` (at most what is still due). */
+export interface CreateChargeAdjustmentDto {
+  amount: number
+  reason: string
+  idempotencyKey: string
+}
+
 export interface Invoice {
   id: string
   invoiceNumber: string // Human-readable sequential number
@@ -247,6 +268,14 @@ export interface Invoice {
   status: InvoiceStatus
   /** Status-transition audit trail; present on detail reads, absent on older rows. */
   statusHistory?: InvoiceStatusHistoryEntry[]
+  /**
+   * What lowered the charge (FIN-5.4): charge adjustments, refunds with
+   * adjustment, applied credit notes. `amountDue = grandTotal − amountPaid −
+   * amountCredited`. Absent on older rows (read as 0).
+   */
+  amountCredited?: number
+  /** Each lowering of the charge, oldest first (FIN-5.5). */
+  adjustments?: InvoiceAdjustment[]
   notes?: string
   // Family-billing (FB) — how this invoice was priced. `catalog` = standard
   // fee-structure billing; `agreement` = priced via an active agreement.

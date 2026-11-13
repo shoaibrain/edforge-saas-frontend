@@ -57,4 +57,12 @@ describe('InvoiceActivityTimeline reason (FIN-5.1)', () => {
     expect(screen.getByText('Billed twice · by Sita Sharma')).toBeTruthy()
     expect(screen.queryByText(new RegExp(ACTOR))).toBeNull()
   })
+
+  it('shows a charge adjustment with its amount, reason and actor (FIN-5.9)', () => {
+    const inv = { ...invoiceWith('cancelled'), status: 'issued', statusHistory: [],
+      adjustments: [{ id: 'a1', amount: 300, reason: 'Sibling discount', source: 'charge_adjustment', createdAt: '2026-06-04T04:00:00Z', createdBy: ACTOR }] } as unknown as Invoice
+    render(<InvoiceActivityTimeline invoice={inv} payments={[]} settings={settings} format={(n) => `Rs ${n}`} />)
+    expect(screen.getByText('invoiceDetail.timeline.adjusted.charge_adjustment')).toBeTruthy()
+    expect(screen.getByText('Sibling discount · by Sita Sharma')).toBeTruthy()
+  })
 })

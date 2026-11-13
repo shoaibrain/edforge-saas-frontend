@@ -35,6 +35,7 @@ export function InvoiceSummaryBand({
   const cancelled = invoice.status === 'cancelled'
   const amountPaid = invoice.amountPaid ?? 0
   const amountDue = invoice.amountDue ?? 0
+  const amountCredited = invoice.amountCredited ?? 0
   const lastGateway = payments[0]?.gateway
 
   const dueBs = bsSubOf(invoice.dueDate, settings)
@@ -44,7 +45,10 @@ export function InvoiceSummaryBand({
       label: t('summary.grandTotal'),
       value: format(invoice.grandTotal),
       icon: <CreditCard className="h-4 w-4" />,
-      sub: t('invoiceDetail.band.lineItemCount', { count: invoice.lineItems?.length ?? 0 }),
+      sub:
+        amountCredited > 0
+          ? t('invoiceDetail.band.chargeReduced', { amount: format(amountCredited) })
+          : t('invoiceDetail.band.lineItemCount', { count: invoice.lineItems?.length ?? 0 }),
     },
     {
       label: t('summary.amountPaid'),

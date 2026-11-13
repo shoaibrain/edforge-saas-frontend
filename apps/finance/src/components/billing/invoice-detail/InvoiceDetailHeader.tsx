@@ -2,14 +2,14 @@
  * Invoice-detail header: mono invoice number + status chip, student meta
  * row, and STATE-AWARE actions —
  *   draft:                     [Issue PRIMARY] [Invoice PDF] ⋯(Cancel draft)
- *   issued/partial/overdue:    [Send reminder] [Invoice PDF] [Record payment PRIMARY] ⋯(Cancel invoice)
+ *   issued/partial/overdue:    [Send reminder] [Invoice PDF] [Record payment PRIMARY] ⋯(Adjust charge, Cancel invoice)
  *   paid/cancelled/written_off:[Invoice PDF]
  *
  * The PDF is never the primary action; `PdfAction` keeps it the same
  * secondary control in every state.
  */
 
-import { Check, Loader2, Send, Wallet, XCircle } from 'lucide-react'
+import { Check, Loader2, MinusCircle, Send, Wallet, XCircle } from 'lucide-react'
 import { Avatar, Button, PdfAction } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
@@ -26,6 +26,8 @@ export interface InvoiceDetailHeaderProps {
   onCancel: () => void
   onRecordPayment: () => void
   onSendReminder: () => void
+  /** Present only when the user may lower this invoice's charge (FIN-5.9). */
+  onAdjustCharge?: () => void
 }
 
 export function InvoiceDetailHeader({
@@ -36,6 +38,7 @@ export function InvoiceDetailHeader({
   onCancel,
   onRecordPayment,
   onSendReminder,
+  onAdjustCharge,
 }: InvoiceDetailHeaderProps) {
   const { t } = useTranslation('payments')
   const downloadInvoice = useDownloadInvoicePdf()
@@ -50,6 +53,13 @@ export function InvoiceDetailHeader({
       onClick: onCancel,
     })
   } else if (payable) {
+    if (onAdjustCharge) {
+      menuItems.push({
+        label: t('invoiceDetail.actions.adjustCharge'),
+        icon: <MinusCircle className="h-4 w-4" />,
+        onClick: onAdjustCharge,
+      })
+    }
     menuItems.push({
       label: t('invoices.cancelInvoice'),
       icon: <XCircle className="h-4 w-4" />,

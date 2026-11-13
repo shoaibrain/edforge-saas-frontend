@@ -219,7 +219,8 @@
       "issueInvoice": "Issue Invoice",
       "sendReminder": "Send reminder",
       "cancelDraft": "Cancel draft",
-      "moreActions": "More actions"
+      "moreActions": "More actions",
+      "adjustCharge": "Adjust charge"
     },
     "sections": {
       "lineItems": "Line Items",
@@ -258,7 +259,8 @@
       "settledInFull": "settled in full",
       "outstandingBalance": "outstanding balance",
       "dueDate": "Due Date",
-      "daysLate": "{{days}}d late"
+      "daysLate": "{{days}}d late",
+      "chargeReduced": "Charge reduced by {{amount}}"
     },
     "lineItems": {
       "qtyAt": "{{quantity}} × {{amount}}"
@@ -285,7 +287,12 @@
       "paidSub": "Balance settled",
       "cancelled": "Invoice cancelled",
       "writtenOff": "Written off",
-      "by": "by {{name}}"
+      "by": "by {{name}}",
+      "adjusted": {
+        "charge_adjustment": "Charge reduced by {{amount}}",
+        "refund": "Charge reduced by {{amount}} with a refund",
+        "credit_note": "Credit note applied: {{amount}}"
+      }
     },
     "provenance": {
       "title": "Billing provenance",
@@ -2079,6 +2086,31 @@
       "SchoolAdmin": "School administrator",
       "Registrar": "Registrar",
       "system": "System"
+    }
+  },
+  "adjustCharge": {
+    "title": "Adjust charge on {{invoiceNumber}}",
+    "amount": "Reduce the charge by *",
+    "amountHint": "At most {{amount}}, what is still due.",
+    "reason": "Reason *",
+    "reasonPlaceholder": "Why is the charge being reduced?",
+    "consequence": "The charge comes down by this amount and it is no longer owed. No money is refunded.",
+    "submit": "Reduce charge",
+    "success": "Charge reduced by {{amount}}",
+    "failed": "The charge could not be adjusted. Try again.",
+    "blocked": {
+      "amount": "Enter the amount to take off the charge.",
+      "exceeds": "That is more than is still due ({{amount}}).",
+      "reason": "Add the reason for the adjustment.",
+      "reasonTooLong": "Keep the reason to {{max}} characters."
+    },
+    "refused": {
+      "exceeds": "That is more than is still due on this invoice ({{amount}}). Enter a smaller amount.",
+      "notAdjustable": "This invoice can no longer be adjusted. Only an issued, part-paid or overdue invoice can.",
+      "disabled": "Adjusting charges is not turned on for this school yet, so the action has been removed.",
+      "approverRequired": "Adjusting a charge needs the school's Principal or a tenant administrator.",
+      "keyReused": "This adjustment was already sent with different details. Close the dialog and start again.",
+      "concurrent": "The invoice changed while you were adjusting it. Close the dialog and try again."
     }
   }
 }

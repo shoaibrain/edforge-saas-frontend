@@ -63,11 +63,11 @@ test.describe('Refund modes (Principal)', () => {
     const refunds = await mockPayments(page, { status: 201, body: { id: 'ref-1', status: 'completed' } })
     const dialog = await openRefund(page, 'RCT-2082-0101')
 
-    await expect(dialog.getByRole('radio', { name: /Return money/ })).toBeChecked()
+    await expect(dialog.getByRole('radio', { name: /^Return money/ })).toBeChecked()
     await expect(dialog).toContainText('becomes due again')
     await expect(dialog).toContainText('nothing becomes due')
 
-    await dialog.getByRole('radio', { name: /Price reduced/ }).check()
+    await dialog.getByRole('radio', { name: /^Price reduced/ }).check()
     await dialog.getByRole('button', { name: 'Refund Payment' }).click()
 
     await expect.poll(() => refunds.length).toBe(1)
@@ -78,7 +78,7 @@ test.describe('Refund modes (Principal)', () => {
   test('a payment over several invoices cannot lower the charge', async ({ page }) => {
     await mockPayments(page, { status: 201, body: {} })
     const dialog = await openRefund(page, 'RCT-2082-0102')
-    await expect(dialog.getByRole('radio', { name: /Price reduced/ })).toBeDisabled()
+    await expect(dialog.getByRole('radio', { name: /^Price reduced/ })).toBeDisabled()
     await expect(dialog).toContainText('Only for a payment made against a single invoice')
   })
 
@@ -88,7 +88,7 @@ test.describe('Refund modes (Principal)', () => {
       body: { code: 'CHARGE_ADJUSTMENTS_DISABLED', message: 'Refunds that lower the charge are not enabled.' },
     })
     const dialog = await openRefund(page, 'RCT-2082-0101')
-    await dialog.getByRole('radio', { name: /Price reduced/ }).check()
+    await dialog.getByRole('radio', { name: /^Price reduced/ }).check()
     await dialog.getByRole('button', { name: 'Refund Payment' }).click()
 
     await expect(dialog.getByRole('alert')).toContainText('not turned on for this school')
@@ -106,8 +106,8 @@ test.describe('Refund modes (Accountant)', () => {
     await mockFinanceApi(page)
     await mockPayments(page, { status: 201, body: {} })
     const dialog = await openRefund(page, 'RCT-2082-0101')
-    await expect(dialog.getByRole('radio', { name: /Return money/ })).toBeChecked()
-    await expect(dialog.getByRole('radio', { name: /Price reduced/ })).toBeDisabled()
+    await expect(dialog.getByRole('radio', { name: /^Return money/ })).toBeChecked()
+    await expect(dialog.getByRole('radio', { name: /^Price reduced/ })).toBeDisabled()
     await expect(dialog).toContainText("Only the school's Principal or a tenant administrator can lower a charge")
   })
 })
