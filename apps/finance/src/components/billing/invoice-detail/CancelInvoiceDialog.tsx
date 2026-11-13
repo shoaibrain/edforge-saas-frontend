@@ -14,6 +14,9 @@ import { AlertTriangle, Loader2, X } from 'lucide-react'
 import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 
+/** Longest status-change reason the server accepts. */
+export const STATUS_CHANGE_REASON_MAX = 500
+
 export interface CancelInvoiceDialogProps {
   invoiceNumber: string
   invoiceId: string
@@ -43,6 +46,8 @@ export function CancelInvoiceDialog({
   const { t } = useTranslation('payments')
   const [reason, setReason] = useState('')
   const holdsPayments = amountPaid > 0.005
+  const trimmed = reason.trim()
+  const tooLong = trimmed.length > STATUS_CHANGE_REASON_MAX
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -121,10 +126,16 @@ export function CancelInvoiceDialog({
           </div>
         ) : (
         <div className="mb-4">
-          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+          <label
+            htmlFor="cancel-invoice-reason"
+            className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1"
+          >
             {t('invoices.cancelReason')}
           </label>
           <textarea
+            id="cancel-invoice-reason"
+            aria-describedby="cancel-invoice-reason-count"
+            aria-invalid={tooLong || undefined}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={t('invoices.cancelReasonPlaceholder')}
@@ -132,6 +143,12 @@ export function CancelInvoiceDialog({
             className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
             autoFocus
           />
+          <p
+            id="cancel-invoice-reason-count"
+            className={`mt-1 text-right text-xs ${tooLong ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-tertiary))]'}`}
+          >
+            {t('invoices.cancelReasonCount', { count: trimmed.length, max: STATUS_CHANGE_REASON_MAX })}
+          </p>
         </div>
         )}
 
@@ -140,8 +157,8 @@ export function CancelInvoiceDialog({
             {t('invoices.keepInvoice')}
           </Button>
           <Button
-            onClick={() => onConfirm(reason.trim())}
-            disabled={holdsPayments || isPending || !reason.trim()}
+            onClick={() => onConfirm(trimmed)}
+            disabled={holdsPayments || isPending || !trimmed || tooLong}
             className="bg-[rgb(var(--action-danger-bg))] hover:brightness-95 text-[rgb(var(--action-primary-fg))]"
           >
             {isPending ? (

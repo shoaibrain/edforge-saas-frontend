@@ -234,7 +234,7 @@ export function useCancelInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason?: string }) =>
+    mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
       cancelInvoice(schoolId, invoiceId, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
