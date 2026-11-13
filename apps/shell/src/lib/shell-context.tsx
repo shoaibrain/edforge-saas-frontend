@@ -154,7 +154,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     setProfileSynced(true)
 
     const assignmentsKey = userProfile.assignments
-      ? JSON.stringify(userProfile.assignments.map(a => `${a.schoolId}:${a.role}`).sort())
+      ? JSON.stringify(userProfile.assignments.map(a => `${a.schoolId}:${a.role}:${(a.roles ?? []).join('|')}`).sort())
       : null
 
     // Derive proper name from API profile (API returns firstName, lastName, displayName)

@@ -32,6 +32,16 @@ function mapSchoolAssignments(
   }, {} as Record<string, SchoolRole>)
 }
 
+/** SchoolID → every role held there: the backend's roles[], else the one role. */
+export function mapSchoolRoles(
+  assignments: SchoolAssignment[]
+): Record<string, SchoolRole[]> {
+  return assignments.reduce((acc, { schoolId, role, roles }) => {
+    acc[schoolId] = Array.from(new Set([role, ...(roles ?? [])]))
+    return acc
+  }, {} as Record<string, SchoolRole[]>)
+}
+
 /**
  * Maps Cognito ID token payload to UserIdentity
  * 
@@ -59,6 +69,7 @@ export function mapCognitoToUserIdentity(
     globalRole: mapGlobalRole(payload['custom:userRole']),
     tenantId: payload['custom:tenantId'],
     assignments: mapSchoolAssignments(schoolAssignments),
+    schoolRoles: mapSchoolRoles(schoolAssignments),
     avatarUrl: payload.picture,
   }
 }
