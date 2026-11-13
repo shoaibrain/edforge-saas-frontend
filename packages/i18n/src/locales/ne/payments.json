@@ -343,7 +343,8 @@
     "grandTotal": "कुल जम्मा",
     "amountPaid": "भुक्तानी रकम",
     "amountDue": "बाँकी रकम",
-    "balanceDue": "बाँकी शेष"
+    "balanceDue": "बाँकी शेष",
+    "chargeReduced": "घटाइएको शुल्क"
   },
   "gateway": {
     "selectMethod": "भुक्तानी विधि छान्नुहोस्",

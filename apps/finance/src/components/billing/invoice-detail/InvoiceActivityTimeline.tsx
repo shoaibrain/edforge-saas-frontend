@@ -38,6 +38,8 @@ export interface InvoiceActivityTimelineProps {
 
 type Tone = 'neutral' | 'info' | 'success' | 'danger'
 
+const ADJUSTMENT_SOURCES = new Set<string>(['charge_adjustment', 'refund', 'credit_note'])
+
 const KIND_TONE: Record<InvoiceTimelineEventKind, Tone> = {
   created: 'neutral',
   issued: 'info',
@@ -101,7 +103,10 @@ export function InvoiceActivityTimeline({
       case 'written_off':
         return t('invoiceDetail.timeline.writtenOff')
       case 'adjusted':
-        return t(`invoiceDetail.timeline.adjusted.${e.source ?? 'charge_adjustment'}`, { amount: format(e.amount ?? 0) })
+        return t(
+          `invoiceDetail.timeline.adjusted.${e.source && ADJUSTMENT_SOURCES.has(e.source) ? e.source : 'charge_adjustment'}`,
+          { amount: format(e.amount ?? 0) },
+        )
     }
   }
 

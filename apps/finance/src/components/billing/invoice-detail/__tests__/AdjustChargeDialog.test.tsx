@@ -22,6 +22,8 @@ const amountField = () => document.getElementById('adjust-amount') as HTMLInputE
 const reasonField = () => document.getElementById('adjust-reason') as HTMLTextAreaElement
 const submit = () => screen.getByRole('button', { name: /adjustCharge\.submit/ }) as HTMLButtonElement
 
+let keyRef: { current: { signature: string; key: string } | null } = { current: null }
+
 function renderDialog(onConfirm = vi.fn(async (_d: CreateChargeAdjustmentDto) => {})) {
   render(
     <AdjustChargeDialog
@@ -30,6 +32,7 @@ function renderDialog(onConfirm = vi.fn(async (_d: CreateChargeAdjustmentDto) =>
       isPending={false}
       onConfirm={onConfirm}
       onClose={vi.fn()}
+      keyRef={keyRef}
     />,
   )
   return onConfirm
@@ -41,6 +44,7 @@ const fill = (amount: string, reason = 'Sibling discount') => {
 }
 
 beforeEach(() => {
+  keyRef = { current: null }
   vi.stubEnv('PUBLIC_FINANCE_CHARGE_ADJUSTMENTS', 'true')
   resetChargeAdjustmentsForTests()
 })
@@ -73,6 +77,20 @@ describe('AdjustChargeDialog (FIN-5.9)', () => {
     expect(first).toMatchObject({ amount: 300, reason: 'Sibling discount' })
     expect(first.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
     expect(retry.idempotencyKey).toBe(first.idempotencyKey)
+  })
+
+  it('a lost answer, then close and reopen, resends under the same key (the page holds it)', async () => {
+    const onConfirm = vi.fn(async (_d: CreateChargeAdjustmentDto) => {
+      throw { response: { status: 504 } }
+    })
+    renderDialog(onConfirm)
+    fill('300')
+    await act(async () => fireEvent.click(submit()))
+    cleanup()
+    renderDialog(onConfirm)
+    fill('300')
+    await act(async () => fireEvent.click(submit()))
+    expect(onConfirm.mock.calls[1][0].idempotencyKey).toBe(onConfirm.mock.calls[0][0].idempotencyKey)
   })
 
   it('an answered refusal drops the key, and explains with the server figure', async () => {

@@ -13,7 +13,7 @@ export function isConcessionApprover(user: UserIdentity | null | undefined, scho
   if (!user) return false
   if (user.globalRole === 'TenantAdmin') return true
   if (!schoolId) return false
-  const roles = user.schoolRoles?.[schoolId] ?? [user.assignments?.[schoolId]].filter(Boolean)
+  const roles = [...(user.schoolRoles?.[schoolId] ?? []), user.assignments?.[schoolId]]
   return roles.includes('Principal')
 }
 

@@ -8,7 +8,7 @@
  * drawer.
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { Skeleton } from '@edforge/ui'
@@ -76,6 +76,8 @@ export default function InvoiceDetailPage() {
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [reminderOpen, setReminderOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
+  // Per invoice on this page until a success, so a reopened dialog replays.
+  const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
   const handleIssue = async () => {
     try {
@@ -250,8 +252,10 @@ export default function InvoiceDetailPage() {
             invoice={invoice}
             format={format}
             isPending={adjustMutation.isPending}
+            keyRef={adjustKeyRef}
             onConfirm={async (data) => {
               await adjustMutation.mutateAsync({ invoiceId: invoice.id, data })
+              adjustKeyRef.current = null
               toast.success(t('adjustCharge.success', { amount: format(data.amount) }))
               setAdjustOpen(false)
             }}

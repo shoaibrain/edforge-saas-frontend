@@ -17,6 +17,9 @@ describe('isConcessionApprover', () => {
   it('any of the roles held at the school counts', () => {
     expect(isConcessionApprover(user({ assignments: { 's-1': 'Accountant' }, schoolRoles: { 's-1': ['Accountant', 'Principal'] } }), 's-1')).toBe(true)
   })
+  it('the primary role counts even when schoolRoles omits it', () => {
+    expect(isConcessionApprover(user({ assignments: { 's-1': 'Principal' }, schoolRoles: { 's-1': ['Accountant'] } }), 's-1')).toBe(true)
+  })
   it('an Accountant or VicePrincipal does not; nor does no user', () => {
     expect(isConcessionApprover(user({ assignments: { 's-1': 'Accountant' } }), 's-1')).toBe(false)
     expect(isConcessionApprover(user({ assignments: { 's-1': 'VicePrincipal' } }), 's-1')).toBe(false)

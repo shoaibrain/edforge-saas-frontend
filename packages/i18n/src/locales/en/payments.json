@@ -343,7 +343,8 @@
     "grandTotal": "Grand Total",
     "amountPaid": "Amount Paid",
     "amountDue": "Amount Due",
-    "balanceDue": "Balance Due"
+    "balanceDue": "Balance Due",
+    "chargeReduced": "Charge reduced"
   },
   "gateway": {
     "selectMethod": "Select Payment Method",

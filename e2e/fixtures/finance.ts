@@ -331,6 +331,12 @@ export interface FinanceMockOptions {
   feeStructures?: Dict[]
   students?: Dict[]
   manualPaymentResult?: Dict
+  /** Payments list rows (GET /payments) and GET /finance/payments/:id by id. */
+  payments?: Dict[]
+  /** Answer to POST /payments/:id/refund (FIN-5.8). Default 201. */
+  refundAnswer?: { status: number; body: Dict }
+  /** Answer to POST /invoices/:id/adjustments (FIN-5.9). Default 201 with the invoice. */
+  adjustmentAnswer?: { status: number; body: Dict }
 }
 
 export interface FinanceCapture {
@@ -527,13 +533,18 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       recordedPayment = result
       return route.fulfill(json(result, 201))
     }
-    return route.fulfill(json({ items: [], hasMore: false }))
+    if (path.endsWith('/refund') && req.method() === 'POST') {
+      const answer = opts.refundAnswer ?? { status: 201, body: { id: 'ref-1', status: 'completed' } }
+      return route.fulfill(json(answer.body, answer.status))
+    }
+    return route.fulfill(json({ items: opts.payments ?? [], hasMore: false }))
   })
 
   // ── Finance: one payment + its receipt (GET /finance/payments/:id[/receipt])
   await page.route('**/api/finance/payments/*', (route) => {
     const id = new URL(route.request().url()).pathname.split('/').pop()
-    return route.fulfill(json(recordedPayment ?? payment({ id })))
+    const listed = opts.payments?.find((p) => p.id === id)
+    return route.fulfill(json(listed ?? recordedPayment ?? payment({ id })))
   })
   await page.route('**/api/finance/payments/*/receipt?**', (route) => {
     const paid = recordedPayment ?? payment()
@@ -732,6 +743,14 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   await page.route('**/api/finance/schools/*/invoices/preview', (route) =>
     route.fulfill(json({ statusCode: 404, message: 'Cannot POST' }, 404)),
   )
+
+  // ── Finance: charge adjustment (FIN-5.9). After the invoices route, so it wins.
+  await page.route('**/api/finance/schools/*/invoices/*/adjustments', (route) => {
+    record(route)
+    const id = new URL(route.request().url()).pathname.split('/').slice(-2)[0]
+    const answer = opts.adjustmentAnswer ?? { status: 201, body: invoices.find((i) => i.id === id) ?? invoices[0] }
+    return route.fulfill(json(answer.body, answer.status))
+  })
 
   return captured
 }

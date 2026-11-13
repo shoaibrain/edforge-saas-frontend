@@ -4,13 +4,14 @@
  *
  * - A concession: the page offers it only to the school's Principal or a
  *   TenantAdmin, and only while charge adjustments are on.
- * - Sends an idempotency key bound to the request (amount, reason): a retry
- *   after a lost answer reuses it, an edited request gets a new one.
+ * - Sends an idempotency key bound to the request (amount, reason), held by
+ *   the page per invoice until success: a retry after a lost answer reuses
+ *   it, even from a reopened dialog; an edited request gets a new one.
  * - Explains the server's refusals; on 404 CHARGE_ADJUSTMENTS_DISABLED the
  *   action is withdrawn for the session.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, MinusCircle, X } from 'lucide-react'
 import { Button, Input, Textarea } from '@edforge/ui'
@@ -37,16 +38,20 @@ export interface AdjustChargeDialogProps {
   isPending: boolean
   /** Posts the adjustment; rejects with the API error when the server refuses. */
   onConfirm: (data: CreateChargeAdjustmentDto) => Promise<void>
+  /**
+   * The page's key for this invoice, so it outlives the dialog: closing and
+   * reopening after a lost answer resends the same request under the same key.
+   */
+  keyRef: { current: { signature: string; key: string } | null }
   onClose: () => void
 }
 
-export function AdjustChargeDialog({ invoice, format, isPending, onConfirm, onClose }: AdjustChargeDialogProps) {
+export function AdjustChargeDialog({ invoice, format, isPending, onConfirm, onClose, keyRef }: AdjustChargeDialogProps) {
   const { t } = useTranslation('payments')
   const amountDue = invoice.amountDue ?? 0
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const keyRef = useRef<{ signature: string; key: string } | null>(null)
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
