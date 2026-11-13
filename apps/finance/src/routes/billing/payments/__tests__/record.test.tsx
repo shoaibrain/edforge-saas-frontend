@@ -641,9 +641,23 @@ describe('paid date (FIN-3.2)', () => {
     expect(recordButton().disabled).toBe(false)
     const date = document.querySelector('input[type="date"]') as HTMLInputElement
     expect(date.max).toBe(date.value)
+    // happy-dom clears a value above `max`; the page's own check is under test.
+    date.removeAttribute('max')
     fireEvent.change(date, { target: { value: '2099-01-01' } })
 
     expect(screen.getByText('recordPayment.paidDateFuture')).toBeTruthy()
+    expect(recordButton().disabled).toBe(true)
+    submit()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('a cleared date is refused on the page and nothing is sent', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+    const date = document.querySelector('input[type="date"]') as HTMLInputElement
+    fireEvent.change(date, { target: { value: '' } })
+
+    expect(screen.getByText('recordPayment.paidDateRequired')).toBeTruthy()
     expect(recordButton().disabled).toBe(true)
     submit()
     expect(h.mutateAsync).not.toHaveBeenCalled()

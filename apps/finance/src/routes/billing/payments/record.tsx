@@ -121,9 +121,6 @@ export default function RecordPaymentPage() {
   const schoolToday = useSchoolToday()
   const [paidDate, setPaidDate] = useState(schoolToday)
   const paidDateTouched = useRef(false)
-  useEffect(() => {
-    if (!paidDateTouched.current) setPaidDate(schoolToday)
-  }, [schoolToday])
   const [notes, setNotes] = useState('')
   // Backend 400 validation errors from the last failed submit, verbatim.
   const [submitErrors, setSubmitErrors] = useState<ApiValidationError[]>([])
@@ -135,6 +132,11 @@ export default function RecordPaymentPage() {
   // One key per distinct request: a retry of the same payment reuses it, so
   // the server returns the first result instead of recording twice.
   const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
+  // An untouched date follows the school's day, except while a request is
+  // held for retry: a retry across midnight must send the same body.
+  useEffect(() => {
+    if (!paidDateTouched.current && !idempotencyRef.current) setPaidDate(schoolToday)
+  }, [schoolToday])
   const now = useMemo(() => new Date(), [])
 
   const recordMutation = useRecordManualPayment(schoolId ?? '')
@@ -277,7 +279,8 @@ export default function RecordPaymentPage() {
   // of the rows otherwise. Drives the button and submit gating.
   const previewAmount = isDeepLink ? parsedAmount : paymentTargets.amount
   const paidDateInFuture = isFuturePaidDate(paidDate, schoolToday)
-  const canSubmit = !paidDateInFuture && (isDeepLink
+  const paidDateMissing = paidDate.trim() === ''
+  const canSubmit = !paidDateInFuture && !paidDateMissing && (isDeepLink
     ? parsedAmount > 0
     : (mode === 'single' ? !!selectedStudent : !!family) && paymentTargets.amount > 0)
 
@@ -598,7 +601,13 @@ export default function RecordPaymentPage() {
       referenceInvalid={referenceInvalid}
       maxReferenceLength={MAX_REFERENCE_LENGTH}
       paidDate={paidDate}
-      paidDateError={paidDateInFuture ? t('recordPayment.paidDateFuture') : undefined}
+      paidDateError={
+        paidDateMissing
+          ? t('recordPayment.paidDateRequired')
+          : paidDateInFuture
+            ? t('recordPayment.paidDateFuture')
+            : undefined
+      }
       maxPaidDate={schoolToday}
       onPaidDateChange={(value: string) => {
         paidDateTouched.current = true
