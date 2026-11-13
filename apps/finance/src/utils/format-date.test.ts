@@ -79,7 +79,7 @@ describe('formatDateTime', () => {
     }
     // UTC midnight should be 05:45 in Kathmandu
     const result = formatDateTime('2026-03-18T00:00:00Z', settings)
-    expect(result).toContain('05:45')
+    expect(result).toBe('03/18/2026, 05:45')
   })
 
   it('formats with America/New_York timezone', () => {
@@ -91,7 +91,8 @@ describe('formatDateTime', () => {
     }
     // UTC midnight is 20:00 previous day in New York (March = EDT, UTC-4)
     const result = formatDateTime('2026-03-18T00:00:00Z', settings)
-    expect(result).toContain('20:00')
+    // The previous day, in New York's day and the tenant's format.
+    expect(result).toBe('03/17/2026, 20:00')
   })
 })
 
@@ -152,5 +153,12 @@ describe('an unknown tenant time zone falls back to UTC (FIN-8.6)', () => {
     expect(formatDate('2026-11-12T20:00:00Z', bad)).toBe('12/11/2026')
     expect(formatTime('2026-11-12T20:00:00Z', bad)).toBe('20:00')
     expect(formatDateTime('2026-11-12T20:00:00Z', bad)).toBe('12/11/2026, 20:00')
+  })
+})
+
+describe('formatDate of a timestamp is the tenant day (FIN-8.6)', () => {
+  it('moves 20:00 UTC on the 12th to the 13th for a Kathmandu tenant', () => {
+    const settings: ResolvedSettings = { ...BASE_SETTINGS, timezone: 'Asia/Kathmandu', dateFormat: 'DD/MM/YYYY' }
+    expect(formatDate('2026-11-12T20:00:00Z', settings)).toBe('13/11/2026')
   })
 })
