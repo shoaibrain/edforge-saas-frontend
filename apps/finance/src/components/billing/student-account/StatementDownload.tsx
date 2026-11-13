@@ -20,7 +20,8 @@ import { DateInput, FileMark, PdfAction, cn, focusRing } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrentAcademicYear, useDownloadStatementPdf } from '@edforge/finance-services'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { localIsoDate, statementPeriods, type PeriodKey } from './statement-periods'
+import { statementPeriods, type PeriodKey } from './statement-periods'
+import { schoolIsoDate } from '../../../utils/school-date'
 import { periodName, periodRange } from './period-label'
 
 export interface StatementDownloadProps {
@@ -61,7 +62,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
 
-  const today = localIsoDate()
+  const today = schoolIsoDate(settings.timezone)
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
   const keys: PeriodKey[] = [...periods.map((p) => p.key), 'custom']
 

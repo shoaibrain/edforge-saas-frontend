@@ -22,12 +22,6 @@ export interface StatementPeriod {
 /** Before any EdForge ledger entry; a fixed floor, so "All" never depends on a time zone. */
 export const ALL_FROM = '2000-01-01'
 
-export function localIsoDate(d: Date = new Date()): string {
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${day}`
-}
-
 function isoOf(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }

@@ -32,7 +32,6 @@ import {
   AccountLedger,
   AccountOwedCard,
   AccountSummaryBand,
-  localIsoDate,
   openInvoicesOf,
   owedBreakdown,
   owedItems,
@@ -40,6 +39,7 @@ import {
   statementPeriods,
   type PeriodKey,
 } from '../../../components/billing/student-account'
+import { schoolIsoDate } from '../../../utils/school-date'
 
 type AccountTab = 'ledger' | 'invoices'
 
@@ -89,7 +89,7 @@ export default function StudentAccountPage() {
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const { data: academicYear } = useCurrentAcademicYear(schoolId)
 
-  const today = localIsoDate()
+  const today = schoolIsoDate(settings.timezone)
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
   const [periodKey, setPeriodKey] = useState<PeriodKey>('thisMonth')
   const [custom, setCustom] = useState({ from: '', to: today })

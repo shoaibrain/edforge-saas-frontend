@@ -34,6 +34,7 @@ import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { AsyncJobProgress } from './AsyncJobProgress'
 import { formatAsyncJobToast } from './async-job-i18n'
 import { sanitizeAmountInput } from '../../utils/amount'
+import { schoolIsoDate } from '../../utils/school-date'
 
 export interface BulkAdjustBalanceDrawerProps {
   open: boolean
@@ -69,15 +70,11 @@ export function validateAdjustForm(form: {
   return null
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 const INITIAL_FORM: FormState = {
   type: 'debit',
   amount: '',
   reason: '',
-  effectiveDate: todayIso(),
+  effectiveDate: '',
   override: false,
 }
 
@@ -91,7 +88,8 @@ export function BulkAdjustBalanceDrawer({
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
-  const [form, setForm] = useState<FormState>(INITIAL_FORM)
+  const initialForm = (): FormState => ({ ...INITIAL_FORM, effectiveDate: schoolIsoDate(settings.timezone) })
+  const [form, setForm] = useState<FormState>(initialForm)
   const [jobId, setJobId] = useState<string | null>(null)
 
   const start = useBulkAdjustBalances(schoolId)
@@ -123,7 +121,7 @@ export function BulkAdjustBalanceDrawer({
 
   const handleClose = () => {
     if (isWorking) return
-    setForm(INITIAL_FORM)
+    setForm(initialForm())
     setJobId(null)
     start.reset()
     onClose()

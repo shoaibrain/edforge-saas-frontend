@@ -2,6 +2,8 @@
 //   - every Student Accounts row links to its student's account page
 //   - the page shows what is owed (open invoices, linked) and the ledger for
 //     the period, with a payment linked to its receipt
+//   - in a browser far from the school, the ledger window ends on the school's
+//     date (FIN-3.1); the e2e workspace is Asia/Kathmandu
 
 import type { Route } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -102,5 +104,23 @@ test.describe('Student account page (Accountant)', () => {
     expect(from < to).toBe(true)
     expect(to < today).toBe(true)
     await expect(bar).toBeHidden()
+  })
+
+  test.describe('in a Chicago browser', () => {
+    test.use({ timezoneId: 'America/Chicago' })
+
+    test("the ledger window ends on the school's date, not the browser's @smoke", async ({ page }) => {
+      const statementRequest = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement'))
+      await page.goto('/finance/accounts/stu-aarav')
+      const to = new URL((await statementRequest).url()).searchParams.get('to')
+
+      const kathmandu = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kathmandu',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date())
+      expect(to).toBe(kathmandu)
+    })
   })
 })

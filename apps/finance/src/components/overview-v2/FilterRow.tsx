@@ -9,6 +9,8 @@ import { useMemo } from "react";
 import { Loader2, Download, X } from "lucide-react";
 import { Select } from "@edforge/ui";
 import { useTranslation } from "@edforge/i18n";
+import { useFinanceSettings } from "../../layouts/FinanceLayout";
+import { addIsoDays, schoolIsoDate } from "../../utils/school-date";
 
 interface FilterRowProps {
   fromDate: string;
@@ -26,26 +28,18 @@ interface FilterRowProps {
 
 type QuickRange = "today" | "week" | "month" | "year";
 
-function getQuickRange(range: QuickRange): { from: string; to: string } {
-  const now = new Date();
-  const to = now.toISOString().slice(0, 10);
+function getQuickRange(range: QuickRange, timeZone: string | undefined): { from: string; to: string } {
+  const to = schoolIsoDate(timeZone);
 
   switch (range) {
     case "today":
       return { from: to, to };
-    case "week": {
-      const weekAgo = new Date(now);
-      weekAgo.setDate(weekAgo.getDate() - 6);
-      return { from: weekAgo.toISOString().slice(0, 10), to };
-    }
-    case "month": {
-      const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      return { from: firstOfMonth.toISOString().slice(0, 10), to };
-    }
-    case "year": {
-      const firstOfYear = new Date(now.getFullYear(), 0, 1);
-      return { from: firstOfYear.toISOString().slice(0, 10), to };
-    }
+    case "week":
+      return { from: addIsoDays(to, -6), to };
+    case "month":
+      return { from: `${to.slice(0, 8)}01`, to };
+    case "year":
+      return { from: `${to.slice(0, 5)}01-01`, to };
   }
 }
 
@@ -70,6 +64,7 @@ export function FilterRow({
   onExport,
 }: FilterRowProps) {
   const { t } = useTranslation("payments");
+  const { timezone } = useFinanceSettings();
   const inputStyle = {
     background: "rgb(var(--background-secondary))",
     borderColor: "rgb(var(--border-primary) / 0.35)",
@@ -80,11 +75,11 @@ export function FilterRow({
   const activeQuick = useMemo<QuickRange | null>(() => {
     if (!fromDate || !toDate) return null;
     for (const opt of QUICK_OPTIONS) {
-      const range = getQuickRange(opt.key);
+      const range = getQuickRange(opt.key, timezone);
       if (range.from === fromDate && range.to === toDate) return opt.key;
     }
     return null;
-  }, [fromDate, toDate]);
+  }, [fromDate, toDate, timezone]);
 
   function handleQuickSelect(key: QuickRange) {
     if (activeQuick === key) {
@@ -93,7 +88,7 @@ export function FilterRow({
       onToChange("");
       return;
     }
-    const range = getQuickRange(key);
+    const range = getQuickRange(key, timezone);
     onFromChange(range.from);
     onToChange(range.to);
   }

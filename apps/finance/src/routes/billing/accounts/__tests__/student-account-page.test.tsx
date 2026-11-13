@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   statement: undefined as unknown,
   search: {} as { tab?: string; studentName?: string },
   statementParams: [] as unknown[],
+  timezone: undefined as string | undefined,
 }))
 
 vi.mock('@edforge/finance-services', () => ({
@@ -32,6 +33,7 @@ vi.mock('../../../../stores/app.store', () => ({
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({
+    timezone: h.timezone,
     currency: 'NPR',
     calendarSystem: 'gregorian',
     dateFormat: 'MM/DD/YYYY',
@@ -126,6 +128,7 @@ describe('StudentAccountPage', () => {
     h.statement = STATEMENT
     h.search = {}
     h.statementParams = []
+    h.timezone = undefined
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -160,6 +163,14 @@ describe('StudentAccountPage', () => {
       '/payments/pay-81/receipt',
     )
     expect(screen.getByText('−2000.00')).toBeTruthy()
+  })
+
+  it("asks for the ledger up to the school's date, not the browser's", () => {
+    // 19:00 UTC: 13:00 in a Chicago browser, already 00:45 tomorrow at a Kathmandu school.
+    vi.setSystemTime(new Date('2026-11-12T19:00:00Z'))
+    h.timezone = 'Asia/Kathmandu'
+    render(<StudentAccountPage />)
+    expect(h.statementParams[0]).toEqual({ from: '2026-11-01', to: '2026-11-13' })
   })
 
   it('counts every invoice on the Invoices tab', () => {

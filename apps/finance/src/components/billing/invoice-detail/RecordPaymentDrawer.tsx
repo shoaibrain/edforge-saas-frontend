@@ -43,6 +43,7 @@ import {
   type ManualPaymentGateway,
 } from './record-payment-validation'
 import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
+import { schoolIsoDate } from '../../../utils/school-date'
 
 export interface RecordPaymentDrawerProps {
   open: boolean
@@ -61,13 +62,6 @@ const GATEWAY_LABEL_KEYS: Record<ManualPaymentGateway, string> = {
   cash: 'gateway.cash',
   bank_transfer: 'gateway.bankTransfer',
   cheque: 'gateway.cheque',
-}
-
-function localIsoToday(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`
 }
 
 interface RecordedResult {
@@ -98,7 +92,7 @@ export function RecordPaymentDrawer({
   const [amountText, setAmountText] = useState('')
   const [gateway, setGateway] = useState<ManualPaymentGateway>('cash')
   const [reference, setReference] = useState('')
-  const [paidDate, setPaidDate] = useState(localIsoToday)
+  const [paidDate, setPaidDate] = useState(() => schoolIsoDate(settings.timezone))
   const [note, setNote] = useState('')
   const [result, setResult] = useState<RecordedResult | null>(null)
 
@@ -114,7 +108,7 @@ export function RecordPaymentDrawer({
       setAmountText(amountInputValue(due))
       setGateway('cash')
       setReference('')
-      setPaidDate(localIsoToday())
+      setPaidDate(schoolIsoDate(settings.timezone))
       setNote('')
       setResult(null)
       idempotencyKey.current = crypto.randomUUID()
@@ -370,7 +364,7 @@ export function RecordPaymentDrawer({
                 id="record-payment-date"
                 type="date"
                 value={paidDate}
-                max={localIsoToday()}
+                max={schoolIsoDate(settings.timezone)}
                 onChange={(e) => setPaidDate(e.target.value)}
               />
               {bsHint && (

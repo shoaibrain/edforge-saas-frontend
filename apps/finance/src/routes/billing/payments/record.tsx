@@ -58,6 +58,7 @@ import {
   validatePaymentAllocation,
 } from './payment-allocation'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
+import { schoolIsoDate } from '../../../utils/school-date'
 
 type PaymentMode = 'single' | 'family'
 
@@ -66,13 +67,6 @@ type PaymentMode = 'single' | 'family'
 const MAX_PAYMENT_AMOUNT = 10_000_000
 const MAX_REFERENCE_LENGTH = 100
 const MAX_NOTES_LENGTH = 500
-
-/** Today in the operator's own time zone; a UTC date is yesterday before 05:45 in Nepal. */
-function todayISO(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 /** The amount-received field's text for a set of row amounts. */
 function receivedFor(allocations: Record<string, string>): string {
@@ -123,7 +117,7 @@ export default function RecordPaymentPage() {
   const [referenceNumber, setReferenceNumber] = useState('')
   // Set by a refusal for a missing reference: marks and focuses the field.
   const [referenceInvalid, setReferenceInvalid] = useState(false)
-  const [paidDate, setPaidDate] = useState(todayISO())
+  const [paidDate, setPaidDate] = useState(() => schoolIsoDate(settings.timezone))
   const [notes, setNotes] = useState('')
   // Backend 400 validation errors from the last failed submit, verbatim.
   const [submitErrors, setSubmitErrors] = useState<ApiValidationError[]>([])
