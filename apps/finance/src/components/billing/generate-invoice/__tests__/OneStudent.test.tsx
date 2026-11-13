@@ -6,7 +6,7 @@
  * own rules.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 
@@ -16,6 +16,9 @@ const h = vi.hoisted(() => ({
   billedFees: [] as Array<Record<string, unknown>>,
   billable: null as unknown,
   preview: null as unknown,
+  previewFetching: false,
+  previewError: false,
+  refetchPreview: vi.fn(),
   searchMatches: undefined as unknown,
 }))
 
@@ -46,7 +49,13 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       data: studentId ? { openInvoices: [], previousBalanceRemaining: 0, billedFees: h.billedFees } : undefined,
     }),
     useStudentBillableFees: () => ({ isLoading: false, isError: false, data: h.billable }),
-    useInvoicePreview: () => ({ data: h.preview, isFetching: false, isPlaceholderData: false }),
+    useInvoicePreview: () => ({
+      data: h.preview,
+      isFetching: h.previewFetching,
+      isPlaceholderData: false,
+      isError: h.previewError,
+      refetch: h.refetchPreview,
+    }),
     useFeeStructures: () => ({
       isLoading: false,
       isError: false,
@@ -82,6 +91,7 @@ vi.mock('../../StudentSearchInput', () => ({
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
     timezone: 'Asia/Kathmandu',
@@ -138,6 +148,9 @@ afterEach(() => {
   h.billedFees = []
   h.billable = null
   h.preview = null
+  h.previewFetching = false
+  h.previewError = false
+  h.refetchPreview.mockClear()
   h.searchMatches = undefined
 })
 
@@ -373,6 +386,117 @@ describe('One student — generating', () => {
     fireEvent.click(issueButton())
     expect(h.mutateAsync).not.toHaveBeenCalled()
     expect(screen.getByText('generateInvoices.one.resolveFlags')).toBeInTheDocument()
+  })
+})
+
+describe('One student — the price is the server’s (Sprint 2 follow-up, FIN-2.20 scope)', () => {
+  const proRated = (blockers: unknown[] = []) => ({
+    lines: [{ feeStructureId: 'Tuition', kind: 'fee', name: 'Tuition', amount: 500, discount: 250, discountSource: 'manual', taxAmount: 0, total: 250 }],
+    subtotal: 500,
+    discountTotal: 250,
+    taxTotal: 0,
+    total: 250,
+    blockers,
+  })
+  const panel = () => screen.getByRole('complementary', { name: 'generateInvoices.one.panelRegion' })
+
+  it('shows the pro-rated price the server will bill, in words, not the catalog price', async () => {
+    h.preview = proRated()
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await screen.findByText('Two Hundred Fifty Rupees Only')).toBeInTheDocument()
+    expect(panel().textContent).not.toContain('Five Hundred Rupees Only')
+  })
+
+  it('a period before the student joined is refused on its line, and nothing can be generated', async () => {
+    h.preview = proRated([
+      { code: 'NOT_APPLICABLE', message: 'Billed for a period before the student joined', feeStructureIds: ['Tuition'] },
+    ])
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await screen.findByText('Billed for a period before the student joined')).toBeInTheDocument()
+    fireEvent.click(issueButton())
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('generateInvoices.one.resolveFlags')).toBeInTheDocument()
+  })
+
+  it('a refusal that names no line is said in the panel and blocks too', async () => {
+    h.preview = proRated([{ code: 'NOT_APPLICABLE', message: 'This period cannot be priced for a joiner' }])
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await within(panel()).findByText('This period cannot be priced for a joiner')).toBeInTheDocument()
+    fireEvent.click(issueButton())
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('while the server prices the invoice, the total is dimmed and says so, with no amount in words', async () => {
+    h.preview = proRated()
+    h.previewFetching = true
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await within(panel()).findByText('generateInvoices.one.priceChecking')).toBeInTheDocument()
+    expect(screen.queryByText(/Rupees Only/)).toBeNull()
+  })
+
+  it('without a server price the total is labelled an estimate, and a failed check can be retried', async () => {
+    h.preview = undefined
+    h.previewError = true
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await within(panel()).findByText(/generateInvoices\.one\.fallbackNote/)).toBeInTheDocument()
+    fireEvent.click(within(panel()).getByText('generateInvoices.one.checkPriceAgain'))
+    expect(h.refetchPreview).toHaveBeenCalled()
+  })
+})
+
+describe('One student — Sprint 2 backend refusals (Sprint 2 follow-up)', () => {
+  it("a generate refused as before the student joined says so in plain language", async () => {
+    h.preview = {
+      lines: [{ feeStructureId: 'Tuition', kind: 'fee', name: 'Tuition', amount: 500, discount: 0, taxAmount: 0, total: 500 }],
+      subtotal: 500, discountTotal: 0, taxTotal: 0, total: 500, blockers: [],
+    }
+    h.mutateAsync.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { response: { status: 400, data: { code: 'BILLED_BEFORE_JOINING', message: 'raw' } } }),
+    )
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+    await waitFor(() => expect(issueButton().getAttribute('aria-disabled')).not.toBe('true'))
+    fireEvent.click(issueButton())
+
+    expect(await screen.findByText('financeErrors.billedBeforeJoining')).toBeInTheDocument()
+  })
+
+  it("the server's discount-over-the-fee blocker shows on its line and blocks", async () => {
+    h.preview = {
+      lines: [{ feeStructureId: 'Tuition', kind: 'fee', name: 'Tuition', amount: 500, discount: 0, taxAmount: 0, total: 500 }],
+      subtotal: 500, discountTotal: 0, taxTotal: 0, total: 500,
+      blockers: [{ code: 'DISCOUNT_EXCEEDS_LINE', message: 'Discount is more than the fee', feeStructureIds: ['Tuition'] }],
+    }
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await screen.findByText('Discount is more than the fee')).toBeInTheDocument()
+    fireEvent.click(issueButton())
+    expect(h.mutateAsync).not.toHaveBeenCalled()
   })
 })
 

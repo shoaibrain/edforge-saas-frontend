@@ -57,8 +57,11 @@ import { gradeLabelOf, usableAcademicYears } from './labels'
 import { bucketByGrade, compareGrades, UNKNOWN_GRADE } from './selection'
 import { CARD, CARD_HEAD, CARD_TITLE } from './styles'
 import { TERM_OPTIONS, defaultAcademicYear, defaultSettings, emptySelection, type CustomLine, type InvoiceSettings, type SelectionState } from './types'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { localDateOf } from '../../../utils/school-date'
 import { useDebouncedValue } from './use-debounced'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 
 /** Above this many students the server runs the batch in the background. */
 const RUNS_IN_BACKGROUND_ABOVE = 25
@@ -99,7 +102,8 @@ export function Batch({ schoolId }: { schoolId: string }) {
   const [preselect, setPreselect] = useState<ReadonlySet<string> | null>(null)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [customLines, setCustomLines] = useState<CustomLine[]>([])
-  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings())
+  const schoolToday = useSchoolToday()
+  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings(localDateOf(schoolToday)))
   const [removedNotice, setRemovedNotice] = useState<number>(0)
   const [showErrors, setShowErrors] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -379,7 +383,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
             return
           }
           if (!keepsIdempotencyKey(err)) idempotency.current = null
-          toast.error(response?.data?.message ?? t('generateInvoices.batch.failed'))
+          toast.error(financeErrorMessage(err, t) ?? response?.data?.message ?? t('generateInvoices.batch.failed'))
         },
       },
     )

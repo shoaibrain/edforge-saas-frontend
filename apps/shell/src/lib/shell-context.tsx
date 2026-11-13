@@ -315,7 +315,6 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const resolvedSettings = useResolvedSettings({
     workspaceSettings: effectiveWorkspaceSettings,
     activeSchool,
-    schoolConfiguration: effectiveSchoolConfiguration,
   })
 
   // Broadcast resolved settings to MFEs whenever they change

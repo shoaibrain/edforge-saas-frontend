@@ -58,6 +58,8 @@ import {
   validatePaymentAllocation,
 } from './payment-allocation'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { isFuturePaidDate, utcDayStart } from '../../../utils/school-date'
 
 type PaymentMode = 'single' | 'family'
 
@@ -66,13 +68,6 @@ type PaymentMode = 'single' | 'family'
 const MAX_PAYMENT_AMOUNT = 10_000_000
 const MAX_REFERENCE_LENGTH = 100
 const MAX_NOTES_LENGTH = 500
-
-/** Today in the operator's own time zone; a UTC date is yesterday before 05:45 in Nepal. */
-function todayISO(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 /** The amount-received field's text for a set of row amounts. */
 function receivedFor(allocations: Record<string, string>): string {
@@ -95,7 +90,7 @@ const STALE_FIGURES_CODES = new Set([
 // ============================================================================
 
 export default function RecordPaymentPage() {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
@@ -123,7 +118,9 @@ export default function RecordPaymentPage() {
   const [referenceNumber, setReferenceNumber] = useState('')
   // Set by a refusal for a missing reference: marks and focuses the field.
   const [referenceInvalid, setReferenceInvalid] = useState(false)
-  const [paidDate, setPaidDate] = useState(todayISO())
+  const schoolToday = useSchoolToday()
+  const [paidDate, setPaidDate] = useState(schoolToday)
+  const paidDateTouched = useRef(false)
   const [notes, setNotes] = useState('')
   // Backend 400 validation errors from the last failed submit, verbatim.
   const [submitErrors, setSubmitErrors] = useState<ApiValidationError[]>([])
@@ -135,7 +132,13 @@ export default function RecordPaymentPage() {
   // One key per distinct request: a retry of the same payment reuses it, so
   // the server returns the first result instead of recording twice.
   const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
-  const now = useMemo(() => new Date(), [])
+  // An untouched date follows the school's day, except while a request is
+  // held for retry: a retry across midnight must send the same body.
+  useEffect(() => {
+    if (!paidDateTouched.current && !idempotencyRef.current) setPaidDate(schoolToday)
+  }, [schoolToday])
+  // Days late are counted from the school's day, not the device's.
+  const now = useMemo(() => utcDayStart(schoolToday), [schoolToday])
 
   const recordMutation = useRecordManualPayment(schoolId ?? '')
 
@@ -276,9 +279,11 @@ export default function RecordPaymentPage() {
   // Unified "amount to be recorded": the typed amount for a deep link, the sum
   // of the rows otherwise. Drives the button and submit gating.
   const previewAmount = isDeepLink ? parsedAmount : paymentTargets.amount
-  const canSubmit = isDeepLink
+  const paidDateInFuture = isFuturePaidDate(paidDate, schoolToday)
+  const paidDateMissing = paidDate.trim() === ''
+  const canSubmit = !paidDateInFuture && !paidDateMissing && (isDeepLink
     ? parsedAmount > 0
-    : (mode === 'single' ? !!selectedStudent : !!family) && paymentTargets.amount > 0
+    : (mode === 'single' ? !!selectedStudent : !!family) && paymentTargets.amount > 0)
 
   const idempotencyKeyFor = (dto: RecordManualPaymentDto): string => {
     const signature = JSON.stringify(dto)
@@ -597,13 +602,24 @@ export default function RecordPaymentPage() {
       referenceInvalid={referenceInvalid}
       maxReferenceLength={MAX_REFERENCE_LENGTH}
       paidDate={paidDate}
-      onPaidDateChange={setPaidDate}
+      paidDateError={
+        paidDateMissing
+          ? t('recordPayment.paidDateRequired')
+          : paidDateInFuture
+            ? t('recordPayment.paidDateFuture')
+            : undefined
+      }
+      maxPaidDate={schoolToday}
+      onPaidDateChange={(value: string) => {
+        paidDateTouched.current = true
+        setPaidDate(value)
+      }}
       calendarSystem={settings.calendarSystem}
       notes={notes}
       onNotesChange={setNotes}
       maxNotesLength={MAX_NOTES_LENGTH}
       applyingTo={applyingTo}
-      amountInWords={previewAmount > 0 ? amountInWords(previewAmount) : null}
+      amountInWords={previewAmount > 0 ? amountInWords(previewAmount, i18n.language === 'ne' ? 'ne' : 'en') : null}
       submitErrors={submitErrors}
       submit={submitButton}
     />

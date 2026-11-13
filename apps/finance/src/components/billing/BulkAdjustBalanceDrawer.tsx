@@ -18,7 +18,7 @@
  * resolution lives BE-side.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, Loader2, Pencil, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -34,6 +34,7 @@ import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { AsyncJobProgress } from './AsyncJobProgress'
 import { formatAsyncJobToast } from './async-job-i18n'
 import { sanitizeAmountInput } from '../../utils/amount'
+import { useSchoolToday } from '../../hooks/useSchoolToday'
 
 export interface BulkAdjustBalanceDrawerProps {
   open: boolean
@@ -69,15 +70,11 @@ export function validateAdjustForm(form: {
   return null
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 const INITIAL_FORM: FormState = {
   type: 'debit',
   amount: '',
   reason: '',
-  effectiveDate: todayIso(),
+  effectiveDate: '',
   override: false,
 }
 
@@ -91,7 +88,15 @@ export function BulkAdjustBalanceDrawer({
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
-  const [form, setForm] = useState<FormState>(INITIAL_FORM)
+  const schoolToday = useSchoolToday()
+  const initialForm = (): FormState => ({ ...INITIAL_FORM, effectiveDate: schoolToday })
+  const [form, setForm] = useState<FormState>(initialForm)
+  // The drawer stays mounted: its date is the school's day when it opens, not when the page loaded.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (open && !wasOpen.current) setForm((f) => ({ ...f, effectiveDate: schoolToday }))
+    wasOpen.current = open
+  }, [open, schoolToday])
   const [jobId, setJobId] = useState<string | null>(null)
 
   const start = useBulkAdjustBalances(schoolId)
@@ -123,7 +128,7 @@ export function BulkAdjustBalanceDrawer({
 
   const handleClose = () => {
     if (isWorking) return
-    setForm(INITIAL_FORM)
+    setForm(initialForm())
     setJobId(null)
     start.reset()
     onClose()

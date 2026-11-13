@@ -59,6 +59,10 @@ import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { extractApiErrorCode } from '../../../lib/api-validation-errors'
+import { utcDayStart } from '../../../utils/school-date'
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
@@ -70,11 +74,10 @@ type InvoiceStatusFilter = '' | 'draft' | 'issued' | 'partially_paid' | 'paid' |
 /** Statuses the dues reminder applies to — paid/draft/cancelled are skipped. */
 const REMINDABLE_STATUSES: Invoice['status'][] = ['overdue', 'issued', 'partially_paid']
 
-/** Calculate how many days overdue an invoice is */
-function getOverdueDays(dueDate: string | undefined): number {
+/** Calculate how many days overdue an invoice is, as of `now` (the school's day start). */
+function getOverdueDays(dueDate: string | undefined, now: Date): number {
   if (!dueDate) return 0
   const due = new Date(dueDate)
-  const now = new Date()
   const diffMs = now.getTime() - due.getTime()
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)))
 }
@@ -126,6 +129,7 @@ export default function InvoicesPage() {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
+  const schoolToday = useSchoolToday()
   const { format, formatCompact } = useCurrency(settings)
   // Never paint real amounts in the SYSTEM_DEFAULTS currency while regional
   // settings are still resolving — placeholder until they settle.
@@ -244,8 +248,18 @@ export default function InvoicesPage() {
       await cancelMutation.mutateAsync({ invoiceId: cancelTarget.id, reason })
       toast.success(t('invoices.cancelSuccess'))
       setCancelTarget(null)
-    } catch {
-      toast.error(t('invoices.cancelFailed'))
+    } catch (err) {
+      const invoiceId = cancelTarget.id
+      const holdsPayments = extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS'
+      toast.error(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'), {
+        action: holdsPayments
+          ? {
+              label: t('financeErrors.viewPayments'),
+              onClick: () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } }),
+            }
+          : undefined,
+      })
+      if (holdsPayments) setCancelTarget(null)
     }
   }
 
@@ -312,7 +326,7 @@ export default function InvoicesPage() {
         header: t('invoices.dueDate'),
         cell: ({ row }) => {
           const invoice = row.original
-          const overdueDays = invoice.status === 'overdue' ? getOverdueDays(invoice.dueDate) : 0
+          const overdueDays = invoice.status === 'overdue' ? getOverdueDays(invoice.dueDate, utcDayStart(schoolToday)) : 0
           return (
             <div className="flex items-center gap-1.5 text-[rgb(var(--text-secondary))]">
               <span>{invoice.dueDate ? formatDateDual(invoice.dueDate, settings) : '-'}</span>
@@ -403,7 +417,7 @@ export default function InvoicesPage() {
         },
       }),
     ],
-    [navigate, issueMutation.isPending, cancelMutation.isPending, t, format, settings, schoolId]
+    [navigate, issueMutation.isPending, cancelMutation.isPending, t, format, settings, schoolId, schoolToday]
   )
 
   // ── ⑧ Attention Corner signals — page-scoped, from the dashboard summary

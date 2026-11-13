@@ -12,12 +12,17 @@
  *  - Form state resets ONLY on the closed→open transition: recording
  *    invalidates the invoice query, which flips `invoice.amountDue` while
  *    the success panel is still showing — resetting on that change would
- *    wipe the panel. Same reason `dueAtSubmit` snapshots the due amount.
+ *    wipe the panel.
+ *  - A request whose answer never arrived (no response, 502/504) may have
+ *    been recorded. The form locks, the invoice and its payments are read
+ *    again, and a payment found there is shown as recorded. Otherwise only
+ *    the SAME request can be sent again (same key, so recorded at most
+ *    once); changing it needs an explicit confirm, because a changed request
+ *    is a new payment.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { toast } from 'sonner'
 import {
   Check,
   FileCheck2,
@@ -30,7 +35,7 @@ import {
 import { Button, Input, Textarea, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
-import { useRecordManualPayment } from '@edforge/finance-services'
+import { useInvoicePayments, useRecordManualPayment, useRereadInvoice } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useCurrentUserName } from '../../../hooks/useCurrentUserName'
@@ -42,7 +47,14 @@ import {
   validateRecordPayment,
   type ManualPaymentGateway,
 } from './record-payment-validation'
-import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
+import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
+import {
+  extractApiErrorCode,
+  extractApiMessage,
+  extractValidationErrors,
+  keepsIdempotencyKey,
+} from '../../../lib/api-validation-errors'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 
 export interface RecordPaymentDrawerProps {
   open: boolean
@@ -63,21 +75,28 @@ const GATEWAY_LABEL_KEYS: Record<ManualPaymentGateway, string> = {
   cheque: 'gateway.cheque',
 }
 
-function localIsoToday(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`
-}
-
 interface RecordedResult {
   amount: number
   gateway: ManualPaymentGateway
   paidDate: string
   receiptNumber: string | null
   paymentId: string
-  /** Due amount still owing after this payment (from the pre-submit snapshot). */
-  remainingAfter: number
+  /** Still owing on the invoice, as the server reports it; null until known. */
+  remainingAfter: number | null
+  /** Found by re-reading the invoice after its answer was lost. */
+  recovered: boolean
+}
+
+/** The outcome of a request whose answer never arrived. */
+type Uncertain = 'checking' | 'not_found' | 'check_failed'
+
+const isManualGateway = (g: unknown): g is ManualPaymentGateway =>
+  g === 'cash' || g === 'bank_transfer' || g === 'cheque'
+
+/** The backend may add the invoice's remaining due to the payment response. */
+const invoiceAmountDueOf = (payment: Payment): number | null => {
+  const value = (payment as Payment & { invoiceAmountDue?: unknown }).invoiceAmountDue
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 export function RecordPaymentDrawer({
@@ -92,20 +111,38 @@ export function RecordPaymentDrawer({
   const { format } = useCurrency(settings)
   const currentUser = useCurrentUserName()
   const recordPayment = useRecordManualPayment(schoolId)
+  const rereadInvoice = useRereadInvoice(schoolId)
+  const { data: knownPayments } = useInvoicePayments(schoolId, invoice.id)
 
   const due = invoice.amountDue ?? 0
 
   const [amountText, setAmountText] = useState('')
   const [gateway, setGateway] = useState<ManualPaymentGateway>('cash')
   const [reference, setReference] = useState('')
-  const [paidDate, setPaidDate] = useState(localIsoToday)
+  const schoolToday = useSchoolToday()
+  const [paidDate, setPaidDate] = useState(schoolToday)
+  const paidDateTouched = useRef(false)
   const [note, setNote] = useState('')
   const [result, setResult] = useState<RecordedResult | null>(null)
+  const [uncertain, setUncertain] = useState<Uncertain | null>(null)
+  const [confirmingChange, setConfirmingChange] = useState(false)
+  // Payments on the invoice before the request went out, and what it asked
+  // for: a new payment matching it after a lost answer is that request.
+  const paymentIdsBefore = useRef<Set<string> | null>(null)
+  const attempted = useRef<{ amount: number; gateway: ManualPaymentGateway } | null>(null)
 
-  // One key per drawer-open, deliberately REUSED across retries: a submit
-  // retried after a timeout is the case idempotency exists for, so minting a
-  // key per attempt would book a second payment however correct the server is.
-  const idempotencyKey = useRef<string | null>(null)
+  // One key per REQUEST, reused across retries of that same request: a
+  // submit retried after a timeout is the case idempotency exists for. A
+  // changed request (the cashier edited the amount) gets a new key, so the
+  // server never answers it with the first request's payment.
+  const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
+  // An untouched date follows the school's day, except while a request is
+  // held for retry: its body must not change under the cashier.
+  useEffect(() => {
+    if (!paidDateTouched.current && !idempotencyRef.current) setPaidDate(schoolToday)
+  }, [schoolToday])
 
   // Reset ONLY when the drawer transitions closed→open (see file JSDoc).
   const wasOpen = useRef(false)
@@ -114,64 +151,140 @@ export function RecordPaymentDrawer({
       setAmountText(amountInputValue(due))
       setGateway('cash')
       setReference('')
-      setPaidDate(localIsoToday())
+      paidDateTouched.current = false
+      setPaidDate(schoolToday)
       setNote('')
       setResult(null)
-      idempotencyKey.current = crypto.randomUUID()
+      idempotencyRef.current = null
+      setSubmitError(null)
+      setUncertain(null)
+      setConfirmingChange(false)
+      paymentIdsBefore.current = null
+      attempted.current = null
     }
     wasOpen.current = open
-  }, [open, due])
+  }, [open, due, schoolToday])
 
   const amount = useMemo(() => parseAmountInput(amountText), [amountText])
 
-  const validationError = validateRecordPayment({ amount, amountDue: due, gateway, reference })
+  const validationError = validateRecordPayment({ amount, amountDue: due, gateway, reference, paidDate, schoolToday })
   const over = validationError === 'overpayment' || validationError === 'over_cap'
   const valid = validationError === null
   const partial = valid && amount < due
-  const dueAtSubmit = useRef(due)
+  const locked = uncertain !== null
   const bsHint = bsSubOf(paidDate, settings)
+
+  const resultFrom = (payment: Payment, remainingAfter: number | null, recovered: boolean): RecordedResult => ({
+    amount: typeof payment.amount === 'number' ? payment.amount : attempted.current?.amount ?? amount,
+    gateway: isManualGateway(payment.gateway) ? payment.gateway : gateway,
+    paidDate: payment.paidAt?.slice(0, 10) || paidDate,
+    receiptNumber: payment.receiptNumber,
+    paymentId: payment.id,
+    remainingAfter,
+    recovered,
+  })
+
+  /** The one new payment matching the request, if the re-read shows it. */
+  const landedIn = (payments: Payment[]): Payment | undefined => {
+    const before = paymentIdsBefore.current
+    const asked = attempted.current
+    if (!before || !asked) return undefined
+    const matches = payments.filter(
+      (p) =>
+        !before.has(p.id) &&
+        p.status === 'completed' &&
+        p.gateway === asked.gateway &&
+        roundMoney(p.amount) === roundMoney(asked.amount),
+    )
+    return matches.length === 1 ? matches[0] : undefined
+  }
+
+  const checkLanded = async () => {
+    setUncertain('checking')
+    try {
+      const fresh = await rereadInvoice(invoice.id)
+      const landed = landedIn(fresh.payments)
+      if (landed) {
+        idempotencyRef.current = null
+        setUncertain(null)
+        setSubmitError(null)
+        setResult(resultFrom(landed, fresh.invoice.amountDue ?? null, true))
+        return
+      }
+      setUncertain('not_found')
+    } catch {
+      setUncertain('check_failed')
+    }
+  }
+
+  const confirmChange = () => {
+    idempotencyRef.current = null
+    setUncertain(null)
+    setConfirmingChange(false)
+    setSubmitError(null)
+  }
 
   const submit = async () => {
     if (!valid || recordPayment.isPending) return
-    dueAtSubmit.current = due
-    const key = (idempotencyKey.current ??= crypto.randomUUID())
+    if (uncertain === 'checking' || uncertain === 'check_failed') return
+    if (!uncertain) {
+      paymentIdsBefore.current = knownPayments ? new Set(knownPayments.map((p) => p.id)) : null
+    }
+    attempted.current = { amount, gateway }
+    setSubmitError(null)
+    const dto = {
+      invoiceId: invoice.id,
+      gateway,
+      amount,
+      referenceNumber: gateway === 'cash' ? undefined : reference.trim(),
+      notes: note.trim() || undefined,
+      paidDate,
+    }
+    const signature = JSON.stringify(dto)
+    if (idempotencyRef.current?.signature !== signature) {
+      idempotencyRef.current = { signature, key: crypto.randomUUID() }
+    }
     try {
-      const payment: Payment = await recordPayment.mutateAsync({
-        invoiceId: invoice.id,
-        gateway,
-        amount,
-        referenceNumber: gateway === 'cash' ? undefined : reference.trim(),
-        notes: note.trim() || undefined,
-        paidDate,
-        idempotencyKey: key,
-      })
-      const recorded: RecordedResult = {
-        amount,
-        gateway,
-        paidDate,
-        receiptNumber: payment.receiptNumber,
-        paymentId: payment.id,
-        remainingAfter: Math.max(0, dueAtSubmit.current - amount),
-      }
+      const payment: Payment = await recordPayment.mutateAsync({ ...dto, idempotencyKey: idempotencyRef.current.key })
+      idempotencyRef.current = null
+      setUncertain(null)
+      // The panel reports what the SERVER recorded and what it says is still
+      // owed; a figure worked out here from the form would be stale whenever
+      // an earlier attempt also landed. No toast: the panel says it, and a
+      // toast would sit over the footer buttons.
+      const fromResponse = invoiceAmountDueOf(payment)
+      const recorded = resultFrom(payment, fromResponse, false)
       setResult(recorded)
-      toast.success(
-        recorded.receiptNumber
-          ? t('recordPayment.drawer.toastRecorded', { receipt: recorded.receiptNumber })
-          : t('recordPayment.recordSuccess'),
-        {
-          action: {
-            label: t('recordPayment.drawer.view'),
-            onClick: () =>
-              navigate({
-                to: '/payments/$paymentId/receipt',
-                params: { paymentId: recorded.paymentId },
-                search: { invoiceId: invoice.id },
-              }),
-          },
-        }
-      )
-    } catch {
-      toast.error(t('recordPayment.recordFailed'))
+      if (fromResponse === null) {
+        void rereadInvoice(invoice.id)
+          .then(({ invoice: fresh }) =>
+            setResult((current) =>
+              current && current.paymentId === recorded.paymentId
+                ? { ...current, remainingAfter: fresh.amountDue ?? null }
+                : current,
+            ),
+          )
+          .catch(() => undefined)
+      }
+    } catch (err) {
+      const code = extractApiErrorCode(err) ?? ''
+      // Either way the old key cannot record this request: drop it, so pressing
+      // Record again sends this request under a new key.
+      const keyDone = code === 'PAYMENT_IDEMPOTENCY_KEY_VOIDED' || code === 'IDEMPOTENCY_KEY_REUSED'
+      if (keyDone) idempotencyRef.current = null
+      const inFlight = code === 'IDEMPOTENCY_REQUEST_IN_FLIGHT'
+      if (!keyDone && (inFlight || keepsIdempotencyKey(err))) {
+        setSubmitError(inFlight ? t('recordPayment.drawer.inFlight') : t('recordPayment.drawer.mayBeRecorded'))
+        await checkLanded()
+        return
+      }
+      const message =
+        code === 'IDEMPOTENCY_REQUEST_IN_FLIGHT'
+          ? t('recordPayment.drawer.inFlight')
+          : extractValidationErrors(err)[0]?.message ?? extractApiMessage(err) ?? t('recordPayment.recordFailed')
+      // Said in the drawer, not in a toast: a toast sits over the footer and
+      // hides the Record button the cashier needs next.
+      setSubmitError(keyDone ? `${message} ${t('recordPayment.allocation.voidedKeyRetry')}` : message)
     }
   }
 
@@ -191,6 +304,45 @@ export function RecordPaymentDrawer({
       >
         <ReceiptText className="mr-1.5 h-4 w-4" />
         {t('recordPayment.drawer.viewReceipt')}
+      </Button>
+    </>
+  ) : confirmingChange ? (
+    <>
+      <Button variant="ghost" onClick={() => setConfirmingChange(false)}>
+        {t('recordPayment.drawer.changeKeep')}
+      </Button>
+      <Button variant="danger" onClick={confirmChange}>
+        {t('recordPayment.drawer.changeConfirm')}
+      </Button>
+    </>
+  ) : uncertain === 'check_failed' ? (
+    <>
+      <Button variant="ghost" onClick={onClose}>
+        {t('actions.cancel')}
+      </Button>
+      <Button onClick={() => void checkLanded()}>{t('recordPayment.drawer.checkAgain')}</Button>
+    </>
+  ) : uncertain ? (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => setConfirmingChange(true)}
+        disabled={recordPayment.isPending || uncertain === 'checking'}
+      >
+        {t('recordPayment.drawer.changePayment')}
+      </Button>
+      <Button
+        onClick={() => void submit()}
+        disabled={!valid || recordPayment.isPending || uncertain === 'checking'}
+      >
+        {recordPayment.isPending || uncertain === 'checking' ? (
+          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+        ) : (
+          <Wallet className="mr-1.5 h-4 w-4" />
+        )}
+        {uncertain === 'checking'
+          ? t('recordPayment.drawer.checking')
+          : t('recordPayment.drawer.recordAgain', { amount: format(amount) })}
       </Button>
     </>
   ) : (
@@ -221,12 +373,37 @@ export function RecordPaymentDrawer({
       subtitle={`${invoice.invoiceNumber} · ${invoice.studentName}`}
       icon={<Wallet className="h-5 w-5" />}
       footer={footer}
-      closeDisabled={recordPayment.isPending}
+      closeDisabled={recordPayment.isPending || uncertain === 'checking'}
     >
       {result ? (
         <SuccessPanel result={result} format={format} settings={settings} t={t} />
       ) : (
         <div className="space-y-5">
+          {submitError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]"
+            >
+              {submitError}
+            </p>
+          )}
+          {uncertain && (
+            <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">
+              {uncertain === 'checking'
+                ? t('recordPayment.drawer.checking')
+                : uncertain === 'not_found'
+                  ? t('recordPayment.drawer.notFoundYet')
+                  : t('recordPayment.drawer.checkFailed')}
+            </p>
+          )}
+          {confirmingChange && (
+            <p
+              role="alert"
+              className="rounded-xl border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]"
+            >
+              {t('recordPayment.drawer.changeWarning')}
+            </p>
+          )}
           {/* Amount */}
           <div>
             <div className="mb-1.5 flex items-baseline justify-between">
@@ -251,6 +428,7 @@ export function RecordPaymentDrawer({
               }
               className="font-mono"
               invalid={over}
+              disabled={locked}
               value={amountText}
               onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value, amountText))}
               aria-label={t('recordPayment.drawer.amountLabel')}
@@ -287,10 +465,12 @@ export function RecordPaymentDrawer({
             <div className="mt-2 flex gap-1.5">
               <AmountChip
                 label={t('recordPayment.drawer.chipFull')}
+                disabled={locked}
                 onClick={() => setAmountText(amountInputValue(due))}
               />
               <AmountChip
                 label={t('recordPayment.drawer.chipHalf')}
+                disabled={locked}
                 onClick={() => setAmountText(String(Math.floor(due / 2)))}
               />
             </div>
@@ -311,6 +491,7 @@ export function RecordPaymentDrawer({
                     type="button"
                     role="radio"
                     aria-checked={on}
+                    disabled={locked}
                     onClick={() => setGateway(key)}
                     className={cn(
                       'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-colors',
@@ -346,6 +527,7 @@ export function RecordPaymentDrawer({
               <Input
                 id="record-payment-reference"
                 className="font-mono"
+                disabled={locked}
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
                 placeholder={
@@ -370,11 +552,25 @@ export function RecordPaymentDrawer({
                 id="record-payment-date"
                 type="date"
                 value={paidDate}
-                max={localIsoToday()}
-                onChange={(e) => setPaidDate(e.target.value)}
+                max={schoolToday}
+                disabled={locked}
+                onChange={(e) => {
+                  paidDateTouched.current = true
+                  setPaidDate(e.target.value)
+                }}
               />
               {bsHint && (
                 <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">BS {bsHint}</p>
+              )}
+              {validationError === 'paid_date_required' && (
+                <p role="alert" className="mt-1.5 text-xs text-[rgb(var(--state-danger-fg))]">
+                  {t('recordPayment.paidDateRequired')}
+                </p>
+              )}
+              {validationError === 'paid_date_future' && (
+                <p role="alert" className="mt-1.5 text-xs text-[rgb(var(--state-danger-fg))]">
+                  {t('recordPayment.paidDateFuture')}
+                </p>
               )}
             </div>
             {currentUser && (
@@ -406,6 +602,7 @@ export function RecordPaymentDrawer({
             <Textarea
               id="record-payment-note"
               rows={3}
+              disabled={locked}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={t('recordPayment.drawer.notePlaceholder')}
@@ -422,12 +619,13 @@ export function RecordPaymentDrawer({
   )
 }
 
-function AmountChip({ label, onClick }: { label: string; onClick: () => void }) {
+function AmountChip({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="rounded-full border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] px-2.5 py-1 text-xs text-[rgb(var(--text-secondary))] transition-colors hover:border-[rgb(var(--state-success-border))] hover:text-[rgb(var(--state-success-fg))]"
+      disabled={disabled}
+      className="rounded-full disabled:opacity-50 border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] px-2.5 py-1 text-xs text-[rgb(var(--text-secondary))] transition-colors hover:border-[rgb(var(--state-success-border))] hover:text-[rgb(var(--state-success-fg))]"
     >
       {label}
     </button>
@@ -459,10 +657,17 @@ function SuccessPanel({
           date: formatDate(result.paidDate, settings),
         })}
         <br />
-        {result.remainingAfter === 0
-          ? t('recordPayment.drawer.donePaidInFull')
-          : t('recordPayment.drawer.doneRemains', { amount: format(result.remainingAfter) })}
+        {result.remainingAfter === null
+          ? null
+          : result.remainingAfter <= 0
+            ? t('recordPayment.drawer.donePaidInFull')
+            : t('recordPayment.drawer.doneRemains', { amount: format(result.remainingAfter) })}
       </p>
+      {result.recovered && (
+        <p className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
+          {t('recordPayment.drawer.recoveredNote')}
+        </p>
+      )}
       {result.receiptNumber && (
         <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] px-3.5 py-1.5 font-mono text-xs text-[rgb(var(--text-primary))]">
           <ReceiptText className="h-3.5 w-3.5" />

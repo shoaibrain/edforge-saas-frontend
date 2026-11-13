@@ -217,6 +217,8 @@ export interface VoidPaymentDto {
 export interface CreateRefundDto {
   amount: number
   reason: string
+  /** One per refund request; a retry of the same request reuses it (FIN-3.6). */
+  idempotencyKey?: string
 }
 
 // ============================================================================

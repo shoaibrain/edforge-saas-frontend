@@ -42,6 +42,8 @@ import {
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 
 export default function InvoiceDetailPage() {
   const navigate = useNavigate()
@@ -81,8 +83,10 @@ export default function InvoiceDetailPage() {
       await cancelMutation.mutateAsync({ invoiceId, reason })
       toast.success(t('invoices.cancelSuccess'))
       setShowCancelDialog(false)
-    } catch {
-      toast.error(t('invoices.cancelFailed'))
+    } catch (err) {
+      // The payments card on this page lists what the invoice holds.
+      toast.error(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'))
+      if (extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS') setShowCancelDialog(false)
     }
   }
 

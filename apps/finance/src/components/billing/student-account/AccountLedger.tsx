@@ -144,12 +144,14 @@ export function AccountLedger({
             onChange={(from) => onCustomChange({ from, to: period.to })}
             label={t('studentAccount.statement.from')}
             calendarSystem={settings.calendarSystem}
+            today={today}
           />
           <DateInput
             value={period.to}
             onChange={(to) => onCustomChange({ from: period.from, to })}
             label={t('studentAccount.statement.to')}
             calendarSystem={settings.calendarSystem}
+            today={today}
           />
           {period.from && period.to && period.from > period.to && (
             <p role="alert" className="pb-2 text-xs text-[rgb(var(--state-danger-fg))]">

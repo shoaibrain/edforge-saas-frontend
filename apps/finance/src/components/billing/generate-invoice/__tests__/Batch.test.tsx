@@ -82,6 +82,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
 })
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
     timezone: 'Asia/Kathmandu',

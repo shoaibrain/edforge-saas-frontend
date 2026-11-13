@@ -11,6 +11,8 @@ import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf, overdueDaysOf } from './invoice-detail-utils'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { utcDayStart } from '../../../utils/school-date'
 import { formatPaymentGateway } from './gateway-label'
 
 export interface InvoiceSummaryBandProps {
@@ -27,7 +29,8 @@ export function InvoiceSummaryBand({
   format,
 }: InvoiceSummaryBandProps) {
   const { t } = useTranslation('payments')
-  const overdueDays = overdueDaysOf(invoice)
+  const schoolToday = useSchoolToday()
+  const overdueDays = overdueDaysOf(invoice, utcDayStart(schoolToday))
   const late = overdueDays > 0
   const cancelled = invoice.status === 'cancelled'
   const amountPaid = invoice.amountPaid ?? 0

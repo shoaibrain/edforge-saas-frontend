@@ -30,7 +30,10 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { daysPastDue } from '../../../routes/billing/payments/payment-allocation'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { localDateOf, utcDayStart } from '../../../utils/school-date'
 import { extractApiMessage, extractValidationErrors, keepsIdempotencyKey } from '../../../lib/api-validation-errors'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
 import { StudentSearchInput, type SelectedStudent } from '../StudentSearchInput'
@@ -42,7 +45,7 @@ import { feeApplies, isBillableFee } from './compute'
 import { rowMeta, sortForList, typeLabel } from './fee-views'
 import { buildSingleDto, parseMoney, singleInvoiceTotals } from './generate-dto'
 import { gradeLabelOf, usableAcademicYears } from './labels'
-import { CARD, CARD_HEAD, CARD_TITLE } from './styles'
+import { CARD, CARD_HEAD, CARD_TITLE, LINK_BUTTON } from './styles'
 import { TERM_OPTIONS, defaultAcademicYear, defaultSettings, type CustomLine, type InvoiceSettings } from './types'
 import { useDebouncedValue } from './use-debounced'
 
@@ -57,7 +60,7 @@ interface OneStudentProps {
 
 const TERM_KEYS = ['termFirst', 'termSecond', 'termThird', 'termFourth'] as const
 const PREVIEW_DEBOUNCE_MS = 400
-const LINE_BLOCKERS = new Set<InvoicePreviewBlocker['code']>(['DUPLICATE_PERIOD', 'DUPLICATE_ONE_TIME', 'NOT_APPLICABLE'])
+const LINE_BLOCKERS = new Set<InvoicePreviewBlocker['code']>(['DUPLICATE_PERIOD', 'DUPLICATE_ONE_TIME', 'NOT_APPLICABLE', 'DISCOUNT_EXCEEDS_LINE'])
 
 interface Verdict {
   applies: boolean
@@ -71,7 +74,8 @@ interface Verdict {
 const billedPerPeriod = (row: CatalogFee) => row.fee.frequency === 'monthly' || row.fee.frequency === 'quarterly'
 
 export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchToBatch }: OneStudentProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const wordsLocale = i18n.language === 'ne' ? 'ne' : 'en'
   const navigate = useNavigate()
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
@@ -88,7 +92,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [discounts, setDiscounts] = useState<Record<string, { amount: string; reason: string }>>({})
   const [customLines, setCustomLines] = useState<CustomLine[]>([])
-  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings())
+  const schoolToday = useSchoolToday()
+  const [invoice, setInvoice] = useState<InvoiceSettings>(() => defaultSettings(localDateOf(schoolToday)))
   const [removedNotice, setRemovedNotice] = useState<number>(0)
   const [showErrors, setShowErrors] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -252,6 +257,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const blockers = fresh ? fresh.blockers : []
   const agreementBlocker = blockers.find((b) => b.code === 'AGREEMENT_ACTIVE')
   const lineBlockers = blockers.filter((b) => LINE_BLOCKERS.has(b.code))
+  // Waiting for the server's price of exactly what is on screen.
+  const priceChecking = !!dto && serverPreviews && !fresh
 
   // ── The list: every fee for the student, ticked when on the invoice ──────
   const verdicts = new Map(catalog.map((row) => [row.key, verdictOf(row)]))
@@ -265,6 +272,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const isDue = (row: CatalogFee, v: Verdict) => !!period && isDueEachPeriod(row.fee) && !v.billed && !v.auto
   const due = listed.filter((row) => !selectedKeys.includes(row.key) && verdicts.get(row.key)!.applies && isDue(row, verdicts.get(row.key)!))
 
+  const placedBlockers = new Set<InvoicePreviewBlocker>()
   const rows: ChecklistRow[] = listed.map((row) => {
     const v = verdicts.get(row.key)!
     const checked = selectedKeys.includes(row.key)
@@ -289,6 +297,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
     }
     const serverLine = fresh ? fresh.lines.find((l) => l.feeStructureId === row.fee.id) : undefined
     const blocker = lineBlockers.find((b) => b.feeStructureIds?.includes(row.fee.id))
+    if (blocker) placedBlockers.add(blocker)
     const flag = !v.applies
       ? { text: notApplicableText(v) }
       : v.billed
@@ -317,7 +326,10 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
       flag,
     }
   })
-  const flagged = rows.some((r) => r.flag)
+  // A refusal the server names but no ticked line shows (e.g. a pro-rating
+  // refusal for the whole invoice) is said in the panel and blocks too.
+  const otherBlockers = blockers.filter((b) => b.code !== 'AGREEMENT_ACTIVE' && !placedBlockers.has(b))
+  const flagged = rows.some((r) => r.flag) || otherBlockers.length > 0
 
   // ── Totals ──────────────────────────────────────────────────────────────
   const totals = fresh
@@ -336,7 +348,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const owedNow =
     (payablesQuery.data?.openInvoices ?? []).reduce((sum, inv) => sum + inv.amountDue, 0)
     + (payablesQuery.data?.previousBalanceRemaining ?? 0)
-  const overdueCount = (payablesQuery.data?.openInvoices ?? []).filter((inv) => daysPastDue(inv.dueDate) > 0).length
+  const overdueCount = (payablesQuery.data?.openInvoices ?? []).filter((inv) => daysPastDue(inv.dueDate, utcDayStart(schoolToday)) > 0).length
 
   // ── Why the action can't run yet (shown, never a dead button) ───────────
   const blockedReason =
@@ -415,7 +427,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
         }
       }
       const message =
-        extractValidationErrors(err)[0]?.message
+        financeErrorMessage(err, t)
+        ?? extractValidationErrors(err)[0]?.message
         ?? extractApiMessage(err)
         ?? t(overrideAgreement ? 'agreement.overrideFailed' : 'generateInvoices.one.failed')
       setSubmitError(message)
@@ -660,10 +673,33 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
               <Line label={t('generateInvoices.one.tax')} value={format(totals.tax)} />
               <div className="flex items-baseline justify-between gap-3 border-t border-[rgb(var(--border-primary))] pt-2">
                 <span className="font-semibold text-[rgb(var(--text-primary))]">{t('generateInvoices.one.total')}</span>
-                <span className="font-mono text-xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(totals.total)}</span>
+                <span
+                  aria-busy={priceChecking || undefined}
+                  className={cn(
+                    'font-mono text-xl font-bold tabular-nums text-[rgb(var(--text-primary))]',
+                    priceChecking && 'opacity-50',
+                  )}
+                >
+                  {format(totals.total)}
+                </span>
               </div>
-              {totals.total > 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{amountInWords(totals.total)}</p>}
-              {!serverPreviews && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('generateInvoices.one.fallbackNote')}</p>}
+              {fresh && totals.total > 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{amountInWords(totals.total, wordsLocale)}</p>}
+              {priceChecking && <p role="status" className="text-xs text-[rgb(var(--text-tertiary))]">{t('generateInvoices.one.priceChecking')}</p>}
+              {!serverPreviews && (
+                <p className="text-xs text-[rgb(var(--text-tertiary))]">
+                  {t('generateInvoices.one.fallbackNote')}{' '}
+                  {previewQuery.isError && (
+                    <button type="button" className={LINK_BUTTON} onClick={() => void previewQuery.refetch()}>
+                      {t('generateInvoices.one.checkPriceAgain')}
+                    </button>
+                  )}
+                </p>
+              )}
+              {otherBlockers.map((b) => (
+                <p key={`${b.code}:${b.message}`} role="alert" className="rounded-lg bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-xs text-[rgb(var(--state-danger-fg))]">
+                  {b.message}
+                </p>
+              ))}
               {agreementBlocker && (
                 <p className="rounded-lg bg-[rgb(var(--state-info-bg))] px-3 py-2 text-xs text-[rgb(var(--state-info-fg))]">{agreementBlocker.message}</p>
               )}

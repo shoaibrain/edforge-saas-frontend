@@ -5,6 +5,7 @@
  * Mutations invalidate related queries on success.
  */
 
+import { useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
@@ -17,6 +18,8 @@ import type {
   RecordManualPaymentDto,
   VoidPaymentDto,
   CreateRefundDto,
+  Invoice,
+  Payment,
 } from '@edforge/types'
 import {
   getInvoice,
@@ -250,6 +253,33 @@ export function useInvoicePayments(schoolId: string, invoiceId: string) {
     enabled: !!schoolId && !!invoiceId,
     staleTime: 30 * 1000,
   })
+}
+
+/**
+ * Reads an invoice and its payments fresh from the server (bypassing the
+ * cache) and stores the results in the cache. Used after a payment request
+ * whose outcome is unknown, to see whether it was recorded.
+ */
+export function useRereadInvoice(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useCallback(
+    async (invoiceId: string): Promise<{ invoice: Invoice; payments: Payment[] }> => {
+      const [invoice, payments] = await Promise.all([
+        queryClient.fetchQuery({
+          queryKey: paymentKeys.invoice(schoolId, invoiceId),
+          queryFn: () => getInvoice(schoolId, invoiceId),
+          staleTime: 0,
+        }),
+        queryClient.fetchQuery({
+          queryKey: paymentKeys.invoicePayments(schoolId, invoiceId),
+          queryFn: () => getInvoicePayments(schoolId, invoiceId),
+          staleTime: 0,
+        }),
+      ])
+      return { invoice, payments }
+    },
+    [queryClient, schoolId],
+  )
 }
 
 /**

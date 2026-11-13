@@ -4,6 +4,8 @@
  * 10M cap) plus the client-side overpayment block.
  */
 
+import { isFuturePaidDate } from '../../../utils/school-date'
+
 export type ManualPaymentGateway = 'cash' | 'bank_transfer' | 'cheque'
 
 /** Backend zod cap: z.number().positive().max(10_000_000). */
@@ -17,6 +19,9 @@ export interface RecordPaymentDraft {
   gateway: ManualPaymentGateway
   /** Transaction reference — required for non-cash gateways. */
   reference: string
+  /** ISO paid date and the school's today; a later paid date is refused. */
+  paidDate?: string
+  schoolToday?: string
 }
 
 export type RecordPaymentValidationError =
@@ -24,6 +29,8 @@ export type RecordPaymentValidationError =
   | 'overpayment'
   | 'over_cap'
   | 'reference_required'
+  | 'paid_date_required'
+  | 'paid_date_future'
 
 export function validateRecordPayment(
   draft: RecordPaymentDraft
@@ -33,6 +40,10 @@ export function validateRecordPayment(
   if (draft.amount > draft.amountDue) return 'overpayment'
   if (draft.gateway !== 'cash' && draft.reference.trim().length === 0) {
     return 'reference_required'
+  }
+  if (draft.paidDate !== undefined && draft.paidDate.trim() === '') return 'paid_date_required'
+  if (draft.paidDate && draft.schoolToday && isFuturePaidDate(draft.paidDate, draft.schoolToday)) {
+    return 'paid_date_future'
   }
   return null
 }

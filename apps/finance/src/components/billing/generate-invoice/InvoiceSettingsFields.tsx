@@ -11,6 +11,8 @@ import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
 import { localDatePlus, localEndOfMonth, type InvoiceSettings } from './types'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { localDateOf } from '../../../utils/school-date'
 import { LINK_BUTTON } from './styles'
 
 const NOTES_MAX = 500
@@ -27,6 +29,7 @@ interface InvoiceSettingsFieldsProps {
 
 export function InvoiceSettingsFields({ value, onChange, settings, variant, broughtForwardHint, showErrors }: InvoiceSettingsFieldsProps) {
   const { t } = useTranslation('payments')
+  const schoolToday = useSchoolToday()
   const id = useId()
   const [noteOpen, setNoteOpen] = useState(!!value.notes)
   const set = (patch: Partial<InvoiceSettings>) => onChange({ ...value, ...patch })
@@ -38,6 +41,7 @@ export function InvoiceSettingsFields({ value, onChange, settings, variant, brou
         <DateInput
           label={t('generateInvoices.settings.dueDate')}
           value={value.dueDate}
+          today={schoolToday}
           onChange={(dueDate) => set({ dueDate })}
           calendarSystem={settings.calendarSystem}
           error={showErrors && !value.dueDate ? t('generateInvoices.settings.dueRequired') : undefined}
@@ -46,9 +50,9 @@ export function InvoiceSettingsFields({ value, onChange, settings, variant, brou
         <div className="mt-2 flex flex-wrap gap-1.5">
           {(
             [
-              ['dueIn15', () => localDatePlus(15)],
-              ['dueIn30', () => localDatePlus(30)],
-              ['dueEndOfMonth', () => localEndOfMonth()],
+              ['dueIn15', () => localDatePlus(15, localDateOf(schoolToday))],
+              ['dueIn30', () => localDatePlus(30, localDateOf(schoolToday))],
+              ['dueEndOfMonth', () => localEndOfMonth(localDateOf(schoolToday))],
             ] as const
           ).map(([key, pick]) => (
             <button

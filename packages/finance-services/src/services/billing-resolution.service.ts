@@ -45,7 +45,7 @@ export interface InvoicePreviewLine {
 }
 
 export interface InvoicePreviewBlocker {
-  code: 'DUPLICATE_PERIOD' | 'DUPLICATE_ONE_TIME' | 'AGREEMENT_ACTIVE' | 'NOT_APPLICABLE'
+  code: 'DUPLICATE_PERIOD' | 'DUPLICATE_ONE_TIME' | 'AGREEMENT_ACTIVE' | 'NOT_APPLICABLE' | 'DISCOUNT_EXCEEDS_LINE'
   message: string
   invoiceId?: string
   invoiceNumber?: string

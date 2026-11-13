@@ -792,6 +792,7 @@
     "refundReasonPlaceholder": "Reason for refund...",
     "amountGreaterThanZero": "Amount must be greater than 0",
     "exceedsRefundable": "Exceeds refundable amount ({{amount}})",
+    "refundAmountUpdated": "What's left to refund is now {{amount}}, so the amount was changed to it.",
     "voidSuccess": "Payment voided successfully",
     "voidFailed": "Failed to void payment",
     "refundSuccess": "Refund initiated successfully",
@@ -809,6 +810,19 @@
     "selection": {
       "noneVoidable": "No selected payments can be voided — only completed payments with a receipt qualify.",
       "noneCompleted": "No completed payments in the selection."
+    },
+    "refundConsequence": "The refunded amount becomes due again on the invoice.",
+    "refundBlocked": {
+      "nothingLeft": "Nothing is left to refund on this payment.",
+      "amount": "Enter the amount to refund.",
+      "reason": "Add the reason for the refund."
+    },
+    "refundRefused": {
+      "exceeds": "That is more than is left to refund on this payment ({{amount}}). The figures have been refreshed.",
+      "notEligible": "This payment can no longer be refunded (it is {{status}}). The figures have been refreshed.",
+      "splitPartial": "This payment also settled a previous balance, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
+      "multiTargetPartial": "This payment covers several invoices, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
+      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead."
     }
   },
   "recordPayment": {
@@ -851,7 +865,19 @@
       "doneVia": "Payment recorded via {{method}} · {{date}}",
       "donePaidInFull": "This invoice is now paid in full.",
       "doneRemains": "{{amount}} remains due on this invoice.",
-      "payEverything": "Collect everything this student owes instead"
+      "payEverything": "Collect everything this student owes instead",
+      "inFlight": "The first attempt is still being recorded. Wait a moment, then check this invoice’s payments before trying again.",
+      "mayBeRecorded": "The connection dropped before the server answered. This payment may have been recorded.",
+      "checking": "Checking this invoice…",
+      "notFoundYet": "It isn't on this invoice yet. Record again sends the same payment, and the server records it once at most.",
+      "checkFailed": "Couldn't read this invoice again. Check again before recording.",
+      "checkAgain": "Check again",
+      "recordAgain": "Record {{amount}} again",
+      "changePayment": "Change this payment",
+      "changeWarning": "If the first attempt was recorded, changing the amount, method, date, reference or note records a second, separate payment. Check this invoice's payments first.",
+      "changeConfirm": "Change it anyway",
+      "changeKeep": "Keep the same payment",
+      "recoveredNote": "This payment was recorded before the connection dropped."
     },
     "allocation": {
       "previousBalance": "Previous balance",
@@ -987,7 +1013,9 @@
       "title": "Paying one invoice",
       "due": "due {{date}}",
       "open": "Open invoice"
-    }
+    },
+    "paidDateFuture": "The date paid can't be after today.",
+    "paidDateRequired": "Enter the date paid."
   },
   "asyncJobs": {
     "common": {
@@ -1242,6 +1270,10 @@
       "title": "No schools configured",
       "description": "Set up your organization in Settings > Organization before using Finance.",
       "goToSettings": "Go to Settings"
+    },
+    "settingsFailed": {
+      "message": "Couldn't load the school's settings, so dates use this device's day.",
+      "retry": "Retry"
     }
   },
   "paymentGateways": {
@@ -1769,10 +1801,12 @@
       "checkingHistory": "Checking the student's billing history…",
       "checkingInvoice": "Checking the invoice with the server…",
       "draftPeriod": "Save {{period}} invoice as draft",
-      "fallbackNote": "Any sibling discount is applied when the invoice is generated.",
+      "fallbackNote": "This is an estimate: pro-rating for a student who joined mid-year and any sibling discount are applied when the invoice is generated.",
       "historyFailed": "The student's billing history could not be loaded, so already-billed fees can't be marked.",
       "issuePeriod": "Issue {{period}} invoice",
-      "resolveFlags": "Remove or replace the charges marked above."
+      "resolveFlags": "Remove or replace the charges marked above.",
+      "priceChecking": "Checking the price with the server…",
+      "checkPriceAgain": "Check the price again"
     },
     "batch": {
       "who": "Who",
@@ -1956,5 +1990,20 @@
     "downloadReceipt": "Download receipt {{number}} as PDF",
     "many": "{{count}} PDF",
     "many_other": "{{count}} PDFs"
+  },
+  "financeErrors": {
+    "invoiceHasPayments": "This invoice holds payments. Void or refund its payments first, then cancel it.",
+    "viewPayments": "View its payments",
+    "duplicateInvoiceNumber": "Another invoice took this number at the same moment. Try again; a new number is issued.",
+    "invoiceTotalNegative": "This invoice would total less than zero. Lower the discount so no line or total goes below zero.",
+    "billingPeriodRequired": "Choose the billing period: a monthly or quarterly fee is billed for a period.",
+    "discountRuleTypeNotSupported": "This kind of discount rule is not applied when invoices are generated yet, so it cannot be saved.",
+    "discountExceedsLine": "The discount is more than the fee it is on. Lower it to at most the fee.",
+    "billedBeforeJoining": "This period is before the student joined, so the fee cannot be billed for it.",
+    "joinDateOutsideYear": "The student's joining date is outside this academic year, so the fee cannot be priced. Check the enrollment.",
+    "billingPeriodNotMapped": "This billing period does not name a month or term, so the fee cannot be priced for a student who joined mid-year. Choose a month or term.",
+    "proRateLookupUnavailable": "The student's enrollment could not be checked just now. Try again in a moment.",
+    "studentNotInSchool": "This student is not enrolled at this school.",
+    "identityUnavailable": "Your access could not be checked just now. Try again in a moment."
   }
 }

@@ -18,6 +18,7 @@ vi.mock('@edforge/finance-services', () => ({
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({ currency: 'NPR', calendarSystem: 'gregorian', dateFormat: 'MM/DD/YYYY', enableDualDateDisplay: false, locale: 'en-US' }),
 }))
 

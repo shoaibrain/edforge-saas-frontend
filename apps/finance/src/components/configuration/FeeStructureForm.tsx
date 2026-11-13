@@ -24,6 +24,7 @@ import { useTranslation } from '@edforge/i18n'
 import { ChevronDown, X } from 'lucide-react'
 import { FEE_TYPES, feeTypeLabel } from '../shared/fee-types'
 import { parseAmountInput, sanitizeAmountInput } from '../../utils/amount'
+import { useSchoolToday } from '../../hooks/useSchoolToday'
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
@@ -118,6 +119,7 @@ export function FeeStructureForm({
 }: FeeStructureFormProps) {
   const { t } = useTranslation('payments')
   const [amountText, setAmountText] = useState(() => (feeStructure ? String(feeStructure.amount) : ''))
+  const schoolToday = useSchoolToday()
 
   const validationError = (message?: string) =>
     message ? t(`feeStructure.validation.${message}`, { defaultValue: message }) : undefined
@@ -174,7 +176,7 @@ export function FeeStructureForm({
           taxType: 'none',
           amount: 0,
           gradeLevels: [],
-          effectiveFrom: new Date().toISOString().split('T')[0],
+          effectiveFrom: schoolToday,
           effectiveTo: '',
           academicYearId: defaultAcademicYearId,
           autoApplyOnEnrollment: false,

@@ -20,7 +20,8 @@ import { DateInput, FileMark, PdfAction, cn, focusRing } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrentAcademicYear, useDownloadStatementPdf } from '@edforge/finance-services'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { localIsoDate, statementPeriods, type PeriodKey } from './statement-periods'
+import { statementPeriods, type PeriodKey } from './statement-periods'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { periodName, periodRange } from './period-label'
 
 export interface StatementDownloadProps {
@@ -61,7 +62,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
 
-  const today = localIsoDate()
+  const today = useSchoolToday()
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
   const keys: PeriodKey[] = [...periods.map((p) => p.key), 'custom']
 
@@ -253,6 +254,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
                   label={t('studentAccount.statement.from')}
                   placeholder={t('studentAccount.statementPicker.pickDate')}
                   calendarSystem={settings.calendarSystem}
+                  today={today}
                   className="w-48"
                 />
                 <span className="text-xs text-[rgb(var(--text-tertiary))]" aria-hidden="true">→</span>
@@ -263,6 +265,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
                   label={t('studentAccount.statement.to')}
                   placeholder={t('studentAccount.statementPicker.pickDate')}
                   calendarSystem={settings.calendarSystem}
+                  today={today}
                   className="w-48"
                 />
                 {/* Announced, and on Download's tooltip; it adds no row. */}
