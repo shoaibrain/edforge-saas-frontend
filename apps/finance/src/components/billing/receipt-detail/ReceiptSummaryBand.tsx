@@ -24,7 +24,7 @@ interface ReceiptSummaryBandProps {
 }
 
 export function ReceiptSummaryBand({ receipt, shape, invoice, settings, format }: ReceiptSummaryBandProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const paidBs = bsSubOf(receipt.paidDate, settings)
 
   const invoiceNumber = invoice?.invoiceNumber ?? receipt.invoiceNumber
@@ -62,7 +62,7 @@ export function ReceiptSummaryBand({ receipt, shape, invoice, settings, format }
       icon: <Wallet className="h-4 w-4" />,
       state: 'good',
       emphasizeValue: true,
-      sub: amountInWords(receipt.amount),
+      sub: amountInWords(receipt.amount, i18n.language === 'ne' ? 'ne' : 'en'),
     },
     {
       label: t('receiptDetail.band.datePaid'),

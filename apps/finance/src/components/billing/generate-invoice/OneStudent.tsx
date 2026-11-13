@@ -73,7 +73,8 @@ interface Verdict {
 const billedPerPeriod = (row: CatalogFee) => row.fee.frequency === 'monthly' || row.fee.frequency === 'quarterly'
 
 export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchToBatch }: OneStudentProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const wordsLocale = i18n.language === 'ne' ? 'ne' : 'en'
   const navigate = useNavigate()
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
@@ -665,7 +666,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
                 <span className="font-semibold text-[rgb(var(--text-primary))]">{t('generateInvoices.one.total')}</span>
                 <span className="font-mono text-xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(totals.total)}</span>
               </div>
-              {totals.total > 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{amountInWords(totals.total)}</p>}
+              {totals.total > 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{amountInWords(totals.total, wordsLocale)}</p>}
               {!serverPreviews && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('generateInvoices.one.fallbackNote')}</p>}
               {agreementBlocker && (
                 <p className="rounded-lg bg-[rgb(var(--state-info-bg))] px-3 py-2 text-xs text-[rgb(var(--state-info-fg))]">{agreementBlocker.message}</p>

@@ -90,7 +90,7 @@ const STALE_FIGURES_CODES = new Set([
 // ============================================================================
 
 export default function RecordPaymentPage() {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
@@ -619,7 +619,7 @@ export default function RecordPaymentPage() {
       onNotesChange={setNotes}
       maxNotesLength={MAX_NOTES_LENGTH}
       applyingTo={applyingTo}
-      amountInWords={previewAmount > 0 ? amountInWords(previewAmount) : null}
+      amountInWords={previewAmount > 0 ? amountInWords(previewAmount, i18n.language === 'ne' ? 'ne' : 'en') : null}
       submitErrors={submitErrors}
       submit={submitButton}
     />

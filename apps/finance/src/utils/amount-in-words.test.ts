@@ -7,7 +7,7 @@ describe('amountInWords (Indian numbering — crore/lakh)', () => {
   })
 
   it('spells 1–19 directly', () => {
-    expect(amountInWords(1)).toBe('One Rupees Only')
+    expect(amountInWords(1)).toBe('One Rupee Only')
     expect(amountInWords(13)).toBe('Thirteen Rupees Only')
     expect(amountInWords(19)).toBe('Nineteen Rupees Only')
   })
@@ -59,7 +59,7 @@ describe('amountInWords (Indian numbering — crore/lakh)', () => {
   })
 
   it('rounds to the nearest paisa, without float error', () => {
-    expect(amountInWords(1.005)).toBe('One Rupees and One Paisa Only')
+    expect(amountInWords(1.005)).toBe('One Rupee and One Paisa Only')
     expect(amountInWords(0.1 + 0.2)).toBe('Thirty Paisa Only')
     expect(amountInWords(99.999)).toBe('One Hundred Rupees Only')
   })
@@ -68,9 +68,26 @@ describe('amountInWords (Indian numbering — crore/lakh)', () => {
     expect(amountInWords(1_00_00_000)).toBe('One Crore Rupees Only')
   })
 
-  it('guards non-finite input and negatives', () => {
+  it('guards non-finite input, and keeps the sign of a negative', () => {
     expect(amountInWords(Number.NaN)).toBe('')
     expect(amountInWords(Number.POSITIVE_INFINITY)).toBe('')
-    expect(amountInWords(-500)).toBe('Five Hundred Rupees Only')
+    expect(amountInWords(-500)).toBe('Minus Five Hundred Rupees Only')
+    expect(amountInWords(-0.001)).toBe('Zero Rupees Only')
+  })
+})
+
+describe('amountInWords (Nepali)', () => {
+  it('spells the plan cases: 0.40, 1,250.50 and 1,00,00,000', () => {
+    expect(amountInWords(0.4, 'ne')).toBe('चालीस पैसा मात्र')
+    expect(amountInWords(1_250.5, 'ne')).toBe('एक हजार दुई सय पचास रुपैयाँ पचास पैसा मात्र')
+    expect(amountInWords(1_00_00_000, 'ne')).toBe('एक करोड रुपैयाँ मात्र')
+  })
+
+  it('uses its own word for every number below one hundred, and lakh/crore', () => {
+    expect(amountInWords(0, 'ne')).toBe('शून्य रुपैयाँ मात्र')
+    expect(amountInWords(99, 'ne')).toBe('उनान्सय रुपैयाँ मात्र')
+    expect(amountInWords(45, 'ne')).toBe('पैँतालीस रुपैयाँ मात्र')
+    expect(amountInWords(2_512_345, 'ne')).toBe('पच्चीस लाख बाह्र हजार तीन सय पैँतालीस रुपैयाँ मात्र')
+    expect(amountInWords(-15, 'ne')).toBe('माइनस पन्ध्र रुपैयाँ मात्र')
   })
 })
