@@ -5,7 +5,8 @@
  * offered to cancel a part-paid invoice.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
+import { toast } from 'sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 
@@ -14,7 +15,7 @@ import type * as FinanceServices from '@edforge/finance-services'
 const h = vi.hoisted(() => ({
   items: [] as unknown[],
   t: (k: string) => k,
-  navigate: () => undefined,
+  navigate: vi.fn(() => undefined),
   settings: {
     currency: 'NPR',
     timezone: 'Asia/Kathmandu',
@@ -27,8 +28,10 @@ const h = vi.hoisted(() => ({
     weekStartsOn: 'sunday',
   },
   issue: { mutateAsync: () => Promise.resolve(), isPending: false },
-  cancel: { mutateAsync: () => Promise.resolve(), isPending: false },
+  cancel: { mutateAsync: vi.fn(() => Promise.resolve()), isPending: false },
 }))
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
@@ -102,6 +105,9 @@ function renderPage() {
 afterEach(() => {
   cleanup()
   h.items = []
+  h.cancel.mutateAsync.mockReset().mockImplementation(() => Promise.resolve())
+  h.navigate.mockClear()
+  vi.mocked(toast.error).mockClear()
 })
 
 describe('InvoicesPage cancel guard (list)', () => {
@@ -117,5 +123,27 @@ describe('InvoicesPage cancel guard (list)', () => {
     expect(within(dialog).getByRole('alert')).toBeTruthy()
     expect(within(dialog).queryByRole('textbox')).toBeNull()
     expect((within(dialog).getByRole('button', { name: 'invoices.cancelInvoice' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('a server refusal because the invoice holds payments says why and links to them', async () => {
+    const unpaid = { ...overduePartPaid, id: 'inv-8', invoiceNumber: 'INV-2082-0008', status: 'issued', amountPaid: 0, amountDue: 5000 }
+    h.items = [unpaid]
+    h.cancel.mutateAsync.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error('x'), { response: { status: 409, data: { code: 'INVOICE_HAS_PAYMENTS', message: 'raw' } } })),
+    )
+    renderPage()
+    const row = screen.getByText('INV-2082-0008').closest('tr') as HTMLElement
+    fireEvent.click(within(row).getByRole('button', { name: 'actions.cancel' }))
+    const dialog = screen.getByRole('dialog')
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Entered twice' } })
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'invoices.cancelInvoice' }))
+    })
+
+    const [message, options] = vi.mocked(toast.error).mock.calls[0] as [string, { action?: { label: string; onClick: () => void } }]
+    expect(message).toBe('financeErrors.invoiceHasPayments')
+    expect(options.action?.label).toBe('financeErrors.viewPayments')
+    options.action?.onClick()
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices/$invoiceId', params: { invoiceId: 'inv-8' } })
   })
 })

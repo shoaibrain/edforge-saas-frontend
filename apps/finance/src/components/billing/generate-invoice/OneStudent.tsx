@@ -33,6 +33,7 @@ import { daysPastDue } from '../../../routes/billing/payments/payment-allocation
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { localDateOf, utcDayStart } from '../../../utils/school-date'
 import { extractApiMessage, extractValidationErrors, keepsIdempotencyKey } from '../../../lib/api-validation-errors'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
 import { StudentSearchInput, type SelectedStudent } from '../StudentSearchInput'
@@ -59,7 +60,7 @@ interface OneStudentProps {
 
 const TERM_KEYS = ['termFirst', 'termSecond', 'termThird', 'termFourth'] as const
 const PREVIEW_DEBOUNCE_MS = 400
-const LINE_BLOCKERS = new Set<InvoicePreviewBlocker['code']>(['DUPLICATE_PERIOD', 'DUPLICATE_ONE_TIME', 'NOT_APPLICABLE'])
+const LINE_BLOCKERS = new Set<InvoicePreviewBlocker['code']>(['DUPLICATE_PERIOD', 'DUPLICATE_ONE_TIME', 'NOT_APPLICABLE', 'DISCOUNT_EXCEEDS_LINE'])
 
 interface Verdict {
   applies: boolean
@@ -426,7 +427,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
         }
       }
       const message =
-        extractValidationErrors(err)[0]?.message
+        financeErrorMessage(err, t)
+        ?? extractValidationErrors(err)[0]?.message
         ?? extractApiMessage(err)
         ?? t(overrideAgreement ? 'agreement.overrideFailed' : 'generateInvoices.one.failed')
       setSubmitError(message)

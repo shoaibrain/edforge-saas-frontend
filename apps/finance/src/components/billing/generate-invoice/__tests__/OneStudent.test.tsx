@@ -464,6 +464,42 @@ describe('One student — the price is the server’s (Sprint 2 follow-up, FIN-2
   })
 })
 
+describe('One student — Sprint 2 backend refusals (Sprint 2 follow-up)', () => {
+  it("a generate refused as before the student joined says so in plain language", async () => {
+    h.preview = {
+      lines: [{ feeStructureId: 'Tuition', kind: 'fee', name: 'Tuition', amount: 500, discount: 0, taxAmount: 0, total: 500 }],
+      subtotal: 500, discountTotal: 0, taxTotal: 0, total: 500, blockers: [],
+    }
+    h.mutateAsync.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { response: { status: 400, data: { code: 'BILLED_BEFORE_JOINING', message: 'raw' } } }),
+    )
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+    await waitFor(() => expect(issueButton().getAttribute('aria-disabled')).not.toBe('true'))
+    fireEvent.click(issueButton())
+
+    expect(await screen.findByText('financeErrors.billedBeforeJoining')).toBeInTheDocument()
+  })
+
+  it("the server's discount-over-the-fee blocker shows on its line and blocks", async () => {
+    h.preview = {
+      lines: [{ feeStructureId: 'Tuition', kind: 'fee', name: 'Tuition', amount: 500, discount: 0, taxAmount: 0, total: 500 }],
+      subtotal: 500, discountTotal: 0, taxTotal: 0, total: 500,
+      blockers: [{ code: 'DISCOUNT_EXCEEDS_LINE', message: 'Discount is more than the fee', feeStructureIds: ['Tuition'] }],
+    }
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await screen.findByText('Discount is more than the fee')).toBeInTheDocument()
+    fireEvent.click(issueButton())
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+})
+
 describe('One student — the Idempotency-Key', () => {
   const keys = () => (h.mutateAsync.mock.calls as unknown as Array<[{ idempotencyKey: string }]>).map(([arg]) => arg.idempotencyKey)
   const ready = async () => {

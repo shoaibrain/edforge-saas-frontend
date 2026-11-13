@@ -61,6 +61,7 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { localDateOf } from '../../../utils/school-date'
 import { useDebouncedValue } from './use-debounced'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 
 /** Above this many students the server runs the batch in the background. */
 const RUNS_IN_BACKGROUND_ABOVE = 25
@@ -382,7 +383,7 @@ export function Batch({ schoolId }: { schoolId: string }) {
             return
           }
           if (!keepsIdempotencyKey(err)) idempotency.current = null
-          toast.error(response?.data?.message ?? t('generateInvoices.batch.failed'))
+          toast.error(financeErrorMessage(err, t) ?? response?.data?.message ?? t('generateInvoices.batch.failed'))
         },
       },
     )

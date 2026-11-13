@@ -60,6 +60,8 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { utcDayStart } from '../../../utils/school-date'
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
@@ -246,8 +248,18 @@ export default function InvoicesPage() {
       await cancelMutation.mutateAsync({ invoiceId: cancelTarget.id, reason })
       toast.success(t('invoices.cancelSuccess'))
       setCancelTarget(null)
-    } catch {
-      toast.error(t('invoices.cancelFailed'))
+    } catch (err) {
+      const invoiceId = cancelTarget.id
+      const holdsPayments = extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS'
+      toast.error(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'), {
+        action: holdsPayments
+          ? {
+              label: t('financeErrors.viewPayments'),
+              onClick: () => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } }),
+            }
+          : undefined,
+      })
+      if (holdsPayments) setCancelTarget(null)
     }
   }
 
