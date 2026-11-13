@@ -2,14 +2,11 @@
  * Generate invoices — batch invoice math.
  *
  * Pure functions over already-resolved students + selected fees +
- * customLines. Used by the batch Check (per-grade totals and the per-student
- * rows) and the skipZeroTotal projection, which matches the server's
- * pre-filter so the count shown and the count generated agree.
- *
- * NO discounts: the backend's bulkGenerateInvoiceSchema carries no discounts
- * field, so batch invoices always bill full price. Discounts are only
- * supported on One student — the projection here must match what the
- * server actually bills.
+ * customLines. The batch screen shows the SERVER's figures: `bulk-preview?
+ * detail=lines` prices every student as generation will (VAT, sibling rules,
+ * agreements, duplicates). This page-side math is only the labelled estimate
+ * for a grade the server could not check student by student. It prices fees
+ * and VAT; it cannot see sibling rules, and the estimate note says so.
  *
  * Phase 1 simplifications (lift in Phase 2):
  *   - No per-grade fee bands. Today's FeeStructure has flat `amount`; the

@@ -213,6 +213,26 @@ describe('Batch — who and what', () => {
     expect(screen.getByText('generateInvoices.batch.showAll')).toBeInTheDocument()
   })
 
+  it('totals what the server will bill, VAT included, not the page\'s catalog price', async () => {
+    const taxedLine = { feeStructureId: 'Exam', kind: 'fee', name: 'Exam', amount: 1000, discount: 0, taxAmount: 130, total: 1130 }
+    h.previews = {
+      '1': {
+        studentCount: 2,
+        eligibleCount: 2,
+        duplicateCount: 0,
+        estimatedDurationSec: 1,
+        students: [billable('a', 1130, { lines: [taxedLine] }), billable('b', 1130, { lines: [taxedLine] })],
+        totals: { invoices: 2, students: 2, total: 2260 },
+      },
+    }
+    await readyOneGrade()
+
+    const total = screen.getByText('generateInvoices.batch.total').nextElementSibling!.textContent!.replace(/[^\d.]/g, '')
+    // The catalog says 2 × 2,000 with no VAT; the server bills 2 × 1,130.
+    expect(total.startsWith('2260')).toBe(true)
+    expect(screen.queryByText('generateInvoices.batch.estimateNote')).not.toBeInTheDocument()
+  })
+
   it('estimates only the grade the server could not check student by student', async () => {
     h.roster = [student('a', 'Asha', '1'), student('c', 'Chandra', '2')]
     h.previews = {
