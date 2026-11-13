@@ -59,6 +59,7 @@ import {
 } from './payment-allocation'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { isFuturePaidDate } from '../../../utils/school-date'
 
 type PaymentMode = 'single' | 'family'
 
@@ -275,9 +276,10 @@ export default function RecordPaymentPage() {
   // Unified "amount to be recorded": the typed amount for a deep link, the sum
   // of the rows otherwise. Drives the button and submit gating.
   const previewAmount = isDeepLink ? parsedAmount : paymentTargets.amount
-  const canSubmit = isDeepLink
+  const paidDateInFuture = isFuturePaidDate(paidDate, schoolToday)
+  const canSubmit = !paidDateInFuture && (isDeepLink
     ? parsedAmount > 0
-    : (mode === 'single' ? !!selectedStudent : !!family) && paymentTargets.amount > 0
+    : (mode === 'single' ? !!selectedStudent : !!family) && paymentTargets.amount > 0)
 
   const idempotencyKeyFor = (dto: RecordManualPaymentDto): string => {
     const signature = JSON.stringify(dto)
@@ -596,6 +598,8 @@ export default function RecordPaymentPage() {
       referenceInvalid={referenceInvalid}
       maxReferenceLength={MAX_REFERENCE_LENGTH}
       paidDate={paidDate}
+      paidDateError={paidDateInFuture ? t('recordPayment.paidDateFuture') : undefined}
+      maxPaidDate={schoolToday}
       onPaidDateChange={(value: string) => {
         paidDateTouched.current = true
         setPaidDate(value)

@@ -148,3 +148,32 @@ describe('RecordPaymentDrawer amount field (FIN-2.0)', () => {
   })
 })
 
+describe('RecordPaymentDrawer paid date (FIN-3.2)', () => {
+  beforeEach(() => {
+    cleanup()
+    recordedDtos.length = 0
+    outcomes = []
+    mutateAsync.mockClear()
+  })
+
+  it("refuses a paid date after the school's today and records nothing", async () => {
+    renderDrawer()
+    const date = document.getElementById('record-payment-date') as HTMLInputElement
+    expect(date.max).toBe(date.value)
+    fireEvent.change(date, { target: { value: '2099-01-01' } })
+
+    expect(screen.getByRole('alert').textContent).toBe('recordPayment.paidDateFuture')
+    const record = screen.getByRole('button', { name: 'recordPayment.drawer.recordAmount' }) as HTMLButtonElement
+    expect(record.disabled).toBe(true)
+    await submit()
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('a past paid date is accepted', () => {
+    renderDrawer()
+    const date = document.getElementById('record-payment-date') as HTMLInputElement
+    fireEvent.change(date, { target: { value: '2026-01-15' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+

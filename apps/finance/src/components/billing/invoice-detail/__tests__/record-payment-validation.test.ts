@@ -57,3 +57,19 @@ describe('amount field', () => {
     expect(validateRecordPayment({ amount, amountDue: 4100.5, gateway: 'cash', reference: '' })).toBeNull()
   })
 })
+
+describe('paid date', () => {
+  it('a paid date after the school\'s today is refused', () => {
+    expect(
+      validateRecordPayment({ amount: 100, amountDue: 500, gateway: 'cash', reference: '', paidDate: '2026-11-14', schoolToday: '2026-11-13' }),
+    ).toBe('paid_date_future')
+  })
+
+  it('today and earlier are accepted', () => {
+    for (const paidDate of ['2026-11-13', '2026-01-01']) {
+      expect(
+        validateRecordPayment({ amount: 100, amountDue: 500, gateway: 'cash', reference: '', paidDate, schoolToday: '2026-11-13' }),
+      ).toBeNull()
+    }
+  })
+})

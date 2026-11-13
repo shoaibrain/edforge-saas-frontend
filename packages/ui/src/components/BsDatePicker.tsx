@@ -219,9 +219,11 @@ interface DateInputProps {
   compact?: boolean
   /** Shown when there is no date. */
   placeholder?: string
+  /** Latest selectable ISO date for the native picker (typed values are still the caller's to validate). */
+  max?: string
 }
 
-export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder }: DateInputProps) {
+export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max }: DateInputProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
   const [showPicker, setShowPicker] = useState(false)
@@ -343,6 +345,7 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
           <input
             type="date"
             value={value || ''}
+            max={max}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
             className="min-w-0 flex-1 bg-transparent font-medium text-[rgb(var(--text-primary))] outline-none"
@@ -358,6 +361,7 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
       <input
         type="date"
         value={value || ''}
+        max={max}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         className={`w-full px-3 py-2 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm transition-all ${focusRingInset}`}

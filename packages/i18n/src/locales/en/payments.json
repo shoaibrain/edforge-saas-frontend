@@ -987,7 +987,8 @@
       "title": "Paying one invoice",
       "due": "due {{date}}",
       "open": "Open invoice"
-    }
+    },
+    "paidDateFuture": "The date paid can't be after today."
   },
   "asyncJobs": {
     "common": {

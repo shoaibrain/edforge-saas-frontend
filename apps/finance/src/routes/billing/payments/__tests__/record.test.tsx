@@ -633,3 +633,20 @@ describe('opened from an invoice with ?studentId=', () => {
     expect(amountInput(previousBalanceKey(ELDER))).toBeTruthy()
   })
 })
+
+describe('paid date (FIN-3.2)', () => {
+  it("a paid date after the school's today is refused and blocks recording", () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+    expect(recordButton().disabled).toBe(false)
+    const date = document.querySelector('input[type="date"]') as HTMLInputElement
+    expect(date.max).toBe(date.value)
+    fireEvent.change(date, { target: { value: '2099-01-01' } })
+
+    expect(screen.getByText('recordPayment.paidDateFuture')).toBeTruthy()
+    expect(recordButton().disabled).toBe(true)
+    submit()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+})
+

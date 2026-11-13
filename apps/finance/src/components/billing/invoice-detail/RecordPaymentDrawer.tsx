@@ -124,7 +124,7 @@ export function RecordPaymentDrawer({
 
   const amount = useMemo(() => parseAmountInput(amountText), [amountText])
 
-  const validationError = validateRecordPayment({ amount, amountDue: due, gateway, reference })
+  const validationError = validateRecordPayment({ amount, amountDue: due, gateway, reference, paidDate, schoolToday })
   const over = validationError === 'overpayment' || validationError === 'over_cap'
   const valid = validationError === null
   const partial = valid && amount < due
@@ -378,6 +378,11 @@ export function RecordPaymentDrawer({
               />
               {bsHint && (
                 <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">BS {bsHint}</p>
+              )}
+              {validationError === 'paid_date_future' && (
+                <p role="alert" className="mt-1.5 text-xs text-[rgb(var(--state-danger-fg))]">
+                  {t('recordPayment.paidDateFuture')}
+                </p>
               )}
             </div>
             {currentUser && (

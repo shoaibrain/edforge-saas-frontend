@@ -49,6 +49,10 @@ interface PaymentPanelProps {
   referenceInvalid?: boolean
   maxReferenceLength: number
   paidDate: string
+  /** Shown under the date when the paid date is not acceptable. */
+  paidDateError?: string
+  /** The school's today: the latest date the picker offers. */
+  maxPaidDate?: string
   onPaidDateChange: (iso: string) => void
   calendarSystem: string
   notes: string
@@ -210,6 +214,8 @@ export function PaymentPanel(props: PaymentPanelProps) {
           label={t('recordPayment.panel.datePaid')}
           value={props.paidDate}
           onChange={props.onPaidDateChange}
+          error={props.paidDateError}
+          max={props.maxPaidDate}
           calendarSystem={props.calendarSystem}
         />
 
