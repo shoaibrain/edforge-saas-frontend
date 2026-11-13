@@ -10,7 +10,7 @@
 import { test, expect } from '../../fixtures/test'
 import { can } from '../../../packages/abac/src/engine'
 import type { Action, Resource } from '../../../packages/abac/src/permissions'
-import { E2E_TENANT, ROLE_USERS } from '../../fixtures/role-data.mjs'
+import { E2E_ROLES, E2E_TENANT, ROLE_USERS } from '../../fixtures/role-data.mjs'
 import type { E2ERole } from '../../fixtures/role-data.mjs'
 
 const HOME_NAV_ITEMS: Array<{ label: string; action: Action; resource: Resource }> = [
@@ -89,7 +89,7 @@ test.describe('Portal home — Parent', () => {
 
   // FIN-1.10: viewing needs billing:view only; online payments are off in V1,
   // so no Pay action is offered and no gateway list is requested.
-  test('Parent fee page lists the child invoices with no Pay action', async ({ page }) => {
+  test('Parent fee page lists the child invoices with no Pay action @smoke', async ({ page }) => {
     await page.route('**/api/academics/students?**', (route) =>
       route.fulfill({
         json: {
@@ -118,6 +118,10 @@ test.describe('Portal home — Parent', () => {
         },
       }),
     )
+    // An enabled gateway: before FIN-1.10 this alone made the page offer Pay.
+    await page.route('**/api/finance/schools/*/payment-gateways**', (route) =>
+      route.fulfill({ json: [{ gateway: 'khalti', displayName: 'Khalti', isEnabled: true }] }),
+    )
     const gatewayRequests: string[] = []
     page.on('request', (req) => {
       if (req.url().includes('/payment-gateways')) gatewayRequests.push(req.url())
@@ -132,22 +136,24 @@ test.describe('Portal home — Parent', () => {
 })
 
 // FIN-1.11: finance is staff-only. A typed /finance URL shows Access Denied to
-// every role without view:billing instead of the finance module.
-const FINANCE_URL_ROLES: E2ERole[] = ['Parent', 'Student', 'Staff', 'Teacher', 'Accountant']
+// every role without a finance-staff role. The allowlist is PINNED here, not
+// computed from can(): a wrong grant in permissions.ts must fail this spec. It
+// mirrors the backend FINANCE_STAFF_ROLES (Principal, VicePrincipal,
+// Accountant) plus TenantAdmin.
+const FINANCE_STAFF: ReadonlySet<E2ERole> = new Set<E2ERole>(['TenantAdmin', 'Principal', 'VicePrincipal', 'Accountant'])
 
-for (const role of FINANCE_URL_ROLES) {
+for (const role of E2E_ROLES as E2ERole[]) {
   test.describe(`Finance URL — ${role}`, () => {
     test.use({ role })
 
-    test(`${role} typing /finance/invoices gets what view:billing allows`, async ({ page }) => {
-      const user = ROLE_USERS[role]
-      const allowed = can(user, { action: 'view', resource: 'billing', schoolId: E2E_TENANT.schoolId })
-
+    test(`${role} typing /finance/invoices is ${FINANCE_STAFF.has(role) ? 'let in' : 'refused'} @smoke`, async ({ page }) => {
       await page.goto('/finance/invoices')
       await expect(page.getByRole('navigation', { name: 'Sidebar navigation' })).toBeVisible()
 
       const denied = page.getByRole('heading', { name: 'Access Denied' })
-      if (allowed) {
+      if (FINANCE_STAFF.has(role)) {
+        // The finance module itself rendered, not merely "no denial yet".
+        await expect(page.getByRole('button', { name: 'All sources', exact: true })).toBeVisible()
         await expect(denied).toHaveCount(0)
       } else {
         await expect(denied).toBeVisible()

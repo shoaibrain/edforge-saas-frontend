@@ -9,6 +9,8 @@ import type { Invoice } from '@edforge/types'
 import FeePaymentPage from '../FeePaymentPage'
 
 const useInvoices = vi.fn()
+// An enabled gateway: before FIN-1.10 this alone made the page offer Pay.
+const useEnabledGateways = vi.fn(() => ({ data: [{ gateway: 'khalti', displayName: 'Khalti' }] }))
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
@@ -22,6 +24,9 @@ vi.mock('../../../stores/app.store', () => ({
 }))
 vi.mock('../ParentPortalLayout', () => ({
   useParentPortal: () => ({ activeChild: { studentId: 'stu-1', firstName: 'Aarav' } }),
+}))
+vi.mock('@edforge/finance-services', () => ({
+  useEnabledGateways: () => useEnabledGateways(),
 }))
 vi.mock('../../../hooks/usePayments', () => ({
   useInvoices: (...args: unknown[]) => useInvoices(...args),
@@ -57,6 +62,7 @@ describe('FeePaymentPage (parent)', () => {
     expect(useInvoices).toHaveBeenCalledWith('school-1', { studentId: 'stu-1' })
     expect(screen.getAllByText('INV-ISSUED').length).toBeGreaterThan(0)
     expect(screen.queryAllByRole('button', { name: 'Pay' })).toHaveLength(0)
+    expect(useEnabledGateways).not.toHaveBeenCalled()
   })
 
   it('an owed invoice says to pay at the school office and offers no Pay now button', () => {
