@@ -144,3 +144,13 @@ describe('Bikram Sambat date of a timestamp names the tenant day (FIN-8.6)', () 
     expect(formatDateDual('2026-11-12', pabson)).toBe('2026-11-12 (BS: 2083/07/27)')
   })
 })
+
+describe('an unknown tenant time zone falls back to UTC (FIN-8.6)', () => {
+  const bad: ResolvedSettings = { ...BASE_SETTINGS, timezone: 'Not/AZone', dateFormat: 'DD/MM/YYYY', timeFormat: '24h' }
+
+  it('formats instead of throwing', () => {
+    expect(formatDate('2026-11-12T20:00:00Z', bad)).toBe('12/11/2026')
+    expect(formatTime('2026-11-12T20:00:00Z', bad)).toBe('20:00')
+    expect(formatDateTime('2026-11-12T20:00:00Z', bad)).toBe('12/11/2026, 20:00')
+  })
+})

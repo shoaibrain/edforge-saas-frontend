@@ -15,17 +15,29 @@ import { schoolIsoDate } from './school-date'
 // INTERNAL HELPERS
 // ============================================================================
 
+/** The tenant's zone if the runtime knows it, else UTC: a bad setting must not crash a finance screen. */
+function usableTimeZone(timeZone: string | undefined): string | undefined {
+  if (!timeZone) return undefined
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return timeZone
+  } catch {
+    return 'UTC'
+  }
+}
+
 /**
  * A date in the tenant's dateFormat. The locale supplies the digits; the
  * ORDER and separators come from the setting, so an en-US locale with a
  * DD/MM/YYYY tenant still shows 13/11/2026 (Intl alone would reorder it).
  */
 function formatInTenantPattern(date: Date, settings: ResolvedSettings, timeZone: string | undefined): string {
+  const zone = usableTimeZone(timeZone)
   const parts = new Intl.DateTimeFormat(settings.locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-    ...(timeZone ? { timeZone } : {}),
+    ...(zone ? { timeZone: zone } : {}),
   }).formatToParts(date)
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
   switch (settings.dateFormat) {
@@ -121,7 +133,7 @@ export function formatTime(
     hour: twelveHour ? 'numeric' : '2-digit',
     minute: '2-digit',
     hour12: twelveHour,
-    timeZone: settings.timezone,
+    timeZone: usableTimeZone(settings.timezone),
   }).format(date)
 }
 
