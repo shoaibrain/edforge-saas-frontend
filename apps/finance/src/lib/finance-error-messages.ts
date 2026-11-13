@@ -37,6 +37,7 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   CREDIT_NOTE_TYPE_NOT_APPLICABLE: 'financeErrors.creditNoteTypeNotApplicable',
   TRANSACTION_TOO_LARGE: 'financeErrors.transactionTooLarge',
   INVALID_CURSOR: 'financeErrors.invalidCursor',
+  PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF: 'financeErrors.paymentPaidDateBeforeOpeningAsOf',
 }
 
 /** The concession an APPROVER_REQUIRED refusal names in `params.action`. */
@@ -58,4 +59,13 @@ export function financeErrorMessage(err: unknown, t: (key: string) => string): s
   }
   const key = code ? FINANCE_ERROR_KEYS[code] : undefined
   return key ? t(key) : null
+}
+
+/**
+ * The payment forms keep the server's own text for most refusals (their
+ * retry wording depends on it); a paid date before the previous balance's
+ * as-of date reads better in plain language.
+ */
+export function paidDateRefusal(err: unknown, t: (key: string) => string): string | null {
+  return extractApiErrorCode(err) === 'PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF' ? financeErrorMessage(err, t) : null
 }

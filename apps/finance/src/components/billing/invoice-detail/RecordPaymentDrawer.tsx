@@ -54,6 +54,7 @@ import {
   extractValidationErrors,
   keepsIdempotencyKey,
 } from '../../../lib/api-validation-errors'
+import { paidDateRefusal } from '../../../lib/finance-error-messages'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 
 export interface RecordPaymentDrawerProps {
@@ -281,7 +282,7 @@ export function RecordPaymentDrawer({
       const message =
         code === 'IDEMPOTENCY_REQUEST_IN_FLIGHT'
           ? t('recordPayment.drawer.inFlight')
-          : extractValidationErrors(err)[0]?.message ?? extractApiMessage(err) ?? t('recordPayment.recordFailed')
+          : extractValidationErrors(err)[0]?.message ?? paidDateRefusal(err, t) ?? extractApiMessage(err) ?? t('recordPayment.recordFailed')
       // Said in the drawer, not in a toast: a toast sits over the footer and
       // hides the Record button the cashier needs next.
       setSubmitError(keyDone ? `${message} ${t('recordPayment.allocation.voidedKeyRetry')}` : message)

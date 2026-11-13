@@ -48,6 +48,7 @@ import {
   extractApiErrorCode,
   type ApiValidationError,
 } from '../../../lib/api-validation-errors'
+import { paidDateRefusal } from '../../../lib/finance-error-messages'
 import {
   allocateEverything,
   allocateOverdue,
@@ -374,7 +375,7 @@ export default function RecordPaymentPage() {
       })
     } catch (err) {
       const validationErrors = extractValidationErrors(err)
-      const apiMessage = extractApiMessage(err)
+      const apiMessage = paidDateRefusal(err, t) ?? extractApiMessage(err)
       const code = extractApiErrorCode(err) ?? ''
       const stale = STALE_FIGURES_CODES.has(code)
       // The retry key belongs to a payment that was voided since. Drop it so
