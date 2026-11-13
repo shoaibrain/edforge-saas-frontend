@@ -110,17 +110,12 @@ test.describe('Student account page (Accountant)', () => {
     test.use({ timezoneId: 'America/Chicago' })
 
     test("the ledger window ends on the school's date, not the browser's @smoke", async ({ page }) => {
+      // 19:00 UTC: still 12 Nov in Chicago, already 13 Nov in Kathmandu.
+      await page.clock.setFixedTime(new Date('2026-11-12T19:00:00Z'))
       const statementRequest = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement'))
       await page.goto('/finance/accounts/stu-aarav')
       const to = new URL((await statementRequest).url()).searchParams.get('to')
-
-      const kathmandu = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Kathmandu',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).format(new Date())
-      expect(to).toBe(kathmandu)
+      expect(to).toBe('2026-11-13')
     })
   })
 })
