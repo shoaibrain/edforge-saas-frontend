@@ -343,7 +343,8 @@
     "grandTotal": "Grand Total",
     "amountPaid": "Amount Paid",
     "amountDue": "Amount Due",
-    "balanceDue": "Balance Due"
+    "balanceDue": "Balance Due",
+    "chargeReduced": "Charge reduced"
   },
   "gateway": {
     "selectMethod": "Select Payment Method",
@@ -2056,7 +2057,8 @@
       "price_reduced_refund": "A refund that lowers the charge needs the school's Principal or a tenant administrator.",
       "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
       "reversal_on_written_off": "Voiding or refunding a payment on a written-off invoice needs the school's Principal or a tenant administrator."
-    }
+    },
+    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous balance was carried in (its as-of date). Pick a later date, or change the previous balance's as-of date."
   },
   "auditTrail": {
     "title": "Audit trail",

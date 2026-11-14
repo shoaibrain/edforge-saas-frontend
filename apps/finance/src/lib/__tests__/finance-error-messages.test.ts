@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import en from '../../../../../packages/i18n/src/locales/en/payments.json'
 import ne from '../../../../../packages/i18n/src/locales/ne/payments.json'
-import { FINANCE_ERROR_KEYS, financeErrorMessage } from '../finance-error-messages'
+import { FINANCE_ERROR_KEYS, financeErrorMessage, paidDateRefusal } from '../finance-error-messages'
 
 const refusal = (code: string) => Object.assign(new Error('x'), { response: { status: 400, data: { code, message: 'raw' } } })
 const lookup = (bundle: unknown, key: string): unknown =>
@@ -33,7 +33,7 @@ describe('finance error messages', () => {
       'CHARGE_ADJUSTMENTS_DISABLED', 'ADJUSTMENT_EXCEEDS_AMOUNT_DUE', 'INVOICE_NOT_ADJUSTABLE', 'CREDIT_NOTE_NOT_ACTIVE',
       'CREDIT_NOTE_BALANCE_EXCEEDED', 'CREDIT_NOTE_STUDENT_MISMATCH', 'CREDIT_NOTE_CURRENCY_MISMATCH',
       'CREDIT_NOTE_NOT_EFFECTIVE', 'CREDIT_NOTE_EXPIRED', 'CREDIT_NOTE_TYPE_NOT_APPLICABLE', 'TRANSACTION_TOO_LARGE',
-      'INVALID_CURSOR',
+      'INVALID_CURSOR', 'PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF',
     ]
     for (const code of codes) expect(financeErrorMessage(refusal(code), t)).toMatch(/^financeErrors\./)
     expect(FINANCE_ERROR_KEYS).not.toHaveProperty('WRITE_OFF_APPROVER_REQUIRED')
@@ -53,5 +53,10 @@ describe('finance error messages', () => {
   it('APPROVER_REQUIRED with an unknown action falls back to the general message', () => {
     const err = Object.assign(new Error('x'), { response: { status: 403, data: { code: 'APPROVER_REQUIRED', params: { action: 'new_thing' } } } })
     expect(financeErrorMessage(err, (k) => k)).toBe('financeErrors.approverRequired')
+  })
+
+  it('the payment forms translate only the paid-date refusal', () => {
+    expect(paidDateRefusal(refusal('PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF'), (k) => k)).toBe('financeErrors.paymentPaidDateBeforeOpeningAsOf')
+    expect(paidDateRefusal(refusal('IDEMPOTENCY_KEY_REUSED'), (k) => k)).toBeNull()
   })
 })

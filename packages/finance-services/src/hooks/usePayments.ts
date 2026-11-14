@@ -597,11 +597,16 @@ export function useAdjustInvoiceCharge(schoolId: string) {
   return useMutation({
     mutationFn: ({ invoiceId, data }: { invoiceId: string; data: CreateChargeAdjustmentDto }) =>
       adjustInvoiceCharge(schoolId, invoiceId, data),
-    onSuccess: (_invoice, { invoiceId }) => {
+    // Settled, not only succeeded: after a lost answer the invoice is read
+    // again, so the page shows a concession that did land.
+    onSettled: (_invoice, _error, { invoiceId }) => {
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoice(schoolId, invoiceId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
-      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.subject(schoolId, 'INVOICE', invoiceId) })
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'ledger', schoolId] })
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'family-open-invoices', schoolId] })
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
     },
   })
 }

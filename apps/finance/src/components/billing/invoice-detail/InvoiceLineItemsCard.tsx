@@ -131,6 +131,14 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
               </span>
             </div>
           )}
+          {(invoice.amountCredited ?? 0) > 0 && (
+            <div className="flex items-baseline justify-between text-sm text-[rgb(var(--text-secondary))]" data-testid="line-items-credited">
+              <span>{t('summary.chargeReduced')}</span>
+              <span className="font-mono text-xs tabular-nums text-[rgb(var(--state-info-fg))]">
+                − {format(invoice.amountCredited ?? 0)}
+              </span>
+            </div>
+          )}
           {invoice.status !== 'cancelled' && (
             <div
               className={cn(
