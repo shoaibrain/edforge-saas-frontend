@@ -21,6 +21,8 @@ import {
   FilterSelect,
   SelectionContextBar,
   PdfAction,
+  Button,
+  InlineAlert,
   FileMark,
   type SelectionAction,
 } from '@edforge/ui'
@@ -38,6 +40,7 @@ import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
 import {
   useSchoolPayments,
+  usePaymentsSummary,
   useVoidPayment,
   useCreateRefund,
   useExportPaymentsCsv,
@@ -377,7 +380,12 @@ export default function PaymentsPage() {
 
   const paymentList = useMemo(() => (Array.isArray(payments) ? payments : []), [payments])
 
-  // KPI computation
+  // The page has no date filter, so the summary covers every payment, as the
+  // list does. `data === null` is an API without the summary route.
+  const summaryQuery = usePaymentsSummary(schoolId ?? '')
+  const summary = summaryQuery.data ?? null
+
+  // Fallback for an API without the summary route: the loaded rows.
   const kpi = useMemo(() => {
     const totalCollected = paymentList
       .filter((p) => p.status === 'completed')
@@ -523,36 +531,80 @@ export default function PaymentsPage() {
   ]
 
   // ── StatBand metrics (calm; attention only via state) ────────────────────
-  const metrics: StatMetric[] = [
-    {
-      label: t('overview.kpi.collected'),
-      value: `${formatCompact(kpi.totalCollected)}${countSuffix}`,
-      iconSignature: 'finance',
-      state: 'normal',
-      primary: true,
-      sub: t('paymentsList.paymentCount', { count: paymentList.length }),
-    },
-    {
-      label: t('status.completed'),
-      value: `${kpi.completedCount}${countSuffix}`,
-      iconSignature: 'finance_note',
-      state: 'normal',
-      sub: t('paymentsList.processed'),
-    },
-    {
-      label: t('paymentsList.partialRefunds'),
-      value: `${kpi.partialRefundCount}${countSuffix}`,
-      iconSignature: 'finance_receipt',
-      state: 'normal',
-      sub: t('status.pending'),
-    },
-    {
-      label: t('status.cancelled'),
-      value: `${kpi.cancelledCount}${countSuffix}`,
-      iconSignature: 'atrisk',
-      state: kpi.cancelledCount > 0 ? 'normal' : 'muted',
-    },
-  ]
+  const loadingSub = t('paymentsList.summary.loading')
+  const metrics: StatMetric[] = summary
+    ? [
+        {
+          label: t('paymentsList.summary.netCollected'),
+          value: formatCompact(summary.netCollected),
+          iconSignature: 'finance',
+          state: 'normal',
+          primary: true,
+          sub: t('paymentsList.paymentCount', { count: summary.totalCount }),
+          detail: t('paymentsList.summary.netCollectedSub'),
+        },
+        {
+          label: t('status.completed'),
+          value: String(summary.completed.count),
+          iconSignature: 'finance_note',
+          state: 'normal',
+          sub: t('paymentsList.summary.completedSub', { amount: formatCompact(summary.completed.amount) }),
+        },
+        {
+          label: t('paymentsList.summary.refunded'),
+          value: formatCompact(summary.totalRefunded),
+          iconSignature: 'finance_receipt',
+          state: summary.totalRefunded > 0 ? 'normal' : 'muted',
+          sub: t('paymentsList.summary.refundedSub', {
+            count: summary.refunded.count + summary.partiallyRefunded.count,
+          }),
+        },
+        {
+          label: t('paymentsList.summary.voided'),
+          value: String(summary.voided.count),
+          iconSignature: 'atrisk',
+          state: summary.voided.count > 0 ? 'normal' : 'muted',
+          sub: t('paymentsList.summary.voidedSub', { amount: formatCompact(summary.voided.amount) }),
+        },
+      ]
+    : summaryQuery.isLoading
+      ? [
+          { label: t('paymentsList.summary.netCollected'), value: '—', iconSignature: 'finance', state: 'muted', primary: true, sub: loadingSub },
+          { label: t('status.completed'), value: '—', iconSignature: 'finance_note', state: 'muted', sub: loadingSub },
+          { label: t('paymentsList.summary.refunded'), value: '—', iconSignature: 'finance_receipt', state: 'muted', sub: loadingSub },
+          { label: t('paymentsList.summary.voided'), value: '—', iconSignature: 'atrisk', state: 'muted', sub: loadingSub },
+        ]
+      : [
+          {
+            label: t('overview.kpi.collected'),
+            value: `${formatCompact(kpi.totalCollected)}${countSuffix}`,
+            iconSignature: 'finance',
+            state: 'normal',
+            primary: true,
+            sub: t('paymentsList.paymentCount', { count: paymentList.length }),
+            detail: t('paymentsList.summary.fromLoaded'),
+          },
+          {
+            label: t('status.completed'),
+            value: `${kpi.completedCount}${countSuffix}`,
+            iconSignature: 'finance_note',
+            state: 'normal',
+            sub: t('paymentsList.processed'),
+          },
+          {
+            label: t('paymentsList.partialRefunds'),
+            value: `${kpi.partialRefundCount}${countSuffix}`,
+            iconSignature: 'finance_receipt',
+            state: 'normal',
+            sub: t('status.pending'),
+          },
+          {
+            label: t('status.cancelled'),
+            value: `${kpi.cancelledCount}${countSuffix}`,
+            iconSignature: 'atrisk',
+            state: kpi.cancelledCount > 0 ? 'normal' : 'muted',
+          },
+        ]
 
   const singlePayment = selectedPayments.length === 1 ? selectedPayments[0] : null
   const selectionBar = (
@@ -604,8 +656,34 @@ export default function PaymentsPage() {
         ]}
       />
 
-      {/* ---- StatBand — KPI summary (Cancelled → muted when 0) ---- */}
-      <StatBand metrics={metrics} ariaLabel={t('paymentsList.kpi.region')} />
+      {/* ---- StatBand — school-wide totals from the summary endpoint ---- */}
+      {summaryQuery.isError ? (
+        <div
+          role="alert"
+          data-testid="payments-summary-error"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-[rgb(var(--border-primary))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]"
+        >
+          <span className="flex-1">{t('paymentsList.summary.loadFailed')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void summaryQuery.refetch()}>
+            {t('actions.retry')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {summary?.truncated && (
+            <InlineAlert variant="warning" data-testid="payments-summary-partial">
+              {t('paymentsList.summary.partial')}
+            </InlineAlert>
+          )}
+          <StatBand
+            metrics={metrics}
+            ariaLabel={t('paymentsList.kpi.region')}
+            aria-busy={summaryQuery.isLoading || undefined}
+            data-testid="payments-summary"
+            data-source={summary ? 'server' : summaryQuery.isLoading ? 'loading' : 'loaded-rows'}
+          />
+        </>
+      )}
 
       {/* Data Table — status presets + gateway facet + grade "More filters"
           drive the server `useSchoolPayments` query (GSI14 for grade, indexed

@@ -321,6 +321,41 @@ export interface DashboardSummary {
 }
 
 // ============================================================================
+// PAYMENTS SUMMARY (FIN-8.9)
+// ============================================================================
+
+export interface PaymentsSummaryBucket {
+  count: number
+  amount: number
+}
+
+/**
+ * `GET /finance/schools/:schoolId/payments/summary?from=&to=` — every payment
+ * at the school, counted once under its current status. Bounds are inclusive
+ * school days. Mirrors `PaymentsSummary` in @aibrains/shared-types 0.94.0.
+ */
+export interface PaymentsSummary {
+  schoolId: string
+  from?: string
+  to?: string
+  completed: PaymentsSummaryBucket
+  partiallyRefunded: PaymentsSummaryBucket & { refundedAmount: number; netAmount: number }
+  /** `amount` is the money refunded. */
+  refunded: PaymentsSummaryBucket
+  voided: PaymentsSummaryBucket
+  pending: PaymentsSummaryBucket
+  failed: PaymentsSummaryBucket
+  /** completed.amount + partiallyRefunded.netAmount */
+  netCollected: number
+  /** refunded.amount + partiallyRefunded.refundedAmount */
+  totalRefunded: number
+  totalCount: number
+  generatedAt: string
+  /** The server stopped reading before the last payment; every figure is partial. */
+  truncated?: boolean
+}
+
+// ============================================================================
 // RECEIPT
 // ============================================================================
 

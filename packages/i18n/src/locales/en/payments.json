@@ -849,6 +849,20 @@
         "singleInvoiceOnly": "Only for a payment made against a single invoice. Refund this one without lowering the charge, then adjust each invoice.",
         "approverOnly": "Only the school's Principal or a tenant administrator can lower a charge. Use Return money, or ask the Principal."
       }
+    },
+    "summary": {
+      "netCollected": "Net collected",
+      "netCollectedSub": "after refunds",
+      "completedSub": "{{amount}} received",
+      "refunded": "Refunded",
+      "refundedSub": "{{count}} payment refunded",
+      "refundedSub_other": "{{count}} payments refunded",
+      "voided": "Voided",
+      "voidedSub": "{{amount}} reversed",
+      "loading": "Loading…",
+      "loadFailed": "Couldn't load the payment totals.",
+      "fromLoaded": "from the payments loaded so far",
+      "partial": "Partial figures: the server stopped before reading every payment, so these totals are too low."
     }
   },
   "recordPayment": {

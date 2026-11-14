@@ -61,10 +61,12 @@ import {
   voidPayment,
   createRefund,
   getDashboardSummary,
+  getPaymentsSummary,
   exportInvoicesCsv,
   exportPaymentsCsv,
   downloadReceiptPdf,
 } from '../services/payments.service'
+import type { PaymentsSummaryPeriod } from '../services/payments.service'
 import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import {
@@ -115,6 +117,9 @@ export const paymentKeys = {
   // School-wide payments
   schoolPayments: (schoolId: string, filters?: Record<string, unknown>) =>
     [...paymentKeys.all, 'school', schoolId, filters] as const,
+  // Under `all`: every mutation that changes a payment invalidates `all`.
+  paymentsSummary: (schoolId: string, period?: PaymentsSummaryPeriod) =>
+    [...paymentKeys.all, 'payments-summary', schoolId, period ?? {}] as const,
 
   // Student accounts
   studentAccounts: (schoolId: string) =>
@@ -784,6 +789,35 @@ export function useDashboardSummary(
     queryFn: () => getDashboardSummary(schoolId, filters),
     enabled: !!schoolId,
     staleTime: 60 * 1000,
+  })
+}
+
+// ============================================================================
+// PAYMENTS SUMMARY (FIN-8.9)
+// ============================================================================
+
+function httpStatusOf(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null)?.response?.status
+}
+
+/**
+ * School-wide payment totals for the Payments page tiles. `data` is null when
+ * the API has no summary route yet; the page then falls back to its rows.
+ */
+export function usePaymentsSummary(schoolId: string, period?: PaymentsSummaryPeriod) {
+  const from = period?.from || undefined
+  const to = period?.to || undefined
+  const key = { ...(from ? { from } : {}), ...(to ? { to } : {}) }
+  return useQuery({
+    queryKey: paymentKeys.paymentsSummary(schoolId, key),
+    queryFn: () => getPaymentsSummary(schoolId, key),
+    enabled: !!schoolId,
+    staleTime: 30 * 1000,
+    retry: (count, error) => {
+      const status = httpStatusOf(error)
+      if (status !== undefined && status >= 400 && status < 500) return false
+      return count < 2
+    },
   })
 }
 
