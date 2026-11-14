@@ -53,6 +53,8 @@ export default function AgreementsListPage() {
     items: agreements,
     isLoading,
     hasMore,
+    error: listError,
+    resetToFirstPage,
     loadMore,
     isFetchingNextPage,
     totalLoaded,
@@ -63,6 +65,8 @@ export default function AgreementsListPage() {
     hasMore,
     loadMore,
     isFetchingNextPage,
+    error: listError,
+    resetToFirstPage,
     searchAllPages: true,
   })
 

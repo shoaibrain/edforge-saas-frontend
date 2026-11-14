@@ -38,6 +38,10 @@ export const DEFAULT_DATA_TABLE_LABELS: DataTableLabels = {
   searchingAllRecords: 'Searching all records…',
   searchAllRecordsCapped: (loadedRows) =>
     `Showing matches from the first ${loadedRows} records; refine your search`,
+  searchAllRecordsFailed: (loadedRows) =>
+    `Could not load more records. Matches are from the first ${loadedRows} records.`,
+  searchAllRecordsStalled: (loadedRows) =>
+    `Showing matches from the first ${loadedRows} records; more may exist.`,
 }
 
 export function resolveDataTableLabels(

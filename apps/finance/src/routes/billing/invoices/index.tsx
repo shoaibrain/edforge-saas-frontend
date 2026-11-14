@@ -181,6 +181,7 @@ export default function InvoicesPage() {
     isLoading,
     error: listError,
     hasMore,
+    resetToFirstPage,
     loadMore,
     isFetchingNextPage,
     totalLoaded,
@@ -193,6 +194,8 @@ export default function InvoicesPage() {
     hasMore,
     loadMore,
     isFetchingNextPage,
+    error: listError,
+    resetToFirstPage,
     searchAllPages: true,
   })
 

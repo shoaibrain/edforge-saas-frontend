@@ -11,6 +11,9 @@ export function useSearchAllRecordsLabels() {
     () => ({
       searchingAllRecords: t('searchAllRecords.searching'),
       searchAllRecordsCapped: (loadedRows: number) => t('searchAllRecords.capped', { count: loadedRows }),
+      searchAllRecordsFailed: (loadedRows: number) => t('searchAllRecords.failed', { count: loadedRows }),
+      searchAllRecordsStalled: (loadedRows: number) => t('searchAllRecords.stalled', { count: loadedRows }),
+      retry: t('searchAllRecords.retry'),
     }),
     [t],
   )

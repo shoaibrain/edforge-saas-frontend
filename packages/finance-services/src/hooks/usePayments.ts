@@ -152,6 +152,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    resetToFirstPage: paginated.resetToFirstPage,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -391,6 +392,7 @@ export function useStudentAccounts(
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    resetToFirstPage: paginated.resetToFirstPage,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -506,6 +508,7 @@ export function useStudentLedger(schoolId: string, accountId: string) {
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    resetToFirstPage: paginated.resetToFirstPage,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -531,6 +534,7 @@ export function useSchoolPayments(
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    resetToFirstPage: paginated.resetToFirstPage,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }

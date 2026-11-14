@@ -4,6 +4,7 @@ import { cn, focusRingInset } from '../../utils'
 import { DEFAULT_DATA_TABLE_LABELS } from './labels'
 import type { DataTableLabels, ServerPaginationConfig } from './types'
 import type { SearchAllPagesStatus } from './hooks/useSearchAllPages'
+import { SKIP_EMPTY_PAGES_MAX } from './hooks/useSkipEmptyPages'
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>
@@ -56,17 +57,43 @@ export function DataTablePagination<TData>({
   //
   // `loadedAt` gates the effect until the rows have actually arrived; the
   // fetching flag alone can still read false on the render that schedules it.
-  const pendingAdvance = useRef<{ from: number; loadedAt: number } | null>(null)
+  //
+  // A fetch that lands no rows (an empty server page with hasMore) asks for
+  // the next page again, up to SKIP_EMPTY_PAGES_MAX times, then gives Next back.
+  const sourceData = table.options.data
+  const pendingAdvance = useRef<{
+    from: number
+    loadedAt: number
+    data: unknown[]
+    started: boolean
+    emptyPages: number
+  } | null>(null)
   useEffect(() => {
     const pending = pendingAdvance.current
-    if (!pending || serverPagination?.isFetching) return
-    if (loadedRows <= pending.loadedAt) return
+    if (!pending) return
+    if (serverPagination?.isFetching) {
+      pending.started = true
+      return
+    }
+    if (loadedRows <= pending.loadedAt) {
+      // `data` is a new array once a page lands, even an empty one.
+      if (!pending.started && pending.data === sourceData) return
+      pending.started = false
+      pending.data = sourceData
+      if (serverPagination?.hasMore && !serverPagination.error && pending.emptyPages < SKIP_EMPTY_PAGES_MAX) {
+        pending.emptyPages += 1
+        serverPagination.onLoadMore()
+      } else {
+        pendingAdvance.current = null
+      }
+      return
+    }
     pendingAdvance.current = null
     const target = Math.floor(pending.from / pageSize)
     if (target * pageSize < loadedRows) {
       table.setPageIndex(target)
     }
-  }, [serverPagination?.isFetching, loadedRows, pageSize, table])
+  }, [serverPagination, serverPagination?.isFetching, sourceData, loadedRows, pageSize, table])
 
   const serverHasMore = serverPagination?.hasMore ?? false
   const canClientNext = table.getCanNextPage()
@@ -79,7 +106,7 @@ export function DataTablePagination<TData>({
     }
     if (serverHasMore && serverPagination && !serverPagination.isFetching) {
       // Schedule the move for when the fetched rows land.
-      pendingAdvance.current = { from: end, loadedAt: loadedRows }
+      pendingAdvance.current = { from: end, loadedAt: loadedRows, data: sourceData, started: false, emptyPages: 0 }
       serverPagination.onLoadMore()
     }
   }
@@ -103,6 +130,24 @@ export function DataTablePagination<TData>({
                 {(resolvedLabels.searchAllRecordsCapped ?? DEFAULT_DATA_TABLE_LABELS.searchAllRecordsCapped!)(
                   searchAllPages.loadedRows
                 )}
+              </span>
+            )}
+            {searchAllPages?.state === 'stopped' && (
+              <span className="block text-[rgb(var(--state-warning-fg))]">
+                {searchAllPages.reason === 'error'
+                  ? (resolvedLabels.searchAllRecordsFailed ?? DEFAULT_DATA_TABLE_LABELS.searchAllRecordsFailed!)(
+                      searchAllPages.loadedRows
+                    )
+                  : (resolvedLabels.searchAllRecordsStalled ?? DEFAULT_DATA_TABLE_LABELS.searchAllRecordsStalled!)(
+                      searchAllPages.loadedRows
+                    )}{' '}
+                <button
+                  type="button"
+                  onClick={searchAllPages.retry}
+                  className={cn('font-medium underline underline-offset-2 rounded-sm', focusRingInset)}
+                >
+                  {resolvedLabels.retry}
+                </button>
               </span>
             )}
           </>

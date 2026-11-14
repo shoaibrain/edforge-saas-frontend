@@ -26,7 +26,6 @@ import {
   FileMark,
   type SelectionAction,
 } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
 import type { ColumnDef } from '@edforge/ui'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { EntityIdDisplay } from '@edforge/archetype'
@@ -162,9 +161,7 @@ function usePaymentColumns(
         cell: ({ row }) => {
           const name = row.original.studentName
           if (!name) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-          // Payment rows carry no studentId; the account id is the opaque per-student seed.
-          const seed = row.original.studentAccountId
-          return <IdentityCell name={name} avatarSrc={seed ? getStudentAvatar(seed) : undefined} />
+          return <IdentityCell name={name} />
         },
         enableSorting: true,
       },
@@ -352,6 +349,8 @@ export default function PaymentsPage() {
     data: payments,
     isLoading,
     hasMore,
+    error: listError,
+    resetToFirstPage,
     loadMore,
     isFetchingNextPage,
   } = useSchoolPayments(schoolId ?? '', {
@@ -367,6 +366,8 @@ export default function PaymentsPage() {
     hasMore,
     loadMore,
     isFetchingNextPage,
+    error: listError,
+    resetToFirstPage,
     searchAllPages: true,
   })
 

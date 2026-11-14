@@ -22,7 +22,6 @@ import {
   StatBand,
   type StatMetric,
 } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
 import {
@@ -85,7 +84,6 @@ function buildColumns(
           // middle name); `studentName` is the account's own snapshot and
           // the only thing available when academics is unreachable.
           name={account.studentFullName ?? account.studentName ?? ''}
-          avatarSrc={account.studentId ? getStudentAvatar(account.studentId) : undefined}
           fallback={<UuidBadge value={account.studentId ?? ''} />}
         />
       )
@@ -201,6 +199,8 @@ export default function StudentAccountsPage() {
     data: accounts,
     isLoading,
     hasMore,
+    error: listError,
+    resetToFirstPage,
     loadMore,
     isFetchingNextPage,
   } = useStudentAccounts(schoolId ?? '')
@@ -213,6 +213,8 @@ export default function StudentAccountsPage() {
     hasMore,
     loadMore,
     isFetchingNextPage,
+    error: listError,
+    resetToFirstPage,
     searchAllPages: true,
   })
 

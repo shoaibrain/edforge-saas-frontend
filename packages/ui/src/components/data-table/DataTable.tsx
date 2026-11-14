@@ -4,6 +4,7 @@ import type { Row } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
 import { useDataTable } from './hooks/useDataTable'
 import { useSearchAllPages } from './hooks/useSearchAllPages'
+import { useSkipEmptyPages } from './hooks/useSkipEmptyPages'
 import { DataTableColumnHeader } from './DataTableColumnHeader'
 import { DataTableSkeleton } from './DataTableSkeleton'
 import { DataTableEmpty } from './DataTableEmpty'
@@ -115,8 +116,9 @@ export function DataTable<TData>({
   const searchAllPages = useSearchAllPages(
     serverPagination,
     onSearchChange ? (searchValue ?? '') : ((table.getState().globalFilter as string) ?? ''),
-    data.length
+    data
   )
+  useSkipEmptyPages(serverPagination, data, searchAllPages.state !== 'idle')
 
   // Loading skeleton
   if (isLoading) {
@@ -193,7 +195,10 @@ export function DataTable<TData>({
     table.setPageIndex(0)
   }
 
-  if (isEmpty && !hasToolbar) {
+  // An empty page with more on the server is not the end: keep the footer's Next.
+  const serverHasMore = !!serverPagination?.hasMore
+
+  if (isEmpty && !hasToolbar && !serverHasMore) {
     return (
       <DataTableEmpty
         config={emptyState}
@@ -346,7 +351,7 @@ export function DataTable<TData>({
       </div>
 
       {/* Pagination — hidden under the empty state */}
-      {resolvedPagination && !isEmpty && (
+      {resolvedPagination && (!isEmpty || serverHasMore) && (
         <div className="flex-shrink-0">
           <DataTablePagination
             table={table}

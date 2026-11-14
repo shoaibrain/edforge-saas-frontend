@@ -2181,6 +2181,9 @@
   },
   "searchAllRecords": {
     "searching": "Searching all records…",
-    "capped": "Showing matches from the first {{count}} records; refine your search"
+    "capped": "Showing matches from the first {{count}} records; refine your search",
+    "failed": "Could not load more records. Matches are from the first {{count}} records.",
+    "stalled": "Showing matches from the first {{count}} records; more may exist.",
+    "retry": "Retry"
   }
 }
