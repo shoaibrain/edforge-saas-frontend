@@ -247,6 +247,25 @@ export function studentFamily(overrides: Dict = {}): Dict {
   }
 }
 
+/** GET /finance/schools/:sid/payments/summary (FIN-8.9). */
+export function paymentsSummary(overrides: Dict = {}): Dict {
+  return {
+    schoolId: SCHOOL_ID,
+    completed: { count: 12, amount: 96000 },
+    partiallyRefunded: { count: 1, amount: 8000, refundedAmount: 2000, netAmount: 6000 },
+    refunded: { count: 1, amount: 5000 },
+    voided: { count: 2, amount: 7000 },
+    pending: { count: 0, amount: 0 },
+    failed: { count: 0, amount: 0 },
+    netCollected: 102000,
+    totalRefunded: 7000,
+    totalCount: 16,
+    generatedAt: NOW,
+    truncated: false,
+    ...overrides,
+  }
+}
+
 /** GET /finance/schools/:sid/dashboard/summary — incl. agreementCoverage. */
 export function dashboardSummary(overrides: Dict = {}): Dict {
   return {
@@ -326,6 +345,8 @@ export interface FinanceMockOptions {
   generateResponse?: 'ok' | 'agreement_active' | 'agreement_active_no_existing'
   provenanceBody?: Dict
   dashboard?: Dict
+  /** GET /student-accounts/summary (dashboard "Account balances"). */
+  studentAccountsSummary?: Dict
   studentFamilyBody?: Dict
   familyOpenInvoicesBody?: Dict
   feeStructures?: Dict[]
@@ -333,6 +354,11 @@ export interface FinanceMockOptions {
   manualPaymentResult?: Dict
   /** Payments list rows (GET /payments) and GET /finance/payments/:id by id. */
   payments?: Dict[]
+  /**
+   * GET /payments/summary (FIN-8.9): a body (default `paymentsSummary()`), or
+   * 'missing' for an API without the route (403 Missing Authentication Token).
+   */
+  paymentsSummary?: Dict | 'missing'
   /** Answer to POST /payments/:id/refund (FIN-5.8). Default 201. */
   refundAnswer?: { status: number; body: Dict }
   /** Answer to POST /invoices/:id/adjustments (FIN-5.9). Default 201 with the invoice. */
@@ -498,6 +524,21 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     route.fulfill(json(opts.dashboard ?? dashboardSummary())),
   )
 
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
+    route.fulfill(
+      json(
+        opts.studentAccountsSummary ?? {
+          totalAccounts: 20,
+          accountsWithBalance: 7,
+          accountsFullyPaid: 10,
+          totalOutstanding: 210000,
+          totalPaid: 320000,
+          truncated: false,
+        },
+      ),
+    ),
+  )
+
   // ── Finance: family open invoices ──────────────────────────────────────────
   await page.route('**/api/finance/schools/*/families/*/open-invoices**', (route) =>
     route.fulfill(json(opts.familyOpenInvoicesBody ?? familyOpenInvoices())),
@@ -539,6 +580,13 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     }
     return route.fulfill(json({ items: opts.payments ?? [], hasMore: false }))
   })
+
+  // Registered after the payments family so it wins for /payments/summary.
+  await page.route('**/api/finance/schools/*/payments/summary**', (route) =>
+    opts.paymentsSummary === 'missing'
+      ? route.fulfill(json({ message: 'Missing Authentication Token' }, 403))
+      : route.fulfill(json(opts.paymentsSummary ?? paymentsSummary())),
+  )
 
   // ── Finance: one payment + its receipt (GET /finance/payments/:id[/receipt])
   await page.route('**/api/finance/payments/*', (route) => {

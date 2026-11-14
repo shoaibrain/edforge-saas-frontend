@@ -54,7 +54,13 @@
       "thisMonth": "this month",
       "region": "Key metrics",
       "previousBalanceCollected": "Previous dues",
-      "previousBalanceCollectedSub": "Collected; not included in Collected"
+      "previousBalanceCollectedSub": "Collected; not included in Collected",
+      "invoicedOutstanding": "Invoiced outstanding",
+      "accountBalances": "Account balances (incl. previous dues)",
+      "accountBalancesSub": "{{count}} account with a balance, as of now",
+      "accountBalancesSub_other": "{{count}} accounts with a balance, as of now",
+      "accountBalancesFailed": "Couldn't load. Select to retry.",
+      "loading": "Loading…"
     },
     "empty": {
       "noPaymentsTitle": "No payments yet",
@@ -125,7 +131,8 @@
       "invoicedViaAgreementLabel": "Invoiced via agreement",
       "invoicedCount": "{{count}} invoice",
       "invoicedCount_other": "{{count}} invoices"
-    }
+    },
+    "partialFigures": "Partial figures: the server stopped at its row limit, so some totals here are too low."
   },
   "invoices": {
     "kpi": {
@@ -849,6 +856,23 @@
         "singleInvoiceOnly": "Only for a payment made against a single invoice. Refund this one without lowering the charge, then adjust each invoice.",
         "approverOnly": "Only the school's Principal or a tenant administrator can lower a charge. Use Return money, or ask the Principal."
       }
+    },
+    "summary": {
+      "netCollected": "Net collected",
+      "netCollectedSub": "{{count}} payment, after refunds",
+      "refunded": "Refunded",
+      "refundedSub": "{{count}} payment refunded",
+      "refundedSub_other": "{{count}} payments refunded",
+      "voided": "Voided",
+      "voidedSub": "{{amount}} reversed",
+      "loading": "Loading…",
+      "loadFailed": "Couldn't load the payment totals.",
+      "partial": "Partial figures: the server stopped before reading every payment, so these totals are too low.",
+      "netCollectedSub_other": "{{count}} payments, after refunds",
+      "receivedGross": "Received (gross)",
+      "loadedSoFar": "{{count}} payment loaded so far",
+      "loadedSoFar_other": "{{count}} payments loaded so far",
+      "stale": "Couldn't refresh the payment totals; showing the last ones loaded."
     }
   },
   "recordPayment": {
@@ -1369,7 +1393,8 @@
       "accounts": "{{count}} account",
       "accounts_other": "{{count}} accounts",
       "withBalanceCount": "{{count}} with balance",
-      "noBalance": "no balance"
+      "noBalance": "no balance",
+      "accountBalances": "Account balances (incl. previous dues)"
     },
     "actions": {
       "sendStatement": "Send statement",
@@ -1504,7 +1529,18 @@
       "loadFailed": "Couldn't load the ledger for this period.",
       "afterTakenOff": "after {{amount}} taken off",
       "afterReturned": "after {{amount}} refunded or voided",
-      "previousAsOf": "Previous dues as of {{date}}"
+      "previousAsOf": "Previous dues as of {{date}}",
+      "breakdown": {
+        "title": "How the period's charges and payments add up",
+        "grossCharges": "Gross charges",
+        "adjustments": "Adjustments",
+        "writeOffs": "Write-offs",
+        "grossReceipts": "Gross receipts",
+        "voids": "Voids",
+        "refunds": "Refunds",
+        "creditAdjustments": "Credit adjustments",
+        "creditAdjustmentsNote": "previous dues reduced; not money received, counted in the payments total"
+      }
     },
     "invoices": {
       "show": "Show invoices",

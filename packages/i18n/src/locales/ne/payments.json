@@ -54,7 +54,13 @@
       "thisMonth": "यो महिना",
       "region": "मुख्य मेट्रिक्स",
       "previousBalanceCollected": "अघिल्लो बाँकी सङ्कलन",
-      "previousBalanceCollectedSub": "सङ्कलित रकममा समावेश छैन"
+      "previousBalanceCollectedSub": "सङ्कलित रकममा समावेश छैन",
+      "invoicedOutstanding": "बीजक अनुसार बाँकी",
+      "accountBalances": "खाता बाँकी (अघिल्लो बाँकी सहित)",
+      "accountBalancesSub": "{{count}} खातामा बाँकी, अहिलेसम्म",
+      "accountBalancesSub_other": "{{count}} खाताहरूमा बाँकी, अहिलेसम्म",
+      "accountBalancesFailed": "लोड गर्न सकिएन। पुन: प्रयास गर्न थिच्नुहोस्।",
+      "loading": "लोड हुँदैछ…"
     },
     "empty": {
       "noPaymentsTitle": "अहिलेसम्म भुक्तानी छैन",
@@ -125,7 +131,8 @@
       "invoicedViaAgreementLabel": "सम्झौताद्वारा बीजक",
       "invoicedCount": "{{count}} बीजक",
       "invoicedCount_other": "{{count}} बीजकहरू"
-    }
+    },
+    "partialFigures": "आंशिक अंकहरू: सर्भर आफ्नो पङ्क्ति सीमामा रोकियो, त्यसैले यहाँका केही कुल रकम कम छन्।"
   },
   "invoices": {
     "kpi": {
@@ -849,6 +856,23 @@
         "singleInvoiceOnly": "एउटै बीजकमा गरिएको भुक्तानीका लागि मात्र। यसलाई शुल्क नघटाई फिर्ता गर्नुहोस्, त्यसपछि प्रत्येक बीजक समायोजन गर्नुहोस्।",
         "approverOnly": "शुल्क घटाउन विद्यालयका प्रधानाध्यापक वा टेनेन्ट प्रशासकले मात्र सक्छन्। रकम फिर्ता प्रयोग गर्नुहोस्, वा प्रधानाध्यापकलाई अनुरोध गर्नुहोस्।"
       }
+    },
+    "summary": {
+      "netCollected": "खुद सङ्कलन",
+      "netCollectedSub": "{{count}} भुक्तानी, फिर्तापछि",
+      "refunded": "फिर्ता गरिएको",
+      "refundedSub": "{{count}} भुक्तानी फिर्ता",
+      "refundedSub_other": "{{count}} भुक्तानीहरू फिर्ता",
+      "voided": "रद्द गरिएको",
+      "voidedSub": "{{amount}} उल्टाइएको",
+      "loading": "लोड हुँदैछ…",
+      "loadFailed": "भुक्तानीको कुल रकम लोड गर्न सकिएन।",
+      "partial": "आंशिक अंकहरू: सर्भरले सबै भुक्तानी पढ्नुअघि नै रोकियो, त्यसैले यी कुल रकम कम देखिएका छन्।",
+      "netCollectedSub_other": "{{count}} भुक्तानीहरू, फिर्तापछि",
+      "receivedGross": "प्राप्त (कुल)",
+      "loadedSoFar": "हालसम्म {{count}} भुक्तानी लोड भएको",
+      "loadedSoFar_other": "हालसम्म {{count}} भुक्तानीहरू लोड भएका",
+      "stale": "भुक्तानीको कुल रकम ताजा गर्न सकिएन; पछिल्लो लोड भएको देखाइँदैछ।"
     }
   },
   "recordPayment": {
@@ -1369,7 +1393,8 @@
       "accounts": "{{count}} खाता",
       "accounts_other": "{{count}} खाताहरू",
       "withBalanceCount": "{{count}} बाँकी भएका",
-      "noBalance": "बाँकी छैन"
+      "noBalance": "बाँकी छैन",
+      "accountBalances": "खाता बाँकी (अघिल्लो बाँकी सहित)"
     },
     "actions": {
       "sendStatement": "स्टेटमेन्ट पठाउनुहोस्",
@@ -1504,7 +1529,18 @@
       "loadFailed": "यो अवधिको लेजर लोड गर्न सकिएन।",
       "afterTakenOff": "{{amount}} घटाएपछि",
       "afterReturned": "{{amount}} फिर्ता वा रद्द भएपछि",
-      "previousAsOf": "{{date}} सम्मको अघिल्लो बक्यौता"
+      "previousAsOf": "{{date}} सम्मको अघिल्लो बक्यौता",
+      "breakdown": {
+        "title": "अवधिका शुल्क र भुक्तानीको विवरण",
+        "grossCharges": "कुल शुल्क",
+        "adjustments": "समायोजन",
+        "writeOffs": "मिनाहा",
+        "grossReceipts": "कुल प्राप्ति",
+        "voids": "रद्द गरिएका भुक्तानी",
+        "refunds": "फिर्ता",
+        "creditAdjustments": "जम्मा समायोजन",
+        "creditAdjustmentsNote": "अघिल्लो बाँकी घटाइएको; प्राप्त रकम होइन, भुक्तानीको कुलमा गनिएको"
+      }
     },
     "invoices": {
       "show": "बिलहरू देखाउनुहोस्",

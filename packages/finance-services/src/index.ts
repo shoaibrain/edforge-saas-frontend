@@ -61,10 +61,13 @@ export {
   voidPayment,
   createRefund,
   getDashboardSummary,
+  getPaymentsSummary,
+  parsePaymentsSummary,
   exportInvoicesCsv,
   exportPaymentsCsv,
   paymentsService,
 } from './services/payments.service'
+export type { PaymentsSummaryPeriod } from './services/payments.service'
 
 // Family-billing (FB) — agreements service
 export {
@@ -183,6 +186,7 @@ export {
   useBulkIssueInvoices,
   useIssueInvoicesInChunks,
   useDashboardSummary,
+  usePaymentsSummary,
   useExportInvoicesCsv,
   useExportPaymentsCsv,
   useDownloadReceiptPdf,

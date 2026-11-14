@@ -256,7 +256,12 @@ export interface DashboardSummary {
    * `totalCollected` or `collectionRate`. Absent on older servers.
    */
   previousBalanceCollected?: number
+  /** Σ amountDue of issued invoices; excludes previous dues (FIN-8.10). */
   outstanding: number
+  /** FIN-8.10: what `outstanding` sums. Absent on older servers. */
+  outstandingSource?: 'invoices'
+  /** FIN-8.10: a read stopped at the server's row ceiling; every figure is partial. */
+  truncated?: boolean
   overdue: number
   collectionRate: number // 0-100
   invoicesByStatus: Record<string, number>
@@ -318,6 +323,41 @@ export interface DashboardSummary {
       amount: number
     }
   }
+}
+
+// ============================================================================
+// PAYMENTS SUMMARY (FIN-8.9)
+// ============================================================================
+
+export interface PaymentsSummaryBucket {
+  count: number
+  amount: number
+}
+
+/**
+ * `GET /finance/schools/:schoolId/payments/summary?from=&to=` — every payment
+ * at the school, counted once under its current status. Bounds are inclusive
+ * school days. Mirrors `PaymentsSummary` in @aibrains/shared-types 0.94.0.
+ */
+export interface PaymentsSummary {
+  schoolId: string
+  from?: string
+  to?: string
+  completed: PaymentsSummaryBucket
+  partiallyRefunded: PaymentsSummaryBucket & { refundedAmount: number; netAmount: number }
+  /** `amount` is the money refunded. */
+  refunded: PaymentsSummaryBucket
+  voided: PaymentsSummaryBucket
+  pending: PaymentsSummaryBucket
+  failed: PaymentsSummaryBucket
+  /** completed.amount + partiallyRefunded.netAmount */
+  netCollected: number
+  /** refunded.amount + partiallyRefunded.refundedAmount */
+  totalRefunded: number
+  totalCount: number
+  generatedAt: string
+  /** The server stopped reading before the last payment; every figure is partial. */
+  truncated?: boolean
 }
 
 // ============================================================================

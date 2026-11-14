@@ -30,6 +30,8 @@ export interface FinanceV2Data {
   summary: DashboardSummary | null
   isLoading: boolean
   isError: boolean
+  /** FIN-8.10: the server stopped at its row ceiling; the figures are partial. */
+  truncated: boolean
 
   // KPIs
   kpi: {
@@ -176,6 +178,7 @@ export function useFinanceOverviewV2(schoolId: string): FinanceV2Data {
     summary: s ?? null,
     isLoading,
     isError,
+    truncated: s?.truncated === true,
     kpi: {
       totalInvoiced: s?.totalInvoiced ?? 0,
       totalCollected: s?.totalCollected ?? 0,

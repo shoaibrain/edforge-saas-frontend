@@ -12,7 +12,7 @@
  * one transaction. Those arrive next to each other and become one row.
  */
 
-import type { StatementLine } from '@edforge/types'
+import type { AccountStatement, StatementLine } from '@edforge/types'
 
 export type LedgerKind =
   | 'invoice'
@@ -169,6 +169,47 @@ export function ledgerFigures(lines: readonly StatementLine[]): LedgerFigures {
     if (line.credit < 0) returned -= line.credit
   }
   return { charges: round2(charges), payments: round2(payments), takenOff: round2(takenOff), returned: round2(returned) }
+}
+
+/**
+ * The server's split of the period totals (FIN-8.1), signed as on the ledger.
+ * Null when the API predates it; the panel then shows `ledgerFigures`.
+ */
+export interface StatementBreakdown {
+  charges: number
+  payments: number
+  grossCharges: number
+  adjustments: number
+  writeOffs: number
+  grossReceipts: number
+  creditAdjustments: number
+  voids: number
+  refunds: number
+}
+
+function finite(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v)
+}
+
+export function statementBreakdown(statement: AccountStatement): StatementBreakdown | null {
+  const { grossCharges, adjustments, writeOffs, grossReceipts, voids, refunds } = statement
+  if (
+    !finite(grossCharges) || !finite(adjustments) || !finite(writeOffs)
+    || !finite(grossReceipts) || !finite(voids) || !finite(refunds)
+  ) {
+    return null
+  }
+  return {
+    charges: statement.periodCharges,
+    payments: statement.periodPayments,
+    grossCharges,
+    adjustments,
+    writeOffs,
+    grossReceipts,
+    creditAdjustments: finite(statement.creditAdjustments) ? statement.creditAdjustments : 0,
+    voids,
+    refunds,
+  }
 }
 
 /** Rows grouped by the day they were recorded, newest day first. */

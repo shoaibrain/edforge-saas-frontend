@@ -19,6 +19,7 @@ import type {
   GenerateInvoiceDto,
   UpdateInvoiceDto,
   CreateFeeStructureDto,
+  FeeStructure,
 } from '@edforge/types'
 import {
   feeStructures,
@@ -101,7 +102,7 @@ const invoiceHandlers = [
     const newInvoice = {
       id: `inv-${Date.now()}`,
       invoiceNumber: `INV-${body.academicYear}-${String(invoices.length + 1).padStart(4, '0')}`,
-      studentAccountId: body.studentAccountId,
+      studentAccountId: (body as GenerateInvoiceDto & { studentAccountId?: string }).studentAccountId,
       studentId: 'student-001',
       studentName: 'Aarav Sharma',
       schoolId: params.schoolId as string,
@@ -303,6 +304,7 @@ const feeStructureHandlers = [
       name: body.name,
       description: body.description,
       academicYear: body.academicYear,
+      academicYearId: body.academicYearId,
       feeType: body.feeType,
       amount: body.amount,
       currency: 'NPR',
