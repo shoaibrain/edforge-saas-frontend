@@ -106,6 +106,36 @@ test.describe('Student account page (Accountant)', () => {
     await expect(bar).toBeHidden()
   })
 
+  test('the ledger shows the statement breakdown from the server (FIN-8.13)', async ({ page }) => {
+    await page.route('**/api/finance/schools/*/student-accounts/*/statement?**', (route: Route) =>
+      route.fulfill(
+        json({
+          ...STATEMENT,
+          grossCharges: 5500,
+          adjustments: -500,
+          writeOffs: 0,
+          grossReceipts: 2000,
+          creditAdjustments: 0,
+          voids: -500,
+          refunds: 0,
+        }),
+      ),
+    )
+    await page.goto('/finance/accounts/stu-aarav')
+    const breakdown = page.getByTestId('ledger-breakdown')
+    await expect(breakdown).toBeVisible()
+    await expect(breakdown).toContainText('Gross charges')
+    await expect(breakdown).toContainText('Gross receipts')
+    await expect(breakdown).toContainText('Voids')
+    await expect(page.getByTestId('ledger-credit-adjustments')).toHaveCount(0)
+  })
+
+  test('an older statement without the breakdown keeps the summed figures', async ({ page }) => {
+    await page.goto('/finance/accounts/stu-aarav')
+    await expect(page.getByText('Payment received')).toBeVisible()
+    await expect(page.getByTestId('ledger-breakdown')).toHaveCount(0)
+  })
+
   test.describe('in a Chicago browser', () => {
     test.use({ timezoneId: 'America/Chicago' })
 

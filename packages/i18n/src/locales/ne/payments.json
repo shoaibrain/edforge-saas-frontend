@@ -1518,7 +1518,18 @@
       "loadFailed": "यो अवधिको लेजर लोड गर्न सकिएन।",
       "afterTakenOff": "{{amount}} घटाएपछि",
       "afterReturned": "{{amount}} फिर्ता वा रद्द भएपछि",
-      "previousAsOf": "{{date}} सम्मको अघिल्लो बक्यौता"
+      "previousAsOf": "{{date}} सम्मको अघिल्लो बक्यौता",
+      "breakdown": {
+        "title": "अवधिका शुल्क र भुक्तानीको विवरण",
+        "grossCharges": "कुल शुल्क",
+        "adjustments": "समायोजन",
+        "writeOffs": "मिनाहा",
+        "grossReceipts": "कुल प्राप्ति",
+        "voids": "रद्द गरिएका भुक्तानी",
+        "refunds": "फिर्ता",
+        "creditAdjustments": "जम्मा समायोजन",
+        "creditAdjustmentsNote": "अघिल्लो बाँकी घटाइएको; प्राप्त रकम होइन, भुक्तानीको कुलमा गनिएको"
+      }
     },
     "invoices": {
       "show": "बिलहरू देखाउनुहोस्",

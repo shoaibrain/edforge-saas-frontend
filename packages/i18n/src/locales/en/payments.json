@@ -1518,7 +1518,18 @@
       "loadFailed": "Couldn't load the ledger for this period.",
       "afterTakenOff": "after {{amount}} taken off",
       "afterReturned": "after {{amount}} refunded or voided",
-      "previousAsOf": "Previous dues as of {{date}}"
+      "previousAsOf": "Previous dues as of {{date}}",
+      "breakdown": {
+        "title": "How the period's charges and payments add up",
+        "grossCharges": "Gross charges",
+        "adjustments": "Adjustments",
+        "writeOffs": "Write-offs",
+        "grossReceipts": "Gross receipts",
+        "voids": "Voids",
+        "refunds": "Refunds",
+        "creditAdjustments": "Credit adjustments",
+        "creditAdjustmentsNote": "previous dues reduced; not money received, counted in the payments total"
+      }
     },
     "invoices": {
       "show": "Show invoices",

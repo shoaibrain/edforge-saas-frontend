@@ -610,6 +610,19 @@ export interface AccountStatement {
   lines: StatementLine[]
   periodCharges: number
   periodPayments: number
+  /**
+   * FIN-8.1 breakdown, signed as on the ledger (absent from an older API):
+   * periodCharges = grossCharges + adjustments + writeOffs;
+   * periodPayments = grossReceipts + creditAdjustments + voids + refunds.
+   */
+  grossCharges?: number
+  adjustments?: number
+  writeOffs?: number
+  grossReceipts?: number
+  /** Credit-side adjustments (≥ 0), e.g. a legacy previous-dues reduction. Absent = 0. */
+  creditAdjustments?: number
+  voids?: number
+  refunds?: number
   closingBalance: number
   /** Unsettled portion of the pre-EdForge carry-forward, when the account has one. */
   openingBalanceRemaining?: number
