@@ -59,6 +59,18 @@ export interface UseDataTableResult<TData> {
   setDensity: (next: DataTableDensity) => void
 }
 
+function columnHasSearchableValue<TData>(
+  data: TData[],
+  accessorFn: ((row: TData, index: number) => unknown) | undefined
+): boolean {
+  if (!accessorFn) return false
+  for (let i = 0; i < data.length; i++) {
+    const value = accessorFn(data[i], i)
+    if (typeof value === 'string' || typeof value === 'number') return true
+  }
+  return false
+}
+
 export function useDataTable<TData>(
   options: UseDataTableOptions<TData>
 ): UseDataTableResult<TData> {
@@ -219,6 +231,11 @@ export function useDataTable<TData>(
 
     // Global filter for search
     enableGlobalFilter: true,
+    // TanStack's default decides from the FIRST loaded row only: if that row's
+    // value is empty (a previous-balance payment has no studentName), the
+    // column drops out of search for every row. Any loaded string/number
+    // value makes the column searchable.
+    getColumnCanGlobalFilter: (column) => columnHasSearchableValue(data, column.accessorFn),
   })
 
   // Debounced write of the slice of state we care to persist.
