@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EdForge Sign-in</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=Caveat:wght@600;700&family=Mukta:wght@500;600;700&display=swap">
+<style>
+body { margin: 0; }
+/* Layout: a toy-block "school town" scene on the left that builds itself on load,
+   the sign-in card on the right whose logo slot is assembled by filling the form.
+   Light-only on purpose: the brand world is daylight pastels. */
+:root {
+  color-scheme: light;
+  --canvas: #f3faef;
+  --ink: #1d3533;
+  --ink-2: #4e6663;
+  --ink-3: #7d928f;
+  --line: #d6e6da;
+  --field: #f6faf4;
+  --white: #ffffff;
+  --teal: #245a6e;
+  --teal-2: #45959a;
+  --btn: #2b6f7a;
+  --btn-hover: #245a6e;
+  --danger-bg: #fbe3e1;
+  --danger-ink: #8d2a25;
+  --sky-top: #fde6cf;
+  --sky-bot: #f3faef;
+  --f-display: "Outfit", "Mukta", "Inter", system-ui, sans-serif;
+  --f-body: "Inter", "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-hand: "Caveat", "Mukta", "Comic Sans MS", cursive;
+}
+html, body { height: 100%; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--canvas); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+:lang(ne) body, html[lang="ne"] body { font-family: "Mukta", var(--f-body); }
+h1, h2, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid rgba(69, 149, 154, .55); outline-offset: 2px; }
+
+/* prototype strip */
+.proto {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: #1d3533; color: #e6f1ec; font-size: 13px;
+}
+.proto strong { font-weight: 600; color: #fff; letter-spacing: .02em; }
+.proto .grp { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.proto .grp > span { color: #a9c2bc; }
+.proto .seg { display: inline-flex; background: rgba(255, 255, 255, .08); border-radius: 999px; padding: 2px; }
+.proto .seg button { border: 0; background: transparent; color: #cfe1dc; padding: 4px 10px; border-radius: 999px; cursor: pointer; font-size: 12.5px; }
+.proto .seg button[aria-pressed="true"] { background: #f3faef; color: #1d3533; }
+.proto .reset { border: 0; background: transparent; color: #f6c445; cursor: pointer; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* page */
+.page {
+  min-height: calc(100% - 44px);
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px;
+  padding-block: 20px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+/* scene */
+.scene {
+  position: relative; overflow: hidden; border-radius: 32px; min-height: 620px;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 78%);
+  display: grid; grid-template-rows: auto auto 1fr;
+  transition: background .8s ease;
+}
+.scene[data-tod="morning"]   { --sky-top: #fde3c8; --sky-bot: #f3faef; }
+.scene[data-tod="afternoon"] { --sky-top: #cfdcfb; --sky-bot: #eef5fb; }
+.scene[data-tod="evening"]   { --sky-top: #f8cfcf; --sky-bot: #ece1fb; }
+.scene[data-tod="night"]     { --sky-top: #c9bdf0; --sky-bot: #e6ddfb; }
+.brand { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 26px 32px 0; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; color: var(--ink); }
+.brand svg { width: 34px; height: 34px; }
+.hello { position: relative; z-index: 2; padding: 40px 32px 0; display: grid; gap: 12px; max-width: 34rem; }
+.greet { font-family: var(--f-hand); font-weight: 700; font-size: 34px; line-height: 1; color: #c96a37; }
+html[lang="ne"] .greet { font-family: "Mukta", sans-serif; font-size: 28px; }
+.hello h1 { font-family: var(--f-display); font-size: clamp(32px, 3.6vw, 46px); line-height: 1.08; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+html[lang="ne"] .hello h1 { font-family: "Mukta", sans-serif; font-weight: 700; line-height: 1.25; }
+.hello p.sub { color: var(--ink-2); font-size: 16px; max-width: 44ch; }
+.town { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 72%; display: block; }
+.town .hop { cursor: pointer; }
+
+/* auth column */
+.auth { display: grid; grid-template-rows: auto 1fr auto; gap: 16px; padding: 8px 8px 4px; }
+.auth-top { display: flex; justify-content: flex-end; }
+.lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); }
+.lang button { border: 0; background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; cursor: pointer; color: var(--ink-2); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.lang button[lang="ne"] { font-family: "Mukta", sans-serif; font-size: 14.5px; }
+.center { display: grid; place-items: center; }
+.card {
+  position: relative; width: min(420px, 100%);
+  background: var(--white); border-radius: 30px; padding: 30px 34px 32px;
+  box-shadow: 0 1px 0 rgba(29, 53, 51, .04), 0 24px 60px -32px rgba(29, 53, 51, .28);
+}
+.slot { display: grid; justify-items: center; gap: 2px; margin-bottom: 14px; }
+.slot svg { width: 118px; height: 118px; overflow: visible; display: block; }
+.slot .cap { font-family: var(--f-hand); font-weight: 700; font-size: 22px; line-height: 1.1; color: var(--teal); min-height: 26px; text-align: center; }
+html[lang="ne"] .slot .cap { font-family: "Mukta", sans-serif; font-size: 17px; font-weight: 600; }
+.card h2 { font-family: var(--f-display); font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.card .lede { color: var(--ink-3); font-size: 14.5px; margin-top: 2px; margin-bottom: 20px; }
+.err { display: flex; gap: 10px; align-items: flex-start; background: var(--danger-bg); color: var(--danger-ink); border-radius: 14px; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; animation: errIn .35s cubic-bezier(.34, 1.56, .64, 1); }
+.err svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+@keyframes errIn { from { transform: translateY(-6px) scale(.98); opacity: 0 } }
+form { display: grid; gap: 14px; }
+label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
+.field { position: relative; }
+.field input {
+  width: 100%; height: 46px; padding: 0 14px; border-radius: 14px;
+  background: var(--field); border: 1.5px solid var(--line); outline: none; font-size: 15px; color: var(--ink);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.field input::placeholder { color: #a3b5b1; }
+.field input:focus { border-color: var(--teal-2); background: var(--white); box-shadow: 0 0 0 4px rgba(69, 149, 154, .16); }
+.field.ok input { border-color: #9fcfb8; }
+.field .eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; background: transparent; border-radius: 10px; cursor: pointer; display: grid; place-items: center; color: var(--ink-3); }
+.field .eye:hover { background: var(--canvas); color: var(--ink); }
+.field .eye svg { width: 18px; height: 18px; }
+.field.pw input { padding-right: 46px; }
+.row-end { display: flex; justify-content: flex-end; margin-top: -4px; }
+.link { border: 0; background: transparent; padding: 2px 0; color: var(--btn); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn {
+  height: 48px; border-radius: 14px; border: 0; cursor: pointer; width: 100%;
+  background: var(--btn); color: var(--white); font-weight: 600; font-size: 15px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  transition: background .2s, transform .15s;
+}
+.btn:hover:not(:disabled) { background: var(--btn-hover); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.busy { opacity: 1; cursor: progress; }
+.btn-2 { height: 46px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--white); width: 100%; font-weight: 600; font-size: 14.5px; color: var(--ink-2); cursor: pointer; margin-top: 10px; }
+.btn-2:hover { background: var(--canvas); }
+.mini { display: inline-flex; gap: 4px; align-items: flex-end; height: 14px; }
+.mini i { width: 9px; height: 9px; border-radius: 2.5px; background: #fff; animation: miniHop .9s ease-in-out infinite; }
+.mini i:nth-child(1) { background: #f6c445; }
+.mini i:nth-child(2) { background: #f5a77a; animation-delay: .12s; }
+.mini i:nth-child(3) { background: #bfe3e0; animation-delay: .24s; }
+@keyframes miniHop { 0%, 60%, 100% { transform: translateY(0) } 30% { transform: translateY(-5px) } }
+.back { text-align: center; margin-top: 16px; }
+
+.rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
+.rule { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 5px 10px 5px 7px; border-radius: 999px; background: var(--canvas); color: var(--ink-3); transition: background .3s, color .3s; }
+.rule i { width: 12px; height: 12px; border-radius: 3.5px; background: #d3e2d8; transition: background .3s; }
+.rule.met { background: var(--rc-bg); color: var(--rc-ink); }
+.rule.met i { background: var(--rc); animation: ruleHop .45s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes ruleHop { 0% { transform: translateY(-10px) scale(1, 1.15) } 70% { transform: translateY(0) scale(1.2, .8) } 100% { transform: none } }
+
+.done { text-align: center; display: grid; gap: 6px; }
+.done p { color: var(--ink-3); }
+.done .link { justify-self: center; margin-top: 10px; }
+
+.foot { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); text-align: center; }
+.foot nav { display: flex; gap: 16px; }
+.foot nav button { border: 0; background: transparent; color: var(--ink-3); cursor: pointer; font-size: 12.5px; padding: 0; }
+.foot nav button:hover { text-decoration: underline; }
+.foot .lock { display: inline-flex; gap: 6px; align-items: center; }
+.foot .lock svg { width: 13px; height: 13px; }
+
+.confetti { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.confetti i { position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 2.5px; }
+.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13.5px; z-index: 30; max-width: calc(100% - 32px); }
+
+@media (max-width: 920px) {
+  .page { grid-template-columns: minmax(0, 1fr); padding-block: 12px 24px; }
+  .scene { min-height: 470px; }
+  .hello { padding-top: 22px; }
+  .town { height: 62%; }
+}
+@media (max-width: 520px) {
+  .page { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .scene { min-height: 440px; border-radius: 26px; }
+  .hello p.sub { display: none; }
+  .town { height: 58%; }
+  .brand { padding: 20px 22px 0; }
+  .hello { padding: 18px 22px 0; }
+  .card { padding: 24px 22px 26px; border-radius: 26px; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="brand" gradientUnits="userSpaceOnUse" x1="32" y1="158" x2="168" y2="34">
+      <stop offset="0" stop-color="#245a6e"/><stop offset="1" stop-color="#45959a"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="proto" role="region" aria-label="Prototype controls">
+  <strong>Prototype</strong>
+  <div class="grp"><span>When you press Sign in:</span>
+    <div class="seg" id="outcome">
+      <button type="button" data-v="ok" aria-pressed="true">It works</button>
+      <button type="button" data-v="bad" aria-pressed="false">Wrong password</button>
+      <button type="button" data-v="new" aria-pressed="false">Needs new password</button>
+    </div>
+  </div>
+  <div class="grp"><span>Time of day:</span>
+    <div class="seg" id="todSeg">
+      <button type="button" data-v="auto" aria-pressed="true">Now</button>
+      <button type="button" data-v="morning" aria-pressed="false">Morning</button>
+      <button type="button" data-v="afternoon" aria-pressed="false">Afternoon</button>
+      <button type="button" data-v="evening" aria-pressed="false">Evening</button>
+      <button type="button" data-v="night" aria-pressed="false">Night</button>
+    </div>
+  </div>
+  <button class="reset" type="button" id="resetAll">Start over</button>
+</div>
+
+<div class="page">
+  <section class="scene" id="scene" data-tod="morning" aria-label="EdForge">
+    <div class="brand">
+      <svg viewBox="12 8 176 176" aria-hidden="true"><path d="M32 158 L85 52 Q94 34 112 34 L168 34 M100 96 L168 96 M100 158 L168 158" fill="none" stroke="url(#brand)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      EdForge
+    </div>
+    <div class="hello">
+      <p class="greet" id="greet">Good morning</p>
+      <h1 data-t="tagline">Build the school day, one block at a time.</h1>
+      <p class="sub" data-t="sub">Attendance, classes, fees and families in one place, for teachers, parents, students and school staff.</p>
+    </div>
+    <svg class="town" id="town" viewBox="0 0 640 360" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"></svg>
+  </section>
+
+  <section class="auth">
+    <div class="auth-top">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="ne" lang="ne" aria-pressed="false">नेपाली</button>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="card" id="card">
+        <div class="confetti" id="confetti"></div>
+        <div class="slot">
+          <svg id="build" viewBox="12 8 176 176" aria-hidden="true" focusable="false"></svg>
+          <p class="cap" id="cap" aria-hidden="true">Let's build your day</p>
+        </div>
+
+        <div id="vSignin">
+          <h2 data-t="signIn">Sign in</h2>
+          <p class="lede" data-t="signInSub">to continue to EdForge</p>
+          <div class="err" id="err" role="alert" hidden>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11h.01"/></svg>
+            <span data-t="invalid">Incorrect email or password.</span>
+          </div>
+          <form id="fSignin" novalidate>
+            <div>
+              <label for="email" data-t="email">Email</label>
+              <div class="field" id="fEmail"><input id="email" type="email" autocomplete="email" placeholder="you@school.edu" required></div>
+            </div>
+            <div>
+              <label for="password" data-t="password">Password</label>
+              <div class="field pw" id="fPw">
+                <input id="password" type="password" autocomplete="current-password" required>
+                <button class="eye" type="button" data-eye="password" aria-label="Show password"></button>
+              </div>
+            </div>
+            <div class="row-end"><button class="link" type="button" data-toast="toastForgot" data-t="forgot">Forgot your password?</button></div>
+            <button class="btn" id="bSignin" type="submit" disabled><span data-t="signIn">Sign in</span></button>
+          </form>
+          <button class="btn-2" type="button" data-toast="toastRequest" data-t="request">Request access</button>
+        </div>
+
+        <div id="vNew" hidden>
+          <h2 data-t="newHead">Set a new password</h2>
+          <p class="lede" data-t="newSub">Your administrator created your account with a temporary password. Please choose a new password to continue.</p>
+          <form id="fNew" novalidate>
+            <div>
+              <label for="newPw" data-t="newPw">New password</label>
+              <div class="field pw"><input id="newPw" type="password" autocomplete="new-password" required><button class="eye" type="button" data-eye="newPw" aria-label="Show password"></button></div>
+            </div>
+            <div>
+              <label for="confirmPw" data-t="confirm">Confirm password</label>
+              <div class="field"><input id="confirmPw" type="password" autocomplete="new-password" required></div>
+            </div>
+            <div class="rules" id="rules" aria-live="polite"></div>
+            <button class="btn" id="bNew" type="submit" disabled><span data-t="setPw">Set password</span></button>
+          </form>
+          <p class="back"><button class="link" type="button" id="backBtn" data-t="back">Back to sign in</button></p>
+        </div>
+
+        <div id="vDone" class="done" hidden aria-live="polite">
+          <h2 data-t="welcome">Welcome back</h2>
+          <p data-t="opening">Opening your school…</p>
+          <button class="link" type="button" id="replayBtn" data-t="replay">Replay</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="foot">
+      <span class="lock"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span data-t="secure">Secure authentication powered by AWS Cognito</span></span>
+      <nav><button type="button" data-t="privacy">Privacy</button><button type="button" data-t="terms">Terms</button><button type="button" data-t="security">Security</button></nav>
+    </footer>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  // ================= helpers =================
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, a, parent) { const e = document.createElementNS(NS, tag); if (a) for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; }
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const bump = u => Math.sin(Math.PI * clamp(u));
+  const easeInOut = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  const tf = (e, s) => e.setAttribute('transform', s);
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const now = () => performance.now() / 1000;
+  const D = { stem: 'M32 158 L85 52 Q94 34 112 34 L168 34', mid: 'M100 96 L168 96', base: 'M100 158 L168 158' };
+
+  // Shared "Building Blocks" physics, the same motion as the loader.
+  function dropFx(a, H) {
+    if (a < 0) return { dy: -H, sx: 1, sy: 1, op: 0 };
+    if (reduce) return { dy: 0, sx: 1, sy: 1, op: 1 };
+    if (a < .42) { const u = a / .42; return { dy: -H * (1 - u * u), sx: 1 - .04 * u, sy: 1 + .07 * u, op: Math.min(1, u * 4) }; }
+    const b = a - .42;
+    if (b < .1) { const k = bump(b / .1); return { dy: 0, sx: 1 + .14 * k, sy: 1 - .22 * k, op: 1 }; }
+    if (b < .36) { const v = (b - .1) / .26; return { dy: -13 * 4 * v * (1 - v), sx: 1, sy: 1, op: 1 }; }
+    return { dy: 0, sx: 1, sy: 1, op: 1 };
+  }
+  function hopFx(a, h = 22) {
+    if (a < 0 || a > .62 || reduce) return { dy: 0, sx: 1, sy: 1 };
+    if (a < .08) { const k = bump(a / .16); return { dy: 0, sx: 1 + .1 * k, sy: 1 - .14 * k }; }
+    if (a < .48) { const v = (a - .08) / .4; return { dy: -h * 4 * v * (1 - v), sx: .96, sy: 1.05 }; }
+    const k = bump((a - .48) / .14); return { dy: 0, sx: 1 + .12 * k, sy: 1 - .16 * k };
+  }
+  const place = (fx, cx, by) => `translate(0 ${fx.dy}) translate(${cx} ${by}) scale(${fx.sx} ${fx.sy}) translate(${-cx} ${-by})`;
+
+  // ================= copy (EN from the app's auth.json; NE likewise where it exists) =================
+  const T = {
+    en: {
+      greet: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Hello, night owl' },
+      tagline: 'Build the school day, one block at a time.',
+      sub: 'Attendance, classes, fees and families in one place, for teachers, parents, students and school staff.',
+      signIn: 'Sign in', signInSub: 'to continue to EdForge', email: 'Email', password: 'Password',
+      forgot: 'Forgot your password?', request: 'Request access', signingIn: 'Signing in...',
+      secure: 'Secure authentication powered by AWS Cognito', invalid: 'Incorrect email or password.',
+      newHead: 'Set a new password', newSub: 'Your administrator created your account with a temporary password. Please choose a new password to continue.',
+      newPw: 'New password', confirm: 'Confirm password', setPw: 'Set password', settingPw: 'Setting password...', back: 'Back to sign in',
+      welcome: 'Welcome back', opening: 'Opening your school…', replay: 'Replay',
+      privacy: 'Privacy', terms: 'Terms', security: 'Security', show: 'Show password', hide: 'Hide password',
+      cap: { empty: 'Let’s build your day', one: 'One block down', two: 'One more to go', building: 'Signing you in…', oops: 'Oops, let’s try that again', newpw: 'Almost there', done: 'Welcome back!' },
+      rules: ['8+ characters', 'A number', 'Upper and lower case', 'Both match'],
+      toastForgot: 'In the app, this opens the password reset page.', toastRequest: 'In the app, this opens an access request email.', toastLegal: 'In the app, this opens the page.',
+      letters: ['A', 'B', 'C']
+    },
+    ne: {
+      greet: { morning: 'शुभ प्रभात', afternoon: 'शुभ दिउँसो', evening: 'शुभ साँझ', night: 'शुभ रात्रि' },
+      tagline: 'विद्यालयको दिन, एक‑एक ब्लक गरी बनाऔँ।',
+      sub: 'हाजिरी, कक्षा, शुल्क र परिवार, सबै एकै ठाउँमा। शिक्षक, अभिभावक, विद्यार्थी र विद्यालय कर्मचारीका लागि।',
+      signIn: 'साइन इन', signInSub: 'एडफोर्जमा जारी राख्न', email: 'इमेल', password: 'पासवर्ड',
+      forgot: 'पासवर्ड बिर्सनुभयो?', request: 'पहुँचको लागि अनुरोध गर्नुहोस्', signingIn: 'साइन इन हुँदैछ...',
+      secure: 'AWS Cognito द्वारा सुरक्षित प्रमाणीकरण', invalid: 'गलत इमेल वा पासवर्ड।',
+      newHead: 'नयाँ पासवर्ड सेट गर्नुहोस्', newSub: 'तपाईंको प्रशासकले अस्थायी पासवर्डको साथ तपाईंको खाता बनाउनुभयो। कृपया जारी राख्न नयाँ पासवर्ड छनौट गर्नुहोस्।',
+      newPw: 'नयाँ पासवर्ड', confirm: 'पासवर्ड पुष्टि गर्नुहोस्', setPw: 'पासवर्ड सेट गर्नुहोस्', settingPw: 'पासवर्ड सेट हुँदैछ...', back: 'साइन इनमा फर्कनुहोस्',
+      welcome: 'फेरि स्वागत छ', opening: 'तपाईंको विद्यालय खुल्दैछ…', replay: 'फेरि हेर्नुहोस्',
+      privacy: 'गोपनीयता', terms: 'सर्तहरू', security: 'सुरक्षा', show: 'पासवर्ड देखाउनुहोस्', hide: 'पासवर्ड लुकाउनुहोस्',
+      cap: { empty: 'आजको दिन बनाऔँ', one: 'एउटा ब्लक तयार', two: 'अब एउटा मात्र बाँकी', building: 'साइन इन हुँदैछ…', oops: 'फेरि प्रयास गरौँ', newpw: 'लगभग पुगियो', done: 'फेरि स्वागत छ!' },
+      rules: ['८+ अक्षर', 'एउटा अंक', 'ठूलो र सानो अक्षर', 'दुवै मिल्छन्'],
+      toastForgot: 'एपमा, यसले पासवर्ड रिसेट पृष्ठ खोल्छ।', toastRequest: 'एपमा, यसले पहुँच अनुरोध इमेल खोल्छ।', toastLegal: 'एपमा, यसले पृष्ठ खोल्छ।',
+      letters: ['क', 'ख', 'ग']
+    }
+  };
+  let lang = 'en';
+  const tr = () => T[lang];
+
+  // ================= the town =================
+  const town = document.getElementById('town');
+  const sky = el('g', {}, town), hills = el('g', {}, town), ground = el('g', {}, town), objs = el('g', {}, town), front = el('g', {}, town);
+  // celestial
+  const sun = el('g', {}, sky), rays = el('g', {}, sun);
+  for (let i = 0; i < 10; i++) { const a = i * 36; el('rect', { x: -3, y: -50, width: 6, height: 13, rx: 3, fill: '#f6c445', transform: `rotate(${a})` }, rays); }
+  el('circle', { r: 30, fill: '#f6c445' }, sun);
+  el('circle', { r: 30, fill: 'none', stroke: '#eeb12f', 'stroke-width': 3 }, sun);
+  const moon = el('g', {}, sky);
+  el('circle', { r: 26, fill: '#fffaf0' }, moon);
+  el('circle', { cx: 12, cy: -8, r: 24, fill: '#c9bdf0' }, moon);
+  const stars = [...Array(14)].map((_, i) => {
+    const x = 30 + ((i * 97) % 580), y = 20 + ((i * 53) % 130);
+    return el('path', { d: `M${x} ${y - 5} L${x + 1.4} ${y - 1.4} L${x + 5} ${y} L${x + 1.4} ${y + 1.4} L${x} ${y + 5} L${x - 1.4} ${y + 1.4} L${x - 5} ${y} L${x - 1.4} ${y - 1.4} Z`, fill: '#fffaf0' }, sky);
+  });
+  const clouds = [{ x: 80, y: 70, s: 1.1 }, { x: 330, y: 40, s: .8 }, { x: 520, y: 120, s: .9 }].map(c => {
+    const o = el('g', { opacity: .92 }, sky);
+    el('circle', { cx: 0, cy: 0, r: 13, fill: '#fff' }, o); el('circle', { cx: 18, cy: -8, r: 17, fill: '#fff' }, o);
+    el('circle', { cx: 38, cy: 0, r: 12, fill: '#fff' }, o); el('rect', { x: 0, y: 0, width: 38, height: 13, fill: '#fff' }, o);
+    return { o, ...c };
+  });
+  // paper plane fly-by (the Paper Plane loader, visiting)
+  const planeD = 'M-40 150 C 110 70 210 70 290 112 C 350 146 384 92 350 74 C 314 56 314 126 396 120 C 500 112 580 56 690 70';
+  const pGuide = el('path', { d: planeD, fill: 'none', stroke: 'none' }, sky); const pL = pGuide.getTotalLength();
+  const pMaskId = 'pm' + Math.random().toString(36).slice(2, 7);
+  const pMask = el('mask', { id: pMaskId, maskUnits: 'userSpaceOnUse', x: -100, y: -100, width: 900, height: 500 }, sky);
+  const pMaskPath = el('path', { d: planeD, fill: 'none', stroke: '#fff', 'stroke-width': 10, 'stroke-linecap': 'round' }, pMask);
+  pMaskPath.style.strokeDasharray = `${pL} ${pL + 20}`; pMaskPath.style.strokeDashoffset = pL + 2;
+  const pTrail = el('path', { d: planeD, fill: 'none', stroke: '#243976', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 7', opacity: .35, mask: `url(#${pMaskId})` }, sky);
+  const plane = el('g', { opacity: 0 }, sky), pi = el('g', { transform: 'scale(1.1)' }, plane);
+  const pst = { stroke: '#243976', 'stroke-width': 1.2, 'stroke-linejoin': 'round' };
+  el('path', { d: 'M16 0 L-6 0 L-11 9 Z', fill: '#bccbfa', ...pst }, pi);
+  el('path', { d: 'M16 0 L-13 -10 L-6 0 Z', fill: '#fff', ...pst }, pi);
+
+  // hills + ground
+  el('path', { d: 'M-20 318 C 60 250 150 250 240 300 C 300 270 360 262 420 290 C 500 236 600 240 670 300 L670 330 L-20 330 Z', fill: '#d8ecd2' }, hills);
+  el('path', { d: 'M-20 318 C 90 284 170 290 260 312 C 380 288 520 284 670 314 L670 330 L-20 330 Z', fill: '#c7e3bf' }, hills);
+  el('rect', { x: -20, y: 318, width: 680, height: 60, fill: '#b9dcae' }, ground);
+  el('rect', { x: -20, y: 318, width: 680, height: 3, fill: '#a6d09a' }, ground);
+
+  // toy-block objects. Each: a group with an anchor (cx, by) for squash, a drop delay, optional hop.
+  const OBJ = [];
+  function block(spec, draw) {
+    const g = el('g', { class: spec.hop ? 'hop' : '' }, objs);
+    draw(g);
+    const o = { g, cx: spec.cx, by: spec.by, delay: spec.delay, hopAt: -9, hop: !!spec.hop, H: spec.H || 380 };
+    if (o.hop) g.addEventListener('pointerenter', () => { if (now() - o.hopAt > .65) o.hopAt = now(); });
+    if (o.hop) g.addEventListener('click', () => { o.hopAt = now(); });
+    OBJ.push(o); return o;
+  }
+  const side = (g, d, fill) => el('path', { d, fill, transform: 'translate(0 5)' }, g);
+  const shadow = (cx, rx) => el('ellipse', { cx, cy: 322, rx, ry: 4.5, fill: '#2d5a3c', opacity: .14 }, ground);
+
+  // 1 · arch + cylinder
+  shadow(76, 52);
+  const archD = 'M28 318 V266 Q28 262 32 262 H120 Q124 262 124 266 V318 H100 A24 24 0 0 0 52 318 Z';
+  block({ cx: 76, by: 318, delay: .05 }, g => { side(g, archD, '#4c2f8e'); el('path', { d: archD, fill: '#754fc5' }, g); el('rect', { x: 34, y: 266, width: 84, height: 3.5, rx: 1.75, fill: '#fff', opacity: .35 }, g); });
+  block({ cx: 76, by: 262, delay: .55, hop: true }, g => {
+    el('rect', { x: 58, y: 211, width: 36, height: 51, rx: 5, fill: '#b9802a', transform: 'translate(0 5)' }, g);
+    el('rect', { x: 58, y: 211, width: 36, height: 51, rx: 5, fill: '#ce9133' }, g);
+    el('ellipse', { cx: 76, cy: 213, rx: 18, ry: 5, fill: '#e3ad57' }, g);
+    el('rect', { x: 64, y: 222, width: 4, height: 34, rx: 2, fill: '#fff', opacity: .3 }, g);
+  });
+
+  // 2 · schoolhouse: body, roof, tower, flag, clock with the real time
+  shadow(230, 82);
+  let clockH, clockM, flag;
+  block({ cx: 230, by: 318, delay: .2 }, g => {
+    el('rect', { x: 160, y: 238, width: 140, height: 80, rx: 4, fill: '#d98a5a', transform: 'translate(0 5)' }, g);
+    el('rect', { x: 160, y: 238, width: 140, height: 80, rx: 4, fill: '#f6c7a4' }, g);
+    [176, 256].forEach(x => {
+      el('rect', { x, y: 254, width: 28, height: 24, rx: 4, fill: '#dbe5fd' }, g);
+      el('path', { d: `M${x + 14} 254 V278 M${x} 266 H${x + 28}`, stroke: '#486ad9', 'stroke-width': 2, fill: 'none' }, g);
+      el('rect', { x: x - 2, y: 278, width: 32, height: 4, rx: 2, fill: '#e5844d' }, g);
+    });
+    el('path', { d: 'M213 318 V290 A17 17 0 0 1 247 290 V318 Z', fill: '#804224' }, g);
+    el('circle', { cx: 241, cy: 304, r: 2, fill: '#f6c445' }, g);
+  });
+  block({ cx: 230, by: 240, delay: .7 }, g => {
+    el('path', { d: 'M150 242 L230 192 L310 242 Z', fill: '#9e3a35', transform: 'translate(0 5)' }, g);
+    el('path', { d: 'M150 242 L230 192 L310 242 Z', fill: '#c2514c' }, g);
+    el('circle', { cx: 230, cy: 224, r: 12, fill: '#fff', stroke: '#804224', 'stroke-width': 2.5 }, g);
+    clockH = el('line', { x1: 230, y1: 224, x2: 230, y2: 217, stroke: '#804224', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, g);
+    clockM = el('line', { x1: 230, y1: 224, x2: 230, y2: 214, stroke: '#804224', 'stroke-width': 1.8, 'stroke-linecap': 'round' }, g);
+  });
+  block({ cx: 230, by: 200, delay: 1.0 }, g => {
+    el('rect', { x: 216, y: 168, width: 28, height: 32, rx: 3, fill: '#d98a5a', transform: 'translate(0 4)' }, g);
+    el('rect', { x: 216, y: 168, width: 28, height: 32, rx: 3, fill: '#f6c7a4' }, g);
+    el('path', { d: 'M222 200 V186 A8 8 0 0 1 238 186 V200 Z', fill: '#804224', opacity: .85 }, g);
+    el('path', { d: 'M226 188 Q230 180 234 188 Z', fill: '#f6c445' }, g);
+    el('path', { d: 'M208 170 L230 150 L252 170 Z', fill: '#c2514c' }, g);
+    el('line', { x1: 230, y1: 150, x2: 230, y2: 112, stroke: '#745420', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
+    flag = el('path', { fill: '#45959a' }, g);
+  });
+
+  // 3 · alphabet blocks: A B C (English) or क ख ग (Nepali)
+  const LET = [];
+  const cubes = [{ x: 330, y: 274, c: '#486ad9', s: '#2f4bb0', delay: .35 }, { x: 380, y: 274, c: '#e5844d', s: '#b25c2c', delay: .5 }, { x: 355, y: 230, c: '#35746e', s: '#214946', delay: .85 }];
+  cubes.forEach(cb => {
+    shadow(cb.x + 22, 26);
+    const o = block({ cx: cb.x + 22, by: cb.y + 44, delay: cb.delay, hop: true }, g => {
+      el('rect', { x: cb.x, y: cb.y, width: 44, height: 44, rx: 7, fill: cb.s, transform: 'translate(0 5)' }, g);
+      el('rect', { x: cb.x, y: cb.y, width: 44, height: 44, rx: 7, fill: cb.c }, g);
+      el('rect', { x: cb.x + 5, y: cb.y + 5, width: 34, height: 34, rx: 5, fill: 'none', stroke: '#fff', 'stroke-width': 2, opacity: .55 }, g);
+      const t = el('text', { x: cb.x + 22, y: cb.y + 23.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', 'font-family': 'Outfit, Mukta, sans-serif', 'font-weight': 700, 'font-size': 25 }, g);
+      LET.push({ t, cx: cb.x + 22, cy: cb.y + 22 });
+    });
+  });
+  let flipAt = -9;
+
+  // 4 · stack of books with the teacher's apple
+  shadow(514, 48);
+  [{ x: 470, y: 300, w: 88, c: '#486ad9', s: '#2f4bb0', d: .3 }, { x: 476, y: 282, w: 78, c: '#ce9133', s: '#a87422', d: .62 }, { x: 472, y: 264, w: 84, c: '#c2514c', s: '#93332f', d: .92 }].forEach(b => {
+    block({ cx: b.x + b.w / 2, by: b.y + 18, delay: b.d }, g => {
+      el('rect', { x: b.x, y: b.y, width: b.w, height: 18, rx: 4, fill: b.s, transform: 'translate(0 3)' }, g);
+      el('rect', { x: b.x, y: b.y, width: b.w, height: 18, rx: 4, fill: b.c }, g);
+      el('rect', { x: b.x + b.w - 8, y: b.y + 3, width: 5, height: 12, rx: 1.5, fill: '#fffaf0' }, g);
+      el('rect', { x: b.x + 10, y: b.y + 7, width: 26, height: 4, rx: 2, fill: '#fff', opacity: .45 }, g);
+    });
+  });
+  block({ cx: 514, by: 264, delay: 1.25, hop: true }, g => {
+    el('circle', { cx: 506, cy: 251, r: 12, fill: '#d9463f' }, g);
+    el('circle', { cx: 522, cy: 251, r: 12, fill: '#d9463f' }, g);
+    el('rect', { x: 504, y: 244, width: 20, height: 20, rx: 9, fill: '#d9463f' }, g);
+    el('path', { d: 'M514 242 Q 515 234 519 230', stroke: '#6b4a35', 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round' }, g);
+    el('path', { d: 'M517 235 C 522 226 532 228 534 232 C 528 236 522 237 517 235 Z', fill: '#7cbf7e' }, g);
+    el('ellipse', { cx: 504, cy: 246, rx: 3.5, ry: 5, fill: '#fff', opacity: .45 }, g);
+  });
+
+  // 5 · toy tree
+  shadow(604, 30);
+  block({ cx: 604, by: 318, delay: .45, hop: true }, g => {
+    el('rect', { x: 597, y: 266, width: 14, height: 52, rx: 4, fill: '#a0693a' }, g);
+    el('circle', { cx: 604, cy: 246, r: 28, fill: '#62a768' }, g);
+    el('circle', { cx: 586, cy: 262, r: 17, fill: '#7cbf7e' }, g);
+    el('circle', { cx: 622, cy: 262, r: 17, fill: '#7cbf7e' }, g);
+    el('circle', { cx: 604, cy: 240, r: 22, fill: '#7cbf7e' }, g);
+    el('circle', { cx: 596, cy: 232, r: 5, fill: '#fff', opacity: .3 }, g);
+  });
+
+  // ================= the build slot (logo assembled by the form) =================
+  const build = document.getElementById('build');
+  const sock = el('g', {}, build);
+  ['stem', 'mid', 'base'].forEach(k => {
+    el('path', { d: D[k], fill: 'none', stroke: '#e6f1e8', 'stroke-width': 18, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sock);
+    el('path', { d: D[k], fill: 'none', stroke: '#c3d9c9', 'stroke-width': 2, 'stroke-dasharray': '1 7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sock);
+  });
+  const markG = el('g', {}, build);
+  const PS = {
+    base: { face: '#754fc5', side: '#4c2f8e', cx: 134, by: 166.5, dir: 1 },
+    mid: { face: '#e5844d', side: '#b25c2c', cx: 134, by: 104.5, dir: -1 },
+    stem: { face: 'url(#brand)', side: '#173f4e', cx: 100, by: 166.5, dir: -1 }
+  };
+  Object.entries(PS).forEach(([k, p]) => {
+    p.g = el('g', { opacity: 0 }, markG);
+    el('path', { d: D[k], fill: 'none', stroke: p.side, 'stroke-width': 17, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(0 5.5)' }, p.g);
+    el('path', { d: D[k], fill: 'none', stroke: p.face, 'stroke-width': 17, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p.g);
+    const hl = el('path', { d: D[k], fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .42, pathLength: 1, transform: 'translate(-1 -3.6)' }, p.g);
+    hl.style.strokeDasharray = '.42 2'; hl.style.strokeDashoffset = '-.14';
+    p.state = 'out'; p.t0 = -9; p.anim = 'none';
+  });
+  let markAnim = { kind: 'none', t0: 0 };
+  function setPiece(k, state) {
+    const p = PS[k];
+    if (p.state === state) return;
+    p.state = state; p.t0 = now();
+    p.anim = state === 'in' ? 'drop' : state === 'out' ? 'lift' : 'tumble';
+    if (state === 'tumble') p.state = 'out';
+  }
+  function pieceFx(p, t) {
+    const a = t - p.t0;
+    if (p.anim === 'drop') { const f = dropFx(a, 220); return { ...f, rot: 0, dx: 0 }; }
+    if (p.anim === 'lift') { const u = reduce ? 1 : clamp(a / .32); return { dy: -50 * easeInOut(u), sx: 1, sy: 1, op: 1 - u, rot: 0, dx: 0 }; }
+    if (p.anim === 'tumble') { const v = reduce ? 1 : clamp(a / .7); return { dy: 240 * v * v, sx: 1, sy: 1, op: 1 - clamp((v - .55) / .45), rot: p.dir * 55 * v, dx: p.dir * 26 * v }; }
+    return { dy: 0, sx: 1, sy: 1, op: p.state === 'in' ? 1 : 0, rot: 0, dx: 0 };
+  }
+
+  // ================= form logic =================
+  const $ = id => document.getElementById(id);
+  const email = $('email'), pw = $('password'), bSignin = $('bSignin'), err = $('err'), cap = $('cap');
+  const newPw = $('newPw'), confirmPw = $('confirmPw'), bNew = $('bNew');
+  let outcome = 'ok', busy = false, view = 'signin', capKey = 'empty';
+  const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+  function setCap(k) { capKey = k; cap.textContent = tr().cap[k]; }
+  function refreshSignin() {
+    const eOk = emailOk(email.value), pOk = pw.value.length >= 6;
+    $('fEmail').classList.toggle('ok', eOk); $('fPw').classList.toggle('ok', pOk);
+    if (!busy) {
+      setPiece('base', eOk ? 'in' : 'out');
+      setPiece('mid', pOk ? 'in' : 'out');
+      setCap(eOk && pOk ? 'two' : (eOk || pOk) ? 'one' : 'empty');
+    }
+    bSignin.disabled = busy || !email.value.trim() || !pw.value;
+  }
+  email.addEventListener('input', () => { err.hidden = true; refreshSignin(); });
+  pw.addEventListener('input', () => { err.hidden = true; refreshSignin(); });
+
+  function setBusy(btn, on, labelKey) {
+    btn.classList.toggle('busy', on); btn.disabled = on;
+    btn.innerHTML = on ? `<span class="mini" aria-hidden="true"><i></i><i></i><i></i></span><span>${tr()[labelKey]}</span>` : `<span data-t="${labelKey}">${tr()[labelKey]}</span>`;
+  }
+  $('fSignin').addEventListener('submit', e => {
+    e.preventDefault();
+    if (busy || !email.value.trim() || !pw.value) return;
+    busy = true; err.hidden = true;
+    setBusy(bSignin, true, 'signingIn');
+    setPiece('base', 'in'); setPiece('mid', 'in'); setPiece('stem', 'in');
+    setCap('building');
+    markAnim = { kind: 'wave', t0: now() + .75 };
+    setTimeout(() => {
+      if (outcome === 'ok') succeed();
+      else if (outcome === 'bad') fail();
+      else needNew();
+    }, reduce ? 900 : 2100);
+  });
+  function fail() {
+    markAnim = { kind: 'none', t0: 0 };
+    ['stem', 'mid', 'base'].forEach((k, i) => setTimeout(() => setPiece(k, 'tumble'), i * 110));
+    busy = false;
+    setBusy(bSignin, false, 'signIn');
+    err.hidden = false; err.style.animation = 'none'; void err.offsetWidth; err.style.animation = '';
+    pw.value = ''; pw.focus();
+    setCap('oops');
+    setTimeout(() => { if (!busy) refreshSignin(); }, reduce ? 50 : 900);
+    bSignin.disabled = true;
+  }
+  function needNew() {
+    markAnim = { kind: 'wiggle', t0: now() };
+    busy = false; setBusy(bSignin, false, 'signIn');
+    $('vSignin').hidden = true; $('vNew').hidden = false; view = 'new';
+    setCap('newpw'); renderRules(); newPw.focus();
+  }
+  function succeed() {
+    markAnim = { kind: 'wiggle', t0: now() };
+    confetti();
+    $('vSignin').hidden = true; $('vNew').hidden = true; $('vDone').hidden = false; view = 'done';
+    setCap('done');
+    setTimeout(() => { if (view === 'done') markAnim = { kind: 'wave', t0: now() }; }, 900);
+  }
+
+  // new password rules as little blocks
+  const RC = [['#754fc5', '#e8ddfc', '#482e82'], ['#e5844d', '#f5dcca', '#804224'], ['#ce9133', '#fbeab0', '#745420'], ['#35746e', '#d9ece6', '#214946']];
+  function rulesMet() {
+    const v = newPw.value;
+    return [v.length >= 8, /\d/.test(v), /[a-z]/.test(v) && /[A-Z]/.test(v), v.length > 0 && v === confirmPw.value];
+  }
+  function renderRules() {
+    const met = rulesMet(), box = $('rules');
+    if (!box.children.length) box.innerHTML = tr().rules.map((r, i) => `<span class="rule" style="--rc:${RC[i][0]};--rc-bg:${RC[i][1]};--rc-ink:${RC[i][2]}"><i></i><span>${r}</span></span>`).join('');
+    [...box.children].forEach((c, i) => { c.lastElementChild.textContent = tr().rules[i]; c.classList.toggle('met', met[i]); });
+    bNew.disabled = busy || !met.every(Boolean);
+  }
+  newPw.addEventListener('input', renderRules); confirmPw.addEventListener('input', renderRules);
+  $('fNew').addEventListener('submit', e => {
+    e.preventDefault();
+    if (busy || !rulesMet().every(Boolean)) return;
+    busy = true; setBusy(bNew, true, 'settingPw'); setCap('building');
+    markAnim = { kind: 'wave', t0: now() };
+    setTimeout(() => { busy = false; setBusy(bNew, false, 'setPw'); succeed(); }, reduce ? 800 : 1600);
+  });
+  $('backBtn').addEventListener('click', () => resetForm());
+
+  // show / hide password
+  const EYE = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 10S5 4 10 4s8.2 6 8.2 6-3.2 6-8.2 6S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l14 14M8.2 4.3A8 8 0 0 1 10 4c5 0 8.2 6 8.2 6a14 14 0 0 1-2.3 2.9M5.4 5.6A14 14 0 0 0 1.8 10S5 16 10 16a7.7 7.7 0 0 0 3.3-.8"/><path d="M8.2 8.3a2.6 2.6 0 0 0 3.5 3.5"/></svg>';
+  document.querySelectorAll('[data-eye]').forEach(b => {
+    b.innerHTML = EYE;
+    b.addEventListener('click', () => {
+      const inp = $(b.dataset.eye), show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (b.dataset.eye === 'newPw') confirmPw.type = inp.type;
+      b.innerHTML = show ? EYE_OFF : EYE;
+      b.setAttribute('aria-label', show ? tr().hide : tr().show);
+    });
+  });
+
+  // toasts for links that leave the page in the real app
+  const toast = $('toast'); let toastT;
+  function showToast(msg) { toast.textContent = msg; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => toast.hidden = true, 2600); }
+  document.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', () => showToast(tr()[b.dataset.toast])));
+  document.querySelectorAll('.foot nav button').forEach(b => b.addEventListener('click', () => showToast(tr().toastLegal)));
+
+  // confetti: tiny blocks burst from the logo
+  const conf = $('confetti');
+  let bits = [];
+  function confetti() {
+    if (reduce) return;
+    const card = $('card').getBoundingClientRect(), r = build.getBoundingClientRect();
+    const ox = r.left - card.left + r.width / 2, oy = r.top - card.top + r.height / 2;
+    const cols = ['#754fc5', '#e5844d', '#ce9133', '#45959a', '#486ad9', '#c2514c', '#7cbf7e'];
+    conf.innerHTML = ''; bits = [];
+    for (let i = 0; i < 22; i++) {
+      const d = document.createElement('i'); d.style.background = cols[i % cols.length];
+      const s = 6 + (i % 3) * 3; d.style.width = d.style.height = s + 'px';
+      conf.appendChild(d);
+      const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = 260 + Math.random() * 220;
+      bits.push({ d, x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 360, vr: (Math.random() - .5) * 720, t0: now() });
+    }
+  }
+
+  // ================= language =================
+  function applyLang(l) {
+    lang = l; document.documentElement.lang = l;
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    document.querySelectorAll('[data-t]').forEach(n => { const k = n.dataset.t; if (typeof tr()[k] === 'string') n.textContent = tr()[k]; });
+    setCap(capKey); applyTod(); if (view === 'new') renderRules();
+    document.querySelectorAll('[data-eye]').forEach(b => b.setAttribute('aria-label', $(b.dataset.eye).type === 'password' ? tr().show : tr().hide));
+    flipAt = now();
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+
+  // ================= time of day =================
+  let todPick = 'auto';
+  const todNow = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h < 16 && h >= 11 ? 'afternoon' : h >= 16 && h < 19 ? 'evening' : 'night'; };
+  const SUN = { morning: [96, 120], afternoon: [520, 64], evening: [560, 150], night: [520, 70] };
+  function applyTod() {
+    const tod = todPick === 'auto' ? todNow() : todPick;
+    $('scene').dataset.tod = tod;
+    $('greet').textContent = tr().greet[tod];
+    const [sx, sy] = SUN[tod];
+    sun.dataset.x = sx; sun.dataset.y = sy;
+    sun.setAttribute('opacity', tod === 'night' ? 0 : 1);
+    moon.setAttribute('opacity', tod === 'night' ? 1 : 0);
+    stars.forEach(s => s.dataset.on = tod === 'night' ? 1 : 0);
+  }
+  document.querySelectorAll('#todSeg button').forEach(b => b.addEventListener('click', () => {
+    todPick = b.dataset.v; document.querySelectorAll('#todSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); applyTod();
+  }));
+  document.querySelectorAll('#outcome button').forEach(b => b.addEventListener('click', () => {
+    outcome = b.dataset.v; document.querySelectorAll('#outcome button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+
+  // ================= reset =================
+  let townT0 = now();
+  function resetForm() {
+    busy = false; view = 'signin';
+    $('vSignin').hidden = false; $('vNew').hidden = true; $('vDone').hidden = true; err.hidden = true;
+    email.value = ''; pw.value = ''; newPw.value = ''; confirmPw.value = ''; $('rules').innerHTML = '';
+    setBusy(bSignin, false, 'signIn'); setBusy(bNew, false, 'setPw');
+    markAnim = { kind: 'none', t0: 0 }; conf.innerHTML = ''; bits = [];
+    ['stem', 'mid', 'base'].forEach(k => { if (PS[k].state === 'in') setPiece(k, 'out'); });
+    refreshSignin();
+  }
+  $('replayBtn').addEventListener('click', resetForm);
+  $('resetAll').addEventListener('click', () => { resetForm(); townT0 = now(); });
+
+  // ================= parallax =================
+  const scene = $('scene'); let px = 0, py = 0, tx = 0, ty = 0;
+  scene.addEventListener('pointermove', e => { const r = scene.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - .5; ty = (e.clientY - r.top) / r.height - .5; });
+  scene.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+
+  // ================= loop =================
+  let nextHop = 2.4;
+  function frame() {
+    const t = now(), ta = t - townT0;
+    // parallax
+    px = lerp(px, tx, .06); py = lerp(py, ty, .06);
+    tf(sky, `translate(${-14 * px} ${-8 * py})`);
+    tf(hills, `translate(${-7 * px} ${-3 * py})`);
+    // sun / moon / stars / clouds / plane
+    const sx = +sun.dataset.x || 96, sy = +sun.dataset.y || 120;
+    tf(sun, `translate(${sx} ${sy + (reduce ? 0 : 2 * Math.sin(t * 1.3))})`);
+    if (!reduce) tf(rays, `rotate(${t * 12})`);
+    tf(moon, `translate(520 70)`);
+    stars.forEach((s, i) => s.setAttribute('opacity', s.dataset.on === '1' ? (reduce ? .9 : .45 + .45 * Math.sin(t * 2 + i)) : 0));
+    clouds.forEach(c => { const x = reduce ? c.x : ((c.x + t * 9) % 760) - 60; tf(c.o, `translate(${x} ${c.y}) scale(${c.s})`); });
+    if (!reduce) {
+      const pc = (t % 16) / 5.5;
+      if (pc <= 1) {
+        const u = easeInOut(pc) * .6 + pc * .4, q = pGuide.getPointAtLength(u * pL), q2 = pGuide.getPointAtLength(Math.min(pL, u * pL + 1));
+        tf(plane, `translate(${q.x} ${q.y}) rotate(${Math.atan2(q2.y - q.y, q2.x - q.x) * 180 / Math.PI})`);
+        plane.setAttribute('opacity', 1); pMaskPath.style.strokeDashoffset = pL * (1 - u); pTrail.setAttribute('opacity', .35);
+      } else { plane.setAttribute('opacity', 0); pTrail.setAttribute('opacity', .35 * (1 - clamp((pc - 1) / .5))); }
+    }
+    // flag
+    if (flag) {
+      let top = '', bot = '';
+      for (let i = 0; i <= 8; i++) {
+        const x = i / 8 * 32, w = (reduce ? 1.5 : 3.2 * Math.sin(x / 7 - t * 6)) * (x / 32);
+        top += (i ? ' L' : 'M') + (231 + x).toFixed(1) + ' ' + (113 + w).toFixed(1);
+        bot = ' L' + (231 + x).toFixed(1) + ' ' + (135 + w).toFixed(1) + bot;
+      }
+      flag.setAttribute('d', top + bot + ' Z');
+    }
+    // real clock
+    const d = new Date(), mm = d.getMinutes() + d.getSeconds() / 60, hh = (d.getHours() % 12) + mm / 60;
+    tf(clockH, `rotate(${hh * 30} 230 224)`); tf(clockM, `rotate(${mm * 6} 230 224)`);
+    // occasional idle hop
+    if (!reduce && ta > nextHop) {
+      const cands = OBJ.filter(o => o.hop); const o = cands[Math.floor(Math.random() * cands.length)];
+      o.hopAt = t; nextHop = ta + 2.2 + Math.random() * 2;
+    }
+    // town objects: drop in on load, then hop when asked
+    OBJ.forEach(o => {
+      const f = dropFx(ta - o.delay, o.H), h = hopFx(t - o.hopAt);
+      const fx = { dy: f.dy + h.dy, sx: f.sx * h.sx, sy: f.sy * h.sy };
+      tf(o.g, place(fx, o.cx, o.by)); o.g.setAttribute('opacity', f.op);
+    });
+    // letters flip on language change
+    const fa = t - flipAt, half = fa < .18 && !reduce;
+    LET.forEach((L, i) => {
+      const want = tr().letters[i];
+      const k = reduce ? 1 : Math.abs(Math.cos(Math.PI * clamp(fa / .36)));
+      if ((fa >= .18 || reduce) && L.t.textContent !== want) { L.t.textContent = want; L.t.setAttribute('font-size', lang === 'ne' ? 24 : 25); L.t.setAttribute('font-family', lang === 'ne' ? 'Mukta, sans-serif' : 'Outfit, sans-serif'); }
+      tf(L.t, `translate(${L.cx} ${L.cy}) scale(1 ${fa < .36 ? Math.max(.02, k) : 1}) translate(${-L.cx} ${-L.cy})`);
+    });
+    // logo pieces
+    const mk = markAnim, ma = t - mk.t0;
+    Object.entries(PS).forEach(([k, p], i) => {
+      const f = pieceFx(p, t);
+      let dy = f.dy;
+      if (mk.kind === 'wave' && ma > 0 && !reduce && p.state === 'in') { const ph = ((ma - i * .14) % .9 + .9) % .9; dy += -9 * bump(ph / .4); }
+      tf(p.g, `translate(${f.dx} ${dy}) translate(${p.cx} ${p.by}) rotate(${f.rot}) scale(${f.sx} ${f.sy}) translate(${-p.cx} ${-p.by})`);
+      p.g.setAttribute('opacity', f.op);
+    });
+    const w = clamp(ma / .6);
+    tf(markG, mk.kind === 'wiggle' && !reduce ? `translate(0 ${-8 * bump(w)}) rotate(${5 * Math.sin(w * Math.PI * 4) * (1 - w)} 100 166)` : '');
+    // confetti
+    bits.forEach(b => {
+      const a = t - b.t0;
+      b.d.style.transform = `translate(${b.x + b.vx * a}px, ${b.y + b.vy * a + 620 * a * a}px) rotate(${b.r + b.vr * a}deg)`;
+      b.d.style.opacity = String(1 - clamp((a - 1) / .5));
+    });
+    requestAnimationFrame(frame);
+  }
+
+  applyLang('en'); applyTod(); refreshSignin();
+  requestAnimationFrame(frame);
+})();
+</script>
