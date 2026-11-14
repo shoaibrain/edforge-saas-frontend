@@ -482,7 +482,7 @@
     "title": "Quick Add User",
     "description": "Create user account only",
     "menuLabel": "Quick add user account",
-    "avatarHint": "A DiceBear avatar will be auto-generated from the staff member's name after creation.",
+    "avatarHint": "An avatar is generated automatically after creation. It is made on this device; the name is not sent anywhere.",
     "systemRole": "System Role",
     "createUser": "Create user",
     "sections": {

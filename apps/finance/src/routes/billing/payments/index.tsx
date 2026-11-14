@@ -26,6 +26,7 @@ import {
   FileMark,
   type SelectionAction,
 } from '@edforge/ui'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import type { ColumnDef } from '@edforge/ui'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { EntityIdDisplay } from '@edforge/archetype'
@@ -160,7 +161,9 @@ function usePaymentColumns(
         cell: ({ row }) => {
           const name = row.original.studentName
           if (!name) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-          return <IdentityCell name={name} avatarSrc={getStudentAvatarUrl(name)} />
+          // Payment rows carry no studentId; the account id is the opaque per-student seed.
+          const seed = row.original.studentAccountId
+          return <IdentityCell name={name} avatarSrc={seed ? getStudentAvatar(seed) : undefined} />
         },
         enableSorting: true,
       },
@@ -298,13 +301,6 @@ function usePaymentColumns(
     ],
     [handleVoidClick, handleRefundClick, voidIsPending, formatAmount, colSettings, navigate, activeSchoolId, t],
   )
-}
-
-// Sprint Payments UX cleanup — operator-visible avatar in the student
-// column (matches the Billing Accounts page pattern). DiceBear adventurer
-// seeded by studentName; deterministic.
-function getStudentAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`
 }
 
 function formatGatewayForLocale(gateway: string, t: Translate): string {

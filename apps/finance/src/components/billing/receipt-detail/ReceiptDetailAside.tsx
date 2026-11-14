@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, FileText, Info, Users } from 'lucide-react'
 import { Avatar } from '@edforge/ui'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { Receipt } from '@edforge/types'
@@ -77,7 +78,7 @@ export function ReceiptDetailAside({ receipt, status, settings, showAccountLink 
 
       <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
         <div className="flex items-center gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">
-          <Avatar name={receipt.studentName} size="sm" />
+          <Avatar name={receipt.studentName} src={receipt.studentId ? getStudentAvatar(receipt.studentId) : undefined} size="sm" />
           <p className="min-w-0 truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{receipt.studentName}</p>
         </div>
         {receipt.studentNumber && (

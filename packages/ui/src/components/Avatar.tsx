@@ -1,6 +1,6 @@
 import { useState, type ImgHTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { cn, getUserAvatar } from '../utils'
+import { cn } from '../utils'
 
 const avatarVariants = cva(
   'inline-flex items-center justify-center overflow-hidden select-none ring-1 ring-[rgb(var(--border-primary))] transition-all duration-200',
@@ -31,9 +31,9 @@ const avatarVariants = cva(
 export interface AvatarProps
   extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'>,
   VariantProps<typeof avatarVariants> {
-  /** Name used to generate fallback initials and DiceBear avatar */
+  /** Display name: used for the initials fallback and alt text only. */
   name?: string
-  /** Custom image source (overrides DiceBear generation) */
+  /** Image source, e.g. a `data:` URI from `@edforge/ui/avatar`. Without it, initials render. */
   src?: string
 }
 
@@ -48,8 +48,6 @@ export function Avatar({
 }: AvatarProps) {
   const [hasError, setHasError] = useState(false)
 
-  // Generate DiceBear URL if no src provided
-  const imageSrc = src || (name ? getUserAvatar(name) : undefined)
 
   // Get initials for fallback
   const initials = name
@@ -67,9 +65,9 @@ export function Avatar({
         className
       )}
     >
-      {imageSrc && !hasError ? (
+      {src && !hasError ? (
         <img
-          src={imageSrc}
+          src={src}
           alt={alt || name || 'Avatar'}
           onError={() => setHasError(true)}
           className="w-full h-full object-cover"

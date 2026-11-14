@@ -7,7 +7,7 @@
 
 import { useMemo, useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { getStaffAvatar } from '../../lib/avatar'
+import { getStaffAvatar } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '../../services/staff.service'
 
 function getInitials(staff: any): string {

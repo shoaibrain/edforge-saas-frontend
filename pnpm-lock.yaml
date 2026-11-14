@@ -100,12 +100,6 @@ importers:
       '@aibrains/shared-types':
         specifier: ^0.86.0
         version: 0.86.0(zod@3.24.4)
-      '@dicebear/collection':
-        specifier: 9.4.2
-        version: 9.4.2(@dicebear/core@9.4.2)
-      '@dicebear/core':
-        specifier: ^9.4.2
-        version: 9.4.2
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -992,6 +986,12 @@ importers:
 
   packages/ui:
     dependencies:
+      '@dicebear/collection':
+        specifier: 9.4.2
+        version: 9.4.2(@dicebear/core@9.4.2)
+      '@dicebear/core':
+        specifier: ^9.4.2
+        version: 9.4.2
       '@headlessui/react':
         specifier: ^2.2.0
         version: 2.2.10(react-dom@19.2.5(react@19.2.5))(react@19.2.5)

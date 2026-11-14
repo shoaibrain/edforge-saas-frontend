@@ -11,6 +11,7 @@
 
 import { Check, Loader2, MinusCircle, Send, Wallet, XCircle } from 'lucide-react'
 import { Avatar, Button, PdfAction } from '@edforge/ui'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
@@ -84,7 +85,7 @@ export function InvoiceDetailHeader({
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           {invoice.studentName && (
             <span className="inline-flex items-center gap-1.5">
-              <Avatar name={invoice.studentName} size="xs" />
+              <Avatar name={invoice.studentName} src={invoice.studentId ? getStudentAvatar(invoice.studentId) : undefined} size="xs" />
               {invoice.studentName}
             </span>
           )}

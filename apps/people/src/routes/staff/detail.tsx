@@ -71,7 +71,7 @@ import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
 import { useRemoveAssignment } from '../../hooks'
-import { getStaffAvatar } from '../../lib/avatar'
+import { getStaffAvatar } from '@edforge/ui/avatar'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 

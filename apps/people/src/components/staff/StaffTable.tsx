@@ -25,7 +25,7 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffRoleChip } from './StaffRoleChip'
 import { getStatusI18nKey } from './StaffStatusBadge'
 import { AccessChip } from './AccessChip'
-import { getStaffAvatar } from '../../lib/avatar'
+import { getStaffAvatar } from '@edforge/ui/avatar'
 import { formatDate } from '../../lib/utils'
 
 // ============================================================================

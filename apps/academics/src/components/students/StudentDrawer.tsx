@@ -32,6 +32,7 @@ import {
   UserMinus,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { StudentStatusBadge } from './StudentStatusBadge'
 
@@ -41,10 +42,6 @@ import { StudentStatusBadge } from './StudentStatusBadge'
 
 function getInitials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
-}
-
-function getAvatarUrl(seed: string, size = 128): string {
-  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&size=${size}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`
 }
 
 function formatDate(dateStr: string | undefined): string {
@@ -325,7 +322,7 @@ export function StudentDrawer({
                     {/* Avatar (48px compromise per Amendment 15) */}
                     <div className="flex-shrink-0 w-12 h-12 rounded-xl overflow-hidden bg-surface-tertiary shadow-sm ring-1 ring-[rgb(var(--border-secondary))]">
                       <img
-                        src={getAvatarUrl(student.studentId, 64)}
+                        src={getStudentAvatar(student.studentId)}
                         alt={getInitials(student.firstName, student.lastName)}
                         className="w-full h-full object-cover"
                       />

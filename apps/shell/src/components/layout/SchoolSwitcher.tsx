@@ -26,7 +26,7 @@ import { tenantService } from '../../services/tenant.service'
 import { useShell } from '../../lib/shell-context'
 import { getRoleCategory } from '@edforge/types'
 import type { School as SchoolType } from '@edforge/types'
-import { getSchoolAvatar } from '../../lib/avatar'
+import { getSchoolAvatar } from '@edforge/ui/avatar'
 import { cn } from '../../lib/utils'
 
 export function SchoolSwitcher() {

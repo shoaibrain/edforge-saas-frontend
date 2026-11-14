@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Avatar, cn } from '@edforge/ui'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentAccount } from '@edforge/types'
@@ -100,7 +101,7 @@ export function AccountAside({
 
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">
-          <Avatar name={name} size="sm" />
+          <Avatar name={name} src={getStudentAvatar(account.studentId)} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</p>
             {account.gradeLevel && (

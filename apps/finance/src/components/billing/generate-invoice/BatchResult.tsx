@@ -11,6 +11,7 @@ import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { AlertCircle, Check, Loader2, RotateCcw, Send } from 'lucide-react'
 import { Avatar, Button, cn } from '@edforge/ui'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { useIssueInvoicesInChunks, type BulkSkippedStudent } from '@edforge/finance-services'
 import { CARD, CARD_HEAD, CARD_TITLE } from './styles'
@@ -166,7 +167,7 @@ export function BatchResult(props: BatchResultProps) {
               const name = props.nameOf(skip.studentId) ?? t('generateInvoices.result.unknownStudent')
               return (
                 <li key={`${skip.studentId}-${i}`} className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-b border-[rgb(var(--border-primary))] px-4 py-3 text-sm last:border-b-0">
-                  <Avatar name={name} size="sm" />
+                  <Avatar name={name} src={getStudentAvatar(skip.studentId)} size="sm" />
                   <span className="min-w-48 flex-1 font-medium text-[rgb(var(--text-primary))]">{name}</span>
                   <span className="text-[rgb(var(--text-tertiary))]">{t(SKIP_REASON_KEYS[skip.reason] ?? 'generateInvoices.result.skipped')}</span>
                   {skip.invoiceId && (
@@ -208,7 +209,7 @@ export function BatchResult(props: BatchResultProps) {
               const name = props.nameOf(failure.studentId) ?? t('generateInvoices.result.unknownStudent')
               return (
                 <li key={`${failure.studentId}-${i}`} className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-b border-[rgb(var(--border-primary))] px-4 py-3 text-sm last:border-b-0">
-                  <Avatar name={name} size="sm" />
+                  <Avatar name={name} src={getStudentAvatar(failure.studentId)} size="sm" />
                   <span className="min-w-48 flex-1 font-medium text-[rgb(var(--text-primary))]">{name}</span>
                   <span className="text-[rgb(var(--text-tertiary))]">{failure.reason}</span>
                 </li>

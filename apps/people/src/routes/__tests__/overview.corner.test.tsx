@@ -60,9 +60,6 @@ vi.mock('../../components/staff/StaffRoleChip', () => ({
 vi.mock('../../components/staff/StaffRoleBadge', () => ({
   getRoleI18nKey: (role: string) => role,
 }))
-vi.mock('../../lib/avatar', () => ({
-  getStaffAvatar: () => '',
-}))
 
 import { Overview } from '../overview'
 

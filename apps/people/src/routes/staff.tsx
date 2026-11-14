@@ -44,7 +44,7 @@ import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
 import { usePaginatedQuery, useDebounce, useModalState, useStaffList } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
-import { getStaffAvatar } from '../lib/avatar'
+import { getStaffAvatar } from '@edforge/ui/avatar'
 import {
   BulkDeleteStaffModal,
   CreateUserModal,

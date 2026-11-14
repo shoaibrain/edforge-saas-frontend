@@ -21,7 +21,7 @@ import {
   type DataTableColumnMeta,
   type TablePreset,
 } from '@edforge/ui'
-import { getStudentAvatar } from '../../lib/avatar'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import { gradeSort } from '@edforge/types'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { StudentStatusBadge } from './StudentStatusBadge'

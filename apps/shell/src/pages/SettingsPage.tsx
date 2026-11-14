@@ -19,7 +19,7 @@ import {
   Settings,
 } from 'lucide-react'
 import { useAuthStore } from '../stores/auth.store'
-import { getUserAvatar } from '../lib/avatar'
+import { getUserAvatar } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import { QuickActionPill, type QuickActionProps } from '../components/settings/SettingsShared'
 
@@ -46,7 +46,7 @@ export default function SettingsPage() {
 
 function SettingsOverviewPage() {
   const user = useAuthStore((s) => s.user)
-  const avatarUrl = getUserAvatar(user?.name || 'User')
+  const avatarUrl = getUserAvatar(user?.id || 'user')
 
   return (
     <div className="max-w-4xl mx-auto px-6 py-8">

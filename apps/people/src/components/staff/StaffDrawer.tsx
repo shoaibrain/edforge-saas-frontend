@@ -37,7 +37,7 @@ import { focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } 
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffStatusBadge } from './StaffStatusBadge'
 import { getRoleI18nKey } from './StaffRoleBadge'
-import { getStaffAvatar } from '../../lib/avatar'
+import { getStaffAvatar } from '@edforge/ui/avatar'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 
 // ============================================================================
