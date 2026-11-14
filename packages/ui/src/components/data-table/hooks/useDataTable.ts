@@ -22,6 +22,7 @@ import type { DataTableDensity, PaginationConfig } from '../types'
 import {
   readPersistedTableState,
   usePersistTableState,
+  writePersistedTableState,
 } from './useTablePersistence'
 
 interface UseDataTableOptions<TData> {
@@ -49,6 +50,12 @@ interface UseDataTableOptions<TData> {
 
   // Persistence + initial values
   tableId?: string
+  /**
+   * The table is given `serverPagination`. Its search text is then neither
+   * restored nor saved: client search over a partial page set, restored on a
+   * later visit, hides rows behind a filter the operator did not just type.
+   */
+  serverPaginated?: boolean
   defaultSort?: SortingState
   initialDensity?: DataTableDensity
 }
@@ -89,6 +96,7 @@ export function useDataTable<TData>(
     initialColumnVisibility = {},
     pagination,
     tableId,
+    serverPaginated = false,
     defaultSort,
     initialDensity = 'comfortable',
   } = options
@@ -97,7 +105,18 @@ export function useDataTable<TData>(
   // tableId changes mid-life (very rare; would mean the same component is
   // being repurposed for a different table).
   const persisted = useMemo(
-    () => readPersistedTableState(tableId),
+    () => {
+      const state = readPersistedTableState(tableId)
+      // Migration: drop a search saved before server tables stopped saving it.
+      if (serverPaginated && tableId && state?.globalFilter !== undefined) {
+        const rest = { ...state }
+        delete rest.globalFilter
+        writePersistedTableState(tableId, rest)
+        return rest
+      }
+      return state
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per tableId, as before
     [tableId]
   )
 
@@ -112,7 +131,8 @@ export function useDataTable<TData>(
   )
   const [expanded, setExpanded] = useState<ExpandedState>({})
   // Search text is controlled here so it can persist per tableId (survives
-  // reload / route re-entry) alongside the column filters.
+  // reload / route re-entry) alongside the column filters. Server-paginated
+  // tables never restore it (see `serverPaginated`).
   const [globalFilter, setGlobalFilter] = useState<string>(
     persisted?.globalFilter ?? ''
   )
@@ -245,7 +265,7 @@ export function useDataTable<TData>(
     pageSize: pageState.pageSize,
     columnFilters,
     sorting,
-    globalFilter,
+    ...(serverPaginated ? {} : { globalFilter }),
   })
 
   return { table, density, setDensity }

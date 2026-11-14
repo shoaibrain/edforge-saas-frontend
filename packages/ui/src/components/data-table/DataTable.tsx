@@ -105,6 +105,7 @@ export function DataTable<TData>({
     initialColumnVisibility,
     pagination: resolvedPagination,
     tableId,
+    serverPaginated: !!serverPagination,
     defaultSort,
     initialDensity: densityProp,
   })
