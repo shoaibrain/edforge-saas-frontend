@@ -256,7 +256,12 @@ export interface DashboardSummary {
    * `totalCollected` or `collectionRate`. Absent on older servers.
    */
   previousBalanceCollected?: number
+  /** Σ amountDue of issued invoices; excludes previous dues (FIN-8.10). */
   outstanding: number
+  /** FIN-8.10: what `outstanding` sums. Absent on older servers. */
+  outstandingSource?: 'invoices'
+  /** FIN-8.10: a read stopped at the server's row ceiling; every figure is partial. */
+  truncated?: boolean
   overdue: number
   collectionRate: number // 0-100
   invoicesByStatus: Record<string, number>

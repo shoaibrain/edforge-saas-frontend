@@ -54,7 +54,13 @@
       "thisMonth": "यो महिना",
       "region": "मुख्य मेट्रिक्स",
       "previousBalanceCollected": "अघिल्लो बाँकी सङ्कलन",
-      "previousBalanceCollectedSub": "सङ्कलित रकममा समावेश छैन"
+      "previousBalanceCollectedSub": "सङ्कलित रकममा समावेश छैन",
+      "invoicedOutstanding": "बीजक अनुसार बाँकी",
+      "accountBalances": "खाता बाँकी (अघिल्लो बाँकी सहित)",
+      "accountBalancesSub": "{{count}} खातामा बाँकी, अहिलेसम्म",
+      "accountBalancesSub_other": "{{count}} खाताहरूमा बाँकी, अहिलेसम्म",
+      "accountBalancesFailed": "लोड गर्न सकिएन। पुन: प्रयास गर्न थिच्नुहोस्।",
+      "loading": "लोड हुँदैछ…"
     },
     "empty": {
       "noPaymentsTitle": "अहिलेसम्म भुक्तानी छैन",
@@ -125,7 +131,8 @@
       "invoicedViaAgreementLabel": "सम्झौताद्वारा बीजक",
       "invoicedCount": "{{count}} बीजक",
       "invoicedCount_other": "{{count}} बीजकहरू"
-    }
+    },
+    "partialFigures": "आंशिक अंकहरू: सर्भर आफ्नो पङ्क्ति सीमामा रोकियो, त्यसैले यहाँका केही कुल रकम कम छन्।"
   },
   "invoices": {
     "kpi": {
@@ -1383,7 +1390,8 @@
       "accounts": "{{count}} खाता",
       "accounts_other": "{{count}} खाताहरू",
       "withBalanceCount": "{{count}} बाँकी भएका",
-      "noBalance": "बाँकी छैन"
+      "noBalance": "बाँकी छैन",
+      "accountBalances": "खाता बाँकी (अघिल्लो बाँकी सहित)"
     },
     "actions": {
       "sendStatement": "स्टेटमेन्ट पठाउनुहोस्",

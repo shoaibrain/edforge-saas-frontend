@@ -345,6 +345,8 @@ export interface FinanceMockOptions {
   generateResponse?: 'ok' | 'agreement_active' | 'agreement_active_no_existing'
   provenanceBody?: Dict
   dashboard?: Dict
+  /** GET /student-accounts/summary (dashboard "Account balances"). */
+  studentAccountsSummary?: Dict
   studentFamilyBody?: Dict
   familyOpenInvoicesBody?: Dict
   feeStructures?: Dict[]
@@ -520,6 +522,21 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   // ── Finance: dashboard summary ─────────────────────────────────────────────
   await page.route('**/api/finance/schools/*/dashboard/summary**', (route) =>
     route.fulfill(json(opts.dashboard ?? dashboardSummary())),
+  )
+
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
+    route.fulfill(
+      json(
+        opts.studentAccountsSummary ?? {
+          totalAccounts: 20,
+          accountsWithBalance: 7,
+          accountsFullyPaid: 10,
+          totalOutstanding: 210000,
+          totalPaid: 320000,
+          truncated: false,
+        },
+      ),
+    ),
   )
 
   // ── Finance: family open invoices ──────────────────────────────────────────

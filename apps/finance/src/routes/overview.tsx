@@ -23,7 +23,9 @@ import {
   WidgetGrid,
   WidgetCard,
   WidgetErrorBoundaryV2,
+  InlineAlert,
 } from "@edforge/ui";
+import { useStudentAccountSummary } from "@edforge/finance-services";
 import { useCurrency } from "@edforge/types/use-currency";
 import { useTranslation } from "@edforge/i18n";
 import { useFinanceSettings, useFinanceSettingsReady } from "../layouts/FinanceLayout";
@@ -100,6 +102,11 @@ function FinanceOverviewContent({ schoolId }: { schoolId: string }) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("payments");
   const data = useFinanceOverviewV2(schoolId);
+  // Account balances include previous dues; the dashboard's `outstanding` is
+  // invoices only (FIN-8.10). School-wide and current, not period-filtered.
+  const accountSummary = useStudentAccountSummary(schoolId);
+  const balances =
+    typeof accountSummary.data?.totalOutstanding === "number" ? accountSummary.data : null;
   const { stagger, fadeInUp } = useMotionVariants();
   const settings = useFinanceSettings();
   const settingsReady = useFinanceSettingsReady();
@@ -168,12 +175,36 @@ function FinanceOverviewContent({ schoolId }: { schoolId: string }) {
         ]
       : []),
     {
-      label: t("overview.kpi.outstanding"),
+      label: t("overview.kpi.invoicedOutstanding"),
       value: money(kpi.outstanding),
       iconSignature: "finance_receipt",
       state: "normal",
       sub: t("overview.kpi.awaiting", { count: kpi.outstandingInvoiceCount }),
     },
+    balances
+      ? {
+          label: t("overview.kpi.accountBalances"),
+          value: `${money(balances.totalOutstanding)}${balances.truncated ? "+" : ""}`,
+          iconSignature: "finance_receipt",
+          state: "normal",
+          sub: t("overview.kpi.accountBalancesSub", { count: balances.accountsWithBalance ?? 0 }),
+        }
+      : accountSummary.isError || accountSummary.data
+        ? {
+            label: t("overview.kpi.accountBalances"),
+            value: "—",
+            iconSignature: "finance_receipt",
+            state: "muted",
+            sub: t("overview.kpi.accountBalancesFailed"),
+            onClick: () => void accountSummary.refetch(),
+          }
+        : {
+            label: t("overview.kpi.accountBalances"),
+            value: "—",
+            iconSignature: "finance_receipt",
+            state: "muted",
+            sub: t("overview.kpi.loading"),
+          },
     kpi.overdue > 0
       ? {
           label: t("overview.kpi.overdue"),
@@ -293,8 +324,13 @@ function FinanceOverviewContent({ schoolId }: { schoolId: string }) {
       />
 
       {/* ---- StatBand — KPI summary ---- */}
+      {(data.truncated || balances?.truncated) && (
+        <InlineAlert variant="warning" data-testid="finance-overview-partial">
+          {t("overview.partialFigures")}
+        </InlineAlert>
+      )}
       <motion.div variants={fadeInUp} initial="hidden" animate="visible">
-        <StatBand metrics={metrics} ariaLabel={t("overview.kpi.region")} />
+        <StatBand metrics={metrics} ariaLabel={t("overview.kpi.region")} data-testid="finance-overview-kpis" />
       </motion.div>
 
       {/* ---- ⑤ WidgetCard grid ---- */}

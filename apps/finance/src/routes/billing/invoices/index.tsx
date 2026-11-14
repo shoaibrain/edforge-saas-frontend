@@ -27,6 +27,7 @@ import {
   StatBand,
   type StatMetric,
   Select,
+  InlineAlert,
   type ColumnDef,
 } from '@edforge/ui'
 import { EntityIdDisplay, UuidBadge } from '@edforge/archetype'
@@ -554,7 +555,7 @@ export default function InvoicesPage() {
       sub: t('invoices.paidCount', { count: kpi.paidCount }),
     },
     {
-      label: t('overview.kpi.outstanding'),
+      label: t('overview.kpi.invoicedOutstanding'),
       value: money(kpi.outstanding),
       iconSignature: 'finance_receipt',
       state: 'normal',
@@ -654,6 +655,11 @@ export default function InvoicesPage() {
       </AttentionCorner>
 
       {/* ---- StatBand — KPI summary (Overdue → critical pill) ---- */}
+      {dashboard?.truncated && (
+        <InlineAlert variant="warning" data-testid="invoices-kpi-partial">
+          {t('overview.partialFigures')}
+        </InlineAlert>
+      )}
       <StatBand metrics={metrics} ariaLabel={t('invoices.kpi.region')} />
 
       {/* List-query error — surfaced inline so an invalid filter / 5xx isn't

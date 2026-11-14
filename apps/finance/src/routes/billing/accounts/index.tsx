@@ -336,7 +336,7 @@ export default function StudentAccountsPage() {
       sub: t('studentAccount.summary.accounts', { count: kpi.totalStudents }),
     },
     {
-      label: t('studentAccount.summary.outstanding'),
+      label: t('studentAccount.summary.accountBalances'),
       value: `${formatCompact(kpi.totalOutstanding)}${countSuffix}`,
       iconSignature: 'finance_receipt',
       state: 'normal',
