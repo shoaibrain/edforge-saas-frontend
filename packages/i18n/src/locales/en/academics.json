@@ -462,13 +462,15 @@
       "amount": "Previous dues (NPR)",
       "reviseTitle": "Revise previous dues?",
       "reviseMessage": "Revise previous dues from {{from}} to {{to}}? This adds an audit-trailed adjustment to the ledger; the original entry stays.",
-      "revise": "Revise"
+      "revise": "Revise",
+      "profileSavedBalanceNot": "The profile was saved, but the previous dues were not changed. See the message in the form."
     },
     "editStudent": {
       "unsavedTitle": "Discard changes?",
       "unsavedMessage": "You have unsaved changes. Close without saving?",
       "discard": "Discard",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "saved": "Student updated"
     }
   },
   "privacy": {

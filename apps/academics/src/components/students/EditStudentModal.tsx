@@ -29,6 +29,7 @@ import type { StudentAccount } from '@edforge/types'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { getSchoolContext, onSchoolChange } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
+import { toast } from 'sonner'
 import { useUpdateStudent } from '../../hooks'
 import { parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -122,6 +123,9 @@ function pickAccountForStudent(
   return items.find(a => a.studentId === studentId) ?? null
 }
 
+/** Fields saved by the student PATCH; the previous-dues fields go to the finance PUT. */
+const PROFILE_FIELDS = ['firstName', 'lastName', 'middleName', 'dateOfBirth', 'gender', 'currentGradeLevel', 'email', 'phone'] as const
+
 function formatNpr(amount: number | undefined): string {
   if (amount === undefined || amount === null) return 'NPR 0'
   return `NPR ${amount.toLocaleString('en-NP', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
@@ -214,15 +218,20 @@ export function EditStudentModal({
     control,
     reset,
     setError,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<EditStudentFormData>({
     resolver: zodResolver(editStudentFormSchema),
   })
 
-  // Reset form when student or account changes. Re-running after
-  // accountsQuery resolves prefills the financial fields without a
-  // second mount.
+  // Reset the form when the modal opens, the student changes, or the billing
+  // account first resolves (to prefill the financial fields). A refetch of the
+  // same student or account must not reset: it would wipe what the operator
+  // typed, the field errors, the history warning and the idempotency key.
+  const resetKey = open ? `${student?.studentId ?? ''}|${billingAccount?.id ?? ''}` : null
+  const lastResetKey = useRef<string | null>(null)
   useEffect(() => {
+    if (resetKey === lastResetKey.current) return
+    lastResetKey.current = resetKey
     if (open && student) {
       reset({
         firstName: student.firstName,
@@ -243,7 +252,9 @@ export function EditStudentModal({
       setHistoryConfirm(false)
       setOpeningError(null)
     }
-  }, [open, student, billingAccount, reset])
+    // Keyed on resetKey on purpose: the student and account objects change on every refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey])
 
   // Auto-focus first input when modal opens
   useEffect(() => {
@@ -323,10 +334,14 @@ export function EditStudentModal({
       if (!ok) return
     }
 
+    const profileChanged = PROFILE_FIELDS.some((f) => dirtyFields[f])
+    let profileSaved = false
     try {
-      await updateMutation.mutateAsync({
-        studentId: student.studentId,
-        data: {
+      if (profileChanged) {
+        await updateMutation.mutateAsync({
+          studentId: student.studentId,
+          silent: true,
+          data: {
           firstName: data.firstName,
           lastName: data.lastName,
           middleName: data.middleName || undefined,
@@ -338,7 +353,9 @@ export function EditStudentModal({
             phone: data.phone || undefined,
           },
         },
-      })
+        })
+        profileSaved = true
+      }
 
       // Run the opening-balance PUT only when financial fields actually
       // changed AND we have an accountId resolved. Sequential — student
@@ -359,6 +376,8 @@ export function EditStudentModal({
           await setOpeningBalanceMutation.mutateAsync({ accountId, idempotencyKey: openingKeyRef.current.key, payload })
         } catch (error) {
           const { code, params } = refusalOf(error)
+          // The profile part (if any) did save; say so, without claiming success.
+          if (profileSaved) toast.warning(t('studentsModule.previousDues.profileSavedBalanceNot'))
           switch (code) {
             case 'IDEMPOTENCY_KEY_REUSED':
               openingKeyRef.current = null
@@ -374,11 +393,12 @@ export function EditStudentModal({
               setHistoryConfirm(true)
               setError('openingBalanceNote', { message: 'A note is required for an account that already has invoices or payments.' })
               return
-            case 'OPENING_BALANCE_BELOW_SETTLED':
-              setError('openingBalance', {
-                message: `Can't go below ${formatNpr(Number(params?.settled ?? 0))}, which is already collected. Void or refund those payments first.`,
-              })
+            case 'OPENING_BALANCE_BELOW_SETTLED': {
+              const message = `Can't go below ${formatNpr(Number(params?.settled ?? 0))}, which is already collected. Void or refund those payments first.`
+              setError('openingBalance', { message })
+              setOpeningError(message)
               return
+            }
             case 'APPROVER_REQUIRED':
               setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
               return
@@ -391,6 +411,7 @@ export function EditStudentModal({
         }
         openingKeyRef.current = null
       }
+      if (profileSaved || financialChanged) toast.success(t('studentsModule.editStudent.saved'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)

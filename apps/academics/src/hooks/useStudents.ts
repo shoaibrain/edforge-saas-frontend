@@ -183,7 +183,8 @@ export function useUpdateStudent() {
   return useMutation<
     StudentResponseDto,
     Error,
-    { studentId: string; data: UpdateStudentDto }
+    /** `silent`: the caller reports the outcome itself (it saves more than the profile). */
+    { studentId: string; data: UpdateStudentDto; silent?: boolean }
   >({
     mutationFn: ({ studentId, data }) => updateStudent(studentId, data),
     onSuccess: (data, variables) => {
@@ -198,7 +199,7 @@ export function useUpdateStudent() {
         queryKey: studentKeys.profile(variables.studentId),
       })
 
-      toast.success('Student updated successfully')
+      if (!variables.silent) toast.success('Student updated successfully')
     },
     onError: (error) => {
       const parsed = parseApiError(error)

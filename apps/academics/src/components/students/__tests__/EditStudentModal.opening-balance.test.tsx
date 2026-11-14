@@ -116,7 +116,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     fireEvent.change(field('openingBalance'), { target: { value: '1000' } })
     await save()
-    await waitFor(() => expect(screen.getByText(/Can't go below NPR 1,500, which is already collected/)).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText(/Can't go below NPR 1,500, which is already collected/).length).toBe(2))
   })
 
   it('403 APPROVER_REQUIRED says who can lower it', async () => {
