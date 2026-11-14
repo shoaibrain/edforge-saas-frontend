@@ -2059,7 +2059,10 @@
       "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
       "reversal_on_written_off": "Voiding or refunding a payment on a written-off invoice needs the school's Principal or a tenant administrator."
     },
-    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous balance was carried in (its as-of date). Pick a later date, or change the previous balance's as-of date."
+    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous balance was carried in (its as-of date). Pick a later date, or change the previous balance's as-of date.",
+    "refundApprovalRequired": "This refund is above the amount that needs approval. Send a refund request; another finance user approves it.",
+    "refundApprovalPolicyUnavailable": "The refund approval setting could not be checked just now. Try again in a moment.",
+    "invalidRefundTarget": "That invoice is not one this payment paid. Choose one of the payment's invoices."
   },
   "auditTrail": {
     "title": "Audit trail",
@@ -2141,6 +2144,24 @@
       "approverRequired": "Adjusting a charge needs the school's Principal or a tenant administrator.",
       "keyReused": "This adjustment was already sent with different details. Close the dialog and start again.",
       "concurrent": "The invoice changed while you were adjusting it. Close the dialog and try again."
+    }
+  },
+  "refundRequests": {
+    "requestApproval": "Request approval",
+    "needsApproval": "Refunds above {{threshold}} need another finance user's approval. Send a request; the refund is made from it once it is approved.",
+    "approvalRequired": "Refunds above {{threshold}} need another finance user's approval, so nothing was refunded. Send a request for approval with the same amount and reason.",
+    "approvalRequiredNoRequest": "Refunds above {{threshold}} need another finance user's approval, so nothing was refunded.",
+    "policyUnavailable": "The refund approval setting could not be checked just now, so nothing was refunded. Try again in a moment.",
+    "retry": "Try again",
+    "requestSent": "Refund request sent for approval",
+    "createFailed": "The refund request could not be sent.",
+    "invoiceLabel": "Invoice the refund is for",
+    "invoiceOption": "Invoice {{n}} ({{amount}})",
+    "blocked": {
+      "noInvoice": "This payment has no invoice, so no refund request can be made for it."
+    },
+    "refused": {
+      "invalidTarget": "That invoice is not one this payment paid. Choose one of the payment's invoices."
     }
   }
 }

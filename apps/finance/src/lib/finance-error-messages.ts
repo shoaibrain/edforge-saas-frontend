@@ -38,6 +38,9 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   TRANSACTION_TOO_LARGE: 'financeErrors.transactionTooLarge',
   INVALID_CURSOR: 'financeErrors.invalidCursor',
   PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF: 'financeErrors.paymentPaidDateBeforeOpeningAsOf',
+  REFUND_APPROVAL_REQUIRED: 'financeErrors.refundApprovalRequired',
+  REFUND_APPROVAL_POLICY_UNAVAILABLE: 'financeErrors.refundApprovalPolicyUnavailable',
+  INVALID_REFUND_TARGET: 'financeErrors.invalidRefundTarget',
 }
 
 /** The concession an APPROVER_REQUIRED refusal names in `params.action`. */

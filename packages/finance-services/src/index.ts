@@ -301,3 +301,7 @@ export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
 export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
 export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
+
+// FIN-7.4–7.6 — refund requests (approval before a refund)
+export { createRefundRequest, refundRequestsService } from './services/refund-requests.service'
+export { useCreateRefundRequest, refundRequestKeys } from './hooks/useRefundRequests'

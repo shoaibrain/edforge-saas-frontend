@@ -231,6 +231,55 @@ export interface CreateRefundDto {
 }
 
 // ============================================================================
+// REFUND REQUESTS (FIN-7.4–7.6)
+// ============================================================================
+
+export type RefundRequestStatus =
+  | 'requested'
+  | 'pending_approval'
+  | 'approved'
+  | 'processing'
+  | 'completed'
+  | 'rejected'
+
+/** A refund asked for and awaiting, or past, approval. The `*By` fields are user ids. */
+export interface RefundRequest {
+  id: string
+  paymentId: string
+  invoiceId: string
+  studentId: string
+  schoolId: string
+  amount: number
+  currency: string
+  reason: string
+  requestedBy: string
+  requestedAt: string
+  status: RefundRequestStatus
+  approvedBy?: string | null
+  approvedAt?: string | null
+  rejectedReason?: string | null
+  processedAt?: string | null
+  gatewayRefundId?: string | null
+  paymentRefundId?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateRefundRequestDto {
+  paymentId: string
+  invoiceId: string
+  amount: number
+  reason: string
+}
+
+/** The tenant's refund approval setting (`policies` in /tenants/my/settings). */
+export interface RefundApprovalPolicy {
+  enabled: boolean
+  /** Tenant currency. A refund above it needs an approved request; equal passes. */
+  threshold: number
+}
+
+// ============================================================================
 // PAYMENT FILTER
 // ============================================================================
 

@@ -40,13 +40,14 @@ import {
   useSchoolPayments,
   useVoidPayment,
   useCreateRefund,
+  useCreateRefundRequest,
   useExportPaymentsCsv,
   useDownloadReceiptPdf,
   buildServerPaginationProps,
 } from '@edforge/finance-services'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { formatGatewayLabel } from '@edforge/types'
-import type { CreateRefundDto, Payment } from '@edforge/types'
+import type { CreateRefundDto, CreateRefundRequestDto, Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
@@ -58,6 +59,7 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { useRefundApprovalPolicy } from '../../../lib/tenant-settings'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -373,6 +375,8 @@ export default function PaymentsPage() {
   const countSuffix = hasMore ? '+' : ''
   const voidMutation = useVoidPayment(schoolId ?? '')
   const refundMutation = useCreateRefund(schoolId ?? '')
+  const refundRequestMutation = useCreateRefundRequest(schoolId ?? '')
+  const refundApprovalPolicy = useRefundApprovalPolicy()
   const exportCsvMutation = useExportPaymentsCsv()
 
   const paymentList = useMemo(() => (Array.isArray(payments) ? payments : []), [payments])
@@ -417,6 +421,12 @@ export default function PaymentsPage() {
     // A refusal is explained inside the dialog, which stays open.
     await refundMutation.mutateAsync({ paymentId: refundTarget.id, data })
     toast.success(t('paymentsList.refundSuccess'))
+    setRefundTarget(null)
+  }
+
+  const handleRefundRequest = async (data: CreateRefundRequestDto) => {
+    await refundRequestMutation.mutateAsync(data)
+    toast.success(t('refundRequests.requestSent'))
     setRefundTarget(null)
   }
 
@@ -709,9 +719,11 @@ export default function PaymentsPage() {
           <RefundPaymentDialog
             payment={refundTarget}
             schoolId={schoolId ?? ''}
-            isPending={refundMutation.isPending}
+            isPending={refundMutation.isPending || refundRequestMutation.isPending}
             onConfirm={handleRefundConfirm}
             onCancel={() => setRefundTarget(null)}
+            approvalPolicy={refundApprovalPolicy}
+            onRequestApproval={handleRefundRequest}
           />
         )}
       </AnimatePresence>

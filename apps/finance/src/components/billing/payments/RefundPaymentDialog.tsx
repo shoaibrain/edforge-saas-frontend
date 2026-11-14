@@ -13,6 +13,10 @@
  *   second is offered only while charge adjustments are on, only for a
  *   payment made against a single invoice, and only to a Principal at the
  *   school or a TenantAdmin (a concession).
+ * - Refund approval (FIN-7.4): with approval on for the tenant and the amount
+ *   above its threshold, or after the server answers 403
+ *   REFUND_APPROVAL_REQUIRED, the dialog sends a refund request for another
+ *   finance user to approve instead of refunding.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -20,7 +24,7 @@ import { motion } from 'framer-motion'
 import { Loader2, X } from 'lucide-react'
 import { Button, RadioGroup } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
+import type { CreateRefundDto, CreateRefundRequestDto, Payment, RefundApprovalPolicy, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -31,6 +35,7 @@ import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { markChargeAdjustmentsDisabled, useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { canReducePrice } from './refund-mode'
+import { refundNeedsApproval } from '../../../lib/tenant-settings'
 
 const REFUSAL_KEYS: Record<string, string> = {
   PAYMENT_REFUND_EXCEEDS_AMOUNT: 'paymentsList.refundRefused.exceeds',
@@ -42,10 +47,19 @@ const REFUSAL_KEYS: Record<string, string> = {
   INVOICE_NOT_ADJUSTABLE: 'paymentsList.refundRefused.notAdjustable',
   CHARGE_ADJUSTMENTS_DISABLED: 'paymentsList.refundRefused.adjustmentsDisabled',
   APPROVER_REQUIRED: 'paymentsList.refundRefused.approverRequired',
+  INVALID_REFUND_TARGET: 'refundRequests.refused.invalidTarget',
 }
 
 
 const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
+
+/** The invoices a refund request can name: the payment's own, or its invoice targets. */
+export function requestInvoiceTargets(payment: Pick<Payment, 'invoiceId' | 'applications'>): Array<{ invoiceId: string; amount?: number }> {
+  if (payment.invoiceId) return [{ invoiceId: payment.invoiceId }]
+  return (payment.applications ?? []).flatMap((a) =>
+    a.targetType === 'invoice' ? [{ invoiceId: a.invoiceId, amount: a.amount }] : [],
+  )
+}
 
 export function refundableOf(payment: Pick<Payment, 'amount' | 'refunds'>): number {
   const refunded = (payment.refunds ?? [])
@@ -60,6 +74,8 @@ export function RefundPaymentDialog({
   isPending,
   onConfirm,
   onCancel,
+  approvalPolicy,
+  onRequestApproval,
 }: {
   payment: Payment
   schoolId: string
@@ -67,6 +83,10 @@ export function RefundPaymentDialog({
   /** Records the refund; rejects with the API error when the server refuses. */
   onConfirm: (data: CreateRefundDto) => Promise<void>
   onCancel: () => void
+  /** The tenant's refund approval setting; null or absent when unknown. */
+  approvalPolicy?: RefundApprovalPolicy | null
+  /** Sends a refund request; without it the dialog never offers one. */
+  onRequestApproval?: (data: CreateRefundRequestDto) => Promise<void>
 }) {
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
@@ -97,6 +117,15 @@ export function RefundPaymentDialog({
   const priceReducedBlock = !approver ? 'approverOnly' : !singleInvoice ? 'singleInvoiceOnly' : null
   const mode: RefundMode = adjustmentsOn && !priceReducedBlock ? chosenMode : 'return_money'
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [retryable, setRetryable] = useState(false)
+  // A 403 REFUND_APPROVAL_REQUIRED is the server's word on the setting,
+  // whatever this page read of it.
+  const [serverPolicy, setServerPolicy] = useState<RefundApprovalPolicy | null>(null)
+  const invoiceTargets = requestInvoiceTargets(payment)
+  const [requestInvoiceId, setRequestInvoiceId] = useState<string>(() => requestInvoiceTargets(listed)[0]?.invoiceId ?? '')
+  const chosenInvoiceId = invoiceTargets.some((i) => i.invoiceId === requestInvoiceId)
+    ? requestInvoiceId
+    : (invoiceTargets[0]?.invoiceId ?? '')
   const keyRef = useRef<{ signature: string; key: string } | null>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
 
@@ -112,6 +141,8 @@ export function RefundPaymentDialog({
   }, [handleKeyDown])
 
   const parsedAmount = parseAmountInput(amount)
+  const policy = serverPolicy ?? approvalPolicy ?? null
+  const needsApproval = !!onRequestApproval && refundNeedsApproval(policy, parsedAmount)
   const blocker =
     maxRefundable <= 0
       ? t('paymentsList.refundBlocked.nothingLeft')
@@ -121,11 +152,32 @@ export function RefundPaymentDialog({
           ? t('paymentsList.exceedsRefundable', { amount: format(maxRefundable) })
           : !reason.trim()
             ? t('paymentsList.refundBlocked.reason')
-            : null
+            : needsApproval && !chosenInvoiceId
+              ? t('refundRequests.blocked.noInvoice')
+              : null
+
+  const requestApproval = async () => {
+    if (!onRequestApproval) return
+    try {
+      await onRequestApproval({
+        paymentId: payment.id,
+        invoiceId: chosenInvoiceId,
+        amount: parsedAmount,
+        reason: reason.trim(),
+      })
+    } catch (err) {
+      const code = extractApiErrorCode(err) ?? ''
+      const refusal = REFUSAL_KEYS[code]
+      setRetryable(!refusal)
+      setSubmitError(refusal ? t(refusal) : (extractApiMessage(err) ?? t('refundRequests.createFailed')))
+    }
+  }
 
   const submit = async () => {
     if (blocker || isPending) return
     setSubmitError(null)
+    setRetryable(false)
+    if (needsApproval) return requestApproval()
     const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim(), mode }
     const signature = JSON.stringify(request)
     if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() }
@@ -139,6 +191,23 @@ export function RefundPaymentDialog({
     } catch (err) {
       const code = extractApiErrorCode(err) ?? ''
       const refusal = REFUSAL_KEYS[code]
+      const errParams = (extractApiErrorBody(err)?.params ?? {}) as Record<string, unknown>
+      if (code === 'REFUND_APPROVAL_REQUIRED') {
+        keyRef.current = null
+        const threshold = typeof errParams.threshold === 'number' ? errParams.threshold : 0
+        setServerPolicy({ enabled: true, threshold })
+        setSubmitError(
+          t(onRequestApproval ? 'refundRequests.approvalRequired' : 'refundRequests.approvalRequiredNoRequest', {
+            threshold: format(threshold),
+          }),
+        )
+        return
+      }
+      if (code === 'REFUND_APPROVAL_POLICY_UNAVAILABLE') {
+        setRetryable(true)
+        setSubmitError(t('refundRequests.policyUnavailable'))
+        return
+      }
       if (code === 'CHARGE_ADJUSTMENTS_DISABLED') {
         markChargeAdjustmentsDisabled()
         setMode('return_money')
@@ -154,8 +223,7 @@ export function RefundPaymentDialog({
       } catch {
         current = payment
       }
-      const params = (extractApiErrorBody(err)?.params ?? {}) as { refundableAmount?: unknown }
-      const left = typeof params.refundableAmount === 'number' ? params.refundableAmount : refundableOf(current)
+      const left = typeof errParams.refundableAmount === 'number' ? errParams.refundableAmount : refundableOf(current)
       const message = refusal
         ? t(refusal, {
             amount: format(left),
@@ -269,7 +337,38 @@ export function RefundPaymentDialog({
             />
           </div>
 
-          {adjustmentsOn ? (
+          {needsApproval ? (
+            <div className="space-y-2">
+              <p
+                data-testid="refund-approval-notice"
+                className="rounded-lg border border-[rgb(var(--state-info-border))] bg-[rgb(var(--state-info-bg))] px-3 py-2 text-xs text-[rgb(var(--state-info-fg))]"
+              >
+                {t('refundRequests.needsApproval', { threshold: format(policy?.threshold ?? 0) })}
+              </p>
+              {invoiceTargets.length > 1 && (
+                <div>
+                  <label htmlFor="refund-request-invoice" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
+                    {t('refundRequests.invoiceLabel')}
+                  </label>
+                  <select
+                    id="refund-request-invoice"
+                    value={chosenInvoiceId}
+                    onChange={(e) => setRequestInvoiceId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]"
+                  >
+                    {invoiceTargets.map((target, i) => (
+                      <option key={target.invoiceId} value={target.invoiceId}>
+                        {t('refundRequests.invoiceOption', {
+                          n: i + 1,
+                          amount: target.amount !== undefined ? format(target.amount) : '',
+                        })}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          ) : adjustmentsOn ? (
             <div>
               <p id="refund-mode-label" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
                 {t('paymentsList.refundMode.label')}
@@ -304,6 +403,16 @@ export function RefundPaymentDialog({
               className="rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]"
             >
               {submitError}
+              {retryable && (
+                <button
+                  type="button"
+                  onClick={() => void submit()}
+                  disabled={isPending}
+                  className="ml-2 font-medium underline underline-offset-2 disabled:opacity-50"
+                >
+                  {t('refundRequests.retry')}
+                </button>
+              )}
             </p>
           )}
         </div>
@@ -320,9 +429,11 @@ export function RefundPaymentDialog({
             className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> : null}
-            {parsedAmount > 0 && parsedAmount < payment.amount
-              ? t('paymentsList.refundPartial')
-              : t('paymentsList.refundPayment')}
+            {needsApproval
+              ? t('refundRequests.requestApproval')
+              : parsedAmount > 0 && parsedAmount < payment.amount
+                ? t('paymentsList.refundPartial')
+                : t('paymentsList.refundPayment')}
           </button>
         </div>
         {blocker && (

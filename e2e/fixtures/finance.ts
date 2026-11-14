@@ -283,6 +283,31 @@ export function dashboardSummary(overrides: Dict = {}): Dict {
 
 // ---------------------------------------------------------------------------
 // Options + capture
+/** A refund request as the backend returns it (FIN-7.x). The `*By` fields are user ids. */
+export function refundRequest(overrides: Dict = {}): Dict {
+  return {
+    id: 'rr-1',
+    paymentId: 'pay-1',
+    invoiceId: 'inv-1',
+    studentId: 'stu-aarav',
+    schoolId: SCHOOL_ID,
+    amount: 2000,
+    currency: 'NPR',
+    reason: 'Fee charged twice',
+    requestedBy: 'u-requester',
+    requestedAt: NOW,
+    status: 'pending_approval',
+    approvedBy: null,
+    approvedAt: null,
+    rejectedReason: null,
+    processedAt: null,
+    paymentRefundId: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 export interface ValidationErrorEntry {
@@ -335,6 +360,10 @@ export interface FinanceMockOptions {
   payments?: Dict[]
   /** Answer to POST /payments/:id/refund (FIN-5.8). Default 201. */
   refundAnswer?: { status: number; body: Dict }
+  /** `policies` in GET /tenants/my/settings (FIN-7.3). Absent: no policies block (approval off). */
+  refundApproval?: { refundApprovalEnabled?: boolean; refundApprovalThreshold?: number }
+  /** Answer to POST /finance/schools/:id/refunds (FIN-7.4). Default 201 with a pending request. */
+  refundRequestAnswer?: { status: number; body: Dict }
   /** Answer to POST /invoices/:id/adjustments (FIN-5.9). Default 201 with the invoice. */
   adjustmentAnswer?: { status: number; body: Dict }
 }
@@ -434,6 +463,7 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
           defaultLocale: 'en-US',
           defaultWeekStartsOn: 'sunday',
         },
+        ...(opts.refundApproval && { policies: { defaultAttendancePolicy: 'daily_presence', ...opts.refundApproval } }),
       }),
     ),
   )
@@ -584,6 +614,21 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   })
 
   // ── Finance: agreements family (list / detail / versions / activate / cancel / create)
+  // ── Finance: refund requests (FIN-7.4) ─────────────────────────────────
+  await page.route('**/api/finance/schools/*/refunds**', (route) => {
+    const req = route.request()
+    record(route)
+    if (req.method() === 'POST' && /\/refunds$/.test(new URL(req.url()).pathname)) {
+      const body = (req.postDataJSON?.() ?? {}) as Dict
+      const answer = opts.refundRequestAnswer ?? {
+        status: 201,
+        body: refundRequest({ id: 'rr-new', paymentId: body.paymentId, invoiceId: body.invoiceId, amount: body.amount, reason: body.reason }),
+      }
+      return route.fulfill(json(answer.body, answer.status))
+    }
+    return route.fulfill(json({ items: [], hasMore: false }))
+  })
+
   // ── Finance: ledger audit (FIN-4.9) + actor display names ───────────────
   await page.route('**/api/finance/schools/*/audit?**', (route) =>
     route.fulfill(json({ items: opts.auditItems ?? [], hasMore: false })),

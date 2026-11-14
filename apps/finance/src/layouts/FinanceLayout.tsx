@@ -17,7 +17,7 @@ import { AlertTriangle, RotateCw, Home, Building2 } from 'lucide-react'
 import { onSchoolChange, getSchoolContext } from '@edforge/config/school-context-channel'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
-import { apiGet } from '@edforge/api-client'
+import { fetchMyTenantSettings } from '../lib/tenant-settings'
 import { useAppStore } from '../stores/app.store'
 import { FinanceSettingsStatusContext } from './settings-status'
 
@@ -49,21 +49,9 @@ export function useFinanceSettingsReady(): boolean {
   return useContext(FinanceSettingsContext).isReady
 }
 
-type RegionalSettings = {
-  defaultCurrency?: string
-  defaultTimezone?: string
-  defaultDateFormat?: string
-  defaultTimeFormat?: '12h' | '24h'
-  defaultCalendarSystem?: 'gregorian' | 'bikram_sambat'
-  enableDualDateDisplay?: boolean
-  defaultNumberFormat?: 'south_asian' | 'international'
-  defaultLocale?: string
-  defaultWeekStartsOn?: 'sunday' | 'monday'
-}
-
 /** The tenant's regional settings, resolved over the defaults; null when the tenant has none. */
 async function loadTenantSettings(): Promise<ResolvedSettings | null> {
-  const ws = await apiGet<{ regional?: RegionalSettings }>('/tenants/my/settings')
+  const ws = await fetchMyTenantSettings()
   const r = ws?.regional
   if (!r) return null
   return {
