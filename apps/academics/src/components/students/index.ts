@@ -2,7 +2,7 @@
  * Student components barrel export
  */
 
-export { StudentTable, type StudentAttendanceSignal } from './StudentTable'
+export { StudentTable, initialStudentsPageSize, type StudentAttendanceSignal } from './StudentTable'
 export { StudentStatusBadge } from './StudentStatusBadge'
 export { useStudentsToolbar, type StudentsToolbar, type StudentPresetCounts } from './StudentsFilterRow'
 export { StudentDrawer } from './StudentDrawer'

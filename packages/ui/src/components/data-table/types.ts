@@ -253,6 +253,8 @@ export interface DataTableProps<TData> {
   serverPagination?: ServerPaginationConfig
   /** Convenience alias for `pagination.pageSizeOptions`; matches the prototype. */
   pageSizes?: number[]
+  /** Called when the operator picks a page size, so a server-paginated page can request that many rows. */
+  onPageSizeChange?: (pageSize: number) => void
 
   // -- Sorting --
   enableSorting?: boolean

@@ -46,7 +46,7 @@ import {
   type SelectionAction,
 } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
-import { StudentTable, StudentQuickProfile, useStudentsToolbar, type StudentAttendanceSignal } from '../../components/students'
+import { StudentTable, StudentQuickProfile, initialStudentsPageSize, useStudentsToolbar, type StudentAttendanceSignal } from '../../components/students'
 import { BulkArchiveStudentsModal } from '../../components/students/BulkArchiveStudentsModal'
 import { ConfirmationDialog } from '../../components/common'
 import { UserAvatar } from '../../components/common/UserAvatar'
@@ -130,6 +130,9 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
   // Student filters from store
   const filters = useStudentFilters()
 
+  // Each server call asks for one table page, so the first page is full.
+  const [pageSize, setPageSize] = useState(initialStudentsPageSize)
+
   // Fetch students with filters
   const {
     data,
@@ -146,6 +149,7 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
       gradeLevel: filters.gradeLevel || undefined,
       status: filters.status || undefined,
     },
+    limit: pageSize,
     enabled: true,
   })
 
@@ -643,6 +647,8 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
                   isFetchingMore={isFetchingNextPage}
                   onLoadMore={() => { void fetchNextPage() }}
                   serverTotalHint={studentsTotalHint}
+                  pageSize={pageSize}
+                  onPageSizeChange={setPageSize}
                 />
               )}
             </motion.div>

@@ -17,6 +17,7 @@ interface DataTablePaginationProps<TData> {
   serverPagination?: ServerPaginationConfig
   /** TEMPORARY STOPGAP status from `useSearchAllPages`. */
   searchAllPages?: SearchAllPagesStatus
+  onPageSizeChange?: (pageSize: number) => void
   labels?: DataTableLabels
 }
 
@@ -26,6 +27,7 @@ export function DataTablePagination<TData>({
   pageSizeOptions = [10, 20, 50, 100],
   serverPagination,
   searchAllPages,
+  onPageSizeChange,
   labels,
 }: DataTablePaginationProps<TData>) {
   const resolvedLabels = labels ?? DEFAULT_DATA_TABLE_LABELS
@@ -111,8 +113,10 @@ export function DataTablePagination<TData>({
         <select
           value={pageSize}
           onChange={(e) => {
-            table.setPageSize(Number(e.target.value))
+            const next = Number(e.target.value)
+            table.setPageSize(next)
             table.setPageIndex(0)
+            onPageSizeChange?.(next)
           }}
           className={cn(
             'mr-3 px-2 py-1 text-xs border border-[rgb(var(--border-primary)/0.6)] rounded-md bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',

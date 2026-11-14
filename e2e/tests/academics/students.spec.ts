@@ -20,6 +20,22 @@ test.describe('Academics students', () => {
     await expect(page.getByText('Aarav Sharma').first()).toBeVisible()
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
+  test('the students request follows the selected page size', async ({ page }) => {
+    const limits: string[] = []
+    page.on('request', (req) => {
+      const url = new URL(req.url())
+      if (url.pathname.endsWith('/academics/students')) limits.push(url.searchParams.get('limit') ?? '')
+    })
+    await page.goto('/academics/students')
+    await expect(page.getByText('Aarav Sharma').first()).toBeVisible()
+    const picker = page.locator('select', { has: page.locator('option', { hasText: '100 / page' }) })
+    await expect(picker).toHaveValue('50')
+    expect(limits).toContain('50')
+    expect(limits).not.toContain('20')
+
+    await picker.selectOption('100')
+    await expect.poll(() => limits.at(-1)).toBe('100')
+  })
 })
 
 test.describe('Academics students — empty state', () => {

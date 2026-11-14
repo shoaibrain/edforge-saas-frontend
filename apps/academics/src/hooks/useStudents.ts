@@ -82,7 +82,7 @@ export function useStudents({
   enabled = true,
 }: UseStudentsOptions) {
   return useInfiniteQuery<StudentListResponseDto, Error>({
-    queryKey: studentKeys.list({ schoolId, ...filters }),
+    queryKey: [...studentKeys.list({ schoolId, ...filters }), { limit }],
     queryFn: async ({ pageParam }) => {
       return getStudents({
         schoolId,

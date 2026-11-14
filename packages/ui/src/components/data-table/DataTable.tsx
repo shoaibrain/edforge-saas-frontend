@@ -30,6 +30,7 @@ export function DataTable<TData>({
   totalCount,
   serverPagination,
   pageSizes,
+  onPageSizeChange,
   enableSorting = false,
   onSortingChange,
   defaultSort,
@@ -353,6 +354,7 @@ export function DataTable<TData>({
             pageSizeOptions={resolvedPagination.pageSizeOptions}
             serverPagination={serverPagination}
             searchAllPages={searchAllPages}
+            onPageSizeChange={onPageSizeChange}
             labels={resolvedLabels}
           />
         </div>
