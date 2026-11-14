@@ -16,12 +16,13 @@ import {
   AttendanceTrend,
   createSelectColumn,
   IdentityCell,
+  readPersistedTableState,
   type AttendanceTrendDirection,
   type ColumnDef,
   type DataTableColumnMeta,
   type TablePreset,
 } from '@edforge/ui'
-import { getStudentAvatar } from '../../lib/avatar'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import { gradeSort } from '@edforge/types'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { StudentStatusBadge } from './StudentStatusBadge'
@@ -33,6 +34,16 @@ import { useAcademicsI18n } from '../../lib/i18n'
 // ============================================================================
 // TYPES
 // ============================================================================
+
+export const STUDENTS_TABLE_ID = 'academics.students'
+export const STUDENTS_PAGE_SIZES = [25, 50, 100]
+export const STUDENTS_DEFAULT_PAGE_SIZE = 50
+
+/** The page size the Students table will open with: the operator's saved choice, else 50. */
+export function initialStudentsPageSize(): number {
+  const saved = readPersistedTableState(STUDENTS_TABLE_ID)?.pageSize
+  return saved && STUDENTS_PAGE_SIZES.includes(saved) ? saved : STUDENTS_DEFAULT_PAGE_SIZE
+}
 
 export interface StudentAttendanceSignal {
   rate: number
@@ -74,6 +85,9 @@ interface StudentTableProps {
   isFetchingMore?: boolean
   onLoadMore?: () => void
   serverTotalHint?: number
+  /** Rows per table page; the page requests the same number per server call. */
+  pageSize?: number
+  onPageSizeChange?: (pageSize: number) => void
   /** ⑨ Selection Context Bar node — morphs the toolbar in place on selection.
    *  Row ids are studentIds, so the page can map its selection state to rows. */
   selectionBar?: ReactNode
@@ -184,6 +198,8 @@ export function StudentTable({
   isFetchingMore,
   onLoadMore,
   serverTotalHint,
+  pageSize = STUDENTS_DEFAULT_PAGE_SIZE,
+  onPageSizeChange,
   selectionBar,
   rowSelection,
   onRowSelectionChange,
@@ -305,7 +321,7 @@ export function StudentTable({
       enableSorting={true}
       enableRowSelection
       enableColumnVisibility
-      tableId="academics.students"
+      tableId={STUDENTS_TABLE_ID}
       initialColumnVisibility={initialColumnVisibility}
       toolbarStart={toolbarStart}
       toolbarExtra={toolbarExtra}
@@ -321,8 +337,9 @@ export function StudentTable({
       onOverflowClear={onOverflowClear}
       overflowLabel={overflowLabel}
       overflowClearLabel={overflowClearLabel}
-      pagination={{ pageSize: 50 }}
-      pageSizes={[25, 50, 100]}
+      pagination={{ pageSize }}
+      pageSizes={STUDENTS_PAGE_SIZES}
+      onPageSizeChange={onPageSizeChange}
       defaultSort={[{ id: 'fullName', desc: false }]}
       serverPagination={serverPagination}
       selectionBar={selectionBar}

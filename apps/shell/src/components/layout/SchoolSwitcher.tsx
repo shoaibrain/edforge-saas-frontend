@@ -26,8 +26,8 @@ import { tenantService } from '../../services/tenant.service'
 import { useShell } from '../../lib/shell-context'
 import { getRoleCategory } from '@edforge/types'
 import type { School as SchoolType } from '@edforge/types'
-import { getSchoolAvatar } from '../../lib/avatar'
 import { cn } from '../../lib/utils'
+import { Avatar } from '@edforge/ui'
 
 export function SchoolSwitcher() {
   const navigate = useNavigate()
@@ -104,11 +104,7 @@ export function SchoolSwitcher() {
   if (isStudentOrParent && activeSchool) {
     return (
       <div className="flex items-center gap-2 h-10 px-2">
-        <img
-          src={getSchoolAvatar(activeSchool.name, { size: 30 })}
-          alt={activeSchool.name}
-          className="w-8 h-8 rounded-lg flex-shrink-0"
-        />
+        <Avatar name={activeSchool.name} size="sm" shape="square" className="flex-shrink-0" />
         <div className="min-w-0">
           <p className="text-[12.5px] font-semibold truncate max-w-40 text-[color:var(--shell-school-name)]">
             {activeSchool.name}
@@ -193,11 +189,7 @@ export function SchoolSwitcher() {
                       'w-10 h-10 rounded-lg overflow-hidden flex-shrink-0',
                       isSelected ? 'ring-2 ring-[rgb(var(--border-focus))]' : 'ring-1 ring-[rgb(var(--border-primary))]'
                     )}>
-                      <img
-                        src={getSchoolAvatar(school.name, { size: 40 })}
-                        alt={school.name}
-                        className="w-full h-full object-cover"
-                      />
+                      <Avatar name={school.name} size="md" shape="square" className="w-full h-full ring-0" />
                     </div>
                     <div className="flex-1 min-w-0 text-left">
                       <div className="flex items-center gap-1.5">
@@ -256,13 +248,11 @@ export function SchoolSwitcher() {
       <MenuButton
         className="flex items-center gap-2 h-10 px-2 rounded-[10px] transition-colors flex-shrink-0 cursor-pointer hover:bg-[var(--shell-ni-hover)]"
       >
-        <img
-          src={getSchoolAvatar(activeSchool?.name || 'school', { size: 30 })}
-          alt={activeSchool?.name}
-          className={cn(
-            'w-8 h-8 rounded-lg flex-shrink-0',
-            isTransitioning && 'animate-pulse'
-          )}
+        <Avatar
+          name={activeSchool?.name}
+          size="sm"
+          shape="square"
+          className={cn('flex-shrink-0', isTransitioning && 'animate-pulse')}
         />
         <div className="min-w-0 text-left" style={{ lineHeight: 1.2 }}>
           <p className="text-[12.5px] font-semibold truncate max-w-40 text-[color:var(--shell-school-name)]" style={{ transition: 'color 0.3s' }}>

@@ -11,7 +11,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { AnimatedProgressBar } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { getStudentAvatar } from '../../lib/avatar'
+import { getStudentAvatar } from '@edforge/ui/avatar'
 import type { AttendanceAlert } from '../../hooks/useAcademicsOverview'
 
 interface AtRiskStudentsCardProps {
@@ -73,7 +73,7 @@ function hashColor(name: string): string {
 
 function StudentAvatar({ name, studentId }: { name: string; studentId: string }) {
   const [imgError, setImgError] = useState(false)
-  const src = getStudentAvatar(studentId || name)
+  const src = studentId ? getStudentAvatar(studentId) : ''
   const initials = getInitials(name)
   const bg = hashColor(name)
 

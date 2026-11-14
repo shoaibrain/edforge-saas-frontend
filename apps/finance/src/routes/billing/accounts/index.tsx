@@ -38,16 +38,9 @@ import { AccountOwedPanel } from '../../../components/billing/student-account'
 import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendStatementsDrawer'
 import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
 import type { RowSelectionState } from '@tanstack/react-table'
+import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
-
-// ============================================================================
-// AVATAR HELPER
-// ============================================================================
-
-function getAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`
-}
 
 // ============================================================================
 // COLUMN DEFINITIONS
@@ -91,7 +84,6 @@ function buildColumns(
           // middle name); `studentName` is the account's own snapshot and
           // the only thing available when academics is unreachable.
           name={account.studentFullName ?? account.studentName ?? ''}
-          avatarSrc={getAvatarUrl(account.studentId)}
           fallback={<UuidBadge value={account.studentId ?? ''} />}
         />
       )
@@ -207,6 +199,8 @@ export default function StudentAccountsPage() {
     data: accounts,
     isLoading,
     hasMore,
+    error: listError,
+    resetToFirstPage,
     loadMore,
     isFetchingNextPage,
   } = useStudentAccounts(schoolId ?? '')
@@ -214,10 +208,14 @@ export default function StudentAccountsPage() {
   // Issue #357 — the hook has always been cursor-paginated; the page just
   // never passed the controls on, so the table stopped at the first server
   // page and stated that page's size as the total.
+  const searchAllRecordsLabels = useSearchAllRecordsLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
+    error: listError,
+    resetToFirstPage,
+    searchAllPages: true,
   })
 
 
@@ -405,6 +403,7 @@ export default function StudentAccountsPage() {
 
       {/* Data Table */}
       <TanstackDataTable<StudentAccount>
+        labels={searchAllRecordsLabels}
         columns={columns}
         data={accountList}
         getRowId={(row) => row.id}

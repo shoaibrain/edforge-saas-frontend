@@ -30,7 +30,6 @@ import {
   userProfileSchema,
   type UserProfileFormValues,
 } from '@/schemas/person.schema'
-import { getUserAvatar } from '@/lib/avatar'
 import {
   SettingsSkeleton,
   UnsavedChangesBar,
@@ -302,11 +301,7 @@ export default function AccountPage() {
   }
 
   // Computed values
-  const avatarUrl =
-    userProfile?.avatarUrl ||
-    getUserAvatar(
-      userProfile ? `${userProfile.firstName} ${userProfile.lastName}` : user?.name || t('account.fallbackUser')
-    )
+  const avatarUrl = userProfile?.avatarUrl || undefined
 
   const displayName =
     userProfile?.displayName ||

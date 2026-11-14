@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 import { Download, Trash2, UserPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import {
+  Avatar,
   AttentionCorner,
   AttentionCornerPill,
   AttentionCornerShade,
@@ -44,7 +45,6 @@ import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
 import { usePaginatedQuery, useDebounce, useModalState, useStaffList } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
-import { getStaffAvatar } from '../lib/avatar'
 import {
   BulkDeleteStaffModal,
   CreateUserModal,
@@ -364,10 +364,11 @@ export default function StaffPage() {
       peek={
         singleSelected ? (
           <div className="flex min-w-0 items-center gap-2.5">
-            <img
-              src={getStaffAvatar(singleSelected.staffId)}
-              alt=""
-              className="h-8 w-8 flex-shrink-0 rounded-full object-cover"
+            <Avatar
+              name={`${singleSelected.firstName} ${singleSelected.lastSurname}`}
+              size="sm"
+              className="flex-shrink-0"
+              aria-hidden
             />
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">

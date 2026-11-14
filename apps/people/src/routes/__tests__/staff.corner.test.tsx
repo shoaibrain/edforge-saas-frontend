@@ -101,10 +101,6 @@ vi.mock('../../components/staff', async (importOriginal) => {
   }
 })
 
-vi.mock('../../lib/avatar', () => ({
-  getStaffAvatar: () => '',
-}))
-
 import StaffPage from '../staff'
 
 function makeStaff(overrides: Record<string, unknown>) {

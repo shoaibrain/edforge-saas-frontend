@@ -15,7 +15,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { Tabs, Button } from '@edforge/ui'
+import { Avatar, Tabs, Button } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import {
     User,
@@ -71,7 +71,6 @@ import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
 import { useRemoveAssignment } from '../../hooks'
-import { getStaffAvatar } from '../../lib/avatar'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 
@@ -1604,7 +1603,6 @@ export default function StaffDetailPage() {
     }
 
     const displayName = [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') || t('detail.unknownStaff')
-    const avatarUrl = getStaffAvatar(staff.staffId)
     const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
     const statusDotColor = staff.employmentStatus === 'active' ? 'bg-[rgb(var(--state-success-fg))]'
         : staff.employmentStatus === 'on_leave' ? 'bg-amber-500'
@@ -1619,10 +1617,11 @@ export default function StaffDetailPage() {
                     <div className="flex items-start gap-4 pb-6">
                         {/* Avatar */}
                         <div className="relative flex-shrink-0">
-                            <img
-                                src={avatarUrl}
-                                alt={displayName}
-                                className="w-14 h-14 rounded-xl object-cover ring-2 ring-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]"
+                            <Avatar
+                                name={displayName}
+                                size="xl"
+                                shape="rounded"
+                                className="w-14 h-14 ring-2"
                             />
                             <div className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[rgb(var(--background-primary))] ${statusDotColor}`} />
                         </div>

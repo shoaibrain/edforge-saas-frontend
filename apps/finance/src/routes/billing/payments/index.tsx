@@ -61,6 +61,7 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -160,7 +161,7 @@ function usePaymentColumns(
         cell: ({ row }) => {
           const name = row.original.studentName
           if (!name) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-          return <IdentityCell name={name} avatarSrc={getStudentAvatarUrl(name)} />
+          return <IdentityCell name={name} />
         },
         enableSorting: true,
       },
@@ -300,13 +301,6 @@ function usePaymentColumns(
   )
 }
 
-// Sprint Payments UX cleanup — operator-visible avatar in the student
-// column (matches the Billing Accounts page pattern). DiceBear adventurer
-// seeded by studentName; deterministic.
-function getStudentAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`
-}
-
 function formatGatewayForLocale(gateway: string, t: Translate): string {
   const gatewayKey = gateway === 'bank_transfer'
     ? 'bankTransfer'
@@ -355,6 +349,8 @@ export default function PaymentsPage() {
     data: payments,
     isLoading,
     hasMore,
+    error: listError,
+    resetToFirstPage,
     loadMore,
     isFetchingNextPage,
   } = useSchoolPayments(schoolId ?? '', {
@@ -365,10 +361,14 @@ export default function PaymentsPage() {
 
   // Issue #357 — the hook is cursor-paginated; the page never passed the
   // controls on, so the table stopped at the first server page.
+  const searchAllRecordsLabels = useSearchAllRecordsLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
+    error: listError,
+    resetToFirstPage,
+    searchAllPages: true,
   })
 
   // Counts below are computed over the rows loaded so far; while the server
@@ -711,6 +711,7 @@ export default function PaymentsPage() {
           narrowed list). Search stays the built-in client filter; the
           full-school CSV export (useExportPaymentsCsv) lives in `toolbarExtra`. */}
       <TanstackDataTable<Payment>
+        labels={searchAllRecordsLabels}
         className="min-h-96"
         columns={columns}
         data={paymentList}

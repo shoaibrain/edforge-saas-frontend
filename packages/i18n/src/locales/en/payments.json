@@ -2178,5 +2178,12 @@
       "keyReused": "This adjustment was already sent with different details. Close the dialog and start again.",
       "concurrent": "The invoice changed while you were adjusting it. Close the dialog and try again."
     }
+  },
+  "searchAllRecords": {
+    "searching": "Searching all records…",
+    "capped": "Showing matches from the first {{count}} records; refine your search",
+    "failed": "Could not load more records. Matches are from the first {{count}} records.",
+    "stalled": "Showing matches from the first {{count}} records; more may exist.",
+    "retry": "Retry"
   }
 }

@@ -1,12 +1,13 @@
 /**
  * UserAvatar Component
  *
- * Unified avatar component with DiceBear integration and initials fallback.
- * Students use 'avataaars' style, staff use 'lorelei' style.
+ * Unified avatar component: a locally generated avatar seeded by an opaque id,
+ * with an initials fallback. Students use 'adventurer', staff use 'lorelei'.
+ * Without an id (or seed) it shows initials; a name never seeds an avatar.
  */
 
 import { useState } from 'react'
-import { getStudentAvatar, getStaffAvatar } from '../../lib/avatar'
+import { getStaffAvatar, getStudentAvatar } from '@edforge/ui/avatar'
 
 interface UserAvatarProps {
   userId: string
@@ -14,12 +15,7 @@ interface UserAvatarProps {
   role?: 'student' | 'staff'
   size?: 'sm' | 'md' | 'lg'
   className?: string
-  /**
-   * Explicit avatar seed. Overrides the role-default seed (student → userId,
-   * staff → userName). Use a collision-resistant value for guardians, whose
-   * `guardianId` is optional and whose names repeat within an archetype
-   * (e.g. `${guardianId ?? firstName + '|' + lastName + '|' + relationship}`).
-   */
+  /** Explicit opaque avatar seed. Overrides `userId`. Never a name. */
   seed?: string
 }
 
@@ -50,9 +46,12 @@ function getInitialsBgColor(name: string): string {
 export function UserAvatar({ userId, userName, role = 'student', size = 'md', className = '', seed }: UserAvatarProps) {
   const [imgError, setImgError] = useState(false)
   const px = SIZES[size]
-  const avatarUrl = role === 'staff'
-    ? getStaffAvatar(seed ?? userName, { size: px })
-    : getStudentAvatar(seed ?? userId, { size: px })
+  const avatarSeed = seed || userId
+  const avatarUrl = !avatarSeed
+    ? ''
+    : role === 'staff'
+      ? getStaffAvatar(avatarSeed, { size: px })
+      : getStudentAvatar(avatarSeed, { size: px })
   const initials = getInitials(userName)
   const bgColor = getInitialsBgColor(userName)
 

@@ -70,6 +70,7 @@ import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkS
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
 import { FinanceStatusChip } from '../../../components/shared'
 import { CancelInvoiceDialog } from '../../../components/billing/invoice-detail'
+import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
 
 type InvoiceStatusFilter = '' | 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled'
 
@@ -180,6 +181,7 @@ export default function InvoicesPage() {
     isLoading,
     error: listError,
     hasMore,
+    resetToFirstPage,
     loadMore,
     isFetchingNextPage,
     totalLoaded,
@@ -187,10 +189,14 @@ export default function InvoicesPage() {
 
   const { data: dashboard } = useDashboardSummary(schoolId ?? '')
 
+  const searchAllRecordsLabels = useSearchAllRecordsLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
+    error: listError,
+    resetToFirstPage,
+    searchAllPages: true,
   })
 
   const issueMutation = useIssueInvoice(schoolId ?? '')
@@ -683,6 +689,7 @@ export default function InvoicesPage() {
       )}
 
       <TanstackDataTable<Invoice>
+        labels={searchAllRecordsLabels}
         className="min-h-96"
         columns={columns}
         data={invoices}
