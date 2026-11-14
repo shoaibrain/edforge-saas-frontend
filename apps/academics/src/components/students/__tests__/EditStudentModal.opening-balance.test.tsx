@@ -17,6 +17,9 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAccounts: () => ({ data: [h.account], isLoading: false, error: null }),
   useSetOpeningBalance: () => ({ mutateAsync: h.setOB, isPending: false }),
 }))
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string) => k }),
+}))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => h.approver }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
@@ -46,16 +49,26 @@ const sent = () => h.setOB.mock.calls.map((c) => c[0])
 const refusal = (status: number, code: string, params?: Record<string, unknown>) =>
   Object.assign(new Error(code), { response: { status, data: { code, params } } })
 
-async function save() {
+const REVISE = 'studentsModule.previousDues.revise'
+let confirmsShown = 0
+
+/** Save; when the in-app revision confirmation opens, answer it. */
+async function save(answer: 'revise' | 'cancel' = 'revise') {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }))
+  })
+  const confirmButton = screen.queryByRole('button', { name: REVISE })
+  if (!confirmButton) return
+  confirmsShown += 1
+  await act(async () => {
+    fireEvent.click(answer === 'revise' ? confirmButton : screen.getByRole('button', { name: 'studentsModule.editStudent.cancel' }))
   })
 }
 
 beforeEach(() => {
   h.setOB.mockReset()
   h.approver = true
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  confirmsShown = 0
 })
 afterEach(() => {
   cleanup()
@@ -87,7 +100,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     // A different body gets its own key (the 4xx released the first).
     expect(second.idempotencyKey).not.toBe(first.idempotencyKey)
     // The revision was confirmed once; the confirmed resend does not ask again.
-    expect(window.confirm).toHaveBeenCalledTimes(1)
+    expect(confirmsShown).toBe(1)
   })
 
   it('400 NOTE_REQUIRED is a field error on the note', async () => {
@@ -207,5 +220,29 @@ describe('previous-balance editor (FIN-6.6)', () => {
     await waitFor(() => expect(screen.getByText(/already has invoices or payments in EdForge/)).toBeTruthy())
     await save()
     expect(h.setOB).toHaveBeenCalledTimes(1)
+  })
+
+  it('the revision is confirmed in the app dialog; Cancel sends nothing', async () => {
+    renderModal()
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save('cancel')
+    expect(confirmsShown).toBe(1)
+    expect(h.setOB).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: REVISE })).toBeNull()
+  })
+
+  it('a note-only edit asks no revision confirmation', async () => {
+    h.setOB.mockResolvedValueOnce({})
+    renderModal()
+    fireEvent.change(field('openingBalanceNote'), { target: { value: 'Typo fixed' } })
+    await save()
+    await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(1))
+    expect(confirmsShown).toBe(0)
+  })
+
+  it('labels the section and the amount "Previous dues"', () => {
+    renderModal()
+    expect(screen.getByText('studentsModule.previousDues.title')).toBeTruthy()
+    expect(screen.getByText('studentsModule.previousDues.amount')).toBeTruthy()
   })
 })

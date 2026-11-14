@@ -28,6 +28,7 @@ import {
 import type { StudentAccount } from '@edforge/types'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { getSchoolContext, onSchoolChange } from '@edforge/config/school-context-channel'
+import { useTranslation } from '@edforge/i18n'
 import { useUpdateStudent } from '../../hooks'
 import { parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -170,6 +171,20 @@ export function EditStudentModal({
   const hasAccount = Boolean(billingAccount)
 
   const setOpeningBalanceMutation = useSetOpeningBalance(schoolId ?? '')
+  const { t } = useTranslation('academics')
+  // Confirmations use the app Modal: styled, translated, focus-trapped, Escape cancels.
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string
+    message: string
+    confirmLabel: string
+    resolve: (ok: boolean) => void
+  } | null>(null)
+  const askConfirm = (title: string, message: string, confirmLabel: string) =>
+    new Promise<boolean>((resolve) => setPendingConfirm({ title, message, confirmLabel, resolve }))
+  const settleConfirm = (ok: boolean) => {
+    pendingConfirm?.resolve(ok)
+    setPendingConfirm(null)
+  }
   const approver = useIsConcessionApprover(schoolId)
   // Settings can arrive after mount; follow the shell's school context.
   const [regional, setRegional] = useState(() => getSchoolContext().resolvedSettings)
@@ -237,10 +252,13 @@ export function EditStudentModal({
     }
   }, [open])
 
-  const handleClose = () => {
+  const handleClose = async () => {
+    if (pendingConfirm) return
     if (isDirty) {
-      const confirmed = window.confirm(
-        'You have unsaved changes. Are you sure you want to close?'
+      const confirmed = await askConfirm(
+        t('studentsModule.editStudent.unsavedTitle'),
+        t('studentsModule.editStudent.unsavedMessage'),
+        t('studentsModule.editStudent.discard'),
       )
       if (!confirmed) return
     }
@@ -294,11 +312,13 @@ export function EditStudentModal({
     // the same dialog.
     // The confirmed resend after a history warning was already confirmed.
     if (isRevision && !historyConfirm) {
-      const ok = window.confirm(
-        `Revise opening balance from ${formatNpr(billingAccount.openingBalance)} ` +
-          `to ${formatNpr(typeof data.openingBalance === 'number' ? data.openingBalance : 0)}?\n\n` +
-          'This creates an audit-trailed adjustment ledger entry; the original ' +
-          'opening-balance entry stays in the ledger.',
+      const ok = await askConfirm(
+        t('studentsModule.previousDues.reviseTitle'),
+        t('studentsModule.previousDues.reviseMessage', {
+          from: formatNpr(billingAccount.openingBalance),
+          to: formatNpr(typeof data.openingBalance === 'number' ? data.openingBalance : 0),
+        }),
+        t('studentsModule.previousDues.revise'),
       )
       if (!ok) return
     }
@@ -491,7 +511,7 @@ export function EditStudentModal({
         <div className="border-t border-border-secondary pt-4 mt-4">
           <div className="flex items-center gap-2 mb-3">
             <Wallet className="w-4 h-4 text-text-secondary" />
-            <h3 className="text-sm font-semibold text-text-primary">Financial</h3>
+            <h3 className="text-sm font-semibold text-text-primary">{t('studentsModule.previousDues.title')}</h3>
           </div>
 
           {!accountReady && !accountLookupFailed && (
@@ -517,7 +537,7 @@ export function EditStudentModal({
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-4">
                 <Field
-                  label="Opening Balance (NPR)"
+                  label={t('studentsModule.previousDues.amount')}
                   optionalText={null}
                   error={errors.openingBalance?.message}
                 >
@@ -630,6 +650,22 @@ export function EditStudentModal({
           </Button>
         </ModalFooter>
       </form>
+      <Modal
+        open={pendingConfirm !== null}
+        onClose={() => settleConfirm(false)}
+        title={pendingConfirm?.title ?? ''}
+        description={pendingConfirm?.message}
+        size="sm"
+      >
+        <ModalFooter>
+          <Button type="button" variant="outline" onClick={() => settleConfirm(false)}>
+            {t('studentsModule.editStudent.cancel')}
+          </Button>
+          <Button type="button" onClick={() => settleConfirm(true)} data-autofocus>
+            {pendingConfirm?.confirmLabel}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </Modal>
   )
 }
