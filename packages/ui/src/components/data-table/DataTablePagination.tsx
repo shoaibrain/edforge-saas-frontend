@@ -3,6 +3,7 @@ import type { Table } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
 import { DEFAULT_DATA_TABLE_LABELS } from './labels'
 import type { DataTableLabels, ServerPaginationConfig } from './types'
+import type { SearchAllPagesStatus } from './hooks/useSearchAllPages'
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>
@@ -14,6 +15,8 @@ interface DataTablePaginationProps<TData> {
    * been exhausted client-side. See `ServerPaginationConfig` for details.
    */
   serverPagination?: ServerPaginationConfig
+  /** TEMPORARY STOPGAP status from `useSearchAllPages`. */
+  searchAllPages?: SearchAllPagesStatus
   labels?: DataTableLabels
 }
 
@@ -22,6 +25,7 @@ export function DataTablePagination<TData>({
   totalCount,
   pageSizeOptions = [10, 20, 50, 100],
   serverPagination,
+  searchAllPages,
   labels,
 }: DataTablePaginationProps<TData>) {
   const resolvedLabels = labels ?? DEFAULT_DATA_TABLE_LABELS
@@ -86,8 +90,21 @@ export function DataTablePagination<TData>({
 
   return (
     <div className="flex items-center justify-between px-4 py-2.5 border-t border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-tertiary)/0.25)]">
-      <span className="text-xs text-[rgb(var(--text-secondary))]">
-        {resolvedLabels.paginationShowing(start, end, totalDisplay)}
+      <span role="status" aria-live="polite" className="text-xs text-[rgb(var(--text-secondary))]">
+        {searchAllPages?.state === 'searching' ? (
+          resolvedLabels.searchingAllRecords ?? DEFAULT_DATA_TABLE_LABELS.searchingAllRecords
+        ) : (
+          <>
+            {resolvedLabels.paginationShowing(start, end, totalDisplay)}
+            {searchAllPages?.state === 'capped' && (
+              <span className="block text-[rgb(var(--state-warning-fg))]">
+                {(resolvedLabels.searchAllRecordsCapped ?? DEFAULT_DATA_TABLE_LABELS.searchAllRecordsCapped!)(
+                  searchAllPages.loadedRows
+                )}
+              </span>
+            )}
+          </>
+        )}
       </span>
       <div className="flex items-center gap-1">
         {/* Page size selector */}

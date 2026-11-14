@@ -39,6 +39,7 @@ import { AccountOwedPanel } from '../../../components/billing/student-account'
 import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendStatementsDrawer'
 import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
 import type { RowSelectionState } from '@tanstack/react-table'
+import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -207,10 +208,12 @@ export default function StudentAccountsPage() {
   // Issue #357 — the hook has always been cursor-paginated; the page just
   // never passed the controls on, so the table stopped at the first server
   // page and stated that page's size as the total.
+  const searchAllRecordsLabels = useSearchAllRecordsLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
+    searchAllPages: true,
   })
 
 
@@ -398,6 +401,7 @@ export default function StudentAccountsPage() {
 
       {/* Data Table */}
       <TanstackDataTable<StudentAccount>
+        labels={searchAllRecordsLabels}
         columns={columns}
         data={accountList}
         getRowId={(row) => row.id}

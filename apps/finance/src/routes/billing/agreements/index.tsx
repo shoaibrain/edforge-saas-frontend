@@ -32,6 +32,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
 import { FinanceStatusChip } from '../../../components/shared'
+import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
 
 type AgreementStatusFilter = '' | AgreementStatus
 
@@ -57,10 +58,12 @@ export default function AgreementsListPage() {
     totalLoaded,
   } = useAgreements(schoolId ?? '', filters)
 
+  const searchAllRecordsLabels = useSearchAllRecordsLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
+    searchAllPages: true,
   })
 
   const countSuffix = hasMore ? '+' : ''
@@ -216,6 +219,7 @@ export default function AgreementsListPage() {
       <StatBand metrics={metrics} ariaLabel={t('agreement.stats.total')} />
 
       <TanstackDataTable<Agreement>
+        labels={searchAllRecordsLabels}
         className="min-h-96"
         columns={columns}
         data={agreements}

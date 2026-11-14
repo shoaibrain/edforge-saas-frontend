@@ -4,6 +4,8 @@ export interface FinanceServerPaginationConfig {
   onLoadMore: () => void
   isFetching: boolean
   serverTotalHint?: number
+  /** TEMPORARY STOPGAP (shoaibrain/edforge#877): see @edforge/ui ServerPaginationConfig.searchAllPages. */
+  searchAllPages?: { maxRows?: number }
 }
 
 export interface FinancePaginationControls {
@@ -12,6 +14,11 @@ export interface FinancePaginationControls {
   isFetchingNextPage: boolean
   /** Initial page load — surfaces as table isFetching overlay. */
   isLoading?: boolean
+  /**
+   * TEMPORARY STOPGAP until server-side search (Phase 2, shoaibrain/edforge#877):
+   * while the table's search box is non-empty, load every page (capped).
+   */
+  searchAllPages?: boolean
 }
 
 /**
@@ -26,6 +33,7 @@ export function buildServerPaginationProps(
       hasMore: controls.hasMore,
       onLoadMore: controls.loadMore,
       isFetching,
+      ...(controls.searchAllPages && { searchAllPages: {} }),
     },
     isFetching,
   }

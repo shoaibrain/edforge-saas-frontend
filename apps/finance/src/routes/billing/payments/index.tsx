@@ -62,6 +62,7 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -361,10 +362,12 @@ export default function PaymentsPage() {
 
   // Issue #357 — the hook is cursor-paginated; the page never passed the
   // controls on, so the table stopped at the first server page.
+  const searchAllRecordsLabels = useSearchAllRecordsLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
+    searchAllPages: true,
   })
 
   // Counts below are computed over the rows loaded so far; while the server
@@ -707,6 +710,7 @@ export default function PaymentsPage() {
           narrowed list). Search stays the built-in client filter; the
           full-school CSV export (useExportPaymentsCsv) lives in `toolbarExtra`. */}
       <TanstackDataTable<Payment>
+        labels={searchAllRecordsLabels}
         className="min-h-96"
         columns={columns}
         data={paymentList}

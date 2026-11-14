@@ -3,6 +3,7 @@ import { flexRender } from '@tanstack/react-table'
 import type { Row } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
 import { useDataTable } from './hooks/useDataTable'
+import { useSearchAllPages } from './hooks/useSearchAllPages'
 import { DataTableColumnHeader } from './DataTableColumnHeader'
 import { DataTableSkeleton } from './DataTableSkeleton'
 import { DataTableEmpty } from './DataTableEmpty'
@@ -109,6 +110,12 @@ export function DataTable<TData>({
     defaultSort,
     initialDensity: densityProp,
   })
+
+  const searchAllPages = useSearchAllPages(
+    serverPagination,
+    onSearchChange ? (searchValue ?? '') : ((table.getState().globalFilter as string) ?? ''),
+    data.length
+  )
 
   // Loading skeleton
   if (isLoading) {
@@ -345,6 +352,7 @@ export function DataTable<TData>({
             totalCount={totalCount}
             pageSizeOptions={resolvedPagination.pageSizeOptions}
             serverPagination={serverPagination}
+            searchAllPages={searchAllPages}
             labels={resolvedLabels}
           />
         </div>

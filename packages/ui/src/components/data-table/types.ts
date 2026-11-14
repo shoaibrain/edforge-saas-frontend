@@ -140,6 +140,20 @@ export interface ServerPaginationConfig {
   onLoadMore: () => void
   /** Optional hint from the server for the total known count. */
   serverTotalHint?: number
+  /**
+   * TEMPORARY STOPGAP (Sprint 11 Phase 0, shoaibrain/edforge#877), to be
+   * replaced by server-side search in Phase 2. Opt-in per table: while the
+   * search box is non-empty, keep calling `onLoadMore` until `hasMore` is
+   * false or `maxRows` rows are loaded, so client search covers the whole
+   * school instead of the loaded pages only.
+   */
+  searchAllPages?: SearchAllPagesConfig
+}
+
+/** See `ServerPaginationConfig.searchAllPages`. TEMPORARY STOPGAP. */
+export interface SearchAllPagesConfig {
+  /** Stop loading at this many loaded rows. Default 2000. */
+  maxRows?: number
 }
 
 // ============================================================================
@@ -194,6 +208,10 @@ export interface DataTableLabels {
   statusLabel?: string
   /** Footer hint in a FilterSelect menu, e.g. "16 results". Optional (as above). */
   facetTotal?: (total: number) => string
+  /** Footer while `searchAllPages` is loading more pages. Optional (as above). */
+  searchingAllRecords?: string
+  /** Footer note when `searchAllPages` stopped at its cap. Optional (as above). */
+  searchAllRecordsCapped?: (loadedRows: number) => string
 }
 
 export type DataTableLabelsInput = Partial<DataTableLabels>
