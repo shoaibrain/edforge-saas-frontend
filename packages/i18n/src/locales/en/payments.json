@@ -859,8 +859,7 @@
     },
     "summary": {
       "netCollected": "Net collected",
-      "netCollectedSub": "after refunds",
-      "completedSub": "{{amount}} received",
+      "netCollectedSub": "{{count}} payment, after refunds",
       "refunded": "Refunded",
       "refundedSub": "{{count}} payment refunded",
       "refundedSub_other": "{{count}} payments refunded",
@@ -868,8 +867,12 @@
       "voidedSub": "{{amount}} reversed",
       "loading": "Loading…",
       "loadFailed": "Couldn't load the payment totals.",
-      "fromLoaded": "from the payments loaded so far",
-      "partial": "Partial figures: the server stopped before reading every payment, so these totals are too low."
+      "partial": "Partial figures: the server stopped before reading every payment, so these totals are too low.",
+      "netCollectedSub_other": "{{count}} payments, after refunds",
+      "receivedGross": "Received (gross)",
+      "loadedSoFar": "{{count}} payment loaded so far",
+      "loadedSoFar_other": "{{count}} payments loaded so far",
+      "stale": "Couldn't refresh the payment totals; showing the last ones loaded."
     }
   },
   "recordPayment": {

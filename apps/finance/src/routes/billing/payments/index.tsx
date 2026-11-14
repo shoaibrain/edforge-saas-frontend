@@ -532,7 +532,16 @@ export default function PaymentsPage() {
 
   // ── StatBand metrics (calm; attention only via state) ────────────────────
   const loadingSub = t('paymentsList.summary.loading')
-  const metrics: StatMetric[] = summary
+  // Received (gross) − totalRefunded = netCollected: a fully refunded
+  // payment's `refunded.amount` is its whole amount.
+  const received = summary
+    ? {
+        amount:
+          summary.completed.amount + summary.partiallyRefunded.amount + summary.refunded.amount,
+        count: summary.completed.count + summary.partiallyRefunded.count + summary.refunded.count,
+      }
+    : null
+  const metrics: StatMetric[] = summary && received
     ? [
         {
           label: t('paymentsList.summary.netCollected'),
@@ -540,15 +549,14 @@ export default function PaymentsPage() {
           iconSignature: 'finance',
           state: 'normal',
           primary: true,
-          sub: t('paymentsList.paymentCount', { count: summary.totalCount }),
-          detail: t('paymentsList.summary.netCollectedSub'),
+          sub: t('paymentsList.summary.netCollectedSub', { count: summary.totalCount }),
         },
         {
-          label: t('status.completed'),
-          value: String(summary.completed.count),
+          label: t('paymentsList.summary.receivedGross'),
+          value: formatCompact(received.amount),
           iconSignature: 'finance_note',
           state: 'normal',
-          sub: t('paymentsList.summary.completedSub', { amount: formatCompact(summary.completed.amount) }),
+          sub: t('paymentsList.paymentCount', { count: received.count }),
         },
         {
           label: t('paymentsList.summary.refunded'),
@@ -570,7 +578,7 @@ export default function PaymentsPage() {
     : summaryQuery.isLoading
       ? [
           { label: t('paymentsList.summary.netCollected'), value: '—', iconSignature: 'finance', state: 'muted', primary: true, sub: loadingSub },
-          { label: t('status.completed'), value: '—', iconSignature: 'finance_note', state: 'muted', sub: loadingSub },
+          { label: t('paymentsList.summary.receivedGross'), value: '—', iconSignature: 'finance_note', state: 'muted', sub: loadingSub },
           { label: t('paymentsList.summary.refunded'), value: '—', iconSignature: 'finance_receipt', state: 'muted', sub: loadingSub },
           { label: t('paymentsList.summary.voided'), value: '—', iconSignature: 'atrisk', state: 'muted', sub: loadingSub },
         ]
@@ -581,8 +589,7 @@ export default function PaymentsPage() {
             iconSignature: 'finance',
             state: 'normal',
             primary: true,
-            sub: t('paymentsList.paymentCount', { count: paymentList.length }),
-            detail: t('paymentsList.summary.fromLoaded'),
+            sub: t('paymentsList.summary.loadedSoFar', { count: paymentList.length }),
           },
           {
             label: t('status.completed'),
@@ -657,7 +664,7 @@ export default function PaymentsPage() {
       />
 
       {/* ---- StatBand — school-wide totals from the summary endpoint ---- */}
-      {summaryQuery.isError ? (
+      {summaryQuery.isError && summaryQuery.data === undefined ? (
         <div
           role="alert"
           data-testid="payments-summary-error"
@@ -670,6 +677,18 @@ export default function PaymentsPage() {
         </div>
       ) : (
         <>
+          {summaryQuery.isError && (
+            <div
+              role="status"
+              data-testid="payments-summary-stale"
+              className="flex flex-wrap items-center gap-3 text-xs text-[rgb(var(--text-tertiary))]"
+            >
+              <span className="flex-1">{t('paymentsList.summary.stale')}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void summaryQuery.refetch()}>
+                {t('actions.retry')}
+              </Button>
+            </div>
+          )}
           {summary?.truncated && (
             <InlineAlert variant="warning" data-testid="payments-summary-partial">
               {t('paymentsList.summary.partial')}

@@ -123,14 +123,57 @@ describe('Payments tiles from the summary (FIN-8.9)', () => {
     const tiles = within(band())
     expect(tiles.getByText('paymentsList.summary.netCollected')).toBeTruthy()
     expect(tiles.getByText('Rs 84500')).toBeTruthy()
-    expect(tiles.getByText('40')).toBeTruthy()
+    expect(tiles.getByText('paymentsList.summary.receivedGross')).toBeTruthy()
+    expect(tiles.getByText('Rs 89000')).toBeTruthy()
+    expect(tiles.getByText('paymentsList.paymentCount:43')).toBeTruthy()
     expect(tiles.getByText('Rs 4500')).toBeTruthy()
     expect(tiles.getByText('paymentsList.summary.refundedSub:3')).toBeTruthy()
     expect(tiles.getByText('3')).toBeTruthy()
-    expect(tiles.getByText('paymentsList.paymentCount:47')).toBeTruthy()
+    expect(tiles.getByText('paymentsList.summary.netCollectedSub:47')).toBeTruthy()
     // No lower-bound marker: these are exact.
     expect(band().textContent).not.toContain('+')
     expect(seen).toEqual([''])
+  })
+
+  it('received (gross) − refunded = net collected, as the tiles show them', async () => {
+    const odd = {
+      ...SUMMARY,
+      completed: { count: 7, amount: 12345.5 },
+      partiallyRefunded: { count: 2, amount: 4000, refundedAmount: 650.25, netAmount: 3349.75 },
+      refunded: { count: 3, amount: 2100 },
+      netCollected: 15695.25,
+      totalRefunded: 2750.25,
+    }
+    server.use(http.get(URL_PATTERN, () => HttpResponse.json(odd)))
+    renderPage()
+    await waitFor(() => expect(band().getAttribute('data-source')).toBe('server'))
+    const tiles = within(band())
+    const received = 12345.5 + 4000 + 2100
+    expect(tiles.getByText(`Rs ${received}`)).toBeTruthy()
+    expect(tiles.getByText('Rs 2750.25')).toBeTruthy()
+    expect(tiles.getByText('Rs 15695.25')).toBeTruthy()
+    expect(Math.round((received - odd.totalRefunded) * 100)).toBe(Math.round(odd.netCollected * 100))
+    expect(tiles.getByText('paymentsList.paymentCount:12')).toBeTruthy()
+  })
+
+  it('a failed refresh keeps the last totals and says they may be stale', async () => {
+    let fail = false
+    server.use(
+      http.get(URL_PATTERN, () =>
+        fail ? HttpResponse.json({ message: 'boom' }, { status: 500 }) : HttpResponse.json(SUMMARY),
+      ),
+    )
+    const client = renderPage()
+    await waitFor(() => expect(band().getAttribute('data-source')).toBe('server'))
+    fail = true
+    await client.invalidateQueries()
+    const stale = await screen.findByTestId('payments-summary-stale', undefined, { timeout: 3000 })
+    expect(stale.textContent).toContain('paymentsList.summary.stale')
+    expect(screen.queryByTestId('payments-summary-error')).toBeNull()
+    expect(within(band()).getByText('Rs 84500')).toBeTruthy()
+    fail = false
+    fireEvent.click(within(stale).getByRole('button', { name: 'actions.retry' }))
+    await waitFor(() => expect(screen.queryByTestId('payments-summary-stale')).toBeNull())
   })
 
   it('a truncated summary shows a partial-figures notice; a complete one does not', async () => {
@@ -206,6 +249,7 @@ describe('Payments tiles from the summary (FIN-8.9)', () => {
     expect(screen.queryByTestId('payments-summary-error')).toBeNull()
     const tiles = within(band())
     expect(tiles.getByText('overview.kpi.collected')).toBeTruthy()
+    expect(tiles.getByText('paymentsList.summary.loadedSoFar:3')).toBeTruthy()
     expect(tiles.getByText('Rs 3000+')).toBeTruthy()
     expect(tiles.getByText('1+')).toBeTruthy()
   })
