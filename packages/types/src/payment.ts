@@ -85,6 +85,29 @@ export type PaymentApplication =
   /** `studentId` is absent on a payment recorded for one invoice with overflow. */
   | { targetType: 'opening_balance'; amount: number; studentId?: string }
 
+/**
+ * What a payment was for, resolved by the server (one entry per invoice or
+ * student previous balance it paid). Optional: older APIs omit it.
+ */
+export type PaymentTarget =
+  | {
+      kind: 'invoice'
+      invoiceId: string
+      invoiceNumber: string
+      studentId: string
+      studentName: string
+      amount: number
+    }
+  | {
+      kind: 'previous_balance'
+      studentId: string
+      /** `''` when the student's account no longer exists. */
+      studentName: string
+      /** The previous balance's as-of day (YYYY-MM-DD). */
+      asOf?: string | null
+      amount: number
+    }
+
 export interface Payment {
   id: string
   /**
@@ -106,8 +129,13 @@ export interface Payment {
   receiptNumber: string | null
   metadata: Record<string, unknown> // Gateway-specific response data
   refunds: Refund[]
-  studentName?: string // Denormalized from invoice for display
-  invoiceNumber?: string // Denormalized from invoice for display
+  /** The one student a single-student payment is for. */
+  studentId?: string | null
+  /** One student's name, or a summary when the payment covers several. */
+  studentName?: string
+  /** The one invoice paid; null when `targets` explains the payment. */
+  invoiceNumber?: string | null
+  targets?: PaymentTarget[]
   /** Family the payment was applied against (multi-target payments). */
   familyId?: string
   /** Per-target breakdown; present on multi-target family payments. */
@@ -405,3 +433,44 @@ export interface Receipt {
   notes?: string
 }
 
+
+/**
+ * A payment's `targets`, or null when the response has none usable (an older
+ * API, or a shape this client does not know); callers then fall back to
+ * `studentName` / `invoiceNumber`. Accepts `type` as the discriminator too.
+ */
+export function readPaymentTargets(payment: { targets?: unknown }): PaymentTarget[] | null {
+  const raw = payment.targets
+  if (!Array.isArray(raw) || raw.length === 0) return null
+  const targets: PaymentTarget[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') return null
+    const t = entry as Record<string, unknown>
+    const kind = t.kind ?? t.type
+    const amount = typeof t.amount === 'number' ? t.amount : null
+    const studentId = typeof t.studentId === 'string' ? t.studentId : ''
+    const studentName = typeof t.studentName === 'string' ? t.studentName : ''
+    if (amount === null) return null
+    if (kind === 'invoice' && typeof t.invoiceId === 'string') {
+      targets.push({
+        kind: 'invoice',
+        invoiceId: t.invoiceId,
+        invoiceNumber: typeof t.invoiceNumber === 'string' ? t.invoiceNumber : '',
+        studentId,
+        studentName,
+        amount,
+      })
+    } else if (kind === 'previous_balance') {
+      targets.push({
+        kind: 'previous_balance',
+        studentId,
+        studentName,
+        asOf: typeof t.asOf === 'string' && t.asOf ? t.asOf : null,
+        amount,
+      })
+    } else {
+      return null
+    }
+  }
+  return targets
+}

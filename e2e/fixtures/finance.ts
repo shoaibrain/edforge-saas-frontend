@@ -170,6 +170,110 @@ export function payment(overrides: Dict = {}): Dict {
   }
 }
 
+/**
+ * Every payment shape the list and receipt pages render, with the server's
+ * resolved `targets` (Sprint 11 Phase 1). `legacy: true` drops `targets` and
+ * `studentId`, as an older API answers.
+ */
+export function paymentShapes({ legacy = false }: { legacy?: boolean } = {}): Record<string, Dict> {
+  const shape = (overrides: Dict): Dict => {
+    const row = payment(overrides)
+    if (legacy) {
+      delete row.targets
+      delete row.studentId
+    }
+    return row
+  }
+  const aarav = { studentId: 'stu-aarav', studentName: 'Aarav Sharma' }
+  const sita = { studentId: 'stu-sita', studentName: 'Sita Sharma' }
+  return {
+    plain: shape({
+      id: 'pay-plain',
+      receiptNumber: 'RCT-2082-0001',
+      studentId: aarav.studentId,
+      targets: [{ kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 5000 }],
+    }),
+    previousOnly: shape({
+      id: 'pay-prev',
+      receiptNumber: 'RCT-2082-0002',
+      invoiceId: null,
+      amount: 1200,
+      studentId: sita.studentId,
+      studentAccountId: 'acct-sita',
+      studentName: legacy ? undefined : sita.studentName,
+      invoiceNumber: legacy ? undefined : null,
+      applications: [{ targetType: 'opening_balance', studentId: sita.studentId, amount: 1200 }],
+      targets: [{ kind: 'previous_balance', ...sita, asOf: '2026-04-14', amount: 1200 }],
+    }),
+    mixed: shape({
+      id: 'pay-mixed',
+      receiptNumber: 'RCT-2082-0003',
+      invoiceId: 'inv-1',
+      amount: 3000,
+      studentId: aarav.studentId,
+      invoiceNumber: legacy ? 'INV-2082-0001' : null,
+      applications: [
+        { targetType: 'invoice', invoiceId: 'inv-1', amount: 2000 },
+        { targetType: 'opening_balance', amount: 1000 },
+      ],
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 2000 },
+        { kind: 'previous_balance', ...aarav, asOf: '2026-04-14', amount: 1000 },
+      ],
+    }),
+    family: shape({
+      id: 'pay-family',
+      receiptNumber: 'RCT-2082-0004',
+      invoiceId: null,
+      studentAccountId: null,
+      amount: 9000,
+      familyId: 'fam-sharma',
+      studentName: legacy ? undefined : 'Aarav Sharma, Sita Sharma',
+      invoiceNumber: legacy ? undefined : null,
+      applications: [
+        { targetType: 'invoice', invoiceId: 'inv-1', amount: 5000 },
+        { targetType: 'invoice', invoiceId: 'inv-2', amount: 4000 },
+      ],
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 5000 },
+        { kind: 'invoice', invoiceId: 'inv-2', invoiceNumber: 'INV-2082-0002', ...sita, amount: 4000 },
+      ],
+    }),
+    voided: shape({
+      id: 'pay-voided',
+      receiptNumber: 'RCT-2082-0005',
+      status: 'cancelled',
+      invoiceId: null,
+      amount: 800,
+      studentId: sita.studentId,
+      studentAccountId: 'acct-sita',
+      studentName: legacy ? undefined : sita.studentName,
+      invoiceNumber: legacy ? undefined : null,
+      metadata: { voidReason: 'Duplicate entry' },
+      applications: [{ targetType: 'opening_balance', studentId: sita.studentId, amount: 800 }],
+      targets: [{ kind: 'previous_balance', ...sita, asOf: '2026-04-14', amount: 800 }],
+    }),
+    refunded: shape({
+      id: 'pay-refunded',
+      receiptNumber: 'RCT-2082-0006',
+      status: 'refunded',
+      studentId: aarav.studentId,
+      refunds: [
+        {
+          id: 'ref-1',
+          paymentId: 'pay-refunded',
+          amount: 5000,
+          reason: 'Overpaid',
+          status: 'completed',
+          refundedAt: NOW,
+          createdAt: NOW,
+        },
+      ],
+      targets: [{ kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 5000 }],
+    }),
+  }
+}
+
 /** Bare InvoiceProvenance for GET .../invoices/:id/provenance. */
 export function provenance(overrides: Dict = {}): Dict {
   return {
@@ -595,7 +699,8 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     return route.fulfill(json(listed ?? recordedPayment ?? payment({ id })))
   })
   await page.route('**/api/finance/payments/*/receipt?**', (route) => {
-    const paid = recordedPayment ?? payment()
+    const id = new URL(route.request().url()).pathname.split('/').slice(-2)[0]
+    const paid = opts.payments?.find((p) => p.id === id) ?? recordedPayment ?? payment()
     const apps = (paid.applications as Dict[] | undefined) ?? []
     const lineItems = apps.length
       ? apps.map((a) => ({
