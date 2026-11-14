@@ -12,28 +12,15 @@ import { useNavigate, Link } from '@tanstack/react-router'
 import { Eye, EyeOff, Loader2, AlertCircle, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { LanguageSwitcher } from '@edforge/ui'
-import { forgotPassword, confirmForgotPassword } from '@edforge/auth'
+import { Field, Input } from '@edforge/ui/forms'
+import { forgotPassword, confirmForgotPassword, isValidEmail, normalizeEmail } from '@edforge/auth'
 import { useTranslation } from '@edforge/i18n'
+import { PASSWORD_RULES, passwordMeetsPolicy } from '../../lib/auth/password-policy'
 
 type Step = 'request-code' | 'confirm-reset'
 
-// Shared input chrome — operator semantic tokens, green keyboard focus ring.
-const AUTH_INPUT =
-  'w-full px-3.5 py-2.5 text-sm rounded-xl outline-none transition-colors bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-primary))] focus:border-[rgb(var(--border-focus))] focus:ring-2 focus:ring-[#1D9E75]/20'
-
-const PASSWORD_RULES = [
-  { key: 'len', label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
-  { key: 'upper', label: 'Uppercase letter', test: (p: string) => /[A-Z]/.test(p) },
-  { key: 'lower', label: 'Lowercase letter', test: (p: string) => /[a-z]/.test(p) },
-  { key: 'digit', label: 'Number', test: (p: string) => /[0-9]/.test(p) },
-  { key: 'special', label: 'Special character', test: (p: string) => /[^A-Za-z0-9]/.test(p) },
-] as const
-
-function passwordMeetsPolicy(p: string) {
-  return PASSWORD_RULES.every((r) => r.test(p))
-}
-
 function PasswordChecklist({ password }: { password: string }) {
+  const { t } = useTranslation('auth')
   if (!password) return null
   return (
     <div className="mt-2 space-y-1">
@@ -46,7 +33,7 @@ function PasswordChecklist({ password }: { password: string }) {
             ) : (
               <X className="w-3.5 h-3.5 text-[rgb(var(--text-disabled))]" />
             )}
-            <span className={met ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-disabled))]'}>{r.label}</span>
+            <span className={met ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-disabled))]'}>{t(r.labelKey, r.fallback)}</span>
           </div>
         )
       })}
@@ -65,6 +52,7 @@ export function ForgotPasswordPage() {
   const [info, setInfo] = useState<string | null>(null)
 
   const [email, setEmail] = useState('')
+  const [emailError, setEmailError] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -91,16 +79,28 @@ export function ForgotPasswordPage() {
     return t('forgotPasswordGenericError', 'Something went wrong. Please try again.')
   }
 
+  const emailProblem = (value: string): string | null => {
+    const normalized = normalizeEmail(value)
+    if (!normalized) return t('emailRequired', 'Enter your email address.')
+    if (!isValidEmail(normalized)) return t('invalidEmail', 'Enter a valid email address, like name@school.edu.')
+    return null
+  }
+
   const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) return
+    const problem = emailProblem(email)
+    setEmailError(problem)
+    if (problem) {
+      document.getElementById('email')?.focus()
+      return
+    }
 
     setIsLoading(true)
     setError(null)
     setInfo(null)
 
     try {
-      await forgotPassword(email.trim())
+      await forgotPassword(normalizeEmail(email))
       setStep('confirm-reset')
     } catch (err) {
       const name = (err as { name?: string })?.name ?? ''
@@ -126,12 +126,12 @@ export function ForgotPasswordPage() {
   }
 
   const handleResendCode = async () => {
-    if (!email.trim() || isResending) return
+    if (!isValidEmail(email) || isResending) return
     setIsResending(true)
     setError(null)
     setInfo(null)
     try {
-      await forgotPassword(email.trim())
+      await forgotPassword(normalizeEmail(email))
       setInfo(t('codeResent', 'A new verification code was sent.'))
     } catch (err) {
       const name = (err as { name?: string })?.name ?? ''
@@ -166,7 +166,7 @@ export function ForgotPasswordPage() {
 
     setIsLoading(true)
     try {
-      await confirmForgotPassword(email.trim(), code.trim(), newPassword)
+      await confirmForgotPassword(normalizeEmail(email), code.trim(), newPassword)
       toast.success(
         t(
           'passwordResetSuccess',
@@ -241,26 +241,36 @@ export function ForgotPasswordPage() {
                     </motion.div>
                   )}
 
-                  <form onSubmit={handleRequestCode} className="space-y-4">
-                    <div>
-                      <label htmlFor="email" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('email', 'Email')}
-                      </label>
-                      <input
-                        id="email"
+                  <form onSubmit={handleRequestCode} className="space-y-4" noValidate>
+                    <Field
+                      controlId="email"
+                      label={t('email', 'Email')}
+                      optionalText={null}
+                      error={emailError ?? undefined}
+                    >
+                      <Input
+                        name="email"
                         type="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => {
+                          setEmail(e.target.value)
+                          // Clear the message as soon as the address becomes valid; re-checked on blur/submit.
+                          if (emailError && !emailProblem(e.target.value)) setEmailError(null)
+                        }}
+                        onBlur={() => {
+                          if (normalizeEmail(email)) setEmailError(emailProblem(email))
+                        }}
                         placeholder="you@school.edu"
-                        autoComplete="email"
-                        required
-                        className={AUTH_INPUT}
+                        autoComplete="username"
+                        inputMode="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
                       />
-                    </div>
+                    </Field>
 
                     <button
                       type="submit"
-                      disabled={isLoading || !email.trim()}
+                      disabled={isLoading}
                       className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]"
                     >
                       {isLoading ? (
@@ -300,7 +310,7 @@ export function ForgotPasswordPage() {
                     {t('verificationCodeSubheading', {
                       defaultValue:
                         "If an account exists for {{email}}, we've sent a 6-digit code. Enter it below along with your new password.",
-                      email: email.trim(),
+                      email: normalizeEmail(email),
                     })}
                   </p>
 
@@ -326,64 +336,50 @@ export function ForgotPasswordPage() {
                     </motion.div>
                   )}
 
-                  <form onSubmit={handleConfirmReset} className="space-y-4">
-                    <div>
-                      <label htmlFor="code" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('verificationCode', 'Verification code')}
-                      </label>
-                      <input
-                        id="code"
+                  <form onSubmit={handleConfirmReset} className="space-y-4" noValidate>
+                    <Field controlId="code" label={t('verificationCode', 'Verification code')} optionalText={null}>
+                      <Input
+                        name="code"
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
-                        required
-                        className={`${AUTH_INPUT} tracking-widest`}
+                        className="tracking-widest"
                       />
-                    </div>
+                    </Field>
 
-                    <div>
-                      <label htmlFor="newPassword" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('newPassword', 'New password')}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="newPassword"
-                          type={showPassword ? 'text' : 'password'}
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          autoComplete="new-password"
-                          required
-                          className={`${AUTH_INPUT} pr-10`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-md transition-colors hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]"
-                          tabIndex={-1}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                      <PasswordChecklist password={newPassword} />
-                    </div>
+                    <Field controlId="newPassword" label={t('newPassword', 'New password')} optionalText={null}>
+                      <Input
+                        name="newPassword"
+                        type={showPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        autoComplete="new-password"
+                        suffix={
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="p-0.5 rounded-md transition-colors hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]"
+                            aria-label={showPassword ? t('hidePassword', 'Hide password') : t('showPassword', 'Show password')}
+                            aria-pressed={showPassword}
+                          >
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        }
+                      />
+                    </Field>
+                    <PasswordChecklist password={newPassword} />
 
-                    <div>
-                      <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('confirmPassword', 'Confirm password')}
-                      </label>
-                      <input
-                        id="confirmPassword"
+                    <Field controlId="confirmPassword" label={t('confirmPassword', 'Confirm password')} optionalText={null}>
+                      <Input
+                        name="confirmPassword"
                         type={showPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         autoComplete="new-password"
-                        required
-                        className={AUTH_INPUT}
                       />
-                    </div>
+                    </Field>
 
                     <button
                       type="submit"

@@ -28,6 +28,9 @@ export {
   confirmForgotPassword,
 } from './service'
 
+// Email helpers for sign-in / password-reset forms
+export { isValidEmail, normalizeEmail } from './email'
+
 // User mapping utilities
 export {
   mapCognitoToUserIdentity,

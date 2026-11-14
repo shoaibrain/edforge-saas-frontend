@@ -1,0 +1,43 @@
+/**
+ * Maps Amplify / Cognito sign-in failures to copy people can act on.
+ *
+ * Amplify v6 surfaces Cognito errors with the exception name on `error.name`;
+ * older paths only include it in the message, so both are checked.
+ */
+
+type Translate = (key: string, fallback: string) => string
+
+function errorName(err: unknown): string {
+  return (err as { name?: string } | null)?.name ?? ''
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : ''
+}
+
+/** True when `err` is the Cognito exception `code` (by name or message). */
+export function isCognitoError(err: unknown, code: string): boolean {
+  return errorName(err) === code || errorText(err).includes(code)
+}
+
+export function signInErrorMessage(err: unknown, t: Translate): string {
+  if (isCognitoError(err, 'NotAuthorizedException')) {
+    return /attempts exceeded/i.test(errorText(err))
+      ? t('tooManyAttempts', 'Too many attempts. Please try again later.')
+      : t('invalidCredentials', 'Incorrect email or password.')
+  }
+  if (isCognitoError(err, 'UserNotFoundException') || /incorrect username or password/i.test(errorText(err))) {
+    // Same message as a wrong password, so the form never reveals which emails have accounts.
+    return t('invalidCredentials', 'Incorrect email or password.')
+  }
+  if (isCognitoError(err, 'UserNotConfirmedException')) {
+    return t('userNotConfirmed', 'Your account has not been confirmed. Please contact your administrator.')
+  }
+  if (isCognitoError(err, 'PasswordResetRequiredException')) {
+    return t('passwordResetRequired', 'Your password needs to be reset. Use “Forgot your password?” to choose a new one.')
+  }
+  if (isCognitoError(err, 'LimitExceededException') || isCognitoError(err, 'TooManyRequestsException')) {
+    return t('tooManyAttempts', 'Too many attempts. Please try again later.')
+  }
+  return t('signInGenericError', 'We couldn’t sign you in. Please try again.')
+}
