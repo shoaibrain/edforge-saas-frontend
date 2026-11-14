@@ -1,0 +1,850 @@
+<title>EdForge Loading Marks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=Caveat:wght@500;700&display=swap">
+<style>
+/* Layout: the landing page's mint ground holding nine pastel "module cards" (3×3),
+   each with a live scene on top; click a card to watch it large.
+   Deliberately light-only: the brand world is daylight pastels. */
+:root {
+  color-scheme: light;
+  --canvas: #f3faef;
+  --ink: #1d3533;
+  --ink-2: #4e6663;
+  --ink-3: #7d928f;
+  --line: #dce9de;
+  --white: #ffffff;
+  --teal: #245a6e;
+  --teal-2: #45959a;
+  --f-display: "Outfit", "Inter", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-hand: "Caveat", "Comic Sans MS", "Segoe Print", cursive;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--canvas); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.wrap {
+  max-width: 1200px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 48px 64px;
+  display: grid; gap: 40px;
+}
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--teal-2); outline-offset: 3px; }
+
+/* header */
+.top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 36px; align-items: end; }
+.intro { display: grid; gap: 16px; }
+.eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+.intro h1 { font-size: clamp(38px, 5.6vw, 60px); line-height: 1.04; font-weight: 600; }
+.intro h1 em { font-style: normal; font-family: var(--f-hand); font-weight: 700; font-size: 1.12em; color: #e5844d; }
+.lead { font-size: 17px; color: var(--ink-2); max-width: 60ch; }
+.changes { background: var(--white); border-radius: 24px; padding: 20px 22px; display: grid; gap: 10px; }
+.changes h2 { font-size: 17px; font-weight: 600; }
+.changes ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 14px; color: var(--ink-2); }
+.changes li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+.changes li::before { content: ""; width: 10px; height: 10px; margin-top: 6px; border-radius: 3px; background: var(--c, #45959a); }
+
+/* controls */
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 20px; }
+.bar p { color: var(--ink-2); font-size: 14px; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--white); border-radius: 999px; }
+.seg span { font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 0 8px 0 12px; align-self: center; letter-spacing: .04em; text-transform: uppercase; }
+.seg button { border: 0; background: transparent; padding: 7px 13px; border-radius: 999px; font-size: 13.5px; cursor: pointer; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--teal); color: var(--white); }
+.pill { border: 0; background: var(--white); border-radius: 999px; padding: 9px 16px; font-size: 13.5px; font-weight: 500; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; color: var(--ink); }
+.pill:hover { background: #e6f2e4; }
+.pill svg { width: 15px; height: 15px; }
+.notice { background: var(--white); border-radius: 16px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
+.notice .pill { background: var(--canvas); }
+
+/* cards — mirror the landing page module cards */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.card { background: var(--bg); color: var(--ink-c); border-radius: 26px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.stage {
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; max-width: 100%;
+  border: 0; padding: 0; margin: 0; background: transparent; cursor: zoom-in;
+}
+.stage svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cap {
+  position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; pointer-events: none;
+  font-family: var(--f-hand); font-weight: 700; font-size: clamp(19px, 2vw, 23px); color: var(--ink-c); line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.body { padding: 6px 24px 24px; display: grid; gap: 8px; align-content: start; }
+.body h3 { font-size: 24px; font-weight: 600; color: var(--ink-c); }
+.body p { font-size: 14.5px; color: var(--ink-c); opacity: .82; }
+.body .fits { opacity: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 13px; }
+.fits b { font-weight: 600; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.fits span { background: rgba(255, 255, 255, .62); border-radius: 999px; padding: 3px 10px; font-weight: 500; }
+
+/* big view */
+.overlay { position: fixed; inset: 0; z-index: 50; background: rgba(29, 53, 51, .42); display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.big { width: min(860px, 100%); max-height: 100%; overflow: auto; background: var(--bg); color: var(--ink-c); border-radius: 30px; display: grid; }
+.big .stage { cursor: default; }
+.big .cap { font-size: clamp(22px, 3.2vw, 32px); }
+.big-foot { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 4px 26px 24px; }
+.big-foot h3 { font-size: 28px; font-weight: 600; }
+.big-foot p { font-size: 14.5px; opacity: .85; max-width: 52ch; }
+.big-nav { display: flex; gap: 8px; }
+.big-nav button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .7); cursor: pointer; display: grid; place-items: center; color: var(--ink-c); }
+.big-nav button:hover { background: #fff; }
+.big-nav svg { width: 18px; height: 18px; }
+
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.note { background: var(--white); border-radius: 24px; padding: 20px 22px; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.note h2 { font-size: 17px; font-weight: 600; color: var(--ink); }
+.note code { font-size: 12.5px; background: var(--canvas); padding: 1px 6px; border-radius: 6px; color: var(--ink); }
+
+@media (max-width: 1000px) {
+  .top, .foot { grid-template-columns: minmax(0, 1fr); }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .wrap { padding-block: 28px 48px; gap: 30px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .body { padding: 4px 20px 22px; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="brand" gradientUnits="userSpaceOnUse" x1="32" y1="158" x2="168" y2="34">
+      <stop offset="0" stop-color="#245a6e"/><stop offset="1" stop-color="#45959a"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div class="intro">
+      <span class="eyebrow">EdForge · Loading marks · Round 2</span>
+      <h1>Nine little <em>classroom</em> moments</h1>
+      <p class="lead">Each loader puts the EdForge mark inside something students, parents and teachers already know from school. The logo itself never changes. The pencil, the paper plane, the blocks and the rest do the moving.</p>
+    </div>
+    <aside class="changes" aria-label="What changed since round 1">
+      <h2>What changed since round 1</h2>
+      <ul>
+        <li style="--c:#45959a">Forge Draw grew into the Pencil: the same stroke order, now written by hand and rubbed out.</li>
+        <li style="--c:#e5844d">Breathe, Ember Trace and the dark glow are gone.</li>
+        <li style="--c:#ce9133">Every scene sits on a landing-page card color, in daylight.</li>
+        <li style="--c:#754fc5">Click any card to watch it large.</li>
+      </ul>
+    </aside>
+  </header>
+
+  <div class="bar">
+    <p>Each scene loops on its own. Captions show where it could appear in the product.</p>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="Speed"><span>Speed</span>
+        <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+      </div>
+      <button class="pill" type="button" id="replayAll">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1"/><path d="M13.5 2.5v3h-3"/></svg>
+        Replay all
+      </button>
+    </div>
+  </div>
+
+  <div class="notice" id="rmNotice" hidden>
+    <span>Your device asks for reduced motion, so each scene shows a still frame.</span>
+    <button class="pill" type="button" id="rmPlay">Play the animations</button>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <div class="foot">
+    <section class="note">
+      <h2>Sizes</h2>
+      <p>These scenes are made for full-page and panel loading, from about 160px wide. Buttons and inline spots need a compact version: the mark doing just the scene's main move, such as the pencil stroke or the bead click.</p>
+    </section>
+    <section class="note">
+      <h2>How they're built</h2>
+      <p>Plain SVG driven by one animation loop, using the exact path from <code>logo.svg</code> and the brand gradient #245a6e to #45959a. No libraries. Each scene has a still frame for people who turn motion off.</p>
+    </section>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="big" id="big" role="dialog" aria-modal="true" aria-labelledby="bigTitle">
+    <div class="stage" id="bigStage"><span class="cap" id="bigCap"></span></div>
+    <div class="big-foot">
+      <div><h3 id="bigTitle"></h3><p id="bigDesc"></p></div>
+      <div class="big-nav">
+        <button type="button" id="bigPrev" aria-label="Previous scene"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+        <button type="button" id="bigNext" aria-label="Next scene"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+        <button type="button" id="bigClose" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- helpers ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, a, parent) {
+    const e = document.createElementNS(NS, tag);
+    if (a) for (const k in a) e.setAttribute(k, a[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const lp = (p, q, u) => ({ x: lerp(p.x, q.x, u), y: lerp(p.y, q.y, u) });
+  const bump = u => Math.sin(Math.PI * clamp(u));
+  const E = {
+    inOut: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+    out: u => 1 - Math.pow(1 - u, 3),
+    in: u => u * u * u,
+    back: u => { const c1 = 1.70158, c3 = c1 + 1; return u <= 0 ? 0 : 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); }
+  };
+  let UID = 0;
+  const uid = p => p + (UID++);
+  const D = {
+    stem: 'M32 158 L85 52 Q94 34 112 34 L168 34',
+    mid: 'M100 96 L168 96',
+    base: 'M100 158 L168 158'
+  };
+  const KEYS = ['stem', 'mid', 'base'];
+  function place(parent, { x = 120, y = 86, s = .74, cx = 100, cy = 96 } = {}) {
+    return el('g', { transform: `translate(${x} ${y}) scale(${s}) translate(${-cx} ${-cy})` }, parent);
+  }
+  function stroke(parent, d, { color = 'url(#brand)', w = 17, draw = true, op } = {}) {
+    const p = el('path', { d, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+    if (draw) { p.setAttribute('pathLength', '1'); p.style.strokeDasharray = '1 3'; p.style.strokeDashoffset = '1.2'; }
+    if (op != null) p.setAttribute('opacity', op);
+    return p;
+  }
+  const drawP = (p, u) => { p.style.strokeDashoffset = u <= 0.003 ? 1.2 : (1 - u); };
+  function guide(parent, d) { const p = el('path', { d, fill: 'none', stroke: 'none' }, parent); p.L = p.getTotalLength(); return p; }
+  function at(g, u) { const q = g.getPointAtLength(clamp(u) * g.L); return { x: q.x, y: q.y }; }
+  function angAt(g, u) {
+    const l = clamp(u) * g.L, a = g.getPointAtLength(Math.max(0, l - 1)), b = g.getPointAtLength(Math.min(g.L, l + 1));
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  }
+  const tf = (e, s) => e.setAttribute('transform', s);
+  function starPath(cx, cy, r1, r2) {
+    let d = '';
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? r2 : r1, a = -Math.PI / 2 + i * Math.PI / 5;
+      d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(2) + ' ' + (cy + r * Math.sin(a)).toFixed(2) + ' ';
+    }
+    return d + 'Z';
+  }
+
+  // ======================================================
+  // 1 · PENCIL — Forge Draw, written and erased by hand
+  // ======================================================
+  function buildPencil(svg) {
+    el('rect', { x: 0, y: 0, width: 240, height: 180, fill: '#fbfdff' }, svg);
+    for (let y = 22; y < 180; y += 17) el('line', { x1: 0, x2: 240, y1: y, y2: y, stroke: '#d4e3f4', 'stroke-width': .9 }, svg);
+    el('line', { x1: 30, x2: 30, y1: 0, y2: 180, stroke: '#f1b3b3', 'stroke-width': 1.1 }, svg);
+    const g = place(svg, { x: 124, y: 78, s: .7 });
+    const mid = uid('er');
+    const mask = el('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: -100, y: -100, width: 400, height: 400 }, g);
+    el('rect', { x: -100, y: -100, width: 400, height: 400, fill: '#fff' }, mask);
+    const pts = []; for (let i = 0; i <= 17; i++) pts.push(`${198 - i * 11.5} ${i % 2 ? 12 : 186}`);
+    const zd = 'M' + pts.join(' L');
+    const er = el('path', { d: zd, fill: 'none', stroke: '#000', 'stroke-width': 32, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, mask);
+    const zg = guide(g, zd);
+    er.style.strokeDasharray = `${zg.L} ${zg.L + 20}`;
+    const sg = el('g', { mask: `url(#${mid})` }, g);
+    const S = {}, G = {};
+    KEYS.forEach(k => { S[k] = stroke(sg, D[k]); G[k] = guide(g, D[k]); });
+    const crumbs = [...Array(12)].map((_, i) => el('circle', { r: 1.8 + (i % 3) * .8, fill: i % 2 ? '#f4a3a8' : '#a9bcc4', opacity: 0 }, g));
+    // the pencil, tip at origin, body along +x
+    const pen = el('g', {}, g);
+    el('path', { d: 'M0 0 L17 -7.5 L17 7.5 Z', fill: '#f2d2a2' }, pen);
+    el('path', { d: 'M0 0 L6.5 -2.9 L6.5 2.9 Z', fill: '#245a6e' }, pen);
+    el('rect', { x: 17, y: -7.5, width: 58, height: 15, fill: '#3f8f95' }, pen);
+    el('rect', { x: 17, y: -7.5, width: 58, height: 5, fill: '#6ab3b6' }, pen);
+    el('rect', { x: 17, y: 2.5, width: 58, height: 5, fill: '#2d7177' }, pen);
+    el('rect', { x: 75, y: -8, width: 10, height: 16, fill: '#d2d6dc' }, pen);
+    el('line', { x1: 78.5, x2: 78.5, y1: -8, y2: 8, stroke: '#a7adb6', 'stroke-width': 1 }, pen);
+    el('line', { x1: 81.5, x2: 81.5, y1: -8, y2: 8, stroke: '#a7adb6', 'stroke-width': 1 }, pen);
+    el('path', { d: 'M85 -7.5 H89 A7.5 7.5 0 0 1 89 7.5 H85 Z', fill: '#f4a3a8' }, pen);
+    const OFF = { x: -40, y: 225 };
+    const eraseAt = t => at(zg, E.inOut(seg(t, 3.05, 3.95)));
+    return t => {
+      const ps = E.inOut(seg(t, .3, 1.4)), pm = E.inOut(seg(t, 1.65, 2.05)), pb = E.inOut(seg(t, 2.3, 2.7));
+      drawP(S.stem, ps); drawP(S.mid, pm); drawP(S.base, pb);
+      const eu = E.inOut(seg(t, 3.05, 3.95));
+      er.style.strokeDashoffset = eu <= 0 ? zg.L + 2 : zg.L * (1 - eu);
+      let pos, ang = -55, anchor = 0, lift = 0;
+      const wob = 3 * Math.sin(t * 24);
+      if (t < .3) { const u = E.out(seg(t, 0, .3)); pos = lp(OFF, at(G.stem, 0), u); lift = 10 * (1 - u); }
+      else if (t < 1.4) { pos = at(G.stem, ps); ang += wob; }
+      else if (t < 1.65) { const u = E.inOut(seg(t, 1.4, 1.65)); pos = lp(at(G.stem, 1), at(G.mid, 0), u); lift = 14 * bump(u); }
+      else if (t < 2.05) { pos = at(G.mid, pm); ang += wob; }
+      else if (t < 2.3) { const u = E.inOut(seg(t, 2.05, 2.3)); pos = lp(at(G.mid, 1), at(G.base, 0), u); lift = 14 * bump(u); }
+      else if (t < 2.7) { pos = at(G.base, pb); ang += wob; }
+      else if (t < 3.05) { const u = E.inOut(seg(t, 2.7, 3.05)); pos = lp(at(G.base, 1), at(zg, 0), u); ang = lerp(-55, 125, u); anchor = lerp(0, 96, u); lift = 24 * bump(u); }
+      else if (t < 3.95) { pos = at(zg, eu); ang = 125 + 5 * Math.sin(t * 40); anchor = 96; }
+      else { const u = E.inOut(seg(t, 3.95, 4.6)); pos = lp(at(zg, 1), OFF, u); ang = lerp(125, 305, u); anchor = lerp(96, 0, u); lift = 22 * bump(u); }
+      tf(pen, `translate(${pos.x + lift * .4} ${pos.y - lift}) rotate(${ang}) translate(${-anchor} 0)`);
+      crumbs.forEach((c, i) => {
+        const ts = 3.12 + i * .07, u = seg(t, ts, ts + .6);
+        if (t < ts || u >= 1) { c.setAttribute('opacity', 0); return; }
+        const b = eraseAt(ts), dx = ((i * 37) % 11 - 5) * 4;
+        c.setAttribute('cx', b.x + dx * u); c.setAttribute('cy', b.y + 12 + 80 * u * u); c.setAttribute('opacity', 1 - u);
+      });
+    };
+  }
+
+  // ======================================================
+  // 2 · PAPER PLANE — its flight path is the mark
+  // ======================================================
+  function buildPlane(svg) {
+    const clouds = [{ x: 20, y: 34, s: 1 }, { x: 150, y: 150, s: .8 }, { x: 196, y: 30, s: .6 }].map(c => {
+      const o = el('g', { opacity: .85 }, svg);
+      el('circle', { cx: 0, cy: 0, r: 9, fill: '#fff' }, o); el('circle', { cx: 12, cy: -5, r: 11, fill: '#fff' }, o);
+      el('circle', { cx: 25, cy: 0, r: 8, fill: '#fff' }, o); el('rect', { x: 0, y: 0, width: 25, height: 9, fill: '#fff' }, o);
+      return { o, ...c };
+    });
+    const g = place(svg, { x: 118, y: 82, s: .68 });
+    const trailG = el('g', {}, g), sg = el('g', {}, g);
+    const segs = [
+      { d: 'M-60 240 Q 4 206 32 158' },
+      { d: D.stem, draw: 1 },
+      { d: 'M168 34 C 206 34 214 78 184 82 C 152 86 76 96 100 96' },
+      { d: D.mid, draw: 1 },
+      { d: 'M168 96 C 206 96 214 140 184 144 C 152 148 76 158 100 158' },
+      { d: D.base, draw: 1 },
+      { d: 'M168 158 C 204 158 238 136 276 60', exit: 1 }
+    ];
+    let acc = 0;
+    segs.forEach(s => {
+      s.g = guide(g, s.d); s.start = acc; acc += s.g.L;
+      if (s.draw) s.p = stroke(sg, s.d);
+      else if (!s.exit) {
+        const id = uid('tr');
+        const m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: -120, y: -120, width: 440, height: 440 }, trailG);
+        s.m = el('path', { d: s.d, fill: 'none', stroke: '#fff', 'stroke-width': 10, 'stroke-linecap': 'round' }, m);
+        s.m.style.strokeDasharray = `${s.g.L} ${s.g.L + 20}`;
+        el('path', { d: s.d, fill: 'none', stroke: '#243976', 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 7', opacity: .45, mask: `url(#${id})` }, trailG);
+      }
+    });
+    const total = acc;
+    const plane = el('g', {}, g), pi = el('g', { transform: 'scale(1.5)' }, plane);
+    const ps = { stroke: '#243976', 'stroke-width': 1.2, 'stroke-linejoin': 'round' };
+    el('path', { d: 'M16 0 L-6 0 L-11 9 Z', fill: '#bccbfa', ...ps }, pi);
+    el('path', { d: 'M16 0 L-6 0 L-3 4.5 Z', fill: '#93a9ef', ...ps }, pi);
+    el('path', { d: 'M16 0 L-13 -10 L-6 0 Z', fill: '#fff', ...ps }, pi);
+    return t => {
+      clouds.forEach(c => { const x = ((c.x + t * 7 + 40) % 290) - 40; tf(c.o, `translate(${x} ${c.y}) scale(${c.s})`); });
+      const u = seg(t, .1, 3.7), uu = lerp(u, E.inOut(u), .55), d = uu * total;
+      let cur = segs[segs.length - 1];
+      segs.forEach(s => {
+        const local = clamp((d - s.start) / s.g.L);
+        if (s.p) drawP(s.p, local);
+        if (s.m) s.m.style.strokeDashoffset = local <= 0 ? s.g.L + 2 : s.g.L * (1 - local);
+        if (d >= s.start && d <= s.start + s.g.L) cur = s;
+      });
+      const lu = clamp((d - cur.start) / cur.g.L), p = at(cur.g, lu), a = angAt(cur.g, lu) * 180 / Math.PI;
+      tf(plane, `translate(${p.x} ${p.y + 1.5 * Math.sin(t * 9)}) rotate(${a})`);
+      plane.setAttribute('opacity', t < 3.7 ? 1 : 0);
+      trailG.setAttribute('opacity', 1 - seg(t, 3.3, 3.9));
+      sg.setAttribute('opacity', 1 - seg(t, 4.35, 4.8));
+    };
+  }
+
+  // ======================================================
+  // 3 · BUILDING BLOCKS — toy pieces drop, squash, tumble
+  // ======================================================
+  function buildBlocks(svg) {
+    const g = place(svg, { x: 120, y: 78, s: .7 });
+    const shadow = el('ellipse', { cx: 100, cy: 182, rx: 84, ry: 6, fill: '#214946', opacity: 0 }, g);
+    const all = el('g', {}, g);
+    const spec = {
+      base: { face: '#754fc5', side: '#4c2f8e', cx: 134, by: 166.5, start: .1, dir: 1, ti: 2 },
+      mid: { face: '#e5844d', side: '#b25c2c', cx: 134, by: 104.5, start: .42, dir: -1, ti: 1 },
+      stem: { face: 'url(#brand)', side: '#173f4e', cx: 100, by: 166.5, start: .74, dir: -1, ti: 0 }
+    };
+    const order = ['base', 'mid', 'stem'], P = {};
+    order.forEach(k => {
+      const pg = el('g', {}, all);
+      el('path', { d: D[k], fill: 'none', stroke: spec[k].side, 'stroke-width': 17, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(0 5.5)' }, pg);
+      stroke(pg, D[k], { color: spec[k].face, draw: false });
+      const hl = el('path', { d: D[k], fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .42, pathLength: 1, transform: 'translate(-1 -3.6)' }, pg);
+      hl.style.strokeDasharray = '.42 2'; hl.style.strokeDashoffset = '-.14';
+      P[k] = pg;
+    });
+    return t => {
+      let landed = 0;
+      order.forEach(k => {
+        const s = spec[k], t0 = s.start, t1 = t0 + .42;
+        let dy = 0, sx = 1, sy = 1, rot = 0, dx = 0;
+        if (t < t0) dy = -280;
+        else if (t < t1) { const u = seg(t, t0, t1); dy = -280 * (1 - u * u); sy = 1 + .07 * u; sx = 1 - .04 * u; }
+        else {
+          const a = t - t1;
+          if (a < .1) { const b = bump(a / .1); sx = 1 + .14 * b; sy = 1 - .24 * b; }
+          else if (a < .36) { const v = (a - .1) / .26; dy = -13 * 4 * v * (1 - v); }
+        }
+        const tk = 2.75 + s.ti * .12, v = seg(t, tk, tk + .62);
+        if (t >= t1 && v <= 0) landed++;
+        if (v > 0) { dy += 290 * v * v; rot = s.dir * 55 * v; dx = s.dir * 26 * v; }
+        tf(P[k], `translate(${dx} ${dy}) translate(${s.cx} ${s.by}) rotate(${rot}) scale(${sx} ${sy}) translate(${-s.cx} ${-s.by})`);
+      });
+      const w = seg(t, 1.85, 2.45);
+      tf(all, `translate(0 ${-7 * bump(w)}) rotate(${4 * Math.sin(w * Math.PI * 4) * (1 - w)} 100 166)`);
+      shadow.setAttribute('opacity', .15 * landed / 3);
+      shadow.setAttribute('rx', 40 + 44 * landed / 3);
+    };
+  }
+
+  // ======================================================
+  // 4 · HOPSCOTCH — a ball hops down the bars like steps
+  // ======================================================
+  function buildHop(svg) {
+    const g = place(svg, { x: 114, y: 84, s: .7 });
+    const ink = '#745420', barG = {}, lit = {};
+    KEYS.forEach(k => {
+      barG[k] = el('g', {}, g);
+      stroke(barG[k], D[k], { color: ink, draw: false, op: .15 });
+      lit[k] = stroke(barG[k], D[k], { draw: false, op: 0 });
+    });
+    const nums = [34, 96, 158].map((y, i) => {
+      const tx = el('text', { x: 196, y, 'font-family': 'Caveat, cursive', 'font-size': 34, 'font-weight': 700, fill: ink, 'text-anchor': 'middle', 'dominant-baseline': 'central', opacity: .28 }, g);
+      tx.textContent = String(i + 1); return tx;
+    });
+    const L = [{ x: 150, y: 25.5, t: .42, k: 'stem' }, { x: 139, y: 87.5, t: .92, k: 'mid' }, { x: 128, y: 149.5, t: 1.42, k: 'base' }];
+    const ticks = L.map(() => [-155, -90, -25].map(() => el('line', { stroke: ink, 'stroke-width': 3.2, 'stroke-linecap': 'round', opacity: 0 }, g)));
+    const ball = el('g', {}, g);
+    el('circle', { cx: 0, cy: -11, r: 11, fill: '#e5844d' }, ball);
+    el('path', { d: 'M-11 -11 A11 11 0 0 0 11 -11', fill: 'none', stroke: '#c96a37', 'stroke-width': 2 }, ball);
+    el('circle', { cx: -3.8, cy: -15, r: 3.4, fill: '#fff', opacity: .6 }, ball);
+    const START = { x: 178, y: -90 }, OUT = { x: 240, y: 300 };
+    const dip = x => x < 0 ? 0 : 4.8 * Math.exp(-7 * x) * Math.sin(x * 24);
+    return t => {
+      const fade = 1 - seg(t, 2.6, 3.0);
+      L.forEach((l, i) => {
+        tf(barG[l.k], `translate(0 ${dip(t - l.t)})`);
+        const on = seg(t, l.t, l.t + .1) * fade;
+        lit[l.k].setAttribute('opacity', on);
+        nums[i].setAttribute('opacity', .28 + .72 * on);
+        const u = seg(t, l.t, l.t + .32);
+        ticks[i].forEach((ln, j) => {
+          const a = [-155, -90, -25][j] * Math.PI / 180, cx = l.x, cy = l.y - 11;
+          if (t < l.t || u >= 1) { ln.setAttribute('opacity', 0); return; }
+          const r1 = 16 + 8 * u, r2 = 22 + 12 * u;
+          ln.setAttribute('x1', cx + r1 * Math.cos(a)); ln.setAttribute('y1', cy + r1 * Math.sin(a));
+          ln.setAttribute('x2', cx + r2 * Math.cos(a)); ln.setAttribute('y2', cy + r2 * Math.sin(a));
+          ln.setAttribute('opacity', 1 - u);
+        });
+      });
+      const hop = (a, b, t0, t1, h) => { const u = seg(t, t0, t1); return { p: { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u) - h * 4 * u * (1 - u) }, s: .12 * Math.abs(1 - 2 * u) }; };
+      let p, sx = 1, sy = 1, vis = 1;
+      if (t < .42) { const u = seg(t, 0, .42); p = { x: lerp(START.x, L[0].x, u), y: lerp(START.y, L[0].y, u * u) }; sx = .9; sy = 1.12; }
+      else if (t < .5 || (t >= .92 && t < 1) || (t >= 1.42 && t < 1.5)) {
+        const i = t < .5 ? 0 : t < 1 ? 1 : 2, u = seg(t, L[i].t, L[i].t + .08);
+        p = { x: L[i].x, y: L[i].y + dip(t - L[i].t) }; sx = 1 + .32 * bump(u); sy = 1 - .3 * bump(u);
+      }
+      else if (t < .92) { const h = hop(L[0], L[1], .5, .92, 34); p = h.p; sx = 1 - h.s; sy = 1 + h.s; }
+      else if (t < 1.42) { const h = hop(L[1], L[2], 1.0, 1.42, 34); p = h.p; sx = 1 - h.s; sy = 1 + h.s; }
+      else if (t < 2.2) { const h = hop(L[2], OUT, 1.5, 2.2, 52); p = h.p; sx = 1 - h.s; sy = 1 + h.s; }
+      else { p = START; vis = 0; }
+      tf(ball, `translate(${p.x} ${p.y}) scale(${sx} ${sy})`);
+      ball.setAttribute('opacity', vis);
+    };
+  }
+
+  // ======================================================
+  // 5 · ABACUS — beads click into place and become the bars
+  // ======================================================
+  function buildAbacus(svg, api) {
+    const g = place(svg, { x: 120, y: 82, s: .64, cx: 147, cy: 96 });
+    const ink = '#482e82';
+    [96, 158].forEach(y => {
+      el('line', { x1: 96, x2: 262, y1: y, y2: y, stroke: ink, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .25 }, g);
+      el('rect', { x: 262, y: y - 16, width: 8, height: 32, rx: 4, fill: ink, opacity: .38 }, g);
+    });
+    stroke(g, D.stem, { draw: false });
+    const cols = [['#e5844d', '#ce9133', '#c2514c', '#486ad9'], ['#754fc5', '#35746e', '#e5844d', '#ce9133']];
+    const beads = [];
+    [96, 158].forEach((y, r) => cols[r].forEach((c, j) => {
+      const b = el('g', {}, g);
+      el('ellipse', { cx: 0, cy: 0, rx: 8.5, ry: 11.5, fill: c }, b);
+      el('ellipse', { cx: -2.8, cy: -4.6, rx: 2.5, ry: 3.8, fill: '#fff', opacity: .55 }, b);
+      const n = r * 4 + j;
+      beads.push({ b, y, n, fin: 108.5 + 17 * j, pile: 197 + 17 * j, s: .25 + n * .3 });
+    }));
+    return t => {
+      let count = 0;
+      beads.forEach(o => {
+        const u = seg(t, o.s, o.s + .3);
+        let x;
+        if (u < .8) x = lerp(o.pile, o.fin, 1 - Math.pow(1 - u / .8, 1.7));
+        else x = o.fin + 3 * bump((u - .8) / .2);
+        const bs = 3.3 + (7 - o.n) * .035, back = E.inOut(seg(t, bs, bs + .4));
+        x = lerp(x, o.pile, back);
+        if (u >= .8 && back <= 0) count++;
+        const a = t - (o.s + .24);
+        const sx = a >= 0 && a < .12 ? 1 - .2 * bump(a / .12) : 1;
+        tf(o.b, `translate(${x} ${o.y}) scale(${sx} 1)`);
+      });
+      api.cap(`Adding up fees · ${count} of 8`);
+    };
+  }
+
+  // ======================================================
+  // 6 · CRAYON — a kid's drawing in a sketchbook
+  // ======================================================
+  function buildCrayon(svg) {
+    const defs = el('defs', {}, svg), fid = uid('cr');
+    const f = el('filter', { id: fid, x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+    const turb = el('feTurbulence', { type: 'fractalNoise', baseFrequency: '.045', numOctaves: 2, seed: 1, result: 'w' }, f);
+    el('feDisplacementMap', { in: 'SourceGraphic', in2: 'w', scale: 4.5, xChannelSelector: 'R', yChannelSelector: 'G', result: 'd' }, f);
+    el('feTurbulence', { type: 'fractalNoise', baseFrequency: '1.1', numOctaves: 1, seed: 7, result: 'n' }, f);
+    el('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 1.5', result: 'm' }, f);
+    el('feComposite', { in: 'd', in2: 'm', operator: 'in' }, f);
+    el('rect', { x: 18, y: 16, width: 206, height: 156, rx: 6, fill: '#702623', opacity: .08 }, svg);
+    el('rect', { x: 16, y: 12, width: 208, height: 156, rx: 6, fill: '#fffdfa' }, svg);
+    const page = el('g', {}, svg);
+    el('rect', { x: 16, y: 12, width: 208, height: 156, rx: 6, fill: '#fffdfa' }, page);
+    const art = el('g', { filter: `url(#${fid})` }, page);
+    const g = place(art, { x: 120, y: 92, s: .6 });
+    const col = { stem: '#2f7d84', mid: '#e5844d', base: '#754fc5' };
+    const S = {};
+    KEYS.forEach(k => {
+      S[k] = [stroke(g, D[k], { color: col[k], w: 14 }), stroke(g, D[k], { color: col[k], w: 8, op: .55 })];
+      S[k][1].setAttribute('transform', 'translate(2.2 -1.8)');
+    });
+    const doodle = (d, c) => { const p = el('path', { d, fill: 'none', stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1 }, g); p.style.strokeDasharray = '1 3'; p.style.strokeDashoffset = '1.2'; return p; };
+    const star = doodle(starPath(14, 6, 15, 6.5), '#ce9133');
+    const heart = doodle('M204 124 C 186 110 190 94 204 104 C 218 94 222 110 204 124 Z', '#c2514c');
+    const wave = doodle('M90 190 q 9 -9 18 0 t 18 0 t 18 0 t 18 0', '#486ad9');
+    const spark = doodle('M184 14 l9 -9 M190 24 l12 -1 M176 8 l1 -11', '#e5844d');
+    const rings = el('g', {}, svg);
+    for (let x = 30; x <= 212; x += 15) {
+      el('circle', { cx: x, cy: 12, r: 3.6, fill: 'none', stroke: '#9e979d', 'stroke-width': 1.7 }, rings);
+      el('circle', { cx: x, cy: 16.5, r: 1.3, fill: '#c9c2c6' }, rings);
+    }
+    let lastSeed = 0;
+    return t => {
+      const seed = 1 + Math.floor(t / .12) % 4;
+      if (seed !== lastSeed) { turb.setAttribute('seed', seed); lastSeed = seed; }
+      const pr = { stem: E.inOut(seg(t, .15, .95)), mid: E.inOut(seg(t, 1.0, 1.3)), base: E.inOut(seg(t, 1.35, 1.65)) };
+      KEYS.forEach(k => { drawP(S[k][0], pr[k]); drawP(S[k][1], clamp(pr[k] * 1.04 - .04)); });
+      drawP(star, E.inOut(seg(t, 1.75, 2.1))); drawP(heart, E.inOut(seg(t, 1.95, 2.3)));
+      drawP(wave, E.inOut(seg(t, 2.15, 2.55))); drawP(spark, E.inOut(seg(t, 2.4, 2.65)));
+      const v = E.in(seg(t, 3.7, 4.2));
+      tf(page, `translate(${10 * v} ${-46 * v}) rotate(${-9 * v} 120 12)`);
+      page.setAttribute('opacity', 1 - v);
+    };
+  }
+
+  // ======================================================
+  // 7 · CONNECT THE DOTS — a worksheet puzzle
+  // ======================================================
+  function buildDots(svg) {
+    const g = place(svg, { x: 116, y: 86, s: .68 });
+    const ink = '#804224', G = {};
+    KEYS.forEach(k => G[k] = guide(g, D[k]));
+    const thickG = el('g', { opacity: 0 }, g), thinG = el('g', {}, g), dotsG = el('g', {}, g);
+    const thick = {}, thin = {};
+    KEYS.forEach(k => { thick[k] = stroke(thickG, D[k], { draw: false }); thin[k] = stroke(thinG, D[k], { color: '#e5844d', w: 4.5 }); });
+    const fr = { stem: [0, .2, .4, .6, .8, 1], mid: [0, .5, 1], base: [0, .5, 1] };
+    const dots = []; let n = 0;
+    KEYS.forEach(k => fr[k].forEach(f => {
+      const p = at(G[k], f), a = angAt(G[k], f), nx = Math.sin(a), ny = -Math.cos(a);
+      const dg = el('g', {}, dotsG), c = el('circle', { r: 5.4, fill: ink }, dg);
+      const tx = el('text', { x: p.x + nx * 16, y: p.y + ny * 16, 'font-family': 'Caveat, cursive', 'font-size': 19, 'font-weight': 700, fill: ink, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, dotsG);
+      tx.textContent = String(++n);
+      dots.push({ k, f, p, dg, c, tx, i: n - 1, rt: -1 });
+    }));
+    const st = el('g', {}, g);
+    el('path', { d: starPath(0, 0, 19, 8.5), fill: '#fff', stroke: '#fff', 'stroke-width': 8, 'stroke-linejoin': 'round' }, st);
+    el('path', { d: starPath(0, 0, 19, 8.5), fill: '#f6c445', stroke: '#ce9133', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, st);
+    const starts = { stem: 1.0, mid: 1.95, base: 2.35 };
+    let prev = 0;
+    return t => {
+      if (t < prev) dots.forEach(d => d.rt = -1);
+      prev = t;
+      const prog = { stem: E.inOut(seg(t, 1.0, 1.85)), mid: E.inOut(seg(t, 1.95, 2.25)), base: E.inOut(seg(t, 2.35, 2.65)) };
+      KEYS.forEach(k => drawP(thin[k], prog[k]));
+      const c = seg(t, 2.75, 3.2);
+      thickG.setAttribute('opacity', clamp(c * 3));
+      KEYS.forEach(k => thick[k].setAttribute('stroke-width', 4.5 + 12.5 * E.back(c)));
+      thinG.setAttribute('opacity', 1 - c);
+      dots.forEach(d => {
+        const pop = E.back(seg(t, .1 + d.i * .06, .42 + d.i * .06));
+        const reached = t >= starts[d.k] && prog[d.k] >= d.f - .001;
+        if (reached && d.rt < 0) d.rt = t;
+        if (!reached) d.rt = -1;
+        const bs = d.rt >= 0 ? 1 + .6 * bump(seg(t, d.rt, d.rt + .25)) : 1;
+        const s = pop * bs * (1 - E.in(c));
+        tf(d.dg, `translate(${d.p.x} ${d.p.y}) scale(${s})`);
+        d.c.setAttribute('fill', reached ? '#e5844d' : ink);
+        d.tx.setAttribute('opacity', pop * (1 - c));
+      });
+      const su = seg(t, 3.15, 3.55);
+      tf(st, `translate(194 2) rotate(${-40 * (1 - su) + 6 * Math.sin(t * 5)}) scale(${E.back(su)})`);
+      g.setAttribute('opacity', 1 - seg(t, 4.25, 4.7));
+    };
+  }
+
+  // ======================================================
+  // 8 · SPROUT — the mark grows from a flowerpot
+  // ======================================================
+  function buildSprout(svg) {
+    const g = place(svg, { x: 130, y: 78, s: .64 });
+    const plant = el('g', {}, g);
+    const S = {}, G = guide(plant, D.stem);
+    KEYS.forEach(k => S[k] = stroke(plant, D[k]));
+    function leaf(x, y, rot, flip) {
+      const o = el('g', {}, plant), i = el('g', { transform: `rotate(${rot})${flip ? ' scale(1 -1)' : ''}` }, o);
+      el('path', { d: 'M0 0 C 6 -10 19 -11 27 -2 C 18 6 7 7 0 0 Z', fill: '#7cbf7e' }, i);
+      el('path', { d: 'M2 -.5 Q 13 -4.5 25 -2.2', fill: 'none', stroke: '#4f9a5a', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, i);
+      return { o, x, y };
+    }
+    const pA = at(G, .3), pB = at(G, .56);
+    const leaves = [
+      { ...leaf(pA.x + 6, pA.y, -12, false), src: 'stem', f: .3 },
+      { ...leaf(pB.x - 6, pB.y, 192, true), src: 'stem', f: .56 },
+      { ...leaf(164, 96, -38, false), src: 'mid', f: .82 },
+      { ...leaf(164, 158, -38, false), src: 'base', f: .82 }
+    ];
+    const flower = el('g', {}, plant);
+    const petals = [0, 1, 2, 3, 4].map(i => { const pg = el('g', {}, flower); el('ellipse', { cx: 0, cy: -12, rx: 7.5, ry: 11.5, fill: i % 2 ? '#f7b8bc' : '#f29aa1' }, pg); return pg; });
+    const center = el('circle', { r: 7, fill: '#f6c445', stroke: '#e3a52a', 'stroke-width': 1.6 }, flower);
+    // pot in front of the stem's root
+    el('ellipse', { cx: 32, cy: 160, rx: 22, ry: 5, fill: '#6b4a35' }, g);
+    el('path', { d: 'M12 166 L52 166 L46 198 L18 198 Z', fill: '#d9733f' }, g);
+    el('rect', { x: 7, y: 156, width: 50, height: 13, rx: 4, fill: '#e5844d' }, g);
+    el('rect', { x: 12, y: 159, width: 14, height: 3.5, rx: 1.75, fill: '#fff', opacity: .35 }, g);
+    const fly = el('g', {}, g), wings = el('g', {}, fly);
+    [[-1, '#754fc5', '#a98be6'], [1, '#754fc5', '#a98be6']].forEach(([s, a, b]) => {
+      el('ellipse', { cx: 6.5 * s, cy: -3, rx: 7, ry: 9, fill: a }, wings);
+      el('ellipse', { cx: 5 * s, cy: 6.5, rx: 4.5, ry: 5.5, fill: b }, wings);
+    });
+    el('ellipse', { cx: 0, cy: 1, rx: 1.7, ry: 8.5, fill: '#2f2350' }, fly);
+    return t => {
+      const grow = E.out(seg(t, .15, 1.25)) * (1 - E.inOut(seg(t, 4.3, 4.9)));
+      const gm = E.out(seg(t, .95, 1.5)) * (1 - E.inOut(seg(t, 4.25, 4.8)));
+      const gb = E.out(seg(t, 1.1, 1.65)) * (1 - E.inOut(seg(t, 4.2, 4.75)));
+      drawP(S.stem, grow); drawP(S.mid, gm); drawP(S.base, gb);
+      const src = { stem: grow, mid: gm, base: gb };
+      leaves.forEach(l => tf(l.o, `translate(${l.x} ${l.y}) scale(${E.back(clamp((src[l.src] - l.f) / .18))})`));
+      const bud = E.back(seg(t, 1.2, 1.45)) * (1 - seg(t, 4.35, 4.75));
+      tf(flower, `translate(168 34) rotate(${t * 12})`);
+      tf(center, `scale(${bud})`);
+      petals.forEach((pg, i) => {
+        const s = E.back(seg(t, 1.45 + i * .05, 1.8 + i * .05));
+        const fl = seg(t, 3.95 + i * .07, 4.75 + i * .07);
+        tf(pg, `translate(${(i - 2) * 12 * fl} ${120 * fl * fl}) rotate(${i * 72 + 160 * fl}) scale(${s})`);
+        pg.setAttribute('opacity', 1 - fl * fl);
+      });
+      const sway = 2.2 * Math.sin(t * 2.6) * seg(t, 1.6, 2.2) * (1 - seg(t, 4.0, 4.4));
+      tf(plant, `rotate(${sway} 32 160)`);
+      let bp, flap, vis = 1;
+      if (t < 2.0 || t > 4.1) { vis = 0; bp = { x: 280, y: 0 }; flap = 1; }
+      else if (t < 2.8) { const u = E.out(seg(t, 2.0, 2.8)); bp = lp({ x: 290, y: 10 }, { x: 176, y: 10 }, u); bp.y += 9 * Math.sin(t * 11) * (1 - u); flap = Math.abs(Math.cos(t * 30)); }
+      else if (t < 3.35) { bp = { x: 176, y: 10 }; flap = .55 + .45 * Math.cos(t * 7); }
+      else { const u = E.in(seg(t, 3.35, 4.1)); bp = lp({ x: 176, y: 10 }, { x: 290, y: -70 }, u); bp.y += 8 * Math.sin(t * 11); flap = Math.abs(Math.cos(t * 30)); }
+      tf(fly, `translate(${bp.x} ${bp.y}) rotate(-14)`); fly.setAttribute('opacity', vis);
+      tf(wings, `scale(${.18 + .82 * flap} 1)`);
+    };
+  }
+
+  // ======================================================
+  // 9 · RUBBER STAMP — GREAT WORK, in three inks
+  // ======================================================
+  function buildStamp(svg) {
+    const defs = el('defs', {}, svg), gid = uid('ink'), cid = uid('ring');
+    const f = el('filter', { id: gid, x: '-10%', y: '-10%', width: '120%', height: '120%' }, defs);
+    el('feTurbulence', { type: 'fractalNoise', baseFrequency: '.9', numOctaves: 1, seed: 4, result: 'n' }, f);
+    el('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.2', result: 'm' }, f);
+    el('feComposite', { in: 'SourceGraphic', in2: 'm', operator: 'in' }, f);
+    el('path', { id: cid, d: 'M0 -26 A26 26 0 1 1 -0.01 -26' }, defs);
+    const card = el('g', { transform: 'rotate(-3 120 90)' }, svg);
+    el('rect', { x: 40, y: 32, width: 164, height: 120, rx: 7, fill: '#745420', opacity: .1, transform: 'translate(3 4)' }, card);
+    el('rect', { x: 40, y: 32, width: 164, height: 120, rx: 7, fill: '#fff' }, card);
+    const hd = el('text', { x: 54, y: 48, 'font-family': 'Outfit, sans-serif', 'font-size': 8, 'font-weight': 700, 'letter-spacing': 1.6, fill: '#745420' }, card);
+    hd.textContent = 'REPORT CARD';
+    [62, 76, 90, 104, 118, 132].forEach((y, i) => el('line', { x1: 54, x2: i % 2 ? 160 : 190, y1: y, y2: y, stroke: '#f0e5c6', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, card));
+    const P = [{ x: 92, y: 90, r: -12, c: '#2f6f78' }, { x: 152, y: 80, r: 10, c: '#754fc5' }, { x: 128, y: 114, r: -4, c: '#e5844d' }];
+    P.forEach(p => {
+      p.o = el('g', { opacity: 0 }, svg);
+      const i = el('g', { filter: `url(#${gid})` }, p.o);
+      el('circle', { r: 31.5, fill: 'none', stroke: p.c, 'stroke-width': 2.8 }, i);
+      el('circle', { r: 21.5, fill: 'none', stroke: p.c, 'stroke-width': 1.3 }, i);
+      const tx = el('text', { 'font-family': 'Outfit, sans-serif', 'font-size': 5.8, 'font-weight': 700, fill: p.c }, i);
+      const tp = el('textPath', { href: `#${cid}`, textLength: 157, lengthAdjust: 'spacing' }, tx);
+      tp.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', `#${cid}`);
+      tp.textContent = 'GREAT WORK ★ EDFORGE ★ GREAT WORK ★ EDFORGE ★';
+      const mg = el('g', { transform: 'scale(.19) translate(-100 -96)' }, i);
+      KEYS.forEach(k => stroke(mg, D[k], { color: p.c, draw: false }));
+      p.ticks = [...Array(6)].map(() => el('line', { stroke: '#745420', 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: 0 }, svg));
+    });
+    const shadow = el('ellipse', { rx: 30, ry: 6, fill: '#745420', opacity: 0 }, svg);
+    const tool = el('g', {}, svg), body = el('g', {}, tool);
+    const pad = el('rect', { x: -34, y: -6, width: 68, height: 6, rx: 1.5, fill: P[0].c }, body);
+    el('rect', { x: -37, y: -24, width: 74, height: 19, rx: 4, fill: '#c98a4b' }, body);
+    el('rect', { x: -37, y: -24, width: 74, height: 6, rx: 3, fill: '#dca56b' }, body);
+    el('path', { d: 'M-8 -24 L-6 -40 L6 -40 L8 -24 Z', fill: '#b97a3e' }, body);
+    el('ellipse', { cx: 0, cy: -49, rx: 14.5, ry: 11.5, fill: '#e5844d' }, body);
+    el('ellipse', { cx: -4.5, cy: -53, rx: 4.5, ry: 2.6, fill: '#fff', opacity: .5 }, body);
+    const hover = p => ({ x: p.x, y: p.y - 40, r: p.r });
+    const ENTRY = { x: 280, y: -80, r: 0 };
+    return t => {
+      let pos = ENTRY, sy = 1, near = 0, target = P[0];
+      P.forEach((p, i) => {
+        const si = .15 + i * .95, hit = si + .5;
+        const show = t >= hit ? .9 * (1 - seg(t, 3.75, 4.15)) : 0;
+        p.o.setAttribute('opacity', show);
+        tf(p.o, `translate(${p.x} ${p.y}) rotate(${p.r}) scale(${1 + .08 * (1 - E.out(seg(t, hit, hit + .16)))})`);
+        const u = seg(t, hit, hit + .3);
+        p.ticks.forEach((ln, j) => {
+          if (t < hit || u >= 1) { ln.setAttribute('opacity', 0); return; }
+          const a = (j / 6) * Math.PI * 2 + .3, r1 = 37 + 6 * u, r2 = 42 + 10 * u;
+          ln.setAttribute('x1', p.x + r1 * Math.cos(a)); ln.setAttribute('y1', p.y + r1 * Math.sin(a));
+          ln.setAttribute('x2', p.x + r2 * Math.cos(a)); ln.setAttribute('y2', p.y + r2 * Math.sin(a));
+          ln.setAttribute('opacity', 1 - u);
+        });
+        const from = i === 0 ? ENTRY : hover(P[i - 1]), h = hover(p);
+        if (t >= si && t < si + .38) { const v = E.inOut(seg(t, si, si + .38)); pos = { x: lerp(from.x, h.x, v), y: lerp(from.y, h.y, v), r: lerp(from.r, h.r, v) }; target = p; near = v; }
+        else if (t >= si + .38 && t < hit) { const v = E.in(seg(t, si + .38, hit)); pos = { x: p.x, y: lerp(h.y, p.y, v), r: p.r }; target = p; near = 1; }
+        else if (t >= hit && t < hit + .1) { pos = { x: p.x, y: p.y, r: p.r }; sy = 1 - .1 * bump(seg(t, hit, hit + .1)); target = p; near = 1; }
+        else if (t >= hit + .1 && t < hit + .38) { const v = E.out(seg(t, hit + .1, hit + .38)); pos = { x: p.x, y: lerp(p.y, h.y, v), r: p.r }; target = p; near = 1 - v * .5; }
+      });
+      const last = .15 + 2 * .95 + .88;
+      if (t >= last) { const v = E.inOut(seg(t, last, last + .45)); const h = hover(P[2]); pos = { x: lerp(h.x, ENTRY.x, v), y: lerp(h.y, ENTRY.y, v), r: lerp(h.r, 0, v) }; near = 0; target = P[2]; }
+      if (t < .15) { pos = ENTRY; near = 0; }
+      pad.setAttribute('fill', target.c);
+      tf(tool, `translate(${pos.x} ${pos.y}) rotate(${pos.r}) scale(1 ${sy})`);
+      shadow.setAttribute('cx', target.x); shadow.setAttribute('cy', target.y + 4);
+      shadow.setAttribute('opacity', .14 * near * clamp((t - .15) * 4));
+    };
+  }
+
+  // ---------- catalogue ----------
+  const V = [
+    { id: 'pencil', name: 'Pencil', build: buildPencil, loop: 4.6, poster: 2.8, bg: '#ffffff', ink: '#245a6e',
+      cap: 'Getting your classes ready…', fits: 'Starting the app',
+      desc: 'Forge Draw, grown up. A teal colored pencil writes the mark on ruled paper, flips over, and rubs it out with the eraser, crumbs and all.' },
+    { id: 'plane', name: 'Paper Plane', build: buildPlane, loop: 5.0, poster: 4.0, bg: '#dbe5fd', ink: '#243976',
+      cap: 'Sending to 32 families…', fits: 'Sending messages',
+      desc: 'A folded plane loops across the sky, and its flight path is the mark: up the stem, a loop, the middle bar, another loop, the base.' },
+    { id: 'blocks', name: 'Building Blocks', build: buildBlocks, loop: 3.8, poster: 1.8, bg: '#d9ece6', ink: '#214946',
+      cap: 'Building your timetable…', fits: 'Schedules and setup',
+      desc: 'Three chunky toy pieces drop in from above, squash as they land, give a happy wiggle, then tumble off for the next round.' },
+    { id: 'hop', name: 'Hopscotch', build: buildHop, loop: 3.2, poster: 2.3, bg: '#fbeab0', ink: '#745420',
+      cap: 'Hopping to your dashboard…', fits: 'Dashboards',
+      desc: 'A ball hops down the bars like squares on a playground. Each landing springs the bar, lights it up and counts 1, 2, 3.' },
+    { id: 'abacus', name: 'Abacus', build: buildAbacus, loop: 4.1, poster: 3.0, bg: '#e8ddfc', ink: '#482e82',
+      cap: 'Adding up fees · 8 of 8', fits: 'Counting jobs and progress',
+      desc: 'The bars become abacus rods. Colored beads click into place one at a time and finish as the mark. It can show real progress.' },
+    { id: 'crayon', name: 'Crayon', build: buildCrayon, loop: 4.5, poster: 3.0, bg: '#f9d9d8', ink: '#702623',
+      cap: 'Opening the family portal…', fits: 'Family and student portals',
+      desc: 'A kid’s drawing in a sketchbook. Wobbly crayon lines draw the mark, a few doodles join in, then the page tears away.' },
+    { id: 'dots', name: 'Connect the Dots', build: buildDots, loop: 4.9, poster: 3.8, bg: '#f5dcca', ink: '#804224',
+      cap: 'Loading today’s worksheet…', fits: 'Assignments and worksheets',
+      desc: 'A worksheet puzzle. Numbered dots appear, a line joins them in order, the mark colors in, and a gold star sticker lands.' },
+    { id: 'sprout', name: 'Sprout', build: buildSprout, loop: 5.2, poster: 3.1, bg: '#e6f2d6', ink: '#34521f',
+      cap: 'Setting up your school…', fits: 'Onboarding a new school',
+      desc: 'The mark grows out of a flowerpot. Leaves unfurl, a flower opens at the top, a butterfly stops by, then the season turns.' },
+    { id: 'stamp', name: 'Rubber Stamp', build: buildStamp, loop: 4.3, poster: 3.3, bg: '#fbeab0', ink: '#745420',
+      cap: 'Saving attendance…', fits: 'Saving and submitting',
+      desc: 'A teacher’s stamp thunks the mark onto a report card in three inks, each one ringed with GREAT WORK.' }
+  ];
+  // keep same-colored cards apart: stamp gets a warm white report card on gold, placed far from Hopscotch
+
+  // ---------- mount ----------
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let running = !reduce, speed = 1;
+  const instances = [];
+  function mount(v, host, capEl) {
+    const s = el('svg', { viewBox: '0 0 240 180', class: 'scene', 'aria-hidden': 'true', focusable: 'false' });
+    host.insertBefore(s, host.firstChild);
+    const api = { cap: txt => { if (capEl && capEl.textContent !== txt) capEl.textContent = txt; } };
+    const upd = v.build(s, api);
+    const inst = { v, upd, t: running ? 0 : v.poster, visible: true, svg: s };
+    upd(inst.t);
+    instances.push(inst);
+    return inst;
+  }
+  const grid = document.getElementById('grid');
+  grid.innerHTML = V.map((v, i) => `
+    <article class="card" style="--bg:${v.bg};--ink-c:${v.ink}">
+      <button class="stage" type="button" data-i="${i}" aria-label="Watch ${v.name} large"><span class="cap">${v.cap}</span></button>
+      <div class="body">
+        <h3>${v.name}</h3>
+        <p>${v.desc}</p>
+        <p class="fits"><b>Fits</b><span>${v.fits}</span></p>
+      </div>
+    </article>`).join('');
+  const stages = [...grid.querySelectorAll('.stage')];
+  stages.forEach((st, i) => { st._inst = mount(V[i], st, st.querySelector('.cap')); });
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.target._inst) e.target._inst.visible = e.isIntersecting; }), { rootMargin: '80px' });
+    stages.forEach(s => io.observe(s));
+  }
+
+  // ---------- controls ----------
+  document.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+    speed = parseFloat(b.dataset.speed);
+    document.querySelectorAll('[data-speed]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  document.getElementById('replayAll').addEventListener('click', () => instances.forEach(i => { i.t = 0; i.upd(0); }));
+  if (reduce) {
+    const n = document.getElementById('rmNotice'); n.hidden = false;
+    document.getElementById('rmPlay').addEventListener('click', () => { n.hidden = true; running = true; instances.forEach(i => { i.t = 0; }); });
+  }
+
+  // ---------- big view ----------
+  const overlay = document.getElementById('overlay'), big = document.getElementById('big');
+  const bigStage = document.getElementById('bigStage'), bigCap = document.getElementById('bigCap');
+  let bigInst = null, bigIdx = 0, opener = null;
+  function openBig(i) {
+    bigIdx = (i + V.length) % V.length;
+    const v = V[bigIdx];
+    if (bigInst) { bigInst.svg.remove(); instances.splice(instances.indexOf(bigInst), 1); }
+    big.style.setProperty('--bg', v.bg); big.style.setProperty('--ink-c', v.ink);
+    document.getElementById('bigTitle').textContent = v.name;
+    document.getElementById('bigDesc').textContent = v.desc;
+    bigCap.textContent = v.cap;
+    overlay.hidden = false;
+    bigInst = mount(v, bigStage, bigCap);
+  }
+  function closeBig() {
+    if (bigInst) { bigInst.svg.remove(); instances.splice(instances.indexOf(bigInst), 1); bigInst = null; }
+    overlay.hidden = true;
+    if (opener) opener.focus();
+  }
+  grid.addEventListener('click', e => { const s = e.target.closest('.stage'); if (!s) return; opener = s; openBig(+s.dataset.i); document.getElementById('bigClose').focus(); });
+  document.getElementById('bigClose').addEventListener('click', closeBig);
+  document.getElementById('bigPrev').addEventListener('click', () => openBig(bigIdx - 1));
+  document.getElementById('bigNext').addEventListener('click', () => openBig(bigIdx + 1));
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeBig(); });
+  document.addEventListener('keydown', e => {
+    if (overlay.hidden) return;
+    if (e.key === 'Escape') closeBig();
+    else if (e.key === 'ArrowRight') openBig(bigIdx + 1);
+    else if (e.key === 'ArrowLeft') openBig(bigIdx - 1);
+  });
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(.064, (now - last) / 1000); last = now;
+    if (running && !document.hidden) instances.forEach(i => {
+      if (!i.visible) return;
+      i.t = (i.t + dt * speed) % i.v.loop;
+      i.upd(i.t);
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
