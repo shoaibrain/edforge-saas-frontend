@@ -8,12 +8,13 @@
  * drawer.
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, FileText } from 'lucide-react'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
@@ -21,6 +22,7 @@ import {
   useInvoice,
   useIssueInvoice,
   useCancelInvoice,
+  useAdjustInvoiceCharge,
   useInvoicePayments,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -29,19 +31,28 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
 import {
   CancelInvoiceDialog,
+  AdjustChargeDialog,
   InvoiceDetailAside,
   InvoiceDetailHeader,
+  InvoiceBroughtForwardCard,
   InvoiceLineItemsCard,
   InvoiceProvenanceCard,
   InvoicePaymentsCard,
   InvoiceStateBanner,
   InvoiceSummaryBand,
   RecordPaymentDrawer,
+  paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
+import { GeneratedBanner } from '../../../components/billing/generate-invoice'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { extractApiErrorCode } from '../../../lib/api-validation-errors'
+import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
+import { useIsConcessionApprover } from '@edforge/abac'
 
 export default function InvoiceDetailPage() {
   const navigate = useNavigate()
   const { invoiceId } = useParams({ strict: false }) as { invoiceId: string }
+  const { generated } = useSearch({ strict: false }) as { generated?: 'issued' | 'draft' }
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
@@ -57,10 +68,16 @@ export default function InvoiceDetailPage() {
   const { data: payments } = useInvoicePayments(schoolId ?? '', invoiceId)
   const issueMutation = useIssueInvoice(schoolId ?? '')
   const cancelMutation = useCancelInvoice(schoolId ?? '')
+  const adjustMutation = useAdjustInvoiceCharge(schoolId ?? '')
+  const adjustmentsOn = useChargeAdjustmentsEnabled()
+  const approver = useIsConcessionApprover(schoolId)
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [reminderOpen, setReminderOpen] = useState(false)
+  const [adjustOpen, setAdjustOpen] = useState(false)
+  // Per invoice on this page until a success, so a reopened dialog replays.
+  const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
   const handleIssue = async () => {
     try {
@@ -76,8 +93,10 @@ export default function InvoiceDetailPage() {
       await cancelMutation.mutateAsync({ invoiceId, reason })
       toast.success(t('invoices.cancelSuccess'))
       setShowCancelDialog(false)
-    } catch {
-      toast.error(t('invoices.cancelFailed'))
+    } catch (err) {
+      // The payments card on this page lists what the invoice holds.
+      toast.error(financeErrorMessage(err, t) ?? t('invoices.cancelFailed'))
+      if (extractApiErrorCode(err) === 'INVOICE_HAS_PAYMENTS') setShowCancelDialog(false)
     }
   }
 
@@ -139,6 +158,15 @@ export default function InvoiceDetailPage() {
         {t('invoiceDetail.backToInvoices')}
       </button>
 
+      {generated && (
+        <GeneratedBanner
+          generated={generated}
+          onDismiss={() =>
+            void navigate({ to: '/invoices/$invoiceId', params: { invoiceId }, search: {}, replace: true })
+          }
+        />
+      )}
+
       <InvoiceStateBanner invoice={invoice} settings={settings} />
 
       <InvoiceDetailHeader
@@ -147,6 +175,9 @@ export default function InvoiceDetailPage() {
         onIssue={handleIssue}
         issuePending={issueMutation.isPending}
         onCancel={() => setShowCancelDialog(true)}
+        onAdjustCharge={
+          adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
+        }
         onRecordPayment={() => setRecordPaymentOpen(true)}
         // D2 backend not built — see notifyComingSoon. Restore
         // `setReminderOpen(true)` when it ships.
@@ -170,6 +201,7 @@ export default function InvoiceDetailPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
           <InvoiceLineItemsCard invoice={invoice} format={format} />
+          <InvoiceBroughtForwardCard invoice={invoice} settings={settings} format={format} />
           <InvoiceProvenanceCard schoolId={schoolId ?? ''} invoice={invoice} format={format} />
           <InvoicePaymentsCard
             invoice={invoice}
@@ -186,6 +218,7 @@ export default function InvoiceDetailPage() {
           )}
         </div>
         <InvoiceDetailAside
+          schoolId={schoolId ?? undefined}
           invoice={invoice}
           payments={paymentsList}
           settings={settings}
@@ -194,15 +227,42 @@ export default function InvoiceDetailPage() {
       </div>
 
       {/* Cancel Invoice Dialog */}
-      {showCancelDialog && (
-        <CancelInvoiceDialog
-          // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
-          invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
-          isPending={cancelMutation.isPending}
-          onConfirm={handleConfirmCancel}
-          onClose={() => setShowCancelDialog(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showCancelDialog && (
+          <CancelInvoiceDialog
+            // eslint-disable-next-line edforge/no-id-slice-in-jsx -- dialog prop needs a plain string label; rare no-number fallback, not a rendered UUID
+            invoiceNumber={invoice.invoiceNumber || `Invoice ${invoice.id.slice(0, 8)}`}
+            invoiceId={invoice.id}
+            amountPaid={invoice.amountPaid ?? 0}
+            heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
+            heldPaymentsLoading={payments === undefined}
+            format={format}
+            isPending={cancelMutation.isPending}
+            approverOnly={invoice.status === 'overdue' && !approver}
+            onConfirm={handleConfirmCancel}
+            onClose={() => setShowCancelDialog(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Adjust charge (FIN-5.9) */}
+      <AnimatePresence>
+        {adjustOpen && (
+          <AdjustChargeDialog
+            invoice={invoice}
+            format={format}
+            isPending={adjustMutation.isPending}
+            keyRef={adjustKeyRef}
+            onConfirm={async (data) => {
+              await adjustMutation.mutateAsync({ invoiceId: invoice.id, data })
+              adjustKeyRef.current = null
+              toast.success(t('adjustCharge.success', { amount: format(data.amount) }))
+              setAdjustOpen(false)
+            }}
+            onClose={() => setAdjustOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Record Payment drawer */}
       {schoolId && (

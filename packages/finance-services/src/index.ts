@@ -14,18 +14,23 @@ export {
   updateInvoice,
   issueInvoice,
   cancelInvoice,
+  adjustInvoiceCharge,
   getStudentAccounts,
   getStudentAccountSummary,
   getStudentLedger,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  issueInvoicesInChunks,
+  ISSUE_CHUNK_SIZE,
   downloadInvoicePdf,
   getBulkPreview,
+  getBulkPreviewByGrade,
   invoicesService,
 } from './services/invoices.service'
 export type {
   InvoiceListParams,
   BulkGenerateInvoiceResponse,
+  BulkSkippedStudent,
   BulkGenerateInvoiceDto,
   BulkGenerateOptions,
   BulkGenerateResult,
@@ -33,6 +38,9 @@ export type {
   BulkIssueInvoicesResponse,
   BulkPreviewParams,
   BulkPreviewResponse,
+  GradePreview,
+  GradePreviewRequest,
+  IssueInChunksResult,
 } from './services/invoices.service'
 export type {
   FinancePaginatedResponse,
@@ -46,16 +54,20 @@ export {
   verifyPayment,
   getInvoicePayments,
   getSchoolPayments,
+  getPayment,
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
   voidPayment,
   createRefund,
   getDashboardSummary,
+  getPaymentsSummary,
+  parsePaymentsSummary,
   exportInvoicesCsv,
   exportPaymentsCsv,
   paymentsService,
 } from './services/payments.service'
+export type { PaymentsSummaryPeriod } from './services/payments.service'
 
 // Family-billing (FB) — agreements service
 export {
@@ -82,8 +94,9 @@ export {
   searchStudents,
   listAllStudents,
   getStudentFamily,
+  getGradeCounts,
 } from './services/students.service'
-export type { StudentSearchResult } from './services/students.service'
+export type { StudentSearchResult, GradeCount } from './services/students.service'
 
 // Pilot Onboarding Hardening PD.3.1 — opening-balance write
 export { setOpeningBalance } from './services/student-accounts.service'
@@ -114,11 +127,29 @@ export {
   useDeleteFeeStructure,
 } from './hooks/useFeeStructures'
 export {
+  getStudentBillableFees,
+  previewInvoice,
+  isUnsupportedRoute,
+} from './services/billing-resolution.service'
+export type {
+  BillableFee,
+  StudentBillableFees,
+  InvoicePreview,
+  InvoicePreviewLine,
+  InvoicePreviewBlocker,
+} from './services/billing-resolution.service'
+export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
+export {
   useStudentPayables,
   loadStudentPayables,
   PAYABLE_INVOICE_STATUSES,
   type StudentPayables,
+  type BilledFee,
 } from './hooks/useStudentPayables'
+export {
+  useStudentInvoiceHistory,
+  loadStudentInvoiceHistory,
+} from './hooks/useStudentInvoiceHistory'
 
 export {
   paymentKeys,
@@ -129,10 +160,13 @@ export {
   useGenerateInvoice,
   useIssueInvoice,
   useCancelInvoice,
+  useAdjustInvoiceCharge,
   useInvoicePayments,
+  useRereadInvoice,
   useFamilyOpenInvoices,
   useInitiatePayment,
   useVerifyPayment,
+  usePayment,
   usePaymentReceipt,
   useStudentAccounts,
   useStudentAccountSummary,
@@ -148,8 +182,11 @@ export {
   useCreateRefund,
   useBulkGenerateInvoices,
   useBulkPreview,
+  useBulkPreviewByGrade,
   useBulkIssueInvoices,
+  useIssueInvoicesInChunks,
   useDashboardSummary,
+  usePaymentsSummary,
   useExportInvoicesCsv,
   useExportPaymentsCsv,
   useDownloadReceiptPdf,
@@ -158,6 +195,7 @@ export {
   useSearchStudents,
   useStudentFamily,
   useEnrolledStudents,
+  useGradeCounts,
 } from './hooks/usePayments'
 
 // Family-billing (FB) — agreements hooks
@@ -252,3 +290,18 @@ export { normalizeFinanceListResponse } from './utils/normalize-finance-list-res
 export { flattenFinancePages } from './utils/flatten-finance-pages'
 export { buildServerPaginationProps } from './utils/build-server-pagination-props'
 export type { FinanceServerPaginationConfig } from './utils/build-server-pagination-props'
+
+// FIN-4.9 — ledger audit trail + display-name lookup
+export {
+  getLedgerAudit,
+  auditShares,
+  type LedgerAuditEntry,
+  type LedgerAuditPage,
+  type LedgerAuditQuery,
+  type LedgerAuditShare,
+  type LedgerAuditSubjectType,
+} from './services/ledger-audit.service'
+export { getUserDisplayName } from './services/user-names.service'
+export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
+export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
+export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'

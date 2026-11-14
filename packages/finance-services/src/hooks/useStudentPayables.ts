@@ -23,6 +23,21 @@ export interface StudentPayables {
   openInvoices: Invoice[]
   /** 0 when the student has no previous balance or no billing account yet. */
   previousBalanceRemaining: number
+  /**
+   * Every fee structure already on one of the student's invoices, whatever
+   * its status: the server refuses a second one-time fee in the same
+   * academic year on the same basis.
+   */
+  billedFees: BilledFee[]
+}
+
+export interface BilledFee {
+  feeStructureId: string
+  invoiceId: string
+  invoiceNumber: string
+  academicYear: string
+  billingPeriod?: string
+  status: string
 }
 
 export async function loadStudentPayables(
@@ -49,16 +64,30 @@ export async function loadStudentPayables(
         : (a.dueDate ?? '').localeCompare(b.dueDate ?? ''),
     )
 
+  const billedFees: BilledFee[] = invoices.flatMap((invoice) =>
+    (invoice.lineItems ?? [])
+      .filter((line) => !!line.feeStructureId)
+      .map((line) => ({
+        feeStructureId: line.feeStructureId,
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        academicYear: invoice.academicYear,
+        billingPeriod: invoice.billingPeriod,
+        status: invoice.status,
+      })),
+  )
+
   const account = accounts.items.find((a) => a.studentId === studentId)
   return {
     openInvoices,
     previousBalanceRemaining: Math.max(0, account?.openingBalanceRemaining ?? 0),
+    billedFees,
   }
 }
 
 export function useStudentPayables(schoolId: string, studentId: string | null) {
   return useQuery({
-    queryKey: [...paymentKeys.all, 'studentPayables', schoolId, studentId ?? ''] as const,
+    queryKey: paymentKeys.studentPayables(schoolId, studentId ?? ''),
     queryFn: () => loadStudentPayables(schoolId, studentId!),
     enabled: !!schoolId && !!studentId,
     staleTime: 30 * 1000,

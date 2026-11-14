@@ -31,13 +31,15 @@ export async function setOpeningBalance(
   schoolId: string,
   accountId: string,
   payload: SetOpeningBalanceDto,
+  /** One key per editor submission: a retry or the confirmed resend reuses it. */
+  idempotencyKey: string = crypto.randomUUID(),
 ): Promise<SetOpeningBalanceResponse> {
   return apiPut<SetOpeningBalanceResponse, SetOpeningBalanceDto>(
     `/finance/schools/${schoolId}/student-accounts/${accountId}/opening-balance`,
     payload,
     {
       headers: {
-        'Idempotency-Key': crypto.randomUUID(),
+        'Idempotency-Key': idempotencyKey,
       },
     },
   )

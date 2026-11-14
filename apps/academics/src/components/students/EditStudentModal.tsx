@@ -15,7 +15,7 @@
  * audit trail.
  */
 
-import { useEffect, useRef, useMemo } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -26,12 +26,33 @@ import {
   useSetOpeningBalance,
 } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
+import { useIsConcessionApprover } from '@edforge/abac'
+import { getSchoolContext, onSchoolChange } from '@edforge/config/school-context-channel'
+import { useTranslation } from '@edforge/i18n'
+import { toast } from 'sonner'
 import { useUpdateStudent } from '../../hooks'
 import { parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+
+/** The school's calendar day (YYYY-MM-DD) in its own time zone; the device's day when unknown. */
+function schoolToday(timeZone: string | undefined): string {
+  try {
+    if (timeZone) return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  } catch {
+    /* fall through */
+  }
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+/** The refusal the opening-balance PUT answered with, if any. */
+function refusalOf(error: unknown): { code?: string; params?: Record<string, unknown> } {
+  const data = (error as { response?: { data?: { code?: string; params?: Record<string, unknown> } } } | null)?.response?.data
+  return { code: data?.code, params: data?.params }
+}
 
 // ============================================================================
 // TYPES
@@ -102,6 +123,9 @@ function pickAccountForStudent(
   return items.find(a => a.studentId === studentId) ?? null
 }
 
+/** Fields saved by the student PATCH; the previous-dues fields go to the finance PUT. */
+const PROFILE_FIELDS = ['firstName', 'lastName', 'middleName', 'dateOfBirth', 'gender', 'currentGradeLevel', 'email', 'phone'] as const
+
 function formatNpr(amount: number | undefined): string {
   if (amount === undefined || amount === null) return 'NPR 0'
   return `NPR ${amount.toLocaleString('en-NP', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
@@ -151,6 +175,33 @@ export function EditStudentModal({
   const hasAccount = Boolean(billingAccount)
 
   const setOpeningBalanceMutation = useSetOpeningBalance(schoolId ?? '')
+  const { t } = useTranslation('academics')
+  // Confirmations use the app Modal: styled, translated, focus-trapped, Escape cancels.
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string
+    message: string
+    confirmLabel: string
+    resolve: (ok: boolean) => void
+  } | null>(null)
+  const askConfirm = (title: string, message: string, confirmLabel: string) =>
+    new Promise<boolean>((resolve) => setPendingConfirm({ title, message, confirmLabel, resolve }))
+  const settleConfirm = (ok: boolean) => {
+    pendingConfirm?.resolve(ok)
+    setPendingConfirm(null)
+  }
+  const approver = useIsConcessionApprover(schoolId)
+  // Settings can arrive after mount; follow the shell's school context.
+  const [regional, setRegional] = useState(() => getSchoolContext().resolvedSettings)
+  useEffect(() => onSchoolChange((ctx) => setRegional(ctx.resolvedSettings)), [])
+  const today = schoolToday(regional?.timezone)
+  // FIN-6.6: one Idempotency-Key per previous-balance request. A retry of the
+  // same body reuses it; an edited body gets a new key (the PUT sets an
+  // absolute amount, so a fresh key is safe), and so does a key the server
+  // reports as reused.
+  const openingKeyRef = useRef<{ signature: string; key: string } | null>(null)
+  // The server said the account already has invoices or payments (409).
+  const [historyConfirm, setHistoryConfirm] = useState(false)
+  const [openingError, setOpeningError] = useState<string | null>(null)
 
   // Include student's current grade even if outside school range
   const gradeOptions = useMemo(() => {
@@ -167,15 +218,20 @@ export function EditStudentModal({
     control,
     reset,
     setError,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<EditStudentFormData>({
     resolver: zodResolver(editStudentFormSchema),
   })
 
-  // Reset form when student or account changes. Re-running after
-  // accountsQuery resolves prefills the financial fields without a
-  // second mount.
+  // Reset the form when the modal opens, the student changes, or the billing
+  // account first resolves (to prefill the financial fields). A refetch of the
+  // same student or account must not reset: it would wipe what the operator
+  // typed, the field errors, the history warning and the idempotency key.
+  const resetKey = open ? `${student?.studentId ?? ''}|${billingAccount?.id ?? ''}` : null
+  const lastResetKey = useRef<string | null>(null)
   useEffect(() => {
+    if (resetKey === lastResetKey.current) return
+    lastResetKey.current = resetKey
     if (open && student) {
       reset({
         firstName: student.firstName,
@@ -187,11 +243,18 @@ export function EditStudentModal({
         email: student.contactInfo?.email || '',
         phone: student.contactInfo?.phone || '',
         openingBalance: billingAccount?.openingBalance,
+        // The account's own as-of (a date-only edit updates it, not the old
+        // ledger entry). Blank means the school's today, at submit.
         openingBalanceAsOf: billingAccount?.openingBalanceAsOf || '',
         openingBalanceNote: billingAccount?.openingBalanceNote || '',
       })
+      openingKeyRef.current = null
+      setHistoryConfirm(false)
+      setOpeningError(null)
     }
-  }, [open, student, billingAccount, reset])
+    // Keyed on resetKey on purpose: the student and account objects change on every refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey])
 
   // Auto-focus first input when modal opens
   useEffect(() => {
@@ -200,10 +263,13 @@ export function EditStudentModal({
     }
   }, [open])
 
-  const handleClose = () => {
+  const handleClose = async () => {
+    if (pendingConfirm) return
     if (isDirty) {
-      const confirmed = window.confirm(
-        'You have unsaved changes. Are you sure you want to close?'
+      const confirmed = await askConfirm(
+        t('studentsModule.editStudent.unsavedTitle'),
+        t('studentsModule.editStudent.unsavedMessage'),
+        t('studentsModule.editStudent.discard'),
       )
       if (!confirmed) return
     }
@@ -230,6 +296,22 @@ export function EditStudentModal({
 
   const onSubmit = handleSubmit(async (data) => {
     const financialChanged = isFinancialChanged(data)
+    setOpeningError(null)
+    const newAmount = typeof data.openingBalance === 'number' ? data.openingBalance : 0
+    // FIN-6.2: lowering a previous balance is a concession.
+    if (
+      financialChanged &&
+      !approver &&
+      billingAccount?.openingBalance !== undefined &&
+      newAmount < billingAccount.openingBalance
+    ) {
+      setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+      return
+    }
+    if (financialChanged && historyConfirm && !data.openingBalanceNote?.trim()) {
+      setError('openingBalanceNote', { message: 'Add a note: this account already has invoices or payments.' })
+      return
+    }
     const isRevision =
       financialChanged &&
       billingAccount?.openingBalance !== undefined &&
@@ -239,20 +321,27 @@ export function EditStudentModal({
     // (not just the note or asOf). Operators expect a hard checkpoint
     // when money is being adjusted; a typo in the note shouldn't trip
     // the same dialog.
-    if (isRevision) {
-      const ok = window.confirm(
-        `Revise opening balance from ${formatNpr(billingAccount.openingBalance)} ` +
-          `to ${formatNpr(typeof data.openingBalance === 'number' ? data.openingBalance : 0)}?\n\n` +
-          'This creates an audit-trailed adjustment ledger entry; the original ' +
-          'opening-balance entry stays in the ledger.',
+    // The confirmed resend after a history warning was already confirmed.
+    if (isRevision && !historyConfirm) {
+      const ok = await askConfirm(
+        t('studentsModule.previousDues.reviseTitle'),
+        t('studentsModule.previousDues.reviseMessage', {
+          from: formatNpr(billingAccount.openingBalance),
+          to: formatNpr(typeof data.openingBalance === 'number' ? data.openingBalance : 0),
+        }),
+        t('studentsModule.previousDues.revise'),
       )
       if (!ok) return
     }
 
+    const profileChanged = PROFILE_FIELDS.some((f) => dirtyFields[f])
+    let profileSaved = false
     try {
-      await updateMutation.mutateAsync({
-        studentId: student.studentId,
-        data: {
+      if (profileChanged) {
+        await updateMutation.mutateAsync({
+          studentId: student.studentId,
+          silent: true,
+          data: {
           firstName: data.firstName,
           lastName: data.lastName,
           middleName: data.middleName || undefined,
@@ -264,26 +353,65 @@ export function EditStudentModal({
             phone: data.phone || undefined,
           },
         },
-      })
+        })
+        profileSaved = true
+      }
 
       // Run the opening-balance PUT only when financial fields actually
       // changed AND we have an accountId resolved. Sequential — student
       // update first (the visible "Save Changes" intent), then the
       // finance write.
       if (financialChanged && accountId) {
-        const amount = typeof data.openingBalance === 'number' ? data.openingBalance : 0
-        await setOpeningBalanceMutation.mutateAsync({
-          accountId,
-          payload: {
-            amount,
-            // backend defends asOf format + future date; fall back to
-            // today when operator left it blank so the operator-time
-            // intent is captured even without an explicit pick
-            asOf: data.openingBalanceAsOf || new Date().toISOString().slice(0, 10),
-            note: data.openingBalanceNote || undefined,
-          },
-        })
+        const payload = {
+          amount: newAmount,
+          asOf: data.openingBalanceAsOf || today,
+          note: data.openingBalanceNote?.trim() || undefined,
+          ...(historyConfirm && { confirmExistingHistory: true }),
+        }
+        const signature = JSON.stringify([accountId, payload])
+        if (openingKeyRef.current?.signature !== signature) {
+          openingKeyRef.current = { signature, key: crypto.randomUUID() }
+        }
+        try {
+          await setOpeningBalanceMutation.mutateAsync({ accountId, idempotencyKey: openingKeyRef.current.key, payload })
+        } catch (error) {
+          const { code, params } = refusalOf(error)
+          // The profile part (if any) did save; say so, without claiming success.
+          if (profileSaved) toast.warning(t('studentsModule.previousDues.profileSavedBalanceNot'))
+          switch (code) {
+            case 'IDEMPOTENCY_KEY_REUSED':
+              openingKeyRef.current = null
+              setOpeningError('The previous balance could not be saved. Try again.')
+              return
+            case 'OPENING_BALANCE_HAS_HISTORY':
+              setHistoryConfirm(true)
+              if (!data.openingBalanceNote?.trim()) {
+                setError('openingBalanceNote', { message: 'Add a note: this account already has invoices or payments.' })
+              }
+              return
+            case 'OPENING_BALANCE_NOTE_REQUIRED':
+              setHistoryConfirm(true)
+              setError('openingBalanceNote', { message: 'A note is required for an account that already has invoices or payments.' })
+              return
+            case 'OPENING_BALANCE_BELOW_SETTLED': {
+              const message = `Can't go below ${formatNpr(Number(params?.settled ?? 0))}, which is already collected. Void or refund those payments first.`
+              setError('openingBalance', { message })
+              setOpeningError(message)
+              return
+            }
+            case 'APPROVER_REQUIRED':
+              setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+              return
+            case 'OPENING_BALANCE_ASOF_FUTURE':
+              setError('openingBalanceAsOf', { message: "The as-of date can't be after the school's today." })
+              return
+          }
+          setOpeningError('The previous balance could not be saved. Try again.')
+          return
+        }
+        openingKeyRef.current = null
       }
+      if (profileSaved || financialChanged) toast.success(t('studentsModule.editStudent.saved'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)
@@ -404,7 +532,7 @@ export function EditStudentModal({
         <div className="border-t border-border-secondary pt-4 mt-4">
           <div className="flex items-center gap-2 mb-3">
             <Wallet className="w-4 h-4 text-text-secondary" />
-            <h3 className="text-sm font-semibold text-text-primary">Financial</h3>
+            <h3 className="text-sm font-semibold text-text-primary">{t('studentsModule.previousDues.title')}</h3>
           </div>
 
           {!accountReady && !accountLookupFailed && (
@@ -430,7 +558,7 @@ export function EditStudentModal({
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-4">
                 <Field
-                  label="Opening Balance (NPR)"
+                  label={t('studentsModule.previousDues.amount')}
                   optionalText={null}
                   error={errors.openingBalance?.message}
                 >
@@ -452,14 +580,36 @@ export function EditStudentModal({
                       value={field.value || undefined}
                       onChange={field.onChange}
                       disabled={isSubmitting}
-                      calendarSystem="bikram_sambat"
+                      max={today}
+                      today={today}
+                      placeholder="Today"
+                      calendarSystem={regional?.calendarSystem ?? 'bikram_sambat'}
                       error={errors.openingBalanceAsOf?.message}
                     />
                   )}
                 />
               </div>
+              {historyConfirm && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.18)] px-3 py-2 text-sm text-text-primary"
+                >
+                  This account already has invoices or payments in EdForge. Make sure the previous balance does not
+                  include any of them, add a note, and save again to confirm.
+                </p>
+              )}
+              {openingError && (
+                <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+                  {openingError}
+                </p>
+              )}
+              {!approver && billingAccount?.openingBalance !== undefined && (
+                <p className="text-xs text-text-tertiary">
+                  Only a Principal or a tenant administrator can lower a previous balance.
+                </p>
+              )}
               <Field
-                label="Note"
+                label={historyConfirm ? 'Note (required)' : 'Note'}
                 optionalText={null}
                 error={errors.openingBalanceNote?.message}
               >
@@ -521,6 +671,22 @@ export function EditStudentModal({
           </Button>
         </ModalFooter>
       </form>
+      <Modal
+        open={pendingConfirm !== null}
+        onClose={() => settleConfirm(false)}
+        title={pendingConfirm?.title ?? ''}
+        description={pendingConfirm?.message}
+        size="sm"
+      >
+        <ModalFooter>
+          <Button type="button" variant="outline" onClick={() => settleConfirm(false)}>
+            {t('studentsModule.editStudent.cancel')}
+          </Button>
+          <Button type="button" onClick={() => settleConfirm(true)} data-autofocus>
+            {pendingConfirm?.confirmLabel}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </Modal>
   )
 }

@@ -1,0 +1,258 @@
+/**
+ * Student Account page
+ *
+ * Route: /finance/accounts/:studentId (router-local `/accounts/$studentId`).
+ *
+ * Keyed by the student, not the account id: every page that links here
+ * (invoice, receipt, Record Payment, the accounts list) knows the student,
+ * and `GET student-accounts?studentId=` resolves this school's account with
+ * one key lookup and returns the academics name and grade with it.
+ *
+ * Search params: `tab` (`ledger` | `invoices`) and `studentName`, which links
+ * pass so the page can name a student who has no account here yet.
+ */
+
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { AlertTriangle, ArrowLeft } from 'lucide-react'
+import { Avatar, Button, Skeleton, Tabs } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
+import {
+  useCurrentAcademicYear,
+  useStudentAccounts,
+  useStudentInvoiceHistory,
+} from '@edforge/finance-services'
+import { useCurrency } from '@edforge/types/use-currency'
+import { useAppStore } from '../../../stores/app.store'
+import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import {
+  AccountAside,
+  AccountHeader,
+  AccountInvoices,
+  AccountLedger,
+  AccountOwedCard,
+  AccountSummaryBand,
+  openInvoicesOf,
+  owedBreakdown,
+  owedItems,
+  previousBalanceOf,
+  statementPeriods,
+  type PeriodKey,
+} from '../../../components/billing/student-account'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+
+type AccountTab = 'ledger' | 'invoices'
+
+function BackLink() {
+  const { t } = useTranslation('payments')
+  return (
+    <Link
+      to="/accounts"
+      className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))] print:hidden"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t('studentAccount.page.back')}
+    </Link>
+  )
+}
+
+function PageSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 p-6" aria-busy="true">
+      <Skeleton className="h-4 w-32" />
+      <div className="flex items-center gap-4">
+        <Skeleton className="h-12 w-12 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-6 w-64" />
+          <Skeleton className="h-3 w-48" />
+        </div>
+      </div>
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Skeleton className="h-72 w-full rounded-xl" />
+        <Skeleton className="h-56 w-full rounded-xl" />
+      </div>
+    </div>
+  )
+}
+
+export default function StudentAccountPage() {
+  const { t } = useTranslation('payments')
+  const navigate = useNavigate()
+  const { studentId } = useParams({ strict: false }) as { studentId: string }
+  const search = useSearch({ strict: false }) as { tab?: AccountTab; studentName?: string }
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const settings = useFinanceSettings()
+  const { format } = useCurrency(settings)
+
+  const accounts = useStudentAccounts(schoolId, { studentId })
+  const history = useStudentInvoiceHistory(schoolId, studentId)
+  const { data: academicYear } = useCurrentAcademicYear(schoolId)
+
+  const today = useSchoolToday()
+  const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
+  const [periodKey, setPeriodKey] = useState<PeriodKey>('thisMonth')
+  // Set from the shown period when the cashier switches to a custom one.
+  const [custom, setCustom] = useState({ from: '', to: '' })
+  const preset = periods.find((p) => p.key === periodKey) ?? periods[0]
+  const activeKey: PeriodKey = periodKey === 'custom' ? 'custom' : preset.key
+  const period = periodKey === 'custom' ? custom : { from: preset.from, to: preset.to }
+
+  const tab: AccountTab = search.tab === 'invoices' ? 'invoices' : 'ledger'
+  const setTab = (next: string) =>
+    void navigate({
+      to: '/accounts/$studentId',
+      params: { studentId },
+      search: { ...search, tab: next === 'invoices' ? 'invoices' : undefined },
+      replace: true,
+    })
+
+  if (!schoolId) {
+    return (
+      <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
+    )
+  }
+
+  if (accounts.isLoading) return <PageSkeleton />
+
+  if (accounts.error) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-4 p-6">
+        <BackLink />
+        <div role="alert" className="py-16 text-center">
+          <AlertTriangle className="mx-auto mb-3 h-10 w-10 text-[rgb(var(--state-danger-fg))]" />
+          <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{t('studentAccount.page.loadFailed')}</p>
+          <Button type="button" className="mt-4" onClick={() => void accounts.refetch()}>
+            {t('actions.retry')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const account = accounts.data?.find((a) => a.studentId === studentId) ?? null
+  const invoices = history.data ?? []
+  const invoicesTab = (
+    <AccountInvoices
+      invoices={invoices}
+      loading={history.isLoading}
+      failed={history.isError}
+      onRetry={() => void history.refetch()}
+      settings={settings}
+      format={format}
+    />
+  )
+
+  if (!account) {
+    const name = search.studentName ?? invoices[0]?.studentName ?? t('studentAccount.page.unknownStudent')
+    return (
+      <div className="mx-auto max-w-7xl space-y-4 p-6">
+        <BackLink />
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar name={name} size="lg" />
+          <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
+        </div>
+        <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">
+          <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('studentAccount.page.noAccount')}</p>
+          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.page.noAccountBody')}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a
+              href={`/academics/students/${studentId}`}
+              className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]"
+            >
+              {t('studentAccount.page.studentProfile')}
+            </a>
+          </div>
+        </section>
+        {invoices.length > 0 && (
+          <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
+            <h2 className="border-b border-[rgb(var(--border-primary))] px-4 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
+              {t('studentAccount.ledger.invoicesTab')}
+            </h2>
+            {invoicesTab}
+          </section>
+        )}
+      </div>
+    )
+  }
+
+  const name = account.studentFullName ?? account.studentName
+  const previous = previousBalanceOf(account)
+  const open = openInvoicesOf(invoices, schoolId)
+  const items = history.isSuccess ? owedItems(open, previous) : []
+  const breakdown = history.isSuccess ? owedBreakdown(open, previous) : null
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 p-6">
+      <BackLink />
+
+      <AccountHeader
+        studentId={studentId}
+        name={name}
+        gradeLevel={account.gradeLevel}
+        openedAt={account.createdAt}
+        schoolId={schoolId}
+        accountId={account.id}
+        canCollect={account.balance > 0}
+        statementPeriod={{ key: activeKey, from: period.from, to: period.to }}
+        settings={settings}
+      />
+
+      <AccountSummaryBand account={account} breakdown={breakdown} settings={settings} format={format} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4">
+          <AccountOwedCard
+            items={items}
+            balance={account.balance}
+            loading={history.isLoading}
+            failed={history.isError}
+            onRetry={() => void history.refetch()}
+            note={previous?.note}
+            settings={settings}
+            format={format}
+          />
+
+          <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
+            <Tabs
+              tabs={[
+                { id: 'ledger', label: t('studentAccount.ledger.tab') },
+                {
+                  id: 'invoices',
+                  label: t('studentAccount.ledger.invoicesTab'),
+                  count: history.isSuccess ? invoices.length : undefined,
+                },
+              ]}
+              value={tab}
+              onChange={setTab}
+              aria-label={t('studentAccount.page.history')}
+              className="border-b border-[rgb(var(--border-primary))] px-4"
+            />
+            {tab === 'ledger' ? (
+              <AccountLedger
+                schoolId={schoolId}
+                accountId={account.id}
+                studentName={name}
+                periods={periods}
+                periodKey={activeKey}
+                period={period}
+                onPeriodKeyChange={(key) => {
+                  if (key === 'custom' && periodKey !== 'custom') setCustom({ from: period.from, to: period.to })
+                  setPeriodKey(key)
+                }}
+                onCustomChange={setCustom}
+                today={today}
+                settings={settings}
+                format={format}
+              />
+            ) : (
+              invoicesTab
+            )}
+          </section>
+        </div>
+
+        <AccountAside account={account} previous={previous} name={name} settings={settings} format={format} />
+      </div>
+    </div>
+  )
+}

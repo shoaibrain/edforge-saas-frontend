@@ -1,0 +1,211 @@
+/**
+ * The student account page: who, what is owed, and the ledger for a period —
+ * newest first, with links where the reference is certain.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, cleanup, within } from '@testing-library/react'
+import type { AccountStatement, Invoice, StudentAccount } from '@edforge/types'
+
+const h = vi.hoisted(() => ({
+  accounts: [] as unknown[],
+  invoices: [] as unknown[],
+  statement: undefined as unknown,
+  search: {} as { tab?: string; studentName?: string },
+  statementParams: [] as unknown[],
+  timezone: undefined as string | undefined,
+}))
+
+vi.mock('@edforge/finance-services', () => ({
+  PAYABLE_INVOICE_STATUSES: ['issued', 'partially_paid', 'overdue'],
+  useStudentAccounts: () => ({ data: h.accounts, isLoading: false, error: null, refetch: vi.fn() }),
+  useStudentInvoiceHistory: () => ({ data: h.invoices, isLoading: false, isError: false, isSuccess: true, refetch: vi.fn() }),
+  useCurrentAcademicYear: () => ({ data: null }),
+  useAccountStatement: (_s: string, _a: string, params: unknown) => {
+    h.statementParams.push(params)
+    return { data: h.statement, isLoading: false, isError: false, refetch: vi.fn() }
+  },
+  useDownloadStatementPdf: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
+vi.mock('../../../../stores/app.store', () => ({
+  useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-a' }),
+}))
+
+vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
+  useFinanceSettings: () => ({
+    timezone: h.timezone,
+    currency: 'NPR',
+    calendarSystem: 'gregorian',
+    dateFormat: 'MM/DD/YYYY',
+    enableDualDateDisplay: false,
+    locale: 'en-US',
+  }),
+}))
+
+vi.mock('@tanstack/react-router', () => ({
+  useParams: () => ({ studentId: 'stu-1' }),
+  useSearch: () => h.search,
+  useNavigate: () => vi.fn(),
+  Link: ({ children, to, params, className }: any) => (
+    <a
+      className={className}
+      href={String(to)
+        .replace('$studentId', params?.studentId ?? '')
+        .replace('$invoiceId', params?.invoiceId ?? '')
+        .replace('$paymentId', params?.paymentId ?? '')}
+    >
+      {children}
+    </a>
+  ),
+}))
+
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) =>
+      o?.count !== undefined ? `${k}:${o.count}` : o?.total !== undefined ? `${k}:${o.shown}/${o.total}` : k,
+    i18n: { language: 'en' },
+  }),
+}))
+
+vi.mock('@edforge/types/use-currency', () => ({
+  useCurrency: () => ({ format: (n: number) => n.toFixed(2) }),
+}))
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+
+import StudentAccountPage from '../$studentId'
+
+const ACCOUNT: StudentAccount = {
+  id: 'acc-1',
+  studentId: 'stu-1',
+  schoolId: 'school-a',
+  studentName: 'Aarohi Jaiswal',
+  studentFullName: 'Aarohi Kumari Jaiswal',
+  gradeLevel: '1',
+  balance: 21500,
+  totalPaid: 2000,
+  lastPaymentDate: '2026-11-12',
+  createdAt: '2026-05-12T00:00:00Z',
+  updatedAt: '2026-11-12T00:00:00Z',
+  openingBalance: 2000,
+  openingBalanceRemaining: 2000,
+  openingBalanceAsOf: '2026-10-29',
+  openingBalanceNote: 'Previous due',
+}
+
+const INVOICES = [
+  { id: 'inv-29', invoiceNumber: 'INV-0029', studentId: 'stu-1', studentName: 'Aarohi Jaiswal', schoolId: 'school-a', status: 'overdue', dueDate: '2026-06-11', grandTotal: 20000, amountPaid: 500, amountDue: 19500, lineItems: [{ description: 'Annual Fee' }] },
+  { id: 'inv-85', invoiceNumber: 'INV-0085', studentId: 'stu-1', studentName: 'Aarohi Jaiswal', schoolId: 'school-a', status: 'paid', dueDate: '2026-12-12', grandTotal: 2000, amountPaid: 2000, amountDue: 0, lineItems: [] },
+  { id: 'inv-87', invoiceNumber: 'INV-0087', studentId: 'stu-1', studentName: 'Aarohi Jaiswal', schoolId: 'school-a', status: 'draft', dueDate: '2026-12-12', grandTotal: 2000, amountPaid: 0, amountDue: 2000, lineItems: [] },
+] as unknown as Invoice[]
+
+const STATEMENT: AccountStatement = {
+  accountId: 'acc-1',
+  studentId: 'stu-1',
+  schoolId: 'school-a',
+  studentName: 'Aarohi Jaiswal',
+  currency: 'NPR',
+  periodFrom: '2026-11-01',
+  periodTo: '2026-11-12',
+  previousBalance: 21500,
+  lines: [
+    { entryId: 'e1', date: '2026-11-11', entryType: 'invoice', referenceId: 'inv-85', description: 'Invoice INV-0085 issued', debit: 2000, credit: 0, balance: 23500, createdAt: 'a' },
+    { entryId: 'e2', date: '2026-11-12', entryType: 'payment', referenceId: 'pay-81', description: 'Payment RCP-0081 via cash → invoice INV-0085', debit: 0, credit: 2000, balance: 21500, createdAt: 'b' },
+  ],
+  periodCharges: 2000,
+  periodPayments: 2000,
+  closingBalance: 21500,
+  truncated: false,
+  generatedAt: '2026-11-12T00:00:00Z',
+}
+
+describe('StudentAccountPage', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-12T10:00:00'))
+    h.accounts = [ACCOUNT]
+    h.invoices = INVOICES
+    h.statement = STATEMENT
+    h.search = {}
+    h.statementParams = []
+    h.timezone = undefined
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    cleanup()
+  })
+
+  it('names the student and links their profile', () => {
+    render(<StudentAccountPage />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Aarohi Kumari Jaiswal')
+    expect(screen.getAllByText('studentAccount.page.studentProfile')[0].closest('a')?.getAttribute('href')).toBe(
+      '/academics/students/stu-1',
+    )
+  })
+
+  it('lists what is owed: open invoices, then the previous balance, and not drafts or paid ones', () => {
+    render(<StudentAccountPage />)
+    const owed = screen.getByRole('region', { name: 'studentAccount.owed.title' })
+    expect(within(owed).getByText('INV-0029').getAttribute('href')).toBe('/invoices/inv-29')
+    expect(within(owed).getByText('studentAccount.owed.previousBalance')).toBeTruthy()
+    expect(within(owed).queryByText('INV-0087')).toBeNull()
+    expect(within(owed).queryByText('INV-0085')).toBeNull()
+    expect(within(owed).getByText('21500.00')).toBeTruthy()
+  })
+
+  it('shows this month’s ledger newest first, with the receipt and invoice linked', () => {
+    render(<StudentAccountPage />)
+    expect(h.statementParams[0]).toEqual({ from: '2026-11-01', to: '2026-11-12' })
+    const kinds = screen.getAllByText(/^studentAccount\.ledger\.kinds\./).map((el) => el.textContent)
+    expect(kinds[0]).toContain('studentAccount.ledger.kinds.payment')
+    expect(kinds[1]).toContain('studentAccount.ledger.kinds.invoice')
+    expect(screen.getByText('studentAccount.ledger.viewReceipt').closest('a')?.getAttribute('href')).toBe(
+      '/payments/pay-81/receipt',
+    )
+    expect(screen.getByText('−2000.00')).toBeTruthy()
+  })
+
+  // 19:00 UTC: 13:00 in a Chicago browser, already 00:45 tomorrow at a Kathmandu
+  // school. The device zone is set per case, so a runner that happens to be in
+  // Kathmandu cannot make the device's day and the school's day agree.
+  it.each(['UTC', 'America/Chicago', 'Asia/Kathmandu'])(
+    "asks for the ledger up to the school's date, not the device's (device in %s)",
+    (deviceZone) => {
+      const original = process.env.TZ
+      process.env.TZ = deviceZone
+      try {
+        vi.setSystemTime(new Date('2026-11-12T19:00:00Z'))
+        h.timezone = 'Asia/Kathmandu'
+        render(<StudentAccountPage />)
+        expect(h.statementParams[0]).toEqual({ from: '2026-11-01', to: '2026-11-13' })
+      } finally {
+        process.env.TZ = original
+      }
+    },
+  )
+
+  it('counts every invoice on the Invoices tab', () => {
+    h.search = { tab: 'invoices' }
+    render(<StudentAccountPage />)
+    expect(screen.getByText('INV-0087')).toBeTruthy()
+    expect(screen.getByText('studentAccount.invoices.count:3/3')).toBeTruthy()
+  })
+
+  it('says so when nothing open explains the balance due', () => {
+    h.accounts = [{ ...ACCOUNT, openingBalanceRemaining: 0 }]
+    h.invoices = []
+    render(<StudentAccountPage />)
+    const owed = screen.getByRole('region', { name: 'studentAccount.owed.title' })
+    expect(within(owed).getByText('studentAccount.owed.unexplained')).toBeTruthy()
+  })
+
+  it('says when the student has no account at this school yet', () => {
+    h.accounts = []
+    h.invoices = []
+    h.search = { studentName: 'Ritesh Karki' }
+    render(<StudentAccountPage />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ritesh Karki')
+    expect(screen.getByText('studentAccount.page.noAccount')).toBeTruthy()
+  })
+})

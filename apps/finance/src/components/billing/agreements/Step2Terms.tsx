@@ -24,6 +24,7 @@ import {
   parseAmount,
   type WizardMember,
 } from './wizard-types'
+import { sanitizeAmountInput } from '../../../utils/amount'
 
 interface Step2Props {
   members: WizardMember[]
@@ -176,11 +177,10 @@ export function Step2Terms({
               {t('agreement.wizard.terms.totalAmount')}
             </label>
             <input
-              type="number"
-              min="0.01"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               value={totalAmount}
-              onChange={(e) => onChange({ totalAmount: e.target.value })}
+              onChange={(e) => onChange({ totalAmount: sanitizeAmountInput(e.target.value, totalAmount) })}
               className={inputClass}
             />
           </div>
@@ -215,11 +215,10 @@ export function Step2Terms({
                     </div>
                   </div>
                   <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={allocation[m.studentId] ?? ''}
-                    onChange={(e) => setAllocation(m.studentId, e.target.value)}
+                    onChange={(e) => setAllocation(m.studentId, sanitizeAmountInput(e.target.value, allocation[m.studentId] ?? ''))}
                     className={amountInputClass}
                   />
                 </li>
@@ -262,12 +261,15 @@ export function Step2Terms({
                           {feeTypeLabel(t, feeType)}
                         </span>
                         <input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
+                          type="text"
+                          inputMode="decimal"
                           value={cells[cellKey(m.studentId, feeType)] ?? ''}
                           onChange={(e) =>
-                            setCell(m.studentId, feeType, e.target.value)
+                            setCell(
+                              m.studentId,
+                              feeType,
+                              sanitizeAmountInput(e.target.value, cells[cellKey(m.studentId, feeType)] ?? ''),
+                            )
                           }
                           aria-label={`${m.studentName} — ${feeTypeLabel(t, feeType)}`}
                           className={amountInputClass}

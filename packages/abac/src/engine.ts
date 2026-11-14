@@ -4,7 +4,7 @@
  * Core permission checking functions for the EdForge EMIS platform.
  */
 
-import type { UserIdentity } from '@edforge/types'
+import type { SchoolRole, UserIdentity } from '@edforge/types'
 import { ROLE_PERMISSIONS, type Action, type Resource } from './permissions'
 
 // ============================================================================
@@ -15,6 +15,29 @@ export interface PermissionContext {
   action: Action
   resource: Resource
   schoolId?: string
+}
+
+// ============================================================================
+// ROLES AT A SCHOOL
+// ============================================================================
+
+/**
+ * Every role the user holds at a school. Permissions are the union over them,
+ * as the backend computes them; without `schoolRoles` the primary role stands alone.
+ */
+export function rolesAtSchool(user: UserIdentity, schoolId: string): SchoolRole[] {
+  const primary = user.assignments[schoolId]
+  const all = user.schoolRoles?.[schoolId] ?? []
+  if (!primary && all.length === 0) return []
+  return Array.from(new Set([...(primary ? [primary] : []), ...all]))
+}
+
+function rolesGrant(roles: SchoolRole[], resource: Resource, action: Action): boolean {
+  return roles.some((role) => (ROLE_PERMISSIONS[role]?.[resource] ?? []).includes(action))
+}
+
+function allSchoolIds(user: UserIdentity): string[] {
+  return Array.from(new Set([...Object.keys(user.assignments), ...Object.keys(user.schoolRoles ?? {})]))
 }
 
 // ============================================================================
@@ -42,19 +65,10 @@ export function can(
   const targetSchoolId = schoolId
   if (!targetSchoolId) {
     // No school context - can only check if user has ANY school with permission
-    return Object.entries(user.assignments).some(([, role]) => {
-      const permissions = ROLE_PERMISSIONS[role]?.[resource] ?? []
-      return permissions.includes(action)
-    })
+    return allSchoolIds(user).some((id) => rolesGrant(rolesAtSchool(user, id), resource, action))
   }
 
-  // Get user's role in the target school
-  const role = user.assignments[targetSchoolId]
-  if (!role) return false
-
-  // Check if the role has the required permission
-  const permissions = ROLE_PERMISSIONS[role]?.[resource] ?? []
-  return permissions.includes(action)
+  return rolesGrant(rolesAtSchool(user, targetSchoolId), resource, action)
 }
 
 /**
@@ -84,20 +98,14 @@ export function getPermissions(
   }
 
   const targetSchoolId = schoolId
-  if (!targetSchoolId) {
-    // Aggregate permissions across all schools
-    const allPermissions = new Set<Action>()
-    Object.values(user.assignments).forEach((role) => {
-      const permissions = ROLE_PERMISSIONS[role]?.[resource] ?? []
-      permissions.forEach((p) => allPermissions.add(p))
-    })
-    return Array.from(allPermissions)
+  const schoolIds = targetSchoolId ? [targetSchoolId] : allSchoolIds(user)
+  const allPermissions = new Set<Action>()
+  for (const id of schoolIds) {
+    for (const role of rolesAtSchool(user, id)) {
+      for (const p of ROLE_PERMISSIONS[role]?.[resource] ?? []) allPermissions.add(p)
+    }
   }
-
-  const role = user.assignments[targetSchoolId]
-  if (!role) return []
-
-  return ROLE_PERMISSIONS[role]?.[resource] ?? []
+  return Array.from(allPermissions)
 }
 
 /**
@@ -115,12 +123,7 @@ export function getSchoolsWithPermission(
     return Object.keys(user.assignments)
   }
 
-  return Object.entries(user.assignments)
-    .filter(([, role]) => {
-      const permissions = ROLE_PERMISSIONS[role]?.[resource] ?? []
-      return permissions.includes(action)
-    })
-    .map(([schoolId]) => schoolId)
+  return allSchoolIds(user).filter((id) => rolesGrant(rolesAtSchool(user, id), resource, action))
 }
 
 // ============================================================================

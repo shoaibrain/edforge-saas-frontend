@@ -88,8 +88,8 @@ test.describe('Agreement create wizard', () => {
 
     // ── Allocation: total 60000 split 40000 + 20000.
     await labeledInput(page, 'Total amount').fill('60000')
-    await page.locator('li', { hasText: 'Aarav Sharma' }).locator('input[type="number"]').fill('40000')
-    await page.locator('li', { hasText: 'Bhavna Poudel' }).locator('input[type="number"]').fill('20000')
+    await page.locator('li', { hasText: 'Aarav Sharma' }).locator('input[inputmode="decimal"]').fill('40000')
+    await page.locator('li', { hasText: 'Bhavna Poudel' }).locator('input[inputmode="decimal"]').fill('20000')
     await fillDates(page)
     await page.getByRole('button', { name: 'Next' }).click()
 
@@ -138,7 +138,7 @@ test.describe('Agreement create wizard', () => {
       ['Bhavna Poudel — Examination', '1500'],
     ]
     for (const [label, value] of cells) {
-      const cell = page.getByRole('spinbutton', { name: label })
+      const cell = page.getByRole('textbox', { name: label })
       await expect(cell).toBeVisible()
       await cell.fill(value)
     }
@@ -173,7 +173,7 @@ test.describe('Agreement create wizard', () => {
     const feeTypes = page.getByTestId('finance-wizard-feetypes')
     await feeTypes.getByRole('button', { name: 'Tuition', exact: true }).click()
     await labeledInput(page, 'Total amount').fill('5000')
-    await page.locator('li', { hasText: 'Aarav Sharma' }).locator('input[type="number"]').fill('5000')
+    await page.locator('li', { hasText: 'Aarav Sharma' }).locator('input[inputmode="decimal"]').fill('5000')
     await fillDates(page)
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Create draft' }).click()

@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  MinusCircle,
   Send,
   Wallet,
   XCircle,
@@ -17,6 +18,7 @@ import {
 import { cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
+import { useUserDisplayNames } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf } from './invoice-detail-utils'
@@ -36,6 +38,8 @@ export interface InvoiceActivityTimelineProps {
 
 type Tone = 'neutral' | 'info' | 'success' | 'danger'
 
+const ADJUSTMENT_SOURCES = new Set<string>(['charge_adjustment', 'refund', 'credit_note'])
+
 const KIND_TONE: Record<InvoiceTimelineEventKind, Tone> = {
   created: 'neutral',
   issued: 'info',
@@ -44,6 +48,7 @@ const KIND_TONE: Record<InvoiceTimelineEventKind, Tone> = {
   paid: 'success',
   cancelled: 'danger',
   written_off: 'danger',
+  adjusted: 'info',
 }
 
 const KIND_ICON: Record<InvoiceTimelineEventKind, ReactNode> = {
@@ -54,6 +59,7 @@ const KIND_ICON: Record<InvoiceTimelineEventKind, ReactNode> = {
   paid: <CheckCircle2 className="h-3.5 w-3.5" />,
   cancelled: <XCircle className="h-3.5 w-3.5" />,
   written_off: <XCircle className="h-3.5 w-3.5" />,
+  adjusted: <MinusCircle className="h-3.5 w-3.5" />,
 }
 
 const TONE_DOT: Record<Tone, string> = {
@@ -74,6 +80,11 @@ export function InvoiceActivityTimeline({
 }: InvoiceActivityTimelineProps) {
   const { t } = useTranslation('payments')
   const events = buildInvoiceTimeline(invoice, payments)
+  const names = useUserDisplayNames(events.map((e) => e.by))
+  const byLine = (by: string | undefined): string | null => {
+    if (!by) return null
+    return t('invoiceDetail.timeline.by', { name: names[by] ?? t('auditTrail.unknownUser') })
+  }
 
   const titleOf = (e: InvoiceTimelineEvent): string => {
     switch (e.kind) {
@@ -91,15 +102,20 @@ export function InvoiceActivityTimeline({
         return t('invoiceDetail.timeline.cancelled')
       case 'written_off':
         return t('invoiceDetail.timeline.writtenOff')
+      case 'adjusted':
+        return t(
+          `invoiceDetail.timeline.adjusted.${e.source && ADJUSTMENT_SOURCES.has(e.source) ? e.source : 'charge_adjustment'}`,
+          { amount: format(e.amount ?? 0) },
+        )
     }
   }
 
   const subOf = (e: InvoiceTimelineEvent): string | null => {
     switch (e.kind) {
       case 'created':
-        return e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null
+        return byLine(e.by)
       case 'issued':
-        return e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null
+        return byLine(e.by)
       case 'overdue':
         return t('invoiceDetail.timeline.overdueSub')
       case 'payment': {
@@ -111,11 +127,14 @@ export function InvoiceActivityTimeline({
       case 'paid':
         return t('invoiceDetail.timeline.paidSub')
       case 'cancelled':
-        return [e.reason, e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null]
+        return [e.reason, byLine(e.by)]
           .filter(Boolean)
           .join(' · ') || null
       case 'written_off':
-        return e.by ? t('invoiceDetail.timeline.by', { name: e.by }) : null
+      case 'adjusted':
+        return [e.reason, byLine(e.by)]
+          .filter(Boolean)
+          .join(' · ') || null
     }
   }
 

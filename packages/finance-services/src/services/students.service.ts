@@ -8,6 +8,7 @@
 import { apiGet } from '@edforge/api-client'
 import type { StudentFamily } from '@edforge/types'
 import { drainPages } from '../utils/drain-pages'
+import { isUnsupportedRoute } from './billing-resolution.service'
 import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-response'
 
 // Minimal student search result (subset of full StudentResponseDto)
@@ -65,6 +66,29 @@ export async function listAllStudents(
       ),
     { maxPages: ROSTER_MAX_PAGES, keyOf: (student) => student.studentId },
   )
+}
+
+export interface GradeCount {
+  gradeLevel: string
+  count: number
+}
+
+/**
+ * Active students per grade, counted by the server. `null` from a backend
+ * without the route: the caller counts from the full roster instead.
+ */
+export async function getGradeCounts(schoolId: string): Promise<GradeCount[] | null> {
+  try {
+    const result = await apiGet<{ counts?: GradeCount[] }>(
+      '/academics/students/grade-counts',
+      { schoolId, status: 'active' },
+      { meta: { gracefulDegradation: true } },
+    )
+    return Array.isArray(result?.counts) ? result.counts : null
+  } catch (err) {
+    if (isUnsupportedRoute(err)) return null
+    throw err
+  }
 }
 
 /**

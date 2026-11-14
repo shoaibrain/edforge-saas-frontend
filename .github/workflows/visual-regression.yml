@@ -38,7 +38,10 @@ jobs:
     name: production render — visual regression
     # Manual dispatch always runs; on PRs only when the `visual` label is added.
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'visual'
-    runs-on: ubuntu-latest
+    # Pinned, not `ubuntu-latest`, for the same reason as ci.yml's e2e job: that
+    # label rolled to Ubuntu 26.04, which the pinned Playwright cannot install
+    # chromium on. Unpin only alongside a Playwright upgrade supporting it.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4

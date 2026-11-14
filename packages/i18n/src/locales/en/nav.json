@@ -147,7 +147,7 @@
     "new": "New",
     "finance": "Finance",
     "invoices": "Invoices",
-    "bulk-generate": "Bulk Generate",
+    "generate": "Generate invoices",
     "configuration": "Configuration",
     "fee-structures": "Fee Structures",
     "accounts": "Student Accounts",

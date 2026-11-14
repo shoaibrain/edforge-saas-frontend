@@ -18,6 +18,8 @@ export interface SelectedStudent {
   studentName: string
   /** Absent or empty when academics has no grade for the student. */
   currentGradeLevel?: string
+  /** The school's roll number, when it has one. */
+  studentNumber?: string
 }
 
 interface StudentSearchInputProps {
@@ -25,6 +27,7 @@ interface StudentSearchInputProps {
   value: SelectedStudent | null
   onChange: (value: SelectedStudent | null) => void
   placeholder?: string
+  autoFocus?: boolean
 }
 
 export function StudentSearchInput({
@@ -32,6 +35,7 @@ export function StudentSearchInput({
   value,
   onChange,
   placeholder,
+  autoFocus,
 }: StudentSearchInputProps) {
   const { t } = useTranslation('payments')
   const [search, setSearch] = useState('')
@@ -63,6 +67,7 @@ export function StudentSearchInput({
       studentId: student.studentId,
       studentName: student.fullName || `${student.firstName} ${student.lastName}`.trim(),
       currentGradeLevel: student.currentGradeLevel,
+      studentNumber: student.studentNumber,
     })
     setSearch('')
     setIsOpen(false)
@@ -107,6 +112,7 @@ export function StudentSearchInput({
             setIsOpen(true)
           }}
           onFocus={() => search.length >= 2 && setIsOpen(true)}
+          autoFocus={autoFocus}
           placeholder={placeholder ?? t('studentSearch.placeholder')}
           className="w-full pl-9 pr-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
         />

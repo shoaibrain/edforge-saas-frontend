@@ -3,7 +3,43 @@ import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Checkbox, Field, RadioGroup, Switch } from '../forms'
 
+// jsdom has no layout or hit testing, so this stands in for the browser's: the
+// input fills the wrapper, and a positioned box painted after it takes the
+// click unless it lets the pointer through.
+function clickTheSquare(checkbox: HTMLInputElement) {
+  const box = checkbox.nextElementSibling as HTMLElement
+  expect(box.getAttribute('aria-hidden')).toBe('true')
+  expect(checkbox.classList.contains('absolute') && checkbox.classList.contains('inset-0')).toBe(true)
+  const boxIsPaintedOver = /(^|\s)(relative|absolute|fixed|sticky)(\s|$)/.test(box.className)
+  const boxTakesThePointer = boxIsPaintedOver && !box.classList.contains('pointer-events-none')
+  fireEvent.click(boxTakesThePointer ? box : checkbox)
+}
+
 describe('choice form controls', () => {
+  it('toggles Checkbox when its square is clicked, with a label', () => {
+    render(<Checkbox label="Enable notifications" />)
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Enable notifications' }) as HTMLInputElement
+    clickTheSquare(checkbox)
+    expect(checkbox.checked).toBe(true)
+    clickTheSquare(checkbox)
+    expect(checkbox.checked).toBe(false)
+  })
+
+  it('toggles a controlled Checkbox when its square is clicked, without a label', () => {
+    function Harness() {
+      const [checked, setChecked] = useState(false)
+      return <Checkbox aria-label="Select row" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+    }
+
+    render(<Harness />)
+    const checkbox = screen.getByRole('checkbox', { name: 'Select row' }) as HTMLInputElement
+    clickTheSquare(checkbox)
+    expect(checkbox.checked).toBe(true)
+    clickTheSquare(checkbox)
+    expect(checkbox.checked).toBe(false)
+  })
+
   it('toggles Checkbox with label association', () => {
     render(<Checkbox label="Enable notifications" />)
 

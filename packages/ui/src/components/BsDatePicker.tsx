@@ -22,11 +22,13 @@ interface BsDatePickerProps {
   onChange: (isoDate: string) => void
   minDate?: string  // Gregorian ISO
   maxDate?: string  // Gregorian ISO
+  /** The day to open on when there is no value (e.g. the school's today); defaults to the device's day. */
+  today?: string  // Gregorian ISO
   disabled?: boolean
   className?: string
 }
 
-export function BsDatePicker({ value, onChange, disabled, className }: BsDatePickerProps) {
+export function BsDatePicker({ value, onChange, minDate, maxDate, today, disabled, className }: BsDatePickerProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
 
@@ -35,10 +37,13 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
     if (value) {
       try { return gregorianToBs(value) } catch { /* fall through */ }
     }
+    if (today) {
+      try { return gregorianToBs(today) } catch { /* fall through */ }
+    }
     const now = new Date()
     const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     return gregorianToBs(iso)
-  }, [value])
+  }, [value, today])
 
   const [viewYear, setViewYear] = useState(currentBs.year)
   const [viewMonth, setViewMonth] = useState(currentBs.month)
@@ -55,13 +60,21 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
     } catch { return 0 }
   }, [viewYear, viewMonth])
 
+  /** A day outside minDate…maxDate cannot be picked. */
+  const isOutOfRange = useCallback((day: number) => {
+    try {
+      const iso = bsToGregorian(viewYear, viewMonth, day)
+      return (!!minDate && iso < minDate) || (!!maxDate && iso > maxDate)
+    } catch { return true }
+  }, [viewYear, viewMonth, minDate, maxDate])
+
   const handleDayClick = useCallback((day: number) => {
-    if (disabled) return
+    if (disabled || isOutOfRange(day)) return
     try {
       const iso = bsToGregorian(viewYear, viewMonth, day)
       onChange(iso)
     } catch { /* invalid date */ }
-  }, [viewYear, viewMonth, onChange, disabled])
+  }, [viewYear, viewMonth, onChange, disabled, isOutOfRange])
 
   const navigateMonth = (delta: number) => {
     let newMonth = viewMonth + delta
@@ -165,11 +178,12 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
         {Array.from({ length: daysInMonth }).map((_, i) => {
           const day = i + 1
           const selected = isSelected(day)
+          const unavailable = disabled || isOutOfRange(day)
           return (
             <button
               key={day}
               type="button"
-              disabled={disabled}
+              disabled={unavailable}
               onClick={() => handleDayClick(day)}
               aria-label={`${day} ${getBsMonthName(viewMonth, bsLocale)} ${viewYear}`}
               aria-pressed={selected}
@@ -179,7 +193,7 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
                   ? 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] font-semibold shadow-sm'
                   : 'hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]'
                 }
-                ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+                ${unavailable ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
               `}
             >
               {day}
@@ -205,6 +219,8 @@ export function BsDatePicker({ value, onChange, disabled, className }: BsDatePic
  * clipping in modals and overflow containers.
  */
 interface DateInputProps {
+  /** Id for the field (the native input, or the BS picker's button), so an outside <label htmlFor> names it. */
+  id?: string
   value?: string
   onChange: (isoDate: string) => void
   calendarSystem?: string
@@ -212,9 +228,20 @@ interface DateInputProps {
   error?: string
   disabled?: boolean
   className?: string
+  /**
+   * One 32px line for toolbars and bars: the label becomes a muted prefix
+   * inside the field (and its accessible name) instead of a line above it.
+   */
+  compact?: boolean
+  /** Shown when there is no date. */
+  placeholder?: string
+  /** Latest selectable ISO date, in both the native and the BS picker (typed values are still the caller's to validate). */
+  max?: string
+  /** The day the BS picker opens on when there is no value (the school's today). */
+  today?: string
 }
 
-export function DateInput({ value, onChange, calendarSystem = 'gregorian', label, error, disabled, className }: DateInputProps) {
+export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', label, error, disabled, className, compact = false, placeholder, max, today }: DateInputProps) {
   const { i18n } = useTranslation()
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
   const [showPicker, setShowPicker] = useState(false)
@@ -275,14 +302,19 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
 
     return (
       <div className={className}>
-        {label && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
+        {label && !compact && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
         <button
+          id={id}
           ref={triggerRef}
           type="button"
           disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={showPicker}
+          aria-label={compact && label ? `${label}: ${displayValue || placeholder || 'Select date (BS)'}` : undefined}
           onClick={() => !disabled && setShowPicker(!showPicker)}
           className={`
-            w-full flex items-center gap-2 px-3 py-2 rounded-xl border text-sm text-left transition-all
+            w-full flex items-center text-left transition-all border bg-[rgb(var(--background-secondary))]
+            ${compact ? 'h-8 gap-1.5 px-2.5 rounded-lg text-sm whitespace-nowrap' : 'gap-2 px-3 py-2 rounded-xl text-sm'}
             ${showPicker
               ? 'border-[rgb(var(--border-focus))] ring-2 ring-[rgb(var(--border-focus)/0.24)]'
               : 'border-[rgb(var(--border-primary))] hover:border-[rgb(var(--border-secondary))]'
@@ -291,21 +323,28 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
             ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
           `}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[rgb(var(--text-tertiary))] flex-shrink-0"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-          <span className={displayValue ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'}>
-            {displayValue || 'Select date (BS)'}
+          {compact && label ? (
+            <span className="shrink-0 text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[rgb(var(--text-tertiary))] flex-shrink-0"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+          )}
+          <span className={`${compact ? 'min-w-0 flex-1 truncate font-medium ' : ''}${displayValue ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
+            {displayValue || placeholder || 'Select date (BS)'}
           </span>
-          {value && !disabled && (
+          {value && !disabled ? (
             <span
               role="button"
               tabIndex={-1}
               onClick={(e) => { e.stopPropagation(); onChange(''); setShowPicker(false) }}
-              className="ml-auto text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+              className="ml-auto shrink-0 text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
               aria-label="Clear date"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
             </span>
-          )}
+          ) : compact ? (
+            // Keep the clear button's slot so the field does not change size when a date is picked.
+            <span className="ml-auto h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : null}
         </button>
         {/* Headless Portal (not react-dom createPortal): inside a Headless
             dialog the popup registers as one of the dialog's own roots, so
@@ -317,6 +356,8 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
               <BsDatePicker
                 value={value}
                 onChange={(iso) => { onChange(iso); setShowPicker(false) }}
+                maxDate={max}
+                today={today}
                 disabled={disabled}
               />
             </div>
@@ -328,12 +369,33 @@ export function DateInput({ value, onChange, calendarSystem = 'gregorian', label
   }
 
   // Standard Gregorian date input
+  if (compact) {
+    return (
+      <div className={className}>
+        <label className={`flex h-8 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] pl-2.5 pr-1.5 text-sm focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]`}>
+          {label && <span className="whitespace-nowrap text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>}
+          <input
+            id={id}
+            type="date"
+            value={value || ''}
+            max={max}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={disabled}
+            className="min-w-0 flex-1 bg-transparent font-medium text-[rgb(var(--text-primary))] outline-none"
+          />
+        </label>
+        {error && <p className="text-xs text-[rgb(var(--state-danger-fg))] mt-1">{error}</p>}
+      </div>
+    )
+  }
   return (
     <div className={className}>
-      {label && <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
+      {label && <label htmlFor={id} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
       <input
+        id={id}
         type="date"
         value={value || ''}
+        max={max}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         className={`w-full px-3 py-2 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-sm transition-all ${focusRingInset}`}

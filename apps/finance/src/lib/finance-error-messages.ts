@@ -1,0 +1,71 @@
+/**
+ * Plain-language messages for the finance domain error codes the backend
+ * returns in `response.data.code` (finance-errors.ts). Only codes listed
+ * here are translated; any other refusal shows the server's own message.
+ */
+import { extractApiErrorBody, extractApiErrorCode } from './api-validation-errors'
+
+export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
+  INVOICE_HAS_PAYMENTS: 'financeErrors.invoiceHasPayments',
+  DUPLICATE_INVOICE_NUMBER: 'financeErrors.duplicateInvoiceNumber',
+  INVOICE_TOTAL_NEGATIVE: 'financeErrors.invoiceTotalNegative',
+  BILLING_PERIOD_REQUIRED: 'financeErrors.billingPeriodRequired',
+  DISCOUNT_RULE_TYPE_NOT_SUPPORTED: 'financeErrors.discountRuleTypeNotSupported',
+  DISCOUNT_EXCEEDS_LINE: 'financeErrors.discountExceedsLine',
+  BILLED_BEFORE_JOINING: 'financeErrors.billedBeforeJoining',
+  JOIN_DATE_OUTSIDE_YEAR: 'financeErrors.joinDateOutsideYear',
+  BILLING_PERIOD_NOT_MAPPED: 'financeErrors.billingPeriodNotMapped',
+  PRO_RATE_LOOKUP_UNAVAILABLE: 'financeErrors.proRateLookupUnavailable',
+  STUDENT_NOT_IN_SCHOOL: 'financeErrors.studentNotInSchool',
+  IDENTITY_UNAVAILABLE: 'financeErrors.identityUnavailable',
+  FEE_STRUCTURE_NOT_BILLABLE: 'financeErrors.feeStructureNotBillable',
+  IDEMPOTENCY_KEY_REQUIRED: 'financeErrors.idempotencyKeyRequired',
+  IDEMPOTENCY_KEY_REUSED: 'financeErrors.idempotencyKeyReused',
+  IDEMPOTENCY_REQUEST_COMMITTED: 'financeErrors.idempotencyRequestCommitted',
+  STATUS_CHANGE_REASON_REQUIRED: 'financeErrors.statusChangeReasonRequired',
+  APPROVER_REQUIRED: 'financeErrors.approverRequired',
+  REFUND_ADJUSTMENT_SINGLE_INVOICE_ONLY: 'financeErrors.refundAdjustmentSingleInvoiceOnly',
+  CHARGE_ADJUSTMENTS_DISABLED: 'financeErrors.chargeAdjustmentsDisabled',
+  ADJUSTMENT_EXCEEDS_AMOUNT_DUE: 'financeErrors.adjustmentExceedsAmountDue',
+  INVOICE_NOT_ADJUSTABLE: 'financeErrors.invoiceNotAdjustable',
+  CREDIT_NOTE_NOT_ACTIVE: 'financeErrors.creditNoteNotActive',
+  CREDIT_NOTE_BALANCE_EXCEEDED: 'financeErrors.creditNoteBalanceExceeded',
+  CREDIT_NOTE_STUDENT_MISMATCH: 'financeErrors.creditNoteStudentMismatch',
+  CREDIT_NOTE_CURRENCY_MISMATCH: 'financeErrors.creditNoteCurrencyMismatch',
+  CREDIT_NOTE_NOT_EFFECTIVE: 'financeErrors.creditNoteNotEffective',
+  CREDIT_NOTE_EXPIRED: 'financeErrors.creditNoteExpired',
+  CREDIT_NOTE_TYPE_NOT_APPLICABLE: 'financeErrors.creditNoteTypeNotApplicable',
+  TRANSACTION_TOO_LARGE: 'financeErrors.transactionTooLarge',
+  INVALID_CURSOR: 'financeErrors.invalidCursor',
+  PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF: 'financeErrors.paymentPaidDateBeforeOpeningAsOf',
+}
+
+/** The concession an APPROVER_REQUIRED refusal names in `params.action`. */
+const APPROVER_ACTIONS = new Set([
+  'write_off',
+  'cancel_overdue',
+  'charge_adjustment',
+  'price_reduced_refund',
+  'credit_note_create',
+  'reversal_on_written_off',
+])
+
+/** The translated message for a known finance error code, else null. */
+export function financeErrorMessage(err: unknown, t: (key: string) => string): string | null {
+  const code = extractApiErrorCode(err)
+  if (code === 'APPROVER_REQUIRED') {
+    const action = (extractApiErrorBody(err)?.params as { action?: unknown } | undefined)?.action
+    if (typeof action === 'string' && APPROVER_ACTIONS.has(action)) return t(`financeErrors.approverRequiredFor.${action}`)
+  }
+  const key = code ? FINANCE_ERROR_KEYS[code] : undefined
+  return key ? t(key) : null
+}
+
+/**
+ * The payment forms keep the server's own text for most refusals (their
+ * retry wording depends on it); a paid date before the previous balance's
+ * as-of date reads better in plain language.
+ */
+export function paidDateRefusal(err: unknown, t: (key: string) => string): string | null {
+  return extractApiErrorCode(err) === 'PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF' ? financeErrorMessage(err, t) : null
+}

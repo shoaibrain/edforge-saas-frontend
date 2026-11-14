@@ -58,6 +58,10 @@ export interface FeeStructure {
   effectiveFrom: string // ISO date
   effectiveTo?: string // ISO date, null = indefinite
   version?: number
+  /** The first version's id; every later version of this fee carries it. */
+  versionParentId?: string
+  /** Who this fee is for (empty = everyone). */
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
   createdAt: string
   updatedAt: string
 }
@@ -162,6 +166,11 @@ export interface SetOpeningBalanceDto {
   amount: number // ≥ 0
   asOf: string // YYYY-MM-DD, ≤ today
   note?: string // ≤ 500 chars
+  /**
+   * FIN-6.3: the operator confirmed the account already has invoices or
+   * payments in EdForge (sent after a 409 OPENING_BALANCE_HAS_HISTORY, with a note).
+   */
+  confirmExistingHistory?: boolean
 }
 
 export interface SetOpeningBalanceResponse {
@@ -220,6 +229,27 @@ export interface InvoiceStatusHistoryEntry {
  * Invoice represents a bill sent to a student/parent.
  * Contains line items, supports partial payments, and tracks status.
  */
+/** What lowered an issued charge (FIN-5.5). */
+export type InvoiceAdjustmentSource = 'charge_adjustment' | 'refund' | 'credit_note'
+
+export interface InvoiceAdjustment {
+  id: string
+  amount: number
+  reason: string
+  source: InvoiceAdjustmentSource
+  /** The refund or credit note that lowered it. */
+  refId?: string
+  createdAt: string
+  createdBy: string
+}
+
+/** Lower an issued charge by `amount` (at most what is still due). */
+export interface CreateChargeAdjustmentDto {
+  amount: number
+  reason: string
+  idempotencyKey: string
+}
+
 export interface Invoice {
   id: string
   invoiceNumber: string // Human-readable sequential number
@@ -243,6 +273,14 @@ export interface Invoice {
   status: InvoiceStatus
   /** Status-transition audit trail; present on detail reads, absent on older rows. */
   statusHistory?: InvoiceStatusHistoryEntry[]
+  /**
+   * What lowered the charge (FIN-5.4): charge adjustments, refunds with
+   * adjustment, applied credit notes. `amountDue = grandTotal − amountPaid −
+   * amountCredited`. Absent on older rows (read as 0).
+   */
+  amountCredited?: number
+  /** Each lowering of the charge, oldest first (FIN-5.5). */
+  adjustments?: InvoiceAdjustment[]
   notes?: string
   // Family-billing (FB) — how this invoice was priced. `catalog` = standard
   // fee-structure billing; `agreement` = priced via an active agreement.
@@ -251,6 +289,14 @@ export interface Invoice {
   agreementId?: string
   /** The agreement version in effect at invoice issue time. */
   agreementVersion?: number
+  /**
+   * What the student's account owed immediately before this invoice was
+   * issued (earlier unpaid invoices plus any remaining previous balance). A
+   * snapshot recorded at issue: not part of `grandTotal` or `amountDue`.
+   */
+  balanceBroughtForward?: number
+  /** When `balanceBroughtForward` was read (ISO timestamp). */
+  balanceBroughtForwardAsOf?: string
   createdAt: string
   updatedAt: string
 }
@@ -267,6 +313,17 @@ export interface GenerateInvoiceDto {
     amount: number
     reason?: string
   }>
+  /** One-off charges billed alongside the catalog fees (at most 10). */
+  customLineItems?: Array<{ name: string; amount: number; feeType: string }>
+  /** Issue the invoice in the same call; omitted, it is saved as a draft. */
+  autoIssue?: boolean
+  /** Send `false` for an invoice that states its own charges only. */
+  includeBalanceBroughtForward?: boolean
+  /**
+   * The student's grade. Only when it is sent does the server refuse fees the
+   * grade or the student's enrollment type does not get.
+   */
+  gradeLevel?: string
 }
 
 export interface InvoiceFilterDto {
@@ -517,14 +574,25 @@ export interface InvoiceProvenance {
  * holds by construction.
  */
 export interface StatementLine {
+  /** The day the entry was recorded (UTC), not the date a payment was made. */
   date: string
   entryType: string
   referenceId: string
   description: string
+  /**
+   * Signed. `debit − credit` is the entry's effect on the balance: a refund or
+   * a voided payment is a negative credit, a write-off or a cancelled invoice
+   * a negative debit.
+   */
   debit: number
   credit: number
   /** Running account balance after this entry. */
   balance: number
+  /** Present once the backend lists lines in write order. */
+  entryId?: string
+  /** FIN-6.4: the day a previous balance applies from (its `asOf`), YYYY-MM-DD. */
+  effectiveDate?: string
+  createdAt?: string
 }
 
 export interface AccountStatement {
@@ -542,6 +610,19 @@ export interface AccountStatement {
   lines: StatementLine[]
   periodCharges: number
   periodPayments: number
+  /**
+   * FIN-8.1 breakdown, signed as on the ledger (absent from an older API):
+   * periodCharges = grossCharges + adjustments + writeOffs;
+   * periodPayments = grossReceipts + creditAdjustments + voids + refunds.
+   */
+  grossCharges?: number
+  adjustments?: number
+  writeOffs?: number
+  grossReceipts?: number
+  /** Credit-side adjustments (≥ 0), e.g. a legacy previous-dues reduction. Absent = 0. */
+  creditAdjustments?: number
+  voids?: number
+  refunds?: number
   closingBalance: number
   /** Unsettled portion of the pre-EdForge carry-forward, when the account has one. */
   openingBalanceRemaining?: number

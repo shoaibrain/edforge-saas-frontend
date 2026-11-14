@@ -7,12 +7,9 @@
  * covered fee types. Operators with `billing:manage` may override and bill from
  * the fee catalog anyway; others see a permission note.
  *
- * Built on @edforge/ui Modal and rendered INSIDE GenerateInvoiceModal's tree,
- * so Headless UI stacks it as a nested dialog: Esc closes only this one
- * (before, one Esc closed both). Close is blocked while the override retry is
- * in flight. The 409 attaches to the single-generate modal ONLY — bulk-generate
- * records per-student failures in its job result, handled by the existing bulk
- * failure UI.
+ * Built on @edforge/ui Modal; close is blocked while the override retry is in
+ * flight. The 409 attaches to Generate invoices' One student ONLY — a batch
+ * reports agreement-blocked students as skipped in its result.
  */
 
 import { Link } from '@tanstack/react-router'

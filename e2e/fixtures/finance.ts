@@ -247,6 +247,25 @@ export function studentFamily(overrides: Dict = {}): Dict {
   }
 }
 
+/** GET /finance/schools/:sid/payments/summary (FIN-8.9). */
+export function paymentsSummary(overrides: Dict = {}): Dict {
+  return {
+    schoolId: SCHOOL_ID,
+    completed: { count: 12, amount: 96000 },
+    partiallyRefunded: { count: 1, amount: 8000, refundedAmount: 2000, netAmount: 6000 },
+    refunded: { count: 1, amount: 5000 },
+    voided: { count: 2, amount: 7000 },
+    pending: { count: 0, amount: 0 },
+    failed: { count: 0, amount: 0 },
+    netCollected: 102000,
+    totalRefunded: 7000,
+    totalCount: 16,
+    generatedAt: NOW,
+    truncated: false,
+    ...overrides,
+  }
+}
+
 /** GET /finance/schools/:sid/dashboard/summary — incl. agreementCoverage. */
 export function dashboardSummary(overrides: Dict = {}): Dict {
   return {
@@ -312,6 +331,10 @@ export interface FinanceMockOptions {
   validationErrors?: ValidationErrorEntry[]
   invoices?: Dict[]
   invoiceDetail?: Dict
+  /** Ledger audit rows for GET /finance/schools/:id/audit (FIN-4.9). */
+  auditItems?: Dict[]
+  /** userId → display name for GET /users/:id/display-name. */
+  displayNames?: Record<string, string>
   /**
    * Single-generate behavior:
    *   'ok'                          → 201 bare invoice
@@ -322,11 +345,24 @@ export interface FinanceMockOptions {
   generateResponse?: 'ok' | 'agreement_active' | 'agreement_active_no_existing'
   provenanceBody?: Dict
   dashboard?: Dict
+  /** GET /student-accounts/summary (dashboard "Account balances"). */
+  studentAccountsSummary?: Dict
   studentFamilyBody?: Dict
   familyOpenInvoicesBody?: Dict
   feeStructures?: Dict[]
   students?: Dict[]
   manualPaymentResult?: Dict
+  /** Payments list rows (GET /payments) and GET /finance/payments/:id by id. */
+  payments?: Dict[]
+  /**
+   * GET /payments/summary (FIN-8.9): a body (default `paymentsSummary()`), or
+   * 'missing' for an API without the route (403 Missing Authentication Token).
+   */
+  paymentsSummary?: Dict | 'missing'
+  /** Answer to POST /payments/:id/refund (FIN-5.8). Default 201. */
+  refundAnswer?: { status: number; body: Dict }
+  /** Answer to POST /invoices/:id/adjustments (FIN-5.9). Default 201 with the invoice. */
+  adjustmentAnswer?: { status: number; body: Dict }
 }
 
 export interface FinanceCapture {
@@ -457,6 +493,10 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
   // Single dispatch route: /academics/students?search=… vs /academics/students/:id/family
   await page.route('**/api/academics/students**', (route) => {
     const url = new URL(route.request().url())
+    // Grade counts are not on this backend yet; Batch counts from the roster.
+    if (url.pathname.endsWith('/students/grade-counts')) {
+      return route.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404))
+    }
     if (/\/students\/[^/]+\/family$/.test(url.pathname)) {
       // Backend 400s without ?schoolId= — mirror that so a missing param is
       // a loud failure in specs, not a silently-working mock.
@@ -484,18 +524,42 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     route.fulfill(json(opts.dashboard ?? dashboardSummary())),
   )
 
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
+    route.fulfill(
+      json(
+        opts.studentAccountsSummary ?? {
+          totalAccounts: 20,
+          accountsWithBalance: 7,
+          accountsFullyPaid: 10,
+          totalOutstanding: 210000,
+          totalPaid: 320000,
+          truncated: false,
+        },
+      ),
+    ),
+  )
+
   // ── Finance: family open invoices ──────────────────────────────────────────
   await page.route('**/api/finance/schools/*/families/*/open-invoices**', (route) =>
     route.fulfill(json(opts.familyOpenInvoicesBody ?? familyOpenInvoices())),
   )
 
   // ── Finance: payments (manual record + list) ───────────────────────────────
+  // The last recorded payment, so the receipt page it opens can read it back.
+  let recordedPayment: Dict | null = null
   await page.route('**/api/finance/schools/*/payments**', (route) => {
     const req = route.request()
     const path = new URL(req.url()).pathname
     record(route)
     if (path.endsWith('/payments/manual') && req.method() === 'POST') {
       const body = (req.postDataJSON?.() ?? {}) as Dict
+      const applications = Array.isArray(body.applications)
+        ? (body.applications as Dict[]).map((a) =>
+            a.targetType === 'opening_balance'
+              ? { targetType: 'opening_balance', studentId: a.studentId, amount: a.amount }
+              : { targetType: 'invoice', invoiceId: a.invoiceId, amount: a.amount },
+          )
+        : undefined
       const result =
         opts.manualPaymentResult ??
         payment({
@@ -504,14 +568,79 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
           amount: body.amount,
           gateway: body.gateway,
           // Family payments have no single invoiceId
-          ...(body.invoiceId ? { invoiceId: body.invoiceId } : { invoiceId: undefined }),
+          ...(body.invoiceId ? { invoiceId: body.invoiceId } : { invoiceId: null }),
+          ...(applications ? { applications } : {}),
         })
+      recordedPayment = result
       return route.fulfill(json(result, 201))
     }
-    return route.fulfill(json({ items: [], hasMore: false }))
+    if (path.endsWith('/refund') && req.method() === 'POST') {
+      const answer = opts.refundAnswer ?? { status: 201, body: { id: 'ref-1', status: 'completed' } }
+      return route.fulfill(json(answer.body, answer.status))
+    }
+    return route.fulfill(json({ items: opts.payments ?? [], hasMore: false }))
+  })
+
+  // Registered after the payments family so it wins for /payments/summary.
+  await page.route('**/api/finance/schools/*/payments/summary**', (route) =>
+    opts.paymentsSummary === 'missing'
+      ? route.fulfill(json({ message: 'Missing Authentication Token' }, 403))
+      : route.fulfill(json(opts.paymentsSummary ?? paymentsSummary())),
+  )
+
+  // ── Finance: one payment + its receipt (GET /finance/payments/:id[/receipt])
+  await page.route('**/api/finance/payments/*', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').pop()
+    const listed = opts.payments?.find((p) => p.id === id)
+    return route.fulfill(json(listed ?? recordedPayment ?? payment({ id })))
+  })
+  await page.route('**/api/finance/payments/*/receipt?**', (route) => {
+    const paid = recordedPayment ?? payment()
+    const apps = (paid.applications as Dict[] | undefined) ?? []
+    const lineItems = apps.length
+      ? apps.map((a) => ({
+          description:
+            a.targetType === 'invoice' ? `Invoice ${a.invoiceId} — Aarav Sharma` : 'Previous balance — Aarav Sharma',
+          amount: a.amount,
+          taxAmount: 0,
+          total: a.amount,
+        }))
+      : [{ description: 'Tuition Fee', amount: paid.amount, taxAmount: 0, total: paid.amount }]
+    return route.fulfill(
+      json({
+        receiptNumber: paid.receiptNumber,
+        paymentId: paid.id,
+        invoiceNumber: apps.length ? `${apps.length} invoices` : 'INV-2082-0001',
+        transactionId: paid.id,
+        studentName: 'Aarav Sharma',
+        studentId: 'stu-aarav',
+        schoolName: E2E_TENANT.schoolName,
+        paidDate: String(paid.paidAt ?? NOW).slice(0, 10),
+        amount: paid.amount,
+        currency: 'NPR',
+        gateway: paid.gateway,
+        gatewayDisplayName: 'Cash',
+        lineItems,
+        subtotal: paid.amount,
+        taxTotal: 0,
+        discountTotal: 0,
+        grandTotal: paid.amount,
+        taxBreakdown: { taxableAmount: paid.amount, taxAmount: 0 },
+        paidBy: 'E2E Accountant',
+      }),
+    )
   })
 
   // ── Finance: agreements family (list / detail / versions / activate / cancel / create)
+  // ── Finance: ledger audit (FIN-4.9) + actor display names ───────────────
+  await page.route('**/api/finance/schools/*/audit?**', (route) =>
+    route.fulfill(json({ items: opts.auditItems ?? [], hasMore: false })),
+  )
+  await page.route('**/api/users/*/display-name', (route) => {
+    const userId = decodeURIComponent(new URL(route.request().url()).pathname.split('/').slice(-2)[0])
+    return route.fulfill(json({ userId, displayName: opts.displayNames?.[userId] ?? 'E2E Staff' }))
+  })
+
   await page.route('**/api/finance/schools/*/agreements**', (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -651,6 +780,24 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       return route.fulfill(json({ ...found, ...body }))
     }
     return route.fulfill(json(found))
+  })
+
+  // Server-side billing resolution (billable fees, invoice dry run): not on
+  // this backend yet. 404 is how an older backend answers, so the page uses
+  // its own rules — registered last so these win over the broader routes.
+  await page.route('**/api/finance/schools/*/students/*/billable-fees**', (route) =>
+    route.fulfill(json({ statusCode: 404, message: 'Cannot GET' }, 404)),
+  )
+  await page.route('**/api/finance/schools/*/invoices/preview', (route) =>
+    route.fulfill(json({ statusCode: 404, message: 'Cannot POST' }, 404)),
+  )
+
+  // ── Finance: charge adjustment (FIN-5.9). After the invoices route, so it wins.
+  await page.route('**/api/finance/schools/*/invoices/*/adjustments', (route) => {
+    record(route)
+    const id = new URL(route.request().url()).pathname.split('/').slice(-2)[0]
+    const answer = opts.adjustmentAnswer ?? { status: 201, body: invoices.find((i) => i.id === id) ?? invoices[0] }
+    return route.fulfill(json(answer.body, answer.status))
   })
 
   return captured

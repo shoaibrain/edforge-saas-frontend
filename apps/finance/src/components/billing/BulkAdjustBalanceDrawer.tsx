@@ -18,7 +18,7 @@
  * resolution lives BE-side.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Loader2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
@@ -33,6 +33,8 @@ import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { AsyncJobProgress } from './AsyncJobProgress'
 import { FinanceDrawerShell } from '../shared/FinanceDrawerShell'
 import { formatAsyncJobToast } from './async-job-i18n'
+import { sanitizeAmountInput } from '../../utils/amount'
+import { useSchoolToday } from '../../hooks/useSchoolToday'
 
 export interface BulkAdjustBalanceDrawerProps {
   open: boolean
@@ -68,15 +70,11 @@ export function validateAdjustForm(form: {
   return null
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 const INITIAL_FORM: FormState = {
   type: 'debit',
   amount: '',
   reason: '',
-  effectiveDate: todayIso(),
+  effectiveDate: '',
   override: false,
 }
 
@@ -90,7 +88,15 @@ export function BulkAdjustBalanceDrawer({
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
-  const [form, setForm] = useState<FormState>(INITIAL_FORM)
+  const schoolToday = useSchoolToday()
+  const initialForm = (): FormState => ({ ...INITIAL_FORM, effectiveDate: schoolToday })
+  const [form, setForm] = useState<FormState>(initialForm)
+  // The drawer stays mounted: its date is the school's day when it opens, not when the page loaded.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (open && !wasOpen.current) setForm((f) => ({ ...f, effectiveDate: schoolToday }))
+    wasOpen.current = open
+  }, [open, schoolToday])
   const [jobId, setJobId] = useState<string | null>(null)
 
   const start = useBulkAdjustBalances(schoolId)
@@ -122,7 +128,7 @@ export function BulkAdjustBalanceDrawer({
 
   const handleClose = () => {
     if (isWorking) return
-    setForm(INITIAL_FORM)
+    setForm(initialForm())
     setJobId(null)
     start.reset()
     onClose()
@@ -244,12 +250,10 @@ export function BulkAdjustBalanceDrawer({
               </label>
               <input
                 id="bulk-adjust-amount"
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0"
-                step="0.01"
                 value={form.amount}
-                onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, amount: sanitizeAmountInput(e.target.value, f.amount) }))}
                 placeholder="0.00"
                 className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
               />

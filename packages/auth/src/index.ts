@@ -32,6 +32,7 @@ export {
 export {
   mapCognitoToUserIdentity,
   mapCognitoToPartialUserIdentity,
+  mapSchoolRoles,
   extractTenantInfo,
   isTenantAdmin,
 } from './user-mapper'

@@ -36,41 +36,47 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* Native form-input baseline — a low-specificity default for bare native
-   <input>/<select>/<textarea> so they read consistently. @edforge/ui primitives
-   and any utility/inline styling override this (higher specificity). Replaces
-   the former [data-v2] form override now that the palette is unified. */
-input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']),
-select,
-textarea {
-  background: rgb(var(--background-secondary));
-  border: 1px solid rgb(var(--border-primary) / 0.35);
-  border-radius: 8px;
-  padding: 8px 11px;
-  font-size: 12px;
-  color: rgb(var(--text-primary));
-  outline: none;
-  transition: border-color 150ms ease;
+/* Native form-input baseline — a default look for bare native
+   <input>/<select>/<textarea>. It lives in Tailwind's `base` layer, so any
+   utility class (the `utilities` layer, which @edforge/ui primitives use) and
+   any inline style wins over it. Left unlayered it would beat every utility
+   whatever its specificity. `:where()` keeps the type exclusions out of the
+   specificity: each selector weighs the same as preflight's bare `input` /
+   `select` / `textarea` reset and wins only by coming after it. */
+@layer base {
+  input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])),
+  select,
+  textarea {
+    background: rgb(var(--background-secondary));
+    border: 1px solid rgb(var(--border-primary) / 0.35);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12px;
+    color: rgb(var(--text-primary));
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])):focus,
+  select:focus,
+  textarea:focus {
+    border-color: rgb(var(--border-focus));
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--text-disabled));
+  }
 }
 
 /* Phone: iOS Safari zooms the page when a focused input's font-size is below
-   16px. Same selector list as the baseline above (equal specificity, later in
-   the file) so it wins only inside the media query — desktop stays 12px. */
+   16px. Deliberately UNLAYERED (unlike the base-layer baseline above) so it
+   also beats utility font sizes such as `text-xs` on phones — desktop keeps the
+   12px baseline and utilities as-is. */
 @media (max-width: 639.98px) {
-  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']),
+  input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])),
   select,
   textarea {
     font-size: 16px;
   }
-}
-input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color']):focus,
-select:focus,
-textarea:focus {
-  border-color: rgb(var(--border-focus));
-}
-input::placeholder,
-textarea::placeholder {
-  color: rgb(var(--text-disabled));
 }
 
 /* Content-pane focus ring — the card sits flush under the fixed topbar (the

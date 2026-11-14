@@ -10,13 +10,14 @@ import type * as FinanceServices from '@edforge/finance-services'
 
 const h = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
+  navigate: vi.fn(),
   refetchPayables: vi.fn(),
   refetchFamily: vi.fn(),
   payables: { openInvoices: [] as unknown[], previousBalanceRemaining: 0 },
   payablesState: { isLoading: false, isError: false },
   family: null as null | { id: string; name: string; primaryContact: { name: string } },
   familyOpenInvoices: undefined as unknown,
-  search: {} as { invoiceId?: string; amount?: string },
+  search: {} as { invoiceId?: string; amount?: string; studentId?: string; studentName?: string },
 }))
 
 const ELDER = 'stu-elder'
@@ -52,6 +53,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       isLoading: false,
       refetch: h.refetchFamily,
     }),
+    useInvoice: () => ({ data: undefined }),
   }
 })
 
@@ -68,6 +70,7 @@ vi.mock('../../../../stores/app.store', () => ({
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({
     currency: 'NPR',
     timezone: 'Asia/Kathmandu',
@@ -83,6 +86,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useSearch: () => h.search,
+  useNavigate: () => h.navigate,
   Link: ({ children, to, params }: any) => (
     <a href={String(to).replace('$paymentId', params?.paymentId ?? '').replace('$invoiceId', params?.invoiceId ?? '')}>
       {children}
@@ -103,7 +107,10 @@ import { previousBalanceKey } from '../payment-allocation'
 
 const amountInput = (key: string) => document.getElementById(`alloc-${key}`) as HTMLInputElement
 const setAmount = (key: string, value: string) => fireEvent.change(amountInput(key), { target: { value } })
-const submit = () => fireEvent.click(screen.getByRole('button', { name: /recordPayment\.title/ }))
+const recordButton = () =>
+  screen.getByRole('button', { name: /recordPayment\.(title|panel\.recordAmount)/ }) as HTMLButtonElement
+const submit = () => fireEvent.click(recordButton())
+const received = () => document.getElementById('amount-received') as HTMLInputElement
 const sent = () => h.mutateAsync.mock.calls[0][0]
 
 function renderForStudent() {
@@ -119,6 +126,7 @@ function renderForFamily() {
 
 beforeEach(() => {
   h.mutateAsync.mockReset().mockResolvedValue({ id: 'pay-1', invoiceId: null, receiptNumber: 'RCP-1' })
+  h.navigate.mockReset()
   h.refetchPayables.mockReset()
   h.refetchFamily.mockReset()
   h.payables = { openInvoices: [], previousBalanceRemaining: 0 }
@@ -201,26 +209,74 @@ describe('student mode', () => {
     })
   })
 
-  it('"amount received" spreads over the rows, oldest invoice first, then the previous balance', () => {
+  it('starts with the amount received at everything owed', () => {
     h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
     renderForStudent()
 
-    fireEvent.change(document.getElementById('amount-received')!, { target: { value: '10000' } })
-    fireEvent.click(screen.getByText('recordPayment.allocation.spread'))
+    expect(received().value).toBe('30750')
+    expect(screen.getByText('recordPayment.panel.statusClearsAll')).toBeTruthy()
+  })
+
+  it('typing the amount received fills the rows as you type, oldest invoice first, then the previous balance', () => {
+    h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+
+    fireEvent.change(received(), { target: { value: '10000' } })
 
     expect(amountInput('prior').value).toBe('4100')
     expect(amountInput('kartik').value).toBe('4100')
     expect(amountInput(previousBalanceKey(ELDER)).value).toBe('1800')
+    expect(screen.getByText('recordPayment.panel.statusPartialWithPart')).toBeTruthy()
   })
 
-  it('warns when the amount received is more than everything owed', () => {
+  it('editing a row sets the amount received to the rows’ sum', () => {
+    h.payables = { openInvoices: [invoice('prior', 4100), invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    renderForStudent()
+
+    setAmount(previousBalanceKey(ELDER), '')
+    expect(received().value).toBe('8200')
+    expect(screen.getByText('recordPayment.panel.statusPartial')).toBeTruthy()
+  })
+
+  it('ticking a cleared row stops paying it; ticking it again pays it in full', () => {
     h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
     renderForStudent()
 
-    fireEvent.change(document.getElementById('amount-received')!, { target: { value: '5000' } })
-    fireEvent.click(screen.getByText('recordPayment.allocation.spread'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'recordPayment.table.stopPaying' }))
+    expect(amountInput('kartik').value).toBe('')
+    expect(recordButton().disabled).toBe(true)
 
-    expect(toast.warning).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'recordPayment.table.payInFull' }))
+    expect(amountInput('kartik').value).toBe('4100')
+    expect(received().value).toBe('4100')
+  })
+
+  it('"overdue only" pays the invoices past their due date and nothing else', () => {
+    h.payables = {
+      openInvoices: [
+        { ...invoice('late', 1000), dueDate: '2020-01-15' },
+        { ...invoice('upcoming', 2000), dueDate: '2099-01-15' },
+      ],
+      previousBalanceRemaining: 500,
+    }
+    renderForStudent()
+
+    fireEvent.click(screen.getByText('recordPayment.panel.fillOverdue'))
+
+    expect(amountInput('late').value).toBe('1000')
+    expect(amountInput('upcoming').value).toBe('')
+    expect(amountInput(previousBalanceKey(ELDER)).value).toBe('')
+    expect(received().value).toBe('1000')
+  })
+
+  it('says on the page when the amount received is more than everything owed', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+
+    fireEvent.change(received(), { target: { value: '5000' } })
+
+    expect(screen.getByText('recordPayment.panel.statusExcess')).toBeTruthy()
+    expect(toast.warning).not.toHaveBeenCalled()
     expect(amountInput('kartik').value).toBe('4100')
   })
 
@@ -239,7 +295,7 @@ describe('student mode', () => {
   it('says so when nothing is owed, and cannot submit', () => {
     renderForStudent()
     expect(screen.getByText('recordPayment.allocation.nothingOwed')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /recordPayment\.title/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(recordButton().disabled).toBe(true)
   })
 
   it('a failed load shows an error with a retry, never an empty list that looks like "nothing owed"', () => {
@@ -301,13 +357,27 @@ describe('retries and stale figures', () => {
     expect(screen.getByText('recordPayment.allocation.staleRefreshed')).toBeTruthy()
   })
 
-  it('the success screen links to the receipt', async () => {
+  it('a recorded payment opens its receipt, flagged as just recorded', async () => {
     h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
     renderForStudent()
     submit()
 
-    const link = await screen.findByText('recordPayment.viewReceipt')
-    expect(link.closest('a')?.getAttribute('href')).toBe('/payments/pay-1/receipt')
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledTimes(1))
+    expect(h.navigate).toHaveBeenCalledWith({
+      to: '/payments/$paymentId/receipt',
+      params: { paymentId: 'pay-1' },
+      search: { recorded: true, invoiceId: undefined },
+    })
+  })
+
+  it('a one-invoice payment carries its invoice to the receipt', async () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    h.mutateAsync.mockResolvedValueOnce({ id: 'pay-2', invoiceId: 'kartik', receiptNumber: 'RCP-2' })
+    renderForStudent()
+    submit()
+
+    await waitFor(() => expect(h.navigate).toHaveBeenCalledTimes(1))
+    expect(h.navigate.mock.calls[0][0].search).toEqual({ recorded: true, invoiceId: 'kartik' })
   })
 })
 
@@ -457,6 +527,74 @@ describe('family mode', () => {
   })
 })
 
+describe('amounts, references and retries', () => {
+  it('an amount keeps at most two decimals and ignores exponents and signs', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+
+    fireEvent.change(received(), { target: { value: '1234.567' } })
+    expect(received().value).toBe('1234.56')
+    expect(amountInput('kartik').value).toBe('1234.56')
+
+    fireEvent.change(received(), { target: { value: '1e5' } })
+    expect(received().value).toBe('1234.56')
+
+    setAmount('kartik', '-50')
+    expect(amountInput('kartik').value).toBe('1234.56')
+  })
+
+  it('a cheque without its number is refused by name, and the field is marked and focused', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+    fireEvent.click(screen.getByRole('radio', { name: 'gateway.cheque' }))
+    submit()
+
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('recordPayment.panel.referenceRequiredCheque')).toBeTruthy()
+    const field = document.getElementById('payment-reference') as HTMLInputElement
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(field)
+
+    fireEvent.change(field, { target: { value: '004512' } })
+    expect(field.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('a retry key the server reports as voided is dropped, so the next press records a new payment', async () => {
+    h.payables = { openInvoices: [], previousBalanceRemaining: 22550 }
+    h.mutateAsync.mockRejectedValueOnce({
+      response: { data: { code: 'PAYMENT_IDEMPOTENCY_KEY_VOIDED', message: 'That payment was voided.' } },
+    })
+    renderForStudent()
+
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('recordPayment.allocation.voidedKeyRetry')).toBeTruthy()
+    submit()
+    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(h.mutateAsync.mock.calls[1][0].idempotencyKey).not.toBe(h.mutateAsync.mock.calls[0][0].idempotencyKey)
+  })
+})
+
+describe('deep link to a student', () => {
+  it('?studentId= opens on that student\'s dues, as the invoice drawer link expects', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 22550 }
+    h.search = { studentId: ELDER, studentName: 'Asha Thakur' }
+    render(<RecordPaymentPage />)
+
+    expect(screen.queryByText('recordPayment.start.who')).toBeNull()
+    expect(amountInput('kartik').value).toBe('4100')
+    expect(amountInput(previousBalanceKey(ELDER)).value).toBe('22550')
+    expect(screen.getByText('Asha Thakur')).toBeTruthy()
+  })
+
+  it('without a name, takes it from the student\'s invoices', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    h.search = { studentId: ELDER }
+    render(<RecordPaymentPage />)
+    expect(screen.getAllByText('Snapshot name').length).toBeGreaterThan(0)
+  })
+})
+
 describe('deep link to one invoice', () => {
   it('pays that invoice by the amount given, with no student chosen', async () => {
     h.search = { invoiceId: 'inv-linked', amount: '1500' }
@@ -467,4 +605,62 @@ describe('deep link to one invoice', () => {
     expect(sent()).toMatchObject({ invoiceId: 'inv-linked', amount: 1500, gateway: 'cash' })
     expect(sent().idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
   })
+
+  it.each([
+    ['1e5', ''],
+    ['-500', ''],
+    ['1500.555', '1500.55'],
+    ['१५००', '1500'],
+  ])('an ?amount=%s in the link passes the field sanitiser (%s)', (fromLink, shown) => {
+    h.search = { invoiceId: 'inv-linked', amount: fromLink }
+    render(<RecordPaymentPage />)
+    expect((screen.getAllByRole('textbox').find((el) => el.getAttribute('inputmode') === 'decimal') as HTMLInputElement).value).toBe(shown)
+  })
 })
+
+describe('opened from an invoice with ?studentId=', () => {
+  afterEach(() => {
+    h.search = {}
+  })
+
+  it('shows that student’s dues without picking the student again', async () => {
+    h.search = { studentId: ELDER, studentName: 'Asha Thakur' }
+    h.payables = { openInvoices: [invoice('inv-kartik', 4100)], previousBalanceRemaining: 22550 }
+
+    render(<RecordPaymentPage />)
+
+    await waitFor(() => expect(amountInput('inv-kartik')).toBeTruthy())
+    expect(amountInput(previousBalanceKey(ELDER))).toBeTruthy()
+  })
+})
+
+describe('paid date (FIN-3.2)', () => {
+  it("a paid date after the school's today is refused and blocks recording", () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+    expect(recordButton().disabled).toBe(false)
+    const date = document.querySelector('input[type="date"]') as HTMLInputElement
+    expect(date.max).toBe(date.value)
+    // happy-dom clears a value above `max`; the page's own check is under test.
+    date.removeAttribute('max')
+    fireEvent.change(date, { target: { value: '2099-01-01' } })
+
+    expect(screen.getByText('recordPayment.paidDateFuture')).toBeTruthy()
+    expect(recordButton().disabled).toBe(true)
+    submit()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('a cleared date is refused on the page and nothing is sent', () => {
+    h.payables = { openInvoices: [invoice('kartik', 4100)], previousBalanceRemaining: 0 }
+    renderForStudent()
+    const date = document.querySelector('input[type="date"]') as HTMLInputElement
+    fireEvent.change(date, { target: { value: '' } })
+
+    expect(screen.getByText('recordPayment.paidDateRequired')).toBeTruthy()
+    expect(recordButton().disabled).toBe(true)
+    submit()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+})
+

@@ -63,8 +63,14 @@ export interface UserIdentity {
   displayName?: string
   globalRole: GlobalRole
   tenantId: string
-  /** Map of SchoolID → Role within that school */
+  /** Map of SchoolID → Role within that school (the primary role) */
   assignments: Record<string, SchoolRole>
+  /**
+   * Map of SchoolID → every role the user holds at that school, when the
+   * backend reports them (`/users/me` assignments[].roles). Permission checks
+   * use the union, as the backend does; absent, the primary role stands alone.
+   */
+  schoolRoles?: Record<string, SchoolRole[]>
   /**
    * Optional: IDs of children for Parent users.
    * Used to fetch and display linked student data.

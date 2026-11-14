@@ -1,604 +1,45 @@
 /**
  * Admin Student Accounts Page
  *
- * View student billing accounts with balances.
- * Expanded rows show tabbed detail: Ledger | Invoices | Payments.
- * Route: /finance/billing/accounts
+ * Student billing accounts with balances. An expanded row shows what is
+ * overdue and the next things to collect; everything else is on the
+ * account's own page (`/accounts/$studentId`), which every row links to.
+ * Route: /finance/accounts
  */
 
 import { useState, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Loader2,
-  Users,
-  Wallet,
-  Mail,
-  Pencil,
-  FileText,
-} from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { ArrowUpRight, Users, Mail, Pencil } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
   TanstackDataTable,
   createExpandColumn,
   createSelectColumn,
-  FilterTabs,
   IdentityCell,
   SelectionContextBar,
   type SelectionAction,
   type ColumnDef,
   StatBand,
   type StatMetric,
-  DateInput,
 } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
 import {
   useStudentAccounts,
   useStudentAccountSummary,
-  useStudentLedger,
-  useInvoices,
-  useAccountStatement,
-  useDownloadStatementPdf,
   buildServerPaginationProps,
 } from '@edforge/finance-services'
-import type { StudentAccount, StudentLedgerEntry, Invoice } from '@edforge/types'
+import type { StudentAccount } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { FinanceStatusChip } from '../../../components/shared'
-import { formatDate, formatDateDual } from '../../../utils/format-date'
+import { formatDate } from '../../../utils/format-date'
 import { notifyComingSoon } from '../../../components/shared'
+import { AccountOwedPanel } from '../../../components/billing/student-account'
 import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendStatementsDrawer'
 import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
 import type { RowSelectionState } from '@tanstack/react-table'
 
-type AccountTab = 'ledger' | 'invoices' | 'payments'
 type Translate = (key: string, options?: Record<string, unknown>) => string
-
-const ACCOUNT_TABS = [
-  { key: 'ledger', labelKey: 'studentAccount.tabs.ledger' },
-  { key: 'invoices', labelKey: 'studentAccount.tabs.invoices' },
-  { key: 'payments', labelKey: 'studentAccount.tabs.payments' },
-] satisfies { key: AccountTab; labelKey: string }[]
-
-// ============================================================================
-// LEDGER TAB
-// ============================================================================
-
-function LedgerTab({ schoolId, accountId }: { schoolId: string; accountId: string }) {
-  const { t } = useTranslation('payments')
-  const ledgerSettings = useFinanceSettings()
-  const { format } = useCurrency(ledgerSettings)
-  const { data: ledger, isLoading, isError, error, refetch } = useStudentLedger(schoolId, accountId)
-  // getStudentLedger now always returns an array; the Array.isArray fallback
-  // remains as a defense against a future regression but should never fire.
-  const entries: StudentLedgerEntry[] = Array.isArray(ledger) ? ledger : []
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-6">
-        <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <div className="text-center py-6">
-        <p className="text-xs text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">
-          {t('studentAccount.error.ledgerLoadFailed')}
-        </p>
-        <p className="text-xs text-[rgb(var(--text-tertiary))] mt-1">
-          {(error as Error)?.message ?? t('studentAccount.error.unknown')}
-        </p>
-        <button
-          type="button"
-          onClick={() => { void refetch() }}
-          className="mt-2 text-xs px-2 py-1 rounded border border-[rgb(var(--border-primary))] hover:bg-[rgb(var(--background-secondary))]"
-        >
-          {t('actions.retry')}
-        </button>
-      </div>
-    )
-  }
-
-  if (entries.length === 0) {
-    return (
-      <div className="text-center py-6">
-        <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.empty.noLedger')}</p>
-      </div>
-    )
-  }
-
-  return (
-    <table className="w-full">
-      <thead>
-        <tr className="border-b border-[rgb(var(--border-primary))]">
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.date')}</th>
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.type')}</th>
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.description')}</th>
-          <th className="text-right px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.debit')}</th>
-          <th className="text-right px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.credit')}</th>
-          <th className="text-right px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.balance')}</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-[rgb(var(--border-primary))]">
-        {entries.map((entry) => (
-          <tr key={entry.id}>
-            <td className="px-2 py-1.5 text-xs text-[rgb(var(--text-secondary))]">
-              {formatDate(entry.date, ledgerSettings)}
-            </td>
-            <td className="px-2 py-1.5">
-              <FinanceStatusChip status={entry.entryType} size="xs" />
-            </td>
-            <td className="px-2 py-1.5 text-xs text-[rgb(var(--text-primary))]">
-              {entry.description}
-            </td>
-            <td className="px-2 py-1.5 text-xs text-right text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">
-              {entry.debit > 0 ? format(entry.debit) : ''}
-            </td>
-            <td className="px-2 py-1.5 text-xs text-right text-[rgb(var(--state-success-fg))] ">
-              {entry.credit > 0 ? format(entry.credit) : ''}
-            </td>
-            <td className="px-2 py-1.5 text-xs text-right font-medium text-[rgb(var(--text-primary))]">
-              {format(entry.balance)}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-// ============================================================================
-// INVOICES TAB
-// ============================================================================
-
-function InvoicesTab({ schoolId, studentId }: { schoolId: string; studentId: string }) {
-  const { t } = useTranslation('payments')
-  const navigate = useNavigate()
-  const invSettings = useFinanceSettings()
-  const { format } = useCurrency(invSettings)
-  const { data, isLoading } = useInvoices(schoolId, { studentId })
-  const invoices: Invoice[] = Array.isArray(data) ? data : (data?.items ?? [])
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-6">
-        <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
-      </div>
-    )
-  }
-
-  if (invoices.length === 0) {
-    return (
-      <div className="text-center py-6">
-        <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.empty.noInvoices')}</p>
-      </div>
-    )
-  }
-
-  return (
-    <table className="w-full">
-      <thead>
-        <tr className="border-b border-[rgb(var(--border-primary))]">
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.invoiceNumber')}</th>
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.status')}</th>
-          <th className="text-right px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.total')}</th>
-          <th className="text-right px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.due')}</th>
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.dueDate')}</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-[rgb(var(--border-primary))]">
-        {invoices.map((invoice) => (
-          <tr
-            key={invoice.id}
-            className="hover:bg-[rgb(var(--background-primary))] cursor-pointer transition-colors"
-            onClick={() => navigate({ to: '/invoices/$invoiceId', params: { invoiceId: invoice.id } })}
-          >
-            <td className="px-2 py-1.5 text-xs font-medium text-[rgb(var(--action-secondary-fg))] ">
-              {invoice.invoiceNumber}
-            </td>
-            <td className="px-2 py-1.5"><FinanceStatusChip status={invoice.status} size="xs" /></td>
-            <td className="px-2 py-1.5 text-xs text-right text-[rgb(var(--text-primary))]">
-              {format(invoice.grandTotal)}
-            </td>
-            <td className="px-2 py-1.5 text-xs text-right font-medium">
-              <span className={invoice.amountDue > 0 ? 'text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--state-success-fg))] '}>
-                {format(invoice.amountDue)}
-              </span>
-            </td>
-            <td className="px-2 py-1.5 text-xs text-[rgb(var(--text-secondary))]">
-              {formatDateDual(invoice.dueDate, invSettings)}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-// ============================================================================
-// PAYMENTS TAB
-// ============================================================================
-
-// Sprint 5, Ticket 5.3 will replace this with actual per-student payment records
-// using useSchoolPayments filtered by studentAccountId.
-function PaymentsTab({ schoolId, studentId }: { schoolId: string; studentId: string }) {
-  return <PaymentsFromLedger schoolId={schoolId} studentId={studentId} />
-}
-
-function PaymentsFromLedger({ schoolId, studentId }: { schoolId: string; studentId: string }) {
-  const { t } = useTranslation('payments')
-  const paySettings = useFinanceSettings()
-  const { format } = useCurrency(paySettings)
-  const { data, isLoading } = useInvoices(schoolId, { studentId })
-  const invoices: Invoice[] = Array.isArray(data) ? data : (data?.items ?? [])
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-6">
-        <Loader2 className="w-4 h-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
-      </div>
-    )
-  }
-
-  const paidInvoices = invoices.filter((inv) => inv.amountPaid > 0)
-
-  if (paidInvoices.length === 0) {
-    return (
-      <div className="text-center py-6">
-        <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.empty.noPayments')}</p>
-      </div>
-    )
-  }
-
-  return (
-    <table className="w-full">
-      <thead>
-        <tr className="border-b border-[rgb(var(--border-primary))]">
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.invoiceNumber')}</th>
-          <th className="text-right px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.amountPaid')}</th>
-          <th className="text-right px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.grandTotal')}</th>
-          <th className="text-left px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))] uppercase">{t('studentAccount.columns.status')}</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-[rgb(var(--border-primary))]">
-        {paidInvoices.map((inv) => (
-          <tr key={inv.id}>
-            <td className="px-2 py-1.5 text-xs font-medium text-[rgb(var(--text-primary))]">
-              {inv.invoiceNumber}
-            </td>
-            <td className="px-2 py-1.5 text-xs text-right text-[rgb(var(--state-success-fg))] ">
-              {format(inv.amountPaid)}
-            </td>
-            <td className="px-2 py-1.5 text-xs text-right text-[rgb(var(--text-secondary))]">
-              {format(inv.grandTotal)}
-            </td>
-            <td className="px-2 py-1.5"><FinanceStatusChip status={inv.status} size="xs" /></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-// ============================================================================
-// ACCOUNT DETAIL (expanded row content)
-// ============================================================================
-
-// ============================================================================
-// PD.3.5 — OPENING BALANCE SUMMARY CARD
-// ============================================================================
-
-function OpeningBalanceCard({
-  account,
-  format,
-  settings,
-}: {
-  account: StudentAccount
-  format: (amount: number) => string
-  settings: ReturnType<typeof useFinanceSettings>
-}) {
-  const { t } = useTranslation('payments')
-  const [expanded, setExpanded] = useState(false)
-  const amount = account.openingBalance ?? 0
-  const remaining = account.openingBalanceRemaining ?? amount
-  const settled = Math.max(0, amount - remaining)
-  const note = account.openingBalanceNote
-  const noteIsLong = (note?.length ?? 0) > 80
-
-  return (
-    <div className="rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-3">
-      <div className="flex items-center gap-2 mb-2">
-        <Wallet className="w-4 h-4 text-[rgb(var(--text-secondary))]" />
-        <p className="text-xs uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
-          {t('studentAccount.openingBalance.title')}
-        </p>
-      </div>
-      <div className="grid grid-cols-3 gap-4">
-        <div>
-          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.openingBalance.amount')}</p>
-          <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-            {format(amount)}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.openingBalance.asOf')}</p>
-          <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-            {account.openingBalanceAsOf
-              ? formatDate(account.openingBalanceAsOf, settings)
-              : '—'}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.openingBalance.remaining')}</p>
-          <p className={`text-sm font-semibold ${
-            remaining > 0
-              ? 'text-[rgb(var(--state-warning-fg))]'
-              : 'text-[rgb(var(--state-success-fg))]'
-          }`}>
-            {format(remaining)}
-            {settled > 0 && (
-              <span className="ml-2 text-xs font-normal text-[rgb(var(--text-tertiary))]">
-                ({t('studentAccount.openingBalance.settled', { amount: format(settled) })})
-              </span>
-            )}
-          </p>
-        </div>
-      </div>
-      {note && (
-        <div className="mt-2 pt-2 border-t border-[rgb(var(--border-primary))]">
-          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.openingBalance.note')}</p>
-          <p
-            className={`text-sm text-[rgb(var(--text-secondary))] ${
-              expanded ? '' : 'line-clamp-1'
-            }`}
-            title={note}
-          >
-            {note}
-          </p>
-          {noteIsLong && (
-            <button
-              type="button"
-              className="text-xs text-[rgb(var(--text-link))] hover:underline mt-0.5"
-              onClick={() => setExpanded(prev => !prev)}
-            >
-              {expanded ? t('studentAccount.openingBalance.showLess') : t('studentAccount.openingBalance.showMore')}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/**
- * Statement of account for a chosen period: the running figures, and a PDF.
- *
- * The period defaults to the current month as a starting point and is then
- * adjusted by the operator. `DateInput` shows it in the tenant's own calendar
- * — Bikram Sambat for this pilot — so an operator billing Kartik picks Kartik's
- * boundaries rather than November's, while the wire stays Gregorian ISO.
- *
- * Dates are built from local calendar parts, not `toISOString()`. Nepal is
- * UTC+05:45, so a UTC-derived "today" is still yesterday until 05:45 local —
- * which would silently shift the default period, and on the 1st of a month
- * would default to the whole of the *previous* month.
- *
- * This is the only place arrears are restated. The invoices themselves stay
- * open-item and unchanged — see the backend's StatementsService for why
- * charging arrears onto a new invoice would bill the same money twice.
- */
-function localIsoDate(d: Date = new Date()): string {
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${day}`
-}
-
-function StatementPanel({
-  account,
-  schoolId,
-}: {
-  account: StudentAccount
-  schoolId: string
-}) {
-  const { t } = useTranslation('payments')
-  const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
-  const today = localIsoDate()
-  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`)
-  const [to, setTo] = useState(today)
-  const download = useDownloadStatementPdf()
-
-  const invalidPeriod = from > to
-
-  // The figures the PDF will carry, shown before the operator commits to a
-  // download — they are the answer to "what does this family owe?", and an
-  // operator at a counter should not have to open a file to read them.
-  const { data: statement, isLoading: statementLoading } = useAccountStatement(
-    schoolId,
-    account.id,
-    { from, to },
-    { enabled: !invalidPeriod },
-  )
-
-  const hintId = `statement-hint-${account.id}`
-
-  return (
-    <div className="bg-[rgb(var(--background-primary))] rounded-lg p-3 border border-[rgb(var(--border-primary))]">
-      <div className="flex flex-wrap items-end gap-3">
-        <DateInput
-          value={from}
-          onChange={setFrom}
-          label={t('studentAccount.statement.from')}
-          calendarSystem={settings.calendarSystem}
-        />
-        <DateInput
-          value={to}
-          onChange={setTo}
-          label={t('studentAccount.statement.to')}
-          calendarSystem={settings.calendarSystem}
-        />
-        <button
-          type="button"
-          disabled={invalidPeriod || download.isPending}
-          aria-describedby={hintId}
-          onClick={() => {
-            download.mutate({
-              schoolId,
-              accountId: account.id,
-              from,
-              to,
-              studentName: account.studentFullName ?? account.studentName,
-            })
-          }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium border border-[rgb(var(--border-primary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {download.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <FileText className="w-4 h-4" />
-          )}
-          {t('studentAccount.statement.download')}
-        </button>
-      </div>
-
-      {!invalidPeriod && statement && !statementLoading && (
-        <div className="mt-3 flex flex-wrap gap-6">
-          <div>
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-              {t('studentAccount.statement.previousBalance')}
-            </p>
-            <p className="text-sm text-[rgb(var(--text-secondary))]">
-              {format(statement.previousBalance)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-              {t('studentAccount.statement.periodCharges')}
-            </p>
-            <p className="text-sm text-[rgb(var(--text-secondary))]">
-              {format(statement.periodCharges)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-              {t('studentAccount.statement.periodPayments')}
-            </p>
-            <p className="text-sm text-[rgb(var(--text-secondary))]">
-              {format(statement.periodPayments)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[rgb(var(--text-tertiary))]">
-              {t('studentAccount.statement.totalDue')}
-            </p>
-            <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-              {format(statement.closingBalance)}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <p
-        id={hintId}
-        className="mt-2 text-xs text-[rgb(var(--text-tertiary))]"
-        {...(invalidPeriod ? { role: 'alert' as const } : {})}
-      >
-        {invalidPeriod
-          ? t('studentAccount.statement.invalidPeriod')
-          : t('studentAccount.statement.hint')}
-      </p>
-    </div>
-  )
-}
-
-function AccountDetail({
-  account,
-  schoolId,
-}: {
-  account: StudentAccount
-  schoolId: string
-}) {
-  const { t } = useTranslation('payments')
-  const detailSettings = useFinanceSettings()
-  const { format } = useCurrency(detailSettings)
-  const [activeTab, setActiveTab] = useState<AccountTab>('ledger')
-  const tabs = ACCOUNT_TABS.map((tab) => ({ key: tab.key, label: t(tab.labelKey) }))
-
-  return (
-    <div className="px-4 pb-4 space-y-3">
-      {/* Pilot Onboarding Hardening PD.3.5 — Opening Balance summary card.
-          Rendered only when the operator has set previous-dues on this
-          account. The 3-col grid below covers the always-on state. */}
-      {account.openingBalance !== undefined && account.openingBalance !== null && (
-        <OpeningBalanceCard
-          account={account}
-          format={format}
-          settings={detailSettings}
-        />
-      )}
-
-      <StatementPanel account={account} schoolId={schoolId} />
-
-      {/* Summary Header */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="bg-[rgb(var(--background-primary))] rounded-lg p-3 border border-[rgb(var(--border-primary))]">
-          <p className="text-xs uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{t('studentAccount.balance')}</p>
-          <p className={`text-sm font-semibold mt-0.5 ${
-            account.balance > 0 ? 'text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--state-success-fg))] '
-          }`}>
-            {format(account.balance)}
-          </p>
-        </div>
-        <div className="bg-[rgb(var(--background-primary))] rounded-lg p-3 border border-[rgb(var(--border-primary))]">
-          <p className="text-xs uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{t('studentAccount.totalPaid')}</p>
-          <p className="text-sm font-semibold mt-0.5 text-[rgb(var(--text-primary))]">
-            {format(account.totalPaid)}
-          </p>
-        </div>
-        <div className="bg-[rgb(var(--background-primary))] rounded-lg p-3 border border-[rgb(var(--border-primary))]">
-          <p className="text-xs uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{t('studentAccount.lastPayment')}</p>
-          <p className="text-sm font-semibold mt-0.5 text-[rgb(var(--text-primary))]">
-            {account.lastPaymentDate ? formatDate(account.lastPaymentDate, detailSettings) : t('studentAccount.never')}
-          </p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <FilterTabs
-        tabs={tabs}
-        activeTab={activeTab}
-        onTabChange={(key) => setActiveTab(key as AccountTab)}
-        className="rounded-lg bg-[rgb(var(--background-tertiary))] p-1"
-      />
-
-      {/* Tab Content */}
-      <div className="border border-[rgb(var(--border-primary))] rounded-lg overflow-hidden">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.1 }}
-          >
-            {activeTab === 'ledger' && (
-              <LedgerTab schoolId={schoolId} accountId={account.id} />
-            )}
-            {activeTab === 'invoices' && (
-              <InvoicesTab schoolId={schoolId} studentId={account.studentId} />
-            )}
-            {activeTab === 'payments' && (
-              <PaymentsTab schoolId={schoolId} studentId={account.studentId} />
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </div>
-  )
-}
 
 // ============================================================================
 // AVATAR HELPER
@@ -633,8 +74,11 @@ function buildColumns(
   t: Translate,
 ): ColumnDef<StudentAccount, unknown>[] {
   return [
-  createSelectColumn<StudentAccount>(),
-  createExpandColumn<StudentAccount>(),
+  // The table's default minimum column width (80px) would widen these, and
+  // the open-account column, past their own sizes; the row then overflows
+  // the list at laptop widths.
+  { ...createSelectColumn<StudentAccount>(), minSize: 48 },
+  { ...createExpandColumn<StudentAccount>(), minSize: 40 },
   {
     accessorKey: 'studentName',
     header: t('studentAccount.columns.studentName'),
@@ -718,6 +162,32 @@ function buildColumns(
         {row.original.lastPaymentDate ? formatDate(row.original.lastPaymentDate, settings) : t('studentAccount.never')}
       </span>
     ),
+  },
+  // `actions` is the id CSV export leaves out.
+  {
+    id: 'actions',
+    header: () => <span className="sr-only">{t('studentAccount.row.openAccount')}</span>,
+    size: 48,
+    minSize: 48,
+    enableSorting: false,
+    enableHiding: false,
+    cell: ({ row }) => {
+      const account = row.original
+      const name = account.studentFullName ?? account.studentName ?? ''
+      return (
+        <Link
+          to="/accounts/$studentId"
+          params={{ studentId: account.studentId }}
+          search={{ studentName: name }}
+          aria-label={t('studentAccount.row.openAccountFor', { name })}
+          title={t('studentAccount.row.openAccount')}
+          onClick={(e) => e.stopPropagation()}
+          className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] transition-colors hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]"
+        >
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      )
+    },
   },
 ]
 }
@@ -866,7 +336,7 @@ export default function StudentAccountsPage() {
       sub: t('studentAccount.summary.accounts', { count: kpi.totalStudents }),
     },
     {
-      label: t('studentAccount.summary.outstanding'),
+      label: t('studentAccount.summary.accountBalances'),
       value: `${formatCompact(kpi.totalOutstanding)}${countSuffix}`,
       iconSignature: 'finance_receipt',
       state: 'normal',
@@ -966,7 +436,7 @@ export default function StudentAccountsPage() {
         selectionBar={selectionBar}
         exportOptions={{ filename: 'student-accounts', formats: ['csv'] }}
         renderSubComponent={({ row }) => (
-          <AccountDetail account={row.original} schoolId={schoolId} />
+          <AccountOwedPanel account={row.original} schoolId={schoolId} />
         )}
         emptyState={{
           icon: <Users className="w-10 h-10" />,

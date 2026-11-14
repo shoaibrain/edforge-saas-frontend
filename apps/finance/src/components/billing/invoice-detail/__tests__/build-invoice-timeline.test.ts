@@ -132,4 +132,58 @@ describe('buildInvoiceTimeline', () => {
     ])
     expect(events.filter((e) => e.kind === 'payment')).toEqual([])
   })
+
+  it('a payment shared with other targets counts only what went to this invoice', () => {
+    const events = buildInvoiceTimeline(makeInvoice(), [
+      makePayment({
+        amount: 26650,
+        invoiceId: null,
+        applications: [
+          { targetType: 'invoice', invoiceId: 'inv-other', amount: 4100 },
+          { targetType: 'invoice', invoiceId: 'inv-1', amount: 4100 },
+          { targetType: 'opening_balance', studentId: 'stu-1', amount: 18450 },
+        ],
+      }),
+    ])
+
+    expect(events.find((e) => e.kind === 'payment')?.amount).toBe(4100)
+  })
+
+  it('a breakdown that does not name this invoice applied nothing to it', () => {
+    const events = buildInvoiceTimeline(makeInvoice(), [
+      makePayment({
+        amount: 26650,
+        invoiceId: null,
+        applications: [
+          { targetType: 'invoice', invoiceId: 'inv-other', amount: 4100 },
+          { targetType: 'opening_balance', studentId: 'stu-1', amount: 22550 },
+        ],
+      }),
+    ])
+
+    expect(events.find((e) => e.kind === 'payment')?.amount).toBe(0)
+  })
+
+  it('a payment with no breakdown counts in full', () => {
+    const events = buildInvoiceTimeline(makeInvoice(), [makePayment({ amount: 8000 })])
+
+    expect(events.find((e) => e.kind === 'payment')?.amount).toBe(8000)
+  })
+
+  it('adds one event per adjustment, with its source, amount, reason and actor (FIN-5.9)', () => {
+    const events = buildInvoiceTimeline(
+      makeInvoice({
+        adjustments: [
+          { id: 'a1', amount: 300, reason: 'Sibling discount', source: 'charge_adjustment', createdAt: '2026-06-05T00:00:00Z', createdBy: 'u-1' },
+          { id: 'a2', amount: 200, reason: 'Fee waived', source: 'refund', refId: 'ref-1', createdAt: '2026-06-06T00:00:00Z', createdBy: 'u-2' },
+        ],
+      }),
+      [],
+    )
+    const adjusted = events.filter((e) => e.kind === 'adjusted')
+    expect(adjusted).toEqual([
+      { kind: 'adjusted', at: '2026-06-06T00:00:00Z', by: 'u-2', reason: 'Fee waived', amount: 200, source: 'refund' },
+      { kind: 'adjusted', at: '2026-06-05T00:00:00Z', by: 'u-1', reason: 'Sibling discount', amount: 300, source: 'charge_adjustment' },
+    ])
+  })
 })

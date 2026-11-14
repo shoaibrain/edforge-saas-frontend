@@ -5,6 +5,7 @@
  * Mutations invalidate related queries on success.
  */
 
+import { useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
@@ -16,7 +17,10 @@ import type {
   InitiatePaymentRequest,
   RecordManualPaymentDto,
   VoidPaymentDto,
+  CreateChargeAdjustmentDto,
   CreateRefundDto,
+  Invoice,
+  Payment,
 } from '@edforge/types'
 import {
   getInvoice,
@@ -24,14 +28,18 @@ import {
   generateInvoice,
   issueInvoice,
   cancelInvoice,
+  adjustInvoiceCharge,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  issueInvoicesInChunks,
   downloadInvoicePdf,
   getBulkPreview,
+  getBulkPreviewByGrade,
   getStudentAccountSummary,
   getAccountStatement,
   downloadStatementPdf,
 } from '../services/invoices.service'
+import { ledgerAuditKeys } from './useLedgerAudit'
 import type {
   BulkGenerateInvoiceDto,
   BulkGenerateOptions,
@@ -39,22 +47,27 @@ import type {
   BulkIssueInvoicesDto,
   BulkPreviewParams,
   BulkPreviewResponse,
+  GradePreview,
+  GradePreviewRequest,
 } from '../services/invoices.service'
 import {
   initiatePayment,
   verifyPayment,
   getInvoicePayments,
+  getPayment,
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
   voidPayment,
   createRefund,
   getDashboardSummary,
+  getPaymentsSummary,
   exportInvoicesCsv,
   exportPaymentsCsv,
   downloadReceiptPdf,
 } from '../services/payments.service'
-import { searchStudents, listAllStudents, getStudentFamily } from '../services/students.service'
+import type { PaymentsSummaryPeriod } from '../services/payments.service'
+import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import {
   trackPdfDownloadStarted,
@@ -79,6 +92,13 @@ export const paymentKeys = {
   provenance: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.invoices(schoolId), invoiceId, 'provenance'] as const,
 
+  // One student's invoices at a school. Under `invoices`, so issuing,
+  // cancelling or generating an invoice refreshes them.
+  studentInvoiceHistory: (schoolId: string, studentId: string) =>
+    [...paymentKeys.invoices(schoolId), 'studentHistory', studentId] as const,
+  studentPayables: (schoolId: string, studentId: string) =>
+    [...paymentKeys.invoices(schoolId), 'studentPayables', studentId] as const,
+
   // Payments (per invoice)
   invoicePayments: (schoolId: string, invoiceId: string) =>
     [...paymentKeys.all, 'history', schoolId, invoiceId] as const,
@@ -92,10 +112,14 @@ export const paymentKeys = {
 
   // Receipt
   receipt: (paymentId: string) => [...paymentKeys.all, 'receipt', paymentId] as const,
+  payment: (paymentId: string) => [...paymentKeys.all, 'payment', paymentId] as const,
 
   // School-wide payments
   schoolPayments: (schoolId: string, filters?: Record<string, unknown>) =>
     [...paymentKeys.all, 'school', schoolId, filters] as const,
+  // Under `all`: every mutation that changes a payment invalidates `all`.
+  paymentsSummary: (schoolId: string, period?: PaymentsSummaryPeriod) =>
+    [...paymentKeys.all, 'payments-summary', schoolId, period ?? {}] as const,
 
   // Student accounts
   studentAccounts: (schoolId: string) =>
@@ -178,19 +202,20 @@ export function useGenerateInvoice(schoolId: string) {
   return useMutation<
     Awaited<ReturnType<typeof generateInvoice>>,
     Error,
-    { data: GenerateInvoiceDto; overrideAgreement?: boolean } | GenerateInvoiceDto
+    { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } | GenerateInvoiceDto
   >({
     mutationFn: (input) => {
       const isWrapped = (
         v: unknown,
-      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean } =>
+      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } =>
         !!v && typeof v === 'object' && 'data' in (v as Record<string, unknown>)
-      const { data, overrideAgreement } = isWrapped(input)
-        ? { data: input.data, overrideAgreement: input.overrideAgreement }
-        : { data: input, overrideAgreement: undefined }
-      return generateInvoice(schoolId, data, { overrideAgreement })
+      const { data, overrideAgreement, idempotencyKey } = isWrapped(input)
+        ? { data: input.data, overrideAgreement: input.overrideAgreement, idempotencyKey: input.idempotencyKey }
+        : { data: input, overrideAgreement: undefined, idempotencyKey: undefined }
+      return generateInvoice(schoolId, data, { overrideAgreement, idempotencyKey })
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'studentPayables', schoolId] })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
@@ -204,6 +229,7 @@ export function useIssueInvoice(schoolId: string) {
   return useMutation({
     mutationFn: (invoiceId: string) => issueInvoice(schoolId, invoiceId),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
@@ -215,9 +241,10 @@ export function useCancelInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason?: string }) =>
+    mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
       cancelInvoice(schoolId, invoiceId, reason),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
@@ -236,6 +263,33 @@ export function useInvoicePayments(schoolId: string, invoiceId: string) {
     enabled: !!schoolId && !!invoiceId,
     staleTime: 30 * 1000,
   })
+}
+
+/**
+ * Reads an invoice and its payments fresh from the server (bypassing the
+ * cache) and stores the results in the cache. Used after a payment request
+ * whose outcome is unknown, to see whether it was recorded.
+ */
+export function useRereadInvoice(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useCallback(
+    async (invoiceId: string): Promise<{ invoice: Invoice; payments: Payment[] }> => {
+      const [invoice, payments] = await Promise.all([
+        queryClient.fetchQuery({
+          queryKey: paymentKeys.invoice(schoolId, invoiceId),
+          queryFn: () => getInvoice(schoolId, invoiceId),
+          staleTime: 0,
+        }),
+        queryClient.fetchQuery({
+          queryKey: paymentKeys.invoicePayments(schoolId, invoiceId),
+          queryFn: () => getInvoicePayments(schoolId, invoiceId),
+          staleTime: 0,
+        }),
+      ])
+      return { invoice, payments }
+    },
+    [queryClient, schoolId],
+  )
 }
 
 /**
@@ -308,6 +362,16 @@ export function usePaymentReceipt(
     queryFn: () => getPaymentReceipt(paymentId!, schoolId!),
     enabled: !!paymentId && !!schoolId,
     staleTime: Infinity,
+  })
+}
+
+/** One payment by id, for what it was applied to. Gated like the receipt. */
+export function usePayment(paymentId: string | null, schoolId: string | null) {
+  return useQuery({
+    queryKey: [...paymentKeys.payment(paymentId ?? ''), schoolId ?? ''],
+    queryFn: () => getPayment(paymentId!, schoolId!),
+    enabled: !!paymentId && !!schoolId,
+    staleTime: 30 * 1000,
   })
 }
 
@@ -485,6 +549,7 @@ export function useRecordManualPayment(schoolId: string) {
     mutationFn: (data: RecordManualPaymentDto) =>
       recordManualPayment(schoolId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
@@ -503,6 +568,7 @@ export function useVoidPayment(schoolId: string) {
     mutationFn: ({ paymentId, data }: { paymentId: string; data: VoidPaymentDto }) =>
       voidPayment(schoolId, paymentId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
@@ -521,9 +587,31 @@ export function useCreateRefund(schoolId: string) {
     mutationFn: ({ paymentId, data }: { paymentId: string; data: CreateRefundDto }) =>
       createRefund(schoolId, paymentId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+    },
+  })
+}
+
+/** Lower an issued charge (FIN-5.6); the caller supplies the idempotency key. */
+export function useAdjustInvoiceCharge(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ invoiceId, data }: { invoiceId: string; data: CreateChargeAdjustmentDto }) =>
+      adjustInvoiceCharge(schoolId, invoiceId, data),
+    // Settled, not only succeeded: after a lost answer the invoice is read
+    // again, so the page shows a concession that did land.
+    onSettled: (_invoice, _error, { invoiceId }) => {
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoice(schoolId, invoiceId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'ledger', schoolId] })
+      queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'family-open-invoices', schoolId] })
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
     },
   })
 }
@@ -632,9 +720,59 @@ export function useBulkIssueInvoices(schoolId: string) {
     mutationFn: (data: BulkIssueInvoicesDto) =>
       bulkIssueInvoices(schoolId, data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
     },
+  })
+}
+
+/** Issues a whole batch in short requests, reporting progress as it goes. */
+export function useIssueInvoicesInChunks(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      invoiceIds,
+      onProgress,
+    }: {
+      invoiceIds: readonly string[]
+      onProgress?: (done: number, total: number) => void
+    }) => issueInvoicesInChunks(schoolId, invoiceIds, onProgress),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+    },
+  })
+}
+
+/** `useBulkPreview`, one request per grade (see `getBulkPreviewByGrade`). */
+export function useBulkPreviewByGrade(
+  schoolId: string,
+  groups: readonly GradePreviewRequest[],
+  params: Pick<BulkPreviewParams, 'billingPeriod' | 'academicYear' | 'customLineItems' | 'detail'>,
+  options: { enabled?: boolean } = {},
+) {
+  const enabled = options.enabled !== false && !!schoolId && groups.length > 0
+  return useQuery<GradePreview[]>({
+    queryKey: [
+      ...paymentKeys.invoices(schoolId),
+      'bulk-preview-by-grade',
+      groups
+        .map(
+          (g) =>
+            `${g.grade}:${g.studentIds ? g.studentIds.slice().sort().join('.') : '*'}:${g.feeStructureIds.slice().sort().join('.')}`,
+        )
+        .sort()
+        .join(','),
+      params.billingPeriod ?? '',
+      params.academicYear ?? '',
+      JSON.stringify(params.customLineItems ?? []),
+      params.detail ?? '',
+    ],
+    queryFn: () => getBulkPreviewByGrade(schoolId, groups, params),
+    enabled,
+    staleTime: 30 * 1000,
   })
 }
 
@@ -655,6 +793,35 @@ export function useDashboardSummary(
 }
 
 // ============================================================================
+// PAYMENTS SUMMARY (FIN-8.9)
+// ============================================================================
+
+function httpStatusOf(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null)?.response?.status
+}
+
+/**
+ * School-wide payment totals for the Payments page tiles. `data` is null when
+ * the API has no summary route yet; the page then falls back to its rows.
+ */
+export function usePaymentsSummary(schoolId: string, period?: PaymentsSummaryPeriod) {
+  const from = period?.from || undefined
+  const to = period?.to || undefined
+  const key = { ...(from ? { from } : {}), ...(to ? { to } : {}) }
+  return useQuery({
+    queryKey: paymentKeys.paymentsSummary(schoolId, key),
+    queryFn: () => getPaymentsSummary(schoolId, key),
+    enabled: !!schoolId,
+    staleTime: 30 * 1000,
+    retry: (count, error) => {
+      const status = httpStatusOf(error)
+      if (status !== undefined && status >= 400 && status < 500) return false
+      return count < 2
+    },
+  })
+}
+
+// ============================================================================
 // STUDENT SEARCH
 // ============================================================================
 
@@ -664,6 +831,8 @@ export const studentKeys = {
     [...studentKeys.all, 'search', schoolId, search] as const,
   enrolled: (schoolId: string) =>
     [...studentKeys.all, 'enrolled', schoolId] as const,
+  gradeCounts: (schoolId: string) =>
+    [...studentKeys.all, 'gradeCounts', schoolId] as const,
   // Family-billing (FB) — student → family group resolution.
   family: (schoolId: string, studentId: string) =>
     [...studentKeys.all, 'studentFamily', schoolId, studentId] as const,
@@ -696,10 +865,20 @@ export function useStudentFamily(schoolId: string, studentId: string | null) {
 }
 
 /** Every active student at the school, for Bulk Generate's recipient picker. */
-export function useEnrolledStudents(schoolId: string) {
+export function useEnrolledStudents(schoolId: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: studentKeys.enrolled(schoolId),
     queryFn: () => listAllStudents(schoolId, { status: 'active' }),
+    enabled: !!schoolId && (options.enabled ?? true),
+    staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** Active students per grade, from the server; `null` when it can't count them. */
+export function useGradeCounts(schoolId: string) {
+  return useQuery({
+    queryKey: studentKeys.gradeCounts(schoolId),
+    queryFn: () => getGradeCounts(schoolId),
     enabled: !!schoolId,
     staleTime: 2 * 60 * 1000,
   })

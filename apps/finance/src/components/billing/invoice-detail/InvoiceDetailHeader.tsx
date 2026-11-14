@@ -1,17 +1,16 @@
 /**
  * Invoice-detail header: mono invoice number + status chip, student meta
  * row, and STATE-AWARE actions —
- *   draft:                     [Issue PRIMARY] [Download] ⋯(Cancel draft)
- *   issued/partial/overdue:    [Send reminder] [Download] [Record payment PRIMARY] ⋯(Cancel invoice)
- *   paid/cancelled/written_off:[Download PRIMARY]
+ *   draft:                     [Issue PRIMARY] [Invoice PDF] ⋯(Cancel draft)
+ *   issued/partial/overdue:    [Send reminder] [Invoice PDF] [Record payment PRIMARY] ⋯(Adjust charge, Cancel invoice)
+ *   paid/cancelled/written_off:[Invoice PDF]
  *
- * The Download button's JSX contract (mutate args, aria-label, pending
- * spinner swap) is pinned by invoice-detail-download-button.test.tsx —
- * keep it byte-compatible.
+ * The PDF is never the primary action; `PdfAction` keeps it the same
+ * secondary control in every state.
  */
 
-import { Check, Download, Loader2, Send, Wallet, XCircle } from 'lucide-react'
-import { Avatar, Button } from '@edforge/ui'
+import { Check, Loader2, MinusCircle, Send, Wallet, XCircle } from 'lucide-react'
+import { Avatar, Button, PdfAction } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice } from '@edforge/types'
@@ -27,6 +26,8 @@ export interface InvoiceDetailHeaderProps {
   onCancel: () => void
   onRecordPayment: () => void
   onSendReminder: () => void
+  /** Present only when the user may lower this invoice's charge (FIN-5.9). */
+  onAdjustCharge?: () => void
 }
 
 export function InvoiceDetailHeader({
@@ -37,11 +38,11 @@ export function InvoiceDetailHeader({
   onCancel,
   onRecordPayment,
   onSendReminder,
+  onAdjustCharge,
 }: InvoiceDetailHeaderProps) {
   const { t } = useTranslation('payments')
   const downloadInvoice = useDownloadInvoicePdf()
   const payable = isPayable(invoice.status)
-  const settled = invoice.status === 'paid' || invoice.status === 'cancelled' || invoice.status === 'written_off'
 
   const menuItems: ActionsMenuItem[] = []
   if (invoice.status === 'draft') {
@@ -52,6 +53,13 @@ export function InvoiceDetailHeader({
       onClick: onCancel,
     })
   } else if (payable) {
+    if (onAdjustCharge) {
+      menuItems.push({
+        label: t('invoiceDetail.actions.adjustCharge'),
+        icon: <MinusCircle className="h-4 w-4" />,
+        onClick: onAdjustCharge,
+      })
+    }
     menuItems.push({
       label: t('invoices.cancelInvoice'),
       icon: <XCircle className="h-4 w-4" />,
@@ -98,14 +106,15 @@ export function InvoiceDetailHeader({
             {t('invoiceDetail.actions.sendReminder')}
           </Button>
         )}
-        {/*
-          M1.5 — Download PDF button. The M1.4 hook owns telemetry + the
-          localized error toast; invoiceNumber keeps the filename aligned
-          with the on-screen number. Contract pinned by
-          invoice-detail-download-button.test.tsx.
-        */}
-        <Button
-          variant={settled ? 'primary' : 'outline'}
+        {/* The hook owns telemetry and the error toast; invoiceNumber names the file. */}
+        <PdfAction
+          label={t('pdf.invoice')}
+          pendingLabel={t('pdf.preparing')}
+          doneLabel={t('pdf.downloaded')}
+          aria-label={t('pdf.downloadInvoice', { number: invoice.invoiceNumber })}
+          pending={downloadInvoice.isPending}
+          failed={downloadInvoice.isError}
+          disabled={!schoolId}
           onClick={() =>
             schoolId &&
             downloadInvoice.mutate({
@@ -114,16 +123,7 @@ export function InvoiceDetailHeader({
               invoiceNumber: invoice.invoiceNumber,
             })
           }
-          disabled={downloadInvoice.isPending || !schoolId}
-          aria-label={t('actions.downloadPdf')}
-        >
-          {downloadInvoice.isPending ? (
-            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="mr-1.5 h-4 w-4" />
-          )}
-          {t('actions.downloadPdf')}
-        </Button>
+        />
         {invoice.status === 'draft' && (
           <Button onClick={onIssue} disabled={issuePending}>
             {issuePending ? (

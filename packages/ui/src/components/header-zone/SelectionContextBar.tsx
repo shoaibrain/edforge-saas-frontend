@@ -150,7 +150,7 @@ export function SelectionContextBar({
                 action.onAction?.(action.applicableIds)
               }}
               className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors',
+                'group/file inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors',
                 focusRing,
                 action.danger
                   ? 'border-[rgb(var(--state-danger-fg)/0.35)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--state-danger-fg))]'

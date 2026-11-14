@@ -19,11 +19,14 @@ export interface InvoiceLedgerProps {
   loading?: boolean
   formatCurrency: (amount: number) => string
   onSelectInvoice: (invoice: Invoice) => void
-  onPayInvoice: (invoice: Invoice) => void
+  /** Omitted when the school takes no online payments: no Pay button is shown. */
+  onPayInvoice?: (invoice: Invoice) => void
   staggerIndex?: number
 }
 
 type TabKey = 'outstanding' | 'overdue' | 'paid' | 'all'
+
+const PAYABLE_STATUSES = new Set<string>(['issued', 'partially_paid', 'overdue'])
 
 function invoiceStatusVariant(inv: Invoice): StatusPillVariant {
   const s = inv.status as string
@@ -173,8 +176,8 @@ export function InvoiceLedger({
                   label={invoiceStatusLabel(inv)}
                 />
 
-                {/* Pay button (only for unpaid invoices) */}
-                {inv.status !== 'paid' && (
+                {/* Pay button: only where a payment can be taken online */}
+                {onPayInvoice && PAYABLE_STATUSES.has(inv.status) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation()

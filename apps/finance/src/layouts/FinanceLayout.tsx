@@ -9,7 +9,7 @@
  * MFE modules should only render their content.
  */
 
-import { Component, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode, ErrorInfo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -19,6 +19,7 @@ import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { apiGet } from '@edforge/api-client'
 import { useAppStore } from '../stores/app.store'
+import { FinanceSettingsStatusContext } from './settings-status'
 
 // ============================================================================
 // FINANCE SETTINGS CONTEXT
@@ -46,6 +47,36 @@ export function useFinanceSettings(): ResolvedSettings {
 
 export function useFinanceSettingsReady(): boolean {
   return useContext(FinanceSettingsContext).isReady
+}
+
+type RegionalSettings = {
+  defaultCurrency?: string
+  defaultTimezone?: string
+  defaultDateFormat?: string
+  defaultTimeFormat?: '12h' | '24h'
+  defaultCalendarSystem?: 'gregorian' | 'bikram_sambat'
+  enableDualDateDisplay?: boolean
+  defaultNumberFormat?: 'south_asian' | 'international'
+  defaultLocale?: string
+  defaultWeekStartsOn?: 'sunday' | 'monday'
+}
+
+/** The tenant's regional settings, resolved over the defaults; null when the tenant has none. */
+async function loadTenantSettings(): Promise<ResolvedSettings | null> {
+  const ws = await apiGet<{ regional?: RegionalSettings }>('/tenants/my/settings')
+  const r = ws?.regional
+  if (!r) return null
+  return {
+    currency: r.defaultCurrency || SYSTEM_DEFAULTS.currency,
+    timezone: r.defaultTimezone || SYSTEM_DEFAULTS.timezone,
+    dateFormat: r.defaultDateFormat || SYSTEM_DEFAULTS.dateFormat,
+    timeFormat: r.defaultTimeFormat || SYSTEM_DEFAULTS.timeFormat,
+    calendarSystem: r.defaultCalendarSystem || SYSTEM_DEFAULTS.calendarSystem,
+    enableDualDateDisplay: r.enableDualDateDisplay ?? SYSTEM_DEFAULTS.enableDualDateDisplay,
+    numberFormat: r.defaultNumberFormat || SYSTEM_DEFAULTS.numberFormat,
+    locale: r.defaultLocale || SYSTEM_DEFAULTS.locale,
+    weekStartsOn: r.defaultWeekStartsOn || SYSTEM_DEFAULTS.weekStartsOn,
+  }
 }
 
 // ============================================================================
@@ -161,6 +192,15 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
   const [settingsReady, setSettingsReady] = useState<boolean>(
     () => !!getSchoolContext().resolvedSettings
   )
+  const [settingsFailed, setSettingsFailed] = useState(false)
+  const retrySettings = useCallback(() => {
+    setSettingsFailed(false)
+    loadTenantSettings()
+      .then((resolved) => {
+        if (resolved) setSettings(resolved)
+      })
+      .catch(() => setSettingsFailed(true))
+  }, [])
 
   // Sync school context and resolved settings from Shell broadcasts.
   // Falls back to a direct API fetch when the synchronous payload has no
@@ -184,38 +224,13 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
       // (the listener below marks ready and this result is discarded).
       const fetchFallback = async () => {
         try {
-          const ws = await apiGet<{
-            regional?: {
-              defaultCurrency?: string
-              defaultTimezone?: string
-              defaultDateFormat?: string
-              defaultTimeFormat?: '12h' | '24h'
-              defaultCalendarSystem?: 'gregorian' | 'bikram_sambat'
-              enableDualDateDisplay?: boolean
-              defaultNumberFormat?: 'south_asian' | 'international'
-              defaultLocale?: string
-              defaultWeekStartsOn?: 'sunday' | 'monday'
-            }
-          }>('/tenants/my/settings')
+          const resolved = await loadTenantSettings()
           if (cancelled || fallbackDone) return
-          if (ws?.regional) {
-            const r = ws.regional
-            const resolved: ResolvedSettings = {
-              currency: r.defaultCurrency || SYSTEM_DEFAULTS.currency,
-              timezone: r.defaultTimezone || SYSTEM_DEFAULTS.timezone,
-              dateFormat: r.defaultDateFormat || SYSTEM_DEFAULTS.dateFormat,
-              timeFormat: r.defaultTimeFormat || SYSTEM_DEFAULTS.timeFormat,
-              calendarSystem: r.defaultCalendarSystem || SYSTEM_DEFAULTS.calendarSystem,
-              enableDualDateDisplay: r.enableDualDateDisplay ?? SYSTEM_DEFAULTS.enableDualDateDisplay,
-              numberFormat: r.defaultNumberFormat || SYSTEM_DEFAULTS.numberFormat,
-              locale: r.defaultLocale || SYSTEM_DEFAULTS.locale,
-              weekStartsOn: r.defaultWeekStartsOn || SYSTEM_DEFAULTS.weekStartsOn,
-            }
-            setSettings(resolved)
-          }
+          if (resolved) setSettings(resolved)
         } catch {
-          // Degrade to SYSTEM_DEFAULTS — readiness still flips below so
-          // surfaces render (in defaults) rather than skeleton forever.
+          // Surfaces still render in the defaults, but the failure is kept:
+          // the seed's UTC is not the school's time zone.
+          if (!cancelled && !fallbackDone) setSettingsFailed(true)
         } finally {
           if (!cancelled) {
             setSettingsReady(true)
@@ -234,6 +249,7 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
       if (resolvedSettings) {
         setSettings(resolvedSettings)
         setSettingsReady(true)
+        setSettingsFailed(false)
         fallbackDone = true
       }
 
@@ -252,6 +268,10 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
   const settingsValue = useMemo(
     () => ({ settings, isReady: settingsReady }),
     [settings, settingsReady]
+  )
+  const statusValue = useMemo(
+    () => ({ failed: settingsFailed, retry: retrySettings }),
+    [settingsFailed, retrySettings]
   )
 
   // Check if a school is available — no school means tenant hasn't set up org yet
@@ -289,16 +309,34 @@ export function FinanceLayout({ children }: { children: ReactNode }) {
   // This module just renders its content, wrapped in an error boundary
   return (
     <FinanceSettingsContext.Provider value={settingsValue}>
-      <FinanceErrorBoundary
-        copy={{
-          title: t('financeLayout.error.title'),
-          description: t('financeLayout.error.description'),
-          reload: t('financeLayout.error.reload'),
-          overview: t('financeLayout.error.overview'),
-        }}
-      >
-        {children}
-      </FinanceErrorBoundary>
+      <FinanceSettingsStatusContext.Provider value={statusValue}>
+        <FinanceErrorBoundary
+          copy={{
+            title: t('financeLayout.error.title'),
+            description: t('financeLayout.error.description'),
+            reload: t('financeLayout.error.reload'),
+            overview: t('financeLayout.error.overview'),
+          }}
+        >
+          {settingsFailed && (
+            <div
+              role="alert"
+              className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg))] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]"
+            >
+              <span>{t('financeLayout.settingsFailed.message')}</span>
+              <button
+                type="button"
+                onClick={retrySettings}
+                className="inline-flex flex-none items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                {t('financeLayout.settingsFailed.retry')}
+              </button>
+            </div>
+          )}
+          {children}
+        </FinanceErrorBoundary>
+      </FinanceSettingsStatusContext.Provider>
     </FinanceSettingsContext.Provider>
   )
 }

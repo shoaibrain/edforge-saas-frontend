@@ -9,23 +9,49 @@
 
 import { toBSString } from '@edforge/date-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { schoolIsoDate } from './school-date'
 
 // ============================================================================
 // INTERNAL HELPERS
 // ============================================================================
 
-/** Map our dateFormat tokens to Intl.DateTimeFormat options */
-function dateFormatToIntlOptions(
-  dateFormat: string,
-): Intl.DateTimeFormatOptions {
-  switch (dateFormat) {
+/** The tenant's zone if the runtime knows it, else UTC: a bad setting must not crash a finance screen. */
+function usableTimeZone(timeZone: string | undefined): string | undefined {
+  if (!timeZone) return undefined
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return timeZone
+  } catch {
+    return 'UTC'
+  }
+}
+
+/**
+ * A date in the tenant's dateFormat. The locale supplies the digits; the
+ * ORDER and separators come from the setting, so an en-US locale with a
+ * DD/MM/YYYY tenant still shows 13/11/2026 (Intl alone would reorder it).
+ */
+function formatInTenantPattern(date: Date, settings: ResolvedSettings, timeZone: string | undefined): string {
+  const zone = usableTimeZone(timeZone)
+  const parts = new Intl.DateTimeFormat(settings.locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    ...(zone ? { timeZone: zone } : {}),
+  }).formatToParts(date)
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
+  switch (settings.dateFormat) {
     case 'YYYY-MM-DD':
-      return { year: 'numeric', month: '2-digit', day: '2-digit' }
+      return `${part('year')}-${part('month')}-${part('day')}`
+    case 'YYYY/MM/DD':
+      return `${part('year')}/${part('month')}/${part('day')}`
     case 'DD/MM/YYYY':
-      return { day: '2-digit', month: '2-digit', year: 'numeric' }
+      return `${part('day')}/${part('month')}/${part('year')}`
     case 'MM/DD/YYYY':
+      return `${part('month')}/${part('day')}/${part('year')}`
     default:
-      return { month: '2-digit', day: '2-digit', year: 'numeric' }
+      // An unrecognised format must not silently reorder day and month.
+      return `${part('year')}-${part('month')}-${part('day')}`
   }
 }
 
@@ -48,6 +74,15 @@ function isDateOnly(dateStr: string): boolean {
 // ============================================================================
 
 /**
+ * The tenant's calendar day for a value. A date-only string already is one; a
+ * timestamp becomes the day it falls on in the tenant's time zone, so its
+ * Bikram Sambat date names the same day as the Gregorian date shown beside it.
+ */
+export function tenantIsoDay(dateStr: string, settings: ResolvedSettings): string {
+  return isDateOnly(dateStr) ? dateStr : schoolIsoDate(settings.timezone, parseDate(dateStr))
+}
+
+/**
  * Format an ISO date string for display.
  *
  * With settings: uses locale + dateFormat from resolved settings.
@@ -61,14 +96,11 @@ export function formatDate(
   const date = parseDate(dateStr)
   if (isNaN(date.getTime())) return '\u2014'
 
-  const options: Intl.DateTimeFormatOptions = {
-    ...dateFormatToIntlOptions(settings.dateFormat),
-    // For date-only strings, force UTC to prevent day shifting
-    ...(isDateOnly(dateStr) ? { timeZone: 'UTC' } : {}),
-  }
-  return new Intl.DateTimeFormat(settings.locale, options).format(
-    isDateOnly(dateStr) ? new Date(dateStr + 'T00:00:00Z') : date,
-  )
+  // A date-only string is a calendar day: read it at UTC midnight in UTC so
+  // it never shifts. A timestamp is shown as the school's day.
+  return isDateOnly(dateStr)
+    ? formatInTenantPattern(new Date(dateStr + 'T00:00:00Z'), settings, 'UTC')
+    : formatInTenantPattern(date, settings, settings.timezone)
 }
 
 /**
@@ -85,15 +117,24 @@ export function formatDateTime(
   const date = parseDate(dateStr)
   if (isNaN(date.getTime())) return '\u2014'
 
-  const dateOptions = dateFormatToIntlOptions(settings.dateFormat)
-  const options: Intl.DateTimeFormatOptions = {
-    ...dateOptions,
-    hour: '2-digit',
+  return `${formatInTenantPattern(date, settings, settings.timezone)}, ${formatTime(dateStr, settings)}`
+}
+
+/** The time of an ISO datetime, in the tenant's time zone and 12h/24h format. */
+export function formatTime(
+  dateStr: string | null | undefined,
+  settings: ResolvedSettings,
+): string {
+  if (!dateStr) return '\u2014'
+  const date = parseDate(dateStr)
+  if (isNaN(date.getTime())) return '\u2014'
+  const twelveHour = settings.timeFormat === '12h'
+  return new Intl.DateTimeFormat(settings.locale, {
+    hour: twelveHour ? 'numeric' : '2-digit',
     minute: '2-digit',
-    hour12: settings.timeFormat === '12h',
-    timeZone: settings.timezone,
-  }
-  return new Intl.DateTimeFormat(settings.locale, options).format(date)
+    hour12: twelveHour,
+    timeZone: usableTimeZone(settings.timezone),
+  }).format(date)
 }
 
 /**
@@ -118,7 +159,7 @@ export function formatDateDual(
   if (!showDual) return adStr
 
   try {
-    const bsStr = toBSString(dateStr)
+    const bsStr = toBSString(tenantIsoDay(dateStr, settings))
     return `${adStr} (BS: ${bsStr})`
   } catch {
     return adStr

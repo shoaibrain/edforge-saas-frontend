@@ -158,9 +158,18 @@ vi.mock('@edforge/types', () => ({
   formatFeeType: (type: string) => type.charAt(0).toUpperCase() + type.slice(1),
 }))
 
+// Billing permission for the user viewing home (Staff = false, Accountant = true)
+let mockCanViewBilling = true
+vi.mock('@edforge/abac', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  usePermission: (action: string, resource: string) =>
+    action === 'view' && resource === 'billing' ? mockCanViewBilling : true,
+}))
+
 // Mock finance services
+const dashboardSummaryCalls: string[] = []
 vi.mock('@edforge/finance-services', () => ({
-  useDashboardSummary: () => ({
+  useDashboardSummary: (schoolId: string) => (dashboardSummaryCalls.push(schoolId), {
     data: {
       totalInvoiced: 500000,
       totalCollected: 350000,
@@ -542,5 +551,40 @@ describe('AdminCommandCenter a11y', () => {
       },
       { timeout: 5000 },
     )
+  })
+})
+
+describe('AdminCommandCenter finance surfaces follow billing:view', () => {
+  beforeEach(() => {
+    server.use(...homeHandlers)
+    dashboardSummaryCalls.length = 0
+  })
+
+  afterEach(() => {
+    mockCanViewBilling = true
+    server.resetHandlers()
+  })
+
+  it('a role without billing:view sees no finance card, KPI, activity or link, and fetches no summary', async () => {
+    mockCanViewBilling = false
+    await renderAdminCommandCenter()
+
+    await waitFor(() => expect(screen.getByText('Attendance trend')).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.queryByText('Financial overview')).not.toBeInTheDocument()
+    expect(screen.queryByText('Outstanding fees')).not.toBeInTheDocument()
+    expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
+    expect(screen.queryByText('Review billing')).not.toBeInTheDocument()
+    expect(document.querySelector('a[href^="/finance"]')).toBeNull()
+    expect(dashboardSummaryCalls.length).toBeGreaterThan(0)
+    expect(dashboardSummaryCalls.every((id) => id === '')).toBe(true)
+  })
+
+  it('a role with billing:view sees the finance card and fetches the summary', async () => {
+    mockCanViewBilling = true
+    await renderAdminCommandCenter()
+
+    await waitFor(() => expect(screen.getByText('Financial overview')).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getByText('Outstanding fees')).toBeInTheDocument()
+    expect(dashboardSummaryCalls).toContain(SCHOOL_ID)
   })
 })

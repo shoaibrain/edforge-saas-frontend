@@ -3,8 +3,9 @@
  */
 
 import { toBSString } from '@edforge/date-utils'
-import type { Invoice, InvoiceStatus } from '@edforge/types'
+import type { Invoice, InvoiceStatus, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { tenantIsoDay } from '../../../utils/format-date'
 
 /** Statuses on which a payment can be recorded / a reminder makes sense. */
 export const PAYABLE_STATUSES: ReadonlyArray<InvoiceStatus> = [
@@ -43,8 +44,49 @@ export function bsSubOf(
   if (!dateStr) return null
   if (settings.calendarSystem !== 'bikram_sambat' || !settings.enableDualDateDisplay) return null
   try {
-    return toBSString(dateStr)
+    return toBSString(tenantIsoDay(dateStr, settings))
   } catch {
     return null
   }
 }
+
+/**
+ * How much of a payment went to this invoice. A payment can also cover other
+ * invoices or a previous balance; its `amount` is the whole payment. Only a
+ * payment with no breakdown at all (recorded before it existed) is taken to
+ * have paid this invoice in full; a breakdown that does not name this invoice
+ * applied nothing to it.
+ */
+export function amountAppliedToInvoice(
+  payment: Pick<Payment, 'amount' | 'applications'>,
+  invoiceId: string,
+): number {
+  if (!payment.applications) return payment.amount
+  const legs = payment.applications.filter(
+    (a) => a.targetType === 'invoice' && a.invoiceId === invoiceId,
+  )
+  return Math.round(legs.reduce((sum, leg) => sum + leg.amount, 0) * 100) / 100
+}
+
+/**
+ * Payments that still hold money on an invoice, each at what it still holds:
+ * the amount applied to this invoice less its completed refunds. A
+ * single-invoice payment's refunds come off this invoice; a multi-invoice
+ * payment can only be refunded in full, which leaves it 'refunded' and out.
+ */
+export function paymentsHeldOn(
+  payments: ReadonlyArray<Payment>,
+  invoiceId: string,
+): Array<{ id: string; receiptNumber: string | null; applied: number }> {
+  return payments
+    .filter((p) => p.status === 'completed' || p.status === 'partially_refunded')
+    .map((p) => {
+      const refunded = p.applications
+        ? 0
+        : (p.refunds ?? []).filter((r) => r.status === 'completed').reduce((sum, r) => sum + r.amount, 0)
+      const applied = Math.round((amountAppliedToInvoice(p, invoiceId) - refunded) * 100) / 100
+      return { id: p.id, receiptNumber: p.receiptNumber ?? null, applied }
+    })
+    .filter((p) => p.applied > 0)
+}
+

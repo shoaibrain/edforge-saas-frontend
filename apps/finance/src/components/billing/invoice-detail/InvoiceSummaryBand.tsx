@@ -11,6 +11,8 @@ import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf, overdueDaysOf } from './invoice-detail-utils'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { utcDayStart } from '../../../utils/school-date'
 import { formatPaymentGateway } from './gateway-label'
 
 export interface InvoiceSummaryBandProps {
@@ -27,11 +29,13 @@ export function InvoiceSummaryBand({
   format,
 }: InvoiceSummaryBandProps) {
   const { t } = useTranslation('payments')
-  const overdueDays = overdueDaysOf(invoice)
+  const schoolToday = useSchoolToday()
+  const overdueDays = overdueDaysOf(invoice, utcDayStart(schoolToday))
   const late = overdueDays > 0
   const cancelled = invoice.status === 'cancelled'
   const amountPaid = invoice.amountPaid ?? 0
   const amountDue = invoice.amountDue ?? 0
+  const amountCredited = invoice.amountCredited ?? 0
   const lastGateway = payments[0]?.gateway
 
   const dueBs = bsSubOf(invoice.dueDate, settings)
@@ -41,7 +45,10 @@ export function InvoiceSummaryBand({
       label: t('summary.grandTotal'),
       value: format(invoice.grandTotal),
       icon: <CreditCard className="h-4 w-4" />,
-      sub: t('invoiceDetail.band.lineItemCount', { count: invoice.lineItems?.length ?? 0 }),
+      sub:
+        amountCredited > 0
+          ? t('invoiceDetail.band.chargeReduced', { amount: format(amountCredited) })
+          : t('invoiceDetail.band.lineItemCount', { count: invoice.lineItems?.length ?? 0 }),
     },
     {
       label: t('summary.amountPaid'),

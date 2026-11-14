@@ -7,9 +7,9 @@
 
 import { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import {
-  Button,
   TanstackDataTable,
   createActionsColumn,
   createSelectColumn,
@@ -20,27 +20,27 @@ import {
   Select,
   FilterSelect,
   SelectionContextBar,
-  Modal,
-  ModalFooter,
+  PdfAction,
+  Button,
+  InlineAlert,
+  FileMark,
   type SelectionAction,
 } from '@edforge/ui'
 import type { ColumnDef } from '@edforge/ui'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { EntityIdDisplay } from '@edforge/archetype'
 import {
-  Loader2,
   CreditCard,
   Eye,
   Ban,
   RotateCcw,
-  AlertTriangle,
   Receipt,
-  Download,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
 import {
   useSchoolPayments,
+  usePaymentsSummary,
   useVoidPayment,
   useCreateRefund,
   useExportPaymentsCsv,
@@ -49,310 +49,20 @@ import {
 } from '@edforge/finance-services'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { formatGatewayLabel } from '@edforge/types'
-import type { Payment } from '@edforge/types'
+import type { CreateRefundDto, Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDate, formatDateDual } from '../../../utils/format-date'
+import { formatDateDual } from '../../../utils/format-date'
 import { FinanceStatusChip, ExportCsvButton } from '../../../components/shared'
 import { BulkVoidPaymentsDrawer } from '../../../components/billing/BulkVoidPaymentsDrawer'
+import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
+import { RefundPaymentDialog } from '../../../components/billing/payments/RefundPaymentDialog'
 import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
-
-// ============================================================================
-// STYLED DIALOG COMPONENTS
-// ============================================================================
-
-/**
- * VoidPaymentDialog
- *
- * Confirms void action with payment details and required reason.
- * Closes on Escape key or backdrop click.
- */
-function VoidPaymentDialog({
-  payment,
-  isPending,
-  onConfirm,
-  onCancel,
-}: {
-  payment: Payment
-  isPending: boolean
-  onConfirm: (reason: string) => void
-  onCancel: () => void
-}) {
-  const { t } = useTranslation('payments')
-  const voidSettings = useFinanceSettings()
-  const { format: formatAmount } = useCurrency(voidSettings)
-  const [reason, setReason] = useState('')
-
-  return (
-    <Modal
-      open
-      onClose={onCancel}
-      closeDisabled={isPending}
-      size="sm"
-      title={t('paymentsList.voidPayment')}
-      icon={
-        <div className="p-2 rounded-lg bg-[rgb(var(--state-danger-bg)/0.18)]">
-          <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))]" />
-        </div>
-      }
-    >
-
-      {/* Payment details */}
-      <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
-        <div className="flex justify-between text-sm">
-          <span className="text-[rgb(var(--text-secondary))]">{t('lineItems.amount')}</span>
-          <span className="font-medium text-[rgb(var(--text-primary))]">
-            {formatAmount(payment.amount)}
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
-          <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
-            {formatGatewayForLocale(payment.gateway, t)}
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
-          <span className="font-medium text-[rgb(var(--text-primary))]">
-            {payment.paidAt
-              ? formatDate(payment.paidAt, voidSettings)
-              : payment.createdAt
-                ? formatDate(payment.createdAt, voidSettings)
-                : '-'}
-          </span>
-        </div>
-        {payment.receiptNumber && (
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('receipt.receiptNumber')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">
-              {payment.receiptNumber}
-            </span>
-          </div>
-        )}
-      </div>
-
-      <p className="text-sm text-[rgb(var(--text-secondary))] mb-4">
-        {t('paymentsList.voidDescription')}
-      </p>
-
-      {/* Reason input */}
-      <div>
-        <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-          {t('paymentsList.voidReason')}
-        </label>
-        <input
-          type="text"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder={t('paymentsList.voidReasonPlaceholder')}
-          className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-          autoFocus
-        />
-      </div>
-
-      <ModalFooter>
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          disabled={isPending}
-          className="flex-1"
-        >
-          {t('actions.cancel')}
-        </Button>
-        <button
-          type="button"
-          onClick={() => onConfirm(reason.trim())}
-          disabled={isPending || !reason.trim()}
-          className="flex-1 py-2 rounded-xl bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin inline me-1.5" />
-          ) : (
-            <Ban className="w-4 h-4 inline me-1.5" />
-          )}
-          {t('paymentsList.voidPayment')}
-        </button>
-      </ModalFooter>
-    </Modal>
-  )
-}
-
-/**
- * RefundPaymentDialog
- *
- * Supports full or partial refund with client-side amount validation
- * and inline error display. Closes on Escape key or backdrop click.
- */
-function RefundPaymentDialog({
-  payment,
-  isPending,
-  onConfirm,
-  onCancel,
-}: {
-  payment: Payment
-  isPending: boolean
-  onConfirm: (amount: number, reason: string) => void
-  onCancel: () => void
-}) {
-  const { t } = useTranslation('payments')
-  const refundSettings = useFinanceSettings()
-  const { format: formatAmount } = useCurrency(refundSettings)
-  const [amount, setAmount] = useState(String(payment.amount))
-  const [reason, setReason] = useState('')
-  const [amountError, setAmountError] = useState('')
-
-  // Compute the maximum refundable amount (original minus already refunded)
-  const totalRefunded = (payment.refunds ?? [])
-    .filter((r) => r.status === 'completed')
-    .reduce((sum, r) => sum + r.amount, 0)
-  const maxRefundable = payment.amount - totalRefunded
-
-  // Validate amount on change
-  const handleAmountChange = (value: string) => {
-    setAmount(value)
-    const parsed = parseFloat(value)
-    if (!value.trim() || isNaN(parsed)) {
-      setAmountError('')
-      return
-    }
-    if (parsed <= 0) {
-      setAmountError(t('paymentsList.amountGreaterThanZero'))
-    } else if (parsed > maxRefundable) {
-      setAmountError(
-        t('paymentsList.exceedsRefundable', {
-          amount: formatAmount(maxRefundable),
-        }),
-      )
-    } else {
-      setAmountError('')
-    }
-  }
-
-  const parsedAmount = parseFloat(amount) || 0
-  const isValid =
-    parsedAmount > 0 &&
-    parsedAmount <= maxRefundable &&
-    reason.trim().length > 0
-
-  return (
-    <Modal
-      open
-      onClose={onCancel}
-      closeDisabled={isPending}
-      size="sm"
-      title={t('paymentsList.refundPayment')}
-    >
-
-      {/* Payment details */}
-      <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
-        <div className="flex justify-between text-sm">
-          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.originalAmount')}</span>
-          <span className="font-medium text-[rgb(var(--text-primary))]">
-            {formatAmount(payment.amount)}
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
-          <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
-            {formatGatewayForLocale(payment.gateway, t)}
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
-          <span className="font-medium text-[rgb(var(--text-primary))]">
-            {payment.paidAt
-              ? formatDate(payment.paidAt, refundSettings)
-              : payment.createdAt
-                ? formatDate(payment.createdAt, refundSettings)
-                : '-'}
-          </span>
-        </div>
-        {totalRefunded > 0 && (
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.alreadyRefunded')}</span>
-            <span className="font-medium text-[rgb(var(--state-warning-fg))] ">
-              {formatAmount(totalRefunded)}
-            </span>
-          </div>
-        )}
-        <div className="flex justify-between text-sm border-t border-[rgb(var(--border-primary))] pt-1.5 mt-1.5">
-          <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.maxRefundable')}</span>
-          <span className="font-semibold text-[rgb(var(--text-primary))]">
-            {formatAmount(maxRefundable)}
-          </span>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        {/* Amount input */}
-        <div>
-          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-            {t('paymentsList.refundAmount', { currency: refundSettings.currency })}
-          </label>
-          <input
-            type="number"
-            value={amount}
-            onChange={(e) => handleAmountChange(e.target.value)}
-            max={maxRefundable}
-            min="0"
-            step="0.01"
-            className={`w-full px-3 py-2 text-sm border rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 ${
-              amountError
-                ? 'border-[rgb(var(--state-danger-border))] focus:ring-[rgb(var(--border-focus)/0.35)]'
-                : 'border-[rgb(var(--border-primary))] focus:ring-[rgb(var(--border-focus)/0.35)]'
-            }`}
-            autoFocus
-          />
-          {amountError && (
-            <p className="mt-1 text-xs text-[rgb(var(--state-danger-fg))]">{amountError}</p>
-          )}
-        </div>
-
-        {/* Reason input */}
-        <div>
-          <label className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-            {t('paymentsList.reasonRequired')}
-          </label>
-          <textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            rows={3}
-            placeholder={t('paymentsList.refundReasonPlaceholder')}
-            className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-          />
-        </div>
-      </div>
-
-      <ModalFooter>
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          disabled={isPending}
-          className="flex-1"
-        >
-          {t('actions.cancel')}
-        </Button>
-        <button
-          type="button"
-          onClick={() => onConfirm(parsedAmount, reason.trim())}
-          disabled={isPending || !isValid}
-          className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin inline me-1.5" />
-          ) : null}
-          {parsedAmount > 0 && parsedAmount < payment.amount
-            ? t('paymentsList.refundPartial')
-            : t('paymentsList.refundPayment')}
-        </button>
-      </ModalFooter>
-    </Modal>
-  )
-}
 
 // ============================================================================
 // PER-ROW DOWNLOAD BUTTON (M1.5-FU.4)
@@ -385,10 +95,16 @@ function ReceiptDownloadIconButton({
 }) {
   const downloadReceipt = useDownloadReceiptPdf()
   const { t } = useTranslation('payments')
-  const label = t('actions.downloadPdf')
+  // A React-owned tooltip, not `title=`: the native one orphaned at the
+  // page's top-left when the row unmounted mid-hover (Issue #22).
   return (
-    <button
-      type="button"
+    <PdfAction
+      size="icon"
+      tooltip={t('pdf.receipt')}
+      aria-label={t('pdf.downloadReceipt', { number: receiptNumber ?? '' })}
+      pending={downloadReceipt.isPending}
+      failed={downloadReceipt.isError}
+      data-testid={`receipt-download-${paymentId}`}
       onClick={() =>
         downloadReceipt.mutate({
           schoolId,
@@ -396,22 +112,7 @@ function ReceiptDownloadIconButton({
           receiptNumber: receiptNumber ?? undefined,
         })
       }
-      disabled={downloadReceipt.isPending}
-      className="p-1.5 rounded-md hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] disabled:opacity-50 disabled:cursor-not-allowed"
-      // Sprint M1.5-FU.7.5 — `title=` removed; the browser-native tooltip
-      // it produced orphaned in the top-left of the page when this row
-      // unmounted mid-hover (Issue #22 Hypothesis 2). `aria-label` keeps
-      // the accessible name for screen readers. If we ever want a
-      // sighted-user tooltip back, mount a Radix Tooltip primitive whose
-      // lifecycle is scoped to this row.
-      aria-label={label}
-    >
-      {downloadReceipt.isPending ? (
-        <Loader2 className="w-4 h-4 animate-spin" data-testid={`receipt-download-spinner-${paymentId}`} />
-      ) : (
-        <Download className="w-4 h-4" data-testid={`receipt-download-icon-${paymentId}`} />
-      )}
-    </button>
+    />
   )
 }
 
@@ -681,7 +382,12 @@ export default function PaymentsPage() {
 
   const paymentList = useMemo(() => (Array.isArray(payments) ? payments : []), [payments])
 
-  // KPI computation
+  // The page has no date filter, so the summary covers every payment, as the
+  // list does. `data === null` is an API without the summary route.
+  const summaryQuery = usePaymentsSummary(schoolId ?? '')
+  const summary = summaryQuery.data ?? null
+
+  // Fallback for an API without the summary route: the loaded rows.
   const kpi = useMemo(() => {
     const totalCollected = paymentList
       .filter((p) => p.status === 'completed')
@@ -706,8 +412,8 @@ export default function PaymentsPage() {
       })
       toast.success(t('paymentsList.voidSuccess'))
       setVoidTarget(null)
-    } catch {
-      toast.error(t('paymentsList.voidFailed'))
+    } catch (err) {
+      toast.error(financeErrorMessage(err, t) ?? t('paymentsList.voidFailed'))
     }
   }
 
@@ -716,18 +422,12 @@ export default function PaymentsPage() {
     setRefundTarget(payment)
   }, [])
 
-  const handleRefundConfirm = async (amount: number, reason: string) => {
+  const handleRefundConfirm = async (data: CreateRefundDto) => {
     if (!refundTarget) return
-    try {
-      await refundMutation.mutateAsync({
-        paymentId: refundTarget.id,
-        data: { amount, reason },
-      })
-      toast.success(t('paymentsList.refundSuccess'))
-      setRefundTarget(null)
-    } catch {
-      toast.error(t('paymentsList.refundFailed'))
-    }
+    // A refusal is explained inside the dialog, which stays open.
+    await refundMutation.mutateAsync({ paymentId: refundTarget.id, data })
+    toast.success(t('paymentsList.refundSuccess'))
+    setRefundTarget(null)
   }
 
   const columns = usePaymentColumns(
@@ -802,8 +502,8 @@ export default function PaymentsPage() {
       },
       {
         id: 'pdf-export',
-        label: t('paymentsList.bulkReceiptPdfExport.menuLabel'),
-        icon: <Download className="h-3.5 w-3.5" />,
+        label: t('pdf.many', { count: completedIds.length }),
+        icon: <FileMark />,
         applicableIds: completedIds,
         disabledReason: t('paymentsList.selection.noneCompleted'),
         onAction: (ids) => setBulkPdfExportTarget(rowsFor(Array.from(new Set(ids)))),
@@ -833,36 +533,87 @@ export default function PaymentsPage() {
   ]
 
   // ── StatBand metrics (calm; attention only via state) ────────────────────
-  const metrics: StatMetric[] = [
-    {
-      label: t('overview.kpi.collected'),
-      value: `${formatCompact(kpi.totalCollected)}${countSuffix}`,
-      iconSignature: 'finance',
-      state: 'normal',
-      primary: true,
-      sub: t('paymentsList.paymentCount', { count: paymentList.length }),
-    },
-    {
-      label: t('status.completed'),
-      value: `${kpi.completedCount}${countSuffix}`,
-      iconSignature: 'finance_note',
-      state: 'normal',
-      sub: t('paymentsList.processed'),
-    },
-    {
-      label: t('paymentsList.partialRefunds'),
-      value: `${kpi.partialRefundCount}${countSuffix}`,
-      iconSignature: 'finance_receipt',
-      state: 'normal',
-      sub: t('status.pending'),
-    },
-    {
-      label: t('status.cancelled'),
-      value: `${kpi.cancelledCount}${countSuffix}`,
-      iconSignature: 'atrisk',
-      state: kpi.cancelledCount > 0 ? 'normal' : 'muted',
-    },
-  ]
+  const loadingSub = t('paymentsList.summary.loading')
+  // Received (gross) − totalRefunded = netCollected: a fully refunded
+  // payment's `refunded.amount` is its whole amount.
+  const received = summary
+    ? {
+        amount:
+          summary.completed.amount + summary.partiallyRefunded.amount + summary.refunded.amount,
+        count: summary.completed.count + summary.partiallyRefunded.count + summary.refunded.count,
+      }
+    : null
+  const metrics: StatMetric[] = summary && received
+    ? [
+        {
+          label: t('paymentsList.summary.netCollected'),
+          value: formatCompact(summary.netCollected),
+          iconSignature: 'finance',
+          state: 'normal',
+          primary: true,
+          sub: t('paymentsList.summary.netCollectedSub', { count: summary.totalCount }),
+        },
+        {
+          label: t('paymentsList.summary.receivedGross'),
+          value: formatCompact(received.amount),
+          iconSignature: 'finance_note',
+          state: 'normal',
+          sub: t('paymentsList.paymentCount', { count: received.count }),
+        },
+        {
+          label: t('paymentsList.summary.refunded'),
+          value: formatCompact(summary.totalRefunded),
+          iconSignature: 'finance_receipt',
+          state: summary.totalRefunded > 0 ? 'normal' : 'muted',
+          sub: t('paymentsList.summary.refundedSub', {
+            count: summary.refunded.count + summary.partiallyRefunded.count,
+          }),
+        },
+        {
+          label: t('paymentsList.summary.voided'),
+          value: String(summary.voided.count),
+          iconSignature: 'atrisk',
+          state: summary.voided.count > 0 ? 'normal' : 'muted',
+          sub: t('paymentsList.summary.voidedSub', { amount: formatCompact(summary.voided.amount) }),
+        },
+      ]
+    : summaryQuery.isLoading
+      ? [
+          { label: t('paymentsList.summary.netCollected'), value: '—', iconSignature: 'finance', state: 'muted', primary: true, sub: loadingSub },
+          { label: t('paymentsList.summary.receivedGross'), value: '—', iconSignature: 'finance_note', state: 'muted', sub: loadingSub },
+          { label: t('paymentsList.summary.refunded'), value: '—', iconSignature: 'finance_receipt', state: 'muted', sub: loadingSub },
+          { label: t('paymentsList.summary.voided'), value: '—', iconSignature: 'atrisk', state: 'muted', sub: loadingSub },
+        ]
+      : [
+          {
+            label: t('overview.kpi.collected'),
+            value: `${formatCompact(kpi.totalCollected)}${countSuffix}`,
+            iconSignature: 'finance',
+            state: 'normal',
+            primary: true,
+            sub: t('paymentsList.summary.loadedSoFar', { count: paymentList.length }),
+          },
+          {
+            label: t('status.completed'),
+            value: `${kpi.completedCount}${countSuffix}`,
+            iconSignature: 'finance_note',
+            state: 'normal',
+            sub: t('paymentsList.processed'),
+          },
+          {
+            label: t('paymentsList.partialRefunds'),
+            value: `${kpi.partialRefundCount}${countSuffix}`,
+            iconSignature: 'finance_receipt',
+            state: 'normal',
+            sub: t('status.pending'),
+          },
+          {
+            label: t('status.cancelled'),
+            value: `${kpi.cancelledCount}${countSuffix}`,
+            iconSignature: 'atrisk',
+            state: kpi.cancelledCount > 0 ? 'normal' : 'muted',
+          },
+        ]
 
   const singlePayment = selectedPayments.length === 1 ? selectedPayments[0] : null
   const selectionBar = (
@@ -915,8 +666,46 @@ export default function PaymentsPage() {
         ]}
       />
 
-      {/* ---- StatBand — KPI summary (Cancelled → muted when 0) ---- */}
-      <StatBand metrics={metrics} ariaLabel={t('paymentsList.kpi.region')} />
+      {/* ---- StatBand — school-wide totals from the summary endpoint ---- */}
+      {summaryQuery.isError && summaryQuery.data === undefined ? (
+        <div
+          role="alert"
+          data-testid="payments-summary-error"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-[rgb(var(--border-primary))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]"
+        >
+          <span className="flex-1">{t('paymentsList.summary.loadFailed')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void summaryQuery.refetch()}>
+            {t('actions.retry')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {summaryQuery.isError && (
+            <div
+              role="status"
+              data-testid="payments-summary-stale"
+              className="flex flex-wrap items-center gap-3 text-xs text-[rgb(var(--text-tertiary))]"
+            >
+              <span className="flex-1">{t('paymentsList.summary.stale')}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void summaryQuery.refetch()}>
+                {t('actions.retry')}
+              </Button>
+            </div>
+          )}
+          {summary?.truncated && (
+            <InlineAlert variant="warning" data-testid="payments-summary-partial">
+              {t('paymentsList.summary.partial')}
+            </InlineAlert>
+          )}
+          <StatBand
+            metrics={metrics}
+            ariaLabel={t('paymentsList.kpi.region')}
+            aria-busy={summaryQuery.isLoading || undefined}
+            data-testid="payments-summary"
+            data-source={summary ? 'server' : summaryQuery.isLoading ? 'loading' : 'loaded-rows'}
+          />
+        </>
+      )}
 
       {/* Data Table — status presets + gateway facet + grade "More filters"
           drive the server `useSchoolPayments` query (GSI14 for grade, indexed
@@ -1005,24 +794,29 @@ export default function PaymentsPage() {
       />
 
       {/* Void Payment Dialog */}
-      {voidTarget && (
-        <VoidPaymentDialog
-          payment={voidTarget}
-          isPending={voidMutation.isPending}
-          onConfirm={handleVoidConfirm}
-          onCancel={() => setVoidTarget(null)}
-        />
-      )}
+      <AnimatePresence>
+        {voidTarget && (
+          <VoidPaymentDialog
+            payment={voidTarget}
+            isPending={voidMutation.isPending}
+            onConfirm={handleVoidConfirm}
+            onCancel={() => setVoidTarget(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Refund Payment Dialog */}
-      {refundTarget && (
-        <RefundPaymentDialog
-          payment={refundTarget}
-          isPending={refundMutation.isPending}
-          onConfirm={handleRefundConfirm}
-          onCancel={() => setRefundTarget(null)}
-        />
-      )}
+      <AnimatePresence>
+        {refundTarget && (
+          <RefundPaymentDialog
+            payment={refundTarget}
+            schoolId={schoolId ?? ''}
+            isPending={refundMutation.isPending}
+            onConfirm={handleRefundConfirm}
+            onCancel={() => setRefundTarget(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Bulk Void Drawer (#229) */}
       <BulkVoidPaymentsDrawer

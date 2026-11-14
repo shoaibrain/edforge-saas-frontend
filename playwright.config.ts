@@ -76,6 +76,11 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
+        // Mocked specs cover charge adjustments (FIN-5.8 / 5.9); a deploy turns them on separately.
+        env: {
+          ...(process.env as Record<string, string>),
+          PUBLIC_FINANCE_CHARGE_ADJUSTMENTS: process.env.PUBLIC_FINANCE_CHARGE_ADJUSTMENTS ?? 'true',
+        },
       }
     : undefined,
 })

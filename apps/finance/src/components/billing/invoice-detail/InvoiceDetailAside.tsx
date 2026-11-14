@@ -15,9 +15,12 @@ import { FinanceStatusChip } from '../../shared'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf } from './invoice-detail-utils'
 import { InvoiceActivityTimeline } from './InvoiceActivityTimeline'
+import { AuditTrailCard } from '../audit/AuditTrailCard'
 import type { ReactNode } from 'react'
 
 export interface InvoiceDetailAsideProps {
+  /** Active school; enables the server audit trail card (FIN-4.9). */
+  schoolId?: string
   invoice: Invoice
   payments: Payment[]
   settings: ResolvedSettings
@@ -41,6 +44,7 @@ function KvRow({ label, value, sub }: { label: string; value: ReactNode; sub?: s
 }
 
 export function InvoiceDetailAside({
+  schoolId,
   invoice,
   payments,
   settings,
@@ -92,7 +96,9 @@ export function InvoiceDetailAside({
           </div>
         </div>
         <Link
-          to="/accounts"
+          to="/accounts/$studentId"
+          params={{ studentId: invoice.studentId }}
+          search={{ studentName: invoice.studentName }}
           className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[rgb(var(--state-success-fg))] transition-colors hover:bg-[rgb(var(--background-tertiary))] print:hidden"
         >
           <Users className="h-3.5 w-3.5" />
@@ -107,6 +113,17 @@ export function InvoiceDetailAside({
         settings={settings}
         format={format}
       />
+
+      {schoolId && (
+        <AuditTrailCard
+          schoolId={schoolId}
+          entityType="INVOICE"
+          entityId={invoice.id}
+          settings={settings}
+          format={format}
+          knownStudents={invoice.studentId && invoice.studentName ? { [invoice.studentId]: invoice.studentName } : undefined}
+        />
+      )}
     </div>
   )
 }

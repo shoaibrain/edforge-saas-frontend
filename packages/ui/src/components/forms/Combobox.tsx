@@ -41,7 +41,7 @@ const comboboxShellVariants = cva(
 )
 
 const comboboxInputVariants = cva(
-  'min-w-0 flex-1 bg-transparent outline-none text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] disabled:cursor-not-allowed',
+  'min-w-0 flex-1 border-0 bg-transparent outline-none text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] disabled:cursor-not-allowed',
   {
     variants: {
       size: {
