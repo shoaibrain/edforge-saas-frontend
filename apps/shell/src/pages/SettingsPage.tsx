@@ -19,7 +19,7 @@ import {
   Settings,
 } from 'lucide-react'
 import { useAuthStore } from '../stores/auth.store'
-import { getUserAvatar } from '@edforge/ui/avatar'
+import { Avatar } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { QuickActionPill, type QuickActionProps } from '../components/settings/SettingsShared'
 
@@ -46,12 +46,9 @@ export default function SettingsPage() {
 
 function SettingsOverviewPage() {
   const user = useAuthStore((s) => s.user)
-  const avatarUrl = getUserAvatar(user?.id || 'user')
-
   return (
     <div className="max-w-4xl mx-auto px-6 py-8">
       <SettingsOverviewContent
-        avatarUrl={avatarUrl}
         userName={user?.displayName || user?.name}
         userEmail={user?.email}
         userRole={user?.globalRole}
@@ -61,12 +58,10 @@ function SettingsOverviewPage() {
 }
 
 function SettingsOverviewContent({
-  avatarUrl,
   userName,
   userEmail,
   userRole,
 }: {
-  avatarUrl: string
   userName?: string
   userEmail?: string
   userRole?: string
@@ -103,11 +98,7 @@ function SettingsOverviewContent({
       >
         {/* Avatar */}
         <div className="mb-4">
-          <img
-            src={avatarUrl}
-            alt={userName}
-            className="w-24 h-24 rounded-full object-cover ring-4 ring-[rgb(var(--background-tertiary))]"
-          />
+          <Avatar name={userName} size="3xl" className="ring-4 ring-[rgb(var(--background-tertiary))]" />
         </div>
 
         {/* Name and Email */}

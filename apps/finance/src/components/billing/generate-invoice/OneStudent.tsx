@@ -15,7 +15,6 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { AlertTriangle, ArrowRight, CheckCircle2, FileText, Loader2, Search, Users } from 'lucide-react'
 import { Avatar, Button, cn } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import {
   useAcademicYears,
@@ -520,7 +519,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
           </>
         ) : (
           <>
-            <Avatar name={student.studentName} src={getStudentAvatar(student.studentId)} size="md" className="flex-none" />
+            <Avatar name={student.studentName} size="md" className="flex-none" />
             <div className="min-w-48 flex-1">
               <p className="text-base font-semibold text-[rgb(var(--text-primary))]">{student.studentName}</p>
               <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-tertiary))]">

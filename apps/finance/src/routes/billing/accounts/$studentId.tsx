@@ -16,7 +16,6 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { Avatar, Button, Skeleton, Tabs } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import {
   useCurrentAcademicYear,
@@ -150,7 +149,7 @@ export default function StudentAccountPage() {
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={name} src={getStudentAvatar(studentId)} size="lg" />
+          <Avatar name={name} size="lg" />
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         </div>
         <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">

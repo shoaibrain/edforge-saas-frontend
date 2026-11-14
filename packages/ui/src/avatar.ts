@@ -12,10 +12,13 @@
  * Module Federation eager singleton, so everything it exports ships in every
  * container. Through this subpath each app bundles only the styles it calls
  * (the functions are stateless, so per-container copies are safe).
+ *
+ * Only academics uses it. Finance, people and shell show `<Avatar>` CSS
+ * initials, which cost no bundle bytes (the styles are ~110 KB gzip each).
  */
 
 import { createAvatar, type Options, type Style } from '@dicebear/core'
-import { adventurer, initials, lorelei } from '@dicebear/collection'
+import { adventurer, lorelei } from '@dicebear/collection'
 
 export interface AvatarOptions {
   size?: number
@@ -24,7 +27,6 @@ export interface AvatarOptions {
 }
 
 const DEFAULT_BG = ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffdfbf']
-const SCHOOL_BG = ['0074c5', '015c9f', '064f83', '0b426d']
 
 const cache = new Map<string, string>()
 
@@ -44,13 +46,4 @@ export function getStudentAvatar(studentId: string, options?: AvatarOptions): st
 
 export function getStaffAvatar(staffId: string, options?: AvatarOptions): string {
   return render('lorelei', lorelei, staffId, options)
-}
-
-export function getUserAvatar(userId: string, options?: AvatarOptions): string {
-  return render('lorelei', lorelei, userId, options)
-}
-
-/** Schools are organisations, not people: the initials style shows the school's initials. */
-export function getSchoolAvatar(schoolName: string, options?: AvatarOptions): string {
-  return render('initials', initials, schoolName, { backgroundColor: SCHOOL_BG, ...options })
 }

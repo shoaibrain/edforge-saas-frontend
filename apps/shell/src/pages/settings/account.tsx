@@ -30,7 +30,6 @@ import {
   userProfileSchema,
   type UserProfileFormValues,
 } from '@/schemas/person.schema'
-import { getUserAvatar } from '@edforge/ui/avatar'
 import {
   SettingsSkeleton,
   UnsavedChangesBar,
@@ -302,9 +301,7 @@ export default function AccountPage() {
   }
 
   // Computed values
-  const avatarUrl =
-    userProfile?.avatarUrl ||
-    getUserAvatar(userProfile?.userId || user?.id || 'user')
+  const avatarUrl = userProfile?.avatarUrl || undefined
 
   const displayName =
     userProfile?.displayName ||

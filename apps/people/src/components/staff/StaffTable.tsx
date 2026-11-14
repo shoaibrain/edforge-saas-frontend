@@ -25,7 +25,6 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffRoleChip } from './StaffRoleChip'
 import { getStatusI18nKey } from './StaffStatusBadge'
 import { AccessChip } from './AccessChip'
-import { getStaffAvatar } from '@edforge/ui/avatar'
 import { formatDate } from '../../lib/utils'
 
 // ============================================================================
@@ -132,7 +131,6 @@ export function StaffTable({
           return (
             <IdentityCell
               name={`${s.firstName} ${s.lastSurname}`}
-              avatarSrc={getStaffAvatar(s.staffId)}
               secondary={s.email}
             />
           )

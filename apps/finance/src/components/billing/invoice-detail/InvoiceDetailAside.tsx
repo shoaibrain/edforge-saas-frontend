@@ -8,7 +8,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Info, Users } from 'lucide-react'
 import { Avatar } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -89,7 +88,7 @@ export function InvoiceDetailAside({
       {/* Student */}
       <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
         <div className="flex items-center gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">
-          <Avatar name={invoice.studentName} src={invoice.studentId ? getStudentAvatar(invoice.studentId) : undefined} size="sm" />
+          <Avatar name={invoice.studentName} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">
               {invoice.studentName}

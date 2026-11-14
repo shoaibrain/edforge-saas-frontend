@@ -12,7 +12,6 @@ import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Check, Info, List, Minus } from 'lucide-react'
 import { Avatar, cn } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
@@ -260,7 +259,7 @@ export function OwedTable({
                       <tr key={`${group.studentId}-head`} className="bg-[rgb(var(--background-tertiary))]">
                         <td colSpan={6} className="border-b border-[rgb(var(--border-primary))] px-4 py-2.5">
                           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                            <Avatar name={group.studentName} src={getStudentAvatar(group.studentId)} size="xs" />
+                            <Avatar name={group.studentName} size="xs" />
                             <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">
                               {group.studentName}
                             </span>

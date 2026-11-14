@@ -3,7 +3,7 @@
  *
  * Modal for creating a new user.
  * Form fields, validation, and submit logic unchanged.
- * DiceBear avatar behavior communicated via info strip.
+ * The initials-avatar behaviour is explained in an info strip.
  */
 
 import { useEffect, useMemo } from 'react'

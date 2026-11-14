@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
-import { getSchoolAvatar, getStaffAvatar, getStudentAvatar, getUserAvatar } from '../avatar'
+import { getStaffAvatar, getStudentAvatar } from '../avatar'
 import { Avatar } from '../components/Avatar'
 import { IdentityCell } from '../components/IdentityCell'
 
@@ -12,10 +12,8 @@ describe('local avatars', () => {
     expect(getStudentAvatar('stu-2')).not.toBe(a)
   })
 
-  it('uses a different style for staff/users than for students', () => {
+  it('uses a different style for staff than for students', () => {
     expect(getStaffAvatar('x')).not.toBe(getStudentAvatar('x'))
-    expect(getUserAvatar('x')).toBe(getStaffAvatar('x'))
-    expect(getSchoolAvatar('Saraswati School').startsWith('data:image/svg+xml')).toBe(true)
   })
 
   it('keys the cache on size', () => {
@@ -23,7 +21,7 @@ describe('local avatars', () => {
   })
 
   it('<Avatar src> renders the local image; a name alone renders initials and no image', () => {
-    const { container, rerender } = render(<Avatar name="Sita Rai" src={getUserAvatar('user-1')} />)
+    const { container, rerender } = render(<Avatar name="Sita Rai" src={getStaffAvatar('user-1')} />)
     const img = container.querySelector('img')
     expect(img?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/)
 

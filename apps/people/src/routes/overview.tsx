@@ -13,6 +13,7 @@ import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Users, UserPlus, ChevronRight } from 'lucide-react'
 import {
+  Avatar,
   AttentionCorner,
   AttentionCornerPill,
   AttentionCornerShade,
@@ -32,7 +33,6 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useStaffList } from '../hooks'
 import { useModalState } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
-import { getStaffAvatar } from '@edforge/ui/avatar'
 import { StaffRoleChip } from '../components/staff/StaffRoleChip'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 import { CreateUserModal } from '../components/staff'
@@ -385,12 +385,7 @@ function StaffRow({ staff: s }: { staff: StaffResponseDto }) {
 
   return (
     <div className="flex items-center gap-2.5 border-b border-[rgb(var(--border-primary))] py-2">
-      <img
-        src={getStaffAvatar(s.staffId)}
-        alt={`${s.firstName} ${s.lastSurname}`}
-        className="h-8 w-8 flex-shrink-0 rounded-full object-cover"
-        loading="lazy"
-      />
+      <Avatar name={`${s.firstName} ${s.lastSurname}`} size="sm" className="flex-shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-[rgb(var(--text-primary))]">
           {s.firstName} {s.lastSurname}

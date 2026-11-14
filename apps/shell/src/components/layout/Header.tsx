@@ -15,7 +15,6 @@ import { useHomeStore } from "../../stores/home.store";
 import { useAppStore } from "../../stores/app.store";
 import { Avatar } from "@edforge/ui";
 import { AnimatedIcon } from "@edforge/ui/motion";
-import { getUserAvatar } from "@edforge/ui/avatar";
 import { normalizePlatformLanguage, useTranslation } from "@edforge/i18n";
 import { getGreeting } from "../../lib/greeting";
 import { adToBS, formatBSLong } from "@edforge/date-utils";
@@ -240,7 +239,7 @@ function UserMenu() {
     <Menu as="div" className="relative">
       <MenuButton className="flex items-center rounded-full hover:ring-[rgb(var(--border-focus)/0.50)] transition-all duration-200 ml-1 flex-shrink-0">
         <div className="w-8 h-8 rounded-full overflow-hidden">
-          <Avatar name={user.name} src={getUserAvatar(user.id)} size="sm" shape="circle" />
+          <Avatar name={user.name} size="sm" shape="circle" />
         </div>
       </MenuButton>
 
@@ -257,7 +256,7 @@ function UserMenu() {
           {/* User Info */}
           <div className="px-4 py-4 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))]">
             <div className="flex items-center gap-3">
-              <Avatar name={user.name} src={getUserAvatar(user.id)} size="lg" shape="rounded" />
+              <Avatar name={user.name} size="lg" shape="rounded" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-[rgb(var(--text-primary))] truncate">
                   {user.displayName || user.name}

@@ -16,6 +16,8 @@
  *   - strictApi option fixture, default false — when true, the test fails if
  *     any API call was only handled by the catch-all mock (coverage honesty)
  *   - captured  the CapturedTraffic recorder from mockShellApi (assert writes)
+ *   - every test fails if the page requests a host outside ALLOWED_HOSTS
+ *     (privacy: no name or id may reach a third party, e.g. an avatar API)
  *
  * Never import raw @playwright/test for authenticated surfaces — an unmocked
  * 401 invalidates the seeded session (apps/shell/src/lib/api.ts).
@@ -25,6 +27,24 @@ import { test as base, expect } from '@playwright/test'
 import { seedRoleSession } from './roles'
 import { mockShellApi, type CapturedTraffic } from './network'
 import type { E2ERole } from './role-data.mjs'
+
+// The app under test, its mocked API and auth hosts. Extra hosts for a run
+// against a deployed preview: E2E_ALLOWED_HOSTS=host1,host2.
+const ALLOWED_HOSTS = new Set([
+  'localhost',
+  '127.0.0.1',
+  new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000').hostname,
+  // Webfonts: static files, no tenant data in the URL.
+  'fonts.googleapis.com',
+  'fonts.gstatic.com',
+  ...(process.env.E2E_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean),
+])
+
+function isAllowedRequest(url: string): boolean {
+  const { protocol, hostname } = new URL(url)
+  if (protocol === 'data:' || protocol === 'blob:' || protocol === 'about:') return true
+  return ALLOWED_HOSTS.has(hostname) || hostname.endsWith('.localhost')
+}
 
 interface EdforgeFixtures {
   role: E2ERole
@@ -40,9 +60,14 @@ export const test = base.extend<EdforgeFixtures>({
   // read `captured` directly.
   captured: [
     async ({ page, role, strictApi }, use) => {
+      const thirdParty: string[] = []
+      page.on('request', (req) => {
+        if (!isAllowedRequest(req.url())) thirdParty.push(req.url())
+      })
       await seedRoleSession(page, role)
       const captured = await mockShellApi(page, role)
       await use(captured)
+      expect(thirdParty, `Requests to hosts outside the e2e allowlist:\n${thirdParty.join('\n')}`).toEqual([])
       if (strictApi) {
         expect(
           captured.unmocked,

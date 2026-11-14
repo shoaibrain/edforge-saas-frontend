@@ -8,7 +8,6 @@ import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Link2, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, buttonVariants, cn } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
@@ -64,7 +63,7 @@ export function AccountHeader({
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar name={name} src={getStudentAvatar(studentId)} size="lg" />
+      <Avatar name={name} size="lg" />
       <div className="min-w-64 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
