@@ -4,7 +4,7 @@
  * when a lookup through the memoised columns read a stale, empty list and
  * offered to cancel a part-paid invoice.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
 import { toast } from 'sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -108,6 +108,25 @@ afterEach(() => {
   h.cancel.mutateAsync.mockReset().mockImplementation(() => Promise.resolve())
   h.navigate.mockClear()
   vi.mocked(toast.error).mockClear()
+})
+
+// This spec drives the desktop table (it finds an invoice by its <tr>). uat's
+// DataTable renders phone cards below 640px, and the jsdom matchMedia stub
+// reads as a phone, so pin a desktop viewport for these assertions.
+beforeEach(() => {
+  window.matchMedia = vi.fn((query: string) => {
+    const min = query.match(/min-width:\s*(\d+)px/)
+    return {
+      matches: min ? 1280 >= Number(min[1]) : false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }
+  }) as unknown as typeof window.matchMedia
 })
 
 describe('InvoicesPage cancel guard (list)', () => {

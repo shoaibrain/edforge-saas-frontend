@@ -65,19 +65,19 @@ body {
   textarea::placeholder {
     color: rgb(var(--text-disabled));
   }
-}
-
-/* Phone: iOS Safari zooms the page when a focused input's font-size is below
-   16px. Deliberately UNLAYERED (unlike the base-layer baseline above) so it
-   also beats utility font sizes such as `text-xs` on phones — desktop keeps the
-   12px baseline and utilities as-is. */
-@media (max-width: 639.98px) {
-  input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])),
-  select,
-  textarea {
-    font-size: 16px;
+  /* Phone: iOS Safari zooms the page when a focused input's font-size is
+     below 16px. Same selectors as the baseline (equal weight, later in the
+     layer) so it wins only inside the media query; like the baseline it stays
+     in `base`, so an explicit utility font size still applies. */
+  @media (max-width: 639.98px) {
+    input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']):not([type='color'])),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
+
 
 /* Content-pane focus ring — the card sits flush under the fixed topbar (the
    body wrap has pt-0), so the platform outside ring ([tabindex]:focus-visible,
