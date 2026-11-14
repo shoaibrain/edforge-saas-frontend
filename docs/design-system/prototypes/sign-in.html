@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=Caveat:wght@600;700&family=Mukta:wght@500;600;700&display=swap">
 <style>
-body { margin: 0; }
-/* Layout: a toy-block "school town" scene on the left that builds itself on load,
-   the sign-in card on the right whose logo slot is assembled by filling the form.
-   Light-only on purpose: the brand world is daylight pastels. */
+/* Layout: a toy-block "school town" scene beside the sign-in card. The card's logo is a
+   crayon drawing that colors itself in as the form is filled. The whole app lives in
+   #frame, a size container, so the layout responds to the frame (container queries)
+   and the prototype can preview any screen size. Light-only on purpose. */
 :root {
   color-scheme: light;
   --canvas: #f3faef;
@@ -27,8 +27,10 @@ body { margin: 0; }
   --btn-hover: #245a6e;
   --danger-bg: #fbe3e1;
   --danger-ink: #8d2a25;
+  --backdrop: #dde8e0;
   --sky-top: #fde6cf;
   --sky-bot: #f3faef;
+  --gutter: max(20px, env(safe-area-inset-left, 0px));
   --f-display: "Outfit", "Mukta", "Inter", system-ui, sans-serif;
   --f-body: "Inter", "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-hand: "Caveat", "Mukta", "Comic Sans MS", cursive;
@@ -36,16 +38,20 @@ body { margin: 0; }
 html, body { height: 100%; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { background: var(--canvas); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-:lang(ne) body, html[lang="ne"] body { font-family: "Mukta", var(--f-body); }
+body {
+  margin: 0; display: flex; flex-direction: column;
+  background: var(--canvas); color: var(--ink);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+html[lang="ne"] body { font-family: "Mukta", var(--f-body); }
 h1, h2, p { margin: 0; }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid rgba(69, 149, 154, .55); outline-offset: 2px; }
 
-/* prototype strip */
+/* ---------- prototype strip (not part of the design) ---------- */
 .proto {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
-  padding-block: 10px;
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding-block: 9px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: #1d3533; color: #e6f1ec; font-size: 13px;
@@ -53,25 +59,32 @@ button, input { font: inherit; color: inherit; }
 .proto strong { font-weight: 600; color: #fff; letter-spacing: .02em; }
 .proto .grp { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .proto .grp > span { color: #a9c2bc; }
-.proto .seg { display: inline-flex; background: rgba(255, 255, 255, .08); border-radius: 999px; padding: 2px; }
-.proto .seg button { border: 0; background: transparent; color: #cfe1dc; padding: 4px 10px; border-radius: 999px; cursor: pointer; font-size: 12.5px; }
+.proto .seg { display: inline-flex; flex-wrap: wrap; background: rgba(255, 255, 255, .08); border-radius: 16px; padding: 2px; }
+.proto .seg button { border: 0; background: transparent; color: #cfe1dc; padding: 4px 10px; border-radius: 999px; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
 .proto .seg button[aria-pressed="true"] { background: #f3faef; color: #1d3533; }
 .proto .reset { border: 0; background: transparent; color: #f6c445; cursor: pointer; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
 
-/* page */
+/* ---------- frame: the app's "screen" ---------- */
+.stagewrap { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+#frame { position: absolute; inset: 0; container: app / size; overflow: auto; background: var(--canvas); }
+.stagewrap.preview { background: var(--backdrop); background-image: radial-gradient(rgba(29, 53, 51, .12) 1px, transparent 1.2px); background-size: 16px 16px; }
+.stagewrap.preview #frame { inset: auto; left: 50%; top: 14px; transform-origin: top center; border-radius: 26px; box-shadow: 0 0 0 8px #1d3533, 0 30px 60px -20px rgba(29, 53, 51, .5); }
+.sizelabel { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: var(--ink-2); pointer-events: none; }
+
+/* ---------- page ---------- */
 .page {
-  min-height: calc(100% - 44px);
+  position: relative; min-height: 100%; max-width: 1560px; margin: 0 auto;
   display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px;
   padding-block: 20px;
-  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-left: var(--gutter);
   padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
 
 /* scene */
 .scene {
-  position: relative; overflow: hidden; border-radius: 32px; min-height: 620px;
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 78%);
-  display: grid; grid-template-rows: auto auto 1fr;
+  position: relative; overflow: hidden; border-radius: 32px; min-height: 540px;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 80%);
   transition: background .8s ease;
 }
 .scene[data-tod="morning"]   { --sky-top: #fde3c8; --sky-bot: #f3faef; }
@@ -79,36 +92,37 @@ button, input { font: inherit; color: inherit; }
 .scene[data-tod="evening"]   { --sky-top: #f8cfcf; --sky-bot: #ece1fb; }
 .scene[data-tod="night"]     { --sky-top: #c9bdf0; --sky-bot: #e6ddfb; }
 .brand { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 26px 32px 0; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; color: var(--ink); }
-.brand svg { width: 34px; height: 34px; }
-.hello { position: relative; z-index: 2; padding: 40px 32px 0; display: grid; gap: 12px; max-width: 34rem; }
+.brand svg { width: 34px; height: 34px; flex: none; }
+.hello { position: relative; z-index: 2; padding: 36px 32px 0; display: grid; gap: 12px; max-width: 36rem; }
 .greet { font-family: var(--f-hand); font-weight: 700; font-size: 34px; line-height: 1; color: #c96a37; }
 html[lang="ne"] .greet { font-family: "Mukta", sans-serif; font-size: 28px; }
-.hello h1 { font-family: var(--f-display); font-size: clamp(32px, 3.6vw, 46px); line-height: 1.08; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.hello h1 { font-family: var(--f-display); font-size: clamp(30px, 3.3cqi, 50px); line-height: 1.08; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
 html[lang="ne"] .hello h1 { font-family: "Mukta", sans-serif; font-weight: 700; line-height: 1.25; }
 .hello p.sub { color: var(--ink-2); font-size: 16px; max-width: 44ch; }
-.town { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 72%; display: block; }
+.town { position: relative; flex: 1 1 auto; min-height: 230px; width: 100%; display: block; margin-top: 4px; }
 .town .hop { cursor: pointer; }
 
 /* auth column */
-.auth { display: grid; grid-template-rows: auto 1fr auto; gap: 16px; padding: 8px 8px 4px; }
-.auth-top { display: flex; justify-content: flex-end; }
+.auth { display: grid; grid-template-rows: auto 1fr auto; gap: 16px; padding: 6px 8px 4px; min-width: 0; }
+.auth-top { display: flex; justify-content: flex-end; z-index: 4; }
 .lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); }
-.lang button { border: 0; background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; cursor: pointer; color: var(--ink-2); }
+.lang button { border: 0; background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; cursor: pointer; color: var(--ink-2); min-height: 32px; }
 .lang button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
 .lang button[lang="ne"] { font-family: "Mukta", sans-serif; font-size: 14.5px; }
-.center { display: grid; place-items: center; }
+.center { display: grid; place-items: center; min-width: 0; }
 .card {
-  position: relative; width: min(420px, 100%);
-  background: var(--white); border-radius: 30px; padding: 30px 34px 32px;
+  position: relative; width: min(430px, 100%);
+  background: var(--white); border-radius: 30px; padding: 26px 34px 30px;
   box-shadow: 0 1px 0 rgba(29, 53, 51, .04), 0 24px 60px -32px rgba(29, 53, 51, .28);
 }
-.slot { display: grid; justify-items: center; gap: 2px; margin-bottom: 14px; }
-.slot svg { width: 118px; height: 118px; overflow: visible; display: block; }
-.slot .cap { font-family: var(--f-hand); font-weight: 700; font-size: 22px; line-height: 1.1; color: var(--teal); min-height: 26px; text-align: center; }
+.slot { display: grid; justify-items: center; margin-bottom: 10px; }
+.slot svg { width: var(--logo, 196px); height: auto; aspect-ratio: 228 / 196; overflow: visible; display: block; }
+.slot .cap { font-family: var(--f-hand); font-weight: 700; font-size: 22px; line-height: 1.1; color: var(--teal); min-height: 25px; text-align: center; margin-top: -2px; }
 html[lang="ne"] .slot .cap { font-family: "Mukta", sans-serif; font-size: 17px; font-weight: 600; }
 .card h2 { font-family: var(--f-display); font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
-.card .lede { color: var(--ink-3); font-size: 14.5px; margin-top: 2px; margin-bottom: 20px; }
-.err { display: flex; gap: 10px; align-items: flex-start; background: var(--danger-bg); color: var(--danger-ink); border-radius: 14px; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; animation: errIn .35s cubic-bezier(.34, 1.56, .64, 1); }
+html[lang="ne"] .card h2 { font-family: "Mukta", sans-serif; font-weight: 700; }
+.card .lede { color: var(--ink-3); font-size: 14.5px; margin-top: 2px; margin-bottom: 18px; }
+.err { display: flex; gap: 10px; align-items: flex-start; background: var(--danger-bg); color: var(--danger-ink); border-radius: 14px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px; animation: errIn .35s cubic-bezier(.34, 1.56, .64, 1); }
 .err svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 @keyframes errIn { from { transform: translateY(-6px) scale(.98); opacity: 0 } }
 form { display: grid; gap: 14px; }
@@ -116,21 +130,22 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
 .field { position: relative; }
 .field input {
   width: 100%; height: 46px; padding: 0 14px; border-radius: 14px;
-  background: var(--field); border: 1.5px solid var(--line); outline: none; font-size: 15px; color: var(--ink);
-  transition: border-color .2s, box-shadow .2s, background .2s;
+  background: var(--field); border: 1.5px solid var(--line); outline: none;
+  font-size: 16px; /* 16px stops iOS zooming into the field */
+  color: var(--ink); transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .field input::placeholder { color: #a3b5b1; }
 .field input:focus { border-color: var(--teal-2); background: var(--white); box-shadow: 0 0 0 4px rgba(69, 149, 154, .16); }
 .field.ok input { border-color: #9fcfb8; }
-.field .eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; background: transparent; border-radius: 10px; cursor: pointer; display: grid; place-items: center; color: var(--ink-3); }
+.field .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; background: transparent; border-radius: 10px; cursor: pointer; display: grid; place-items: center; color: var(--ink-3); }
 .field .eye:hover { background: var(--canvas); color: var(--ink); }
 .field .eye svg { width: 18px; height: 18px; }
-.field.pw input { padding-right: 46px; }
+.field.pw input { padding-right: 48px; }
 .row-end { display: flex; justify-content: flex-end; margin-top: -4px; }
-.link { border: 0; background: transparent; padding: 2px 0; color: var(--btn); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.link { border: 0; background: transparent; padding: 4px 0; color: var(--btn); font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .btn {
-  height: 48px; border-radius: 14px; border: 0; cursor: pointer; width: 100%;
+  min-height: 48px; border-radius: 14px; border: 0; cursor: pointer; width: 100%; padding: 0 16px;
   background: var(--btn); color: var(--white); font-weight: 600; font-size: 15px;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   transition: background .2s, transform .15s;
@@ -139,52 +154,123 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.busy { opacity: 1; cursor: progress; }
-.btn-2 { height: 46px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--white); width: 100%; font-weight: 600; font-size: 14.5px; color: var(--ink-2); cursor: pointer; margin-top: 10px; }
+.btn-2 { min-height: 46px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--white); width: 100%; font-weight: 600; font-size: 14.5px; color: var(--ink-2); cursor: pointer; margin-top: 10px; padding: 0 16px; }
 .btn-2:hover { background: var(--canvas); }
-.mini { display: inline-flex; gap: 4px; align-items: flex-end; height: 14px; }
-.mini i { width: 9px; height: 9px; border-radius: 2.5px; background: #fff; animation: miniHop .9s ease-in-out infinite; }
-.mini i:nth-child(1) { background: #f6c445; }
-.mini i:nth-child(2) { background: #f5a77a; animation-delay: .12s; }
-.mini i:nth-child(3) { background: #bfe3e0; animation-delay: .24s; }
-@keyframes miniHop { 0%, 60%, 100% { transform: translateY(0) } 30% { transform: translateY(-5px) } }
-.back { text-align: center; margin-top: 16px; }
+.mini { display: inline-flex; gap: 3px; align-items: center; height: 14px; }
+.mini i { width: 14px; height: 4px; border-radius: 3px; animation: miniDraw 1s ease-in-out infinite; transform-origin: left center; }
+.mini i:nth-child(1) { background: #bfe3e0; }
+.mini i:nth-child(2) { background: #f5a77a; animation-delay: .15s; }
+.mini i:nth-child(3) { background: #c9b4f2; animation-delay: .3s; }
+@keyframes miniDraw { 0%, 100% { transform: scaleX(.25) } 45% { transform: scaleX(1) } }
+.back { text-align: center; margin-top: 14px; }
 
 .rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
 .rule { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 5px 10px 5px 7px; border-radius: 999px; background: var(--canvas); color: var(--ink-3); transition: background .3s, color .3s; }
-.rule i { width: 12px; height: 12px; border-radius: 3.5px; background: #d3e2d8; transition: background .3s; }
+.rule i { width: 14px; height: 6px; border-radius: 3px; background: #d3e2d8; transition: background .3s; transform-origin: left center; }
 .rule.met { background: var(--rc-bg); color: var(--rc-ink); }
-.rule.met i { background: var(--rc); animation: ruleHop .45s cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes ruleHop { 0% { transform: translateY(-10px) scale(1, 1.15) } 70% { transform: translateY(0) scale(1.2, .8) } 100% { transform: none } }
+.rule.met i { background: var(--rc); animation: ruleDraw .45s ease-out; }
+@keyframes ruleDraw { from { transform: scaleX(0) } }
 
 .done { text-align: center; display: grid; gap: 6px; }
 .done p { color: var(--ink-3); }
 .done .link { justify-self: center; margin-top: 10px; }
 
-.foot { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); text-align: center; }
-.foot nav { display: flex; gap: 16px; }
-.foot nav button { border: 0; background: transparent; color: var(--ink-3); cursor: pointer; font-size: 12.5px; padding: 0; }
+.foot { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); text-align: center; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.foot nav button { border: 0; background: transparent; color: var(--ink-3); cursor: pointer; font-size: 12.5px; padding: 4px 0; }
 .foot nav button:hover { text-decoration: underline; }
 .foot .lock { display: inline-flex; gap: 6px; align-items: center; }
-.foot .lock svg { width: 13px; height: 13px; }
+.foot .lock svg { width: 13px; height: 13px; flex: none; }
 
 .confetti { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
-.confetti i { position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 2.5px; }
+.confetti i { position: absolute; left: 0; top: 0; border-radius: 3px; }
 .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13.5px; z-index: 30; max-width: calc(100% - 32px); }
 
-@media (max-width: 920px) {
-  .page { grid-template-columns: minmax(0, 1fr); padding-block: 12px 24px; }
-  .scene { min-height: 470px; }
-  .hello { padding-top: 22px; }
-  .town { height: 62%; }
+/* =============== responsive, by the frame's size =============== */
+
+/* Big screens: keep the card generous, cap the headline. */
+@container app (min-width: 1700px) {
+  .card { width: 460px; padding: 30px 40px 34px; }
+  .slot svg { --logo: 214px; }
 }
-@media (max-width: 520px) {
-  .page { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
-  .scene { min-height: 440px; border-radius: 26px; }
+
+/* Laptops with short screens (1366×768, 1280×720): tighten everything vertically. */
+@container app (min-width: 901px) and (max-height: 820px) {
+  .page { padding-block: 14px; gap: 16px; }
+  .scene { min-height: 0; border-radius: 28px; }
+  .brand { padding-top: 20px; }
+  .hello { padding-top: 18px; gap: 8px; }
+  .hello h1 { font-size: clamp(28px, 2.9cqi, 40px); }
+  .greet { font-size: 30px; }
+  .town { min-height: 170px; }
+  .auth { gap: 10px; }
+  .card { padding: 18px 30px 22px; }
+  .slot svg { --logo: 136px; }
+  .slot { margin-bottom: 4px; }
+  .card .lede { margin-bottom: 12px; }
+  form { gap: 10px; }
+  .field input { height: 42px; }
+  .btn { min-height: 44px; }
+  .btn-2 { min-height: 42px; margin-top: 8px; }
+}
+@container app (min-width: 901px) and (max-height: 680px) {
   .hello p.sub { display: none; }
-  .town { height: 58%; }
-  .brand { padding: 20px 22px 0; }
-  .hello { padding: 18px 22px 0; }
-  .card { padding: 24px 22px 26px; border-radius: 26px; }
+  .slot .cap { display: none; }
+}
+
+/* Tablets and phones: stack. The scene becomes a header band; the language
+   switch moves onto it so the form starts higher. */
+@container app (max-width: 900px) {
+  .page { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 14px 24px; gap: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .scene { min-height: 0; border-radius: 28px; }
+  .hello { padding: 18px 28px 0; max-width: 40rem; }
+  .hello h1 { font-size: clamp(26px, 4.6cqi, 40px); }
+  .town { flex: none; height: clamp(150px, 30cqi, 260px); min-height: 0; }
+  .auth { padding: 0; }
+  .auth-top { position: absolute; top: 32px; right: 32px; }
+  .card { width: min(480px, 100%); }
+}
+/* Tall tablets: center the stack instead of leaving the bottom empty. */
+@container app (max-width: 900px) and (min-height: 1000px) {
+  .page { min-height: 100%; align-content: center; gap: 28px; }
+  .town { height: clamp(220px, 36cqi, 320px); }
+  .hello h1 { font-size: clamp(32px, 5cqi, 44px); }
+}
+@container app (max-width: 520px) {
+  .page { padding-block: 10px 20px; gap: 12px; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+  .scene { border-radius: 24px; }
+  .brand { padding: 18px 20px 0; font-size: 19px; }
+  .brand svg { width: 28px; height: 28px; }
+  .hello { padding: 14px 20px 0; gap: 6px; }
+  .greet { font-size: 26px; }
+  html[lang="ne"] .greet { font-size: 22px; }
+  .hello h1 { font-size: clamp(22px, 6.6cqi, 30px); }
+  .hello p.sub { display: none; }
+  .town { height: clamp(120px, 38cqi, 170px); }
+  .auth-top { top: 24px; right: 22px; }
+  .lang button { padding: 4px 10px; font-size: 12.5px; }
+  .card { padding: 18px 20px 24px; border-radius: 24px; }
+  .slot svg { --logo: 156px; }
+  .card h2 { font-size: 23px; }
+}
+@container app (max-width: 360px) {
+  .card { padding: 16px 16px 22px; }
+  .brand span.word { display: none; }
+  .rule { font-size: 12px; }
+}
+/* Phones turned sideways: two columns again, scene kept small, page scrolls. */
+@container app (min-width: 600px) and (max-width: 1000px) and (max-height: 520px) {
+  .page { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); padding-block: 10px; gap: 12px; }
+  .scene { position: sticky; top: 10px; height: calc(100cqb - 20px); }
+  .hello { padding-top: 10px; }
+  .hello h1 { font-size: 22px; }
+  .hello p.sub { display: none; }
+  .greet { font-size: 24px; }
+  .town { flex: 1 1 auto; height: auto; min-height: 90px; }
+  .auth-top { position: static; }
+  .card { padding: 16px 22px 20px; }
+  .slot svg { --logo: 112px; }
+  .slot .cap { display: none; }
 }
 </style>
 
@@ -193,19 +279,26 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
     <linearGradient id="brand" gradientUnits="userSpaceOnUse" x1="32" y1="158" x2="168" y2="34">
       <stop offset="0" stop-color="#245a6e"/><stop offset="1" stop-color="#45959a"/>
     </linearGradient>
+    <filter id="crayon" x="-25%" y="-25%" width="150%" height="150%">
+      <feTurbulence id="boil" type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="1" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.4" result="m"/>
+      <feComposite in="d" in2="m" operator="in"/>
+    </filter>
   </defs>
 </svg>
 
 <div class="proto" role="region" aria-label="Prototype controls">
   <strong>Prototype</strong>
-  <div class="grp"><span>When you press Sign in:</span>
+  <div class="grp"><span>Sign in result:</span>
     <div class="seg" id="outcome">
       <button type="button" data-v="ok" aria-pressed="true">It works</button>
       <button type="button" data-v="bad" aria-pressed="false">Wrong password</button>
       <button type="button" data-v="new" aria-pressed="false">Needs new password</button>
     </div>
   </div>
-  <div class="grp"><span>Time of day:</span>
+  <div class="grp"><span>Time:</span>
     <div class="seg" id="todSeg">
       <button type="button" data-v="auto" aria-pressed="true">Now</button>
       <button type="button" data-v="morning" aria-pressed="false">Morning</button>
@@ -214,14 +307,27 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
       <button type="button" data-v="night" aria-pressed="false">Night</button>
     </div>
   </div>
+  <div class="grp"><span>Screen:</span>
+    <div class="seg" id="sizeSeg">
+      <button type="button" data-v="fit" aria-pressed="true">This window</button>
+      <button type="button" data-v="360x640" aria-pressed="false">Small phone</button>
+      <button type="button" data-v="390x844" aria-pressed="false">Phone</button>
+      <button type="button" data-v="844x390" aria-pressed="false">Phone sideways</button>
+      <button type="button" data-v="820x1180" aria-pressed="false">Tablet</button>
+      <button type="button" data-v="1366x768" aria-pressed="false">Laptop</button>
+      <button type="button" data-v="1920x1080" aria-pressed="false">Big screen</button>
+    </div>
+  </div>
   <button class="reset" type="button" id="resetAll">Start over</button>
 </div>
 
+<div class="stagewrap" id="stagewrap">
+<div id="frame">
 <div class="page">
   <section class="scene" id="scene" data-tod="morning" aria-label="EdForge">
     <div class="brand">
       <svg viewBox="12 8 176 176" aria-hidden="true"><path d="M32 158 L85 52 Q94 34 112 34 L168 34 M100 96 L168 96 M100 158 L168 158" fill="none" stroke="url(#brand)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      EdForge
+      <span class="word">EdForge</span>
     </div>
     <div class="hello">
       <p class="greet" id="greet">Good morning</p>
@@ -243,8 +349,8 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
       <div class="card" id="card">
         <div class="confetti" id="confetti"></div>
         <div class="slot">
-          <svg id="build" viewBox="12 8 176 176" aria-hidden="true" focusable="false"></svg>
-          <p class="cap" id="cap" aria-hidden="true">Let's build your day</p>
+          <svg id="logo" viewBox="-14 -18 228 196" aria-hidden="true" focusable="false"></svg>
+          <p class="cap" id="cap" aria-hidden="true">Let's color in your day</p>
         </div>
 
         <div id="vSignin">
@@ -257,7 +363,7 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
           <form id="fSignin" novalidate>
             <div>
               <label for="email" data-t="email">Email</label>
-              <div class="field" id="fEmail"><input id="email" type="email" autocomplete="email" placeholder="you@school.edu" required></div>
+              <div class="field" id="fEmail"><input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@school.edu" required></div>
             </div>
             <div>
               <label for="password" data-t="password">Password</label>
@@ -304,8 +410,10 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
     </footer>
   </section>
 </div>
+</div>
+<div class="sizelabel" id="sizelabel" hidden></div>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
-
 <script>
 (() => {
   // ================= helpers =================
@@ -318,9 +426,10 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
   const tf = (e, s) => e.setAttribute('transform', s);
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const now = () => performance.now() / 1000;
+  const $ = id => document.getElementById(id);
   const D = { stem: 'M32 158 L85 52 Q94 34 112 34 L168 34', mid: 'M100 96 L168 96', base: 'M100 158 L168 158' };
 
-  // Shared "Building Blocks" physics, the same motion as the loader.
+  // Toy-block physics for the town (same motion as the Building Blocks loader).
   function dropFx(a, H) {
     if (a < 0) return { dy: -H, sx: 1, sy: 1, op: 0 };
     if (reduce) return { dy: 0, sx: 1, sy: 1, op: 1 };
@@ -338,7 +447,7 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
   }
   const place = (fx, cx, by) => `translate(0 ${fx.dy}) translate(${cx} ${by}) scale(${fx.sx} ${fx.sy}) translate(${-cx} ${-by})`;
 
-  // ================= copy (EN from the app's auth.json; NE likewise where it exists) =================
+  // ================= copy (EN/NE from the app's auth.json where it exists) =================
   const T = {
     en: {
       greet: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Hello, night owl' },
@@ -351,7 +460,7 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
       newPw: 'New password', confirm: 'Confirm password', setPw: 'Set password', settingPw: 'Setting password...', back: 'Back to sign in',
       welcome: 'Welcome back', opening: 'Opening your school…', replay: 'Replay',
       privacy: 'Privacy', terms: 'Terms', security: 'Security', show: 'Show password', hide: 'Hide password',
-      cap: { empty: 'Let’s build your day', one: 'One block down', two: 'One more to go', building: 'Signing you in…', oops: 'Oops, let’s try that again', newpw: 'Almost there', done: 'Welcome back!' },
+      cap: { empty: 'Let’s color in your day', one: 'One color down', two: 'One more to go', building: 'Signing you in…', oops: 'Oops, let’s try that again', newpw: 'Almost there', done: 'Have a great day!' },
       rules: ['8+ characters', 'A number', 'Upper and lower case', 'Both match'],
       toastForgot: 'In the app, this opens the password reset page.', toastRequest: 'In the app, this opens an access request email.', toastLegal: 'In the app, this opens the page.',
       letters: ['A', 'B', 'C']
@@ -367,7 +476,7 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
       newPw: 'नयाँ पासवर्ड', confirm: 'पासवर्ड पुष्टि गर्नुहोस्', setPw: 'पासवर्ड सेट गर्नुहोस्', settingPw: 'पासवर्ड सेट हुँदैछ...', back: 'साइन इनमा फर्कनुहोस्',
       welcome: 'फेरि स्वागत छ', opening: 'तपाईंको विद्यालय खुल्दैछ…', replay: 'फेरि हेर्नुहोस्',
       privacy: 'गोपनीयता', terms: 'सर्तहरू', security: 'सुरक्षा', show: 'पासवर्ड देखाउनुहोस्', hide: 'पासवर्ड लुकाउनुहोस्',
-      cap: { empty: 'आजको दिन बनाऔँ', one: 'एउटा ब्लक तयार', two: 'अब एउटा मात्र बाँकी', building: 'साइन इन हुँदैछ…', oops: 'फेरि प्रयास गरौँ', newpw: 'लगभग पुगियो', done: 'फेरि स्वागत छ!' },
+      cap: { empty: 'आजको दिन रङ्गाऔँ', one: 'एउटा रङ भरियो', two: 'अब एउटा मात्र बाँकी', building: 'साइन इन हुँदैछ…', oops: 'फेरि प्रयास गरौँ', newpw: 'लगभग पुगियो', done: 'शुभ दिन!' },
       rules: ['८+ अक्षर', 'एउटा अंक', 'ठूलो र सानो अक्षर', 'दुवै मिल्छन्'],
       toastForgot: 'एपमा, यसले पासवर्ड रिसेट पृष्ठ खोल्छ।', toastRequest: 'एपमा, यसले पहुँच अनुरोध इमेल खोल्छ।', toastLegal: 'एपमा, यसले पृष्ठ खोल्छ।',
       letters: ['क', 'ख', 'ग']
@@ -410,11 +519,12 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
   el('path', { d: 'M16 0 L-6 0 L-11 9 Z', fill: '#bccbfa', ...pst }, pi);
   el('path', { d: 'M16 0 L-13 -10 L-6 0 Z', fill: '#fff', ...pst }, pi);
 
-  // hills + ground
+  // hills + ground (drawn wider than the viewBox so wide or narrow frames never show an edge)
+  el('path', { d: 'M-700 312 C -560 280 -420 284 -300 304 C -180 284 -80 290 -20 306 L-20 330 L-700 330 Z M660 306 C 760 280 880 284 980 304 C 1100 282 1220 290 1340 310 L1340 330 L660 330 Z', fill: '#d8ecd2' }, hills);
   el('path', { d: 'M-20 318 C 60 250 150 250 240 300 C 300 270 360 262 420 290 C 500 236 600 240 670 300 L670 330 L-20 330 Z', fill: '#d8ecd2' }, hills);
   el('path', { d: 'M-20 318 C 90 284 170 290 260 312 C 380 288 520 284 670 314 L670 330 L-20 330 Z', fill: '#c7e3bf' }, hills);
-  el('rect', { x: -20, y: 318, width: 680, height: 60, fill: '#b9dcae' }, ground);
-  el('rect', { x: -20, y: 318, width: 680, height: 3, fill: '#a6d09a' }, ground);
+  el('rect', { x: -700, y: 318, width: 2040, height: 400, fill: '#b9dcae' }, ground);
+  el('rect', { x: -700, y: 318, width: 2040, height: 3, fill: '#a6d09a' }, ground);
 
   // toy-block objects. Each: a group with an anchor (cx, by) for squash, a drop delay, optional hop.
   const OBJ = [];
@@ -516,56 +626,146 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
     el('circle', { cx: 596, cy: 232, r: 5, fill: '#fff', opacity: .3 }, g);
   });
 
-  // ================= the build slot (logo assembled by the form) =================
-  const build = document.getElementById('build');
-  const sock = el('g', {}, build);
-  ['stem', 'mid', 'base'].forEach(k => {
-    el('path', { d: D[k], fill: 'none', stroke: '#e6f1e8', 'stroke-width': 18, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sock);
-    el('path', { d: D[k], fill: 'none', stroke: '#c3d9c9', 'stroke-width': 2, 'stroke-dasharray': '1 7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sock);
-  });
-  const markG = el('g', {}, build);
-  const PS = {
-    base: { face: '#754fc5', side: '#4c2f8e', cx: 134, by: 166.5, dir: 1 },
-    mid: { face: '#e5844d', side: '#b25c2c', cx: 134, by: 104.5, dir: -1 },
-    stem: { face: 'url(#brand)', side: '#173f4e', cx: 100, by: 166.5, dir: -1 }
-  };
-  Object.entries(PS).forEach(([k, p]) => {
-    p.g = el('g', { opacity: 0 }, markG);
-    el('path', { d: D[k], fill: 'none', stroke: p.side, 'stroke-width': 17, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(0 5.5)' }, p.g);
-    el('path', { d: D[k], fill: 'none', stroke: p.face, 'stroke-width': 17, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p.g);
-    const hl = el('path', { d: D[k], fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .42, pathLength: 1, transform: 'translate(-1 -3.6)' }, p.g);
-    hl.style.strokeDasharray = '.42 2'; hl.style.strokeDashoffset = '-.14';
-    p.state = 'out'; p.t0 = -9; p.anim = 'none';
-  });
-  let markAnim = { kind: 'none', t0: 0 };
-  function setPiece(k, state) {
-    const p = PS[k];
-    if (p.state === state) return;
-    p.state = state; p.t0 = now();
-    p.anim = state === 'in' ? 'drop' : state === 'out' ? 'lift' : 'tumble';
-    if (state === 'tumble') p.state = 'out';
+
+  // ================= the crayon logo above the form =================
+  // Outlines are drawn on load; filling the form colors each stroke in with a
+  // scribbling crayon. The lines "boil" (hand-drawn wobble) the whole time.
+  const logo = $('logo');
+  const art = el('g', { filter: 'url(#crayon)' }, logo);
+  const boil = $('boil');
+  const COL = { stem: '#2f7d84', mid: '#e5844d', base: '#754fc5' };
+  let seed = 11;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  function zigzag(d) {
+    const g = el('path', { d, fill: 'none', stroke: 'none' }, logo), L = g.getTotalLength();
+    const P = s => g.getPointAtLength(clamp(s, 0, L));
+    const a0 = P(0), a1 = P(1), b0 = P(L - 1), b1 = P(L);
+    const t0 = { x: a1.x - a0.x, y: a1.y - a0.y }, t1 = { x: b1.x - b0.x, y: b1.y - b0.y };
+    const pts = []; let i = 0;
+    for (let s = -7; s <= L + 7; s += 2.7, i++) {
+      let p, tx, ty;
+      if (s < 0) { p = { x: a0.x + t0.x * s, y: a0.y + t0.y * s }; tx = t0.x; ty = t0.y; }
+      else if (s > L) { p = { x: b1.x + t1.x * (s - L), y: b1.y + t1.y * (s - L) }; tx = t1.x; ty = t1.y; }
+      else { const a = P(s - .6), b = P(s + .6), n = Math.hypot(b.x - a.x, b.y - a.y) || 1; p = P(s); tx = (b.x - a.x) / n; ty = (b.y - a.y) / n; }
+      const over = s < 0 ? -s : s > L ? s - L : 0, k = Math.sqrt(Math.max(0, 1 - (over / 8.2) ** 2));
+      const amp = 6.6 * k * (.85 + .3 * rnd()) * (i % 2 ? 1 : -1);
+      pts.push(`${(p.x - ty * amp).toFixed(1)} ${(p.y + tx * amp).toFixed(1)}`);
+    }
+    g.remove();
+    return 'M' + pts.join(' L');
   }
-  function pieceFx(p, t) {
-    const a = t - p.t0;
-    if (p.anim === 'drop') { const f = dropFx(a, 220); return { ...f, rot: 0, dx: 0 }; }
-    if (p.anim === 'lift') { const u = reduce ? 1 : clamp(a / .32); return { dy: -50 * easeInOut(u), sx: 1, sy: 1, op: 1 - u, rot: 0, dx: 0 }; }
-    if (p.anim === 'tumble') { const v = reduce ? 1 : clamp(a / .7); return { dy: 240 * v * v, sx: 1, sy: 1, op: 1 - clamp((v - .55) / .45), rot: p.dir * 55 * v, dx: p.dir * 26 * v }; }
-    return { dy: 0, sx: 1, sy: 1, op: p.state === 'in' ? 1 : 0, rot: 0, dx: 0 };
+  function dpath(parent, d, a) {
+    const p = el('path', { d, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, ...a }, parent);
+    p.style.strokeDasharray = '1 3'; p.style.strokeDashoffset = '1.2'; return p;
+  }
+  const GUIDE = {}, LAYERS = {};
+  ['stem', 'mid', 'base'].forEach(k => {
+    const zd = zigzag(D[k]);
+    LAYERS[k] = {
+      outer: dpath(art, D[k], { stroke: COL[k], 'stroke-width': 21 }),
+      inner: dpath(art, D[k], { stroke: '#ffffff', 'stroke-width': 10 }),
+      wash: dpath(art, D[k], { stroke: COL[k], 'stroke-width': 11, opacity: .3 }),
+      fill: dpath(art, zd, { stroke: COL[k], 'stroke-width': 4.2 })
+    };
+    GUIDE['o_' + k] = el('path', { d: D[k], fill: 'none', stroke: 'none' }, logo);
+    GUIDE['h_' + k] = el('path', { d: zd, fill: 'none', stroke: 'none' }, logo);
+  });
+  const starD = (() => { let d = ''; for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; d += (i ? 'L' : 'M') + (8 + r * Math.cos(a)).toFixed(1) + ' ' + (4 + r * Math.sin(a)).toFixed(1) + ' '; } return d + 'Z'; })();
+  const DOOD = {
+    star: { d: starD, c: '#ce9133' },
+    sparkle: { d: 'M184 12 l9 -9 M190 22 l12 -1 M176 6 l1 -11', c: '#e5844d' },
+    heart: { d: 'M202 128 C 184 114 188 98 202 108 C 216 98 220 114 202 128 Z', c: '#c2514c' },
+    grass: { d: 'M-2 116 l6 -9 l6 9 l6 -9 l6 9', c: '#62a768' }
+  };
+  Object.entries(DOOD).forEach(([n, o]) => { o.p = dpath(art, o.d, { stroke: o.c, 'stroke-width': 4.4 }); GUIDE['d_' + n] = el('path', { d: o.d, fill: 'none', stroke: 'none' }, logo); });
+  const DCOL = { star: '#ce9133', sparkle: '#e5844d', heart: '#c2514c', grass: '#62a768' };
+
+  // the crayon itself (tip at origin, body along +x)
+  const cray = el('g', { opacity: 0 }, logo), crayIn = el('g', {}, cray);
+  const crTip = el('path', { d: 'M0 0 L12 -6.2 L12 6.2 Z' }, crayIn);
+  const crBody = el('rect', { x: 11.5, y: -7, width: 52, height: 14, rx: 2.5 }, crayIn);
+  el('rect', { x: 21, y: -7, width: 32, height: 14, fill: '#fffaf0', opacity: .92 }, crayIn);
+  const crBand1 = el('rect', { x: 23, y: -7, width: 2.2, height: 14 }, crayIn);
+  const crBand2 = el('rect', { x: 49, y: -7, width: 2.2, height: 14 }, crayIn);
+  const crWave = el('path', { d: 'M29 0 q 3 -3 6 0 t 6 0 t 6 0', fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, crayIn);
+  const crEnd = el('rect', { x: 59, y: -7, width: 5, height: 14, rx: 2.5, opacity: .7, fill: '#1d3533' }, crayIn);
+  function crayonColor(c) { [crTip, crBody, crBand1, crBand2].forEach(e => e.setAttribute('fill', c)); crWave.setAttribute('stroke', c); }
+  const cr = { x: 230, y: -40, a: -55, op: 0 };
+
+  // value store + a job queue: one crayon, one job at a time
+  const V = {};
+  const val = k => V[k] || 0;
+  let queue = [], job = null;
+  function push(key, to, dur, opts = {}) {
+    queue = queue.filter(j => j.key !== key);
+    queue.push({ key, to, dur: reduce ? .001 : dur, crayon: opts.crayon !== false && to > val(key), color: opts.color });
+  }
+  function colorOf(key) { const [kind, name] = key.split('_'); return kind === 'd' ? DCOL[name] : COL[name]; }
+  function headOf(key, v) { const g = GUIDE[key]; const q = g.getPointAtLength(clamp(v) * g.getTotalLength()); return q; }
+
+  const L_ = {
+    outline() { ['stem', 'mid', 'base'].forEach((k, i) => push('o_' + k, 1, i ? .45 : .9)); },
+    doodle(n, on, dur = .45) { push('d_' + n, on ? 1 : 0, on ? dur : .2); },
+    clearAll(withOutlines) {
+      queue = []; job = null;
+      Object.keys(V).forEach(k => { if (withOutlines || !k.startsWith('o_')) V[k] = 0; });
+    }
+  };
+  let shakeAt = -9, wiggleAt = -9, busyLoop = false, doneState = false, idleAt = 0, busyIdx = 0;
+
+  function stepLogo(t, dt) {
+    if (!job && queue.length) { job = queue.shift(); job.from = val(job.key); job.t0 = t; }
+    if (job) {
+      const u = clamp((t - job.t0) / job.dur);
+      V[job.key] = lerp(job.from, job.to, job.key.startsWith('h_') ? u : easeInOut(u));
+      if (job.crayon) {
+        const h = headOf(job.key, V[job.key]);
+        cr.x = h.x; cr.y = h.y; cr.op = Math.min(1, cr.op + dt * 8);
+        cr.a = -55 + (job.key.startsWith('h_') ? 7 * Math.sin(t * 34) : 3 * Math.sin(t * 20));
+        crayonColor(colorOf(job.key));
+      }
+      if (u >= 1) { job = null; idleAt = t; }
+    }
+    if (!job || !job.crayon) {
+      cr.op = Math.max(0, cr.op - dt * 4);
+      cr.x = lerp(cr.x, 222, .08); cr.y = lerp(cr.y, -30, .08);
+    }
+    // keep it alive: doodles loop while signing in; a sparkle twinkles when idle
+    if (!job && !queue.length) {
+      if (busyLoop) {
+        const names = ['star', 'heart', 'grass', 'sparkle'];
+        if (names.every(n => val('d_' + n) >= 1)) names.forEach(n => L_.doodle(n, false));
+        else { const n = names[busyIdx++ % 4]; if (val('d_' + n) < 1) L_.doodle(n, true, .4); }
+      } else if (!doneState && t - idleAt > 3.2) {
+        L_.doodle('sparkle', val('d_sparkle') < 1, .35); idleAt = t;
+      }
+    }
+    // render
+    const draw = (p, v) => { p.style.strokeDashoffset = v <= 0.003 ? 1.2 : (1 - v); };
+    ['stem', 'mid', 'base'].forEach(k => { draw(LAYERS[k].outer, val('o_' + k)); draw(LAYERS[k].inner, val('o_' + k)); draw(LAYERS[k].wash, val('h_' + k)); draw(LAYERS[k].fill, val('h_' + k)); });
+    Object.keys(DOOD).forEach(n => draw(DOOD[n].p, val('d_' + n)));
+    tf(cray, `translate(${cr.x} ${cr.y}) rotate(${cr.a})`); cray.setAttribute('opacity', reduce ? 0 : cr.op);
+    const sa = t - shakeAt, wa = t - wiggleAt;
+    let T_ = '';
+    if (!reduce && sa < .5) T_ = `translate(${7 * Math.sin(sa * 40) * (1 - sa / .5)} 0)`;
+    else if (!reduce && wa < .7) { const w = wa / .7; T_ = `translate(0 ${-8 * bump(w)}) rotate(${5 * Math.sin(w * Math.PI * 4) * (1 - w)} 100 166)`; }
+    tf(art, T_);
+    if (!reduce && Math.floor(t / .12) !== stepLogo.lastSeed) { stepLogo.lastSeed = Math.floor(t / .12); boil.setAttribute('seed', 1 + stepLogo.lastSeed % 4); }
   }
 
   // ================= form logic =================
-  const $ = id => document.getElementById(id);
   const email = $('email'), pw = $('password'), bSignin = $('bSignin'), err = $('err'), cap = $('cap');
   const newPw = $('newPw'), confirmPw = $('confirmPw'), bNew = $('bNew');
   let outcome = 'ok', busy = false, view = 'signin', capKey = 'empty';
   const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+  const target = { base: 0, mid: 0, stem: 0 };
+  function want(k, on) { if (target[k] === +on) return; target[k] = +on; push('h_' + k, on ? 1 : 0, on ? .75 : .3); }
   function setCap(k) { capKey = k; cap.textContent = tr().cap[k]; }
   function refreshSignin() {
     const eOk = emailOk(email.value), pOk = pw.value.length >= 6;
     $('fEmail').classList.toggle('ok', eOk); $('fPw').classList.toggle('ok', pOk);
     if (!busy) {
-      setPiece('base', eOk ? 'in' : 'out');
-      setPiece('mid', pOk ? 'in' : 'out');
+      want('base', eOk); want('mid', pOk);
       setCap(eOk && pOk ? 'two' : (eOk || pOk) ? 'one' : 'empty');
     }
     bSignin.disabled = busy || !email.value.trim() || !pw.value;
@@ -582,46 +782,39 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
     if (busy || !email.value.trim() || !pw.value) return;
     busy = true; err.hidden = true;
     setBusy(bSignin, true, 'signingIn');
-    setPiece('base', 'in'); setPiece('mid', 'in'); setPiece('stem', 'in');
+    want('base', true); want('mid', true); want('stem', true);
     setCap('building');
-    markAnim = { kind: 'wave', t0: now() + .75 };
-    setTimeout(() => {
-      if (outcome === 'ok') succeed();
-      else if (outcome === 'bad') fail();
-      else needNew();
-    }, reduce ? 900 : 2100);
+    busyLoop = true;
+    setTimeout(() => { if (outcome === 'ok') succeed(); else if (outcome === 'bad') fail(); else needNew(); }, reduce ? 900 : 2600);
   });
+  function stopBusyDoodles() { busyLoop = false; queue = queue.filter(j => !j.key.startsWith('d_')); }
   function fail() {
-    markAnim = { kind: 'none', t0: 0 };
-    ['stem', 'mid', 'base'].forEach((k, i) => setTimeout(() => setPiece(k, 'tumble'), i * 110));
-    busy = false;
-    setBusy(bSignin, false, 'signIn');
+    stopBusyDoodles(); shakeAt = now();
+    want('stem', false); want('mid', false);
+    Object.keys(DOOD).forEach(n => L_.doodle(n, false));
+    busy = false; setBusy(bSignin, false, 'signIn');
     err.hidden = false; err.style.animation = 'none'; void err.offsetWidth; err.style.animation = '';
     pw.value = ''; pw.focus();
     setCap('oops');
-    setTimeout(() => { if (!busy) refreshSignin(); }, reduce ? 50 : 900);
-    bSignin.disabled = true;
+    refreshSignin(); setCap('oops');
   }
   function needNew() {
-    markAnim = { kind: 'wiggle', t0: now() };
+    stopBusyDoodles(); wiggleAt = now();
     busy = false; setBusy(bSignin, false, 'signIn');
     $('vSignin').hidden = true; $('vNew').hidden = false; view = 'new';
     setCap('newpw'); renderRules(); newPw.focus();
   }
   function succeed() {
-    markAnim = { kind: 'wiggle', t0: now() };
-    confetti();
+    stopBusyDoodles(); doneState = true;
+    want('base', true); want('mid', true); want('stem', true);
+    Object.keys(DOOD).forEach(n => { if (val('d_' + n) < 1) L_.doodle(n, true, .25); });
+    wiggleAt = now() + .2; confetti();
     $('vSignin').hidden = true; $('vNew').hidden = true; $('vDone').hidden = false; view = 'done';
     setCap('done');
-    setTimeout(() => { if (view === 'done') markAnim = { kind: 'wave', t0: now() }; }, 900);
   }
 
-  // new password rules as little blocks
-  const RC = [['#754fc5', '#e8ddfc', '#482e82'], ['#e5844d', '#f5dcca', '#804224'], ['#ce9133', '#fbeab0', '#745420'], ['#35746e', '#d9ece6', '#214946']];
-  function rulesMet() {
-    const v = newPw.value;
-    return [v.length >= 8, /\d/.test(v), /[a-z]/.test(v) && /[A-Z]/.test(v), v.length > 0 && v === confirmPw.value];
-  }
+  const RC = [['#754fc5', '#e8ddfc', '#482e82'], ['#e5844d', '#f5dcca', '#804224'], ['#ce9133', '#fbeab0', '#745420'], ['#2f7d84', '#d9ece6', '#214946']];
+  function rulesMet() { const v = newPw.value; return [v.length >= 8, /\d/.test(v), /[a-z]/.test(v) && /[A-Z]/.test(v), v.length > 0 && v === confirmPw.value]; }
   function renderRules() {
     const met = rulesMet(), box = $('rules');
     if (!box.children.length) box.innerHTML = tr().rules.map((r, i) => `<span class="rule" style="--rc:${RC[i][0]};--rc-bg:${RC[i][1]};--rc-ink:${RC[i][2]}"><i></i><span>${r}</span></span>`).join('');
@@ -632,13 +825,11 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
   $('fNew').addEventListener('submit', e => {
     e.preventDefault();
     if (busy || !rulesMet().every(Boolean)) return;
-    busy = true; setBusy(bNew, true, 'settingPw'); setCap('building');
-    markAnim = { kind: 'wave', t0: now() };
-    setTimeout(() => { busy = false; setBusy(bNew, false, 'setPw'); succeed(); }, reduce ? 800 : 1600);
+    busy = true; setBusy(bNew, true, 'settingPw'); setCap('building'); busyLoop = true;
+    setTimeout(() => { busy = false; setBusy(bNew, false, 'setPw'); succeed(); }, reduce ? 800 : 1800);
   });
-  $('backBtn').addEventListener('click', () => resetForm());
+  $('backBtn').addEventListener('click', () => resetForm(false));
 
-  // show / hide password
   const EYE = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 10S5 4 10 4s8.2 6 8.2 6-3.2 6-8.2 6S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>';
   const EYE_OFF = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l14 14M8.2 4.3A8 8 0 0 1 10 4c5 0 8.2 6 8.2 6a14 14 0 0 1-2.3 2.9M5.4 5.6A14 14 0 0 0 1.8 10S5 16 10 16a7.7 7.7 0 0 0 3.3-.8"/><path d="M8.2 8.3a2.6 2.6 0 0 0 3.5 3.5"/></svg>';
   document.querySelectorAll('[data-eye]').forEach(b => {
@@ -652,24 +843,24 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
     });
   });
 
-  // toasts for links that leave the page in the real app
   const toast = $('toast'); let toastT;
   function showToast(msg) { toast.textContent = msg; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => toast.hidden = true, 2600); }
   document.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', () => showToast(tr()[b.dataset.toast])));
   document.querySelectorAll('.foot nav button').forEach(b => b.addEventListener('click', () => showToast(tr().toastLegal)));
 
-  // confetti: tiny blocks burst from the logo
+  // confetti: little crayon dashes burst from the logo
   const conf = $('confetti');
   let bits = [];
   function confetti() {
     if (reduce) return;
-    const card = $('card').getBoundingClientRect(), r = build.getBoundingClientRect();
-    const ox = r.left - card.left + r.width / 2, oy = r.top - card.top + r.height / 2;
-    const cols = ['#754fc5', '#e5844d', '#ce9133', '#45959a', '#486ad9', '#c2514c', '#7cbf7e'];
+    const card = $('card'), cr_ = card.getBoundingClientRect(), r = logo.getBoundingClientRect();
+    const s = cr_.width / card.offsetWidth || 1;
+    const ox = (r.left - cr_.left + r.width / 2) / s, oy = (r.top - cr_.top + r.height / 2) / s;
+    const cols = ['#754fc5', '#e5844d', '#ce9133', '#2f7d84', '#486ad9', '#c2514c', '#62a768'];
     conf.innerHTML = ''; bits = [];
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 24; i++) {
       const d = document.createElement('i'); d.style.background = cols[i % cols.length];
-      const s = 6 + (i % 3) * 3; d.style.width = d.style.height = s + 'px';
+      d.style.width = (12 + (i % 3) * 4) + 'px'; d.style.height = '5px';
       conf.appendChild(d);
       const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = 260 + Math.random() * 220;
       bits.push({ d, x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 360, vr: (Math.random() - .5) * 720, t0: now() });
@@ -689,38 +880,56 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
 
   // ================= time of day =================
   let todPick = 'auto';
-  const todNow = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h < 16 && h >= 11 ? 'afternoon' : h >= 16 && h < 19 ? 'evening' : 'night'; };
+  const todNow = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 16 ? 'afternoon' : h >= 16 && h < 19 ? 'evening' : 'night'; };
   const SUN = { morning: [96, 120], afternoon: [520, 64], evening: [560, 150], night: [520, 70] };
   function applyTod() {
     const tod = todPick === 'auto' ? todNow() : todPick;
     $('scene').dataset.tod = tod;
     $('greet').textContent = tr().greet[tod];
-    const [sx, sy] = SUN[tod];
-    sun.dataset.x = sx; sun.dataset.y = sy;
+    const [sx, sy] = SUN[tod]; sun.dataset.x = sx; sun.dataset.y = sy;
     sun.setAttribute('opacity', tod === 'night' ? 0 : 1);
     moon.setAttribute('opacity', tod === 'night' ? 1 : 0);
     stars.forEach(s => s.dataset.on = tod === 'night' ? 1 : 0);
   }
-  document.querySelectorAll('#todSeg button').forEach(b => b.addEventListener('click', () => {
-    todPick = b.dataset.v; document.querySelectorAll('#todSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); applyTod();
-  }));
-  document.querySelectorAll('#outcome button').forEach(b => b.addEventListener('click', () => {
-    outcome = b.dataset.v; document.querySelectorAll('#outcome button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  }));
+  function segGroup(id, fn) {
+    document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', String(x === b))); fn(b.dataset.v);
+    }));
+  }
+  segGroup('todSeg', v => { todPick = v; applyTod(); });
+  segGroup('outcome', v => { outcome = v; });
+
+  // ================= screen preview =================
+  const wrapS = $('stagewrap'), frame = $('frame'), sizeLabel = $('sizelabel');
+  let preset = null;
+  function fit() {
+    if (!preset) { wrapS.classList.remove('preview'); frame.removeAttribute('style'); sizeLabel.hidden = true; return; }
+    wrapS.classList.add('preview');
+    const r = wrapS.getBoundingClientRect();
+    const s = Math.min(1, (r.width - 40) / preset.w, (r.height - 60) / preset.h);
+    frame.style.width = preset.w + 'px'; frame.style.height = preset.h + 'px';
+    frame.style.transform = `translateX(-50%) scale(${s})`;
+    sizeLabel.hidden = false;
+    sizeLabel.textContent = `${preset.w} × ${preset.h}` + (s < .999 ? ` · shown at ${Math.round(s * 100)}%` : '');
+  }
+  segGroup('sizeSeg', v => { preset = v === 'fit' ? null : { w: +v.split('x')[0], h: +v.split('x')[1] }; fit(); frame.scrollTop = 0; });
+  window.addEventListener('resize', fit);
 
   // ================= reset =================
   let townT0 = now();
-  function resetForm() {
-    busy = false; view = 'signin';
+  function resetForm(full) {
+    busy = false; busyLoop = false; doneState = false; view = 'signin';
     $('vSignin').hidden = false; $('vNew').hidden = true; $('vDone').hidden = true; err.hidden = true;
     email.value = ''; pw.value = ''; newPw.value = ''; confirmPw.value = ''; $('rules').innerHTML = '';
     setBusy(bSignin, false, 'signIn'); setBusy(bNew, false, 'setPw');
-    markAnim = { kind: 'none', t0: 0 }; conf.innerHTML = ''; bits = [];
-    ['stem', 'mid', 'base'].forEach(k => { if (PS[k].state === 'in') setPiece(k, 'out'); });
+    conf.innerHTML = ''; bits = [];
+    target.base = target.mid = target.stem = 0;
+    if (full) { L_.clearAll(true); L_.outline(); }
+    else { queue = []; job = null; ['stem', 'mid', 'base'].forEach(k => push('h_' + k, 0, .3, { crayon: false })); Object.keys(DOOD).forEach(n => push('d_' + n, 0, .2, { crayon: false })); }
     refreshSignin();
   }
-  $('replayBtn').addEventListener('click', resetForm);
-  $('resetAll').addEventListener('click', () => { resetForm(); townT0 = now(); });
+  $('replayBtn').addEventListener('click', () => resetForm(false));
+  $('resetAll').addEventListener('click', () => { resetForm(true); townT0 = now(); });
 
   // ================= parallax =================
   const scene = $('scene'); let px = 0, py = 0, tx = 0, ty = 0;
@@ -728,20 +937,18 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
   scene.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
 
   // ================= loop =================
-  let nextHop = 2.4;
-  function frame() {
-    const t = now(), ta = t - townT0;
-    // parallax
+  let nextHop = 2.4, last = now();
+  function frameTick() {
+    const t = now(), dt = Math.min(.064, t - last), ta = t - townT0; last = t;
     px = lerp(px, tx, .06); py = lerp(py, ty, .06);
     tf(sky, `translate(${-14 * px} ${-8 * py})`);
     tf(hills, `translate(${-7 * px} ${-3 * py})`);
-    // sun / moon / stars / clouds / plane
     const sx = +sun.dataset.x || 96, sy = +sun.dataset.y || 120;
     tf(sun, `translate(${sx} ${sy + (reduce ? 0 : 2 * Math.sin(t * 1.3))})`);
     if (!reduce) tf(rays, `rotate(${t * 12})`);
-    tf(moon, `translate(520 70)`);
+    tf(moon, 'translate(520 70)');
     stars.forEach((s, i) => s.setAttribute('opacity', s.dataset.on === '1' ? (reduce ? .9 : .45 + .45 * Math.sin(t * 2 + i)) : 0));
-    clouds.forEach(c => { const x = reduce ? c.x : ((c.x + t * 9) % 760) - 60; tf(c.o, `translate(${x} ${c.y}) scale(${c.s})`); });
+    clouds.forEach(c => { const x = reduce ? c.x : ((c.x + 360 + t * 9) % 1400) - 360; tf(c.o, `translate(${x} ${c.y}) scale(${c.s})`); });
     if (!reduce) {
       const pc = (t % 16) / 5.5;
       if (pc <= 1) {
@@ -750,7 +957,6 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
         plane.setAttribute('opacity', 1); pMaskPath.style.strokeDashoffset = pL * (1 - u); pTrail.setAttribute('opacity', .35);
       } else { plane.setAttribute('opacity', 0); pTrail.setAttribute('opacity', .35 * (1 - clamp((pc - 1) / .5))); }
     }
-    // flag
     if (flag) {
       let top = '', bot = '';
       for (let i = 0; i <= 8; i++) {
@@ -760,49 +966,30 @@ label { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-2)
       }
       flag.setAttribute('d', top + bot + ' Z');
     }
-    // real clock
     const d = new Date(), mm = d.getMinutes() + d.getSeconds() / 60, hh = (d.getHours() % 12) + mm / 60;
     tf(clockH, `rotate(${hh * 30} 230 224)`); tf(clockM, `rotate(${mm * 6} 230 224)`);
-    // occasional idle hop
-    if (!reduce && ta > nextHop) {
-      const cands = OBJ.filter(o => o.hop); const o = cands[Math.floor(Math.random() * cands.length)];
-      o.hopAt = t; nextHop = ta + 2.2 + Math.random() * 2;
-    }
-    // town objects: drop in on load, then hop when asked
+    if (!reduce && ta > nextHop) { const cands = OBJ.filter(o => o.hop); cands[Math.floor(Math.random() * cands.length)].hopAt = t; nextHop = ta + 2.2 + Math.random() * 2; }
     OBJ.forEach(o => {
       const f = dropFx(ta - o.delay, o.H), h = hopFx(t - o.hopAt);
-      const fx = { dy: f.dy + h.dy, sx: f.sx * h.sx, sy: f.sy * h.sy };
-      tf(o.g, place(fx, o.cx, o.by)); o.g.setAttribute('opacity', f.op);
+      tf(o.g, place({ dy: f.dy + h.dy, sx: f.sx * h.sx, sy: f.sy * h.sy }, o.cx, o.by)); o.g.setAttribute('opacity', f.op);
     });
-    // letters flip on language change
-    const fa = t - flipAt, half = fa < .18 && !reduce;
-    LET.forEach((L, i) => {
-      const want = tr().letters[i];
+    const fa = t - flipAt;
+    LET.forEach((Lt, i) => {
+      const wantL = tr().letters[i];
       const k = reduce ? 1 : Math.abs(Math.cos(Math.PI * clamp(fa / .36)));
-      if ((fa >= .18 || reduce) && L.t.textContent !== want) { L.t.textContent = want; L.t.setAttribute('font-size', lang === 'ne' ? 24 : 25); L.t.setAttribute('font-family', lang === 'ne' ? 'Mukta, sans-serif' : 'Outfit, sans-serif'); }
-      tf(L.t, `translate(${L.cx} ${L.cy}) scale(1 ${fa < .36 ? Math.max(.02, k) : 1}) translate(${-L.cx} ${-L.cy})`);
+      if ((fa >= .18 || reduce) && Lt.t.textContent !== wantL) { Lt.t.textContent = wantL; Lt.t.setAttribute('font-family', lang === 'ne' ? 'Mukta, sans-serif' : 'Outfit, sans-serif'); }
+      tf(Lt.t, `translate(${Lt.cx} ${Lt.cy}) scale(1 ${fa < .36 ? Math.max(.02, k) : 1}) translate(${-Lt.cx} ${-Lt.cy})`);
     });
-    // logo pieces
-    const mk = markAnim, ma = t - mk.t0;
-    Object.entries(PS).forEach(([k, p], i) => {
-      const f = pieceFx(p, t);
-      let dy = f.dy;
-      if (mk.kind === 'wave' && ma > 0 && !reduce && p.state === 'in') { const ph = ((ma - i * .14) % .9 + .9) % .9; dy += -9 * bump(ph / .4); }
-      tf(p.g, `translate(${f.dx} ${dy}) translate(${p.cx} ${p.by}) rotate(${f.rot}) scale(${f.sx} ${f.sy}) translate(${-p.cx} ${-p.by})`);
-      p.g.setAttribute('opacity', f.op);
-    });
-    const w = clamp(ma / .6);
-    tf(markG, mk.kind === 'wiggle' && !reduce ? `translate(0 ${-8 * bump(w)}) rotate(${5 * Math.sin(w * Math.PI * 4) * (1 - w)} 100 166)` : '');
-    // confetti
+    stepLogo(t, dt);
     bits.forEach(b => {
       const a = t - b.t0;
       b.d.style.transform = `translate(${b.x + b.vx * a}px, ${b.y + b.vy * a + 620 * a * a}px) rotate(${b.r + b.vr * a}deg)`;
       b.d.style.opacity = String(1 - clamp((a - 1) / .5));
     });
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frameTick);
   }
 
-  applyLang('en'); applyTod(); refreshSignin();
-  requestAnimationFrame(frame);
+  applyLang('en'); applyTod(); L_.outline(); refreshSignin();
+  requestAnimationFrame(frameTick);
 })();
 </script>
