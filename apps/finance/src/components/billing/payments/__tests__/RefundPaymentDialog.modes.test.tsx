@@ -17,7 +17,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `NPR ${n}` }) }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 const approver = vi.hoisted(() => ({ value: true }))
-vi.mock('../../../../lib/concession-approver', () => ({ useIsConcessionApprover: () => approver.value }))
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => approver.value }))
 vi.mock('framer-motion', () => ({
   motion: { div: ({ children, initial: _i, animate: _a, exit: _e, ...rest }: Record<string, unknown>) => <div {...rest}>{children as React.ReactNode}</div> },
 }))

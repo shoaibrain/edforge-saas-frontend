@@ -43,6 +43,8 @@ export interface LedgerRow {
   balance: number
   descriptions: string[]
   link?: LedgerLink
+  /** A previous balance's as-of day (FIN-6.4), from the statement line. */
+  effectiveDate?: string
 }
 
 /**
@@ -145,6 +147,7 @@ function groupLines(lines: readonly StatementLine[]): LedgerRow[] {
       balance: line.balance,
       descriptions: [line.description],
       link: linkOf(kind, line),
+      ...(line.effectiveDate && (kind === 'previous' || kind === 'previousChanged') && { effectiveDate: line.effectiveDate }),
     })
   })
   return rows

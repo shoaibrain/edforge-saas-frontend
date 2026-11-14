@@ -33,3 +33,6 @@ export {
   useAllPermissions,
 } from './hooks'
 
+
+// Concessions (lowering what a family owes): Principal at the school or TenantAdmin
+export { isConcessionApprover, useIsConcessionApprover } from './concession-approver'

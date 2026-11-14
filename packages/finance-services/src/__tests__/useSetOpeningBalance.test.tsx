@@ -47,7 +47,7 @@ describe('useSetOpeningBalance', () => {
       amount: 5000,
       asOf: '2026-04-12',
       note: 'BS 2082 carry-forward',
-    })
+    }, undefined)
   })
 
   it('invalidates studentAccounts + ledger query keys on success', async () => {

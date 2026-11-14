@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { UserIdentity } from '@edforge/types'
-import { isConcessionApprover } from '../concession-approver'
+import { isConcessionApprover } from './concession-approver'
 
 const user = (over: Partial<UserIdentity>): UserIdentity =>
   ({ id: 'u', email: 'e', name: 'n', globalRole: 'StandardUser', tenantId: 't', assignments: {}, ...over }) as UserIdentity

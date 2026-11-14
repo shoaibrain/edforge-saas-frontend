@@ -1,12 +1,12 @@
 /**
  * Concessions (write-off, charge adjustment, "price reduced" refund, cancelling
- * an overdue invoice) need a Principal at the school or a TenantAdmin; the
+ * an overdue invoice, lowering a previous balance) need a Principal at the school or a TenantAdmin; the
  * server refuses anyone else with 403 APPROVER_REQUIRED. The UI offers them
  * on the same rule, so others see why instead of a refusal.
  */
 
 import { useContext } from 'react'
-import { ABACContext } from '@edforge/abac'
+import { ABACContext } from './hooks'
 import type { UserIdentity } from '@edforge/types'
 
 export function isConcessionApprover(user: UserIdentity | null | undefined, schoolId: string | null | undefined): boolean {

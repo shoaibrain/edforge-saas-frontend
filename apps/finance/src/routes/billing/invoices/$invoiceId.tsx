@@ -47,7 +47,7 @@ import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
-import { useIsConcessionApprover } from '../../../lib/concession-approver'
+import { useIsConcessionApprover } from '@edforge/abac'
 
 export default function InvoiceDetailPage() {
   const navigate = useNavigate()

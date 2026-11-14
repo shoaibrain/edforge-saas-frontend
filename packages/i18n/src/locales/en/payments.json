@@ -1503,7 +1503,8 @@
       "truncated": "This period has more entries than one statement can hold. The list and the figures stop early; choose a shorter period.",
       "loadFailed": "Couldn't load the ledger for this period.",
       "afterTakenOff": "after {{amount}} taken off",
-      "afterReturned": "after {{amount}} refunded or voided"
+      "afterReturned": "after {{amount}} refunded or voided",
+      "previousAsOf": "Previous dues as of {{date}}"
     },
     "invoices": {
       "show": "Show invoices",
