@@ -153,7 +153,10 @@ export function AgreementCreateWizard({
       const code = extractApiErrorCode(err)
       const refusal = agreementDateRefusalFromError(err)
       if (refusal) {
-        setDateError({ field: refusal.field, message: t(refusal.key, { max: MAX_TERM_DAYS }) })
+        setDateError({
+          field: refusal.field,
+          message: refusal.key.endsWith('termTooLong') ? t(refusal.key, { max: MAX_TERM_DAYS }) : t(refusal.key),
+        })
         setStep(1)
         return
       }
