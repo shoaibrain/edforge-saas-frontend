@@ -224,3 +224,19 @@ describe('adToBS — timestamps resolve to their calendar day (#349)', () => {
     expect(adToBS('not-a-date')).toEqual({ year: 2000, month: 1, day: 1 })
   })
 })
+
+describe('adToBS across BS 2083/2084', () => {
+  // shared-types 0.40's calendar table put 2027-04-14 in BS 2084 and
+  // drifted every date from 2027-01-14 on; the backend used the corrected table.
+  it.each([
+    ['2027-01-14', { year: 2083, month: 9, day: 30 }],
+    ['2027-04-14', { year: 2083, month: 12, day: 30 }],
+    ['2027-04-15', { year: 2084, month: 1, day: 1 }],
+  ])('%s', (ad, bs) => {
+    expect(adToBS(ad)).toEqual(bs)
+  })
+
+  it('round-trips with bsToAD', () => {
+    expect(adToBS(bsToAD({ year: 2083, month: 12, day: 30 }))).toEqual({ year: 2083, month: 12, day: 30 })
+  })
+})
