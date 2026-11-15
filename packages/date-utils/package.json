@@ -16,7 +16,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.40.0"
+    "@aibrains/shared-types": "^0.96.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"
