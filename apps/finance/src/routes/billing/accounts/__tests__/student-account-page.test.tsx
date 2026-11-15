@@ -25,6 +25,7 @@ vi.mock('@edforge/finance-services', () => ({
     return { data: h.statement, isLoading: false, isError: false, refetch: vi.fn() }
   },
   useDownloadStatementPdf: () => ({ mutate: vi.fn(), isPending: false }),
+  useStudentAgreementSummary: () => ({ data: undefined }),
 }))
 
 vi.mock('../../../../stores/app.store', () => ({

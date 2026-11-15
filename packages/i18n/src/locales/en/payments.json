@@ -1652,6 +1652,16 @@
     "filters": {
       "balance": "Balance",
       "withBalance": "Balance owed"
+    },
+    "agreement": {
+      "title": "Agreement",
+      "terms": "Terms",
+      "effective": "Effective",
+      "allocation": "This student's allocation",
+      "billed": "Billed so far",
+      "notYetBilled": "Not yet billed",
+      "notACharge": "An agreement does not change the balance until an invoice is issued.",
+      "open": "Open agreement"
     }
   },
   "currency": {
