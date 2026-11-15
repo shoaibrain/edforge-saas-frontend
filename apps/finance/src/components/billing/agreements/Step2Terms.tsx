@@ -3,13 +3,15 @@
  *
  * Agreement type (fixed_total / per_student), covered fee types (multi-select
  * over the backend feeTypeEnum — freeform entry is impossible), billing
- * frequency, effective dates, notes, and the amounts. For fixed_total the
+ * frequency, effective dates, notes, and the amounts. The dates are picked in
+ * the school's calendar (BS for a bikram_sambat school), echoed in both AD and
+ * BS, and always sent as ISO AD. For fixed_total the
  * allocation sum is shown live against the total; for per_student the editor
  * is the full (member × covered feeType) matrix the backend F1 invariant
  * requires.
  */
 
-import { Select } from '@edforge/ui'
+import { Checkbox, DateInput, Select } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { AgreementType, FeeType, FeeFrequency } from '@edforge/types'
@@ -20,7 +22,9 @@ import {
   BILLING_FREQUENCIES,
   AMOUNT_SUM_TOLERANCE,
   MAX_NOTES_LENGTH,
+  agreementDateEcho,
   cellKey,
+  isoDaysBetween,
   parseAmount,
   type WizardMember,
 } from './wizard-types'
@@ -37,6 +41,13 @@ interface Step2Props {
   effectiveFrom: string
   effectiveTo: string
   notes: string
+  acknowledgeDateWarning: boolean
+  /** The school's calendar day; the BS picker opens on it. */
+  today: string
+  /** A date is far enough from today that the operator must acknowledge it. */
+  dateWarning: boolean
+  /** A date error the server returned, shown under the dates. */
+  dateError?: string
   onChange: (
     patch: Partial<{
       agreementType: AgreementType
@@ -48,6 +59,7 @@ interface Step2Props {
       effectiveFrom: string
       effectiveTo: string
       notes: string
+      acknowledgeDateWarning: boolean
     }>,
   ) => void
 }
@@ -72,6 +84,10 @@ export function Step2Terms({
   effectiveFrom,
   effectiveTo,
   notes,
+  acknowledgeDateWarning,
+  today,
+  dateWarning,
+  dateError,
   onChange,
 }: Step2Props) {
   const { t } = useTranslation('payments')
@@ -285,29 +301,65 @@ export function Step2Terms({
       )}
 
       {/* Effective dates */}
-      <div className="grid max-w-md grid-cols-2 gap-3">
-        <div>
-          <label className={labelClass}>
-            {t('agreement.wizard.terms.effectiveFrom')}
-          </label>
-          <input
-            type="date"
-            value={effectiveFrom}
-            onChange={(e) => onChange({ effectiveFrom: e.target.value })}
-            className={inputClass}
-          />
+      <div className="max-w-xl space-y-2">
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              ['effectiveFrom', effectiveFrom],
+              ['effectiveTo', effectiveTo],
+            ] as const
+          ).map(([field, value]) => (
+            <div key={field}>
+              <DateInput
+                id={`agreement-${field}`}
+                label={t(`agreement.wizard.terms.${field}`)}
+                value={value}
+                // A changed date needs a fresh acknowledgement.
+                onChange={(iso) =>
+                  onChange(
+                    field === 'effectiveFrom'
+                      ? { effectiveFrom: iso, acknowledgeDateWarning: false }
+                      : { effectiveTo: iso, acknowledgeDateWarning: false },
+                  )
+                }
+                calendarSystem={settings.calendarSystem}
+                today={today}
+              />
+              {value && (
+                <p
+                  data-testid={`agreement-${field}-echo`}
+                  className="mt-1 text-xs tabular-nums text-[rgb(var(--text-tertiary))]"
+                >
+                  {agreementDateEcho(t, value, settings)}
+                </p>
+              )}
+            </div>
+          ))}
         </div>
-        <div>
-          <label className={labelClass}>
-            {t('agreement.wizard.terms.effectiveTo')}
-          </label>
-          <input
-            type="date"
-            value={effectiveTo}
-            onChange={(e) => onChange({ effectiveTo: e.target.value })}
-            className={inputClass}
-          />
-        </div>
+        {effectiveFrom && effectiveTo && effectiveTo > effectiveFrom && (
+          <p className="text-xs text-[rgb(var(--text-secondary))]">
+            {t('agreement.wizard.terms.termLength', {
+              count: isoDaysBetween(effectiveFrom, effectiveTo),
+            })}
+          </p>
+        )}
+        {dateError && (
+          <p role="alert" className="text-xs text-[rgb(var(--state-danger-fg))]">
+            {dateError}
+          </p>
+        )}
+        {dateWarning && (
+          <div className="rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.12)] px-3 py-2 text-xs text-[rgb(var(--text-secondary))]">
+            <p>{t('agreement.wizard.terms.dateWarning')}</p>
+            <Checkbox
+              size="sm"
+              className="mt-1.5"
+              checked={acknowledgeDateWarning}
+              onChange={(e) => onChange({ acknowledgeDateWarning: e.target.checked })}
+              label={t('agreement.wizard.terms.acknowledgeDateWarning')}
+            />
+          </div>
+        )}
       </div>
 
       {/* Notes (optional, ≤500) */}

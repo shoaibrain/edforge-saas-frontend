@@ -9,8 +9,15 @@ import {
   buildCreateDto,
   validateStep1,
   validateStep2,
+  validateAgreementDates,
+  dateWarningApplies,
+  isoDaysBetween,
+  MAX_TERM_DAYS,
   type WizardState,
 } from '../wizard-types'
+
+/** The school's today for every date rule below. */
+const TODAY = '2026-11-15'
 
 const STUDENT_A = '11111111-1111-4111-8111-111111111111'
 const STUDENT_B = '22222222-2222-4222-8222-222222222222'
@@ -171,10 +178,10 @@ describe('validateStep1', () => {
 
 describe('validateStep2 — per_student matrix', () => {
   const keysOf = (state: WizardState) =>
-    validateStep2(state).errors.map((e) => e.key)
+    validateStep2(state, TODAY).errors.map((e) => e.key)
 
   it('passes a complete positive matrix', () => {
-    expect(validateStep2(perStudentState()).ok).toBe(true)
+    expect(validateStep2(perStudentState(), TODAY).ok).toBe(true)
   })
 
   it('rejects a missing cell (F1 completeness)', () => {
@@ -225,7 +232,7 @@ describe('validateStep2 — per_student matrix', () => {
 
 describe('validateStep2 — fixed_total', () => {
   const keysOf = (state: WizardState) =>
-    validateStep2(state).errors.map((e) => e.key)
+    validateStep2(state, TODAY).errors.map((e) => e.key)
 
   const fixedState = (overrides: Partial<WizardState> = {}) =>
     baseState({
@@ -235,7 +242,7 @@ describe('validateStep2 — fixed_total', () => {
     })
 
   it('passes a balanced allocation', () => {
-    expect(validateStep2(fixedState()).ok).toBe(true)
+    expect(validateStep2(fixedState(), TODAY).ok).toBe(true)
   })
 
   it('rejects a zero allocation (backend amounts are strictly positive)', () => {
@@ -252,6 +259,7 @@ describe('validateStep2 — fixed_total', () => {
         fixedState({
           allocation: { [STUDENT_A]: '25000.005', [STUDENT_B]: '15000' },
         }),
+        TODAY,
       ).ok,
     ).toBe(true)
     // beyond tolerance — flagged
@@ -284,5 +292,67 @@ describe('pruneCells', () => {
       [cellKey(STUDENT_A, 'tuition')]: '10000',
       [cellKey(STUDENT_A, 'transport')]: '',
     })
+  })
+})
+
+describe('AG-D8 agreement date rules', () => {
+  const keys = (from: string, to: string) =>
+    validateAgreementDates({ effectiveFrom: from, effectiveTo: to }, TODAY).map((e) => e.key)
+
+  it('accepts a plausible academic-year term', () => {
+    expect(keys('2026-09-01', '2027-06-30')).toEqual([])
+  })
+
+  it('refuses a BS date typed into the AD field (outside the BS range)', () => {
+    expect(keys('2083-07-23', '2083-12-30')).toContain('agreement.wizard.validation.dateOutOfRange')
+  })
+
+  it('refuses from >= to', () => {
+    expect(keys('2027-01-01', '2027-01-01')).toContain('agreement.wizard.validation.dateOrder')
+    expect(keys('2027-02-01', '2027-01-01')).toContain('agreement.wizard.validation.dateOrder')
+  })
+
+  it('caps the term at 400 days', () => {
+    expect(isoDaysBetween('2026-11-01', '2027-12-06')).toBe(MAX_TERM_DAYS)
+    expect(keys('2026-11-01', '2027-12-06')).toEqual([])
+    expect(keys('2026-11-01', '2027-12-07')).toEqual(['agreement.wizard.validation.termTooLong'])
+  })
+
+  it('refuses a term that has already ended, but not one ending today', () => {
+    expect(keys('2026-01-01', '2026-11-14')).toEqual(['agreement.wizard.validation.alreadyEnded'])
+    expect(keys('2026-01-01', '2026-11-15')).toEqual([])
+  })
+
+  it('needs both dates', () => {
+    expect(keys('', '2027-01-01')).toEqual(['agreement.wizard.validation.datesRequired'])
+  })
+})
+
+describe('±2-year date warning', () => {
+  it('applies only beyond two years from today, on either side', () => {
+    const at = (effectiveFrom: string, effectiveTo: string) =>
+      dateWarningApplies(baseState({ effectiveFrom, effectiveTo }), TODAY)
+    expect(at('2026-12-01', '2028-11-15')).toBe(false)
+    expect(at('2026-12-01', '2028-11-16')).toBe(true)
+    expect(at('2024-11-15', '2026-12-01')).toBe(false)
+    expect(at('2024-11-14', '2026-12-01')).toBe(true)
+    expect(at('2026-09-01', '2027-06-30')).toBe(false)
+  })
+
+  it('blocks the step until acknowledged, then sends the acknowledgement', () => {
+    const far = perStudentState({ effectiveFrom: '2028-12-01', effectiveTo: '2029-06-30' })
+    expect(validateStep2(far, TODAY).errors.map((e) => e.key)).toEqual([
+      'agreement.wizard.validation.dateWarningUnacknowledged',
+    ])
+    expect(buildCreateDto(far, 'NPR')).not.toHaveProperty('acknowledgeDateWarning')
+
+    const acknowledged = { ...far, acknowledgeDateWarning: true }
+    expect(validateStep2(acknowledged, TODAY).ok).toBe(true)
+    expect(buildCreateDto(acknowledged, 'NPR').acknowledgeDateWarning).toBe(true)
+  })
+
+  it('needs an acknowledgement when the server asks for one', () => {
+    expect(validateStep2(perStudentState(), TODAY, true).ok).toBe(false)
+    expect(validateStep2(perStudentState({ acknowledgeDateWarning: true }), TODAY, true).ok).toBe(true)
   })
 })

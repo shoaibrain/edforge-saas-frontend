@@ -8,7 +8,11 @@
  *     backend tolerance), every member allocated
  *   - per_student: a strictly-positive line for EVERY (member × covered
  *     feeType) pair — the F1 completeness invariant — capped at 300 lines
- *   - ≤30 students, ≥1 covered fee type, strict effectiveFrom < effectiveTo
+ *   - ≤30 students, ≥1 covered fee type
+ *   - the AG-D8 date rules: both dates convert to BS, effectiveFrom <
+ *     effectiveTo, a term of at most 400 days, a term that has not already
+ *     ended; a date more than 2 years from today is a warning the operator
+ *     acknowledges (sent as `acknowledgeDateWarning`)
  */
 
 import type {
@@ -18,7 +22,10 @@ import type {
   FeeType,
   FeeFrequency,
 } from '@edforge/types'
+import { adToBS, toBSString } from '@edforge/date-utils'
+import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { parseAmountInput } from '../../../utils/amount'
+import { formatDate } from '../../../utils/format-date'
 
 /** Max students an agreement may cover (backend invariant). */
 export const MAX_AGREEMENT_STUDENTS = 30
@@ -30,6 +37,10 @@ export const MAX_TITLE_LENGTH = 160
 export const MAX_PAYER_NAME_LENGTH = 120
 export const MAX_PAYER_PHONE_LENGTH = 20
 export const MAX_NOTES_LENGTH = 500
+/** Longest agreement term in days (AG-D8: fees are re-approved yearly). */
+export const MAX_TERM_DAYS = 400
+/** A date further than this from the school's today needs an acknowledgement. */
+export const DATE_WARNING_YEARS = 2
 
 /** The backend feeFrequencyEnum, monthly-first for the operator default. */
 export const BILLING_FREQUENCIES: FeeFrequency[] = [
@@ -70,6 +81,8 @@ export interface WizardState {
   effectiveFrom: string
   effectiveTo: string
   notes: string
+  /** The operator acknowledged the far-from-today date warning. */
+  acknowledgeDateWarning: boolean
 }
 
 export function initialWizardState(): WizardState {
@@ -89,6 +102,7 @@ export function initialWizardState(): WizardState {
     effectiveFrom: '',
     effectiveTo: '',
     notes: '',
+    acknowledgeDateWarning: false,
   }
 }
 
@@ -152,16 +166,77 @@ export function validateStep1(state: WizardState): StepValidation {
   return { ok: errors.length === 0, errors }
 }
 
-export function validateStep2(state: WizardState): StepValidation {
+/** Whole days from one ISO calendar date to another. */
+export function isoDaysBetween(from: string, to: string): number {
+  const day = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  return Math.round((day(to) - day(from)) / 86_400_000)
+}
+
+function shiftIsoYears(iso: string, years: number): string {
+  return `${Number(iso.slice(0, 4)) + years}${iso.slice(4)}`
+}
+
+/** An agreement date in both calendars, whatever the school's calendar: "AD … · BS …". */
+export function agreementDateEcho(
+  t: (key: string, params?: Record<string, unknown>) => string,
+  iso: string,
+  settings: ResolvedSettings,
+): string {
+  const ad = formatDate(iso, settings)
+  const bs = toBSString(iso)
+  return bs
+    ? t('agreement.wizard.terms.dateEcho', { ad, bs })
+    : t('agreement.wizard.terms.dateEchoOutOfRange', { ad, marker: t('dates.outsideBsRange') })
+}
+
+/** Whether either date is more than DATE_WARNING_YEARS from the school's today. */
+export function dateWarningApplies(state: WizardState, today: string): boolean {
+  const earliest = shiftIsoYears(today, -DATE_WARNING_YEARS)
+  const latest = shiftIsoYears(today, DATE_WARNING_YEARS)
+  return [state.effectiveFrom, state.effectiveTo].some(
+    (d) => d !== '' && (d < earliest || d > latest),
+  )
+}
+
+/** The AG-D8 hard date rules, as i18n keys; empty when the dates are acceptable. */
+export function validateAgreementDates(
+  state: Pick<WizardState, 'effectiveFrom' | 'effectiveTo'>,
+  today: string,
+): StepValidation['errors'] {
+  const { effectiveFrom: from, effectiveTo: to } = state
+  if (!from || !to) return [{ key: 'agreement.wizard.validation.datesRequired' }]
+  const errors: StepValidation['errors'] = []
+  if (!adToBS(from) || !adToBS(to))
+    errors.push({ key: 'agreement.wizard.validation.dateOutOfRange' })
+  if (to <= from) {
+    errors.push({ key: 'agreement.wizard.validation.dateOrder' })
+  } else if (isoDaysBetween(from, to) > MAX_TERM_DAYS) {
+    errors.push({ key: 'agreement.wizard.validation.termTooLong', params: { max: MAX_TERM_DAYS } })
+  }
+  if (to < today) errors.push({ key: 'agreement.wizard.validation.alreadyEnded' })
+  return errors
+}
+
+/**
+ * `today` is the school's calendar day. `serverDateWarning` is set when the
+ * backend asked for the date acknowledgement the client did not foresee.
+ */
+export function validateStep2(
+  state: WizardState,
+  today: string,
+  serverDateWarning = false,
+): StepValidation {
   const errors: StepValidation['errors'] = []
 
   if (state.coveredFeeTypes.length === 0)
     errors.push({ key: 'agreement.wizard.validation.feeTypesRequired' })
 
-  if (!state.effectiveFrom || !state.effectiveTo)
-    errors.push({ key: 'agreement.wizard.validation.datesRequired' })
-  else if (state.effectiveTo <= state.effectiveFrom)
-    errors.push({ key: 'agreement.wizard.validation.dateOrder' })
+  errors.push(...validateAgreementDates(state, today))
+  if ((serverDateWarning || dateWarningApplies(state, today)) && !state.acknowledgeDateWarning)
+    errors.push({ key: 'agreement.wizard.validation.dateWarningUnacknowledged' })
 
   if (state.agreementType === 'fixed_total') {
     const total = parseAmount(state.totalAmount)
@@ -261,5 +336,6 @@ export function buildCreateDto(
     effectiveTo: state.effectiveTo,
     ...(state.notes.trim() ? { notes: state.notes.trim() } : {}),
     ...(state.familyId.trim() ? { familyId: state.familyId.trim() } : {}),
+    ...(state.acknowledgeDateWarning ? { acknowledgeDateWarning: true } : {}),
   }
 }

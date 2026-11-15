@@ -488,6 +488,8 @@ export interface CreateAgreementDto {
   effectiveFrom: string
   effectiveTo: string
   notes?: string
+  /** The operator acknowledged that a date is more than 2 years from the school's today. */
+  acknowledgeDateWarning?: boolean
 }
 
 /** Body for POST .../agreements/:id/activate. */

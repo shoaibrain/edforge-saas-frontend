@@ -40,9 +40,18 @@ async function fillStep1(page: Page, students: Array<[string, string]>) {
   await page.getByRole('button', { name: 'Next' }).click()
 }
 
+// The mocked tenant is a BS school: dates are picked in the BS picker, which
+// opens on the school's today (pinned in beforeEach).
+async function pickBs(page: Page, label: string, day: string, nextYears = 0) {
+  await page.locator(`div:has(> label:text-is("${label}")) > button`).click()
+  const picker = page.getByRole('dialog', { name: /Bikram Sambat calendar/ })
+  for (let i = 0; i < nextYears; i++) await picker.getByRole('button', { name: /^Next year/ }).click()
+  await picker.getByRole('button', { name: day, exact: true }).click()
+}
+
 async function fillDates(page: Page) {
-  await labeledInput(page, 'Effective from').fill('2026-04-14')
-  await labeledInput(page, 'Effective to').fill('2027-04-13')
+  await pickBs(page, 'Effective from', '23 Kartik 2083')
+  await pickBs(page, 'Effective to', '22 Kartik 2084', 1)
 }
 
 function createdAgreementWrite(captured: FinanceCapture) {
@@ -56,9 +65,11 @@ function createdAgreementWrite(captured: FinanceCapture) {
 test.describe('Agreement create wizard', () => {
   test.use({ role: 'Accountant' })
 
-  test.beforeEach(() => {
+  test.beforeEach(async ({ page }) => {
     // Dev-mode MF remotes compile on first hit — allow for the cold start.
     test.setTimeout(60_000)
+    // The date rules are relative to the school's today (BS 2083/07/30).
+    await page.clock.setFixedTime(new Date('2026-11-15T06:00:00Z'))
   })
 
   test('fixed_total happy path POSTs the exact backend contract @smoke', async ({ page }) => {
@@ -114,6 +125,32 @@ test.describe('Agreement create wizard', () => {
     for (const a of body.terms.allocation) expect(a.amount).toBeGreaterThan(0)
     expect(typeof body.currency).toBe('string')
     expect(body.currency.length).toBeGreaterThan(0)
+  })
+
+  test('BS dates are echoed in both calendars and POSTed as ISO AD (FIN-AG.2)', async ({ page }) => {
+    const captured = await mockFinanceApi(page)
+    await page.goto('/finance/agreements/create')
+
+    await fillStep1(page, [['aar', 'Aarav Sharma']])
+    await page.getByTestId('finance-wizard-feetypes').getByRole('button', { name: 'Tuition', exact: true }).click()
+    await labeledInput(page, 'Total amount').fill('12000')
+    await page.locator('li', { hasText: 'Aarav Sharma' }).locator('input[inputmode="decimal"]').fill('12000')
+
+    await pickBs(page, 'Effective from', '23 Kartik 2083')
+    await expect(page.getByTestId('agreement-effectiveFrom-echo')).toContainText('2083/07/23')
+    await pickBs(page, 'Effective to', '22 Kartik 2084', 1)
+    await expect(page.getByTestId('agreement-effectiveTo-echo')).toContainText('2084/07/22')
+    await expect(page.getByText('Term: 365 days')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByTestId('agreement-review-period')).toContainText('2083/07/23')
+    await page.getByRole('button', { name: 'Create draft' }).click()
+    await expect(page.getByText('Agreement created')).toBeVisible()
+
+    const body = createdAgreementWrite(captured)
+    expect(body.effectiveFrom).toBe('2026-11-08')
+    expect(body.effectiveTo).toBe('2027-11-08')
+    expect(body).not.toHaveProperty('acknowledgeDateWarning')
   })
 
   test('per_student mode renders the full matrix and POSTs every (student × feeType) line', async ({ page }) => {
