@@ -281,7 +281,8 @@
       "billingPeriod": "Billing period",
       "academicYear": "Academic year",
       "viewStudentAccount": "View student account",
-      "activity": "Activity"
+      "activity": "Activity",
+      "agreement": "Agreement"
     },
     "timeline": {
       "created": "Invoice created",
@@ -664,8 +665,7 @@
     "alreadyPricedNotice": "Covered fees already billed under the agreement were skipped.",
     "tenantAdminOnly": "Only a tenant admin can activate an agreement.",
     "termsVersion": "Terms v{{version}}",
-    "invoiceTermsVersion": "Agreement terms v{{version}}",
-    "termsApprovedBy": "Approved by {{name}}"
+    "invoiceTermsVersion": "Agreement terms v{{version}}"
   },
   "feeStructure": {
     "kpi": {

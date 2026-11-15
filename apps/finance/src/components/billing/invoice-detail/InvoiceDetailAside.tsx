@@ -84,6 +84,12 @@ export function InvoiceDetailAside({
           <KvRow label={t('invoiceDetail.aside.billingPeriod')} value={invoice.billingPeriod} />
         )}
         <KvRow label={t('invoiceDetail.aside.academicYear')} value={invoice.academicYear} />
+        {invoice.agreementTermsVersion !== undefined && (
+          <KvRow
+            label={t('invoiceDetail.aside.agreement')}
+            value={t('agreement.invoiceTermsVersion', { version: invoice.agreementTermsVersion })}
+          />
+        )}
       </section>
 
       {/* Student */}

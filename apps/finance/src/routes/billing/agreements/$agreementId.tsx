@@ -31,12 +31,14 @@ import {
   useActivateAgreement,
   useCancelAgreement,
 } from '@edforge/finance-services'
+import { useIsTenantAdmin } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
 import { FinanceStatusChip } from '../../../components/shared'
 import { feeTypeLabel } from '../../../components/shared/fee-types'
 import { extractApiMessage } from '../../../lib/api-validation-errors'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import {
   agreementDateRefusalFromError,
   agreementDateWarningsFromError,
@@ -71,6 +73,7 @@ export default function AgreementDetailPage() {
   const { data: versions } = useAgreementVersions(schoolId ?? '', agreementId)
 
   const activateMutation = useActivateAgreement(schoolId ?? '')
+  const isTenantAdmin = useIsTenantAdmin()
   const cancelMutation = useCancelAgreement(schoolId ?? '')
 
   const [showActivate, setShowActivate] = useState(false)
@@ -95,7 +98,7 @@ export default function AgreementDetailPage() {
       toast.error(
         refusal
           ? t(refusal.key, { max: MAX_TERM_DAYS })
-          : (extractApiMessage(err) ?? t('agreement.activateDialog.failed')),
+          : (financeErrorMessage(err, t) ?? extractApiMessage(err) ?? t('agreement.activateDialog.failed')),
       )
       setShowActivate(false)
     }
@@ -185,6 +188,9 @@ export default function AgreementDetailPage() {
               <UuidBadge value={agreement.id} />
             </span>
             <span>{t('agreement.version', { version: agreement.version })}</span>
+            {agreement.termsVersion !== undefined && (
+              <span>{t('agreement.termsVersion', { version: agreement.termsVersion })}</span>
+            )}
             <span>
               {t('agreement.effectivePeriod', {
                 from: formatDateDual(agreement.effectiveFrom, settings),
@@ -195,9 +201,19 @@ export default function AgreementDetailPage() {
         </div>
         <div className="flex items-center gap-2">
           {canActivate && (
-            <Button onClick={() => setShowActivate(true)}>
+            <Button
+              onClick={() => setShowActivate(true)}
+              disabled={!isTenantAdmin}
+              title={isTenantAdmin ? undefined : t('agreement.tenantAdminOnly')}
+              aria-describedby={isTenantAdmin ? undefined : 'activate-tenant-admin-only'}
+            >
               {t('agreement.activate')}
             </Button>
+          )}
+          {canActivate && !isTenantAdmin && (
+            <span id="activate-tenant-admin-only" className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('agreement.tenantAdminOnly')}
+            </span>
           )}
           {canCancel && (
             <Button variant="outline" onClick={() => setShowCancel(true)}>
@@ -601,6 +617,11 @@ function ActivateAgreementDialog({
                     <span className="font-medium text-[rgb(var(--text-primary))]">
                       {c.invoiceNumber}
                     </span>
+                    {c.isDraft && (
+                      <span className="ml-2 rounded bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[rgb(var(--text-secondary))]">
+                        {t('agreement.conflict.draft')}
+                      </span>
+                    )}
                     {c.matchedFeeTypes.length > 0 && (
                       <span className="ml-2 text-[rgb(var(--text-tertiary))]">
                         {c.matchedFeeTypes

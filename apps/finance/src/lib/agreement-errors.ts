@@ -130,6 +130,8 @@ export interface OpenInvoiceConflict {
   invoiceNumber: string
   grandTotal: number
   matchedFeeTypes: string[]
+  /** FIN-AG.7 — a standard draft (not yet issued) the agreement would conflict with. */
+  isDraft?: boolean
 }
 
 export function openInvoiceConflictsFromError(err: unknown): OpenInvoiceConflict[] {
@@ -148,5 +150,6 @@ export function openInvoiceConflictsFromError(err: unknown): OpenInvoiceConflict
       matchedFeeTypes: Array.isArray(c.matchedFeeTypes)
         ? c.matchedFeeTypes.map(String)
         : [],
+      ...(c.isDraft === true ? { isDraft: true } : {}),
     }))
 }

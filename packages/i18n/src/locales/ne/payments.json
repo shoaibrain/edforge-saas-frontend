@@ -281,7 +281,8 @@
       "billingPeriod": "बिलिङ अवधि",
       "academicYear": "शैक्षिक वर्ष",
       "viewStudentAccount": "विद्यार्थी खाता हेर्नुहोस्",
-      "activity": "गतिविधि"
+      "activity": "गतिविधि",
+      "agreement": "सम्झौता"
     },
     "timeline": {
       "created": "बीजक सिर्जना गरियो",
@@ -664,8 +665,7 @@
     "alreadyPricedNotice": "सम्झौताअन्तर्गत पहिल्यै बिल भइसकेका समेटिएका शुल्कहरू छोडिए।",
     "tenantAdminOnly": "टेनेन्ट एडमिनले मात्र सम्झौता सक्रिय गर्न सक्छन्।",
     "termsVersion": "सर्त संस्करण {{version}}",
-    "invoiceTermsVersion": "सम्झौता सर्त संस्करण {{version}}",
-    "termsApprovedBy": "{{name}} द्वारा स्वीकृत"
+    "invoiceTermsVersion": "सम्झौता सर्त संस्करण {{version}}"
   },
   "feeStructure": {
     "kpi": {

@@ -289,6 +289,13 @@ export interface Invoice {
   agreementId?: string
   /** The agreement version in effect at invoice issue time. */
   agreementVersion?: number
+  /** FIN-AG.9 — the pricing agreement's terms version (1 at activation, +1 per financial re-version). */
+  agreementTermsVersion?: number
+  /** FIN-AG.9 — sha256 (hex) of the agreement's financial terms as priced. */
+  agreementTermsHash?: string
+  /** FIN-AG.9 — who approved those terms, and when. */
+  agreementApprovedBy?: string
+  agreementApprovedAt?: string
   /**
    * What the student's account owed immediately before this invoice was
    * issued (earlier unpaid invoices plus any remaining previous balance). A
@@ -460,6 +467,10 @@ export interface Agreement {
   version: number
   versionParentId?: string
   approvedBy?: string
+  /** FIN-AG.9 — when `approvedBy` approved these terms. */
+  approvedAt?: string
+  /** FIN-AG.9 — the terms' chain position: 1 at activation, +1 per financial re-version. */
+  termsVersion?: number
   notes?: string
   statusHistory: AgreementStatusHistoryEntry[]
   createdBy: string
