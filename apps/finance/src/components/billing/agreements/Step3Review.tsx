@@ -11,9 +11,14 @@ import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
 import { UuidBadge } from '@edforge/archetype'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDateDual } from '../../../utils/format-date'
 import { feeTypeLabel } from '../../shared/fee-types'
-import { cellKey, parseAmount, type WizardState } from './wizard-types'
+import {
+  agreementDateEcho,
+  cellKey,
+  termDays,
+  parseAmount,
+  type WizardState,
+} from './wizard-types'
 
 export function Step3Review({ state }: { state: WizardState }) {
   const { t } = useTranslation('payments')
@@ -39,10 +44,17 @@ export function Step3Review({ state }: { state: WizardState }) {
             )}
           </Item>
           <Item label={t('agreement.wizard.terms.effectiveFrom')}>
-            {t('agreement.effectivePeriod', {
-              from: formatDateDual(state.effectiveFrom, settings),
-              to: formatDateDual(state.effectiveTo, settings),
-            })}
+            <span className="block" data-testid="agreement-review-period">
+              {t('agreement.effectivePeriod', {
+                from: agreementDateEcho(t, state.effectiveFrom, settings),
+                to: agreementDateEcho(t, state.effectiveTo, settings),
+              })}
+            </span>
+            <span className="block text-xs text-[rgb(var(--text-tertiary))]">
+              {t('agreement.wizard.terms.termLength', {
+                count: termDays(state.effectiveFrom, state.effectiveTo),
+              })}
+            </span>
           </Item>
         </dl>
       </Card>

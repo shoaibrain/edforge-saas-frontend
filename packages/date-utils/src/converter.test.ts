@@ -45,7 +45,7 @@ describe('adToBS', () => {
   it.each(KNOWN_PAIRS)(
     'converts AD $ad → BS $bs.year/$bs.month/$bs.day',
     ({ ad, bs }) => {
-      const result = adToBS(ad)
+      const result = adToBS(ad)!
       expect(result.year).toBe(bs.year)
       expect(result.month).toBe(bs.month)
       expect(result.day).toBe(bs.day)
@@ -53,16 +53,24 @@ describe('adToBS', () => {
   )
 
   it('handles Date objects', () => {
-    const result = adToBS(new Date(2023, 3, 14)) // April 14, 2023
+    const result = adToBS(new Date(2023, 3, 14))! // April 14, 2023
     expect(result.year).toBe(2080)
     expect(result.month).toBe(1)
     expect(result.day).toBe(1)
   })
 
-  it('clamps dates before epoch to 2000/1/1', () => {
-    const result = adToBS('1940-01-01')
-    expect(result).toEqual({ year: 2000, month: 1, day: 1 })
+  it.each(['1940-01-01', '1943-04-13', '2034-04-15', '2083-07-23', '2100-01-01'])(
+    'returns null for %s, outside the BS range — never BS 2000/01/01',
+    (ad) => {
+      expect(adToBS(ad)).toBeNull()
+    },
+  )
+
+  it('converts both ends of the supported range', () => {
+    expect(adToBS('1943-04-14')).toEqual({ year: 2000, month: 1, day: 1 })
+    expect(adToBS('2034-04-14')).toEqual({ year: 2090, month: 12, day: 30 })
   })
+
 })
 
 describe('bsToAD', () => {
@@ -86,7 +94,7 @@ describe('round-trip AD → BS → AD', () => {
   ]
 
   it.each(testDates)('round-trips %s correctly', (adStr) => {
-    const bs = adToBS(adStr)
+    const bs = adToBS(adStr)!
     const adBack = bsToAD(bs)
     const original = new Date(adStr + 'T00:00:00')
     expect(adBack.getFullYear()).toBe(original.getFullYear())
@@ -139,6 +147,10 @@ describe('formatDate', () => {
     const result = formatDate('2023-04-14', { calendar: 'bs', format: 'numeric' })
     expect(result).toBe('2080/01/01')
   })
+
+  it('shows an out-of-range date in AD, marked AD, when calendar=bs', () => {
+    expect(formatDate('2083-07-23', { calendar: 'bs', format: 'numeric' })).toBe('07/23/2083 AD')
+  })
 })
 
 describe('toBSString / toBSShort', () => {
@@ -148,6 +160,11 @@ describe('toBSString / toBSShort', () => {
 
   it('toBSShort converts ISO to short BS', () => {
     expect(toBSShort('2023-04-14')).toBe('1/1')
+  })
+
+  it('both return null outside the BS range', () => {
+    expect(toBSString('2083-07-23')).toBeNull()
+    expect(toBSShort('1900-01-01')).toBeNull()
   })
 })
 
@@ -201,7 +218,7 @@ describe('adToBS — timestamps resolve to their calendar day (#349)', () => {
   })
 
   it('no longer clamps a valid timestamp to the BS floor', () => {
-    const bs = adToBS('2026-09-06T13:05:05.566Z')
+    const bs = adToBS('2026-09-06T13:05:05.566Z')!
     expect(bs).not.toEqual({ year: 2000, month: 1, day: 1 })
     expect(bs.year).toBeGreaterThan(2080)
   })
@@ -212,7 +229,7 @@ describe('adToBS — timestamps resolve to their calendar day (#349)', () => {
 
   it('leaves date-only strings exactly as they were', () => {
     expect(adToBS('2026-03-18')).toEqual(adToBS('2026-03-18'))
-    expect(adToBS('2026-03-18').year).toBeGreaterThan(2080)
+    expect(adToBS('2026-03-18')!.year).toBeGreaterThan(2080)
   })
 
   it('still accepts a Date and agrees with its string form', () => {
@@ -220,8 +237,8 @@ describe('adToBS — timestamps resolve to their calendar day (#349)', () => {
     expect(adToBS(d)).toEqual(adToBS('2026-09-06'))
   })
 
-  it('keeps the legacy clamp for genuinely unparseable input', () => {
-    expect(adToBS('not-a-date')).toEqual({ year: 2000, month: 1, day: 1 })
+  it('returns null for unparseable input', () => {
+    expect(adToBS('not-a-date')).toBeNull()
   })
 })
 

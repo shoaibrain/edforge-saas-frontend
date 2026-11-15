@@ -184,14 +184,8 @@ function HomeTopbarCenter() {
   const dateDisplay = useMemo(() => {
     const now = new Date();
 
-    // BS date
-    let bsPart = "";
-    try {
-      const bs = adToBS(now);
-      bsPart = `${formatBSLong(bs)} BS`;
-    } catch {
-      // Fallback: skip BS date if conversion fails
-    }
+    const bs = adToBS(now);
+    const bsPart = bs ? `${formatBSLong(bs)} BS` : "";
 
     // Gregorian date
     const gregPart = now.toLocaleDateString("en-US", {

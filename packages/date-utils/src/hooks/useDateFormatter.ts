@@ -58,8 +58,10 @@ export function useDateFormatter(options: UseDateFormatterOptions = {}) {
       const d = typeof date === 'string' ? new Date(date) : date
       if (isNaN(d.getTime())) return '—'
 
-      const bs = formatBSDate(adToBS(d))
+      const bsDate = adToBS(d)
       const ad = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+      if (!bsDate) return ad
+      const bs = formatBSDate(bsDate)
 
       if (calendarSystem === 'bs') {
         return `${bs} (${ad})`

@@ -541,7 +541,8 @@
       "description": "Activating starts billing under this agreement. Any prior active version is superseded.",
       "confirm": "Activate",
       "success": "Agreement activated",
-      "failed": "Could not activate agreement"
+      "failed": "Could not activate agreement",
+      "confirmDates": "Confirm dates and activate"
     },
     "cancelDialog": {
       "title": "Cancel agreement",
@@ -590,7 +591,13 @@
         "effectiveFrom": "Effective from",
         "effectiveTo": "Effective to",
         "notes": "Notes (optional)",
-        "notesPlaceholder": "Internal notes about this agreement"
+        "notesPlaceholder": "Internal notes about this agreement",
+        "termLength": "Term: {{count}} day",
+        "termLength_other": "Term: {{count}} days",
+        "dateEcho": "AD {{ad}} · BS {{bs}}",
+        "dateEchoOutOfRange": "AD {{ad}} · {{marker}}",
+        "dateWarning": "A date is more than 2 years from today. Check that it is the date you meant.",
+        "acknowledgeDateWarning": "I have checked these dates and they are correct"
       },
       "frequency": {
         "monthly": "Monthly",
@@ -624,7 +631,11 @@
         "matrixRequired": "Enter an amount greater than zero for every student and covered fee type.",
         "tooManyLines": "An agreement carries at most 300 amount lines (students × fee types).",
         "datesRequired": "Effective from and to dates are required.",
-        "dateOrder": "The end date must be after the start date."
+        "dateOrder": "The end date must be after the start date.",
+        "dateOutOfRange": "A date is outside the supported calendar range (BS 2000–2090). Check that a BS date was not typed as AD.",
+        "termTooLong": "An agreement term can be at most {{max}} days.",
+        "alreadyEnded": "This term has already ended. The end date must be today or later.",
+        "dateWarningUnacknowledged": "Confirm the dates more than 2 years from today before continuing."
       },
       "footer": {
         "next": "Next",
@@ -634,7 +645,10 @@
       "serverValidation": "The server rejected the submission:",
       "createFailed": "Could not create agreement",
       "overlapConflict": "Another draft or active agreement already covers one of these students in this period."
-    }
+    },
+    "alreadyPricedTitle": "This term is already billed",
+    "alreadyPricedDescription": "This agreement has already billed this term on an existing invoice. Overriding would bill the covered fees twice.",
+    "alreadyPricedGuidance": "To bill fees the agreement does not cover, create a separate invoice for those fees only."
   },
   "feeStructure": {
     "kpi": {
@@ -2193,5 +2207,8 @@
   "serverSearch": {
     "partial": "Showing matches from the records searched so far; more may exist.",
     "continue": "Continue searching"
+  },
+  "dates": {
+    "outsideBsRange": "BS: outside the supported calendar range"
   }
 }

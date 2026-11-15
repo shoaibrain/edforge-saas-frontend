@@ -80,6 +80,9 @@ describe('sanitised amount fields', () => {
           effectiveFrom=""
           effectiveTo=""
           notes=""
+          acknowledgeDateWarning={false}
+          today="2026-11-15"
+          dateWarning={false}
           onChange={(patch: { totalAmount?: string }) => {
             if (patch.totalAmount !== undefined) setTotal(patch.totalAmount)
           }}

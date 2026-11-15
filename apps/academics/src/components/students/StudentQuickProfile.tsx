@@ -107,7 +107,8 @@ export function StudentQuickProfile({
   const dt = student.enrollmentDate ? new Date(student.enrollmentDate) : null
   const ok = dt && !isNaN(dt.getTime())
   const ad = ok ? formatDate(dt, { year: 'numeric', month: 'short', day: 'numeric' }) : '—'
-  const bs = ok ? t('studentsModule.quickProfile.bsPrefix', { date: formatBSDate(adToBS(dt)) }) : null
+  const bsDate = ok ? adToBS(dt) : null
+  const bs = bsDate ? t('studentsModule.quickProfile.bsPrefix', { date: formatBSDate(bsDate) }) : null
   const enrollPrimary = calendarSystem === 'bs' ? (bs || '—') : ad
   const enrollSub = calendarSystem === 'bs' ? ad : bs
 

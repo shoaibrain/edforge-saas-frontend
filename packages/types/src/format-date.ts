@@ -62,10 +62,6 @@ export function formatDateWithSettings(
 
   if (!showBS) return adStr
 
-  try {
-    const bsStr = toBSString(dateStr)
-    return `${adStr} (BS: ${bsStr})`
-  } catch {
-    return adStr
-  }
+  const bsStr = toBSString(dateStr)
+  return bsStr ? `${adStr} (BS: ${bsStr})` : adStr
 }

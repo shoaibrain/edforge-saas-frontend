@@ -264,10 +264,10 @@ function CreateAcademicYearModal({ isOpen, onClose, onSubmit, isLoading, schoolI
       // Sessions & Terms tab after the AY exists.
     }
     if (calendarSystem === 'bikram_sambat' && startDate && endDate) {
-      try {
-        payload.startDateBS = formatBSDate(adToBS(startDate))
-        payload.endDateBS = formatBSDate(adToBS(endDate))
-      } catch { /* ignore conversion errors */ }
+      const startBS = adToBS(startDate)
+      const endBS = adToBS(endDate)
+      if (startBS) payload.startDateBS = formatBSDate(startBS)
+      if (endBS) payload.endDateBS = formatBSDate(endBS)
     }
     onSubmit(payload)
   }

@@ -1535,18 +1535,18 @@ function CalendarMonthGrid({ currentMonth, onMonthChange, dateMap, selectedDate,
   // Compute BS title for Nepal schools
   let bsTitle = ''
   if (isBSCalendar) {
-    try {
-      const startBS = adToBS(new Date(year, month, 8))
-      const endBS = adToBS(new Date(year, month, daysInMonth - 7 > 0 ? daysInMonth - 7 : daysInMonth))
-      const monthNames = BS_MONTH_NAMES_EN
-      if (startBS.month === endBS.month && startBS.year === endBS.year) {
-        bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year}`
-      } else if (startBS.year === endBS.year) {
-        bsTitle = `${monthNames[startBS.month - 1]} – ${monthNames[endBS.month - 1]} ${startBS.year}`
-      } else {
-        bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year} – ${monthNames[endBS.month - 1]} ${endBS.year}`
-      }
-    } catch { /* ignore */ }
+    const startBS = adToBS(new Date(year, month, 8))
+    const endBS = adToBS(new Date(year, month, daysInMonth - 7 > 0 ? daysInMonth - 7 : daysInMonth))
+    const monthNames = BS_MONTH_NAMES_EN
+    if (!startBS || !endBS) {
+      bsTitle = ''
+    } else if (startBS.month === endBS.month && startBS.year === endBS.year) {
+      bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year}`
+    } else if (startBS.year === endBS.year) {
+      bsTitle = `${monthNames[startBS.month - 1]} – ${monthNames[endBS.month - 1]} ${startBS.year}`
+    } else {
+      bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year} – ${monthNames[endBS.month - 1]} ${endBS.year}`
+    }
   }
 
   const cells: { day: number; dateStr: string; entry: any; inRange: boolean; bsDay?: number }[] = []
@@ -1555,10 +1555,7 @@ function CalendarMonthGrid({ currentMonth, onMonthChange, dateMap, selectedDate,
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
     const entry = dateMap.get(dateStr) || null
     const inRange = (!yearStart || dt >= yearStart) && (!yearEnd || dt <= yearEnd)
-    let bsDay: number | undefined
-    if (isBSCalendar) {
-      try { bsDay = adToBS(dt).day } catch { /* ignore */ }
-    }
+    const bsDay = isBSCalendar ? adToBS(dt)?.day : undefined
     cells.push({ day: d, dateStr, entry, inRange, bsDay })
   }
 
@@ -1765,11 +1762,8 @@ function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSystem }:
   // BS date for Nepal schools
   let bsDateLabel = ''
   if (calendarSystem === 'bikram_sambat' && dateObj) {
-    try {
-      const bs = adToBS(dateObj)
-      const monthName = BS_MONTH_NAMES_EN[bs.month - 1] || ''
-      bsDateLabel = `${monthName} ${bs.day}, ${bs.year} BS`
-    } catch { /* ignore */ }
+    const bs = adToBS(dateObj)
+    if (bs) bsDateLabel = `${BS_MONTH_NAMES_EN[bs.month - 1] || ''} ${bs.day}, ${bs.year} BS`
   }
 
   const colorCfg = (EVENT_TYPE_COLORS as Record<string, { bg: string; dot: string; label: string }>)[effectiveEventType] || EVENT_TYPE_COLORS.other

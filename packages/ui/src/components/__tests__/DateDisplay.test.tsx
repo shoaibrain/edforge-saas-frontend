@@ -32,4 +32,14 @@ describe('DateDisplay', () => {
     render(<DateDisplay date="2026-06-11T18:30:00" format="long" />)
     expect(screen.getByText('June 11, 2026')).toBeTruthy()
   })
+
+  it('never shows a fake BS date outside the BS range', () => {
+    render(<DateDisplay date="2083-07-23" calendar="bs" />)
+    expect(screen.getByText('07/23/2083 AD')).toBeTruthy()
+  })
+
+  it('shows only the AD date in dual mode outside the BS range', () => {
+    render(<DateDisplay date="2083-07-23" showDual format="long" />)
+    expect(screen.getByText('Jul 23, 2083')).toBeTruthy()
+  })
 })

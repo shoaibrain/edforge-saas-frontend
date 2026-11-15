@@ -9,8 +9,9 @@
  * Step gating mirrors the BulkGenerateWizard state machine (step/maxReached,
  * canAdvance, goNext/goBack/gotoStep, inline Stepper, footer Back/Next/Submit).
  * The step-2 validation enforces the backend superRefine invariants
- * (allocation sums, per-member coverage, ≤30 students) client-side so the
- * operator sees the failing invariants before the 400.
+ * (allocation sums, per-member coverage, ≤30 students) and the AG-D8 date
+ * rules client-side so the operator sees the failing invariants before the
+ * 400. The backend's date codes map back to the same translated messages.
  *
  * On submit the created draft's id is passed to onComplete, which navigates to
  * the detail page. The wizard submit is additionally disabled for callers
@@ -31,7 +32,12 @@ import {
   type ApiValidationError,
   extractApiErrorCode,
 } from '../../../lib/api-validation-errors'
+import {
+  AGREEMENT_DATE_WARNING,
+  agreementDateRefusalFromError,
+} from '../../../lib/agreement-errors'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { schoolIsoDate } from '../../../utils/school-date'
 import { Step1FamilyMembers } from './Step1FamilyMembers'
 import { Step2Terms } from './Step2Terms'
 import { Step3Review } from './Step3Review'
@@ -40,7 +46,9 @@ import {
   validateStep1,
   validateStep2,
   buildCreateDto,
+  dateWarningApplies,
   pruneCells,
+  MAX_TERM_DAYS,
   type WizardStep,
   type WizardState,
 } from './wizard-types'
@@ -58,6 +66,11 @@ const STEP0_FIELDS = new Set(['title', 'payer', 'studentIds', 'familyId'])
 function stepForValidationPath(path: string): WizardStep {
   const root = path.split('.')[0]
   return STEP0_FIELDS.has(root) ? 0 : 1
+}
+
+interface DateFieldError {
+  field: 'effectiveFrom' | 'effectiveTo'
+  message: string
 }
 
 export interface AgreementCreateWizardProps {
@@ -80,8 +93,15 @@ export function AgreementCreateWizard({
   const [maxReached, setMaxReached] = useState<WizardStep>(0)
   const [state, setState] = useState<WizardState>(initialWizardState)
   const [serverErrors, setServerErrors] = useState<ApiValidationError[]>([])
+  const [dateError, setDateError] = useState<DateFieldError | undefined>()
+  const [serverDateWarning, setServerDateWarning] = useState(false)
+  const today = schoolIsoDate(settings.timezone)
 
-  const patch = (p: Partial<WizardState>) =>
+  const patch = (p: Partial<WizardState>) => {
+    if (p.effectiveFrom !== undefined || p.effectiveTo !== undefined) {
+      setDateError(undefined)
+      setServerDateWarning(false)
+    }
     setState((prev) => {
       const next = { ...prev, ...p }
       // Member/fee-type changes re-key the per_student matrix: stale cells
@@ -91,9 +111,14 @@ export function AgreementCreateWizard({
       }
       return next
     })
+  }
 
   const step1 = useMemo(() => validateStep1(state), [state])
-  const step2 = useMemo(() => validateStep2(state), [state])
+  const step2 = useMemo(
+    () => validateStep2(state, today, serverDateWarning),
+    [state, today, serverDateWarning],
+  )
+  const dateWarning = serverDateWarning || dateWarningApplies(state, today)
 
   const canAdvance: Record<WizardStep, boolean> = {
     0: step1.ok,
@@ -117,6 +142,7 @@ export function AgreementCreateWizard({
   const submit = async () => {
     if (!step1.ok || !step2.ok || !canManage) return
     setServerErrors([])
+    setDateError(undefined)
     try {
       const created = await createMutation.mutateAsync(
         buildCreateDto(state, settings.currency),
@@ -124,6 +150,21 @@ export function AgreementCreateWizard({
       toast.success(t('agreement.created'))
       onComplete(created.id)
     } catch (err) {
+      const code = extractApiErrorCode(err)
+      const refusal = agreementDateRefusalFromError(err)
+      if (refusal) {
+        setDateError({
+          field: refusal.field,
+          message: refusal.key.endsWith('termTooLong') ? t(refusal.key, { max: MAX_TERM_DAYS }) : t(refusal.key),
+        })
+        setStep(1)
+        return
+      }
+      if (code === AGREEMENT_DATE_WARNING) {
+        setServerDateWarning(true)
+        setStep(1)
+        return
+      }
       const validationErrors = extractValidationErrors(err)
       if (validationErrors.length > 0) {
         // Jump to the first step a rejected field belongs to and surface the
@@ -136,7 +177,7 @@ export function AgreementCreateWizard({
         setStep(firstStep)
         return
       }
-      if (extractApiErrorCode(err) === 'AGREEMENT_OVERLAP') {
+      if (code === 'AGREEMENT_OVERLAP') {
         // Draft-create overlap: a member already has a draft/active agreement
         // in this window. The backend message names the student, so it
         // belongs on the members step alongside the translated explanation.
@@ -148,7 +189,13 @@ export function AgreementCreateWizard({
         setStep(0)
         return
       }
-      toast.error(extractApiMessage(err) ?? t('agreement.wizard.createFailed'))
+      const message = extractApiMessage(err)
+      if (message && errorStatus(err) === 400) {
+        // An unrecognised refusal still says why, beside the step it concerns.
+        setServerErrors([{ path: '', message }])
+        return
+      }
+      toast.error(message ?? t('agreement.wizard.createFailed'))
     }
   }
 
@@ -181,6 +228,10 @@ export function AgreementCreateWizard({
             effectiveFrom={state.effectiveFrom}
             effectiveTo={state.effectiveTo}
             notes={state.notes}
+            acknowledgeDateWarning={state.acknowledgeDateWarning}
+            today={today}
+            dateWarning={dateWarning}
+            dateError={dateError}
             onChange={patch}
           />
         )}
@@ -246,6 +297,10 @@ export function AgreementCreateWizard({
       </div>
     </div>
   )
+}
+
+function errorStatus(err: unknown): number | undefined {
+  return (err as { response?: { status?: number } } | null | undefined)?.response?.status
 }
 
 // ---------------------------------------------------------------------------

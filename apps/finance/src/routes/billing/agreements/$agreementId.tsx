@@ -8,8 +8,11 @@
  *
  * Activation may 409 with CONFLICTING_OPEN_INVOICES — the dialog surfaces the
  * conflict and offers an "acknowledge & activate" retry that resends with
- * acknowledgeOpenInvoices: true. AGREEMENT_OVERLAP is unresolvable and surfaces
- * as a terminal error.
+ * acknowledgeOpenInvoices: true. AGREEMENT_DATE_WARNING (a date more than 2
+ * years from today) is confirmed the same way, with acknowledgeDateWarning:
+ * true; acknowledgements accumulate across retries. AGREEMENT_OVERLAP is
+ * unresolvable and surfaces as a terminal error, and a date refusal (e.g.
+ * AGREEMENT_ALREADY_ENDED) is shown translated.
  */
 
 import { useState } from 'react'
@@ -35,11 +38,20 @@ import { FinanceStatusChip } from '../../../components/shared'
 import { feeTypeLabel } from '../../../components/shared/fee-types'
 import { extractApiMessage } from '../../../lib/api-validation-errors'
 import {
+  agreementDateRefusalFromError,
+  agreementDateWarningsFromError,
   conflictKindFromError,
   openInvoiceConflictsFromError,
+  type AgreementDateWarning,
   type ConflictKind,
   type OpenInvoiceConflict,
 } from '../../../lib/agreement-errors'
+import { MAX_TERM_DAYS } from '../../../components/billing/agreements/wizard-types'
+
+interface ActivateAcknowledgements {
+  acknowledgeOpenInvoices?: boolean
+  acknowledgeDateWarning?: boolean
+}
 
 export default function AgreementDetailPage() {
   const navigate = useNavigate()
@@ -64,12 +76,12 @@ export default function AgreementDetailPage() {
   const [showActivate, setShowActivate] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
 
-  const handleActivate = async (acknowledgeOpenInvoices?: boolean) => {
+  const handleActivate = async (acks: ActivateAcknowledgements) => {
     if (!agreement) return
     try {
       await activateMutation.mutateAsync({
         agreementId,
-        data: { version: agreement.version, acknowledgeOpenInvoices },
+        data: { version: agreement.version, ...acks },
       })
       toast.success(t('agreement.activateDialog.success'))
       setShowActivate(false)
@@ -79,7 +91,12 @@ export default function AgreementDetailPage() {
       // errors toast + close.
       const kind = conflictKindFromError(err)
       if (kind) throw err
-      toast.error(extractApiMessage(err) ?? t('agreement.activateDialog.failed'))
+      const refusal = agreementDateRefusalFromError(err)
+      toast.error(
+        refusal
+          ? t(refusal.key, { max: MAX_TERM_DAYS })
+          : (extractApiMessage(err) ?? t('agreement.activateDialog.failed')),
+      )
       setShowActivate(false)
     }
   }
@@ -520,7 +537,7 @@ function ActivateAgreementDialog({
   onClose,
 }: {
   isPending: boolean
-  onActivate: (acknowledgeOpenInvoices?: boolean) => Promise<void>
+  onActivate: (acks: ActivateAcknowledgements) => Promise<void>
   onClose: () => void
 }) {
   const { t } = useTranslation('payments')
@@ -530,15 +547,21 @@ function ActivateAgreementDialog({
   const [openInvoiceConflicts, setOpenInvoiceConflicts] = useState<
     OpenInvoiceConflict[]
   >([])
+  const [dateWarnings, setDateWarnings] = useState<AgreementDateWarning[]>([])
+  const [acks, setAcks] = useState<ActivateAcknowledgements>({})
 
-  const run = async (ack?: boolean) => {
+  const run = async (next: ActivateAcknowledgements) => {
+    setAcks(next)
     try {
-      await onActivate(ack)
+      await onActivate(next)
     } catch (err) {
       const kind = conflictKindFromError(err)
       setConflict(kind)
       if (kind === 'openInvoices') {
         setOpenInvoiceConflicts(openInvoiceConflictsFromError(err))
+      }
+      if (kind === 'dateWarning') {
+        setDateWarnings(agreementDateWarningsFromError(err))
       }
     }
   }
@@ -595,6 +618,23 @@ function ActivateAgreementDialog({
           )}
         </div>
       )}
+      {conflict === 'dateWarning' && (
+        <div className="mb-4 rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.14)] px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
+          {t('agreement.wizard.terms.dateWarning')}
+          {dateWarnings.length > 0 && (
+            <ul className="mt-2 space-y-1 border-t border-[rgb(var(--state-warning-border)/0.4)] pt-2 text-xs">
+              {dateWarnings.map((w) => (
+                <li key={w.field}>
+                  <span className="font-medium text-[rgb(var(--text-primary))]">
+                    {t(`agreement.wizard.terms.${w.field}`)}
+                  </span>{' '}
+                  {formatDateDual(w.date, settings)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {conflict === 'overlap' && (
         <div className="mb-4 rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
           {t('agreement.conflict.overlap')}
@@ -606,12 +646,17 @@ function ActivateAgreementDialog({
           {t('actions.cancel')}
         </Button>
         {conflict === 'overlap' ? null : conflict === 'openInvoices' ? (
-          <Button onClick={() => void run(true)} disabled={isPending}>
+          <Button onClick={() => void run({ ...acks, acknowledgeOpenInvoices: true })} disabled={isPending}>
             {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
             {t('agreement.conflict.acknowledge')}
           </Button>
+        ) : conflict === 'dateWarning' ? (
+          <Button onClick={() => void run({ ...acks, acknowledgeDateWarning: true })} disabled={isPending}>
+            {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {t('agreement.activateDialog.confirmDates')}
+          </Button>
         ) : (
-          <Button onClick={() => void run(false)} disabled={isPending}>
+          <Button onClick={() => void run({ acknowledgeOpenInvoices: false })} disabled={isPending}>
             {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
             {t('agreement.activateDialog.confirm')}
           </Button>
