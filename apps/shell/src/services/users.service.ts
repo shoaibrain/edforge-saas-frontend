@@ -94,6 +94,8 @@ export interface UserListResponseDto {
   items: UserResponseDto[]
   lastEvaluatedKey?: string
   hasMore: boolean
+  /** The server's read budget ran out before the page filled (Sprint 11 Phase 2). */
+  partial?: boolean
 }
 
 // ============================================================================

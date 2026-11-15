@@ -36,6 +36,7 @@ import {
   type SelectOption,
   type Signal,
   type StatMetric,
+  useServerSearch,
 } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import type { RowSelectionState } from '@tanstack/react-table'
@@ -44,7 +45,7 @@ import type { StaffRole, EmploymentStatus } from '@aibrains/shared-types'
 import { usePermission } from '@edforge/abac'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
-import { usePaginatedQuery, useDebounce, useModalState, useStaffList } from '../hooks'
+import { usePaginatedQuery, useModalState, useStaffList } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
 import {
   BulkDeleteStaffModal,
@@ -128,9 +129,8 @@ export default function StaffPage() {
   const canEdit = usePermission('edit', 'staff')
   const canDelete = usePermission('delete', 'staff')
 
-  // Search state with debounce
-  const [search, setSearch] = useState('')
-  const debouncedSearch = useDebounce(search, 300)
+  // Server search: debounced, in the URL (?q=)
+  const search = useServerSearch('people.staff')
 
   // Filter state
   const [filters, setFilters] = useState<StaffFilters>({})
@@ -174,20 +174,21 @@ export default function StaffPage() {
     hasMore,
     isFetchingNextPage,
     loadMore,
+    partial,
   } = usePaginatedQuery<StaffResponseDto>({
-    queryKey: ['staff', schoolId, debouncedSearch, filters],
+    queryKey: ['staff', schoolId, search.search, filters],
     queryFn: ({ limit, cursor }) =>
       staffService.listStaff({
         limit,
         cursor,
-        search: debouncedSearch || undefined,
+        search: search.search,
         schoolId: schoolId || undefined,
         ...filters,
       }),
     limit: 20,
   })
 
-  const staffQueryKey = ['staff', schoolId, debouncedSearch, filters]
+  const staffQueryKey = ['staff', schoolId, search.search, filters]
 
   // Unfiltered roster — feeds the ⑧ corner signals and the StatBand so they
   // stay stable under search/role filters and match the Overview's numbers
@@ -493,8 +494,7 @@ export default function StaffPage() {
         onAddStaff={canCreate ? () => navigate({ to: '/staff/new' }) : undefined}
         onViewStaff={handleViewStaff}
         searchPlaceholder={t('staffDirectory.searchPlaceholder')}
-        searchValue={search}
-        onSearchChange={setSearch}
+        {...search.tableProps}
         presets={(['all', 'teacher', 'principal', 'support'] as QuickFilter[]).map((chip) => ({
           value: chip,
           label: t(`quickFilters.${chip}`),
@@ -534,6 +534,7 @@ export default function StaffPage() {
         hasMore={hasMore}
         isFetchingMore={isFetchingNextPage}
         onLoadMore={loadMore}
+        partial={partial}
         selectionBar={selectionBar}
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}
