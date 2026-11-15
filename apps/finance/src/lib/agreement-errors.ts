@@ -36,14 +36,66 @@ export function parseAgreementActive(err: unknown): AgreementActiveError | null 
   }
 }
 
-export type ConflictKind = 'openInvoices' | 'overlap' | null
+export type ConflictKind = 'openInvoices' | 'overlap' | 'dateWarning' | null
 
 /** Classify an activate 409 by its domain code. */
 export function conflictKindFromError(err: unknown): ConflictKind {
   const code = extractApiErrorCode(err)
   if (code === 'CONFLICTING_OPEN_INVOICES') return 'openInvoices'
   if (code === 'AGREEMENT_OVERLAP') return 'overlap'
+  if (code === AGREEMENT_DATE_WARNING) return 'dateWarning'
   return null
+}
+
+/**
+ * FIN-AG.1 — 409 on create, PATCH and activate when a date is more than 2
+ * years from the school's today. Resubmitting the same body with
+ * `acknowledgeDateWarning: true` proceeds.
+ */
+export const AGREEMENT_DATE_WARNING = 'AGREEMENT_DATE_WARNING'
+
+/** One far-from-today date off the AGREEMENT_DATE_WARNING body. */
+export interface AgreementDateWarning {
+  field: 'effectiveFrom' | 'effectiveTo'
+  date: string
+}
+
+export function agreementDateWarningsFromError(err: unknown): AgreementDateWarning[] {
+  const warnings = extractApiErrorBody(err)?.warnings
+  if (!Array.isArray(warnings)) return []
+  return warnings
+    .filter((w): w is Record<string, unknown> => !!w && typeof w === 'object')
+    .filter((w) => (w.field === 'effectiveFrom' || w.field === 'effectiveTo') && typeof w.date === 'string')
+    .map((w) => ({ field: w.field as AgreementDateWarning['field'], date: w.date as string }))
+}
+
+/** The backend's AG-D8 date refusals (400), as payments i18n keys. */
+const AGREEMENT_DATE_REFUSAL_KEYS: Record<string, string> = {
+  AGREEMENT_DATE_OUT_OF_RANGE: 'agreement.wizard.validation.dateOutOfRange',
+  AGREEMENT_DATE_ORDER: 'agreement.wizard.validation.dateOrder',
+  AGREEMENT_TERM_TOO_LONG: 'agreement.wizard.validation.termTooLong',
+  AGREEMENT_ALREADY_ENDED: 'agreement.wizard.validation.alreadyEnded',
+}
+
+export interface AgreementDateRefusal {
+  /** payments i18n key for the refusal. */
+  key: string
+  field: 'effectiveFrom' | 'effectiveTo'
+}
+
+/**
+ * A 400 date refusal, with the field it names: `field` on a service-thrown
+ * refusal, `errors[0].path[0]` on a validation-pipe one. Null for any other error.
+ */
+export function agreementDateRefusalFromError(err: unknown): AgreementDateRefusal | null {
+  const key = AGREEMENT_DATE_REFUSAL_KEYS[extractApiErrorCode(err) ?? '']
+  if (!key) return null
+  const body = extractApiErrorBody(err)
+  const firstPath = Array.isArray(body?.errors)
+    ? (body.errors[0] as { path?: unknown } | undefined)?.path
+    : undefined
+  const named = body?.field ?? (Array.isArray(firstPath) ? firstPath[0] : undefined)
+  return { key, field: named === 'effectiveFrom' ? 'effectiveFrom' : 'effectiveTo' }
 }
 
 /** One conflicting open invoice off the 409 CONFLICTING_OPEN_INVOICES body. */

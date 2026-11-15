@@ -135,7 +135,7 @@ describe('agreement dates in a BS school', () => {
       'agreement.wizard.terms.dateEcho {"ad":"2026-11-08","bs":"2083/07/23"}',
     )
     expect(screen.getByTestId('agreement-effectiveTo-echo')).toHaveTextContent('"ad":"2027-11-08"')
-    expect(screen.getByText('agreement.wizard.terms.termLength {"count":365}')).toBeInTheDocument()
+    expect(screen.getByText('agreement.wizard.terms.termLength {"count":366}')).toBeInTheDocument()
 
     next()
     expect(screen.getByTestId('agreement-review-period')).toHaveTextContent(/2083\/07\/23.*2084\/07\/22/)
@@ -160,7 +160,7 @@ describe('AG-D8 date rules block the Terms step', () => {
   it.each([
     ['a BS date typed as AD', '2083-07-23', '2083-12-30', 'agreement.wizard.validation.dateOutOfRange'],
     ['from after to', '2027-03-01', '2027-01-01', 'agreement.wizard.validation.dateOrder'],
-    ['a term over 400 days', '2026-11-01', '2027-12-07', 'agreement.wizard.validation.termTooLong {"max":400}'],
+    ['a term over 400 days', '2026-11-01', '2027-12-06', 'agreement.wizard.validation.termTooLong {"max":400}'],
     ['a term already ended', '2026-01-01', '2026-11-14', 'agreement.wizard.validation.alreadyEnded'],
   ])('%s', async (_case, from, to, message) => {
     renderWizard()
@@ -224,26 +224,48 @@ describe('backend date refusals', () => {
     return bodies
   }
 
-  const refusal = (code: string, message = 'refused') => ({ statusCode: 400, errorCode: 'BAD_REQUEST', code, message })
+  // Service-thrown refusal: `field` names the date.
+  const refusal = (code: string, field = 'effectiveTo', message = 'refused') => ({
+    statusCode: 400, errorCode: 'BAD_REQUEST', code, message, field, effectiveFrom: '2026-12-01', effectiveTo: '2027-06-30',
+  })
+  // Validation-pipe refusal: the field is `errors[0].path[0]`.
+  const pipeRefusal = (code: string, field: string) => ({
+    statusCode: 400, errorCode: 'BAD_REQUEST', code, message: 'Validation failed',
+    errors: [{ path: [field], message: 'refused', code: 'custom' }],
+    details: { validationErrors: [{ path: field, message: 'refused' }] },
+  })
+  /** The field wrapper (label + control + error) of a date field. */
+  const fieldOf = (field: string) => document.getElementById(`agreement-${field}`)!.parentElement!
 
   it.each([
-    ['AGREEMENT_DATE_OUT_OF_RANGE', 'agreement.wizard.validation.dateOutOfRange'],
-    ['AGREEMENT_DATE_ORDER', 'agreement.wizard.validation.dateOrder'],
-    ['AGREEMENT_TERM_TOO_LONG', 'agreement.wizard.validation.termTooLong {"max":400}'],
-    ['AGREEMENT_ALREADY_ENDED', 'agreement.wizard.validation.alreadyEnded'],
-  ])('%s is shown under the dates on the Terms step', async (code, message) => {
-    await submitWith(400, refusal(code))
-    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    ['AGREEMENT_DATE_OUT_OF_RANGE', 'effectiveFrom', 'agreement.wizard.validation.dateOutOfRange'],
+    ['AGREEMENT_DATE_ORDER', 'effectiveTo', 'agreement.wizard.validation.dateOrder'],
+    ['AGREEMENT_TERM_TOO_LONG', 'effectiveTo', 'agreement.wizard.validation.termTooLong {"max":400}'],
+    ['AGREEMENT_ALREADY_ENDED', 'effectiveTo', 'agreement.wizard.validation.alreadyEnded'],
+  ])('%s is shown on %s on the Terms step', async (code, field, message) => {
+    await submitWith(400, refusal(code, field))
+    await screen.findByText(message)
+    expect(fieldOf(field)).toHaveTextContent(message)
     expect(screen.getByTestId('finance-wizard-feetypes')).toBeInTheDocument()
   })
 
+  it('a validation-pipe refusal is placed on errors[0].path[0]', async () => {
+    await submitWith(400, pipeRefusal('AGREEMENT_DATE_OUT_OF_RANGE', 'effectiveFrom'))
+    await screen.findByText('agreement.wizard.validation.dateOutOfRange')
+    expect(fieldOf('effectiveFrom')).toHaveTextContent('agreement.wizard.validation.dateOutOfRange')
+    expect(fieldOf('effectiveTo')).not.toHaveTextContent('agreement.wizard.validation.dateOutOfRange')
+  })
+
   it('an unknown 400 shows the server message', async () => {
-    await submitWith(400, refusal('SOMETHING_NEW', 'The server explains why'))
+    await submitWith(400, { statusCode: 400, code: 'SOMETHING_NEW', message: 'The server explains why' })
     expect(await screen.findByText('The server explains why')).toBeInTheDocument()
   })
 
-  it('a server-side date warning asks for the acknowledgement, and the retry carries it', async () => {
-    const bodies = await submitWith(400, refusal('AGREEMENT_DATE_WARNING'))
+  it('the 409 date warning asks for the acknowledgement, and the retry carries it', async () => {
+    const bodies = await submitWith(409, {
+      statusCode: 409, errorCode: 'CONFLICT', code: 'AGREEMENT_DATE_WARNING', message: 'far',
+      warnings: [{ code: 'AGREEMENT_DATE_FAR_FROM_TODAY', field: 'effectiveTo', date: '2027-06-30', today: '2026-11-15', message: 'far' }],
+    })
     const box = await screen.findByRole('checkbox', { name: 'agreement.wizard.terms.acknowledgeDateWarning' })
     expect(screen.getByRole('button', { name: /footer\.next/ })).toBeDisabled()
 
@@ -257,6 +279,8 @@ describe('backend date refusals', () => {
     next()
     createDraft()
     await waitFor(() => expect(bodies).toHaveLength(2))
-    expect(bodies[1].acknowledgeDateWarning).toBe(true)
+    const { acknowledgeDateWarning, ...rest } = bodies[1]
+    expect(acknowledgeDateWarning).toBe(true)
+    expect(rest).toEqual(bodies[0])
   })
 })

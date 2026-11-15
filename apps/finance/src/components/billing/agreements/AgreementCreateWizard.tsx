@@ -32,6 +32,10 @@ import {
   type ApiValidationError,
   extractApiErrorCode,
 } from '../../../lib/api-validation-errors'
+import {
+  AGREEMENT_DATE_WARNING,
+  agreementDateRefusalFromError,
+} from '../../../lib/agreement-errors'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { schoolIsoDate } from '../../../utils/school-date'
 import { Step1FamilyMembers } from './Step1FamilyMembers'
@@ -64,15 +68,10 @@ function stepForValidationPath(path: string): WizardStep {
   return STEP0_FIELDS.has(root) ? 0 : 1
 }
 
-/** The backend's AG-D8 date refusals, as the wizard's own messages. */
-const DATE_ERROR_KEYS: Record<string, string> = {
-  AGREEMENT_DATE_OUT_OF_RANGE: 'agreement.wizard.validation.dateOutOfRange',
-  AGREEMENT_DATE_ORDER: 'agreement.wizard.validation.dateOrder',
-  AGREEMENT_TERM_TOO_LONG: 'agreement.wizard.validation.termTooLong',
-  AGREEMENT_ALREADY_ENDED: 'agreement.wizard.validation.alreadyEnded',
+interface DateFieldError {
+  field: 'effectiveFrom' | 'effectiveTo'
+  message: string
 }
-/** The backend wants the far-date warning acknowledged (`acknowledgeDateWarning`). */
-const DATE_WARNING_CODE = 'AGREEMENT_DATE_WARNING'
 
 export interface AgreementCreateWizardProps {
   schoolId: string
@@ -94,7 +93,7 @@ export function AgreementCreateWizard({
   const [maxReached, setMaxReached] = useState<WizardStep>(0)
   const [state, setState] = useState<WizardState>(initialWizardState)
   const [serverErrors, setServerErrors] = useState<ApiValidationError[]>([])
-  const [dateError, setDateError] = useState<string | undefined>()
+  const [dateError, setDateError] = useState<DateFieldError | undefined>()
   const [serverDateWarning, setServerDateWarning] = useState(false)
   const today = schoolIsoDate(settings.timezone)
 
@@ -152,13 +151,13 @@ export function AgreementCreateWizard({
       onComplete(created.id)
     } catch (err) {
       const code = extractApiErrorCode(err)
-      const dateErrorKey = code ? DATE_ERROR_KEYS[code] : undefined
-      if (dateErrorKey) {
-        setDateError(t(dateErrorKey, { max: MAX_TERM_DAYS }))
+      const refusal = agreementDateRefusalFromError(err)
+      if (refusal) {
+        setDateError({ field: refusal.field, message: t(refusal.key, { max: MAX_TERM_DAYS }) })
         setStep(1)
         return
       }
-      if (code === DATE_WARNING_CODE) {
+      if (code === AGREEMENT_DATE_WARNING) {
         setServerDateWarning(true)
         setStep(1)
         return

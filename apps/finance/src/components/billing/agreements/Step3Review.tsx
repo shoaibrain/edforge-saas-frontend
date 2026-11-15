@@ -15,7 +15,7 @@ import { feeTypeLabel } from '../../shared/fee-types'
 import {
   agreementDateEcho,
   cellKey,
-  isoDaysBetween,
+  termDays,
   parseAmount,
   type WizardState,
 } from './wizard-types'
@@ -52,7 +52,7 @@ export function Step3Review({ state }: { state: WizardState }) {
             </span>
             <span className="block text-xs text-[rgb(var(--text-tertiary))]">
               {t('agreement.wizard.terms.termLength', {
-                count: isoDaysBetween(state.effectiveFrom, state.effectiveTo),
+                count: termDays(state.effectiveFrom, state.effectiveTo),
               })}
             </span>
           </Item>

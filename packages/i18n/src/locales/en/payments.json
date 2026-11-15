@@ -541,7 +541,8 @@
       "description": "Activating starts billing under this agreement. Any prior active version is superseded.",
       "confirm": "Activate",
       "success": "Agreement activated",
-      "failed": "Could not activate agreement"
+      "failed": "Could not activate agreement",
+      "confirmDates": "Confirm dates and activate"
     },
     "cancelDialog": {
       "title": "Cancel agreement",

@@ -37,7 +37,7 @@ export const MAX_TITLE_LENGTH = 160
 export const MAX_PAYER_NAME_LENGTH = 120
 export const MAX_PAYER_PHONE_LENGTH = 20
 export const MAX_NOTES_LENGTH = 500
-/** Longest agreement term in days (AG-D8: fees are re-approved yearly). */
+/** Longest agreement term in days, both ends counted (AG-D8: fees are re-approved yearly). */
 export const MAX_TERM_DAYS = 400
 /** A date further than this from the school's today needs an acknowledgement. */
 export const DATE_WARNING_YEARS = 2
@@ -166,17 +166,28 @@ export function validateStep1(state: WizardState): StepValidation {
   return { ok: errors.length === 0, errors }
 }
 
-/** Whole days from one ISO calendar date to another. */
-export function isoDaysBetween(from: string, to: string): number {
-  const day = (iso: string) => {
-    const [y, m, d] = iso.split('-').map(Number)
-    return Date.UTC(y, m - 1, d)
-  }
-  return Math.round((day(to) - day(from)) / 86_400_000)
+const DAY_MS = 86_400_000
+
+/** A real `YYYY-MM-DD` calendar day as its UTC midnight; undefined otherwise. */
+function utcDay(iso: string): number | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined
+  const [y, m, d] = iso.split('-').map(Number)
+  const t = Date.UTC(y, m - 1, d)
+  const back = new Date(t)
+  return back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d
+    ? t
+    : undefined
+}
+
+/** A term's length with both ends counted, as the backend's `termDays`. */
+export function termDays(from: string, to: string): number {
+  return (utcDay(to)! - utcDay(from)!) / DAY_MS + 1
 }
 
 function shiftIsoYears(iso: string, years: number): string {
-  return `${Number(iso.slice(0, 4)) + years}${iso.slice(4)}`
+  const t = new Date(utcDay(iso)!)
+  t.setUTCFullYear(t.getUTCFullYear() + years)
+  return t.toISOString().slice(0, 10)
 }
 
 /** An agreement date in both calendars, whatever the school's calendar: "AD … · BS …". */
@@ -201,23 +212,24 @@ export function dateWarningApplies(state: WizardState, today: string): boolean {
   )
 }
 
-/** The AG-D8 hard date rules, as i18n keys; empty when the dates are acceptable. */
+/**
+ * The first AG-D8 hard date rule the term breaks, as an i18n key, in the
+ * backend's order (shared-types `agreementDateRefusal`, mirrored until it is
+ * published): out of range, order, term length, already ended.
+ */
 export function validateAgreementDates(
   state: Pick<WizardState, 'effectiveFrom' | 'effectiveTo'>,
   today: string,
 ): StepValidation['errors'] {
   const { effectiveFrom: from, effectiveTo: to } = state
   if (!from || !to) return [{ key: 'agreement.wizard.validation.datesRequired' }]
-  const errors: StepValidation['errors'] = []
-  if (!adToBS(from) || !adToBS(to))
-    errors.push({ key: 'agreement.wizard.validation.dateOutOfRange' })
-  if (to <= from) {
-    errors.push({ key: 'agreement.wizard.validation.dateOrder' })
-  } else if (isoDaysBetween(from, to) > MAX_TERM_DAYS) {
-    errors.push({ key: 'agreement.wizard.validation.termTooLong', params: { max: MAX_TERM_DAYS } })
-  }
-  if (to < today) errors.push({ key: 'agreement.wizard.validation.alreadyEnded' })
-  return errors
+  if ([from, to].some((d) => utcDay(d) === undefined || !adToBS(d)))
+    return [{ key: 'agreement.wizard.validation.dateOutOfRange' }]
+  if (from >= to) return [{ key: 'agreement.wizard.validation.dateOrder' }]
+  if (termDays(from, to) > MAX_TERM_DAYS)
+    return [{ key: 'agreement.wizard.validation.termTooLong', params: { max: MAX_TERM_DAYS } }]
+  if (to < today) return [{ key: 'agreement.wizard.validation.alreadyEnded' }]
+  return []
 }
 
 /**

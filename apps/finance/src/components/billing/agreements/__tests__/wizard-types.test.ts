@@ -11,7 +11,7 @@ import {
   validateStep2,
   validateAgreementDates,
   dateWarningApplies,
-  isoDaysBetween,
+  termDays,
   MAX_TERM_DAYS,
   type WizardState,
 } from '../wizard-types'
@@ -304,18 +304,31 @@ describe('AG-D8 agreement date rules', () => {
   })
 
   it('refuses a BS date typed into the AD field (outside the BS range)', () => {
-    expect(keys('2083-07-23', '2083-12-30')).toContain('agreement.wizard.validation.dateOutOfRange')
+    expect(keys('2083-07-23', '2083-12-30')).toEqual(['agreement.wizard.validation.dateOutOfRange'])
+    expect(keys('2026-11-01', '2034-04-15')).toEqual(['agreement.wizard.validation.dateOutOfRange'])
+  })
+
+  it('refuses a day that does not exist', () => {
+    expect(keys('2026-02-30', '2026-12-01')).toEqual(['agreement.wizard.validation.dateOutOfRange'])
   })
 
   it('refuses from >= to', () => {
-    expect(keys('2027-01-01', '2027-01-01')).toContain('agreement.wizard.validation.dateOrder')
-    expect(keys('2027-02-01', '2027-01-01')).toContain('agreement.wizard.validation.dateOrder')
+    expect(keys('2027-01-01', '2027-01-01')).toEqual(['agreement.wizard.validation.dateOrder'])
+    expect(keys('2027-02-01', '2027-01-01')).toEqual(['agreement.wizard.validation.dateOrder'])
   })
 
-  it('caps the term at 400 days', () => {
-    expect(isoDaysBetween('2026-11-01', '2027-12-06')).toBe(MAX_TERM_DAYS)
-    expect(keys('2026-11-01', '2027-12-06')).toEqual([])
-    expect(keys('2026-11-01', '2027-12-07')).toEqual(['agreement.wizard.validation.termTooLong'])
+  it('caps the term at 400 days, both ends counted (backend termDays)', () => {
+    expect(termDays('2026-01-01', '2027-02-05')).toBe(401)
+    expect(termDays('2026-11-01', '2027-12-05')).toBe(MAX_TERM_DAYS)
+    expect(keys('2026-11-01', '2027-12-05')).toEqual([])
+    expect(keys('2026-11-01', '2027-12-06')).toEqual(['agreement.wizard.validation.termTooLong'])
+  })
+
+  it('reports only the first broken rule, in the backend order', () => {
+    // Out of range and too long and ended: out of range wins.
+    expect(keys('1900-01-01', '2026-01-01')).toEqual(['agreement.wizard.validation.dateOutOfRange'])
+    // Too long and ended: too long wins.
+    expect(keys('2024-01-01', '2026-01-01')).toEqual(['agreement.wizard.validation.termTooLong'])
   })
 
   it('refuses a term that has already ended, but not one ending today', () => {
@@ -333,6 +346,7 @@ describe('±2-year date warning', () => {
     const at = (effectiveFrom: string, effectiveTo: string) =>
       dateWarningApplies(baseState({ effectiveFrom, effectiveTo }), TODAY)
     expect(at('2026-12-01', '2028-11-15')).toBe(false)
+    expect(dateWarningApplies(baseState({ effectiveFrom: '2028-10-01', effectiveTo: '2028-12-30' }), TODAY)).toBe(true)
     expect(at('2026-12-01', '2028-11-16')).toBe(true)
     expect(at('2024-11-15', '2026-12-01')).toBe(false)
     expect(at('2024-11-14', '2026-12-01')).toBe(true)

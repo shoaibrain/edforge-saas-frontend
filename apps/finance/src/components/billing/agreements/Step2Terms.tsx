@@ -24,7 +24,7 @@ import {
   MAX_NOTES_LENGTH,
   agreementDateEcho,
   cellKey,
-  isoDaysBetween,
+  termDays,
   parseAmount,
   type WizardMember,
 } from './wizard-types'
@@ -46,8 +46,8 @@ interface Step2Props {
   today: string
   /** A date is far enough from today that the operator must acknowledge it. */
   dateWarning: boolean
-  /** A date error the server returned, shown under the dates. */
-  dateError?: string
+  /** A date refusal the server returned, shown on the field it names. */
+  dateError?: { field: 'effectiveFrom' | 'effectiveTo'; message: string }
   onChange: (
     patch: Partial<{
       agreementType: AgreementType
@@ -324,6 +324,7 @@ export function Step2Terms({
                 }
                 calendarSystem={settings.calendarSystem}
                 today={today}
+                error={dateError?.field === field ? dateError.message : undefined}
               />
               {value && (
                 <p
@@ -339,13 +340,8 @@ export function Step2Terms({
         {effectiveFrom && effectiveTo && effectiveTo > effectiveFrom && (
           <p className="text-xs text-[rgb(var(--text-secondary))]">
             {t('agreement.wizard.terms.termLength', {
-              count: isoDaysBetween(effectiveFrom, effectiveTo),
+              count: termDays(effectiveFrom, effectiveTo),
             })}
-          </p>
-        )}
-        {dateError && (
-          <p role="alert" className="text-xs text-[rgb(var(--state-danger-fg))]">
-            {dateError}
           </p>
         )}
         {dateWarning && (
