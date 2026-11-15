@@ -2,7 +2,7 @@
  * ProfileHeader Component
  *
  * Compact profile header aligned with the Staff Detail page pattern.
- * - DiceBear avatar with rounded-xl shape and status indicator dot
+ * - Avatar picture (/avatar/v1/…) with rounded-xl shape and status indicator dot
  * - Name, metadata row with dot dividers
  * - Three-dot dropdown for Edit action (no standalone buttons)
  */

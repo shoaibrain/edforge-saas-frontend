@@ -1,7 +1,7 @@
 /**
  * Avatar picture URLs, shared by every app.
  *
- * Pictures are rendered by the same-origin `/avatar/<style>/<seed>.svg`
+ * Pictures are rendered by the same-origin `/avatar/v1/<style>/<seed>.svg`
  * function (`api/avatar.ts`) and cached by the CDN, so no client bundle
  * carries a renderer and no request leaves our origin.
  *
@@ -96,7 +96,7 @@ export function avatarUrl(kind: AvatarKind, id: string | null | undefined): stri
   const hit = cache.get(key)
   if (hit) return hit
   const seed = sha256Hex(id.toLowerCase()).slice(0, AVATAR_SEED_HEX_LENGTH)
-  const url = `/avatar/${AVATAR_STYLES[kind]}/${seed}.svg`
+  const url = `/avatar/v1/${AVATAR_STYLES[kind]}/${seed}.svg`
   cache.set(key, url)
   return url
 }

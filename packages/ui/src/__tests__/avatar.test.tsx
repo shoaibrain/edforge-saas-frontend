@@ -19,15 +19,15 @@ describe('sha256Hex', () => {
 describe('avatarUrl', () => {
   it('builds a same-origin URL from a truncated hash of the id, never the id', () => {
     const url = avatarUrl('student', STUDENT)!
-    expect(url).toBe(`/avatar/adventurer/${nodeSha(STUDENT).slice(0, 32)}.svg`)
+    expect(url).toBe(`/avatar/v1/adventurer/${nodeSha(STUDENT).slice(0, 32)}.svg`)
     expect(url).not.toContain(STUDENT)
     expect(url).not.toContain(STUDENT.slice(0, 8))
   })
 
   it('uses lorelei for staff and users, adventurer for students', () => {
-    expect(avatarUrl('staff', STAFF)).toMatch(/^\/avatar\/lorelei\/[0-9a-f]{32}\.svg$/)
+    expect(avatarUrl('staff', STAFF)).toMatch(/^\/avatar\/v1\/lorelei\/[0-9a-f]{32}\.svg$/)
     expect(avatarUrl('user', STAFF)).toBe(avatarUrl('staff', STAFF))
-    expect(avatarUrl('student', STAFF)).toMatch(/^\/avatar\/adventurer\//)
+    expect(avatarUrl('student', STAFF)).toMatch(/^\/avatar\/v1\/adventurer\//)
   })
 
   it('is case-insensitive in the id, so one person gets one picture', () => {
@@ -53,7 +53,7 @@ describe('<Avatar>', () => {
   it('renders the picture lazily, and initials without a src', () => {
     const { container, rerender } = render(<Avatar name="Sita Rai" src={avatarUrl('staff', STAFF)} />)
     const img = container.querySelector('img')!
-    expect(img.getAttribute('src')).toMatch(/^\/avatar\/lorelei\//)
+    expect(img.getAttribute('src')).toMatch(/^\/avatar\/v1\/lorelei\//)
     expect(img.getAttribute('loading')).toBe('lazy')
     expect(img.getAttribute('decoding')).toBe('async')
 

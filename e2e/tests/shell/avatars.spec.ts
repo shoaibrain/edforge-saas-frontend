@@ -1,4 +1,4 @@
-// Avatar pictures come from the same-origin /avatar/<style>/<seed>.svg route,
+// Avatar pictures come from the same-origin /avatar/v1/<style>/<seed>.svg route,
 // seeded by a hash of the person's id (shoaibrain/edforge#877). Each test checks
 // the URL a surface asks for and that the picture actually loaded. The shared
 // fixture also fails any test that loads an avatar from anywhere else.
@@ -53,9 +53,15 @@ test.describe('Avatars: finance (Accountant)', () => {
           studentName: 'Aarav Sharma',
           invoiceNumber: undefined,
           receiptNumber: 'RCT-2082-0009',
-          applications: [{ targetType: 'opening_balance', studentId: STU_A, amount: 500 }],
+          targets: [{ kind: 'previous_balance', studentId: STU_A, studentName: 'Aarav Sharma', asOf: '2026-04-14', amount: 500 }],
         }),
-        payment({ id: 'pay-inv', studentName: 'Bhavna Poudel' }),
+        payment({
+          id: 'pay-inv',
+          studentName: 'Bhavna Poudel',
+          targets: [{ kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', studentId: STU_B, studentName: 'Bhavna Poudel', amount: 5000 }],
+        }),
+        // An older API row without targets names no student id: initials.
+        payment({ id: 'pay-legacy', studentName: 'Chandra Thapa', receiptNumber: 'RCT-2082-0010' }),
       ],
     })
     await page.route('**/api/finance/schools/*/student-accounts**', (route: Route) => {
@@ -79,11 +85,12 @@ test.describe('Avatars: finance (Accountant)', () => {
     await expectPicture(pictureOf(page, 'Aarav Sharma'), avatarUrl('student', STU_A))
   })
 
-  test('Payments shows the picture when the payment names its student, initials otherwise @smoke', async ({ page }) => {
+  test('Payments shows the picture when the payment targets name its student, initials otherwise @smoke', async ({ page }) => {
     await page.goto('/finance/payments')
-    await expect(page.getByText('Bhavna Poudel').first()).toBeVisible()
+    await expect(page.getByText('Chandra Thapa').first()).toBeVisible()
     await expectPicture(pictureOf(page, 'Aarav Sharma'), avatarUrl('student', STU_A))
-    await expect(page.locator('img[alt="Bhavna Poudel"]')).toHaveCount(0)
+    await expectPicture(pictureOf(page, 'Bhavna Poudel'), avatarUrl('student', STU_B))
+    await expect(page.locator('img[alt="Chandra Thapa"]')).toHaveCount(0)
   })
 })
 

@@ -1,0 +1,92 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+// With legacy `routes`, a top-level `headers` block is appended after the
+// filesystem handler and the SPA catch-all, so it never applies. Response
+// headers must be `continue` routes ahead of every route that ends routing.
+
+interface Route {
+  src?: string
+  dest?: string
+  handle?: string
+  status?: number
+  continue?: boolean
+  headers?: Record<string, string>
+}
+
+const config = JSON.parse(readFileSync(resolve(__dirname, '../../vercel.json'), 'utf8')) as {
+  headers?: unknown
+  routes: Route[]
+}
+const routes = config.routes
+
+/** Headers the leading `continue` routes give a path (later ones override), and the route that then takes it. */
+function resolvePath(path: string): { headers: Record<string, string>; route: Route | undefined } {
+  const headers: Record<string, string> = {}
+  for (const route of routes) {
+    if (!route.src) continue
+    if (!new RegExp(route.src, 'i').test(path)) continue
+    Object.assign(headers, route.headers ?? {})
+    if (!route.continue) return { headers, route }
+  }
+  return { headers, route: undefined }
+}
+
+const NO_CACHE = 'no-cache, no-store, must-revalidate'
+const IMMUTABLE = 'public, max-age=31536000, immutable'
+const CSP = "img-src 'self' data: blob: https://*.amazonaws.com"
+
+describe('vercel.json routes', () => {
+  it('has no top-level headers block', () => {
+    expect(config.headers).toBeUndefined()
+  })
+
+  it('puts every header route first, as a continue route', () => {
+    const firstFinal = routes.findIndex((r) => !r.continue)
+    const headerRoutes = routes.map((r, i) => ({ r, i })).filter(({ r }) => r.headers)
+    expect(headerRoutes.length).toBeGreaterThan(0)
+    for (const { r, i } of headerRoutes) {
+      expect(r.continue, r.src).toBe(true)
+      expect(i, r.src).toBeLessThan(firstFinal)
+    }
+  })
+
+  it('routes /avatar to the function before the /api proxy and the filesystem', () => {
+    const avatar = routes.findIndex((r) => r.dest?.startsWith('/api/avatar'))
+    const api = routes.findIndex((r) => r.src === '/api/(.*)')
+    const fs = routes.findIndex((r) => r.handle === 'filesystem')
+    expect(avatar).toBeGreaterThan(-1)
+    expect(avatar).toBeLessThan(api)
+    expect(api).toBeLessThan(fs)
+    expect(resolvePath('/avatar/v1/lorelei/0123456789abcdef0123456789abcdef.svg').route?.dest).toBe('/api/avatar?path=$1')
+  })
+
+  it.each([
+    ['/remotes/finance/remoteEntry.js', NO_CACHE],
+    ['/remotes/people/mf-manifest.json', NO_CACHE],
+    ['/remotes/finance/static/js/async/12.ab12cd34.js', IMMUTABLE],
+    ['/remotes/finance/static/css/main.ab12cd34.css', IMMUTABLE],
+    ['/static/js/main.ab12cd34.js', IMMUTABLE],
+    ['/static/js/async/lib-react.ab12cd34.js', IMMUTABLE],
+  ])('%s gets Cache-Control %s', (path, value) => {
+    expect(resolvePath(path).headers['Cache-Control']).toBe(value)
+  })
+
+  it.each(['/', '/finance/payments', '/people/staff/abc', '/settings/account', '/index.html'])(
+    'page %s gets the image CSP and no cache override',
+    (path) => {
+      const { headers } = resolvePath(path)
+      expect(headers['Content-Security-Policy']).toBe(CSP)
+      expect(headers['Cache-Control']).toBeUndefined()
+    },
+  )
+
+  it.each(['/avatar/v1/lorelei/0123456789abcdef0123456789abcdef.svg', '/api/users/me'])(
+    '%s gets no page CSP (the function and the backend set their own)',
+    (path) => {
+      expect(resolvePath(path).headers['Content-Security-Policy']).toBeUndefined()
+    },
+  )
+})

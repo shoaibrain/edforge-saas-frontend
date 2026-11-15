@@ -3,7 +3,7 @@
  *
  * Shared per-student score-entry row for the gradebook entry surfaces
  * (BulkGradeModal, AssignmentEditor). Mirrors the exams Scores-tab ScoreCell:
- * DiceBear avatar + name on the left, a right-aligned numeric input with a
+ * avatar picture (/avatar/v1/…) + name on the left, a right-aligned numeric input with a
  * `/ max` suffix, and a red invalid state when the value is out of range.
  */
 

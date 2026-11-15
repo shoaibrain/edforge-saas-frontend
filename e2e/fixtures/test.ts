@@ -19,7 +19,7 @@
  *   - every test fails if the page requests a host outside ALLOWED_HOSTS
  *     (privacy: no name or id may reach a third party, e.g. an avatar API),
  *     or loads an avatar image from anywhere but a same-origin, hash-seeded
- *     `/avatar/<style>/<seed>.svg`
+ *     `/avatar/v1/<style>/<seed>.svg`
  *
  * Never import raw @playwright/test for authenticated surfaces — an unmocked
  * 401 invalidates the seeded session (apps/shell/src/lib/api.ts).
@@ -48,7 +48,7 @@ function isAllowedRequest(url: string): boolean {
   return ALLOWED_HOSTS.has(hostname) || hostname.endsWith('.localhost')
 }
 
-const AVATAR_PATH = /^\/avatar\/(adventurer|lorelei)\/[0-9a-f]{32}\.svg$/
+const AVATAR_PATH = /^\/avatar\/v1\/(adventurer|lorelei)\/[0-9a-f]{32}\.svg$/
 
 function isAvatarViolation(url: string, appOrigin: string): boolean {
   const u = new URL(url)
@@ -82,7 +82,7 @@ export const test = base.extend<EdforgeFixtures>({
       const captured = await mockShellApi(page, role)
       await use(captured)
       expect(thirdParty, `Requests to hosts outside the e2e allowlist:\n${thirdParty.join('\n')}`).toEqual([])
-      expect(badAvatars, `Avatar images not from same-origin /avatar/<style>/<seed>.svg:\n${badAvatars.join('\n')}`).toEqual([])
+      expect(badAvatars, `Avatar images not from same-origin /avatar/v1/<style>/<seed>.svg:\n${badAvatars.join('\n')}`).toEqual([])
       if (strictApi) {
         expect(
           captured.unmocked,

@@ -2,7 +2,7 @@
  * AtRiskStudentsCard — V2
  *
  * Shows top 5 at-risk students sorted by worst attendance rate.
- * Each student has a DiceBear avatar (with initials fallback),
+ * Each student has an avatar picture from /avatar/v1/… (with initials fallback),
  * name, grade, absent days, rate in semantic color, and a mini progress bar.
  */
 

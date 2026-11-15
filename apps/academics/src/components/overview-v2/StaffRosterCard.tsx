@@ -1,7 +1,7 @@
 /**
  * StaffRosterCard — V2
  *
- * Staff list with DiceBear avatars (initials fallback), role/department info,
+ * Staff list with avatar pictures from /avatar/v1/… (initials fallback), role/department info,
  * employment type badges, and department coverage summary.
  */
 

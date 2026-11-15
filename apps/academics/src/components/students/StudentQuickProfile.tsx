@@ -2,7 +2,7 @@
  * StudentQuickProfile — V3.1 Quick-info drawer
  *
  * Compact, enterprise-grade student profile card. Always-mounted drawer
- * with zero-layout-shift CSS transitions. DiceBear avatar consistency
+ * with zero-layout-shift CSS transitions. Avatar (/avatar/v1/…) consistency
  * with the table. Locale-aware enrollment dates.
  */
 

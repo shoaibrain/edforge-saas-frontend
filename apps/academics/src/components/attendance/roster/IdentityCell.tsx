@@ -2,7 +2,7 @@
  * IdentityCell — avatar + name + (studentNumber · grade) for a roster row.
  *
  * Humanizes the roster and, critically, DISAMBIGUATES look-alike names: the
- * DiceBear avatar is seeded by `studentId` (UserAvatar's student-role default),
+ * avatar picture (/avatar/v1/…) is seeded by `studentId` (UserAvatar's student-role default),
  * so two students with identical names ("Aashiya Khatun" ×2) get distinct
  * avatars. The student number renders in `font-mono` so near-identical IDs are
  * scannable.
