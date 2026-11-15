@@ -2185,5 +2185,15 @@
     "failed": "Could not load more records. Matches are from the first {{count}} records.",
     "stalled": "Showing matches from the first {{count}} records; more may exist.",
     "retry": "Retry"
+  },
+  "paymentTargets": {
+    "students": "{{count}} student",
+    "students_other": "{{count}} students",
+    "invoices": "{{count}} invoice",
+    "invoices_other": "{{count}} invoices",
+    "previousBalance": "Previous balance",
+    "previousBalanceAsOf": "Previous balance · as of {{date}}",
+    "previousBalances": "{{count}} previous balance",
+    "previousBalances_other": "{{count}} previous balances"
   }
 }

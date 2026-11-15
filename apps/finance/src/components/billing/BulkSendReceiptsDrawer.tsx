@@ -28,6 +28,7 @@ import {
   formatChannelLabel,
   formatKnownSkipReason,
 } from './async-job-i18n'
+import { paymentStudentLine } from '../../lib/payment-targets'
 
 export interface BulkSendReceiptsDrawerProps {
   open: boolean
@@ -218,7 +219,7 @@ export function BulkSendReceiptsDrawer({
                             className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
                           >
                             <span className="text-[rgb(var(--text-primary))] truncate">
-                              {p.studentName ?? t('asyncJobs.common.unknownStudent')}
+                              {paymentStudentLine(p, t) ?? t('asyncJobs.common.unknownStudent')}
                             </span>
                             <span className="text-xs text-[rgb(var(--text-tertiary))] font-mono flex-shrink-0">
                               {p.receiptNumber}
@@ -241,7 +242,7 @@ export function BulkSendReceiptsDrawer({
                             className="flex items-center justify-between gap-2 px-2 py-1 text-sm"
                           >
                             <span className="text-[rgb(var(--text-secondary))] truncate">
-                              {payment.studentName ?? t('asyncJobs.common.unknownStudent')}
+                              {paymentStudentLine(payment, t) ?? t('asyncJobs.common.unknownStudent')}
                             </span>
                             <span className="text-xs text-[rgb(var(--text-tertiary))] flex-shrink-0">
                               {formatKnownSkipReason(t, reason)}
