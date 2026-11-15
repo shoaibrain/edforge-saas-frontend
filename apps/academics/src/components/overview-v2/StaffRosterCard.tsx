@@ -1,13 +1,13 @@
 /**
  * StaffRosterCard — V2
  *
- * Staff list with DiceBear avatars (initials fallback), role/department info,
+ * Staff list with avatar pictures from /avatar/v1/… (initials fallback), role/department info,
  * employment type badges, and department coverage summary.
  */
 
 import { useMemo, useState } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { getStaffAvatar } from '@edforge/ui/avatar'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '../../services/staff.service'
 
 function getInitials(staff: any): string {
@@ -48,8 +48,7 @@ function hashColor(name: string): string {
 function StaffAvatar({ staff, unknownLabel }: { staff: any; unknownLabel: string }) {
   const [imgError, setImgError] = useState(false)
   const name = getDisplayName(staff, unknownLabel)
-  const staffId = staff.staffId || staff.id || name
-  const src = getStaffAvatar(staffId)
+  const src = avatarUrl('staff', staff.staffId || staff.id)
   const initials = getInitials(staff)
   const bg = hashColor(name)
 
@@ -71,6 +70,8 @@ function StaffAvatar({ staff, unknownLabel }: { staff: any; unknownLabel: string
       alt={name}
       width={32}
       height={32}
+      loading="lazy"
+      decoding="async"
       // allow-presentation-style: per-staff avatar bg shows behind the loading image
       className="w-8 h-8 rounded-full flex-shrink-0"
       style={{ background: bg, maxWidth: 32, maxHeight: 32 }}

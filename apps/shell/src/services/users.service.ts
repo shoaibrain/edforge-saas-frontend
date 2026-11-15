@@ -30,6 +30,8 @@ export interface UserAddress {
  */
 export interface UserResponseDto {
   userId: string
+  /** The linked staff record, when the user is staff. */
+  staffId?: string
   email: string
   firstName: string
   lastName: string

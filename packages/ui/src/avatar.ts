@@ -1,49 +1,102 @@
 /**
- * Local avatar generation (decision D-8), shared by every app.
+ * Avatar picture URLs, shared by every app.
  *
- * Avatars are rendered in the browser with @dicebear/core + @dicebear/collection
- * and returned as `data:` URIs. No request leaves the page, so no name or id
- * reaches a third party, and avatars still render on filtered school networks.
+ * Pictures are rendered by the same-origin `/avatar/v1/<style>/<seed>.svg`
+ * function (`api/avatar.mjs`) and cached by the CDN, so no client bundle
+ * carries a renderer and no request leaves our origin.
  *
- * Seed with an opaque id (studentId, staffId, userId). Never seed a person's
- * avatar with their name.
- *
- * Imported as `@edforge/ui/avatar`, not from the package root: the root is a
- * Module Federation eager singleton, so everything it exports ships in every
- * container. Through this subpath each app bundles only the styles it calls
- * (the functions are stateless, so per-container copies are safe).
- *
- * Only academics uses it. Finance, people and shell show `<Avatar>` CSS
- * initials, which cost no bundle bytes (the styles are ~110 KB gzip each).
+ * Only an opaque UUID (studentId, staffId, userId) can seed a picture, and
+ * the URL carries a truncated SHA-256 of it, so raw ids stay out of access
+ * logs. Anything else, a name included, returns undefined and the caller
+ * shows initials.
  */
 
-import { createAvatar, type Options, type Style } from '@dicebear/core'
-import { adventurer, lorelei } from '@dicebear/collection'
+export type AvatarKind = 'student' | 'staff' | 'user'
 
-export interface AvatarOptions {
-  size?: number
-  backgroundColor?: string[]
-  radius?: number
+export const AVATAR_STYLES: Record<AvatarKind, 'adventurer' | 'lorelei'> = {
+  student: 'adventurer',
+  staff: 'lorelei',
+  user: 'lorelei',
 }
 
-const DEFAULT_BG = ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffdfbf']
+export const AVATAR_SEED_HEX_LENGTH = 32
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+])
+
+/** SHA-256 of an ASCII string, as lowercase hex. Sync, so a render never waits on SubtleCrypto. */
+export function sha256Hex(ascii: string): string {
+  const len = ascii.length
+  const blocks = ((len + 9 + 63) >> 6) << 4
+  const w32 = new Uint32Array(blocks)
+  for (let i = 0; i < len; i++) w32[i >> 2] |= (ascii.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8)
+  w32[len >> 2] |= 0x80 << (24 - (len % 4) * 8)
+  w32[blocks - 1] = len * 8
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ])
+  const w = new Uint32Array(64)
+  for (let b = 0; b < blocks; b += 16) {
+    for (let t = 0; t < 64; t++) {
+      if (t < 16) w[t] = w32[b + t]
+      else {
+        const x = w[t - 15]
+        const y = w[t - 2]
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10)
+        w[t] = w[t - 16] + s0 + w[t - 7] + s1
+      }
+    }
+    let [a, bb, c, d, e, f, g, hh] = h
+    for (let t = 0; t < 64; t++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
+      const t1 = (hh + S1 + ((e & f) ^ (~e & g)) + K[t] + w[t]) >>> 0
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
+      const t2 = (S0 + ((a & bb) ^ (a & c) ^ (bb & c))) >>> 0
+      hh = g
+      g = f
+      f = e
+      e = (d + t1) >>> 0
+      d = c
+      c = bb
+      bb = a
+      a = (t1 + t2) >>> 0
+    }
+    h[0] += a
+    h[1] += bb
+    h[2] += c
+    h[3] += d
+    h[4] += e
+    h[5] += f
+    h[6] += g
+    h[7] += hh
+  }
+  return Array.from(h, (v) => v.toString(16).padStart(8, '0')).join('')
+}
 
 const cache = new Map<string, string>()
 
-function render<O extends object>(name: string, style: Style<O>, seed: string, options: AvatarOptions = {}): string {
-  const { size = 64, backgroundColor = DEFAULT_BG, radius = 50 } = options
-  const key = `${name}|${seed}|${size}|${radius}|${backgroundColor.join(',')}`
+/**
+ * The picture URL for a person, or undefined when `id` is not a UUID.
+ * `kind` picks the style: students get adventurer, staff and users lorelei.
+ */
+export function avatarUrl(kind: AvatarKind, id: string | null | undefined): string | undefined {
+  if (typeof id !== 'string' || !UUID.test(id)) return undefined
+  const key = `${kind}|${id.toLowerCase()}`
   const hit = cache.get(key)
   if (hit) return hit
-  const uri = createAvatar(style, { seed, size, radius, backgroundColor } as Partial<O & Options>).toDataUri()
-  cache.set(key, uri)
-  return uri
-}
-
-export function getStudentAvatar(studentId: string, options?: AvatarOptions): string {
-  return render('adventurer', adventurer, studentId, options)
-}
-
-export function getStaffAvatar(staffId: string, options?: AvatarOptions): string {
-  return render('lorelei', lorelei, staffId, options)
+  const seed = sha256Hex(id.toLowerCase()).slice(0, AVATAR_SEED_HEX_LENGTH)
+  const url = `/avatar/v1/${AVATAR_STYLES[kind]}/${seed}.svg`
+  cache.set(key, url)
+  return url
 }

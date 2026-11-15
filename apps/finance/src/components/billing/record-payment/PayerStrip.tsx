@@ -9,6 +9,7 @@ import { ArrowRight, Search } from 'lucide-react'
 import { Avatar, Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { SelectedStudent } from '../StudentSearchInput'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 interface PayerStripProps {
   student: SelectedStudent
@@ -37,13 +38,14 @@ export function PayerStrip({ student, family, familyStudents = [], onChange }: P
             <Avatar
               key={s.studentId}
               name={s.studentName}
+              src={avatarUrl('student', s.studentId)}
               size="md"
               className={i > 0 ? '-ml-3 ring-2 ring-[rgb(var(--background-primary))]' : 'ring-2 ring-[rgb(var(--background-primary))]'}
             />
           ))}
         </span>
       ) : (
-        <Avatar name={student.studentName} size="md" className="flex-none" />
+        <Avatar name={student.studentName} src={avatarUrl('student', student.studentId)} size="md" className="flex-none" />
       )}
 
       <div className="min-w-48 flex-1">

@@ -2,7 +2,7 @@
  * AtRiskStudentsCard — V2
  *
  * Shows top 5 at-risk students sorted by worst attendance rate.
- * Each student has a DiceBear avatar (with initials fallback),
+ * Each student has an avatar picture from /avatar/v1/… (with initials fallback),
  * name, grade, absent days, rate in semantic color, and a mini progress bar.
  */
 
@@ -11,7 +11,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { AnimatedProgressBar } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { getStudentAvatar } from '@edforge/ui/avatar'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { AttendanceAlert } from '../../hooks/useAcademicsOverview'
 
 interface AtRiskStudentsCardProps {
@@ -73,7 +73,7 @@ function hashColor(name: string): string {
 
 function StudentAvatar({ name, studentId }: { name: string; studentId: string }) {
   const [imgError, setImgError] = useState(false)
-  const src = studentId ? getStudentAvatar(studentId) : ''
+  const src = avatarUrl('student', studentId)
   const initials = getInitials(name)
   const bg = hashColor(name)
 
@@ -95,6 +95,8 @@ function StudentAvatar({ name, studentId }: { name: string; studentId: string })
       alt={name}
       width={30}
       height={30}
+      loading="lazy"
+      decoding="async"
       // allow-presentation-style: per-student avatar bg shows behind the loading image
       className="w-8 h-8 rounded-full flex-shrink-0"
       style={{ background: bg, maxWidth: 30, maxHeight: 30 }}

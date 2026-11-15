@@ -27,6 +27,7 @@ import {
   WidgetCard,
   WidgetErrorBoundaryV2,
 } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 
@@ -385,7 +386,7 @@ function StaffRow({ staff: s }: { staff: StaffResponseDto }) {
 
   return (
     <div className="flex items-center gap-2.5 border-b border-[rgb(var(--border-primary))] py-2">
-      <Avatar name={`${s.firstName} ${s.lastSurname}`} size="sm" className="flex-shrink-0" />
+      <Avatar name={`${s.firstName} ${s.lastSurname}`} src={avatarUrl('staff', s.staffId)} size="sm" className="flex-shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-[rgb(var(--text-primary))]">
           {s.firstName} {s.lastSurname}

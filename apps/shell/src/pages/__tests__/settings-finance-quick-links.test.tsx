@@ -32,6 +32,10 @@ vi.mock('../../stores/auth.store', () => ({
     select({ user: { name: 'Pat', email: 'pat@example.com', globalRole: 'StandardUser' } }),
 }))
 
+vi.mock('../../hooks/useCurrentUserAvatar', () => ({
+  useCurrentUserAvatar: () => undefined,
+}))
+
 describe('Settings finance quick links', () => {
   beforeEach(() => {
     canViewBilling = false

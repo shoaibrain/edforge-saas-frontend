@@ -63,6 +63,7 @@ import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendRece
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import { avatarUrl } from '@edforge/ui/avatar'
 import {
   paymentSearchText,
   paymentSoleInvoice,
@@ -169,7 +170,9 @@ function usePaymentColumns(
         cell: ({ row }) => {
           const students = paymentStudents(row.original, t)
           if (!students.label) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-          if (!students.multiple) return <IdentityCell name={students.label} />
+          if (!students.multiple) {
+            return <IdentityCell name={students.label} avatarSrc={avatarUrl('student', students.studentId)} />
+          }
           return (
             <div className="flex items-center gap-2.5 min-w-0" data-testid={`payment-students-${row.original.id}`}>
               <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">

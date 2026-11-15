@@ -1,13 +1,13 @@
 /**
  * UserAvatar Component
  *
- * Unified avatar component: a locally generated avatar seeded by an opaque id,
+ * Unified avatar component: a picture from the same-origin avatar route, seeded by an opaque id,
  * with an initials fallback. Students use 'adventurer', staff use 'lorelei'.
  * Without an id (or seed) it shows initials; a name never seeds an avatar.
  */
 
 import { useState } from 'react'
-import { getStaffAvatar, getStudentAvatar } from '@edforge/ui/avatar'
+import { avatarUrl as buildAvatarUrl } from '@edforge/ui/avatar'
 
 interface UserAvatarProps {
   userId: string
@@ -15,7 +15,7 @@ interface UserAvatarProps {
   role?: 'student' | 'staff'
   size?: 'sm' | 'md' | 'lg'
   className?: string
-  /** Explicit opaque avatar seed. Overrides `userId`. Never a name. */
+  /** Explicit avatar id (a UUID). Overrides `userId`. Never a name. */
   seed?: string
 }
 
@@ -44,18 +44,13 @@ function getInitialsBgColor(name: string): string {
 }
 
 export function UserAvatar({ userId, userName, role = 'student', size = 'md', className = '', seed }: UserAvatarProps) {
-  const [imgError, setImgError] = useState(false)
+  const [failedUrl, setFailedUrl] = useState<string>()
   const px = SIZES[size]
-  const avatarSeed = seed || userId
-  const avatarUrl = !avatarSeed
-    ? ''
-    : role === 'staff'
-      ? getStaffAvatar(avatarSeed, { size: px })
-      : getStudentAvatar(avatarSeed, { size: px })
+  const avatarUrl = buildAvatarUrl(role === 'staff' ? 'staff' : 'student', seed || userId)
   const initials = getInitials(userName)
   const bgColor = getInitialsBgColor(userName)
 
-  if (imgError || !avatarUrl) {
+  if (!avatarUrl || failedUrl === avatarUrl) {
     return (
       <div
         // allow-presentation-style: avatar font-size scales with the px size prop
@@ -74,7 +69,9 @@ export function UserAvatar({ userId, userName, role = 'student', size = 'md', cl
       alt={userName}
       className={`rounded-full flex-shrink-0 ${className}`}
       style={{ width: px, height: px }}
-      onError={() => setImgError(true)}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailedUrl(avatarUrl)}
     />
   )
 }

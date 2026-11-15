@@ -40,6 +40,7 @@ import {
   type PeriodKey,
 } from '../../../components/billing/student-account'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 type AccountTab = 'ledger' | 'invoices'
 
@@ -149,7 +150,7 @@ export default function StudentAccountPage() {
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={name} size="lg" />
+          <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         </div>
         <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">

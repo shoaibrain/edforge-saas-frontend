@@ -12,6 +12,7 @@ import type { StudentAccount } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -100,7 +101,7 @@ export function AccountAside({
 
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">
-          <Avatar name={name} size="sm" />
+          <Avatar name={name} src={avatarUrl('student', account.studentId)} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</p>
             {account.gradeLevel && (

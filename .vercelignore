@@ -25,3 +25,8 @@ docker/
 # Module Federation type bundles
 **/@mf-types/
 **/@mf-types.zip
+
+# Tests never belong in api/ (every file there is a function source); they
+# live in test-utils/api/. Belt and braces in case one lands here.
+api/__tests__/
+api/**/*.test.*

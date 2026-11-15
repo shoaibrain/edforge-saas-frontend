@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { Avatar, Tabs, Button } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import {
     User,
@@ -1619,6 +1620,7 @@ export default function StaffDetailPage() {
                         <div className="relative flex-shrink-0">
                             <Avatar
                                 name={displayName}
+                                src={avatarUrl('staff', staff.staffId)}
                                 size="xl"
                                 shape="rounded"
                                 className="w-14 h-14 ring-2"

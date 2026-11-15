@@ -2,7 +2,7 @@
  * StaffDrawer Component
  *
  * Quick-info slide-over drawer for staff records:
- * - Initials avatar + full name + staff ID
+ * - Generated avatar (initials fallback) + full name + staff ID
  * - Three-dot dropdown: View Full Profile, Edit, Delete
  * - Employment, contact, assignments in card sections
  * - "View Full Profile" CTA at bottom
@@ -34,6 +34,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffStatusBadge } from './StaffStatusBadge'
 import { getRoleI18nKey } from './StaffRoleBadge'
@@ -299,6 +300,7 @@ export function StaffDrawer({
                     <div className="flex items-center gap-4">
                       <Avatar
                         name={`${staff.firstName} ${staff.lastSurname}`}
+                        src={avatarUrl('staff', staff.staffId)}
                         size="xl"
                         shape="rounded"
                         className="flex-shrink-0 w-14 h-14 shadow-md"
