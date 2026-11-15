@@ -536,6 +536,22 @@
       "error": {
         "forbidden": "You don't have permission to view this agreement.",
         "notFound": "Agreement not found in this school."
+      },
+      "unknownStudent": "Unknown student",
+      "relatedInvoices": "Related invoices",
+      "noRelatedInvoices": "No invoices have been issued under this agreement yet.",
+      "invoice": "Invoice",
+      "issued": "Issued",
+      "auditTrail": "Audit trail",
+      "noAuditTrail": "No audit entries recorded yet.",
+      "auditBy": "by {{actor}} · {{at}}",
+      "termsHash": "Terms hash {{hash}}",
+      "auditAction": {
+        "created": "Created",
+        "updated": "Updated",
+        "activated": "Activated",
+        "versioned": "New terms version",
+        "cancelled": "Cancelled"
       }
     },
     "activateDialog": {

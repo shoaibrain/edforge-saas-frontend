@@ -536,6 +536,22 @@
       "error": {
         "forbidden": "यो सम्झौता हेर्ने अनुमति तपाईंसँग छैन।",
         "notFound": "यस विद्यालयमा सम्झौता फेला परेन।"
+      },
+      "unknownStudent": "अज्ञात विद्यार्थी",
+      "relatedInvoices": "सम्बन्धित बीजकहरू",
+      "noRelatedInvoices": "यस सम्झौताअन्तर्गत अहिलेसम्म कुनै बीजक जारी भएको छैन।",
+      "invoice": "बीजक",
+      "issued": "जारी मिति",
+      "auditTrail": "लेखापरीक्षण विवरण",
+      "noAuditTrail": "अहिलेसम्म कुनै लेखापरीक्षण प्रविष्टि रेकर्ड गरिएको छैन।",
+      "auditBy": "{{actor}} द्वारा · {{at}}",
+      "termsHash": "सर्त ह्यास {{hash}}",
+      "auditAction": {
+        "created": "सिर्जना गरियो",
+        "updated": "अद्यावधिक गरियो",
+        "activated": "सक्रिय गरियो",
+        "versioned": "नयाँ सर्त संस्करण",
+        "cancelled": "रद्द गरियो"
       }
     },
     "activateDialog": {

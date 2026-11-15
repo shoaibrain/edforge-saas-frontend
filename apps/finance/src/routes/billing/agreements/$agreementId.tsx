@@ -4,7 +4,9 @@
  * Route: /finance/agreements/:agreementId (finance router basepath `/finance`).
  * Shows the agreement terms (fixed_total allocation vs per_student lines),
  * status history, and the version list. Header actions Activate / Cancel are
- * gated by lifecycle status and confirmed via dialogs.
+ * gated by lifecycle status and confirmed via dialogs. FIN-AG.16: covered
+ * students, related invoices and the audit trail come from the detail read;
+ * a server without them gets the earlier layout.
  *
  * Activation may 409 with CONFLICTING_OPEN_INVOICES — the dialog surfaces the
  * conflict and offers an "acknowledge & activate" retry that resends with
@@ -21,9 +23,15 @@ import { toast } from 'sonner'
 import { Button, Skeleton, StatusBadge } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check } from 'lucide-react'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import type { Agreement, AgreementVersion } from '@edforge/types'
+import type {
+  Agreement,
+  AgreementAuditEntry,
+  AgreementRelatedInvoice,
+  AgreementStudentRef,
+  AgreementVersion,
+} from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import {
   useAgreement,
@@ -34,7 +42,7 @@ import {
 import { useIsTenantAdmin } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDateDual } from '../../../utils/format-date'
+import { formatDateDual, formatDateTime } from '../../../utils/format-date'
 import { FinanceStatusChip } from '../../../components/shared'
 import { feeTypeLabel } from '../../../components/shared/fee-types'
 import { extractApiMessage } from '../../../lib/api-validation-errors'
@@ -187,7 +195,6 @@ export default function AgreementDetailPage() {
             <span>
               <UuidBadge value={agreement.id} />
             </span>
-            <span>{t('agreement.version', { version: agreement.version })}</span>
             {agreement.termsVersion !== undefined && (
               <span>{t('agreement.termsVersion', { version: agreement.termsVersion })}</span>
             )}
@@ -227,6 +234,14 @@ export default function AgreementDetailPage() {
         <div className="min-w-0 space-y-4">
           <AgreementSummaryCard agreement={agreement} t={t} />
           <AgreementTermsCard agreement={agreement} format={format} t={t} />
+          {agreement.relatedInvoices && (
+            <RelatedInvoicesCard
+              invoices={agreement.relatedInvoices}
+              settings={settings}
+              format={format}
+              t={t}
+            />
+          )}
           {agreement.notes && (
             <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3">
               <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
@@ -242,6 +257,9 @@ export default function AgreementDetailPage() {
             settings={settings}
             t={t}
           />
+          {agreement.auditTrail && (
+            <AuditTrailCard entries={agreement.auditTrail} settings={settings} t={t} />
+          )}
         </div>
         <AgreementVersionsCard
           versions={versions ?? []}
@@ -356,16 +374,65 @@ function Field({
 // TERMS
 // ============================================================================
 
+type StudentLookup = Map<string, AgreementStudentRef> | null
+
+/**
+ * A covered student: name, number and grade linking to the account when the
+ * server resolved them; "Unknown student" with the id when it did not; the
+ * bare id when the server sent no `students` at all.
+ */
+function StudentCell({
+  studentId,
+  lookup,
+  t,
+}: {
+  studentId: string
+  lookup: StudentLookup
+  t: (k: string, o?: Record<string, unknown>) => string
+}) {
+  if (!lookup) return <UuidBadge value={studentId} />
+  const ref = lookup.get(studentId)
+  if (!ref?.resolved || !ref.name) {
+    return (
+      <span className="inline-flex items-center gap-2">
+        <span className="italic text-[rgb(var(--text-tertiary))]">{t('agreement.detail.unknownStudent')}</span>
+        <UuidBadge value={studentId} />
+      </span>
+    )
+  }
+  const meta = [
+    ref.studentNumber,
+    ref.gradeLevel && t('studentAccount.page.grade', { grade: ref.gradeLevel }),
+  ].filter(Boolean)
+  return (
+    <span className="min-w-0">
+      <Link
+        to="/accounts/$studentId"
+        params={{ studentId }}
+        className="font-medium text-[rgb(var(--text-primary))] hover:underline"
+      >
+        {ref.name}
+      </Link>
+      {meta.length > 0 && (
+        <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{meta.join(' · ')}</span>
+      )}
+    </span>
+  )
+}
+
 function AgreementTermsCard({
   agreement,
   format,
   t,
 }: {
-  agreement: Agreement
+  agreement: Agreement & { students?: AgreementStudentRef[] }
   format: (n: number, o?: { decimals?: number }) => string
   t: (k: string, o?: Record<string, unknown>) => string
 }) {
   const { terms } = agreement
+  const lookup: StudentLookup = Array.isArray(agreement.students)
+    ? new Map(agreement.students.map((st) => [st.studentId, st]))
+    : null
   return (
     <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
       <h3 className="mb-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
@@ -391,8 +458,8 @@ function AgreementTermsCard({
                   key={a.studentId}
                   className="flex items-center justify-between py-1.5 text-sm"
                 >
-                  <span className="text-[rgb(var(--text-secondary))]">
-                    <UuidBadge value={a.studentId} />
+                  <span className="min-w-0 text-[rgb(var(--text-secondary))]">
+                    <StudentCell studentId={a.studentId} lookup={lookup} t={t} />
                   </span>
                   <span className="font-medium text-[rgb(var(--text-primary))]">
                     {format(a.amount, { decimals: 0 })}
@@ -414,7 +481,7 @@ function AgreementTermsCard({
                 className="flex items-center justify-between py-1.5 text-sm"
               >
                 <span className="min-w-0 text-[rgb(var(--text-secondary))]">
-                  <UuidBadge value={line.studentId} />
+                  <StudentCell studentId={line.studentId} lookup={lookup} t={t} />
                   {line.feeType && (
                     <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">
                       {feeTypeLabel(t, line.feeType)}
@@ -428,6 +495,120 @@ function AgreementTermsCard({
             ))}
           </ul>
         </div>
+      )}
+    </section>
+  )
+}
+
+// ============================================================================
+// RELATED INVOICES
+// ============================================================================
+
+function RelatedInvoicesCard({
+  invoices,
+  settings,
+  format,
+  t,
+}: {
+  invoices: AgreementRelatedInvoice[]
+  settings: Parameters<typeof formatDateDual>[1]
+  format: (n: number, o?: { decimals?: number }) => string
+  t: (k: string, o?: Record<string, unknown>) => string
+}) {
+  return (
+    <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
+      <h3 className="mb-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
+        {t('agreement.detail.relatedInvoices')}
+      </h3>
+      {invoices.length === 0 ? (
+        <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.detail.noRelatedInvoices')}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs font-medium uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                <th className="py-1.5 pr-3 font-medium">{t('agreement.detail.invoice')}</th>
+                <th className="py-1.5 pr-3 font-medium">{t('agreement.detail.issued')}</th>
+                <th className="py-1.5 pr-3 font-medium">{t('invoices.status')}</th>
+                <th className="py-1.5 text-right font-medium">{t('agreement.detail.amount')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[rgb(var(--border-primary))]">
+              {invoices.map((inv) => (
+                <tr key={inv.invoiceId}>
+                  <td className="py-1.5 pr-3">
+                    <Link
+                      to="/invoices/$invoiceId"
+                      params={{ invoiceId: inv.invoiceId }}
+                      className="font-medium text-[rgb(var(--text-primary))] hover:underline"
+                    >
+                      {inv.invoiceNumber || inv.invoiceId}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 pr-3 text-[rgb(var(--text-secondary))]">
+                    {formatDateDual(inv.issuedDate, settings)}
+                  </td>
+                  <td className="py-1.5 pr-3">
+                    <FinanceStatusChip status={inv.status} />
+                  </td>
+                  <td className="py-1.5 text-right font-medium tabular-nums text-[rgb(var(--text-primary))]">
+                    {typeof inv.amount === 'number' ? format(inv.amount) : '\u2014'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// ============================================================================
+// AUDIT TRAIL
+// ============================================================================
+
+function AuditTrailCard({
+  entries,
+  settings,
+  t,
+}: {
+  entries: AgreementAuditEntry[]
+  settings: Parameters<typeof formatDateDual>[1]
+  t: (k: string, o?: Record<string, unknown>) => string
+}) {
+  const sorted = [...entries].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+  return (
+    <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
+      <h3 className="mb-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
+        {t('agreement.detail.auditTrail')}
+      </h3>
+      {sorted.length === 0 ? (
+        <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.detail.noAuditTrail')}</p>
+      ) : (
+        <ol className="space-y-2.5">
+          {sorted.map((e, i) => (
+            <li key={`${e.at}-${i}`} className="flex items-start gap-2.5">
+              <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-[rgb(var(--accent-strong))]" />
+              <div className="min-w-0 text-sm">
+                <span className="text-[rgb(var(--text-primary))]">
+                  {t(`agreement.detail.auditAction.${e.action.replace(/^finance\.agreement\./, '')}`, {
+                    defaultValue: e.action,
+                  })}
+                </span>
+                <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">
+                  {t('agreement.detail.auditBy', { actor: e.actor, at: formatDateTime(e.at, settings) })}
+                </span>
+                {e.reason && <p className="text-xs text-[rgb(var(--text-tertiary))]">{e.reason}</p>}
+                {e.termsHash && (
+                  <p className="font-mono text-xs text-[rgb(var(--text-tertiary))]" title={e.termsHash}>
+                    {t('agreement.detail.termsHash', { hash: e.termsHash.slice(0, 12) })}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   )
@@ -522,7 +703,9 @@ function AgreementVersionsCard({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-[rgb(var(--text-primary))]">
-                    {t('agreement.version', { version: v.version })}
+                    {v.termsVersion != null
+                      ? t('agreement.termsVersion', { version: v.termsVersion })
+                      : t('agreement.version', { version: v.version })}
                   </span>
                   {v.version === currentVersion && (
                     <StatusBadge tone="info" size="sm">
