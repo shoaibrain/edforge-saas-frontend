@@ -731,6 +731,25 @@ export async function getAccountStatement(
 }
 
 /**
+ * Most lines the server renders into one statement PDF. The server's 422
+ * carries the value it enforces (`maxLines`); this copy lets the statement bar
+ * warn before asking.
+ */
+export const STATEMENT_PDF_MAX_LINES = 1000
+
+/** The server refused the PDF (422 `STATEMENT_TOO_LONG`): the period has too many lines. */
+export class StatementTooLongError extends Error {
+  constructor(
+    message: string,
+    readonly lineCount: number,
+    readonly maxLines: number,
+  ) {
+    super(message)
+    this.name = 'StatementTooLongError'
+  }
+}
+
+/**
  * The same statement as a PDF.
  *
  * `Accept: application/pdf` is required, not cosmetic: API Gateway only
@@ -757,11 +776,19 @@ export async function downloadStatementPdf(
     if (error?.response?.data instanceof Blob) {
       const text = await error.response.data.text()
       let parsedMessage: string | undefined
+      let parsed: any
       try {
-        const parsed = JSON.parse(text)
+        parsed = JSON.parse(text)
         if (typeof parsed?.message === 'string') parsedMessage = parsed.message
       } catch {
         // not JSON
+      }
+      if (parsed?.code === 'STATEMENT_TOO_LONG') {
+        throw new StatementTooLongError(
+          parsedMessage ?? 'Statement too long for a PDF',
+          Number(parsed.lineCount),
+          Number(parsed.maxLines) || STATEMENT_PDF_MAX_LINES,
+        )
       }
       throw new Error(parsedMessage || text || 'Failed to download statement PDF')
     }

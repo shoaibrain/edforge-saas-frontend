@@ -26,6 +26,8 @@ vi.mock('@edforge/finance-services', () => ({
   },
   useDownloadStatementPdf: () => ({ mutate: vi.fn(), isPending: false }),
   useStudentAgreementSummary: () => ({ data: undefined }),
+  STATEMENT_PDF_MAX_LINES: 1000,
+  StatementTooLongError: class extends Error {},
 }))
 
 vi.mock('../../../../stores/app.store', () => ({

@@ -38,6 +38,7 @@ import {
   getStudentAccountSummary,
   getAccountStatement,
   downloadStatementPdf,
+  StatementTooLongError,
 } from '../services/invoices.service'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import type {
@@ -491,10 +492,8 @@ export function useDownloadStatementPdf() {
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'statement', schoolId: vars.schoolId, error })
-      showPdfError(error, 'statement')
-      throw error instanceof Error
-        ? error
-        : new Error('Failed to download statement PDF')
+      // The statement bar explains this one in place and offers shorter periods.
+      if (!(error instanceof StatementTooLongError)) showPdfError(error, 'statement')
     },
   })
 }
