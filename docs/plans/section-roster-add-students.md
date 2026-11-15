@@ -53,52 +53,59 @@ Deferred to the EPIC (explicitly out of scope here):
 
 ## 3. Design
 
-### 3.1 Data (new hook `useSectionEnrollmentCandidates`, in `hooks/useSections.ts` or a sibling file)
+### 3.1 Data (new hook `useSectionEnrollmentCandidates` in `hooks/useSections.ts`)
 
-Inputs: `section`, `schoolId`, `gradeFilter: string[] | null` (null = all grades), `enabled`.
+**Eligibility source = the section year's `StudentSchoolAssociation`**, not
+`Student.currentGradeLevel` (review #1: creating next year's enrollment
+overwrites `currentGradeLevel`, so a current-year section would lose its
+cohort). This is the exact record the backend enroll gate checks.
 
-1. **Course grades** — `useCourse({ courseId: section.courseId })` →
-   `gradeLevels`, sorted with `sortGradeCodes`.
-2. **Candidates** — `useQueries`, one query per selected grade (or one with no
-   grade for "All grades"). Each `queryFn` pages through
-   `getStudents({ schoolId, gradeLevel, status:'active', limit: 500 })` until
-   `hasMore === false` (hard cap 20 pages; expose `truncated`). Query key lives
-   under `studentKeys.lists()` so existing invalidations still apply. Results
-   merged + de-duplicated by `studentId`.
-3. **This section's roster** — existing `useSectionRoster` (already cached by
-   `SectionRoster`). The list is not rendered until the roster has loaded, so
-   already-enrolled students never flash in.
-4. **Sibling sections** — `useSections({ courseId, academicYearId, isActive:true })`
-   (minus the current section) → `useBulkSectionRosters(siblingIds)` →
-   `Map<studentId, siblingSectionLabel>`. Typically 1–3 small requests.
+1. **Course grades** — `useCourse({ courseId, schoolId })` → `gradeLevels`,
+   sorted with `sortGradeCodes`.
+2. **Year enrollments** — page `GET /schools/:schoolId/years/:academicYearId/enrollments`
+   (`limit=500`) to the end (cap 20 pages → `truncated`). Keep rows whose
+   status is `enrolled | active | pending` and whose exit date is not past —
+   the same rules as `section-enrollment.service.ts`.
+3. **Display join** — page `GET /academics/students?schoolId` (`limit=500`)
+   once and join by `studentId` for first/last name + student number
+   (enrollment DTO has no `studentNumber`); fall back to `enrollment.studentName`.
+4. One fetch per school-year; **grade filtering is client-side** (review #4:
+   the server filter saves no reads). Distinct cache key
+   `[...studentKeys.lists(), 'sectionCandidates', { schoolId, yearId }]`
+   (review #3) so prefix invalidation still applies and the matrix page's
+   infinite-query entries never collide.
+5. **This section's roster** — existing `useSectionRoster`; the list renders
+   only after it has loaded.
+6. **Sibling sections** — only when `section.courseId` is set (review #2):
+   `useSections({ courseId, academicYearId, isActive:true })` minus current →
+   `useBulkSectionRosters` → `Map<studentId, sectionLabel>`.
 
-Derived rows: `candidates − currentRoster`, each tagged
-`{ inOtherSection?: string }`; sorted by last name, first name.
+Permissions: roles with `scheduling:edit` (Principal, VicePrincipal) all hold
+`enrollment:view`; load errors render an inline error state.
 
-### 3.2 UI (rewrite of `StudentSelector`, same props + `section`)
+### 3.2 UI (rewrite of `StudentSelector`; receives `section`)
 
-- **Grade filter** (segmented chips / select) above the search box:
-  - one chip per course grade (default: all course grades selected);
-  - "All grades" escape hatch (multi-grade / combined classes, data fixes);
-  - if the section has no course or the course has no grades → default "All grades".
-- **Search** — client-side over the loaded cohort (name, student number); no
-  extra requests per keystroke.
-- **Select all** tri-state checkbox in the list header: selects every visible,
-  selectable row that is **not** in a sibling section, capped at spots
-  remaining; when capped, show "Selected first N — section has N spots".
-- **Rows**: real `<input type="checkbox">` with label (keyboard + screen
-  reader). Students in a sibling section show a badge
-  "Already in {{section}}"; they are still individually selectable (backend
-  allows it, legitimate edge cases exist) but excluded from Select all.
-- **Header hint**: "Showing Grade 4 · 32 students not yet in this section".
-- **Empty states** distinguish: no students in grade / all already enrolled /
-  no search match / list truncated.
+- **Grade chips** (`aria-pressed` toggle buttons): one per course grade,
+  default all course grades on, plus "All grades". No course / no grades, or
+  no candidate matches the course grades → default "All grades" with a hint
+  (review #10).
+- **Search** — client-side over name + student number.
+- **Select all** — real checkbox with `indeterminate`; selects visible,
+  selectable rows capped at spots remaining; capped → notice.
+- **Spots remaining** = `maxEnrollment − max(roster.totalCount, section.currentEnrollment)` (review #6).
+- **Sibling-section students are disabled** with an "Already in {{section}}"
+  badge (review #7: moving between sections is EPIC scope; double-rostering
+  corrupts attendance/gradebook).
+- Rows are labelled checkboxes; per-row errors tied via `aria-describedby`;
+  progress text `aria-live="polite"`.
 
 ### 3.3 Bulk enroll
 
 New `useBulkEnrollStudents()` mutation (in `hooks/useSections.ts`):
 
-- Sequential `enrollStudentInSection` calls (see §1: section-item contention).
+- Sequential `enrollStudentInSection` calls, not `useEnrollStudent` (it toasts per call).
+- A capacity 400 stops the run; the rest are reported "not attempted" (review #6).
+- `Modal onClose` is ignored while a run is in progress (review #8).
 - Continue on error; collect `{ succeeded[], failed[{studentId, message}] }`.
   HTTP 409 "already enrolled" counts as success.
 - Progress state → button reads "Enrolling 12 / 28…"; Cancel disabled while running.
@@ -134,12 +141,19 @@ Move all selector strings to `academics.json` under
 
 ## 5. Risks / notes
 
-- **Grade source.** Filtering uses `Student.currentGradeLevel`. For a section in
-  a *future* academic year (pre-planning before promotion) that may lag the
-  year's `StudentSchoolAssociation.entryGradeLevel`; "All grades" covers it and
-  the backend still rejects ineligible students with a clear reason shown inline.
-- **Cost.** Grade-filtered and unfiltered reads cost the same server-side
-  (FilterExpression); payload is what shrinks. A 1 000-student school is 2–3
-  requests at `limit=500`, cached 2 min.
+- **Cost.** Two school-partition reads (year enrollments + students), each
+  2–3 requests at `limit=500` for a 1 000-student school, cached 2 min.
+- **Teachers** lack `scheduling:edit`, so they cannot enroll today; unchanged.
+- `listSections` is cached 300 s at the edge, so a sibling roster may be up to
+  5 min stale. Acceptable.
+
+## 6. Review log
+
+Independent review (plan agent) — accepted: #1 year-scoped enrollment source,
+#2 skip siblings without courseId, #3 distinct cache key, #4 single fetch +
+client grade filter, #6 capacity math + stop on capacity error, #7 disable
+sibling rows, #8 guard close during run, #9 bypass toasting hook, #10 grade
+fallback, a11y notes. Deferred: matrix page partial-apply bug
+(`routes/rostering/index.tsx`) → EPIC.
 - **Throughput.** 30 sequential enrolls ≈ 8–12 s with visible progress. The
   batch endpoint in the EPIC removes this.

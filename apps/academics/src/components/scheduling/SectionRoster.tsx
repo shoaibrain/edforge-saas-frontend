@@ -158,8 +158,8 @@ export function SectionRoster({ section }: SectionRosterProps) {
 
   const removeMutation = useRemoveStudent()
 
-  const students = roster?.students ?? []
-  const enrolledStudentIds = students.map((s) => s.studentId)
+  const students = useMemo(() => roster?.students ?? [], [roster?.students])
+  const enrolledStudentIds = useMemo(() => students.map((s) => s.studentId), [students])
 
   const handleRemove = async () => {
     if (!removeTarget) return
@@ -317,10 +317,10 @@ export function SectionRoster({ section }: SectionRosterProps) {
       <StudentSelector
         open={showSelector}
         onClose={() => setShowSelector(false)}
-        sectionId={section.sectionId}
-        excludeStudentIds={enrolledStudentIds}
-        maxCapacity={section.maxEnrollment}
-        currentEnrollment={roster?.totalCount ?? section.currentEnrollment}
+        section={section}
+        rosterStudentIds={enrolledStudentIds}
+        rosterCount={roster?.totalCount}
+        rosterLoaded={!isLoading && !!roster}
       />
 
       {/* Remove Confirmation */}

@@ -5,6 +5,7 @@
  * Follows the same pattern as useCourses.ts.
  */
 
+import { useMemo } from 'react'
 import {
   useQuery,
   useQueries,
@@ -23,6 +24,8 @@ import {
   getSectionRoster,
   enrollStudentInSection,
   removeStudentFromSection,
+  getEnrollments,
+  getStudents,
   parseApiError,
   type SectionFilterDto,
   type SectionResponseDto,
@@ -31,6 +34,12 @@ import {
   type CreateSectionDto,
   type UpdateSectionDto,
 } from '../services/academics.service'
+import {
+  enrollSequentially,
+  fetchAllPages,
+  type BulkEnrollOutcome,
+} from '../lib/section-candidates'
+import { studentKeys } from './useStudents'
 
 // ============================================================================
 // QUERY KEYS
@@ -298,5 +307,139 @@ export function useBulkSectionRosters(sectionIds: string[], schoolId: string) {
       enabled: !!schoolId && !!sectionId,
       staleTime: 2 * 60 * 1000,
     })),
+  })
+}
+
+// ============================================================================
+// ADD-STUDENTS MODAL: CANDIDATES + BULK ENROLL
+// ============================================================================
+
+const CANDIDATE_PAGE_SIZE = 500
+
+/**
+ * Everything the "Add Students to Section" modal needs to decide who can be
+ * added: the section year's annual enrollments (eligibility + grade) and the
+ * school's students (display fields). One read each per school-year; grade
+ * and search filtering happen client-side.
+ */
+export function useSectionEnrollmentCandidates({
+  schoolId,
+  academicYearId,
+  enabled = true,
+}: {
+  schoolId: string
+  academicYearId: string
+  enabled?: boolean
+}) {
+  return useQuery({
+    queryKey: [...studentKeys.lists(), 'sectionCandidates', { schoolId, academicYearId }],
+    queryFn: async () => {
+      const [enrollments, students] = await Promise.all([
+        fetchAllPages((cursor) =>
+          getEnrollments(schoolId, academicYearId, { limit: CANDIDATE_PAGE_SIZE, cursor })
+        ),
+        fetchAllPages((cursor) =>
+          getStudents({ schoolId, limit: CANDIDATE_PAGE_SIZE, cursor })
+        ),
+      ])
+      return {
+        enrollments: enrollments.items,
+        students: students.items,
+        truncated: enrollments.truncated || students.truncated,
+      }
+    },
+    enabled: enabled && !!schoolId && !!academicYearId,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+/**
+ * Students already rostered into other sections of the same course and year,
+ * keyed by studentId → section label. A section without a courseId has no
+ * siblings (an unfiltered list would match every section of the year).
+ */
+export function useSiblingSectionStudents({
+  section,
+  schoolId,
+  enabled = true,
+}: {
+  section: Pick<SectionResponseDto, 'sectionId' | 'courseId' | 'academicYearId'>
+  schoolId: string
+  enabled?: boolean
+}) {
+  const hasCourse = !!section.courseId
+  const { data: sectionPages, isLoading: sectionsLoading } = useSections({
+    schoolId,
+    filters: {
+      courseId: section.courseId,
+      academicYearId: section.academicYearId,
+      isActive: true,
+    },
+    limit: 100,
+    enabled: enabled && hasCourse,
+  })
+
+  const siblings = hasCourse
+    ? flattenSectionPages(sectionPages).filter(
+        (s) => s.sectionId !== section.sectionId && s.courseId === section.courseId
+      )
+    : []
+  const rosterQueries = useBulkSectionRosters(
+    siblings.map((s) => s.sectionId),
+    schoolId
+  )
+
+  const siblingKey = siblings.map((s) => s.sectionId).join(',')
+  const rosterVersion = rosterQueries.map((q) => q.dataUpdatedAt).join(',')
+  const byStudent = useMemo(() => {
+    const map = new Map<string, string>()
+    siblings.forEach((sibling, i) => {
+      const label = sibling.sectionName || sibling.sectionNumber
+      for (const student of rosterQueries[i]?.data?.students ?? []) {
+        if (!map.has(student.studentId)) map.set(student.studentId, label)
+      }
+    })
+    return map
+    // siblings/rosterQueries are new arrays every render; their keys capture the content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siblingKey, rosterVersion])
+
+  return {
+    siblingSectionByStudent: byStudent,
+    isLoading:
+      hasCourse && enabled && (sectionsLoading || rosterQueries.some((q) => q.isLoading)),
+  }
+}
+
+/**
+ * Enroll many students into one section, sequentially, with one summary
+ * instead of a toast per student. Caches are invalidated once at the end.
+ */
+export function useBulkEnrollStudents() {
+  const queryClient = useQueryClient()
+
+  return useMutation<
+    BulkEnrollOutcome[],
+    Error,
+    {
+      sectionId: string
+      schoolId: string
+      studentIds: string[]
+      onProgress?: (done: number, total: number) => void
+    }
+  >({
+    mutationFn: ({ sectionId, schoolId, studentIds, onProgress }) =>
+      enrollSequentially(
+        studentIds,
+        (studentId) => enrollStudentInSection(sectionId, schoolId, studentId),
+        (error) => parseApiError(error),
+        onProgress
+      ),
+    onSettled: (_data, _error, variables) => {
+      queryClient.invalidateQueries({ queryKey: sectionKeys.roster(variables.sectionId) })
+      queryClient.invalidateQueries({ queryKey: sectionKeys.detail(variables.sectionId) })
+      queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
+    },
   })
 }

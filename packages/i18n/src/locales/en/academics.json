@@ -1078,6 +1078,43 @@
         "description": "Are you sure you want to remove {{studentName}} from this section?",
         "fallbackStudent": "this student",
         "confirm": "Remove"
+      },
+      "selector": {
+        "title": "Add Students to Section",
+        "description": "Students enrolled in this academic year who are not yet in this section. {{count}} spot remaining.",
+        "description_other": "Students enrolled in this academic year who are not yet in this section. {{count}} spots remaining.",
+        "gradeFilterLabel": "Filter by grade",
+        "allGrades": "All grades",
+        "gradeChip": "Grade {{grade}}",
+        "gradeFallbackHint": "No students match this course's grades, so all grades are shown.",
+        "search": "Search by name or student number...",
+        "selectAll": "Select all ({{count}})",
+        "selectAllAria": "Select all students shown",
+        "capacityCapped": "Only {{count}} spots left — the first {{count}} students were selected.",
+        "showing": "{{count}} student available",
+        "showing_other": "{{count}} students available",
+        "loading": "Loading students...",
+        "loadError": "Could not load students. Please try again.",
+        "truncated": "Not every student could be loaded, so some may be missing from this list.",
+        "inOtherSection": "Already in {{section}}",
+        "empty": {
+          "noMatch": "No students match your search.",
+          "noneInGrade": "No students available in the selected grades.",
+          "allEnrolled": "Every eligible student is already in this section.",
+          "noEnrollments": "No students are enrolled at this school for this academic year."
+        },
+        "selected": "{{count}} selected",
+        "cancel": "Cancel",
+        "enroll": "Enroll",
+        "enrollCount": "Enroll ({{count}})",
+        "enrolling": "Enrolling {{done}} of {{total}}...",
+        "notAttempted": "Not added — the section is full.",
+        "result": {
+          "success": "{{count}} student enrolled",
+          "success_other": "{{count}} students enrolled",
+          "partial": "{{enrolled}} enrolled, {{failed}} not enrolled. Review the highlighted students.",
+          "failed": "No students were enrolled. Review the highlighted students."
+        }
       }
     },
     "teachers": {
