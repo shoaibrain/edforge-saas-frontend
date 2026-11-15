@@ -328,6 +328,9 @@ export interface DashboardSummary {
     receiptNumber?: string
     paidAt?: string
     createdAt: string
+    /** Optional: present once the server resolves payment targets here too. */
+    studentName?: string
+    targets?: PaymentTarget[]
   }>
   recentInvoices: Array<{
     id: string

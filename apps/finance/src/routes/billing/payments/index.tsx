@@ -35,6 +35,7 @@ import {
   Ban,
   RotateCcw,
   Receipt,
+  Users,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
@@ -62,6 +63,12 @@ import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendRece
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import {
+  paymentSearchText,
+  paymentSoleInvoice,
+  paymentStudents,
+  paymentTargetLabel,
+} from '../../../lib/payment-targets'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -156,27 +163,54 @@ function usePaymentColumns(
         enableSorting: true,
       },
       {
-        accessorKey: 'studentName',
+        id: 'studentName',
+        accessorFn: (row) => paymentSearchText(row, t, colSettings) || undefined,
         header: t('receipt.studentName'),
         cell: ({ row }) => {
-          const name = row.original.studentName
-          if (!name) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-          return <IdentityCell name={name} />
+          const students = paymentStudents(row.original, t)
+          if (!students.label) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
+          if (!students.multiple) return <IdentityCell name={students.label} />
+          return (
+            <div className="flex items-center gap-2.5 min-w-0" data-testid={`payment-students-${row.original.id}`}>
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
+                <Users className="h-4 w-4" />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-medium text-[rgb(var(--text-primary))]">{students.label}</span>
+                {students.names.length > 0 && (
+                  <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{students.names.join(', ')}</span>
+                )}
+              </span>
+            </div>
+          )
         },
+        sortingFn: (a, b) =>
+          (paymentStudents(a.original, t).label ?? '').localeCompare(paymentStudents(b.original, t).label ?? ''),
         enableSorting: true,
       },
       {
-        accessorKey: 'invoiceNumber',
+        id: 'invoiceNumber',
+        accessorFn: (row) => paymentTargetLabel(row, t, colSettings) ?? undefined,
         header: t('invoices.invoiceNumber'),
-        cell: ({ row }) => (
-          <span className="text-[rgb(var(--text-secondary))]">
-            <EntityIdDisplay
-              entity="invoice"
-              data={{ invoiceNumber: row.original.invoiceNumber, id: row.original.invoiceId }}
-              variant="inline"
-            />
-          </span>
-        ),
+        cell: ({ row }) => {
+          const sole = paymentSoleInvoice(row.original)
+          if (sole) {
+            return (
+              <span className="text-[rgb(var(--text-secondary))]">
+                <EntityIdDisplay
+                  entity="invoice"
+                  data={{ invoiceNumber: sole.number ?? undefined, id: sole.id }}
+                  variant="inline"
+                />
+              </span>
+            )
+          }
+          return (
+            <span className="text-[rgb(var(--text-secondary))]" data-testid={`payment-target-${row.original.id}`}>
+              {paymentTargetLabel(row.original, t, colSettings) ?? '—'}
+            </span>
+          )
+        },
         enableSorting: false,
       },
       {

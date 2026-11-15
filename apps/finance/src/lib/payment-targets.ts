@@ -43,6 +43,12 @@ export function paymentStudents(payment: PaymentLike, t: Translate): PaymentStud
   return { label: name, names: name ? [name] : [], multiple: false }
 }
 
+/** One line naming everyone a payment was for (names, not a count). */
+export function paymentStudentLine(payment: PaymentLike, t: Translate): string | null {
+  const students = paymentStudents(payment, t)
+  return students.multiple ? students.names.join(', ') || students.label : students.label
+}
+
 /**
  * The Invoice # label: the invoice number, "N invoices", "Previous balance"
  * (with its as-of day when it is the only target), or both joined by " + ".

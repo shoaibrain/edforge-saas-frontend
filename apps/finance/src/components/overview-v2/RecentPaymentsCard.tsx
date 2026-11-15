@@ -17,6 +17,7 @@ import { useCurrency } from "@edforge/types/use-currency";
 import { EntityIdDisplay } from "@edforge/archetype";
 import { useTranslation } from "@edforge/i18n";
 import { useFinanceSettings } from "../../layouts/FinanceLayout";
+import { paymentStudentLine } from "../../lib/payment-targets";
 
 const GATEWAY_ICONS: Record<string, LucideIcon> = {
   cash: Banknote,
@@ -48,6 +49,8 @@ interface RecentPayment {
   receiptNumber?: string;
   paidAt?: string;
   createdAt: string;
+  studentName?: string;
+  targets?: unknown;
 }
 
 interface RecentPaymentsCardProps {
@@ -139,6 +142,14 @@ export function RecentPaymentsCard({
                       variant="inline"
                     />
                   </div>
+                  {(() => {
+                    const student = paymentStudentLine(payment, t);
+                    return student ? (
+                      <div className="text-xs truncate text-[rgb(var(--text-tertiary))]">
+                        {student}
+                      </div>
+                    ) : null;
+                  })()}
                   <div className="text-xs text-[rgb(var(--text-disabled))]">
                     {gatewayLabel(payment.gateway)} ·{" "}
                     {formatRelativeDate(dateStr, {
