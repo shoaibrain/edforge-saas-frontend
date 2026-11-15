@@ -11,7 +11,7 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAgreementSummary: () => ({ data: h.data }),
 }))
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, params, className }: any) => (
+  Link: ({ children, to, params, className }: { children: React.ReactNode; to: string; params?: { agreementId?: string }; className?: string }) => (
     <a className={className} href={String(to).replace('$agreementId', params?.agreementId ?? '')}>{children}</a>
   ),
 }))

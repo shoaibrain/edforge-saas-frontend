@@ -5,7 +5,7 @@
  */
 
 import { api, apiGet, apiPost, apiPatch, apiPostWithStatus } from '@edforge/api-client'
-import type { InvoicePreviewLine } from './billing-resolution.service'
+import type { InvoicePreviewBlocker, InvoicePreviewLine, InvoicePreviewNotice } from './billing-resolution.service'
 import type {
   CreateChargeAdjustmentDto,
   Invoice,
@@ -384,6 +384,10 @@ export interface BulkPreviewResponse {
     duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
     lines?: InvoicePreviewLine[]
     total?: number
+    /** With `detail=lines`: what the one-student preview would say, e.g. ALREADY_PRICED_BY_AGREEMENT. */
+    notices?: InvoicePreviewNotice[]
+    /** With `detail=lines`: what stops a fee, e.g. FEE_PRICED_BY_AGREEMENT. */
+    blockers?: InvoicePreviewBlocker[]
   }>
   /** With `detail=lines`: the batch as the server will bill it. */
   totals?: { invoices: number; students: number; total: number }
