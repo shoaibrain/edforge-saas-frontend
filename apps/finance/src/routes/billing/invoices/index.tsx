@@ -63,6 +63,8 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { formatDateDual } from '../../../utils/format-date'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
+import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { utcDayStart } from '../../../utils/school-date'
@@ -157,6 +159,7 @@ export default function InvoicesPage() {
   const [bulkPdfExportTarget, setBulkPdfExportTarget] = useState<Invoice[] | null>(null)
 
   // Cancel dialog state
+  const [coversDraft, setCoversDraft] = useState<(AgreementCoversDraftError & { invoiceId: string }) | null>(null)
   const [cancelTarget, setCancelTarget] = useState<{ id: string; invoiceNumber: string; amountPaid: number; status: Invoice['status'] } | null>(null)
 
   // Sprint B-tail: list page opts into the Unknown-grade chip so operators
@@ -234,12 +237,21 @@ export default function InvoicesPage() {
       })
   }, [rowSelection, invoices])
 
-  const handleIssue = async (invoiceId: string) => {
+  const handleIssue = async (invoiceId: string, overrideReason?: string) => {
     try {
-      await issueMutation.mutateAsync(invoiceId)
-      toast.success(t('invoices.issueSuccess'))
-    } catch {
-      toast.error(t('invoices.issueFailed'))
+      await issueMutation.mutateAsync(
+        overrideReason ? { invoiceId, overrideAgreement: true, overrideReason } : invoiceId,
+      )
+      setCoversDraft(null)
+      toast.success(t(overrideReason ? 'agreement.issueAnywaySuccess' : 'invoices.issueSuccess'))
+    } catch (err) {
+      const covers = !overrideReason ? parseAgreementCoversDraft(err) : null
+      if (covers) {
+        setCoversDraft({ ...covers, invoiceId })
+        return
+      }
+      toast.error(financeErrorMessage(err, t) ?? t('invoices.issueFailed'))
+      if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') setCoversDraft(null)
     }
   }
 
@@ -779,6 +791,18 @@ export default function InvoicesPage() {
             isPending={bulkIssueMutation.isPending}
             onConfirm={handleBulkIssue}
             onCancel={() => setShowBulkIssueConfirm(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {coversDraft && schoolId && (
+          <AgreementCoversDraftDialog
+            schoolId={schoolId}
+            agreementId={coversDraft.agreementId}
+            onIssueAnyway={(reason) => handleIssue(coversDraft.invoiceId, reason)}
+            isIssuing={issueMutation.isPending}
+            onClose={() => setCoversDraft(null)}
           />
         )}
       </AnimatePresence>

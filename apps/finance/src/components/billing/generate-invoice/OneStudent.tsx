@@ -34,7 +34,7 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { localDateOf, utcDayStart } from '../../../utils/school-date'
 import { extractApiErrorBody, extractApiErrorCode, extractApiMessage, extractValidationErrors, keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
-import { parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
+import { feePricedByAgreementInvoice, parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
 import { StudentSearchInput, type SelectedStudent } from '../StudentSearchInput'
 import { FeeChecklist, type ChecklistBadge, type ChecklistRow } from './FeeChecklist'
@@ -61,7 +61,7 @@ interface OneStudentProps {
 
 const TERM_KEYS = ['termFirst', 'termSecond', 'termThird', 'termFourth'] as const
 const PREVIEW_DEBOUNCE_MS = 400
-const LINE_BLOCKERS = new Set<InvoicePreviewBlocker['code']>(['DUPLICATE_PERIOD', 'DUPLICATE_ONE_TIME', 'NOT_APPLICABLE', 'DISCOUNT_EXCEEDS_LINE'])
+const LINE_BLOCKERS = new Set<InvoicePreviewBlocker['code']>(['DUPLICATE_PERIOD', 'DUPLICATE_ONE_TIME', 'NOT_APPLICABLE', 'DISCOUNT_EXCEEDS_LINE', 'FEE_PRICED_BY_AGREEMENT'])
 
 interface Verdict {
   applies: boolean
@@ -98,6 +98,8 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
   const [removedNotice, setRemovedNotice] = useState<number>(0)
   const [showErrors, setShowErrors] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  // FIN-AG.8 — the agreement invoice a FEE_PRICED_BY_AGREEMENT refusal names.
+  const [submitErrorInvoice, setSubmitErrorInvoice] = useState<{ invoiceId: string; invoiceNumber?: string } | null>(null)
   const [pendingIssue, setPendingIssue] = useState<boolean | null>(null)
   // The agreement override retries with the button the operator pressed.
   const [lastIssue, setLastIssue] = useState(true)
@@ -391,6 +393,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
       return
     }
     setSubmitError(null)
+    setSubmitErrorInvoice(null)
     setPendingIssue(issue)
     setLastIssue(issue)
     const body = { ...dto, ...(issue ? { autoIssue: true } : {}) }
@@ -435,6 +438,16 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
         }
         const message = t('agreement.alreadyPricedError')
         setSubmitError(message)
+        toast.error(message)
+        return
+      }
+      const pricedBy = feePricedByAgreementInvoice(err)
+      if (pricedBy) {
+        const message = pricedBy.invoiceNumber
+          ? t('agreement.feePricedByAgreementInvoice', { invoice: pricedBy.invoiceNumber })
+          : t('financeErrors.feePricedByAgreement')
+        setSubmitError(message)
+        setSubmitErrorInvoice(pricedBy)
         toast.error(message)
         return
       }
@@ -715,8 +728,23 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
               {agreementBlocker && (
                 <p className="rounded-lg bg-[rgb(var(--state-info-bg))] px-3 py-2 text-xs text-[rgb(var(--state-info-fg))]">{agreementBlocker.message}</p>
               )}
+              {fresh?.notices?.some((n) => n.code === 'ALREADY_PRICED_BY_AGREEMENT') && (
+                <p role="status" className="rounded-lg bg-[rgb(var(--state-info-bg))] px-3 py-2 text-xs text-[rgb(var(--state-info-fg))]">
+                  {t('agreement.alreadyPricedNotice')}
+                </p>
+              )}
               {submitError && (
-                <p role="alert" className="rounded-lg bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-xs text-[rgb(var(--state-danger-fg))]">{submitError}</p>
+                <p role="alert" className="rounded-lg bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-xs text-[rgb(var(--state-danger-fg))]">
+                  {submitError}
+                  {submitErrorInvoice && (
+                    <>
+                      {' '}
+                      <Link to="/invoices/$invoiceId" params={{ invoiceId: submitErrorInvoice.invoiceId }} className="font-medium underline underline-offset-2">
+                        {t('agreement.viewExistingInvoice')}
+                      </Link>
+                    </>
+                  )}
+                </p>
               )}
               <Button
                 className={cn('mt-1.5 h-12 w-full text-base', blockedReason && 'opacity-60')}

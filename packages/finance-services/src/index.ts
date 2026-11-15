@@ -137,6 +137,7 @@ export type {
   InvoicePreview,
   InvoicePreviewLine,
   InvoicePreviewBlocker,
+  InvoicePreviewNotice,
 } from './services/billing-resolution.service'
 export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
 export {

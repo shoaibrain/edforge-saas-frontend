@@ -44,6 +44,8 @@ import {
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
+import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
+import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
@@ -73,18 +75,28 @@ export default function InvoiceDetailPage() {
   const approver = useIsConcessionApprover(schoolId)
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
+  const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [reminderOpen, setReminderOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
   // Per invoice on this page until a success, so a reopened dialog replays.
   const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
-  const handleIssue = async () => {
+  const handleIssue = async (overrideReason?: string) => {
     try {
-      await issueMutation.mutateAsync(invoiceId)
-      toast.success(t('invoices.issueSuccess'))
-    } catch {
-      toast.error(t('invoices.issueFailed'))
+      await issueMutation.mutateAsync(
+        overrideReason ? { invoiceId, overrideAgreement: true, overrideReason } : invoiceId,
+      )
+      setCoversDraft(null)
+      toast.success(t(overrideReason ? 'agreement.issueAnywaySuccess' : 'invoices.issueSuccess'))
+    } catch (err) {
+      const covers = !overrideReason ? parseAgreementCoversDraft(err) : null
+      if (covers) {
+        setCoversDraft(covers)
+        return
+      }
+      toast.error(financeErrorMessage(err, t) ?? t('invoices.issueFailed'))
+      if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') setCoversDraft(null)
     }
   }
 
@@ -172,7 +184,7 @@ export default function InvoiceDetailPage() {
       <InvoiceDetailHeader
         invoice={invoice}
         schoolId={schoolId ?? ''}
-        onIssue={handleIssue}
+        onIssue={() => handleIssue()}
         issuePending={issueMutation.isPending}
         onCancel={() => setShowCancelDialog(true)}
         onAdjustCharge={
@@ -241,6 +253,18 @@ export default function InvoiceDetailPage() {
             approverOnly={invoice.status === 'overdue' && !approver}
             onConfirm={handleConfirmCancel}
             onClose={() => setShowCancelDialog(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {coversDraft && schoolId && (
+          <AgreementCoversDraftDialog
+            schoolId={schoolId}
+            agreementId={coversDraft.agreementId}
+            onIssueAnyway={(reason) => handleIssue(reason)}
+            isIssuing={issueMutation.isPending}
+            onClose={() => setCoversDraft(null)}
           />
         )}
       </AnimatePresence>
