@@ -287,7 +287,13 @@
       "academicYear": "Academic year",
       "viewStudentAccount": "View student account",
       "activity": "Activity",
-      "agreement": "Agreement"
+      "agreement": "Agreement",
+      "termsApproval": "Terms approval",
+      "approvedByOn": "Approved by {{name}} on {{date}}",
+      "approvedOn": "Approved {{date}}",
+      "approvedBy": "Approved by {{name}}",
+      "termsHash": "Terms hash",
+      "termsHashTooltip": "SHA-256 of the agreement terms this invoice was priced with: {{hash}}"
     },
     "timeline": {
       "created": "Invoice created",

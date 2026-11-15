@@ -287,7 +287,13 @@
       "academicYear": "शैक्षिक वर्ष",
       "viewStudentAccount": "विद्यार्थी खाता हेर्नुहोस्",
       "activity": "गतिविधि",
-      "agreement": "सम्झौता"
+      "agreement": "सम्झौता",
+      "termsApproval": "सर्त स्वीकृति",
+      "approvedByOn": "{{name}} द्वारा {{date}} मा स्वीकृत",
+      "approvedOn": "{{date}} मा स्वीकृत",
+      "approvedBy": "{{name}} द्वारा स्वीकृत",
+      "termsHash": "सर्त ह्यास",
+      "termsHashTooltip": "यो बीजक मूल्य निर्धारण गरिएको सम्झौता सर्तको SHA-256: {{hash}}"
     },
     "timeline": {
       "created": "बीजक सिर्जना गरियो",
