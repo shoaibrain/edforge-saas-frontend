@@ -482,7 +482,7 @@
     "title": "Quick Add User",
     "description": "Create user account only",
     "menuLabel": "Quick add user account",
-    "avatarHint": "The staff member's initials are shown as their avatar.",
+    "avatarHint": "A generated avatar is assigned once the account is created; until then, initials show.",
     "systemRole": "System Role",
     "createUser": "Create user",
     "sections": {

@@ -4,7 +4,7 @@
  * Dynamic route: /academics/students/:studentId
  *
  * Design aligned with Staff Detail page (apps/people):
- * - Compact header with DiceBear avatar, status dot, metadata row
+ * - Compact header with avatar picture (/avatar/v1/…), status dot, metadata row
  * - Framer-motion animated tab bar with sliding underline indicator
  * - AnimatePresence for smooth tab content transitions
  *

@@ -39,6 +39,7 @@ import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendSt
 import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -84,6 +85,7 @@ function buildColumns(
           // middle name); `studentName` is the account's own snapshot and
           // the only thing available when academics is unreachable.
           name={account.studentFullName ?? account.studentName ?? ''}
+          avatarSrc={avatarUrl('student', account.studentId)}
           fallback={<UuidBadge value={account.studentId ?? ''} />}
         />
       )

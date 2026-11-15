@@ -18,6 +18,8 @@ export interface PaymentStudents {
   /** Every named student, once each. */
   names: string[]
   multiple: boolean
+  /** The one student's id, when the targets name exactly one student by id. */
+  studentId: string | null
 }
 
 function namedStudents(targets: PaymentTarget[]): string[] {
@@ -33,14 +35,16 @@ function namedStudents(targets: PaymentTarget[]): string[] {
 export function paymentStudents(payment: PaymentLike, t: Translate): PaymentStudents {
   const fallback = payment.studentName?.trim() || null
   const targets = readPaymentTargets(payment)
-  if (!targets) return { label: fallback, names: fallback ? [fallback] : [], multiple: false }
+  if (!targets) return { label: fallback, names: fallback ? [fallback] : [], multiple: false, studentId: null }
   const keys = new Set(targets.map((target) => target.studentId || target.studentName).filter(Boolean))
   const names = namedStudents(targets).filter(Boolean)
   if (keys.size > 1) {
-    return { label: t('paymentTargets.students', { count: keys.size }), names, multiple: true }
+    return { label: t('paymentTargets.students', { count: keys.size }), names, multiple: true, studentId: null }
   }
   const name = names[0] ?? fallback
-  return { label: name, names: name ? [name] : [], multiple: false }
+  const [key] = keys
+  const studentId = keys.size === 1 && targets.some((target) => target.studentId === key) ? (key as string) : null
+  return { label: name, names: name ? [name] : [], multiple: false, studentId }
 }
 
 /** One line naming everyone a payment was for (names, not a count). */

@@ -2,7 +2,7 @@
  * ProfileHeader Component
  *
  * Compact profile header aligned with the Staff Detail page pattern.
- * - DiceBear avatar with rounded-xl shape and status indicator dot
+ * - Avatar picture (/avatar/v1/…) with rounded-xl shape and status indicator dot
  * - Name, metadata row with dot dividers
  * - Three-dot dropdown for Edit action (no standalone buttons)
  */
@@ -12,7 +12,7 @@ import { Pencil, MoreHorizontal, FileText, GraduationCap } from 'lucide-react'
 import { Button, Avatar } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
-import { getStudentAvatar } from '@edforge/ui/avatar'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 // ============================================================================
 // TYPES
@@ -150,7 +150,6 @@ export function ProfileHeader({
   canEdit = true,
 }: ProfileHeaderProps) {
   const statusStyle = getStatusStyle(student.status)
-  const avatarUrl = getStudentAvatar(student.studentId)
   const { t } = useTranslation('academics')
 
   return (
@@ -160,7 +159,7 @@ export function ProfileHeader({
         <Avatar
           size="xl"
           name={student.fullName}
-          src={avatarUrl}
+          src={avatarUrl('student', student.studentId)}
           shape="circle"
           className="w-16 h-16 ring-4 ring-[rgb(var(--border-inverse))] dark:ring-[rgb(var(--background-primary))] shadow-sm bg-[rgb(var(--background-secondary))]"
         />

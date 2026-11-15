@@ -37,6 +37,7 @@ import {
   type Signal,
   type StatMetric,
 } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { RowSelectionState } from '@tanstack/react-table'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import type { StaffRole, EmploymentStatus } from '@aibrains/shared-types'
@@ -366,6 +367,7 @@ export default function StaffPage() {
           <div className="flex min-w-0 items-center gap-2.5">
             <Avatar
               name={`${singleSelected.firstName} ${singleSelected.lastSurname}`}
+              src={avatarUrl('staff', singleSelected.staffId)}
               size="sm"
               className="flex-shrink-0"
               aria-hidden

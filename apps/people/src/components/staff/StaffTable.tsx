@@ -21,6 +21,7 @@ import {
   type DataTableLabels,
   type TablePreset,
 } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffRoleChip } from './StaffRoleChip'
 import { getStatusI18nKey } from './StaffStatusBadge'
@@ -131,6 +132,7 @@ export function StaffTable({
           return (
             <IdentityCell
               name={`${s.firstName} ${s.lastSurname}`}
+              avatarSrc={avatarUrl('staff', s.staffId)}
               secondary={s.email}
             />
           )

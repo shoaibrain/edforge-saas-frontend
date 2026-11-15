@@ -33,7 +33,7 @@ export interface AvatarProps
   VariantProps<typeof avatarVariants> {
   /** Display name: used for the initials fallback and alt text only. */
   name?: string
-  /** Image source, e.g. a `data:` URI from `@edforge/ui/avatar`. Without it, initials render. */
+  /** Image source, e.g. `avatarUrl(kind, id)` from `@edforge/ui/avatar`. Without it, or on a load error, initials render. */
   src?: string
 }
 
@@ -46,8 +46,8 @@ export function Avatar({
   alt,
   ...props
 }: AvatarProps) {
-  const [hasError, setHasError] = useState(false)
-
+  const [failedSrc, setFailedSrc] = useState<string | undefined>()
+  const hasError = !!src && failedSrc === src
 
   // Get initials for fallback
   const initials = name
@@ -69,7 +69,9 @@ export function Avatar({
         <img
           src={src}
           alt={alt || name || 'Avatar'}
-          onError={() => setHasError(true)}
+          onError={() => setFailedSrc(src)}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover"
           {...props}
         />

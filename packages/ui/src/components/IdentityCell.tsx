@@ -6,9 +6,9 @@
  * future consumers). Composes the existing `<Avatar>` primitive so it
  * inherits initials fallback, ring, and size variants for free.
  *
- * **Avatar source:** pass `avatarSrc`, a `data:` URI generated locally
- * with `getStudentAvatar` / `getStaffAvatar` from `@edforge/ui/avatar`, seeded by an
- * opaque id. Without it the cell shows initials. The URI flows through
+ * **Avatar source:** pass `avatarSrc`, the same-origin URL that
+ * `avatarUrl(kind, id)` from `@edforge/ui/avatar` builds from an opaque id.
+ * Without it the cell shows initials. The URL flows through
  * `<Avatar src={avatarSrc}>`, so the image-error → initials fallback applies.
  *
  * **Why not just `<Avatar>` + ad-hoc layout?**
@@ -27,7 +27,7 @@ export interface IdentityCellProps {
   /** Primary name. Required (display copy + accessibility). */
   name: string
   /**
-   * Optional avatar `data:` URI (see the file-level docstring). When
+   * Optional avatar URL (see the file-level docstring). When
    * omitted, the cell shows initials.
    */
   avatarSrc?: string

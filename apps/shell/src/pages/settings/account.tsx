@@ -11,7 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { Mail, User, MapPin, Phone, type LucideIcon } from 'lucide-react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import {
   Button,
@@ -26,6 +26,7 @@ import {
 } from '@edforge/ui'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
+import { useCurrentUserProfile, userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
 import {
   userProfileSchema,
   type UserProfileFormValues,
@@ -43,7 +44,6 @@ import {
 import {
   usersService,
   type UpdateUserDto,
-  type UserResponseDto,
 } from '@/services/users.service'
 
 // ============================================================================
@@ -193,13 +193,7 @@ export default function AccountPage() {
     isError,
     error,
     refetch,
-  } = useQuery<UserResponseDto>({
-    queryKey: ['user', user?.id],
-    queryFn: () => usersService.getUser(user!.id),
-    enabled: !!user?.id,
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
-  })
+  } = useCurrentUserProfile()
 
   // Update user mutation
   const updateMutation = useMutation({
@@ -301,7 +295,7 @@ export default function AccountPage() {
   }
 
   // Computed values
-  const avatarUrl = userProfile?.avatarUrl || undefined
+  const avatarUrl = userAvatarSrc(userProfile, user?.id)
 
   const displayName =
     userProfile?.displayName ||

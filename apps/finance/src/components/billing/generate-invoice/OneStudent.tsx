@@ -48,6 +48,7 @@ import { gradeLabelOf, usableAcademicYears } from './labels'
 import { CARD, CARD_HEAD, CARD_TITLE, LINK_BUTTON } from './styles'
 import { TERM_OPTIONS, defaultAcademicYear, defaultSettings, type CustomLine, type InvoiceSettings } from './types'
 import { useDebouncedValue } from './use-debounced'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 interface OneStudentProps {
   schoolId: string
@@ -519,7 +520,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
           </>
         ) : (
           <>
-            <Avatar name={student.studentName} size="md" className="flex-none" />
+            <Avatar name={student.studentName} src={avatarUrl('student', student.studentId)} size="md" className="flex-none" />
             <div className="min-w-48 flex-1">
               <p className="text-base font-semibold text-[rgb(var(--text-primary))]">{student.studentName}</p>
               <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-tertiary))]">

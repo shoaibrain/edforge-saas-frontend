@@ -17,7 +17,9 @@
  *     any API call was only handled by the catch-all mock (coverage honesty)
  *   - captured  the CapturedTraffic recorder from mockShellApi (assert writes)
  *   - every test fails if the page requests a host outside ALLOWED_HOSTS
- *     (privacy: no name or id may reach a third party, e.g. an avatar API)
+ *     (privacy: no name or id may reach a third party, e.g. an avatar API),
+ *     or loads an avatar image from anywhere but a same-origin, hash-seeded
+ *     `/avatar/v1/<style>/<seed>.svg`
  *
  * Never import raw @playwright/test for authenticated surfaces — an unmocked
  * 401 invalidates the seeded session (apps/shell/src/lib/api.ts).
@@ -46,6 +48,15 @@ function isAllowedRequest(url: string): boolean {
   return ALLOWED_HOSTS.has(hostname) || hostname.endsWith('.localhost')
 }
 
+const AVATAR_PATH = /^\/avatar\/v1\/(adventurer|lorelei)\/[0-9a-f]{32}\.svg$/
+
+function isAvatarViolation(url: string, appOrigin: string): boolean {
+  const u = new URL(url)
+  if (u.protocol === 'data:' || u.protocol === 'blob:') return false
+  if (!/avatar|seed=/i.test(u.pathname + u.search + u.hostname)) return false
+  return u.origin !== appOrigin || !AVATAR_PATH.test(u.pathname) || u.search !== ''
+}
+
 interface EdforgeFixtures {
   role: E2ERole
   strictApi: boolean
@@ -59,15 +70,19 @@ export const test = base.extend<EdforgeFixtures>({
   // auto:true seeds the session + mocks for every test, even ones that never
   // read `captured` directly.
   captured: [
-    async ({ page, role, strictApi }, use) => {
+    async ({ page, role, strictApi, baseURL }, use) => {
+      const appOrigin = new URL(baseURL ?? 'http://localhost:3000').origin
       const thirdParty: string[] = []
+      const badAvatars: string[] = []
       page.on('request', (req) => {
         if (!isAllowedRequest(req.url())) thirdParty.push(req.url())
+        if (req.resourceType() === 'image' && isAvatarViolation(req.url(), appOrigin)) badAvatars.push(req.url())
       })
       await seedRoleSession(page, role)
       const captured = await mockShellApi(page, role)
       await use(captured)
       expect(thirdParty, `Requests to hosts outside the e2e allowlist:\n${thirdParty.join('\n')}`).toEqual([])
+      expect(badAvatars, `Avatar images not from same-origin /avatar/v1/<style>/<seed>.svg:\n${badAvatars.join('\n')}`).toEqual([])
       if (strictApi) {
         expect(
           captured.unmocked,
