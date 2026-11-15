@@ -157,7 +157,7 @@ export async function adjustInvoiceCharge(
 /**
  * List student billing accounts. `studentId` resolves one student's account
  * at this school by key (and comes back with the academics name and grade);
- * `searchTerm` only filters the page already fetched.
+ * `search` matches student names and numbers across every account.
  */
 export async function getStudentAccounts(
   schoolId: string,

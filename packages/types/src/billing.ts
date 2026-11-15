@@ -342,6 +342,8 @@ export interface InvoiceFilterDto {
    * backend accepts exactly these two values (anything else is a 400).
    */
   billingSource?: 'standard' | 'agreement'
+  /** Student name or invoice number (≥ 2 characters; Sprint 11 Phase 2). */
+  search?: string
   /** Server-side cursor pagination — prefer over deprecated page/pageSize. */
   limit?: number
   cursor?: string

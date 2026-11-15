@@ -152,7 +152,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
-    resetToFirstPage: paginated.resetToFirstPage,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -382,7 +382,7 @@ export function usePayment(paymentId: string | null, schoolId: string | null) {
 
 export function useStudentAccounts(
   schoolId: string,
-  filters?: { studentId?: string; searchTerm?: string; hasOutstandingBalance?: boolean },
+  filters?: { studentId?: string; search?: string; hasOutstandingBalance?: boolean },
 ) {
   const paginated = useStudentAccountsInfinite(schoolId, filters)
   return {
@@ -392,7 +392,7 @@ export function useStudentAccounts(
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
-    resetToFirstPage: paginated.resetToFirstPage,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -508,7 +508,7 @@ export function useStudentLedger(schoolId: string, accountId: string) {
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
-    resetToFirstPage: paginated.resetToFirstPage,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -524,7 +524,7 @@ export function useSchoolPayments(
   schoolId: string,
   // Sprint B.2 — gradeLevel filter routes the backend through GSI14;
   // sparse on unresolved-snapshot rows.
-  params?: { status?: string; gateway?: string; gradeLevel?: string },
+  params?: { status?: string; gateway?: string; gradeLevel?: string; search?: string },
 ) {
   const paginated = useSchoolPaymentsInfinite(schoolId, params)
   return {
@@ -534,7 +534,7 @@ export function useSchoolPayments(
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
-    resetToFirstPage: paginated.resetToFirstPage,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }

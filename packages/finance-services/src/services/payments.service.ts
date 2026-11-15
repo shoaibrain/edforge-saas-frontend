@@ -30,6 +30,8 @@ import { isUnsupportedRoute } from './billing-resolution.service'
 export type SchoolPaymentListParams = FinanceListQueryParams & {
   status?: string
   gateway?: string
+  gradeLevel?: string
+  search?: string
 }
 
 // ============================================================================
