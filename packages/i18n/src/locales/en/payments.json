@@ -515,7 +515,7 @@
       "total": "Agreements",
       "active": "Active",
       "draft": "Draft",
-      "students": "Students covered"
+      "students": "Students on active agreements"
     },
     "detail": {
       "back": "Back to agreements",

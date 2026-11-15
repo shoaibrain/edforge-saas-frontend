@@ -10,6 +10,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type {
   Agreement,
+  AgreementDetail,
+  StudentAgreementSummary,
   AgreementVersion,
   AgreementStatus,
   CreateAgreementDto,
@@ -20,11 +22,12 @@ import {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
   cancelAgreement,
 } from '../services/agreements.service'
-import type { AgreementListParams } from '../services/agreements.service'
+import type { AgreementListParams, AgreementListResponse } from '../services/agreements.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 
 // ============================================================================
@@ -40,6 +43,8 @@ export const agreementKeys = {
     [...agreementKeys.all, 'detail', schoolId, agreementId] as const,
   versions: (schoolId: string, agreementId: string) =>
     [...agreementKeys.all, 'versions', schoolId, agreementId] as const,
+  studentSummary: (schoolId: string, studentId: string) =>
+    [...agreementKeys.all, 'student-summary', schoolId, studentId] as const,
 }
 
 // ============================================================================
@@ -55,7 +60,7 @@ export function useAgreements(
   filters?: { status?: AgreementStatus; search?: string },
   options: { enabled?: boolean } = {},
 ) {
-  return useFinancePaginatedQuery<Agreement, { status?: AgreementStatus; search?: string }>({
+  const result = useFinancePaginatedQuery<Agreement, { status?: AgreementStatus; search?: string }>({
     queryKey: agreementKeys.list(schoolId, filters?.status, filters?.search),
     queryFn: (params) =>
       getAgreements(schoolId, params as AgreementListParams),
@@ -63,10 +68,12 @@ export function useAgreements(
     limit: 50,
     enabled: (options.enabled ?? true) && !!schoolId,
   })
+  const firstPage = result.firstPage as AgreementListResponse | undefined
+  return { ...result, summary: firstPage?.summary }
 }
 
 export function useAgreement(schoolId: string, agreementId: string) {
-  return useQuery<Agreement>({
+  return useQuery<AgreementDetail>({
     queryKey: agreementKeys.detail(schoolId, agreementId),
     queryFn: () => getAgreement(schoolId, agreementId),
     enabled: !!schoolId && !!agreementId,
@@ -79,6 +86,15 @@ export function useAgreementVersions(schoolId: string, agreementId: string) {
     queryKey: agreementKeys.versions(schoolId, agreementId),
     queryFn: () => getAgreementVersions(schoolId, agreementId),
     enabled: !!schoolId && !!agreementId,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useStudentAgreementSummary(schoolId: string, studentId: string) {
+  return useQuery<StudentAgreementSummary>({
+    queryKey: agreementKeys.studentSummary(schoolId, studentId),
+    queryFn: () => getStudentAgreementSummary(studentId, schoolId),
+    enabled: !!schoolId && !!studentId,
     staleTime: 30 * 1000,
   })
 }

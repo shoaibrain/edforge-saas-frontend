@@ -28,6 +28,8 @@ export interface UseFinancePaginatedQueryResult<T> {
   totalLoaded: number
   /** The last page read stopped at the server's search budget (see FinancePaginatedResponse.partial). */
   partial: boolean
+  /** The first page as the server sent it, for list-level fields such as a summary. */
+  firstPage?: FinancePaginatedResponse<T>
 }
 
 export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>({
@@ -78,5 +80,6 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     refetch: query.refetch,
     totalLoaded: items.length,
     partial: query.data?.pages.at(-1)?.partial === true,
+    firstPage: query.data?.pages[0],
   }
 }

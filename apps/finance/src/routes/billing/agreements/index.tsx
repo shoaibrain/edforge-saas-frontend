@@ -63,6 +63,7 @@ export default function AgreementsListPage() {
     loadMore,
     isFetchingNextPage,
     totalLoaded,
+    summary,
   } = useAgreements(schoolId ?? '', filters)
 
   const serverTableLabels = useServerTableLabels()
@@ -76,14 +77,15 @@ export default function AgreementsListPage() {
 
   const countSuffix = hasMore ? '+' : ''
 
+  // FIN-AG.14: the server summary counts every page and only agreements
+  // active today; the fallback can only count what is loaded.
   const kpi = useMemo(() => {
-    const activeCount = agreements.filter((a) => a.status === 'active').length
+    if (summary) return { ...summary, suffix: '' }
+    const active = agreements.filter((a) => a.status === 'active')
     const draftCount = agreements.filter((a) => a.status === 'draft').length
-    const studentsCovered = new Set(
-      agreements.flatMap((a) => a.studentIds),
-    ).size
-    return { activeCount, draftCount, studentsCovered }
-  }, [agreements])
+    const studentsCovered = new Set(active.flatMap((a) => a.studentIds)).size
+    return { activeCount: active.length, draftCount, studentsCovered, suffix: countSuffix }
+  }, [agreements, summary, countSuffix])
 
   const columns = useMemo<ColumnDef<Agreement, unknown>[]>(
     () => [
@@ -190,19 +192,19 @@ export default function AgreementsListPage() {
     },
     {
       label: t('agreement.stats.active'),
-      value: `${kpi.activeCount}${countSuffix}`,
+      value: `${kpi.activeCount}${kpi.suffix}`,
       iconSignature: 'overview',
       state: 'normal',
     },
     {
       label: t('agreement.stats.draft'),
-      value: `${kpi.draftCount}${countSuffix}`,
+      value: `${kpi.draftCount}${kpi.suffix}`,
       iconSignature: 'finance_receipt',
       state: 'normal',
     },
     {
       label: t('agreement.stats.students'),
-      value: `${kpi.studentsCovered}${countSuffix}`,
+      value: `${kpi.studentsCovered}${kpi.suffix}`,
       iconSignature: 'fees',
       state: 'normal',
     },

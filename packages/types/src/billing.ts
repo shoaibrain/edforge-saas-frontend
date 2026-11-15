@@ -478,6 +478,74 @@ export interface Agreement {
   updatedAt: string
 }
 
+/**
+ * FIN-AG.15 — a covered student as resolved by the server through the student
+ * directory. `resolved: false` means the id did not resolve; the UI must not
+ * invent a name for it.
+ */
+export interface AgreementStudentRef {
+  studentId: string
+  name?: string
+  studentNumber?: string
+  gradeLevel?: string
+  resolved: boolean
+}
+
+/** FIN-AG.15 — an invoice issued under this agreement's chain. */
+export interface AgreementRelatedInvoice {
+  invoiceId: string
+  invoiceNumber: string
+  status: string
+  amount: number
+  issuedDate: string
+}
+
+/** FIN-AG.12 — one durable audit row of the agreement lifecycle. */
+export interface AgreementAuditEntry {
+  action: string
+  actor: string
+  at: string
+  reason?: string
+  termsHash?: string
+}
+
+/** The detail read (GET .../agreements/:id); the extras are absent on older servers. */
+export interface AgreementDetail extends Agreement {
+  students?: AgreementStudentRef[]
+  relatedInvoices?: AgreementRelatedInvoice[]
+  auditTrail?: AgreementAuditEntry[]
+}
+
+/** FIN-AG.14 — server-side counts on the agreements list response. */
+export interface AgreementListSummary {
+  activeCount: number
+  draftCount: number
+  /** Distinct students on agreements active today. */
+  studentsCovered: number
+}
+
+/**
+ * FIN-AG.10 — one agreement as it applies to one student
+ * (GET /finance/students/:studentId/agreements/summary). Billed / not yet
+ * billed are derived from invoices; none of them is a posting.
+ */
+export interface StudentAgreementSummaryItem {
+  agreementId: string
+  title: string
+  status: AgreementStatus
+  termsVersion?: number
+  effectiveFrom: string
+  effectiveTo: string
+  coveredFeeTypes: string[]
+  allocation: number
+  billed: number
+  notYetBilled: number
+}
+
+export interface StudentAgreementSummary {
+  items: StudentAgreementSummaryItem[]
+}
+
 /** Version history for an agreement (GET .../agreements/:id/versions). */
 export type AgreementVersion = Agreement
 
