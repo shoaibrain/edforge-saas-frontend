@@ -3,7 +3,6 @@ import type { Table } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
 import { DEFAULT_DATA_TABLE_LABELS } from './labels'
 import type { DataTableLabels, ServerPaginationConfig } from './types'
-import type { SearchAllPagesStatus } from './hooks/useSearchAllPages'
 import { SKIP_EMPTY_PAGES_MAX } from './hooks/useSkipEmptyPages'
 
 interface DataTablePaginationProps<TData> {
@@ -16,8 +15,6 @@ interface DataTablePaginationProps<TData> {
    * been exhausted client-side. See `ServerPaginationConfig` for details.
    */
   serverPagination?: ServerPaginationConfig
-  /** TEMPORARY STOPGAP status from `useSearchAllPages`. */
-  searchAllPages?: SearchAllPagesStatus
   onPageSizeChange?: (pageSize: number) => void
   labels?: DataTableLabels
 }
@@ -27,7 +24,6 @@ export function DataTablePagination<TData>({
   totalCount,
   pageSizeOptions = [10, 20, 50, 100],
   serverPagination,
-  searchAllPages,
   onPageSizeChange,
   labels,
 }: DataTablePaginationProps<TData>) {
@@ -60,6 +56,8 @@ export function DataTablePagination<TData>({
   //
   // A fetch that lands no rows (an empty server page with hasMore) asks for
   // the next page again, up to SKIP_EMPTY_PAGES_MAX times, then gives Next back.
+  // A `partial` page is not skipped: each read spends the server's search
+  // budget, so the operator chooses to continue.
   const sourceData = table.options.data
   const pendingAdvance = useRef<{
     from: number
@@ -80,7 +78,12 @@ export function DataTablePagination<TData>({
       if (!pending.started && pending.data === sourceData) return
       pending.started = false
       pending.data = sourceData
-      if (serverPagination?.hasMore && !serverPagination.error && pending.emptyPages < SKIP_EMPTY_PAGES_MAX) {
+      if (
+        serverPagination?.hasMore &&
+        !serverPagination.error &&
+        !serverPagination.partial &&
+        pending.emptyPages < SKIP_EMPTY_PAGES_MAX
+      ) {
         pending.emptyPages += 1
         serverPagination.onLoadMore()
       } else {
@@ -120,37 +123,19 @@ export function DataTablePagination<TData>({
   return (
     <div className="flex items-center justify-between px-4 py-2.5 border-t border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-tertiary)/0.25)]">
       <span role="status" aria-live="polite" className="text-xs text-[rgb(var(--text-secondary))]">
-        {searchAllPages?.state === 'searching' ? (
-          resolvedLabels.searchingAllRecords ?? DEFAULT_DATA_TABLE_LABELS.searchingAllRecords
-        ) : (
-          <>
-            {resolvedLabels.paginationShowing(start, end, totalDisplay)}
-            {searchAllPages?.state === 'capped' && (
-              <span className="block text-[rgb(var(--state-warning-fg))]">
-                {(resolvedLabels.searchAllRecordsCapped ?? DEFAULT_DATA_TABLE_LABELS.searchAllRecordsCapped!)(
-                  searchAllPages.loadedRows
-                )}
-              </span>
-            )}
-            {searchAllPages?.state === 'stopped' && (
-              <span className="block text-[rgb(var(--state-warning-fg))]">
-                {searchAllPages.reason === 'error'
-                  ? (resolvedLabels.searchAllRecordsFailed ?? DEFAULT_DATA_TABLE_LABELS.searchAllRecordsFailed!)(
-                      searchAllPages.loadedRows
-                    )
-                  : (resolvedLabels.searchAllRecordsStalled ?? DEFAULT_DATA_TABLE_LABELS.searchAllRecordsStalled!)(
-                      searchAllPages.loadedRows
-                    )}{' '}
-                <button
-                  type="button"
-                  onClick={searchAllPages.retry}
-                  className={cn('font-medium underline underline-offset-2 rounded-sm', focusRingInset)}
-                >
-                  {resolvedLabels.retry}
-                </button>
-              </span>
-            )}
-          </>
+        {resolvedLabels.paginationShowing(start, end, totalDisplay)}
+        {serverPagination?.partial && serverHasMore && (
+          <span className="block text-[rgb(var(--state-warning-fg))]" data-testid="data-table-partial-search">
+            {resolvedLabels.partialSearch ?? DEFAULT_DATA_TABLE_LABELS.partialSearch}{' '}
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={serverPagination.isFetching}
+              className={cn('font-medium underline underline-offset-2 rounded-sm disabled:opacity-60', focusRingInset)}
+            >
+              {resolvedLabels.continueSearching ?? DEFAULT_DATA_TABLE_LABELS.continueSearching}
+            </button>
+          </span>
         )}
       </span>
       <div className="flex items-center gap-1">

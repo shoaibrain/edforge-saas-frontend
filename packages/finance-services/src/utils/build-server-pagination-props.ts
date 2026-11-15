@@ -6,8 +6,8 @@ export interface FinanceServerPaginationConfig {
   serverTotalHint?: number
   /** The last page load failed (see @edforge/ui ServerPaginationConfig.error). */
   error?: unknown
-  /** TEMPORARY STOPGAP (shoaibrain/edforge#877): see @edforge/ui ServerPaginationConfig.searchAllPages. */
-  searchAllPages?: { maxRows?: number; onSearchCleared?: () => void }
+  /** The server stopped a search at its read budget (see @edforge/ui ServerPaginationConfig.partial). */
+  partial?: boolean
 }
 
 export interface FinancePaginationControls {
@@ -18,13 +18,8 @@ export interface FinancePaginationControls {
   isLoading?: boolean
   /** The query's error, so automatic page loading stops instead of retrying. */
   error?: unknown
-  /** Trims the cached pages back to the first one (useFinancePaginatedQuery.resetToFirstPage). */
-  resetToFirstPage?: () => void
-  /**
-   * TEMPORARY STOPGAP until server-side search (Phase 2, shoaibrain/edforge#877):
-   * while the table's search box is non-empty, load every page (capped).
-   */
-  searchAllPages?: boolean
+  /** useFinancePaginatedQuery.partial */
+  partial?: boolean
 }
 
 /**
@@ -40,7 +35,7 @@ export function buildServerPaginationProps(
       onLoadMore: controls.loadMore,
       isFetching,
       ...(controls.error != null && { error: controls.error }),
-      ...(controls.searchAllPages && { searchAllPages: { onSearchCleared: controls.resetToFirstPage } }),
+      ...(controls.partial && { partial: true }),
     },
     isFetching,
   }

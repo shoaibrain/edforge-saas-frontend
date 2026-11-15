@@ -34,8 +34,8 @@ import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 export const agreementKeys = {
   all: ['agreements'] as const,
   lists: (schoolId: string) => [...agreementKeys.all, 'list', schoolId] as const,
-  list: (schoolId: string, status?: AgreementStatus) =>
-    [...agreementKeys.lists(schoolId), status ?? 'all'] as const,
+  list: (schoolId: string, status?: AgreementStatus, search?: string) =>
+    [...agreementKeys.lists(schoolId), status ?? 'all', search ?? ''] as const,
   detail: (schoolId: string, agreementId: string) =>
     [...agreementKeys.all, 'detail', schoolId, agreementId] as const,
   versions: (schoolId: string, agreementId: string) =>
@@ -52,11 +52,11 @@ export const agreementKeys = {
  */
 export function useAgreements(
   schoolId: string,
-  filters?: { status?: AgreementStatus },
+  filters?: { status?: AgreementStatus; search?: string },
   options: { enabled?: boolean } = {},
 ) {
-  return useFinancePaginatedQuery<Agreement, { status?: AgreementStatus }>({
-    queryKey: agreementKeys.list(schoolId, filters?.status),
+  return useFinancePaginatedQuery<Agreement, { status?: AgreementStatus; search?: string }>({
+    queryKey: agreementKeys.list(schoolId, filters?.status, filters?.search),
     queryFn: (params) =>
       getAgreements(schoolId, params as AgreementListParams),
     filters: filters ?? {},

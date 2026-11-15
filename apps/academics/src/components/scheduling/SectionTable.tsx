@@ -23,6 +23,7 @@ import {
   StatusBadge,
   type ColumnDef,
   type FacetedFilterConfig,
+  type ServerPaginationConfig,
 } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import {
@@ -58,6 +59,9 @@ interface SectionTableProps {
   /** Extra classes for the DataTable's outer container (e.g. to connect it to a
    *  page-level toolbar above via `!rounded-t-none !border-t-0`). */
   className?: string
+  /** `sections` is a growing window of a server list (search and filters
+   *  applied by the server); the footer loads further pages. */
+  serverPagination?: ServerPaginationConfig
 }
 
 // ============================================================================
@@ -206,6 +210,7 @@ export function SectionTable({
   onRowSelectionChange,
   hideToolbar = false,
   className,
+  serverPagination,
 }: SectionTableProps) {
   const { t, dataTableLabels } = useAcademicsI18n()
   const columns: ColumnDef<SectionResponseDto, unknown>[] = useMemo(
@@ -373,6 +378,7 @@ export function SectionTable({
       onRowSelectionChange={onRowSelectionChange}
       exportOptions={hideToolbar ? undefined : { filename: 'sections', formats: ['csv'] }}
       defaultSort={[{ id: 'sectionNumber', desc: false }]}
+      serverPagination={serverPagination}
       pagination={{ pageSize: 20 }}
       pageSizes={[10, 20, 50]}
       emptyState={{

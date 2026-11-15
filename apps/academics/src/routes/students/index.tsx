@@ -44,9 +44,11 @@ import {
   SelectionContextBar,
   type Signal,
   type SelectionAction,
+  useServerSearch,
+  lastPagePartial,
 } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
-import { StudentTable, StudentQuickProfile, initialStudentsPageSize, useStudentsToolbar, type StudentAttendanceSignal } from '../../components/students'
+import { StudentTable, STUDENTS_TABLE_ID, StudentQuickProfile, initialStudentsPageSize, useStudentsToolbar, type StudentAttendanceSignal } from '../../components/students'
 import { BulkArchiveStudentsModal } from '../../components/students/BulkArchiveStudentsModal'
 import { ConfirmationDialog } from '../../components/common'
 import { UserAvatar } from '../../components/common/UserAvatar'
@@ -127,8 +129,9 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
   const studentPerms = useResourcePermissions('students')
   const guardianPerms = useResourcePermissions('guardians')
 
-  // Student filters from store
+  // Student filters from store; the search term from the URL.
   const filters = useStudentFilters()
+  const search = useServerSearch(STUDENTS_TABLE_ID)
 
   // Each server call asks for one table page, so the first page is full.
   const [pageSize, setPageSize] = useState(initialStudentsPageSize)
@@ -145,7 +148,7 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
   } = useStudents({
     schoolId,
     filters: {
-      searchTerm: filters.searchTerm || undefined,
+      searchTerm: search.search,
       gradeLevel: filters.gradeLevel || undefined,
       status: filters.status || undefined,
     },
@@ -264,9 +267,11 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
 
   const { resetFilters, setFilterMode } = useStudentFilterActions()
 
+  const { clear: clearSearch } = search
   const handleClearFilters = useCallback(() => {
     resetFilters()
-  }, [resetFilters])
+    clearSearch()
+  }, [resetFilters, clearSearch])
 
   // ⑨ Selection Context Bar — the state-aware action matrix (retires the
   // floating pill). Archive opens the real drawer (closes #223); Message +
@@ -323,7 +328,7 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
   const showEmptyFilterState = !studentsLoading && filteredStudents.length === 0 && students.length > 0
 
   // Unified table toolbar (controlled search + presets + Grade facet + More filters).
-  const studentsToolbar = useStudentsToolbar(schoolId, {
+  const studentsToolbar = useStudentsToolbar(schoolId, search, {
     all: studentsTotalHint ?? overviewData.overview.totalEnrolled ?? undefined,
     atRisk: overviewData.alerts.totalCount,
   })
@@ -647,6 +652,7 @@ function StudentsContent({ schoolId }: { schoolId: string }) {
                   isFetchingMore={isFetchingNextPage}
                   onLoadMore={() => { void fetchNextPage() }}
                   serverTotalHint={studentsTotalHint}
+                  partial={lastPagePartial(data)}
                   pageSize={pageSize}
                   onPageSizeChange={setPageSize}
                 />

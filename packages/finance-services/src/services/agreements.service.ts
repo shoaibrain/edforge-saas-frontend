@@ -23,6 +23,8 @@ import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-re
 
 export interface AgreementListParams {
   status?: AgreementStatus
+  /** Student name (≥ 2 characters). */
+  search?: string
   limit?: number
   cursor?: string
 }

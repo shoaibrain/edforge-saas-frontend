@@ -141,29 +141,16 @@ export interface ServerPaginationConfig {
   /** Optional hint from the server for the total known count. */
   serverTotalHint?: number
   /**
-   * Set when the last page load failed. Automatic loading (search-all-pages,
-   * skipping empty pages) stops instead of retrying.
+   * Set when the last page load failed. Skipping empty pages stops instead
+   * of retrying.
    */
   error?: unknown
   /**
-   * TEMPORARY STOPGAP (Sprint 11 Phase 0, shoaibrain/edforge#877), to be
-   * replaced by server-side search in Phase 2. Opt-in per table: while the
-   * search box is non-empty, keep calling `onLoadMore` until `hasMore` is
-   * false or `maxRows` rows are loaded, so client search covers the whole
-   * school instead of the loaded pages only.
+   * The server's read budget ran out before it filled the page (`partial`
+   * on the last list response). The footer offers "Continue searching",
+   * which calls `onLoadMore`; empty pages are not skipped automatically.
    */
-  searchAllPages?: SearchAllPagesConfig
-}
-
-/** See `ServerPaginationConfig.searchAllPages`. TEMPORARY STOPGAP. */
-export interface SearchAllPagesConfig {
-  /** Stop loading at this many loaded rows. Default 2000. */
-  maxRows?: number
-  /**
-   * Called when a search that loaded extra pages is cleared, so the caller
-   * can trim its cache back to the first page.
-   */
-  onSearchCleared?: () => void
+  partial?: boolean
 }
 
 // ============================================================================
@@ -218,14 +205,10 @@ export interface DataTableLabels {
   statusLabel?: string
   /** Footer hint in a FilterSelect menu, e.g. "16 results". Optional (as above). */
   facetTotal?: (total: number) => string
-  /** Footer while `searchAllPages` is loading more pages. Optional (as above). */
-  searchingAllRecords?: string
-  /** Footer note when `searchAllPages` stopped at its cap. Optional (as above). */
-  searchAllRecordsCapped?: (loadedRows: number) => string
-  /** Footer note when `searchAllPages` stopped because a page failed to load. Optional (as above). */
-  searchAllRecordsFailed?: (loadedRows: number) => string
-  /** Footer note when `searchAllPages` stopped after pages that added no rows. Optional (as above). */
-  searchAllRecordsStalled?: (loadedRows: number) => string
+  /** Footer note when the server stopped a search early (`partial`). Optional (as above). */
+  partialSearch?: string
+  /** Footer button that reads the next page of a `partial` search. Optional (as above). */
+  continueSearching?: string
 }
 
 export type DataTableLabelsInput = Partial<DataTableLabels>
@@ -306,6 +289,8 @@ export interface DataTableProps<TData> {
   /**
    * Controlled search. Provide `onSearchChange` (and `searchValue`) to wire the
    * toolbar search to a server-side store; omit for client-side global filter.
+   * Required with `serverPagination`: a server table never filters its rows
+   * on the client (see `useServerSearch`).
    */
   searchValue?: string
   onSearchChange?: (value: string) => void

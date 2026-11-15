@@ -1,9 +1,8 @@
-import { type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { flexRender } from '@tanstack/react-table'
 import type { Row } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
 import { useDataTable } from './hooks/useDataTable'
-import { useSearchAllPages } from './hooks/useSearchAllPages'
 import { useSkipEmptyPages } from './hooks/useSkipEmptyPages'
 import { DataTableColumnHeader } from './DataTableColumnHeader'
 import { DataTableSkeleton } from './DataTableSkeleton'
@@ -93,11 +92,27 @@ export function DataTable<TData>({
   const showDensityToggle =
     enableDensityToggle ?? (hasFacets || hasSearch || !!selectionBar)
 
+  const serverPaginated = !!serverPagination
+  const controlledSearch = typeof onSearchChange === 'function'
+  // A server table shows the server's order; client sorting would order only
+  // the loaded pages. Sorting stays available when the caller sorts on the
+  // server (`onSortingChange`).
+  const sortingEnabled = enableSorting && (!serverPaginated || !!onSortingChange)
+
+  const uncontrolledServerSearch = serverPaginated && hasSearch && !controlledSearch
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || !uncontrolledServerSearch) return
+    console.warn(
+      `[DataTable${tableId ? ` ${tableId}` : ''}] serverPagination with a search box needs controlled search ` +
+        '(searchValue + onSearchChange, see useServerSearch); the box does nothing otherwise.'
+    )
+  }, [uncontrolledServerSearch, tableId])
+
   const { table, density, setDensity } = useDataTable<TData>({
     data,
     columns,
     getRowId,
-    enableSorting,
+    enableSorting: sortingEnabled,
     enableColumnFilters: enableColumnFilters || hasFacets || hasSearch,
     enableFaceted: hasFacets,
     enableRowSelection,
@@ -108,17 +123,20 @@ export function DataTable<TData>({
     initialColumnVisibility,
     pagination: resolvedPagination,
     tableId,
-    serverPaginated: !!serverPagination,
+    serverPaginated,
     defaultSort,
     initialDensity: densityProp,
   })
 
-  const searchAllPages = useSearchAllPages(
-    serverPagination,
-    onSearchChange ? (searchValue ?? '') : ((table.getState().globalFilter as string) ?? ''),
-    data
-  )
-  useSkipEmptyPages(serverPagination, data, searchAllPages.state !== 'idle')
+  useSkipEmptyPages(serverPagination, data)
+
+  // A new server search replaces the rows: start again on the first page.
+  const lastSearch = useRef(searchValue)
+  useEffect(() => {
+    if (!serverPaginated || lastSearch.current === searchValue) return
+    lastSearch.current = searchValue
+    table.setPageIndex(0)
+  }, [serverPaginated, searchValue, table])
 
   // Loading skeleton
   if (isLoading) {
@@ -180,9 +198,11 @@ export function DataTable<TData>({
   // ⑨ Selection Context Bar: morphs the toolbar in place on selection.
   // (The legacy floating bulk pill is gone — this is the only bulk surface.)
   const selectionBarActive = !!selectionBar && selectedRowCount > 0
+  const searchText = controlledSearch
+    ? (searchValue ?? '')
+    : ((table.getState().globalFilter as string) ?? '')
   const activeFilterCount =
-    table.getState().columnFilters.length +
-    (((table.getState().globalFilter as string) ?? '') ? 1 : 0)
+    table.getState().columnFilters.length + (searchText ? 1 : 0)
   const isFiltered = activeFilterCount > 0
 
   // Empty body is rendered INSIDE the card so a toolbar (filters/search) stays
@@ -191,7 +211,8 @@ export function DataTable<TData>({
   const isEmpty = data.length === 0 && !!emptyState && !isLoading
   const handleClearFilters = () => {
     table.resetColumnFilters()
-    table.setGlobalFilter('')
+    if (controlledSearch) onSearchChange('')
+    else table.setGlobalFilter('')
     table.setPageIndex(0)
   }
 
@@ -358,7 +379,6 @@ export function DataTable<TData>({
             totalCount={totalCount}
             pageSizeOptions={resolvedPagination.pageSizeOptions}
             serverPagination={serverPagination}
-            searchAllPages={searchAllPages}
             onPageSizeChange={onPageSizeChange}
             labels={resolvedLabels}
           />

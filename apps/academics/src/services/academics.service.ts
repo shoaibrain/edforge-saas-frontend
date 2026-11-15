@@ -1245,6 +1245,8 @@ export async function exportIemisAttendance(
 export interface EnrollmentFilterParams {
   gradeLevel?: string
   status?: string
+  /** Student name or student number (≥ 2 characters). */
+  search?: string
   limit?: number
   cursor?: string
 }
@@ -1253,6 +1255,8 @@ export interface EnrollmentListResponse {
   items: EnrollmentResponseDto[]
   hasMore: boolean
   lastEvaluatedKey?: string
+  /** The server's read budget ran out before the page filled (Sprint 11 Phase 2). */
+  partial?: boolean
   total?: number
 }
 
@@ -1304,6 +1308,7 @@ export async function getEnrollments(
   const queryParams: Record<string, unknown> = {}
   if (params?.gradeLevel) queryParams.gradeLevel = params.gradeLevel
   if (params?.status) queryParams.status = params.status
+  if (params?.search) queryParams.search = params.search
   if (params?.limit) queryParams.limit = params.limit
   if (params?.cursor) queryParams.cursor = params.cursor
   return apiGet<EnrollmentListResponse>(

@@ -75,8 +75,8 @@ vi.mock('../../hooks', () => ({
     hasMore: false,
     isFetchingNextPage: false,
     loadMore: vi.fn(),
+    partial: false,
   }),
-  useDebounce: (v: unknown) => v,
   useModalState: () => ({
     mode: null,
     data: null,

@@ -9,8 +9,6 @@ export type {
   UsePaginatedQueryResult,
 } from './usePaginatedQuery'
 
-export { useDebounce } from './useDebounce'
-
 export { useModalState } from './useModalState'
 export type {
   ModalMode,

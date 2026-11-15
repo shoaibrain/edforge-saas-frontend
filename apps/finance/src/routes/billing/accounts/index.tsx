@@ -21,6 +21,8 @@ import {
   type ColumnDef,
   StatBand,
   type StatMetric,
+  FilterSelect,
+  useServerSearch,
 } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useAppStore } from '../../../stores/app.store'
@@ -38,7 +40,7 @@ import { AccountOwedPanel } from '../../../components/billing/student-account'
 import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendStatementsDrawer'
 import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
 import type { RowSelectionState } from '@tanstack/react-table'
-import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import { useServerTableLabels } from '../../../lib/server-table-labels'
 import { avatarUrl } from '@edforge/ui/avatar'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -46,21 +48,6 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 // ============================================================================
 // COLUMN DEFINITIONS
 // ============================================================================
-
-// Bucket a numeric balance into the facet keys we expose in the dropdown.
-function balanceBucket(balance: number): 'zero' | 'low' | 'mid' | 'high' {
-  if (balance <= 0) return 'zero'
-  if (balance < 500) return 'low'
-  if (balance < 2000) return 'mid'
-  return 'high'
-}
-
-const BALANCE_OPTIONS: Array<{ value: string; label?: string; labelKey?: string }> = [
-  { value: 'zero', labelKey: 'studentAccount.balanceBuckets.noBalance' },
-  { value: 'low', label: '< 500' },
-  { value: 'mid', label: '500-2,000' },
-  { value: 'high', label: '2,000+' },
-]
 
 function buildColumns(
   format: (amount: number) => string,
@@ -124,20 +111,6 @@ function buildColumns(
       )
     },
   },
-  // Hidden column that the Balance facet filters against — derives a stable
-  // bucket key from the numeric balance so the dropdown options stay finite.
-  {
-    id: 'balanceBucket',
-    accessorFn: (row) => balanceBucket(row.balance),
-    header: t('studentAccount.columns.balanceBucket'),
-    enableHiding: true,
-    enableSorting: false,
-    filterFn: 'arrIncludesSome',
-    cell: () => null,
-    meta: {
-      hideable: true,
-    },
-  },
   {
     accessorKey: 'totalPaid',
     header: t('studentAccount.totalPaid'),
@@ -196,28 +169,34 @@ export default function StudentAccountsPage() {
   const settings = useFinanceSettings()
   const { format, formatCompact } = useCurrency(settings)
   const columns = useMemo(() => buildColumns(format, settings, t), [format, settings, t])
+  const search = useServerSearch('finance.accounts')
+  // The balance filter is the server's `hasOutstandingBalance`: a filter on
+  // the loaded rows would describe only the pages read so far.
+  const [withBalanceOnly, setWithBalanceOnly] = useState(false)
 
   const {
     data: accounts,
     isLoading,
     hasMore,
     error: listError,
-    resetToFirstPage,
+    partial,
     loadMore,
     isFetchingNextPage,
-  } = useStudentAccounts(schoolId ?? '')
+  } = useStudentAccounts(schoolId ?? '', {
+    ...(search.search && { search: search.search }),
+    ...(withBalanceOnly && { hasOutstandingBalance: true }),
+  })
 
   // Issue #357 — the hook has always been cursor-paginated; the page just
   // never passed the controls on, so the table stopped at the first server
   // page and stated that page's size as the total.
-  const searchAllRecordsLabels = useSearchAllRecordsLabels()
+  const serverTableLabels = useServerTableLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
     error: listError,
-    resetToFirstPage,
-    searchAllPages: true,
+    partial,
   })
 
 
@@ -405,7 +384,7 @@ export default function StudentAccountsPage() {
 
       {/* Data Table */}
       <TanstackDataTable<StudentAccount>
-        labels={searchAllRecordsLabels}
+        labels={serverTableLabels}
         columns={columns}
         data={accountList}
         getRowId={(row) => row.id}
@@ -414,7 +393,7 @@ export default function StudentAccountsPage() {
         serverPagination={serverPagination}
         tableId="finance.accounts"
         searchPlaceholder={t('studentAccount.searchPlaceholder')}
-        enableSorting={true}
+        {...search.tableProps}
         enableRowSelection
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}
@@ -422,18 +401,15 @@ export default function StudentAccountsPage() {
         enableColumnVisibility
         pagination={{ pageSize: 20 }}
         pageSizes={[10, 20, 50]}
-        defaultSort={[{ id: 'balance', desc: true }]}
-        facets={[
-          {
-            columnId: 'balanceBucket',
-            title: t('studentAccount.columns.balance'),
-            options: BALANCE_OPTIONS.map((option) => ({
-              value: option.value,
-              label: option.labelKey ? t(option.labelKey) : option.label ?? option.value,
-            })),
-          },
-        ]}
-        initialColumnVisibility={{ balanceBucket: false }}
+        primaryFilter={
+          <FilterSelect
+            label={t('studentAccount.filters.balance')}
+            multiple={false}
+            value={withBalanceOnly ? ['owed'] : []}
+            onChange={(next) => setWithBalanceOnly(next[0] === 'owed')}
+            options={[{ value: 'owed', label: t('studentAccount.filters.withBalance') }]}
+          />
+        }
         selectionBar={selectionBar}
         exportOptions={{ filename: 'student-accounts', formats: ['csv'] }}
         renderSubComponent={({ row }) => (

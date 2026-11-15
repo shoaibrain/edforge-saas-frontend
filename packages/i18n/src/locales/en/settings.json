@@ -1459,6 +1459,8 @@
   "people": {
     "title": "People Management",
     "description": "Manage staff access and roles",
+    "partialSearch": "Showing matches from the records searched so far; more may exist.",
+    "continueSearching": "Continue searching",
     "selection": {
       "changeRole": "Change role",
       "suspend": "Suspend",

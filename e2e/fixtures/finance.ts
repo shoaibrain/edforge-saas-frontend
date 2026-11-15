@@ -459,6 +459,12 @@ export interface FinanceMockOptions {
   /** Payments list rows (GET /payments) and GET /finance/payments/:id by id. */
   payments?: Dict[]
   /**
+   * Rows per server page of GET /payments (default: every row in one page).
+   * The mock filters by `search` and `status` BEFORE paging, as the server
+   * does (Sprint 11 Phase 2), so a match on the last page comes back first.
+   */
+  paymentsPageSize?: number
+  /**
    * GET /payments/summary (FIN-8.9): a body (default `paymentsSummary()`), or
    * 'missing' for an API without the route (403 Missing Authentication Token).
    */
@@ -497,6 +503,20 @@ const DEFAULT_CONFLICTS = [
 // ---------------------------------------------------------------------------
 // mockFinanceApi
 // ---------------------------------------------------------------------------
+
+/** The server's payment search: student names, receipt and invoice numbers, any case. */
+function matchesPaymentSearch(p: Dict, term: string | null): boolean {
+  if (!term || term.trim().length < 2) return true
+  const needle = term.trim().toLowerCase()
+  const targets = (p.targets as Dict[] | undefined) ?? []
+  const haystack = [
+    p.receiptNumber,
+    p.studentName,
+    p.invoiceNumber,
+    ...targets.flatMap((t) => [t.studentName, t.invoiceNumber]),
+  ]
+  return haystack.some((v) => typeof v === 'string' && v.toLowerCase().includes(needle))
+}
 
 /**
  * Install the finance + supporting academics mocks. Call AFTER the shell
@@ -682,7 +702,16 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       const answer = opts.refundAnswer ?? { status: 201, body: { id: 'ref-1', status: 'completed' } }
       return route.fulfill(json(answer.body, answer.status))
     }
-    return route.fulfill(json({ items: opts.payments ?? [], hasMore: false }))
+    const params = new URL(req.url()).searchParams
+    const rows = (opts.payments ?? []).filter(
+      (p) => matchesPaymentSearch(p, params.get('search')) && (!params.get('status') || p.status === params.get('status')),
+    )
+    const size = opts.paymentsPageSize ?? (rows.length || 1)
+    const start = Number(params.get('cursor') ?? 0)
+    const end = start + size
+    return route.fulfill(
+      json({ items: rows.slice(start, end), hasMore: end < rows.length, ...(end < rows.length && { lastEvaluatedKey: String(end) }) }),
+    )
   })
 
   // Registered after the payments family so it wins for /payments/summary.
@@ -732,6 +761,7 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
         grandTotal: paid.amount,
         taxBreakdown: { taxableAmount: paid.amount, taxAmount: 0 },
         paidBy: 'E2E Accountant',
+        status: paid.status,
       }),
     )
   })

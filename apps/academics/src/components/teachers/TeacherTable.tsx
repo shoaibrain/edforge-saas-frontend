@@ -1,7 +1,8 @@
 /**
  * TeacherTable Component
  *
- * DataTable for faculty directory with search and role / status facets.
+ * DataTable for faculty directory. Search, role and status are applied by
+ * the server (`GET /schools/:schoolId/staff`); the table pages through it.
  * Uses TanstackDataTable from @edforge/ui for table rendering,
  * sorting, pagination, density / column-visibility persistence, and
  * the prototype-matched toolbar.
@@ -11,9 +12,11 @@ import { useMemo } from 'react'
 import { Mail, Users } from 'lucide-react'
 import {
   TanstackDataTable,
+  FilterSelect,
   type ColumnDef,
-  type FacetedFilterConfig,
+  type ServerPaginationConfig,
 } from '@edforge/ui'
+import { employmentStatusSchema, staffRoleSchema } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../lib/i18n'
 
 // ============================================================================
@@ -36,6 +39,14 @@ interface TeacherTableProps {
   staff: StaffMember[]
   isLoading: boolean
   onSelect: (member: StaffMember) => void
+  serverPagination: ServerPaginationConfig
+  /** Server search (useServerSearch().tableProps). */
+  searchValue: string
+  onSearchChange: (value: string) => void
+  role: string
+  onRoleChange: (role: string) => void
+  status: string
+  onStatusChange: (status: string) => void
 }
 
 // ============================================================================
@@ -67,7 +78,18 @@ function getRoleBadge(role: string) {
 // COLUMN DEFINITIONS
 // ============================================================================
 
-export function TeacherTable({ staff, isLoading, onSelect }: TeacherTableProps) {
+export function TeacherTable({
+  staff,
+  isLoading,
+  onSelect,
+  serverPagination,
+  searchValue,
+  onSearchChange,
+  role,
+  onRoleChange,
+  status,
+  onStatusChange,
+}: TeacherTableProps) {
   const { t, dataTableLabels, enumLabel } = useAcademicsI18n()
   const columns: ColumnDef<StaffMember, unknown>[] = useMemo(
     () => [
@@ -143,39 +165,15 @@ export function TeacherTable({ staff, isLoading, onSelect }: TeacherTableProps) 
     [enumLabel, t],
   )
 
-  // Derive facet options from the loaded staff list — counts are computed
-  // live inside the shared DataTable via getFacetedUniqueValues.
-  const roleOptions = useMemo(() => {
-    const set = new Set<string>()
-    staff.forEach((m) => m.role && set.add(m.role))
-    return Array.from(set).sort().map((value) => ({
-      value,
-      label: enumLabel('enums.staffRole', value),
-    }))
-  }, [staff, enumLabel])
-
-  const statusOptions = useMemo(() => {
-    const set = new Set<string>()
-    staff.forEach((m) => {
-      const s = m.employmentStatus || m.status
-      if (s) set.add(s)
-    })
-    return Array.from(set).sort().map((value) => ({
-      value,
-      label: enumLabel('enums.employmentStatus', value),
-    }))
-  }, [staff, enumLabel])
-
-  const facets = useMemo<FacetedFilterConfig[]>(
-    () => [
-      ...(roleOptions.length > 0
-        ? [{ columnId: 'role', title: t('tables.teachers.columns.role'), options: roleOptions }]
-        : []),
-      ...(statusOptions.length > 0
-        ? [{ columnId: 'status', title: t('tables.teachers.columns.status'), options: statusOptions }]
-        : []),
-    ],
-    [roleOptions, statusOptions, t],
+  // Role and status are server filters: the options are the full enums, not
+  // the values seen on the pages loaded so far.
+  const roleOptions = useMemo(
+    () => staffRoleSchema.options.map((value) => ({ value, label: enumLabel('enums.staffRole', value) })),
+    [enumLabel],
+  )
+  const statusOptions = useMemo(
+    () => employmentStatusSchema.options.map((value) => ({ value, label: enumLabel('enums.employmentStatus', value) })),
+    [enumLabel],
   )
 
   // Row selection + bulk actions intentionally omitted — the staff
@@ -191,13 +189,31 @@ export function TeacherTable({ staff, isLoading, onSelect }: TeacherTableProps) 
       getRowId={(row) => row.staffId || row.userId || row.email || ''}
       isLoading={isLoading}
       tableId="academics.teachers"
-      enableSorting
       enableColumnVisibility
       pagination={{ pageSize: 20 }}
       pageSizes={[10, 20, 50]}
-      defaultSort={[{ id: 'name', desc: false }]}
+      serverPagination={serverPagination}
       searchPlaceholder={t('tables.teachers.search')}
-      facets={facets}
+      searchValue={searchValue}
+      onSearchChange={onSearchChange}
+      primaryFilter={
+        <div className="flex items-center gap-2">
+          <FilterSelect
+            label={t('tables.teachers.columns.role')}
+            multiple={false}
+            value={role ? [role] : []}
+            onChange={(next) => onRoleChange(next[0] ?? '')}
+            options={roleOptions}
+          />
+          <FilterSelect
+            label={t('tables.teachers.columns.status')}
+            multiple={false}
+            value={status ? [status] : []}
+            onChange={(next) => onStatusChange(next[0] ?? '')}
+            options={statusOptions}
+          />
+        </div>
+      }
       exportOptions={{ filename: 'teachers', formats: ['csv'] }}
       onRowClick={onSelect}
       emptyState={{

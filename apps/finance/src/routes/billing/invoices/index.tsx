@@ -28,6 +28,7 @@ import {
   type StatMetric,
   Select,
   InlineAlert,
+  useServerSearch,
   type ColumnDef,
 } from '@edforge/ui'
 import { EntityIdDisplay, UuidBadge } from '@edforge/archetype'
@@ -70,7 +71,7 @@ import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkS
 import { BulkPdfExportDrawer } from '../../../components/billing/BulkPdfExportDrawer'
 import { FinanceStatusChip } from '../../../components/shared'
 import { CancelInvoiceDialog } from '../../../components/billing/invoice-detail'
-import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import { useServerTableLabels } from '../../../lib/server-table-labels'
 
 type InvoiceStatusFilter = '' | 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled'
 
@@ -165,15 +166,17 @@ export default function InvoicesPage() {
     includeUnknownOption: true,
   })
 
+  const search = useServerSearch('finance.invoices')
   const invoiceFilters = useMemo(
     () => ({
+      ...(search.search && { search: search.search }),
       ...(statusFilter && { status: statusFilter as Invoice['status'] }),
       ...(gradeFilter && { gradeLevel: gradeFilter }),
       ...(billingSourceFilter && {
         billingSource: billingSourceFilter as 'standard' | 'agreement',
       }),
     }),
-    [statusFilter, gradeFilter, billingSourceFilter],
+    [statusFilter, gradeFilter, billingSourceFilter, search.search],
   )
 
   const {
@@ -181,7 +184,7 @@ export default function InvoicesPage() {
     isLoading,
     error: listError,
     hasMore,
-    resetToFirstPage,
+    partial,
     loadMore,
     isFetchingNextPage,
     totalLoaded,
@@ -189,14 +192,13 @@ export default function InvoicesPage() {
 
   const { data: dashboard } = useDashboardSummary(schoolId ?? '')
 
-  const searchAllRecordsLabels = useSearchAllRecordsLabels()
+  const serverTableLabels = useServerTableLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
     error: listError,
-    resetToFirstPage,
-    searchAllPages: true,
+    partial,
   })
 
   const issueMutation = useIssueInvoice(schoolId ?? '')
@@ -689,7 +691,7 @@ export default function InvoicesPage() {
       )}
 
       <TanstackDataTable<Invoice>
-        labels={searchAllRecordsLabels}
+        labels={serverTableLabels}
         className="min-h-96"
         columns={columns}
         data={invoices}
@@ -699,18 +701,17 @@ export default function InvoicesPage() {
         // Status presets + Grade facet drive the server's GSI-backed pagination
         // (`useInvoicesInfinite`) via the unified toolbar's `presets`/`primaryFilter`
         // slots — NOT the client-side `facets` prop, which would double-filter and
-        // break the infinite-load contract. Search stays the built-in client filter.
+        // break the infinite-load contract. Search goes to the server as `search`.
         tableId="finance.invoices"
         enableRowSelection={true}
         enableColumnVisibility
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}
-        enableSorting={true}
         pagination={{ pageSize: 20 }}
         pageSizes={[10, 20, 50]}
-        defaultSort={[{ id: 'dueDate', desc: false }]}
         serverPagination={serverPagination}
         searchPlaceholder={t('invoices.searchPlaceholder')}
+        {...search.tableProps}
         presets={STATUS_FILTER_OPTIONS}
         activePreset={statusFilter}
         onPresetChange={(v) => setStatusFilter(v as InvoiceStatusFilter)}

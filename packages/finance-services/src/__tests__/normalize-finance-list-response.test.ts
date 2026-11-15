@@ -40,4 +40,10 @@ describe('normalizeFinanceListResponse', () => {
     expect(result.hasMore).toBe(true)
     expect(result.lastEvaluatedKey).toBe('cursor-abc')
   })
+
+  it('keeps `partial` (a search stopped at the server read budget)', () => {
+    expect(
+      normalizeFinanceListResponse({ items: [], hasMore: true, lastEvaluatedKey: 'c', partial: true }),
+    ).toEqual({ items: [], hasMore: true, lastEvaluatedKey: 'c', partial: true })
+  })
 })

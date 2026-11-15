@@ -366,6 +366,54 @@ describe('a payment without a receipt', () => {
   })
 })
 
+describe('a voided or refunded payment keeps its receipt (Sprint 11 Phase 2)', () => {
+  it('voided: the receipt, under a banner with the void reason; no Void action', () => {
+    h.receipt = { ...SAMPLE_RECEIPT, status: 'cancelled', voidedAt: '2026-06-12T09:00:00Z', voidReason: 'Recorded twice' }
+    h.payment = payment({ status: 'cancelled', receiptNumber: 'RCP-420-2606-0005', updatedAt: '2026-06-12T09:00:00Z', metadata: {}, refunds: [] })
+    render(<FinanceReceiptPage />)
+
+    expect(within(screen.getByTestId('payment-state-banner')).getByText('receiptDetail.state.voidedTitle')).toBeTruthy()
+    // The receipt itself: its line items and the PDF download.
+    expect(screen.getByText('Grade 1 Annual School Fee')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'pdf.downloadReceipt' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /void/i })).toBeNull()
+    expect(screen.queryByText('receiptDetail.state.receiptUnavailable')).toBeNull()
+  })
+
+  it('part-refunded: the receipt, the banner and the refunds', () => {
+    h.receipt = { ...SAMPLE_RECEIPT, status: 'partially_refunded', refundedAmount: 200 }
+    h.payment = payment({
+      status: 'partially_refunded',
+      receiptNumber: 'RCP-420-2606-0005',
+      updatedAt: '2026-06-12T09:00:00Z',
+      metadata: {},
+      refunds: [
+        { id: 'rf-1', paymentId: 'p', amount: 200, reason: 'Uniform returned', status: 'completed', refundedAt: '2026-06-12', createdAt: '2026-06-12' },
+      ],
+    })
+    render(<FinanceReceiptPage />)
+    expect(within(screen.getByTestId('payment-state-banner')).getByText('receiptDetail.state.partialTitle')).toBeTruthy()
+    expect(screen.getByText('Uniform returned')).toBeTruthy()
+    expect(screen.getByText('Grade 1 Annual School Fee')).toBeTruthy()
+  })
+
+  it('refunded, receipt did not load: the payment record, saying why', () => {
+    h.receipt = undefined
+    h.receiptError = { response: { status: 500 } }
+    h.payment = payment({ status: 'refunded', receiptNumber: 'RCP-1', paidAt: '2026-06-11', updatedAt: '2026-06-12', metadata: {}, refunds: [] })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.state.receiptUnavailable')).toBeTruthy()
+    expect(screen.getByText('receiptDetail.state.refundedTitle')).toBeTruthy()
+  })
+
+  it('pending: still the payment record, never a receipt', () => {
+    h.payment = payment({ status: 'pending', paidAt: null, updatedAt: '2026-06-12', metadata: {}, refunds: [] })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.state.otherTitle')).toBeTruthy()
+    expect(screen.queryByText('Grade 1 Annual School Fee')).toBeNull()
+  })
+})
+
 describe("from the payment's targets (Sprint 11 Phase 1)", () => {
   const asha = { studentId: 'stu-a', studentName: 'Asha Thakur' }
   const bikash = { studentId: 'stu-b', studentName: 'Bikash Thakur' }

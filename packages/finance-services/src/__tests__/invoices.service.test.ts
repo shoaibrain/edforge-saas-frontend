@@ -47,17 +47,17 @@ describe('getStudentAccounts', () => {
     expect(result.lastEvaluatedKey).toBe('acc-cursor')
   })
 
-  it('forwards cursor and searchTerm (not studentId — B-2)', async () => {
+  it('forwards cursor and search (not studentId — B-2)', async () => {
     mockApiGet.mockResolvedValue({ items: [], hasMore: false })
 
     await getStudentAccounts('sch-1', {
-      searchTerm: 'Alice',
+      search: 'Alice',
       cursor: 'acc-cursor',
       limit: 50,
     })
 
     expect(mockApiGet).toHaveBeenCalledWith('/finance/schools/sch-1/student-accounts', {
-      searchTerm: 'Alice',
+      search: 'Alice',
       cursor: 'acc-cursor',
       limit: 50,
     })

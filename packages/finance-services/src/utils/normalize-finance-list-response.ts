@@ -16,5 +16,6 @@ export function normalizeFinanceListResponse<T>(
     items: response.items ?? [],
     hasMore: response.hasMore ?? response.lastEvaluatedKey != null,
     lastEvaluatedKey: response.lastEvaluatedKey,
+    ...(response.partial === true && { partial: true }),
   }
 }

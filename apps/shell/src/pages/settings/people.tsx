@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Select, TanstackDataTable, createActionsColumn, createSelectColumn, SelectionContextBar, type SelectionAction, type ColumnDef } from '@edforge/ui'
+import { Button, Select, TanstackDataTable, createActionsColumn, createSelectColumn, SelectionContextBar, useServerSearch, lastPagePartial, type SelectionAction, type ColumnDef } from '@edforge/ui'
 import { BulkChangeUserRoleModal } from '@/components/people/BulkChangeUserRoleModal'
 import { BulkSuspendUsersModal } from '@/components/people/BulkSuspendUsersModal'
 import { useAuthStore } from '@/stores/auth.store'
@@ -391,7 +391,7 @@ export default function PeopleSettingsPage() {
   const { user } = useAuthStore.getState()
   const { activeSchoolId } = useAppStore.getState()
 
-  const [searchQuery, setSearchQuery] = useState('')
+  const search = useServerSearch('shell.people')
   const [roleFilter, setRoleFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
 
@@ -408,27 +408,30 @@ export default function PeopleSettingsPage() {
 
   // Build query params
   const queryParams: ListUsersParams = useMemo(() => {
-    const params: ListUsersParams = { limit: 100 }
-    if (searchQuery.trim()) params.search = searchQuery.trim()
+    const params: ListUsersParams = { limit: 50 }
+    if (search.search) params.search = search.search
     if (roleFilter) params.globalRole = roleFilter
     if (statusFilter) params.status = statusFilter
     return params
-  }, [searchQuery, roleFilter, statusFilter])
+  }, [search.search, roleFilter, statusFilter])
 
-  const { data, isLoading } = useUsers(queryParams, !!hasPermission)
+  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, error: listError } = useUsers(
+    queryParams,
+    !!hasPermission,
+  )
 
-  const users = useMemo(() => data?.items || [], [data])
+  const users = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
 
   // Compute stats from data
   const stats = useMemo(() => {
-    const all = data?.items || []
+    const all = users
     return {
       total: all.length,
       active: all.filter((u) => u.status === 'active').length,
       suspended: all.filter((u) => u.status === 'suspended').length,
       pending: all.filter((u) => u.status === 'pending').length,
     }
-  }, [data])
+  }, [users])
 
   const handleChangeRole = useCallback((u: UserResponseDto) => setRoleModalUser(u), [])
   const handleAction = useCallback((u: UserResponseDto, action: ConfirmAction) => setConfirmModal({ user: u, action }), [])
@@ -657,8 +660,8 @@ export default function PeopleSettingsPage() {
             <input
               type="text"
               placeholder="Search by name or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              value={search.value}
+              onChange={(e) => search.setValue(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
             />
           </div>
@@ -691,21 +694,27 @@ export default function PeopleSettingsPage() {
             getRowId={(u) => u.userId}
             isLoading={isLoading}
             tableId="shell.people"
-            enableSorting={true}
+            serverPagination={{
+              hasMore: !!hasNextPage,
+              isFetching: isFetchingNextPage,
+              onLoadMore: () => void fetchNextPage(),
+              error: listError ?? undefined,
+              partial: lastPagePartial(data),
+            }}
+            labels={{ partialSearch: t('people.partialSearch'), continueSearching: t('people.continueSearching') }}
             enableRowSelection
             enableColumnVisibility
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
             pagination={{ pageSize: 20 }}
             pageSizes={[10, 20, 50]}
-            defaultSort={[{ id: 'name', desc: false }]}
             selectionBar={selectionBar}
             exportOptions={{ filename: 'users', formats: ['csv'] }}
             maxHeight="calc(100vh - 18rem)"
             emptyState={{
               icon: <Users className="w-10 h-10" />,
               title: 'No users found',
-              description: searchQuery || roleFilter || statusFilter
+              description: search.value || roleFilter || statusFilter
                 ? 'Try adjusting your search or filters.'
                 : 'Users will appear here once they are added to this workspace.',
             }}

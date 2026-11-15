@@ -51,9 +51,12 @@ interface UseDataTableOptions<TData> {
   // Persistence + initial values
   tableId?: string
   /**
-   * The table is given `serverPagination`. Its search text is then neither
-   * restored nor saved: client search over a partial page set, restored on a
-   * later visit, hides rows behind a filter the operator did not just type.
+   * The table is given `serverPagination`. Its rows are then never filtered
+   * on the client (`manualFiltering`): the server applies search and
+   * filters, and filtering the loaded pages would hide rows the server has
+   * not sent yet. Search text and column filters are neither restored nor
+   * saved: restored on a later visit, they hide rows behind a filter the
+   * operator did not just type.
    */
   serverPaginated?: boolean
   defaultSort?: SortingState
@@ -107,10 +110,11 @@ export function useDataTable<TData>(
   const persisted = useMemo(
     () => {
       const state = readPersistedTableState(tableId)
-      // Migration: drop a search saved before server tables stopped saving it.
-      if (serverPaginated && tableId && state?.globalFilter !== undefined) {
+      // Migration: drop a search or filter saved before server tables stopped saving them.
+      if (serverPaginated && tableId && state && (state.globalFilter !== undefined || state.columnFilters !== undefined)) {
         const rest = { ...state }
         delete rest.globalFilter
+        delete rest.columnFilters
         writePersistedTableState(tableId, rest)
         return rest
       }
@@ -214,6 +218,7 @@ export function useDataTable<TData>(
     ...(enableExpanding && { getExpandedRowModel: getExpandedRowModel() }),
 
     // Feature flags
+    manualFiltering: serverPaginated,
     enableSorting,
     enableColumnFilters,
     enableRowSelection,
@@ -263,9 +268,8 @@ export function useDataTable<TData>(
     density,
     columnVisibility,
     pageSize: pageState.pageSize,
-    columnFilters,
     sorting,
-    ...(serverPaginated ? {} : { globalFilter }),
+    ...(serverPaginated ? {} : { columnFilters, globalFilter }),
   })
 
   return { table, density, setDensity }

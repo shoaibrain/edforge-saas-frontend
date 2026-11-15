@@ -43,7 +43,10 @@ interface EnrollmentTableProps {
   hasMore?: boolean
   isFetchingMore?: boolean
   onLoadMore?: () => void
-  searchTerm: string
+  /** The server stopped the search at its read budget (last page `partial`). */
+  partial?: boolean
+  /** Server search (useServerSearch().tableProps). */
+  searchValue: string
   onSearchChange: (term: string) => void
   gradeLevel: string | null
   onGradeLevelChange: (level: string | null) => void
@@ -164,8 +167,9 @@ export function EnrollmentTable({
   hasMore,
   isFetchingMore,
   onLoadMore,
-  searchTerm: _searchTerm,
-  onSearchChange: _onSearchChange,
+  partial,
+  searchValue,
+  onSearchChange,
   gradeLevel,
   onGradeLevelChange,
   statusFilter,
@@ -280,32 +284,22 @@ export function EnrollmentTable({
     return cols
   }, [hasActions, onWithdraw, onTransfer, onMarkNoShow, enumLabel, formatDate, t])
 
-  const filteredData = useMemo(() => {
-    let result = enrollments
-    if (gradeLevel) {
-      result = result.filter((e) => e.gradeLevel === gradeLevel)
-    }
-    if (statusFilter) {
-      result = result.filter((e) => e.status === statusFilter)
-    }
-    return result
-  }, [enrollments, gradeLevel, statusFilter])
-
   return (
     <TanstackDataTable<EnrollmentResponseDto>
       columns={columns}
-      data={filteredData}
+      data={enrollments}
       getRowId={(row) => `${row.studentId}-${row.schoolId}`}
       isLoading={isLoading}
       tableId="academics.enrollment"
-      enableSorting={true}
       pagination={{ pageSize: 20 }}
       serverPagination={
         onLoadMore
-          ? { hasMore: Boolean(hasMore), isFetching: Boolean(isFetchingMore), onLoadMore }
+          ? { hasMore: Boolean(hasMore), isFetching: Boolean(isFetchingMore), onLoadMore, partial }
           : undefined
       }
       searchPlaceholder={t('tables.enrollment.search')}
+      searchValue={searchValue}
+      onSearchChange={onSearchChange}
       emptyState={{
         icon: <Users className="w-10 h-10" />,
         title: t('tables.enrollment.empty.title'),

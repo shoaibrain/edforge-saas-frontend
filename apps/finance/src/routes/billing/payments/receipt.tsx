@@ -9,6 +9,11 @@
  * figures, what the payment covered, and a details column. The printable
  * copy is the server-rendered PDF.
  *
+ * Voided and refunded payments keep their receipt (Sprint 11 Phase 2): the
+ * page shows it under a banner saying what happened, with the refunds.
+ * Pending and failed payments have no receipt; the page shows the payment
+ * record instead, as it does when a voided or refunded receipt fails to load.
+ *
  * Loads the JSON receipt and the payment record. The payment says what the
  * money was applied to (its invoice, or each share of a spread payment), so
  * every invoice on the page links to it. Search params: `invoiceId` (opened
@@ -29,9 +34,12 @@ import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { hasReceiptStatus } from '../../../lib/receipt-availability'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import { VoidPaymentDialog } from '../../../components/billing/payments/VoidPaymentDialog'
 import {
+  PaymentRefundsCard,
+  PaymentStateBanner,
   PaymentStateDetail,
   ReceiptCoversCard,
   ReceiptDetailAside,
@@ -109,9 +117,11 @@ export default function FinanceReceiptPage() {
     </Link>
   )
 
-  // Voided, refunded or not completed: the server issues no receipt, but the
-  // payment record still says what happened.
-  if (payment && payment.status !== 'completed') {
+  // Pending or failed: no receipt. Voided or refunded: a receipt with its
+  // state, but when it does not load the payment record still says what
+  // happened.
+  const receiptMissing = error || !receipt || !shape
+  if (payment && (!hasReceiptStatus(payment.status) || (payment.status !== 'completed' && receiptMissing))) {
     return (
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         {backLink}
@@ -120,6 +130,7 @@ export default function FinanceReceiptPage() {
           schoolId={activeSchoolId ?? ''}
           settings={settings}
           format={format}
+          notice={hasReceiptStatus(payment.status) ? t('receiptDetail.state.receiptUnavailable') : undefined}
         />
         {activeSchoolId && (
           <AuditTrailCard
@@ -134,15 +145,12 @@ export default function FinanceReceiptPage() {
     )
   }
 
-  if (error || !receipt || !shape) {
+  if (receiptMissing) {
     // M1.5-FU.7.3 — differentiate by HTTP status so operators can
     // self-diagnose without re-reading the receipt list. The backend
     // returns descriptive 400 / 403 / 404 separately:
-    //   400 — payment exists but status !== 'completed' (refunded /
-    //         voided / failed / pending). Receipts are issued only on
-    //         completion. (Sprint M1.5-FU.7.2 already gates the View
-    //         + Download row buttons on `status === 'completed'`, so
-    //         this branch fires only on deep-link or stale-tab access.)
+    //   400 — the payment has no receipt (pending / failed). Reached
+    //         only when the payment record did not load either.
     //   403 — caller lacks billing:view on this school
     //   404 — payment id does not exist on this school
     //   else (incl. 5xx + network) — generic `failedToLoad`
@@ -185,7 +193,7 @@ export default function FinanceReceiptPage() {
     )
   }
 
-  const status = payment?.status ?? 'completed'
+  const status = payment?.status ?? receipt.status ?? 'completed'
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6">
@@ -204,6 +212,10 @@ export default function FinanceReceiptPage() {
       )}
 
       {backLink}
+
+      {payment && status !== 'completed' && (
+        <PaymentStateBanner payment={payment} receipt={receipt} settings={settings} format={format} />
+      )}
 
       <ReceiptDetailHeader
         receipt={receipt}
@@ -243,6 +255,9 @@ export default function FinanceReceiptPage() {
               settings={settings}
               format={format}
             />
+          )}
+          {payment && status !== 'completed' && (
+            <PaymentRefundsCard payment={payment} settings={settings} format={format} />
           )}
           {activeSchoolId && payment && (
             <AuditTrailCard

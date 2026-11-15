@@ -524,7 +524,9 @@
       "selected": "{{count}} selected",
       "selectAll": "Select all {{count}}",
       "clear": "Clear selection"
-    }
+    },
+    "partialSearch": "Showing matches from the records searched so far; more may exist.",
+    "continueSearching": "Continue searching"
   },
   "attendance": {
     "title": "Attendance",

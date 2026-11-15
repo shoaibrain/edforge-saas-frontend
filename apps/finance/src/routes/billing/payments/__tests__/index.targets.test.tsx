@@ -1,29 +1,34 @@
 /**
  * Sprint 11 Phase 1: the Payments list names the student and what was paid
- * for every payment shape from the server's `targets`, search matches those
- * labels, and a response without `targets` renders as before.
+ * for every payment shape from the server's `targets`, and a response
+ * without `targets` renders as before. Phase 2: search is the server's
+ * (`search` in the list params), the table shows every row the server
+ * returned, and voided and refunded payments have View receipt.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import en from '@edforge/i18n/locales/en/payments.json'
 
-const state = vi.hoisted(() => ({ rows: [] as unknown[] }))
+const state = vi.hoisted(() => ({ rows: [] as unknown[], params: [] as Array<Record<string, unknown> | undefined> }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
     ...actual,
-    useSchoolPayments: () => ({
+    useSchoolPayments: (_schoolId: string, params?: Record<string, unknown>) => {
+      state.params.push(params)
+      return {
       data: state.rows,
       isLoading: false,
       hasMore: false,
       loadMore: vi.fn(),
       isFetchingNextPage: false,
       error: null,
-      resetToFirstPage: vi.fn(),
-    }),
+      partial: false,
+      }
+    },
     usePaymentsSummary: () => ({ data: null, isLoading: false, isError: false }),
     useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useCreateRefund: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -148,6 +153,8 @@ const rowOf = (receipt: string) => screen.getByText(receipt).closest('tr') as HT
 describe('Payments list: targets', () => {
   beforeEach(() => {
     state.rows = SHAPES
+    state.params = []
+    window.history.replaceState(null, '', '/finance/payments')
   })
 
   it('names the student and the target for every shape', () => {
@@ -170,17 +177,37 @@ describe('Payments list: targets', () => {
     expect(plain.getByText('INV-2082-0003')).toBeTruthy()
   })
 
-  it.each([
-    ['Sita', ['RCP-0001', 'RCP-0003']],
-    ['Previous balance', ['RCP-0001', 'RCP-0002']],
-    ['INV-2082-0002', ['RCP-0003']],
-    ['INV-2082-0001', ['RCP-0002', 'RCP-0003']],
-    ['2 invoices', ['RCP-0003']],
-  ])('search %s matches its rows, even when the newest row is a previous-balance payment', (query, receipts) => {
+  it('sends the search to the server after the debounce and never filters the rows it returned', async () => {
     renderPage()
-    fireEvent.change(screen.getByPlaceholderText(en.paymentsList.searchPlaceholder), { target: { value: query } })
-    const shown = SHAPES.map((p) => p.receiptNumber).filter((r) => screen.queryByText(r))
-    expect(shown.sort()).toEqual([...receipts].sort())
+    fireEvent.change(screen.getByPlaceholderText(en.paymentsList.searchPlaceholder), { target: { value: 'Sita' } })
+    // The server answered with rows whose labels do not all contain "Sita".
+    expect(SHAPES.map((p) => p.receiptNumber).filter((r) => screen.queryByText(r))).toHaveLength(4)
+    expect(state.params.at(-1)).not.toHaveProperty('search')
+    await waitFor(() => expect(state.params.at(-1)).toMatchObject({ search: 'Sita' }))
+    expect(window.location.search).toBe('?q=Sita')
+    expect(SHAPES.map((p) => p.receiptNumber).filter((r) => screen.queryByText(r))).toHaveLength(4)
+  })
+
+  it('a one-character search is not sent', async () => {
+    renderPage()
+    fireEvent.change(screen.getByPlaceholderText(en.paymentsList.searchPlaceholder), { target: { value: 'S' } })
+    await new Promise((r) => setTimeout(r, 350))
+    expect(state.params.some((p) => p && 'search' in p)).toBe(false)
+  })
+
+  it.each([
+    ['cancelled', true],
+    ['refunded', true],
+    ['partially_refunded', true],
+    ['completed', true],
+    ['pending', false],
+    ['failed', false],
+  ])('a %s payment with a receipt number: View receipt shown = %s', (status, shown) => {
+    state.rows = [{ ...SHAPES[3], status }]
+    renderPage()
+    const row = within(rowOf('RCP-0004'))
+    expect(!!row.queryByRole('button', { name: en.paymentsList.viewReceipt })).toBe(shown)
+    expect(!!screen.queryByTestId('receipt-download-pay-plain')).toBe(shown)
   })
 
   it('renders as before without targets (older API)', () => {

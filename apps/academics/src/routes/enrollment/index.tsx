@@ -17,7 +17,7 @@ import { useState, useMemo, useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
-import { Tabs } from '@edforge/ui'
+import { Tabs, useServerSearch, lastPagePartial } from '@edforge/ui'
 import {
   UserPlus,
   Download,
@@ -111,6 +111,7 @@ export function EnrollmentModule() {
   const setSelectedYearId = useEnrollmentStore((s) => s.setSelectedYearId)
   const filters = useEnrollmentFilters()
   const filterActions = useEnrollmentFilterActions()
+  const search = useServerSearch('academics.enrollment')
 
   // Withdrawal / Transfer modals
   const [withdrawTarget, setWithdrawTarget] = useState<EnrollmentResponseDto | null>(null)
@@ -137,12 +138,14 @@ export function EnrollmentModule() {
     isLoading: enrollmentsLoading,
     hasNextPage,
     fetchNextPage,
+    isFetchingNextPage,
   } = useEnrollments({
     schoolId,
     yearId: activeYearId,
     filters: {
       gradeLevel: filters.gradeLevel || undefined,
       status: filters.status || undefined,
+      search: search.search,
     },
     enabled: !!schoolId && !!activeYearId,
   })
@@ -347,9 +350,10 @@ export function EnrollmentModule() {
                   enrollments={enrollments}
                   isLoading={enrollmentsLoading}
                   hasMore={hasNextPage}
+                  isFetchingMore={isFetchingNextPage}
                   onLoadMore={() => fetchNextPage()}
-                  searchTerm={filters.searchTerm}
-                  onSearchChange={filterActions.setSearchTerm}
+                  partial={lastPagePartial(enrollmentsData)}
+                  {...search.tableProps}
                   gradeLevel={filters.gradeLevel}
                   onGradeLevelChange={filterActions.setGradeLevel}
                   statusFilter={filters.status}

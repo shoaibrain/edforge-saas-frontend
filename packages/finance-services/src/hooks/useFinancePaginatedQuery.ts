@@ -3,8 +3,8 @@
  * Adapted from apps/shell/src/hooks/usePaginatedQuery.ts (do not import from shell).
  */
 
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { useMemo, useCallback, useRef } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { useMemo, useCallback } from 'react'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { flattenFinancePages } from '../utils/flatten-finance-pages'
 
@@ -26,11 +26,8 @@ export interface UseFinancePaginatedQueryResult<T> {
   error: Error | null
   refetch: () => void
   totalLoaded: number
-  /**
-   * Drop every cached page but the first, so later refetches re-read one
-   * page. Used when the TEMPORARY search-all-pages stopgap (#877) ends.
-   */
-  resetToFirstPage: () => void
+  /** The last page read stopped at the server's search budget (see FinancePaginatedResponse.partial). */
+  partial: boolean
 }
 
 export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>({
@@ -65,21 +62,6 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     [query.data],
   )
 
-  const queryClient = useQueryClient()
-  const keyRef = useRef(queryKey)
-  keyRef.current = queryKey
-  const resetToFirstPage = useCallback(() => {
-    const queryKey = keyRef.current
-    // Cancel first: a page still in flight would otherwise write every page back.
-    void queryClient.cancelQueries({ queryKey }).then(() =>
-      queryClient.setQueryData<InfiniteData<FinancePaginatedResponse<T>, string | undefined>>(queryKey, (data) =>
-        data && data.pages.length > 1
-          ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) }
-          : data,
-      ),
-    )
-  }, [queryClient])
-
   const loadMore = useCallback(() => {
     if (query.hasNextPage && !query.isFetchingNextPage) {
       void query.fetchNextPage()
@@ -95,6 +77,6 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     error: query.error ?? null,
     refetch: query.refetch,
     totalLoaded: items.length,
-    resetToFirstPage,
+    partial: query.data?.pages.at(-1)?.partial === true,
   }
 }

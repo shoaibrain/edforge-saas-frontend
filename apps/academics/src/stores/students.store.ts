@@ -3,7 +3,7 @@
  *
  * Zustand store for student directory UI state.
  * Server data is handled by React Query, this store manages:
- * - Filter state (search, grade level, status)
+ * - Filter state (grade level, status, mode); search lives in the URL (useServerSearch)
  * - Row selection state
  */
 
@@ -18,7 +18,6 @@ import type { StudentStatus } from '@aibrains/shared-types'
 export type StudentFilterMode = 'all' | 'active' | 'at-risk' | 'pending'
 
 export interface StudentFiltersState {
-  searchTerm: string
   gradeLevel: string | null
   status: StudentStatus | null
   filterMode: StudentFilterMode
@@ -38,7 +37,6 @@ export interface StudentSelectionState {
 
 interface StudentsStoreState extends StudentFiltersState, StudentSelectionState {
   // Filter actions
-  setSearchTerm: (term: string) => void
   setGradeLevel: (level: string | null) => void
   setStatus: (status: StudentStatus | null) => void
   setFilterMode: (mode: StudentFilterMode) => void
@@ -59,7 +57,6 @@ interface StudentsStoreState extends StudentFiltersState, StudentSelectionState 
 // ============================================================================
 
 const defaultFilters: StudentFiltersState = {
-  searchTerm: '',
   gradeLevel: null,
   status: null,
   filterMode: 'all',
@@ -81,10 +78,6 @@ export const useStudentsStore = create<StudentsStoreState>((set, get) => ({
   // =========================================================================
   // FILTER ACTIONS
   // =========================================================================
-
-  setSearchTerm: (term: string) => {
-    set({ searchTerm: term })
-  },
 
   setGradeLevel: (level: string | null) => {
     set({ gradeLevel: level })
@@ -133,7 +126,6 @@ export const useStudentsStore = create<StudentsStoreState>((set, get) => ({
   hasActiveFilters: () => {
     const state = get()
     return (
-      state.searchTerm.trim() !== '' ||
       state.gradeLevel !== null ||
       state.status !== null ||
       state.filterMode !== 'all'
@@ -143,7 +135,6 @@ export const useStudentsStore = create<StudentsStoreState>((set, get) => ({
   activeFilterCount: () => {
     const state = get()
     let count = 0
-    if (state.searchTerm.trim() !== '') count++
     if (state.gradeLevel !== null) count++
     if (state.status !== null) count++
     if (state.filterMode !== 'all') count++
@@ -161,7 +152,6 @@ export const useStudentsStore = create<StudentsStoreState>((set, get) => ({
 export const useStudentFilters = () =>
   useStudentsStore(
     useShallow((state) => ({
-      searchTerm: state.searchTerm,
       gradeLevel: state.gradeLevel,
       status: state.status,
       filterMode: state.filterMode,
@@ -174,7 +164,6 @@ export const useStudentFilters = () =>
 export const useStudentFilterActions = () =>
   useStudentsStore(
     useShallow((state) => ({
-      setSearchTerm: state.setSearchTerm,
       setGradeLevel: state.setGradeLevel,
       setStatus: state.setStatus,
       setFilterMode: state.setFilterMode,

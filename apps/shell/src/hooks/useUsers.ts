@@ -6,7 +6,7 @@
  */
 
 import {
-  useQuery,
+  useInfiniteQuery,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query'
@@ -35,10 +35,13 @@ export const userKeys = {
 // QUERY HOOKS
 // ============================================================================
 
-export function useUsers(params: ListUsersParams = {}, enabled = true) {
-  return useQuery({
+/** Users page by page; `search`, `globalRole` and `status` are applied by the server. */
+export function useUsers(params: Omit<ListUsersParams, 'cursor'> = {}, enabled = true) {
+  return useInfiniteQuery({
     queryKey: userKeys.list(params),
-    queryFn: () => listUsers(params),
+    queryFn: ({ pageParam }) => listUsers({ ...params, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.lastEvaluatedKey : undefined),
     enabled,
     staleTime: 30 * 1000,
   })

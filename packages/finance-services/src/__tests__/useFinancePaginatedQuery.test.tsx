@@ -49,4 +49,20 @@ describe('useFinancePaginatedQuery', () => {
     await waitFor(() => expect(result.current.items).toHaveLength(2))
     expect(queryFn).toHaveBeenNthCalledWith(2, expect.objectContaining({ cursor: 'c2' }))
   })
+
+  it('reports `partial` from the last page read', async () => {
+    const queryFn = vi
+      .fn<(params: { limit: number; cursor?: string }) => Promise<FinancePaginatedResponse<{ id: string }>>>()
+      .mockResolvedValueOnce({ items: [], hasMore: true, lastEvaluatedKey: 'c2', partial: true })
+      .mockResolvedValueOnce({ items: [{ id: '9' }], hasMore: false })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderHook(
+      () => useFinancePaginatedQuery({ queryKey: ['test', 'partial'], queryFn }),
+      { wrapper: wrapper(client) },
+    )
+    await waitFor(() => expect(result.current.partial).toBe(true))
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+    expect(result.current.partial).toBe(false)
+  })
 })

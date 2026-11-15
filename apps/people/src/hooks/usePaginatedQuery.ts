@@ -12,6 +12,8 @@ export interface PaginatedResponse<T> {
   items: T[]
   lastEvaluatedKey?: string
   hasMore: boolean
+  /** The server's read budget ran out before the page filled (Sprint 11 Phase 2). */
+  partial?: boolean
 }
 
 export interface UsePaginatedQueryOptions<T> {
@@ -31,6 +33,8 @@ export interface UsePaginatedQueryResult<T> {
   error: Error | null
   refetch: () => void
   totalLoaded: number
+  /** The last page read was `partial`. */
+  partial: boolean
 }
 
 export function usePaginatedQuery<T>({
@@ -76,5 +80,6 @@ export function usePaginatedQuery<T>({
     error: query.error ?? null,
     refetch: query.refetch,
     totalLoaded: items.length,
+    partial: query.data?.pages.at(-1)?.partial === true,
   }
 }
