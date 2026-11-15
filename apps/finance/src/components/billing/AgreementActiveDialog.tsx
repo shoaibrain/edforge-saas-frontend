@@ -4,8 +4,12 @@
  * Shown when the single-generate path returns 409 `AGREEMENT_ACTIVE`: an active
  * agreement already covers the student for the requested fee types. Surfaces
  * the agreement id, a link to the existing agreement-priced invoice, and the
- * covered fee types. Operators with `billing:manage` may override and bill from
- * the fee catalog anyway; others see a permission note.
+ * covered fee types. When the term is not yet priced, operators with
+ * `billing:manage` may override and bill from the fee catalog anyway; others
+ * see a permission note. When the 409 names an existing invoice the term is
+ * already priced, and an override would bill the covered fees twice (FIN-AG.0),
+ * so only "View existing invoice" and "Keep agreement" are offered, with a
+ * pointer to bill uncovered fees on a separate invoice.
  *
  * Mirrors the CancelInvoiceDialog / BulkIssueConfirmModal idiom in
  * routes/billing/invoices/index.tsx (fixed overlay + framer-motion card + Esc
@@ -27,9 +31,8 @@ export interface AgreementActiveDialogProps {
   schoolId: string
   agreementId: string
   /**
-   * Present on the read-time 409; absent on the lock-backstop
-   * (concurrent-generate) 409. When absent, the "View existing invoice"
-   * link is hidden — the override action stays available either way.
+   * Present on the read-time 409 (the term is already priced); absent on the
+   * lock-backstop (concurrent-generate) 409. Present: no override is offered.
    */
   existingInvoiceId?: string
   coveredFeeTypes: string[]
@@ -50,6 +53,7 @@ export function AgreementActiveDialog({
 }: AgreementActiveDialogProps) {
   const { t } = useTranslation('payments')
   const canManage = usePermission('manage', 'billing', schoolId)
+  const alreadyPriced = !!existingInvoiceId
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -83,10 +87,10 @@ export function AgreementActiveDialog({
               id="agreement-active-title"
               className="text-base font-semibold text-[rgb(var(--text-primary))]"
             >
-              {t('agreement.overrideTitle')}
+              {t(alreadyPriced ? 'agreement.alreadyPricedTitle' : 'agreement.overrideTitle')}
             </h3>
             <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
-              {t('agreement.overrideDescription')}
+              {t(alreadyPriced ? 'agreement.alreadyPricedDescription' : 'agreement.overrideDescription')}
             </p>
           </div>
         </div>
@@ -125,7 +129,13 @@ export function AgreementActiveDialog({
           )}
         </div>
 
-        {!canManage && (
+        {alreadyPriced && (
+          <p className="mb-4 text-xs text-[rgb(var(--text-secondary))]">
+            {t('agreement.alreadyPricedGuidance')}
+          </p>
+        )}
+
+        {!canManage && !alreadyPriced && (
           <div className="mb-4 flex items-start gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] p-3 text-xs text-[rgb(var(--text-secondary))]">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--text-tertiary))]" />
             <span>{t('agreement.overrideRequiresManage')}</span>
@@ -136,7 +146,7 @@ export function AgreementActiveDialog({
           <Button variant="outline" onClick={onClose} disabled={isOverriding}>
             {t('agreement.keepAgreement')}
           </Button>
-          {canManage && (
+          {canManage && !alreadyPriced && (
             <Button
               onClick={onOverride}
               disabled={isOverriding}
