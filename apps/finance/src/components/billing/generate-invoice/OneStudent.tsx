@@ -32,7 +32,7 @@ import { amountInWords } from '../../../utils/amount-in-words'
 import { daysPastDue } from '../../../routes/billing/payments/payment-allocation'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { localDateOf, utcDayStart } from '../../../utils/school-date'
-import { extractApiMessage, extractValidationErrors, keepsIdempotencyKey } from '../../../lib/api-validation-errors'
+import { extractApiErrorBody, extractApiErrorCode, extractApiMessage, extractValidationErrors, keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { parseAgreementActive, type AgreementActiveError } from '../../../lib/agreement-errors'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
@@ -381,7 +381,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
     return idempotency.current.key
   }
 
-  const submit = async (issue: boolean, overrideAgreement = false) => {
+  const submit = async (issue: boolean, overrideAgreement = false, overrideReason?: string) => {
     if (!student || !dto) {
       setShowErrors(true)
       return
@@ -394,10 +394,10 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
     setPendingIssue(issue)
     setLastIssue(issue)
     const body = { ...dto, ...(issue ? { autoIssue: true } : {}) }
-    const idempotencyKey = keyFor(JSON.stringify({ body, overrideAgreement }))
+    const idempotencyKey = keyFor(JSON.stringify({ body, overrideAgreement, overrideReason }))
     try {
       const created = await generate.mutateAsync(
-        overrideAgreement ? { data: body, overrideAgreement: true, idempotencyKey } : { data: body, idempotencyKey },
+        overrideAgreement ? { data: body, overrideAgreement: true, overrideReason, idempotencyKey } : { data: body, idempotencyKey },
       )
       idempotency.current = null
       setAgreementConflict(null)
@@ -426,6 +426,17 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
           setAgreementConflict(conflict)
           return
         }
+      }
+      // FIN-AG.6 — the term was priced between the 409 and the override: no override is possible.
+      if (overrideAgreement && extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') {
+        const existingInvoiceId = extractApiErrorBody(err)?.existingInvoiceId
+        if (agreementConflict && typeof existingInvoiceId === 'string') {
+          setAgreementConflict({ ...agreementConflict, existingInvoiceId })
+        }
+        const message = t('agreement.alreadyPricedError')
+        setSubmitError(message)
+        toast.error(message)
+        return
       }
       const message =
         financeErrorMessage(err, t)
@@ -744,7 +755,7 @@ export function OneStudent({ schoolId, initialStudent, onDeepLinkUsed, onSwitchT
             agreementId={agreementConflict.agreementId}
             existingInvoiceId={agreementConflict.existingInvoiceId}
             coveredFeeTypes={agreementConflict.coveredFeeTypes ?? []}
-            onOverride={() => submit(lastIssue, true)}
+            onOverride={(reason) => submit(lastIssue, true, reason)}
             isOverriding={generate.isPending}
             onClose={() => setAgreementConflict(null)}
           />

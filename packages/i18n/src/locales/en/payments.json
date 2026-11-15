@@ -483,7 +483,8 @@
       "openInvoices": "This activation conflicts with {{count}} open invoice. Acknowledge to proceed.",
       "openInvoices_other": "This activation conflicts with {{count}} open invoices. Acknowledge to proceed.",
       "acknowledge": "Acknowledge and activate",
-      "overlap": "Another active agreement already covers overlapping students or fee types."
+      "overlap": "Another active agreement already covers overlapping students or fee types.",
+      "draft": "draft"
     },
     "empty": "No agreements yet.",
     "created": "Agreement created",
@@ -648,7 +649,23 @@
     },
     "alreadyPricedTitle": "This term is already billed",
     "alreadyPricedDescription": "This agreement has already billed this term on an existing invoice. Overriding would bill the covered fees twice.",
-    "alreadyPricedGuidance": "To bill fees the agreement does not cover, create a separate invoice for those fees only."
+    "alreadyPricedGuidance": "To bill fees the agreement does not cover, create a separate invoice for those fees only.",
+    "overrideReasonLabel": "Reason for the override",
+    "overrideReasonHint": "At least 10 characters. It is recorded with the invoice.",
+    "overrideReasonPlaceholder": "Why bill from the fee catalog instead of the agreement?",
+    "overrideReasonTooShort": "Enter a reason of at least 10 characters.",
+    "alreadyPricedError": "Already billed under the agreement this term. No override is possible.",
+    "coversDraftTitle": "An agreement covers this draft",
+    "coversDraftDescription": "An active family agreement now covers fees this draft bills at the catalog price. Cancel the draft and generate the invoice again, or issue it anyway.",
+    "issueAnyway": "Issue anyway (override)",
+    "issuingAnyway": "Issuing…",
+    "issueAnywaySuccess": "Invoice issued with the agreement overridden",
+    "feePricedByAgreementInvoice": "This fee is already billed by agreement invoice {{invoice}}.",
+    "alreadyPricedNotice": "Covered fees already billed under the agreement were skipped.",
+    "tenantAdminOnly": "Only a tenant admin can activate an agreement.",
+    "termsVersion": "Terms v{{version}}",
+    "invoiceTermsVersion": "Agreement terms v{{version}}",
+    "termsApprovedBy": "Approved by {{name}}"
   },
   "feeStructure": {
     "kpi": {
@@ -2110,7 +2127,13 @@
       "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
       "reversal_on_written_off": "Voiding or refunding a payment on a written-off invoice needs the school's Principal or a tenant administrator."
     },
-    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous balance was carried in (its as-of date). Pick a later date, or change the previous balance's as-of date."
+    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous balance was carried in (its as-of date). Pick a later date, or change the previous balance's as-of date.",
+    "agreementOverrideReasonRequired": "An agreement override needs a reason of at least 10 characters.",
+    "agreementAlreadyPriced": "These fees are already billed under the agreement this term. An override cannot bill them again.",
+    "feePricedByAgreement": "This fee is already billed by an agreement invoice this term, so it is not billed again at the catalog price.",
+    "agreementActivationTenantAdminOnly": "Only a tenant admin can activate an agreement or change its financial terms.",
+    "agreementCoversTaxedFee": "This agreement covers a fee type the school taxes. Agreement lines carry no tax: remove that fee type from the agreement, or set its tax rate to 0.",
+    "agreementCoversDraft": "An active family agreement now covers fees on this draft. Cancel the draft and generate the invoice again, or issue it anyway with an override."
   },
   "auditTrail": {
     "title": "Audit trail",

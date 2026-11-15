@@ -50,6 +50,7 @@ describe('AgreementActiveDialog', () => {
     expect(screen.getByText('agreement.alreadyPricedTitle')).toBeInTheDocument()
     expect(screen.getByText('agreement.alreadyPricedGuidance')).toBeInTheDocument()
     expect(screen.queryByText('agreement.overrideRequiresManage')).toBeNull()
+    expect(screen.queryByLabelText('agreement.overrideReasonLabel')).toBeNull()
     // The only other button is the agreement id's copy control.
     const actions = screen.getAllByRole('button').map((b) => b.textContent).filter((text) => text !== '⧉')
     expect(actions).toEqual(['agreement.keepAgreement'])
@@ -61,8 +62,21 @@ describe('AgreementActiveDialog', () => {
     const { onOverride } = renderDialog()
     expect(screen.queryByRole('link', { name: 'agreement.viewExistingInvoice' })).toBeNull()
     expect(screen.queryByText('agreement.alreadyPricedGuidance')).toBeNull()
+    fireEvent.change(screen.getByLabelText('agreement.overrideReasonLabel'), { target: { value: '  Family asked for catalog fees  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'agreement.overrideGenerate' }))
-    expect(onOverride).toHaveBeenCalled()
+    expect(onOverride).toHaveBeenCalledWith('Family asked for catalog fees')
+  })
+
+  it('the override needs a reason of at least 10 characters (FIN-AG.6)', () => {
+    const { onOverride } = renderDialog()
+    const button = screen.getByRole('button', { name: 'agreement.overrideGenerate' })
+    expect(button).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('agreement.overrideReasonLabel'), { target: { value: 'too short' } })
+    fireEvent.blur(screen.getByLabelText('agreement.overrideReasonLabel'))
+    expect(button).toBeDisabled()
+    expect(screen.getByText('agreement.overrideReasonTooShort')).toBeInTheDocument()
+    fireEvent.click(button)
+    expect(onOverride).not.toHaveBeenCalled()
   })
 
   it('without billing:manage an unpriced term shows the permission note and no override', () => {

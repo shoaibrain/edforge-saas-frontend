@@ -87,12 +87,13 @@ export async function getInvoiceProvenance(
 export async function generateInvoice(
   schoolId: string,
   data: GenerateInvoiceDto,
-  opts?: { overrideAgreement?: boolean; idempotencyKey?: string },
+  opts?: { overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string },
 ): Promise<Invoice> {
+  // FIN-AG.6 — the server refuses an override without a reason of 10+ characters.
   const body = opts?.overrideAgreement
-    ? { ...data, overrideAgreement: true }
+    ? { ...data, overrideAgreement: true, ...(opts.overrideReason ? { overrideReason: opts.overrideReason.trim() } : {}) }
     : data
-  return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean }>(
+  return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean; overrideReason?: string }>(
     `/finance/schools/${schoolId}/invoices`,
     body,
     { headers: { 'Idempotency-Key': opts?.idempotencyKey ?? crypto.randomUUID() } },
@@ -110,13 +111,20 @@ export async function updateInvoice(
   )
 }
 
+/**
+ * FIN-AG.7 — a draft an active agreement now covers is refused with 409
+ * `AGREEMENT_COVERS_DRAFT`; `opts.overrideAgreement` with a reason issues it anyway.
+ */
 export async function issueInvoice(
   schoolId: string,
   invoiceId: string,
+  opts?: { overrideAgreement?: boolean; overrideReason?: string },
 ): Promise<Invoice> {
-  return apiPost<Invoice, undefined>(
+  return apiPost<Invoice, { overrideAgreement: true; overrideReason?: string } | undefined>(
     `/finance/schools/${schoolId}/invoices/${invoiceId}/issue`,
-    undefined as any,
+    opts?.overrideAgreement
+      ? { overrideAgreement: true, overrideReason: opts.overrideReason?.trim() }
+      : (undefined as any),
   )
 }
 
