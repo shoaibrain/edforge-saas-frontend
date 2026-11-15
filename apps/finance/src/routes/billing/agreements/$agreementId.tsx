@@ -618,7 +618,7 @@ function ActivateAgreementDialog({
                       {c.invoiceNumber}
                     </span>
                     {c.isDraft && (
-                      <span className="ml-2 rounded bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[rgb(var(--text-secondary))]">
+                      <span className="ml-2 rounded bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-secondary))]">
                         {t('agreement.conflict.draft')}
                       </span>
                     )}
