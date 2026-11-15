@@ -25,6 +25,7 @@ import {
   InlineAlert,
   FileMark,
   type SelectionAction,
+  useServerSearch,
 } from '@edforge/ui'
 import type { ColumnDef } from '@edforge/ui'
 import type { RowSelectionState } from '@tanstack/react-table'
@@ -62,7 +63,8 @@ import { notifyComingSoon } from '../../../components/shared'
 import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendReceiptsDrawer'
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
-import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import { useServerTableLabels } from '../../../lib/server-table-labels'
+import { hasViewableReceipt } from '../../../lib/receipt-availability'
 import { avatarUrl } from '@edforge/ui/avatar'
 import {
   paymentSearchText,
@@ -264,21 +266,10 @@ function usePaymentColumns(
           const payment = row.original
           return (
             <div className="flex items-center justify-end gap-1">
-              {/* View receipt + Download PDF — Sprint M1.5-FU.7.2:
-                  BOTH buttons require status === 'completed' (not just
-                  receiptNumber). Refunded / voided / failed payments
-                  may carry a stale receiptNumber from when they were
-                  briefly completed, but the backend rejects
-                  /payments/:id/receipt + /payments/:id/receipt/pdf
-                  with 400 BAD_REQUEST 'Receipt is only available for
-                  completed payments'. Hiding the buttons prevents the
-                  operator from ever seeing a 400 — a refunded payment
-                  has no operator-actionable receipt path anyway.
-                  Symmetric for both the View eye-icon (M1.5-FU.3
-                  origin) and the Download action (M1.5-FU.4 origin).
-                  User-reported "Its not consistently working for all
-                  the payments" resolves on the spot (Issue #19). */}
-              {payment.status === 'completed' && payment.receiptNumber && (
+              {/* View receipt + Download PDF: completed payments, and
+                  voided or refunded ones, whose receipt shows that state
+                  (Sprint 11 Phase 2). Pending and failed payments have none. */}
+              {hasViewableReceipt(payment) && (
                 <button
                   type="button"
                   onClick={() =>
@@ -297,8 +288,7 @@ function usePaymentColumns(
                 </button>
               )}
               {activeSchoolId &&
-                payment.status === 'completed' &&
-                payment.receiptNumber && (
+                hasViewableReceipt(payment) && (
                   <ReceiptDownloadIconButton
                     schoolId={activeSchoolId}
                     paymentId={payment.id}
@@ -365,6 +355,7 @@ export default function PaymentsPage() {
   // Sprint B.5 — grade filter routes the backend through GSI14 (sparse;
   // unresolved-snapshot rows do NOT appear on this filter).
   const [gradeFilter, setGradeFilter] = useState('')
+  const search = useServerSearch('finance.payments')
 
   // Sprint G.1 — row selection state (controlled by DataTable). Foundation
   // for future bulk-receipt-pdf-export (Sprint G.3/G.4); the empty bulk-
@@ -387,25 +378,25 @@ export default function PaymentsPage() {
     isLoading,
     hasMore,
     error: listError,
-    resetToFirstPage,
+    partial,
     loadMore,
     isFetchingNextPage,
   } = useSchoolPayments(schoolId ?? '', {
     ...(statusFilter && { status: statusFilter }),
     ...(gatewayFilter && { gateway: gatewayFilter }),
     ...(gradeFilter && { gradeLevel: gradeFilter }),
+    ...(search.search && { search: search.search }),
   })
 
   // Issue #357 — the hook is cursor-paginated; the page never passed the
   // controls on, so the table stopped at the first server page.
-  const searchAllRecordsLabels = useSearchAllRecordsLabels()
+  const serverTableLabels = useServerTableLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
     error: listError,
-    resetToFirstPage,
-    searchAllPages: true,
+    partial,
   })
 
   // Counts below are computed over the rows loaded so far; while the server
@@ -744,11 +735,11 @@ export default function PaymentsPage() {
       {/* Data Table — status presets + gateway facet + grade "More filters"
           drive the server `useSchoolPayments` query (GSI14 for grade, indexed
           lookups for status / gateway) via the unified toolbar slots, NOT the
-          client-side `facets` prop (which would double-filter the already-
-          narrowed list). Search stays the built-in client filter; the
+          client-side `facets` prop. Search is sent to the server as `search`
+          (useServerSearch); the table never filters the loaded rows. The
           full-school CSV export (useExportPaymentsCsv) lives in `toolbarExtra`. */}
       <TanstackDataTable<Payment>
-        labels={searchAllRecordsLabels}
+        labels={serverTableLabels}
         className="min-h-96"
         columns={columns}
         data={paymentList}
@@ -757,15 +748,14 @@ export default function PaymentsPage() {
         isFetching={isFetching}
         serverPagination={serverPagination}
         tableId="finance.payments"
-        enableSorting
         enableRowSelection={true}
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}
         enableColumnVisibility
         pagination={{ pageSize: 20 }}
         pageSizes={[10, 20, 50]}
-        defaultSort={[{ id: 'date', desc: true }]}
         searchPlaceholder={t('paymentsList.searchPlaceholder')}
+        {...search.tableProps}
         presets={STATUS_PRESETS}
         activePreset={statusFilter}
         onPresetChange={(v) => setStatusFilter(v)}

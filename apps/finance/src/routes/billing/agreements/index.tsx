@@ -18,6 +18,7 @@ import {
   StatBand,
   type StatMetric,
   type ColumnDef,
+  useServerSearch,
 } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { Plus, FileSignature } from 'lucide-react'
@@ -32,7 +33,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { formatDateDual } from '../../../utils/format-date'
 import { FinanceStatusChip } from '../../../components/shared'
-import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import { useServerTableLabels } from '../../../lib/server-table-labels'
 
 type AgreementStatusFilter = '' | AgreementStatus
 
@@ -44,9 +45,13 @@ export default function AgreementsListPage() {
 
   const [statusFilter, setStatusFilter] = useState<AgreementStatusFilter>('')
 
+  const search = useServerSearch('finance.agreements')
   const filters = useMemo(
-    () => (statusFilter ? { status: statusFilter } : {}),
-    [statusFilter],
+    () => ({
+      ...(statusFilter && { status: statusFilter }),
+      ...(search.search && { search: search.search }),
+    }),
+    [statusFilter, search.search],
   )
 
   const {
@@ -54,20 +59,19 @@ export default function AgreementsListPage() {
     isLoading,
     hasMore,
     error: listError,
-    resetToFirstPage,
+    partial,
     loadMore,
     isFetchingNextPage,
     totalLoaded,
   } = useAgreements(schoolId ?? '', filters)
 
-  const searchAllRecordsLabels = useSearchAllRecordsLabels()
+  const serverTableLabels = useServerTableLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
     hasMore,
     loadMore,
     isFetchingNextPage,
     error: listError,
-    resetToFirstPage,
-    searchAllPages: true,
+    partial,
   })
 
   const countSuffix = hasMore ? '+' : ''
@@ -223,7 +227,7 @@ export default function AgreementsListPage() {
       <StatBand metrics={metrics} ariaLabel={t('agreement.stats.total')} />
 
       <TanstackDataTable<Agreement>
-        labels={searchAllRecordsLabels}
+        labels={serverTableLabels}
         className="min-h-96"
         columns={columns}
         data={agreements}
@@ -231,12 +235,11 @@ export default function AgreementsListPage() {
         isLoading={isLoading}
         isFetching={isFetching}
         tableId="finance.agreements"
-        enableSorting={true}
         pagination={{ pageSize: 20 }}
         pageSizes={[10, 20, 50]}
-        defaultSort={[{ id: 'effective', desc: true }]}
         serverPagination={serverPagination}
         searchPlaceholder={t('agreement.list.searchPlaceholder')}
+        {...search.tableProps}
         presets={STATUS_PRESETS}
         activePreset={statusFilter}
         onPresetChange={(v) => setStatusFilter(v as AgreementStatusFilter)}

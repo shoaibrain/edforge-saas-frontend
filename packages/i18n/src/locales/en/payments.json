@@ -1404,11 +1404,7 @@
       "student": "Student",
       "studentName": "Student Name",
       "grade": "Grade",
-      "balance": "Balance",
-      "balanceBucket": "Balance bucket"
-    },
-    "balanceBuckets": {
-      "noBalance": "No balance"
+      "balance": "Balance"
     },
     "empty": {
       "noAccounts": "No student accounts found",
@@ -1621,6 +1617,10 @@
       "recordPayment": "Record payment",
       "loadFailed": "Couldn't load the open invoices.",
       "tryAgain": "Try again"
+    },
+    "filters": {
+      "balance": "Balance",
+      "withBalance": "Balance owed"
     }
   },
   "currency": {
@@ -1758,18 +1758,19 @@
     "state": {
       "payment": "Payment",
       "voidedTitle": "This payment was voided.",
-      "voidedBody": "Voided on {{date}}. Reason: {{reason}}. A voided payment has no receipt.",
-      "voidedBodyNoReason": "Voided on {{date}}. A voided payment has no receipt.",
+      "voidedBody": "Voided on {{date}}. Reason: {{reason}}. The receipt below is kept for the record; this money no longer counts as received.",
+      "voidedBodyNoReason": "Voided on {{date}}. The receipt below is kept for the record; this money no longer counts as received.",
       "refundedTitle": "This payment was refunded in full.",
-      "refundedBody": "Its receipt is no longer issued.",
+      "refundedBody": "The whole amount was returned. The receipt below is kept for the record.",
       "partialTitle": "{{refunded}} of {{amount}} was refunded.",
-      "partialBody": "{{held}} is still held. Receipts are issued only for completed payments, so this one can't be downloaded.",
+      "partialBody": "{{held}} is still held.",
       "otherTitle": "This payment is {{status}}.",
       "otherBody": "A receipt is issued once a payment is completed.",
       "voided": "Voided",
       "refunded": "Refunded",
       "stillHeld": "{{amount}} still held",
-      "refunds": "Refunds"
+      "refunds": "Refunds",
+      "receiptUnavailable": "The receipt could not be loaded, so the payment record is shown instead."
     }
   },
   "parent": {
@@ -2179,13 +2180,6 @@
       "concurrent": "The invoice changed while you were adjusting it. Close the dialog and try again."
     }
   },
-  "searchAllRecords": {
-    "searching": "Searching all records…",
-    "capped": "Showing matches from the first {{count}} records; refine your search",
-    "failed": "Could not load more records. Matches are from the first {{count}} records.",
-    "stalled": "Showing matches from the first {{count}} records; more may exist.",
-    "retry": "Retry"
-  },
   "paymentTargets": {
     "students": "{{count}} student",
     "students_other": "{{count}} students",
@@ -2195,5 +2189,9 @@
     "previousBalanceAsOf": "Previous balance · as of {{date}}",
     "previousBalances": "{{count}} previous balance",
     "previousBalances_other": "{{count}} previous balances"
+  },
+  "serverSearch": {
+    "partial": "Showing matches from the records searched so far; more may exist.",
+    "continue": "Continue searching"
   }
 }
