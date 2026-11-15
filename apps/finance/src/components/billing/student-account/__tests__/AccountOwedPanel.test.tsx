@@ -15,6 +15,9 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentPayables: () => h.payables,
   useCurrentAcademicYear: () => ({ data: null }),
   useDownloadStatementPdf: () => ({ mutate: vi.fn(), isPending: false }),
+  STATEMENT_PDF_MAX_LINES: 1000,
+  StatementTooLongError: class extends Error {},
+  useAccountStatement: () => ({ data: undefined }),
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({

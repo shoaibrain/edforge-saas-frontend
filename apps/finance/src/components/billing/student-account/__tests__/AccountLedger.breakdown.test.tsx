@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
 vi.mock('@edforge/finance-services', () => ({
   useAccountStatement: () => h.statement,
   useDownloadStatementPdf: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  STATEMENT_PDF_MAX_LINES: 1000,
+  StatementTooLongError: class extends Error {},
 }))
 
 vi.mock('@tanstack/react-router', () => ({

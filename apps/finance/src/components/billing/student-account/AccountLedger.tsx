@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { Button, DateInput, PdfAction, SegmentedControl, Select, Skeleton, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
+import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
@@ -37,6 +37,7 @@ import {
 } from './ledger-rows'
 import type { PeriodKey, StatementPeriod } from './statement-periods'
 import { periodName } from './period-label'
+import { StatementTooLong, statementTooLong } from './StatementTooLong'
 
 const STEP = 25
 type Filter = 'all' | LedgerGroup
@@ -96,6 +97,7 @@ export function AccountLedger({
   const valid = !!period.from && !!period.to && period.from <= period.to
   const statementQuery = useAccountStatement(schoolId, accountId, period, { enabled: valid })
   const statement = valid ? statementQuery.data : undefined
+  const tooLong = valid ? statementTooLong(period, download, statement?.lines.length, STATEMENT_PDF_MAX_LINES) : null
 
   const allRows = statement ? ledgerRows(statement.lines) : []
   const rows = filter === 'all' ? allRows : allRows.filter((row) => row.group === filter)
@@ -146,10 +148,23 @@ export function AccountLedger({
           doneLabel={t('pdf.downloaded')}
           pending={download.isPending}
           failed={download.isError}
-          disabled={!valid}
+          disabled={!valid || !!tooLong}
           onClick={() => download.mutate({ schoolId, accountId, from: period.from, to: period.to, studentName })}
         />
       </div>
+
+      {tooLong && (
+        <div className="border-b border-[rgb(var(--border-primary))] px-4 py-3">
+          <StatementTooLong
+            {...tooLong}
+            presets={periods.map((p) => p.key).filter((k) => k !== periodKey && k !== 'all')}
+            onChoose={(key) => {
+              resetPaging()
+              onPeriodKeyChange(key)
+            }}
+          />
+        </div>
+      )}
 
       {periodKey === 'custom' && (
         <div className="flex flex-wrap items-end gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">

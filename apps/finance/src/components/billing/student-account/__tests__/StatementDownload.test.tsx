@@ -4,11 +4,33 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 
-const h = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false }))
+const h = vi.hoisted(() => {
+  class StatementTooLongError extends Error {
+    constructor(readonly lineCount: number, readonly maxLines: number) {
+      super('too long')
+    }
+  }
+  return {
+    mutate: vi.fn(),
+    isPending: false,
+    error: null as unknown,
+    variables: undefined as { from?: string; to?: string } | undefined,
+    loaded: {} as Record<string, number>,
+    statementParams: [] as unknown[],
+    StatementTooLongError,
+  }
+})
 
 vi.mock('@edforge/finance-services', () => ({
+  STATEMENT_PDF_MAX_LINES: 1000,
+  StatementTooLongError: h.StatementTooLongError,
   useCurrentAcademicYear: () => ({ data: null }),
-  useDownloadStatementPdf: () => ({ mutate: h.mutate, isPending: h.isPending }),
+  useAccountStatement: (_s: string, _a: string, params: { from: string; to: string }, options: unknown) => {
+    h.statementParams.push(options)
+    const lines = h.loaded[`${params.from}..${params.to}`]
+    return { data: lines === undefined ? undefined : { lines: Array.from({ length: lines }) } }
+  },
+  useDownloadStatementPdf: () => ({ mutate: h.mutate, isPending: h.isPending, error: h.error, variables: h.variables }),
 }))
 
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -23,7 +45,10 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 }))
 
 vi.mock('@edforge/i18n', () => ({
-  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (k: string, o?: Record<string, unknown>) => (o?.lines !== undefined ? `${k}:${o.lines}/${o.max}` : k),
+    i18n: { language: 'en' },
+  }),
 }))
 
 import { StatementDownload } from '../StatementDownload'
@@ -43,6 +68,10 @@ describe('StatementDownload', () => {
     vi.setSystemTime(new Date('2026-11-12T10:00:00'))
     h.mutate.mockReset()
     h.isPending = false
+    h.error = null
+    h.variables = undefined
+    h.loaded = {}
+    h.statementParams = []
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -97,5 +126,50 @@ describe('StatementDownload', () => {
     h.isPending = true
     openBar()
     expect(screen.getByRole('button', { name: /studentAccount.statementPicker.preparing/ }).getAttribute('aria-busy')).toBe('true')
+  })
+
+  describe('a period too long for one PDF', () => {
+    const NOV = { from: '2026-11-01', to: '2026-11-12' }
+    const OCT = { from: '2026-10-01', to: '2026-10-31' }
+
+    it('only reads the statement already loaded, never fetching one', () => {
+      openBar()
+      expect(h.statementParams.every((o) => (o as { enabled: boolean }).enabled === false)).toBe(true)
+    })
+
+    it('warns before downloading when the loaded statement has more lines than a PDF holds', () => {
+      h.loaded[`${NOV.from}..${NOV.to}`] = 1001
+      openBar()
+      expect(screen.getByRole('alert').textContent).toContain('studentAccount.statement.tooLong:1001/1000')
+      expect(downloadButton().getAttribute('aria-disabled')).toBe('true')
+      fireEvent.click(downloadButton())
+      expect(h.mutate).not.toHaveBeenCalled()
+    })
+
+    it('lets a loaded statement at the cap download', () => {
+      h.loaded[`${NOV.from}..${NOV.to}`] = 1000
+      openBar()
+      expect(screen.queryByRole('alert')).toBeNull()
+      fireEvent.click(downloadButton())
+      expect(h.mutate).toHaveBeenCalled()
+    })
+
+    it("explains the server's refusal and offers the other presets", () => {
+      h.error = new h.StatementTooLongError(1240, 1000)
+      h.variables = NOV
+      openBar()
+      const alert = screen.getByRole('alert')
+      expect(alert.textContent).toContain('studentAccount.statement.tooLong:1240/1000')
+      fireEvent.click(screen.getByRole('button', { name: 'studentAccount.statementPicker.chips.lastMonth' }))
+      expect(chip('lastMonth').getAttribute('aria-checked')).toBe('true')
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('does not carry a refusal over to another period', () => {
+      h.error = new h.StatementTooLongError(1240, 1000)
+      h.variables = OCT
+      openBar()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
   })
 })
