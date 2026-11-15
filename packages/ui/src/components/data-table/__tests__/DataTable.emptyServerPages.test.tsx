@@ -11,7 +11,7 @@ interface Row {
 const columns: ColumnDef<Row, unknown>[] = [{ accessorKey: 'name', header: 'Name' }]
 
 /** A cursor-paged server; `pages[i]` is what call i returns. Loads resolve on a timer, like a fetch. */
-function Harness({ pages, search }: { pages: Row[][]; search?: boolean }) {
+function Harness({ pages, partial }: { pages: Row[][]; partial?: boolean }) {
   const [loaded, setLoaded] = useState<{ rows: Row[]; next: number }>({ rows: [], next: 0 })
   const [fetching, setFetching] = useState(false)
   const [calls, setCalls] = useState(0)
@@ -42,7 +42,7 @@ function Harness({ pages, search }: { pages: Row[][]; search?: boolean }) {
           hasMore: loaded.next < pages.length,
           isFetching: fetching,
           onLoadMore: load,
-          ...(search && { searchAllPages: {} }),
+          partial,
         }}
       />
     </>
@@ -86,24 +86,32 @@ describe('DataTable: empty server pages with hasMore', () => {
   })
 })
 
-describe('DataTable search-all-pages stops on pages that add no rows', () => {
+describe('DataTable: a partial server search', () => {
   beforeEach(() => localStorage.clear())
 
-  it('stops after 2 consecutive empty loads and offers Retry', async () => {
-    render(<Harness search pages={[rows('A', 10), [], [], [], [], rows('Zed', 1)]} />)
-    expect(await screen.findByText('A 0')).toBeTruthy()
-    fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'zed' } })
-
-    expect(await screen.findByText(/more may exist/)).toBeTruthy()
+  it('does not skip empty partial pages; Continue searching reads the next one', async () => {
+    render(<Harness partial pages={[[], [], rows('Zed', 2)]} />)
     await settle()
-    // The first page, then 2 empty loads.
-    expect(calls()).toBe(3)
+    expect(calls()).toBe(1)
+    expect(screen.getByTestId('data-table-partial-search').textContent).toMatch(/searched so far/)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    await waitFor(() => expect(calls()).toBe(5))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue searching' }))
     await settle()
-    expect(calls()).toBe(5)
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(calls()).toBe(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue searching' }))
     expect(await screen.findByText('Zed 0')).toBeTruthy()
+    expect(calls()).toBe(3)
+    // The last page: no more to search, so no note and no "+".
+    expect(screen.queryByTestId('data-table-partial-search')).toBeNull()
+    expect(screen.getByText('Showing 1-2 of 2 results')).toBeTruthy()
+  })
+
+  it('Next on a partial search loads one page, not three', async () => {
+    render(<Harness partial pages={[rows('A', 10), [], [], rows('B', 4)]} />)
+    expect(await screen.findByText('A 0')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await settle()
+    expect(calls()).toBe(2)
+    expect(screen.getByText('Continue searching')).toBeTruthy()
   })
 })

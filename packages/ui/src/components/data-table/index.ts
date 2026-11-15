@@ -40,6 +40,13 @@ export {
   usePersistTableState,
   clearPersistedTableState,
 } from './hooks/useTablePersistence'
+export {
+  useServerSearch,
+  normalizeServerSearch,
+  SERVER_SEARCH_DEBOUNCE_MS,
+  SERVER_SEARCH_MIN_CHARS,
+  type ServerSearch,
+} from './hooks/useServerSearch'
 
 // Types
 export type {
