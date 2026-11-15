@@ -135,4 +135,17 @@ describe('Agreement detail — FIN-AG.16', () => {
     expect(screen.getByText('agreement.detail.auditAction.created')).toBeInTheDocument()
     expect(screen.getByText('New family')).toBeInTheDocument()
   })
+
+  it('labels in-place edits and fee overrides', () => {
+    h.agreement = {
+      ...BASE,
+      auditTrail: [
+        { action: 'updated', actor: 'Clerk', at: '2026-09-03T04:00:00Z', termsHash: 'abcdef0123456789' },
+        { action: 'overridden', actor: 'Clerk', at: '2026-09-04T04:00:00Z', termsHash: 'abcdef0123456789' },
+      ],
+    }
+    render(<AgreementDetailPage />)
+    expect(screen.getByText('agreement.detail.auditAction.updated')).toBeInTheDocument()
+    expect(screen.getByText('agreement.detail.auditAction.overridden')).toBeInTheDocument()
+  })
 })

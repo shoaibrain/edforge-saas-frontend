@@ -551,7 +551,8 @@
         "updated": "Updated",
         "activated": "Activated",
         "versioned": "New terms version",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "overridden": "Standard fees billed instead"
       }
     },
     "activateDialog": {

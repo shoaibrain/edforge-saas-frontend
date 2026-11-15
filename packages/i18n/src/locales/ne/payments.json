@@ -551,7 +551,8 @@
         "updated": "अद्यावधिक गरियो",
         "activated": "सक्रिय गरियो",
         "versioned": "नयाँ सर्त संस्करण",
-        "cancelled": "रद्द गरियो"
+        "cancelled": "रद्द गरियो",
+        "overridden": "सम्झौताको सट्टा मानक शुल्क बिल गरियो"
       }
     },
     "activateDialog": {
