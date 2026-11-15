@@ -17,6 +17,7 @@ import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
 import { ReceiptSharesCard } from './ReceiptSharesCard'
 import { paymentShareRows } from './receipt-shape'
+import { paymentStudentLine } from '../../../lib/payment-targets'
 
 interface PaymentStateDetailProps {
   payment: Payment
@@ -94,6 +95,7 @@ export function PaymentStateDetail({ payment, schoolId, settings, format }: Paym
   }
 
   const rows = paymentShareRows(payment)
+  const studentLine = paymentStudentLine(payment, t)
 
   return (
     <>
@@ -102,9 +104,7 @@ export function PaymentStateDetail({ payment, schoolId, settings, format }: Paym
           {payment.receiptNumber ?? t('receiptDetail.state.payment')}
         </h1>
         <FinanceStatusChip status={payment.status} />
-        {payment.studentName && (
-          <span className="text-sm text-[rgb(var(--text-secondary))]">{payment.studentName}</span>
-        )}
+        {studentLine && <span className="text-sm text-[rgb(var(--text-secondary))]">{studentLine}</span>}
       </div>
 
       <div
@@ -122,7 +122,7 @@ export function PaymentStateDetail({ payment, schoolId, settings, format }: Paym
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           {rows.length > 0 && (
-            <ReceiptSharesCard rows={rows} total={payment.amount} schoolId={schoolId} format={format} />
+            <ReceiptSharesCard rows={rows} total={payment.amount} schoolId={schoolId} settings={settings} format={format} />
           )}
         </div>
         {refunds.length > 0 && (

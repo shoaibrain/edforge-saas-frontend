@@ -2185,5 +2185,15 @@
     "failed": "थप रेकर्ड लोड गर्न सकिएन। मिल्दा नतिजा पहिलो {{count}} रेकर्डबाट मात्र हुन्।",
     "stalled": "पहिलो {{count}} रेकर्डबाट मिल्दा नतिजा देखाइएको छ; अझ रेकर्ड हुन सक्छन्।",
     "retry": "फेरि प्रयास गर्नुहोस्"
+  },
+  "paymentTargets": {
+    "students": "{{count}} विद्यार्थी",
+    "students_other": "{{count}} विद्यार्थी",
+    "invoices": "{{count}} बीजक",
+    "invoices_other": "{{count}} बीजक",
+    "previousBalance": "अघिल्लो बाँकी",
+    "previousBalanceAsOf": "अघिल्लो बाँकी · {{date}} सम्मको",
+    "previousBalances": "{{count}} अघिल्लो बाँकी",
+    "previousBalances_other": "{{count}} अघिल्लो बाँकी"
   }
 }

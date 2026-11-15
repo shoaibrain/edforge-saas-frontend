@@ -80,6 +80,8 @@ export interface FinanceV2Data {
     receiptNumber?: string
     paidAt?: string
     createdAt: string
+    studentName?: string
+    targets?: unknown
   }>
   recentInvoices: Array<{
     id: string
