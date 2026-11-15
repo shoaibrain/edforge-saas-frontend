@@ -11,6 +11,21 @@
  * - Line-item-level tax & discount for Nepal PAN/VAT compliance
  */
 
+import type {
+  AgreementAuditAction,
+  BillingAgreement,
+  BillingAgreementListCounts,
+  Invoice as SharedInvoice,
+} from '@aibrains/shared-types'
+
+export type {
+  AgreementAuditAction,
+  AgreementDateRefusalCode,
+  InvoiceBlocker,
+  InvoiceBlockerCode,
+  InvoiceNotice,
+} from '@aibrains/shared-types'
+
 // ============================================================================
 // FEE STRUCTURE
 // ============================================================================
@@ -250,7 +265,11 @@ export interface CreateChargeAdjustmentDto {
   idempotencyKey: string
 }
 
-export interface Invoice {
+export interface Invoice
+  extends Pick<
+    SharedInvoice,
+    'agreementTermsVersion' | 'agreementTermsHash' | 'agreementApprovedBy' | 'agreementApprovedAt'
+  > {
   id: string
   invoiceNumber: string // Human-readable sequential number
   studentAccountId: string
@@ -289,13 +308,6 @@ export interface Invoice {
   agreementId?: string
   /** The agreement version in effect at invoice issue time. */
   agreementVersion?: number
-  /** FIN-AG.9 — the pricing agreement's terms version (1 at activation, +1 per financial re-version). */
-  agreementTermsVersion?: number
-  /** FIN-AG.9 — sha256 (hex) of the agreement's financial terms as priced. */
-  agreementTermsHash?: string
-  /** FIN-AG.9 — who approved those terms, and when. */
-  agreementApprovedBy?: string
-  agreementApprovedAt?: string
   /**
    * What the student's account owed immediately before this invoice was
    * issued (earlier unpaid invoices plus any remaining previous balance). A
@@ -451,7 +463,7 @@ export interface AgreementStatusHistoryEntry {
  * A family-billing agreement. Versioned: activating a new version supersedes
  * the prior one (`versionParentId` chains the lineage). No `isActive`.
  */
-export interface Agreement {
+export interface Agreement extends Pick<BillingAgreement, 'termsVersion'> {
   id: string
   schoolId: string
   familyId?: string
@@ -471,8 +483,6 @@ export interface Agreement {
   approvedBy?: string
   /** FIN-AG.9 — when `approvedBy` approved these terms. */
   approvedAt?: string
-  /** FIN-AG.9 — the terms' chain position: 1 at activation, +1 per financial re-version. */
-  termsVersion?: number
   notes?: string
   statusHistory: AgreementStatusHistoryEntry[]
   createdBy: string
@@ -502,15 +512,6 @@ export interface AgreementRelatedInvoice {
   issuedDate: string
 }
 
-/** FIN-AG.12 — the agreement lifecycle actions the audit trail records. */
-export type AgreementAuditAction =
-  | 'created'
-  | 'activated'
-  | 'versioned'
-  | 'updated'
-  | 'cancelled'
-  | 'overridden'
-
 /** FIN-AG.12 — one durable audit row of the agreement lifecycle. */
 export interface AgreementAuditEntry {
   action: AgreementAuditAction
@@ -529,13 +530,11 @@ export interface AgreementDetail extends Agreement {
   auditTrail?: AgreementAuditEntry[]
 }
 
-/** FIN-AG.14 — server-side counts on the agreements list response. */
-export interface AgreementListSummary {
-  activeCount: number
-  draftCount: number
-  /** Distinct students on agreements active today. */
-  studentsCovered: number
-}
+/** FIN-AG.14 — server-side counts on the agreements list response (`asOf` is not read). */
+export type AgreementListSummary = Pick<
+  BillingAgreementListCounts,
+  'activeCount' | 'draftCount' | 'studentsCovered'
+>
 
 /**
  * FIN-AG.10 — one agreement as it applies to one student

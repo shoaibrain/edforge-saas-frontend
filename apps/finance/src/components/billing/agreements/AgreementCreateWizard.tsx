@@ -36,6 +36,7 @@ import {
   AGREEMENT_DATE_WARNING,
   agreementDateRefusalFromError,
 } from '../../../lib/agreement-errors'
+import { AGREEMENT_MAX_TERM_DAYS } from '@aibrains/shared-types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { schoolIsoDate } from '../../../utils/school-date'
 import { Step1FamilyMembers } from './Step1FamilyMembers'
@@ -48,7 +49,6 @@ import {
   buildCreateDto,
   dateWarningApplies,
   pruneCells,
-  MAX_TERM_DAYS,
   type WizardStep,
   type WizardState,
 } from './wizard-types'
@@ -155,7 +155,7 @@ export function AgreementCreateWizard({
       if (refusal) {
         setDateError({
           field: refusal.field,
-          message: refusal.key.endsWith('termTooLong') ? t(refusal.key, { max: MAX_TERM_DAYS }) : t(refusal.key),
+          message: refusal.key.endsWith('termTooLong') ? t(refusal.key, { max: AGREEMENT_MAX_TERM_DAYS }) : t(refusal.key),
         })
         setStep(1)
         return

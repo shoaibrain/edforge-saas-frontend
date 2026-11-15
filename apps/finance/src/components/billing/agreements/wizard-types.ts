@@ -22,10 +22,16 @@ import type {
   FeeType,
   FeeFrequency,
 } from '@edforge/types'
-import { adToBS, toBSString } from '@edforge/date-utils'
+import {
+  agreementDateRefusal,
+  agreementDateWarnings,
+  AGREEMENT_MAX_TERM_DAYS,
+} from '@aibrains/shared-types'
+import { toBSString } from '@edforge/date-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { parseAmountInput } from '../../../utils/amount'
 import { formatDate } from '../../../utils/format-date'
+import { AGREEMENT_DATE_REFUSAL_KEYS } from '../../../lib/agreement-errors'
 
 /** Max students an agreement may cover (backend invariant). */
 export const MAX_AGREEMENT_STUDENTS = 30
@@ -37,10 +43,6 @@ export const MAX_TITLE_LENGTH = 160
 export const MAX_PAYER_NAME_LENGTH = 120
 export const MAX_PAYER_PHONE_LENGTH = 20
 export const MAX_NOTES_LENGTH = 500
-/** Longest agreement term in days, both ends counted (AG-D8: fees are re-approved yearly). */
-export const MAX_TERM_DAYS = 400
-/** A date further than this from the school's today needs an acknowledgement. */
-export const DATE_WARNING_YEARS = 2
 
 /** The backend feeFrequencyEnum, monthly-first for the operator default. */
 export const BILLING_FREQUENCIES: FeeFrequency[] = [
@@ -184,12 +186,6 @@ export function termDays(from: string, to: string): number {
   return (utcDay(to)! - utcDay(from)!) / DAY_MS + 1
 }
 
-function shiftIsoYears(iso: string, years: number): string {
-  const t = new Date(utcDay(iso)!)
-  t.setUTCFullYear(t.getUTCFullYear() + years)
-  return t.toISOString().slice(0, 10)
-}
-
 /** An agreement date in both calendars, whatever the school's calendar: "AD … · BS …". */
 export function agreementDateEcho(
   t: (key: string, params?: Record<string, unknown>) => string,
@@ -203,33 +199,24 @@ export function agreementDateEcho(
     : t('agreement.wizard.terms.dateEchoOutOfRange', { ad, marker: t('dates.outsideBsRange') })
 }
 
-/** Whether either date is more than DATE_WARNING_YEARS from the school's today. */
+/** Whether either entered date is more than AGREEMENT_DATE_WARNING_YEARS from the school's today. */
 export function dateWarningApplies(state: WizardState, today: string): boolean {
-  const earliest = shiftIsoYears(today, -DATE_WARNING_YEARS)
-  const latest = shiftIsoYears(today, DATE_WARNING_YEARS)
-  return [state.effectiveFrom, state.effectiveTo].some(
-    (d) => d !== '' && (d < earliest || d > latest),
-  )
+  return agreementDateWarnings(state, today).some((w) => w.date !== '')
 }
 
-/**
- * The first AG-D8 hard date rule the term breaks, as an i18n key, in the
- * backend's order (shared-types `agreementDateRefusal`, mirrored until it is
- * published): out of range, order, term length, already ended.
- */
+/** The first AG-D8 hard date rule the term breaks, as an i18n key, in the backend's order. */
 export function validateAgreementDates(
   state: Pick<WizardState, 'effectiveFrom' | 'effectiveTo'>,
   today: string,
 ): StepValidation['errors'] {
-  const { effectiveFrom: from, effectiveTo: to } = state
-  if (!from || !to) return [{ key: 'agreement.wizard.validation.datesRequired' }]
-  if ([from, to].some((d) => utcDay(d) === undefined || !adToBS(d)))
-    return [{ key: 'agreement.wizard.validation.dateOutOfRange' }]
-  if (from >= to) return [{ key: 'agreement.wizard.validation.dateOrder' }]
-  if (termDays(from, to) > MAX_TERM_DAYS)
-    return [{ key: 'agreement.wizard.validation.termTooLong', params: { max: MAX_TERM_DAYS } }]
-  if (to < today) return [{ key: 'agreement.wizard.validation.alreadyEnded' }]
-  return []
+  const { effectiveFrom, effectiveTo } = state
+  if (!effectiveFrom || !effectiveTo) return [{ key: 'agreement.wizard.validation.datesRequired' }]
+  const refusal = agreementDateRefusal({ effectiveFrom, effectiveTo }, today)
+  if (!refusal) return []
+  const key = AGREEMENT_DATE_REFUSAL_KEYS[refusal.code]
+  return refusal.code === 'AGREEMENT_TERM_TOO_LONG'
+    ? [{ key, params: { max: AGREEMENT_MAX_TERM_DAYS } }]
+    : [{ key }]
 }
 
 /**

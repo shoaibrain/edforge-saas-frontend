@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FeeType } from '@edforge/types'
+import { AGREEMENT_MAX_TERM_DAYS } from '@aibrains/shared-types'
 import {
   BILLING_FREQUENCIES,
   AMOUNT_SUM_TOLERANCE,
@@ -12,7 +13,6 @@ import {
   validateAgreementDates,
   dateWarningApplies,
   termDays,
-  MAX_TERM_DAYS,
   type WizardState,
 } from '../wizard-types'
 
@@ -319,7 +319,7 @@ describe('AG-D8 agreement date rules', () => {
 
   it('caps the term at 400 days, both ends counted (backend termDays)', () => {
     expect(termDays('2026-01-01', '2027-02-05')).toBe(401)
-    expect(termDays('2026-11-01', '2027-12-05')).toBe(MAX_TERM_DAYS)
+    expect(termDays('2026-11-01', '2027-12-05')).toBe(AGREEMENT_MAX_TERM_DAYS)
     expect(keys('2026-11-01', '2027-12-05')).toEqual([])
     expect(keys('2026-11-01', '2027-12-06')).toEqual(['agreement.wizard.validation.termTooLong'])
   })
