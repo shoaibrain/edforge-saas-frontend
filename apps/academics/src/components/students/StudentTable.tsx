@@ -22,7 +22,7 @@ import {
   type DataTableColumnMeta,
   type TablePreset,
 } from '@edforge/ui'
-import { getStudentAvatar } from '@edforge/ui/avatar'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { gradeSort } from '@edforge/types'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { StudentStatusBadge } from './StudentStatusBadge'
@@ -217,7 +217,7 @@ export function StudentTable({
           return (
             <IdentityCell
               name={student.fullName}
-              avatarSrc={getStudentAvatar(student.studentId, { size: 40 })}
+              avatarSrc={avatarUrl('student', student.studentId)}
               size="md"
               secondary={
                 student.studentNumber ? (

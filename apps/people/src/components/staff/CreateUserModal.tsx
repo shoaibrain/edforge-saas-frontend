@@ -3,7 +3,7 @@
  *
  * Modal for creating a new user.
  * Form fields, validation, and submit logic unchanged.
- * The initials-avatar behaviour is explained in an info strip.
+ * The avatar behaviour (generated once the account exists) is explained in an info strip.
  */
 
 import { useEffect, useMemo } from 'react'

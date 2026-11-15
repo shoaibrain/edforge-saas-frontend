@@ -8,6 +8,7 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
+    "typecheck:api": "tsc -p tsconfig.api.json",
     "lint:test-collection": "node scripts/check-uncollected-tests.mjs",
     "clean": "rm -rf node_modules **/*/node_modules **/*/.turbo **/*/dist **/*/.cache .turbo dist .cache pnpm-lock.yaml **/*/tsconfig.tsbuildinfo",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
@@ -61,6 +62,9 @@
     "pnpm": ">=10.0.0"
   },
   "dependencies": {
+    "@dicebear/adventurer": "9.4.2",
+    "@dicebear/core": "9.4.2",
+    "@dicebear/lorelei": "9.4.2",
     "@react-spring/web": "^10.0.3",
     "framer-motion": "^11.15.0",
     "i18next": "^25.8.13",

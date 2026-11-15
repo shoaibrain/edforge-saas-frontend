@@ -62,6 +62,7 @@ import { BulkSendReceiptsDrawer } from '../../../components/billing/BulkSendRece
 import { BulkReceiptPdfExportDrawer } from '../../../components/billing/BulkReceiptPdfExportDrawer'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { useSearchAllRecordsLabels } from '../../../lib/search-all-records-labels'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -161,7 +162,7 @@ function usePaymentColumns(
         cell: ({ row }) => {
           const name = row.original.studentName
           if (!name) return <span className="text-[rgb(var(--text-tertiary))]">—</span>
-          return <IdentityCell name={name} />
+          return <IdentityCell name={name} avatarSrc={avatarUrl('student', paymentStudentId(row.original))} />
         },
         enableSorting: true,
       },
@@ -299,6 +300,15 @@ function usePaymentColumns(
     ],
     [handleVoidClick, handleRefundClick, voidIsPending, formatAmount, colSettings, navigate, activeSchoolId, t],
   )
+}
+
+// Payments carry no studentId of their own yet; only a payment made wholly
+// against one student's previous balance names that student.
+function paymentStudentId(payment: Payment): string | undefined {
+  const apps = payment.applications ?? []
+  if (apps.length === 0 || apps.some((a) => a.targetType !== 'opening_balance')) return undefined
+  const ids = new Set(apps.map((a) => (a.targetType === 'opening_balance' ? a.studentId : undefined)))
+  return ids.size === 1 ? [...ids][0] : undefined
 }
 
 function formatGatewayForLocale(gateway: string, t: Translate): string {

@@ -14,6 +14,7 @@ import { formatDate } from '../../../utils/format-date'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { StatementDownload } from './StatementDownload'
 import type { PeriodKey } from './statement-periods'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 function Dot() {
   return <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
@@ -63,7 +64,7 @@ export function AccountHeader({
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar name={name} size="lg" />
+      <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
       <div className="min-w-64 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>

@@ -24,6 +24,7 @@ import {
   type RowStanding,
 } from '../../../routes/billing/payments/payment-allocation'
 import { parseAmountInput } from '../../../utils/amount'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 export interface AllocationInvoice {
   invoiceId: string
@@ -259,7 +260,7 @@ export function OwedTable({
                       <tr key={`${group.studentId}-head`} className="bg-[rgb(var(--background-tertiary))]">
                         <td colSpan={6} className="border-b border-[rgb(var(--border-primary))] px-4 py-2.5">
                           <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                            <Avatar name={group.studentName} size="xs" />
+                            <Avatar name={group.studentName} src={avatarUrl('student', group.studentId)} size="xs" />
                             <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">
                               {group.studentName}
                             </span>

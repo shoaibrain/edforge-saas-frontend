@@ -16,13 +16,13 @@ describe('IdentityCell', () => {
   it('disambiguates look-alike names via distinct avatar seeds (studentId)', () => {
     render(
       <div>
-        <IdentityCell studentId="s-aaa" studentName="Aashiya Khatun" />
-        <IdentityCell studentId="s-bbb" studentName="Aashiya Khatun" />
+        <IdentityCell studentId="aaaaaaaa-0000-4000-8000-000000000001" studentName="Aashiya Khatun" />
+        <IdentityCell studentId="bbbbbbbb-0000-4000-8000-000000000002" studentName="Aashiya Khatun" />
       </div>,
     )
     const imgs = screen.getAllByRole('img') as HTMLImageElement[]
     expect(imgs).toHaveLength(2)
-    // Same display name, different student ids → different DiceBear data URIs.
+    // Same display name, different student ids → different avatar URLs.
     expect(imgs[0].getAttribute('src')).not.toEqual(imgs[1].getAttribute('src'))
   })
 

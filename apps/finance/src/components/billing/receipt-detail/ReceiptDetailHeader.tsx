@@ -12,6 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { Receipt } from '@edforge/types'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
 import { ActionsMenu, FinanceStatusChip, notifyComingSoon, type ActionsMenuItem } from '../../shared'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 interface ReceiptDetailHeaderProps {
   receipt: Receipt
@@ -80,7 +81,7 @@ export function ReceiptDetailHeader({
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           <span className="inline-flex items-center gap-1.5">
-            <Avatar name={receipt.studentName} size="xs" />
+            <Avatar name={receipt.studentName} src={avatarUrl('student', receipt.studentId)} size="xs" />
             {receipt.studentName}
           </span>
           {receipt.studentNumber && (

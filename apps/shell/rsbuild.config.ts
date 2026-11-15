@@ -76,6 +76,25 @@ export default defineConfig({
   },
   dev: {
     hmr: true,
+    // Serve /avatar/* with the Vercel function's own handler (api/_avatar.ts),
+    // so local dev and the e2e suite render the same pictures as a deploy.
+    setupMiddlewares: [
+      (middlewares) => {
+        middlewares.unshift(async (req, res, next) => {
+          if (!req.url?.startsWith('/avatar/')) return next()
+          try {
+            const handlerPath = fileURLToPath(new URL('../../api/_avatar.ts', import.meta.url))
+            const { respond } = (await import(handlerPath)) as typeof import('../../api/_avatar')
+            const out = respond(new Request(`http://localhost${req.url}`, { method: req.method }))
+            res.statusCode = out.status
+            out.headers.forEach((value, key) => res.setHeader(key, value))
+            res.end(Buffer.from(await out.arrayBuffer()))
+          } catch (err) {
+            next(err)
+          }
+        })
+      },
+    ],
   },
   html: {
     title: 'EdForge EMIS',

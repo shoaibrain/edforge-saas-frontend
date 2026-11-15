@@ -27,6 +27,7 @@ import {
   DataTableRowActions,
   cn,
 } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { can, ROLE_PERMISSIONS, type Action } from '@edforge/abac'
 import type { SchoolRole } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
@@ -467,7 +468,7 @@ function UsersTab({ onAssign }: { onAssign: () => void }) {
           const u = row.original
           return (
             <div className="flex items-center gap-3">
-              <Avatar name={fullName(u)} size="sm" className="shrink-0" />
+              <Avatar name={fullName(u)} src={avatarUrl('user', u.staffId || u.userId)} size="sm" className="shrink-0" />
               <div className="min-w-0">
                 <p className="truncate font-medium text-[rgb(var(--text-primary))]">{fullName(u)}</p>
                 <p className="truncate text-xs text-[rgb(var(--text-tertiary))]">{u.email}</p>

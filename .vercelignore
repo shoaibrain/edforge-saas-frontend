@@ -25,3 +25,6 @@ docker/
 # Module Federation type bundles
 **/@mf-types/
 **/@mf-types.zip
+
+# Unit tests for api/ functions (vitest only; not functions)
+api/**/__tests__/
