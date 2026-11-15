@@ -8,10 +8,12 @@
  * as the surname field.
  */
 
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   getSchoolStaff,
+  getSchoolStaffPage,
   searchStaff,
+  type SchoolStaffPageParams,
   type StaffResponseDto,
   type StaffListResponseDto,
 } from '../services/staff.service'
@@ -23,6 +25,8 @@ import {
 export const staffKeys = {
   all: ['staff'] as const,
   schoolStaff: (schoolId: string) => [...staffKeys.all, 'school', schoolId] as const,
+  schoolStaffPages: (schoolId: string, filters: Omit<SchoolStaffPageParams, 'cursor'>) =>
+    [...staffKeys.all, 'school', schoolId, 'pages', filters] as const,
   search: (term: string) => [...staffKeys.all, 'search', term] as const,
 }
 
@@ -39,6 +43,28 @@ export function useSchoolStaff(schoolId: string, enabled = true) {
     queryKey: staffKeys.schoolStaff(schoolId),
     queryFn: () => getSchoolStaff(schoolId),
     enabled: enabled && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+/**
+ * A school's staff, page by page, searched and filtered by the server (the
+ * Teachers directory). Unlike `useSchoolStaff`, which reads one page, it
+ * reaches every staff member.
+ */
+export function useSchoolStaffPages(
+  schoolId: string,
+  filters: Omit<SchoolStaffPageParams, 'cursor' | 'limit'> = {},
+  limit = 50,
+) {
+  return useInfiniteQuery<StaffListResponseDto, Error>({
+    queryKey: staffKeys.schoolStaffPages(schoolId, { ...filters, limit }),
+    queryFn: ({ pageParam }) =>
+      getSchoolStaffPage(schoolId, { ...filters, limit, cursor: pageParam as string | undefined }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.lastEvaluatedKey : undefined),
+    enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   })

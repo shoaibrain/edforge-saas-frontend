@@ -58,6 +58,8 @@ import {
   SelectionContextBar,
   type Signal,
   type SelectionAction,
+  useServerSearch,
+  lastPagePartial,
 } from '@edforge/ui'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -132,12 +134,20 @@ function OverviewTab() {
   const schedPerms = useResourcePermissions('scheduling')
   const { viewMode, setViewMode } = useViewMode()
 
-  // Filters (server-driven) + local text search (client-side over loaded pages)
+  // Filters and search are both the server's: a filter over the loaded
+  // pages would miss sections the server has not sent yet.
   const filters = useSectionFilters()
   const filterActions = useSectionFilterActions()
-  const [search, setSearch] = useState('')
+  const search = useServerSearch('academics.sections')
 
   // Section query
+  const sectionFilters = {
+    courseId: filters.courseId || undefined,
+    teacherId: filters.teacherId || undefined,
+    academicYearId: filters.academicYearId || undefined,
+    termId: filters.termId || undefined,
+    isActive: filters.isActive ?? undefined,
+  }
   const {
     data: sectionsData,
     isLoading,
@@ -146,17 +156,15 @@ function OverviewTab() {
     fetchNextPage,
   } = useSections({
     schoolId,
-    filters: {
-      courseId: filters.courseId || undefined,
-      teacherId: filters.teacherId || undefined,
-      academicYearId: filters.academicYearId || undefined,
-      termId: filters.termId || undefined,
-      isActive: filters.isActive ?? undefined,
-    },
+    filters: { ...sectionFilters, searchTerm: search.search },
     enabled: !!schoolId,
   })
+  // The KPI band ignores the search: the same query without it, usually
+  // already cached from before the operator typed.
+  const { data: unsearchedData } = useSections({ schoolId, filters: sectionFilters, enabled: !!schoolId })
 
-  const allSections = flattenSectionPages(sectionsData)
+  const sections = flattenSectionPages(sectionsData)
+  const allSections = search.search ? flattenSectionPages(unsearchedData) : sections
   const total = getSectionTotalFromPages(sectionsData)
   const updateMutation = useUpdateSection()
 
@@ -174,18 +182,6 @@ function OverviewTab() {
     [teachers],
   )
   const { data: academicYears } = useAcademicYears(schoolId)
-
-  // Client-side text search over the loaded sections (course · code · number · teacher).
-  const sections = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return allSections
-    return allSections.filter((s) => {
-      const tn = s.primaryTeacherId ? teacherNameById.get(s.primaryTeacherId) ?? '' : ''
-      return [s.courseName, s.courseCode, s.sectionNumber, tn]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q))
-    })
-  }, [allSections, search, teacherNameById])
 
   // Stats derive from the full (unfiltered) result set.
   const stats = useMemo(() => {
@@ -379,8 +375,7 @@ function OverviewTab() {
         <div className="rounded-t-xl border border-b-0 border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))] px-3 py-2.5">
           <DataTableToolbar
             searchPlaceholder={t('classrooms.toolbar.searchPlaceholder')}
-            searchValue={search}
-            onSearchChange={setSearch}
+            {...search.tableProps}
             labels={dataTableLabels}
             presets={[
               { value: 'all', label: t('classrooms.toolbar.all') },
@@ -502,6 +497,12 @@ function OverviewTab() {
           <SectionTable
             sections={sections}
             isLoading={isLoading}
+            serverPagination={{
+              hasMore: !!hasNextPage,
+              isFetching: isFetchingNextPage,
+              onLoadMore: () => void fetchNextPage(),
+              partial: lastPagePartial(sectionsData),
+            }}
             hideToolbar
             className="!rounded-t-none !border-t-0"
             onViewSection={handleNavigateToDetail}

@@ -2,17 +2,16 @@
  * useStudentsToolbar — builds the unified-toolbar filter controls for the
  * Students table, wired to the students Zustand store (server-side filtering).
  *
- * Returns everything the shared DataTable toolbar needs: a controlled search
- * (debounced → store), docked status presets (with counts), a primary Grade
+ * Returns everything the shared DataTable toolbar needs: the page's server
+ * search (useServerSearch), docked status presets (with counts), a primary Grade
  * facet, and a "More filters" popover holding Status. Replaces the old inline
  * StudentsFilterRow (own search + two loose selects) so the toolbar matches the
  * prototype and stays consistent across pages.
  */
 
-import { useState, useEffect, type ReactNode } from 'react'
-import { Select } from '@edforge/ui'
+import type { ReactNode } from 'react'
+import { Select, type ServerSearch } from '@edforge/ui'
 import type { StudentStatus } from '@aibrains/shared-types'
-import { useDebounce } from '../../hooks'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
 import {
   useStudentFilters,
@@ -62,22 +61,14 @@ export interface StudentsToolbar {
 
 export function useStudentsToolbar(
   schoolId: string | null,
+  search: ServerSearch,
   counts?: StudentPresetCounts,
 ): StudentsToolbar {
   const { t } = useAcademicsI18n()
   const filters = useStudentFilters()
   const { options: gradeOptions, isLoading: gradeOptionsLoading } =
     useSchoolEnabledGradeOptions(schoolId)
-  const { setSearchTerm, setGradeLevel, setStatus, setFilterMode } = useStudentFilterActions()
-
-  // Local search for immediate feedback; debounce into the store (server refetch).
-  const [localSearch, setLocalSearch] = useState(filters.searchTerm)
-  const debouncedSearch = useDebounce(localSearch, 300)
-  useEffect(() => {
-    if (debouncedSearch !== filters.searchTerm) {
-      setSearchTerm(debouncedSearch)
-    }
-  }, [debouncedSearch, filters.searchTerm, setSearchTerm])
+  const { setGradeLevel, setStatus, setFilterMode } = useStudentFilterActions()
 
   const countByMode: Record<StudentFilterMode, number | undefined> = {
     all: counts?.all,
@@ -126,8 +117,7 @@ export function useStudentsToolbar(
 
   return {
     searchPlaceholder: t('studentsModule.filters.searchPlaceholder'),
-    searchValue: localSearch,
-    onSearchChange: setLocalSearch,
+    ...search.tableProps,
     presets: MODE_KEYS.map((m) => ({
       value: m.key,
       label: t(m.labelKey),

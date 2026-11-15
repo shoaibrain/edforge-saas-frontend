@@ -44,6 +44,34 @@ export async function getSchoolStaff(
   return result as StaffListResponseDto
 }
 
+export interface SchoolStaffPageParams {
+  /** First name, last name or email (≥ 2 characters). */
+  search?: string
+  role?: string
+  employmentStatus?: string
+  limit?: number
+  cursor?: string
+}
+
+/**
+ * One page of a school's staff, searched and filtered on the server.
+ * GET /schools/:schoolId/staff?search=&role=&employmentStatus=&limit=&cursor=
+ */
+export async function getSchoolStaffPage(
+  schoolId: string,
+  params: SchoolStaffPageParams,
+): Promise<StaffListResponseDto> {
+  const query: Record<string, unknown> = {}
+  if (params.search) query.search = params.search
+  if (params.role) query.role = params.role
+  if (params.employmentStatus) query.employmentStatus = params.employmentStatus
+  if (params.limit) query.limit = params.limit
+  if (params.cursor) query.cursor = params.cursor
+  const result = await apiGet<StaffListResponseDto | StaffResponseDto[]>(`/schools/${schoolId}/staff`, query)
+  if (Array.isArray(result)) return { items: result, hasMore: false } as StaffListResponseDto
+  return result
+}
+
 /**
  * Search staff by name
  * GET /staff/search/:term

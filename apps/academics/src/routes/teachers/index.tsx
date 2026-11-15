@@ -13,8 +13,8 @@ import {
   Briefcase,
 } from 'lucide-react'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { ContextBar } from '@edforge/ui'
-import { useSchoolStaff, flattenStaffData } from '../../hooks/useStaff'
+import { ContextBar, useServerSearch, lastPagePartial } from '@edforge/ui'
+import { useSchoolStaffPages } from '../../hooks/useStaff'
 import { TeacherTable } from '../../components/teachers/TeacherTable'
 import { TeacherDetailDrawer } from '../../components/teachers/TeacherDetailDrawer'
 import { useAcademicsI18n } from '../../lib/i18n'
@@ -58,8 +58,22 @@ function StatCard({
 export function TeachersModule() {
   const { t, formatNumber, formatDate } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
-  const { data: staffData, isLoading } = useSchoolStaff(schoolId)
-  const staff = useMemo(() => flattenStaffData(staffData), [staffData])
+  const search = useServerSearch('academics.teachers')
+  const [role, setRole] = useState('')
+  const [status, setStatus] = useState('')
+  const listQuery = useSchoolStaffPages(schoolId, {
+    search: search.search,
+    role: role || undefined,
+    employmentStatus: status || undefined,
+  })
+  const list = useMemo(() => listQuery.data?.pages.flatMap((p) => p.items) ?? [], [listQuery.data])
+  // The stat cards describe the school, not the search: the same query
+  // without search or filters (cached when none is applied).
+  const allQuery = useSchoolStaffPages(schoolId)
+  const staff = useMemo(() => allQuery.data?.pages.flatMap((p) => p.items) ?? [], [allQuery.data])
+  const isLoading = allQuery.isLoading
+  // While more staff are on the server the counts are a lower bound.
+  const more = allQuery.hasNextPage ? '+' : ''
   const [selectedMember, setSelectedMember] = useState<any>(null)
 
   // Compute stats
@@ -101,28 +115,28 @@ export function TeachersModule() {
           <StatCard
             icon={Users}
             label={t('teachersModule.stats.totalStaff')}
-            value={isLoading ? '...' : formatNumber(totalStaff)}
+            value={isLoading ? '...' : `${formatNumber(totalStaff)}${more}`}
             accent="text-[rgb(var(--state-info-fg))]"
             bg="bg-[rgb(var(--state-info-bg)/0.18)]"
           />
           <StatCard
             icon={GraduationCap}
             label={t('teachersModule.stats.teachers')}
-            value={isLoading ? '...' : formatNumber(teachers.length)}
+            value={isLoading ? '...' : `${formatNumber(teachers.length)}${more}`}
             accent="text-[rgb(var(--state-info-fg))]"
             bg="bg-[rgb(var(--state-info-bg)/0.18)]"
           />
           <StatCard
             icon={UserCheck}
             label={t('teachersModule.stats.active')}
-            value={isLoading ? '...' : formatNumber(activeStaff.length)}
+            value={isLoading ? '...' : `${formatNumber(activeStaff.length)}${more}`}
             accent="text-[rgb(var(--state-success-fg))]"
             bg="bg-[rgb(var(--state-success-bg)/0.18)]"
           />
           <StatCard
             icon={Briefcase}
             label={t('teachersModule.stats.roles')}
-            value={isLoading ? '...' : formatNumber(uniqueRoles.length)}
+            value={isLoading ? '...' : `${formatNumber(uniqueRoles.length)}${more}`}
             accent="text-[rgb(var(--state-warning-fg))]"
             bg="bg-[rgb(var(--state-warning-fg))]/10"
           />
@@ -130,9 +144,21 @@ export function TeachersModule() {
 
         {/* Staff Table */}
         <TeacherTable
-          staff={staff}
-          isLoading={isLoading}
+          staff={list}
+          isLoading={listQuery.isLoading}
           onSelect={setSelectedMember}
+          serverPagination={{
+            hasMore: !!listQuery.hasNextPage,
+            isFetching: listQuery.isFetchingNextPage,
+            onLoadMore: () => void listQuery.fetchNextPage(),
+            error: listQuery.error ?? undefined,
+            partial: lastPagePartial(listQuery.data),
+          }}
+          {...search.tableProps}
+          role={role}
+          onRoleChange={setRole}
+          status={status}
+          onStatusChange={setStatus}
         />
       </div>
 

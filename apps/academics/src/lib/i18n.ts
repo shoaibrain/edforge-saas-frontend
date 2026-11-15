@@ -166,6 +166,8 @@ export function useAcademicsI18n() {
       xlsxUnavailable: t('dataTable.xlsxUnavailable'),
       filterAriaLabel: (title) => t('dataTable.filterAriaLabel', { title }),
       clearFilter: t('dataTable.clearFilter'),
+      partialSearch: t('dataTable.partialSearch'),
+      continueSearching: t('dataTable.continueSearching'),
     }),
     [t],
   )

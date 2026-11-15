@@ -85,6 +85,8 @@ interface StudentTableProps {
   isFetchingMore?: boolean
   onLoadMore?: () => void
   serverTotalHint?: number
+  /** The server stopped the search at its read budget (last page `partial`). */
+  partial?: boolean
   /** Rows per table page; the page requests the same number per server call. */
   pageSize?: number
   onPageSizeChange?: (pageSize: number) => void
@@ -198,6 +200,7 @@ export function StudentTable({
   isFetchingMore,
   onLoadMore,
   serverTotalHint,
+  partial,
   pageSize = STUDENTS_DEFAULT_PAGE_SIZE,
   onPageSizeChange,
   selectionBar,
@@ -310,7 +313,7 @@ export function StudentTable({
   const initialColumnVisibility = useMemo(computeInitialVisibility, [])
 
   const serverPagination = onLoadMore
-    ? { hasMore: Boolean(hasMore), isFetching: Boolean(isFetchingMore), onLoadMore, serverTotalHint }
+    ? { hasMore: Boolean(hasMore), isFetching: Boolean(isFetchingMore), onLoadMore, serverTotalHint, partial }
     : undefined
 
   return (
@@ -318,7 +321,6 @@ export function StudentTable({
       columns={columns}
       data={students}
       isLoading={isLoading}
-      enableSorting={true}
       enableRowSelection
       enableColumnVisibility
       tableId={STUDENTS_TABLE_ID}
@@ -340,7 +342,6 @@ export function StudentTable({
       pagination={{ pageSize }}
       pageSizes={STUDENTS_PAGE_SIZES}
       onPageSizeChange={onPageSizeChange}
-      defaultSort={[{ id: 'fullName', desc: false }]}
       serverPagination={serverPagination}
       selectionBar={selectionBar}
       getRowId={(s) => s.studentId}
