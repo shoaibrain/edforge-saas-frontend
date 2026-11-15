@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { GET, HEAD } from '../avatar'
-import { parseAvatarPath, SVG_HEADERS } from '../_avatar'
+import { GET, HEAD } from '../../api/avatar.mjs'
+import { parseAvatarPath, SVG_HEADERS } from '../../api/_avatar.mjs'
 import { avatarUrl } from '../../packages/ui/src/avatar'
 
 const SEED = '0123456789abcdef0123456789abcdef'

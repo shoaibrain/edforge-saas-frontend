@@ -26,5 +26,7 @@ docker/
 **/@mf-types/
 **/@mf-types.zip
 
-# Unit tests for api/ functions (vitest only; not functions)
-api/**/__tests__/
+# Tests never belong in api/ (every file there is a function source); they
+# live in test-utils/api/. Belt and braces in case one lands here.
+api/__tests__/
+api/**/*.test.*

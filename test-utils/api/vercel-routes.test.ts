@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // With legacy `routes`, a top-level `headers` block is appended after the
@@ -89,4 +89,9 @@ describe('vercel.json routes', () => {
       expect(resolvePath(path).headers['Content-Security-Policy']).toBeUndefined()
     },
   )
+
+  it('keeps api/ to plain ESM function sources (Vercel compiles everything there)', () => {
+    const files = readdirSync(resolve(__dirname, '../../api'), { recursive: true }).map(String)
+    expect(files.sort()).toEqual(['_avatar.mjs', 'avatar.mjs'])
+  })
 })

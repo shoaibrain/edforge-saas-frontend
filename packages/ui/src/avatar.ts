@@ -2,7 +2,7 @@
  * Avatar picture URLs, shared by every app.
  *
  * Pictures are rendered by the same-origin `/avatar/v1/<style>/<seed>.svg`
- * function (`api/avatar.ts`) and cached by the CDN, so no client bundle
+ * function (`api/avatar.mjs`) and cached by the CDN, so no client bundle
  * carries a renderer and no request leaves our origin.
  *
  * Only an opaque UUID (studentId, staffId, userId) can seed a picture, and

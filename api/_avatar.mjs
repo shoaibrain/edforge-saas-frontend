@@ -1,21 +1,25 @@
+// Rendering and validation for api/avatar.mjs. The underscore keeps Vercel
+// from serving this file as a function of its own. Plain ESM so Vercel runs it
+// as is: no TypeScript compile, and the only imports are the DiceBear packages.
+//
+// GET /avatar/v1/<style>/<seed>.svg is rewritten to api/avatar by vercel.json.
+// The seed is the truncated SHA-256 hex that `avatarUrl` in
+// packages/ui/src/avatar.ts builds from a person's UUID; any other input is a
+// 400, so a name can never seed a picture.
+
 import { createAvatar } from '@dicebear/core'
 import * as adventurer from '@dicebear/adventurer'
 import * as lorelei from '@dicebear/lorelei'
 
-// Rendering and validation for api/avatar.ts. The underscore keeps Vercel from
-// serving this file as a function of its own.
-// GET /avatar/v1/<style>/<seed>.svg is rewritten to api/avatar by vercel.json. The seed is
-// the truncated SHA-256 hex that `avatarUrl` in packages/ui/src/avatar.ts
-// builds from a person's UUID; any other input is a 400, so a name can never
-// seed a picture.
+/** @typedef {'adventurer' | 'lorelei'} StyleName */
 
-const STYLES = { adventurer, lorelei } as const
-type StyleName = keyof typeof STYLES
+const STYLES = { adventurer, lorelei }
 
 const PATH = /^\/?(?:avatar\/)?v1\/([a-z]+)\/([0-9a-f]{32})\.svg$/
 const BACKGROUND = ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffdfbf']
 
-export const SVG_HEADERS: Record<string, string> = {
+/** @type {Record<string, string>} */
+export const SVG_HEADERS = {
   'Content-Type': 'image/svg+xml',
   'Cache-Control': 'public, max-age=31536000, immutable',
   'CDN-Cache-Control': 'public, max-age=31536000, immutable',
@@ -24,25 +28,39 @@ export const SVG_HEADERS: Record<string, string> = {
   'Cross-Origin-Resource-Policy': 'same-origin',
 }
 
-const ERROR_HEADERS: Record<string, string> = {
+/** @type {Record<string, string>} */
+const ERROR_HEADERS = {
   'Content-Type': 'text/plain; charset=utf-8',
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy': "default-src 'none'",
 }
 
-export function parseAvatarPath(path: string): { style: StyleName; seed: string } | null {
+/**
+ * @param {string} path
+ * @returns {{ style: StyleName, seed: string } | null}
+ */
+export function parseAvatarPath(path) {
   const m = PATH.exec(path)
   if (!m || !Object.prototype.hasOwnProperty.call(STYLES, m[1])) return null
-  return { style: m[1] as StyleName, seed: m[2] }
+  return { style: /** @type {StyleName} */ (m[1]), seed: m[2] }
 }
 
-export function renderAvatar(style: StyleName, seed: string): string {
+/**
+ * @param {StyleName} style
+ * @param {string} seed
+ * @returns {string}
+ */
+export function renderAvatar(style, seed) {
   const options = { seed, backgroundColor: BACKGROUND }
   return (style === 'adventurer' ? createAvatar(adventurer, options) : createAvatar(lorelei, options)).toString()
 }
 
-export function respond(request: Request): Response {
+/**
+ * @param {Request} request
+ * @returns {Response}
+ */
+export function respond(request) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method not allowed\n', { status: 405, headers: { ...ERROR_HEADERS, Allow: 'GET, HEAD' } })
   }
