@@ -199,7 +199,7 @@ describe('a one-invoice receipt', () => {
   })
 })
 
-describe('a payment spread over invoices and a previous balance', () => {
+describe('a payment spread over invoices and a previous balance, without targets', () => {
   beforeEach(() => {
     h.receipt = {
       ...SAMPLE_RECEIPT,
@@ -234,7 +234,7 @@ describe('a payment spread over invoices and a previous balance', () => {
     expect(hrefs()).toContain('/invoices/inv-a')
     expect(hrefs()).toContain('/invoices/inv-b')
     expect(screen.getByText('recordPayment.allocation.previousBalance')).toBeTruthy()
-    expect(screen.getByText('Previous balance — Asha Thakur')).toBeTruthy()
+    expect(screen.queryByText('Previous balance — Asha Thakur')).toBeNull()
   })
 
   it('does not show the invoice line-items card', () => {

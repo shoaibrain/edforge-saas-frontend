@@ -59,12 +59,7 @@ describe('readPaymentTargets', () => {
     expect(readPaymentTargets({ targets: [{ kind: 'credit_note', amount: 5 }] })).toBeNull()
     expect(readPaymentTargets({ targets: [{ kind: 'invoice', invoiceId: 'x' }] })).toBeNull()
     expect(readPaymentTargets({ targets: 'nope' })).toBeNull()
-  })
-
-  it('accepts `type` as the discriminator and fills missing strings', () => {
-    expect(readPaymentTargets({ targets: [{ type: 'previous_balance', studentId: 's1', amount: 3 }] })).toEqual([
-      { kind: 'previous_balance', studentId: 's1', studentName: '', asOf: null, amount: 3 },
-    ])
+    expect(readPaymentTargets({ targets: [{ type: 'previous_balance', studentId: 's1', amount: 3 }] })).toBeNull()
   })
 })
 

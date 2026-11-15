@@ -57,10 +57,10 @@ export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: R
                         ? row.asOf
                           ? t('paymentTargets.previousBalanceAsOf', { date: formatDateDual(row.asOf, settings) })
                           : t('recordPayment.allocation.previousBalance')
-                        : row.invoiceNumber ?? row.line}
+                        : row.invoiceNumber}
                     </span>
                     {(() => {
-                      const who = row.studentName ?? (row.kind === 'previous' ? row.line : undefined)
+                      const who = row.studentName
                       if (!who) return null
                       return row.studentId ? (
                         <Link
@@ -122,7 +122,7 @@ function InvoiceShareRow({
           params={{ invoiceId }}
           className="font-mono text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
         >
-          {invoice?.invoiceNumber ?? row.invoiceNumber ?? row.line ?? invoiceId}
+          {invoice?.invoiceNumber ?? row.invoiceNumber ?? invoiceId}
         </Link>
         {studentName && studentId && (
           <Link

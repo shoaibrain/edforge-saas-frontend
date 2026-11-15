@@ -307,8 +307,8 @@ importers:
   apps/finance:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.86.0
-        version: 0.86.0(zod@3.24.4)
+        specifier: ^0.95.0
+        version: 0.95.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -974,8 +974,8 @@ importers:
   packages/types:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.86.0
-        version: 0.86.0(zod@3.24.4)
+        specifier: ^0.95.0
+        version: 0.95.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -1127,6 +1127,11 @@ packages:
 
   '@aibrains/shared-types@0.86.0':
     resolution: {integrity: sha512-qB43wBfJ4o9CkHD0DqD5qZe/I/OqtfJhFKJt3IyL8eEDcMPT14X4nkLTvRmTpQoo9phwhnbxD0F3nGpZSVViIg==}
+    peerDependencies:
+      zod: ~3.24.4
+
+  '@aibrains/shared-types@0.95.0':
+    resolution: {integrity: sha512-Tb9ciuiEOv+ENmSxI9W8QOr8OscW0Yv3+P5nT76rICSaaQWTFTpDZ/zXojibVBZxgFPWbpRnJUBpsWdKzCP4yA==}
     peerDependencies:
       zod: ~3.24.4
 
@@ -5517,6 +5522,10 @@ snapshots:
       zod: 3.24.4
 
   '@aibrains/shared-types@0.86.0(zod@3.24.4)':
+    dependencies:
+      zod: 3.24.4
+
+  '@aibrains/shared-types@0.95.0(zod@3.24.4)':
     dependencies:
       zod: 3.24.4
 

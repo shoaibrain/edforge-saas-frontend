@@ -13,6 +13,8 @@
  * - Idempotency via paymentSessionId prevents double-charge
  */
 
+import type { PaymentTarget } from '@aibrains/shared-types'
+
 // ============================================================================
 // PAYMENT GATEWAY
 // ============================================================================
@@ -85,28 +87,7 @@ export type PaymentApplication =
   /** `studentId` is absent on a payment recorded for one invoice with overflow. */
   | { targetType: 'opening_balance'; amount: number; studentId?: string }
 
-/**
- * What a payment was for, resolved by the server (one entry per invoice or
- * student previous balance it paid). Optional: older APIs omit it.
- */
-export type PaymentTarget =
-  | {
-      kind: 'invoice'
-      invoiceId: string
-      invoiceNumber: string
-      studentId: string
-      studentName: string
-      amount: number
-    }
-  | {
-      kind: 'previous_balance'
-      studentId: string
-      /** `''` when the student's account no longer exists. */
-      studentName: string
-      /** The previous balance's as-of day (YYYY-MM-DD). */
-      asOf?: string | null
-      amount: number
-    }
+export type { PaymentTarget }
 
 export interface Payment {
   id: string
@@ -438,9 +419,9 @@ export interface Receipt {
 
 
 /**
- * A payment's `targets`, or null when the response has none usable (an older
- * API, or a shape this client does not know); callers then fall back to
- * `studentName` / `invoiceNumber`. Accepts `type` as the discriminator too.
+ * A payment's `targets`, or null when the response has none usable (the
+ * server could not resolve a referenced row, or a shape this client does not
+ * know); callers then fall back to `studentName` / `invoiceNumber`.
  */
 export function readPaymentTargets(payment: { targets?: unknown }): PaymentTarget[] | null {
   const raw = payment.targets
@@ -449,7 +430,7 @@ export function readPaymentTargets(payment: { targets?: unknown }): PaymentTarge
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') return null
     const t = entry as Record<string, unknown>
-    const kind = t.kind ?? t.type
+    const kind = t.kind
     const amount = typeof t.amount === 'number' ? t.amount : null
     const studentId = typeof t.studentId === 'string' ? t.studentId : ''
     const studentName = typeof t.studentName === 'string' ? t.studentName : ''
@@ -468,7 +449,7 @@ export function readPaymentTargets(payment: { targets?: unknown }): PaymentTarge
         kind: 'previous_balance',
         studentId,
         studentName,
-        asOf: typeof t.asOf === 'string' && t.asOf ? t.asOf : null,
+        ...(typeof t.asOf === 'string' && t.asOf ? { asOf: t.asOf } : {}),
         amount,
       })
     } else {

@@ -62,7 +62,7 @@ export default function FinanceReceiptPage() {
   // Best effort: without it the page still renders, just without links.
   const { data: payment, isLoading: paymentLoading } = usePayment(paymentId, activeSchoolId)
 
-  const shape = receipt ? receiptShape(receipt, payment, fromInvoiceId ?? null) : null
+  const shape = receipt ? receiptShape(payment, fromInvoiceId ?? null) : null
   const singleInvoiceId = shape?.kind === 'invoice' ? shape.invoiceId : null
   const { data: invoice } = useInvoice(activeSchoolId ?? '', singleInvoiceId ?? '')
   const voidMutation = useVoidPayment(activeSchoolId ?? '')
