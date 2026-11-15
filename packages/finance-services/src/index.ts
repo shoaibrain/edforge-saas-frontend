@@ -76,12 +76,13 @@ export {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
   cancelAgreement,
   agreementsService,
 } from './services/agreements.service'
-export type { AgreementListParams } from './services/agreements.service'
+export type { AgreementListParams, AgreementListResponse } from './services/agreements.service'
 
 export {
   getFeeStructures,
@@ -139,6 +140,7 @@ export type {
   InvoicePreview,
   InvoicePreviewLine,
   InvoicePreviewBlocker,
+  InvoicePreviewNotice,
 } from './services/billing-resolution.service'
 export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
 export {
@@ -206,6 +208,7 @@ export {
   useAgreements,
   useAgreement,
   useAgreementVersions,
+  useStudentAgreementSummary,
   useCreateAgreement,
   useActivateAgreement,
   useCancelAgreement,

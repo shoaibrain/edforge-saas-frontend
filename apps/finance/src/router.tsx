@@ -55,16 +55,26 @@ const indexRoute = createRoute({
 const INVOICE_STATUSES = ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const
 
 // Invoices List. `status` opens the list filtered, e.g. to the drafts a batch made.
+// `agreementChainId` limits it to invoices priced by any version of one
+// agreement; `agreementTitle` only labels that filter's chip.
 const invoicesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/invoices',
     component: InvoicesPage,
     validateSearch: (
         search: Record<string, unknown>,
-    ): { status?: (typeof INVOICE_STATUSES)[number] } => ({
+    ): { status?: (typeof INVOICE_STATUSES)[number]; agreementChainId?: string; agreementTitle?: string } => ({
         status: (INVOICE_STATUSES as readonly unknown[]).includes(search.status)
             ? (search.status as (typeof INVOICE_STATUSES)[number])
             : undefined,
+        agreementChainId:
+            typeof search.agreementChainId === 'string' && search.agreementChainId.trim()
+                ? search.agreementChainId.trim()
+                : undefined,
+        agreementTitle:
+            typeof search.agreementTitle === 'string' && search.agreementTitle.trim()
+                ? search.agreementTitle.trim()
+                : undefined,
     }),
 })
 

@@ -63,6 +63,8 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { formatDateDual } from '../../../utils/format-date'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
+import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { utcDayStart } from '../../../utils/school-date'
@@ -140,7 +142,18 @@ export default function InvoicesPage() {
   const money = (amount: number) => (settingsReady ? formatCompact(amount) : '—')
 
   // `?status=` opens the list filtered, e.g. on the drafts a batch made.
-  const { status: statusFromUrl } = useSearch({ strict: false }) as { status?: InvoiceStatusFilter }
+  // `?agreementChainId=` (from an agreement) limits the list to the invoices
+  // any version of that agreement priced; the chip removes it.
+  const { status: statusFromUrl, agreementChainId, agreementTitle } = useSearch({ strict: false }) as {
+    status?: InvoiceStatusFilter
+    agreementChainId?: string
+    agreementTitle?: string
+  }
+  const clearAgreementFilter = () =>
+    void navigate({
+      to: '/invoices',
+      search: (prev: Record<string, unknown>) => ({ ...prev, agreementChainId: undefined, agreementTitle: undefined }),
+    })
   const [statusFilter, setStatusFilter] = useState<InvoiceStatusFilter>(statusFromUrl ?? '')
   // Sprint B.4 — grade filter routes the backend through GSI14.
   const [gradeFilter, setGradeFilter] = useState('')
@@ -157,6 +170,7 @@ export default function InvoicesPage() {
   const [bulkPdfExportTarget, setBulkPdfExportTarget] = useState<Invoice[] | null>(null)
 
   // Cancel dialog state
+  const [coversDraft, setCoversDraft] = useState<(AgreementCoversDraftError & { invoiceId: string }) | null>(null)
   const [cancelTarget, setCancelTarget] = useState<{ id: string; invoiceNumber: string; amountPaid: number; status: Invoice['status'] } | null>(null)
 
   // Sprint B-tail: list page opts into the Unknown-grade chip so operators
@@ -175,8 +189,9 @@ export default function InvoicesPage() {
       ...(billingSourceFilter && {
         billingSource: billingSourceFilter as 'standard' | 'agreement',
       }),
+      ...(agreementChainId && { agreementChainId }),
     }),
-    [statusFilter, gradeFilter, billingSourceFilter, search.search],
+    [statusFilter, gradeFilter, billingSourceFilter, agreementChainId, search.search],
   )
 
   const {
@@ -234,12 +249,21 @@ export default function InvoicesPage() {
       })
   }, [rowSelection, invoices])
 
-  const handleIssue = async (invoiceId: string) => {
+  const handleIssue = async (invoiceId: string, overrideReason?: string) => {
     try {
-      await issueMutation.mutateAsync(invoiceId)
-      toast.success(t('invoices.issueSuccess'))
-    } catch {
-      toast.error(t('invoices.issueFailed'))
+      await issueMutation.mutateAsync(
+        overrideReason ? { invoiceId, overrideAgreement: true, overrideReason } : invoiceId,
+      )
+      setCoversDraft(null)
+      toast.success(t(overrideReason ? 'agreement.issueAnywaySuccess' : 'invoices.issueSuccess'))
+    } catch (err) {
+      const covers = !overrideReason ? parseAgreementCoversDraft(err) : null
+      if (covers) {
+        setCoversDraft({ ...covers, invoiceId })
+        return
+      }
+      toast.error(financeErrorMessage(err, t) ?? t('invoices.issueFailed'))
+      if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') setCoversDraft(null)
     }
   }
 
@@ -733,6 +757,28 @@ export default function InvoicesPage() {
               options={BILLING_SOURCE_FILTER_OPTIONS}
               buttonClassName="border-[rgb(var(--border-primary)/0.35)]"
             />
+            {agreementChainId && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] py-1 pl-2.5 pr-1 text-xs font-medium text-[rgb(var(--text-primary))]">
+                {agreementTitle ? (
+                  <span className="max-w-56 truncate" title={agreementTitle}>
+                    {t('invoices.agreementFilter.chip', { agreement: agreementTitle })}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1">
+                    {t('invoices.agreementFilter.unnamed')}
+                    <UuidBadge value={agreementChainId} />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={clearAgreementFilter}
+                  aria-label={t('invoices.agreementFilter.remove')}
+                  className="rounded p-0.5 text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-secondary))] hover:text-[rgb(var(--text-primary))]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            )}
           </div>
         }
         selectionBar={selectionBar}
@@ -779,6 +825,18 @@ export default function InvoicesPage() {
             isPending={bulkIssueMutation.isPending}
             onConfirm={handleBulkIssue}
             onCancel={() => setShowBulkIssueConfirm(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {coversDraft && schoolId && (
+          <AgreementCoversDraftDialog
+            schoolId={schoolId}
+            agreementId={coversDraft.agreementId}
+            onIssueAnyway={(reason) => handleIssue(coversDraft.invoiceId, reason)}
+            isIssuing={issueMutation.isPending}
+            onClose={() => setCoversDraft(null)}
           />
         )}
       </AnimatePresence>

@@ -12,6 +12,9 @@
 import { apiGet, apiPost } from '@edforge/api-client'
 import type {
   Agreement,
+  AgreementDetail,
+  AgreementListSummary,
+  StudentAgreementSummary,
   AgreementVersion,
   AgreementStatus,
   CreateAgreementDto,
@@ -33,24 +36,43 @@ export interface AgreementListParams {
 // QUERIES
 // ============================================================================
 
+export type AgreementListResponse = FinancePaginatedResponse<Agreement> & {
+  /** FIN-AG.14 — absent on servers that predate it. */
+  summary?: AgreementListSummary
+}
+
 export async function getAgreements(
   schoolId: string,
   params?: AgreementListParams,
-): Promise<FinancePaginatedResponse<Agreement>> {
-  const response = await apiGet<FinancePaginatedResponse<Agreement> | Agreement[]>(
+): Promise<AgreementListResponse> {
+  const response = await apiGet<AgreementListResponse | Agreement[]>(
     `/finance/schools/${schoolId}/agreements`,
     params as Record<string, unknown>,
   )
-  return normalizeFinanceListResponse(response)
+  const page: AgreementListResponse = normalizeFinanceListResponse(response)
+  if (!Array.isArray(response) && response?.summary) page.summary = response.summary
+  return page
 }
 
 export async function getAgreement(
   schoolId: string,
   agreementId: string,
-): Promise<Agreement> {
-  return apiGet<Agreement>(
+): Promise<AgreementDetail> {
+  return apiGet<AgreementDetail>(
     `/finance/schools/${schoolId}/agreements/${agreementId}`,
   )
+}
+
+/** FIN-AG.10 — the agreements that apply to one student, with billed / not yet billed. */
+export async function getStudentAgreementSummary(
+  studentId: string,
+  schoolId: string,
+): Promise<StudentAgreementSummary> {
+  const res = await apiGet<StudentAgreementSummary>(
+    `/finance/students/${studentId}/agreements/summary`,
+    { schoolId },
+  )
+  return { items: Array.isArray(res?.items) ? res.items : [] }
 }
 
 export async function getAgreementVersions(
@@ -112,6 +134,7 @@ export const agreementsService = {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
   cancelAgreement,

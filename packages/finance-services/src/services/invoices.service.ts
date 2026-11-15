@@ -5,7 +5,7 @@
  */
 
 import { api, apiGet, apiPost, apiPatch, apiPostWithStatus } from '@edforge/api-client'
-import type { InvoicePreviewLine } from './billing-resolution.service'
+import type { InvoicePreviewBlocker, InvoicePreviewLine, InvoicePreviewNotice } from './billing-resolution.service'
 import type {
   CreateChargeAdjustmentDto,
   Invoice,
@@ -87,12 +87,13 @@ export async function getInvoiceProvenance(
 export async function generateInvoice(
   schoolId: string,
   data: GenerateInvoiceDto,
-  opts?: { overrideAgreement?: boolean; idempotencyKey?: string },
+  opts?: { overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string },
 ): Promise<Invoice> {
+  // FIN-AG.6 — the server refuses an override without a reason of 10+ characters.
   const body = opts?.overrideAgreement
-    ? { ...data, overrideAgreement: true }
+    ? { ...data, overrideAgreement: true, ...(opts.overrideReason ? { overrideReason: opts.overrideReason.trim() } : {}) }
     : data
-  return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean }>(
+  return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean; overrideReason?: string }>(
     `/finance/schools/${schoolId}/invoices`,
     body,
     { headers: { 'Idempotency-Key': opts?.idempotencyKey ?? crypto.randomUUID() } },
@@ -110,13 +111,20 @@ export async function updateInvoice(
   )
 }
 
+/**
+ * FIN-AG.7 — a draft an active agreement now covers is refused with 409
+ * `AGREEMENT_COVERS_DRAFT`; `opts.overrideAgreement` with a reason issues it anyway.
+ */
 export async function issueInvoice(
   schoolId: string,
   invoiceId: string,
+  opts?: { overrideAgreement?: boolean; overrideReason?: string },
 ): Promise<Invoice> {
-  return apiPost<Invoice, undefined>(
+  return apiPost<Invoice, { overrideAgreement: true; overrideReason?: string } | undefined>(
     `/finance/schools/${schoolId}/invoices/${invoiceId}/issue`,
-    undefined as any,
+    opts?.overrideAgreement
+      ? { overrideAgreement: true, overrideReason: opts.overrideReason?.trim() }
+      : (undefined as any),
   )
 }
 
@@ -376,6 +384,10 @@ export interface BulkPreviewResponse {
     duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
     lines?: InvoicePreviewLine[]
     total?: number
+    /** With `detail=lines`: what the one-student preview would say, e.g. ALREADY_PRICED_BY_AGREEMENT. */
+    notices?: InvoicePreviewNotice[]
+    /** With `detail=lines`: what stops a fee, e.g. FEE_PRICED_BY_AGREEMENT. */
+    blockers?: InvoicePreviewBlocker[]
   }>
   /** With `detail=lines`: the batch as the server will bill it. */
   totals?: { invoices: number; students: number; total: number }

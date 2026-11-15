@@ -25,6 +25,7 @@ import {
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  getStudentAgreementSummary,
 } from '../services/agreements.service'
 
 const mockApiGet = vi.mocked(apiGet)
@@ -137,5 +138,28 @@ describe('agreements.service route shapes', () => {
       `/finance/schools/${SCHOOL}/agreements/${AGREEMENT}/cancel`,
       { version: 2, reason: 'Family withdrew' },
     )
+  })
+
+  it('getStudentAgreementSummary → GET /finance/students/:studentId/agreements/summary?schoolId=', async () => {
+    mockApiGet.mockResolvedValueOnce({ items: [{ agreementId: AGREEMENT }] })
+    const res = await getStudentAgreementSummary('stu-1', SCHOOL)
+    expect(mockApiGet).toHaveBeenCalledWith(
+      '/finance/students/stu-1/agreements/summary',
+      { schoolId: SCHOOL },
+    )
+    expect(res.items).toHaveLength(1)
+  })
+
+  it('getStudentAgreementSummary tolerates a body without items', async () => {
+    mockApiGet.mockResolvedValueOnce({})
+    expect((await getStudentAgreementSummary('stu-1', SCHOOL)).items).toEqual([])
+  })
+
+  it('getAgreements keeps the server summary when present', async () => {
+    const summary = { activeCount: 2, draftCount: 1, studentsCovered: 5 }
+    mockApiGet.mockResolvedValueOnce({ items: [], hasMore: false, summary })
+    expect((await getAgreements(SCHOOL)).summary).toEqual(summary)
+    mockApiGet.mockResolvedValueOnce({ items: [], hasMore: false })
+    expect((await getAgreements(SCHOOL)).summary).toBeUndefined()
   })
 })

@@ -38,6 +38,12 @@ export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
   TRANSACTION_TOO_LARGE: 'financeErrors.transactionTooLarge',
   INVALID_CURSOR: 'financeErrors.invalidCursor',
   PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF: 'financeErrors.paymentPaidDateBeforeOpeningAsOf',
+  AGREEMENT_OVERRIDE_REASON_REQUIRED: 'financeErrors.agreementOverrideReasonRequired',
+  AGREEMENT_ALREADY_PRICED: 'financeErrors.agreementAlreadyPriced',
+  FEE_PRICED_BY_AGREEMENT: 'financeErrors.feePricedByAgreement',
+  AGREEMENT_ACTIVATION_TENANT_ADMIN_ONLY: 'financeErrors.agreementActivationTenantAdminOnly',
+  AGREEMENT_COVERS_TAXED_FEE: 'financeErrors.agreementCoversTaxedFee',
+  AGREEMENT_COVERS_DRAFT: 'financeErrors.agreementCoversDraft',
 }
 
 /** The concession an APPROVER_REQUIRED refusal names in `params.action`. */

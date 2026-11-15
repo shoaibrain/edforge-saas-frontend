@@ -36,6 +36,32 @@ export function parseAgreementActive(err: unknown): AgreementActiveError | null 
   }
 }
 
+/** FIN-AG.7 — 409 `AGREEMENT_COVERS_DRAFT` on issuing a draft an active agreement now covers. */
+export interface AgreementCoversDraftError {
+  agreementId?: string
+  invoiceId?: string
+}
+
+export function parseAgreementCoversDraft(err: unknown): AgreementCoversDraftError | null {
+  if (extractApiErrorCode(err) !== 'AGREEMENT_COVERS_DRAFT') return null
+  const body = extractApiErrorBody(err)
+  return {
+    agreementId: typeof body?.agreementId === 'string' ? body.agreementId : undefined,
+    invoiceId: typeof body?.invoiceId === 'string' ? body.invoiceId : undefined,
+  }
+}
+
+/** FIN-AG.8 — the agreement invoice a 409 `FEE_PRICED_BY_AGREEMENT` names, when it names one. */
+export function feePricedByAgreementInvoice(err: unknown): { invoiceId: string; invoiceNumber?: string } | null {
+  if (extractApiErrorCode(err) !== 'FEE_PRICED_BY_AGREEMENT') return null
+  const body = extractApiErrorBody(err)
+  if (typeof body?.invoiceId !== 'string') return null
+  return {
+    invoiceId: body.invoiceId,
+    invoiceNumber: typeof body.invoiceNumber === 'string' ? body.invoiceNumber : undefined,
+  }
+}
+
 export type ConflictKind = 'openInvoices' | 'overlap' | 'dateWarning' | null
 
 /** Classify an activate 409 by its domain code. */
@@ -104,6 +130,8 @@ export interface OpenInvoiceConflict {
   invoiceNumber: string
   grandTotal: number
   matchedFeeTypes: string[]
+  /** FIN-AG.7 — a standard draft (not yet issued) the agreement would conflict with. */
+  isDraft?: boolean
 }
 
 export function openInvoiceConflictsFromError(err: unknown): OpenInvoiceConflict[] {
@@ -122,5 +150,6 @@ export function openInvoiceConflictsFromError(err: unknown): OpenInvoiceConflict
       matchedFeeTypes: Array.isArray(c.matchedFeeTypes)
         ? c.matchedFeeTypes.map(String)
         : [],
+      ...(c.isDraft === true ? { isDraft: true } : {}),
     }))
 }

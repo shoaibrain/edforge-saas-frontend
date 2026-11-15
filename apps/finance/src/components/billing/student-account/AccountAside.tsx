@@ -1,6 +1,6 @@
 /**
  * The account page's side column: the previous balance (when one was set),
- * the student, and the account record.
+ * the agreements that apply to the student, the student, and the account record.
  */
 
 import type { ReactNode } from 'react'
@@ -13,6 +13,7 @@ import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
 import { avatarUrl } from '@edforge/ui/avatar'
+import { AccountAgreementCard } from './AccountAgreementCard'
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -36,12 +37,14 @@ function Kv({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function AccountAside({
+  schoolId,
   account,
   previous,
   name,
   settings,
   format,
 }: {
+  schoolId: string
   account: StudentAccount
   previous: PreviousBalance | null
   name: string
@@ -98,6 +101,8 @@ export function AccountAside({
           </dl>
         </Card>
       )}
+
+      <AccountAgreementCard schoolId={schoolId} studentId={account.studentId} settings={settings} format={format} />
 
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">

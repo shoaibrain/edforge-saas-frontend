@@ -21,3 +21,12 @@ export function useIsConcessionApprover(schoolId: string | null | undefined): bo
   const ctx = useContext(ABACContext)
   return isConcessionApprover(ctx?.user, schoolId ?? ctx?.activeSchoolId)
 }
+
+/**
+ * Agreement activation and financial re-version are TenantAdmin only (AG-D6);
+ * the server refuses anyone else with 403 AGREEMENT_ACTIVATION_TENANT_ADMIN_ONLY.
+ */
+export function useIsTenantAdmin(): boolean {
+  const ctx = useContext(ABACContext)
+  return ctx?.user?.globalRole === 'TenantAdmin'
+}

@@ -158,6 +158,10 @@ export type CheckedStudent = ComputedInvoice & {
   billedOn?: { invoiceId: string; invoiceNumber: string }
   /** The server bills this student, but the page's list of the grade doesn't have them. */
   offRoster?: boolean
+  /** ALREADY_PRICED_BY_AGREEMENT: covered fees the agreement already billed are left out. */
+  alreadyPricedByAgreement?: boolean
+  /** FEE_PRICED_BY_AGREEMENT: an agreement invoice already bills a requested fee this term. */
+  feePricedByAgreement?: { invoiceId?: string; invoiceNumber?: string }
 }
 
 export interface GradeCheck {
@@ -328,6 +332,7 @@ export function serverGradeCheck({ grade, students, rosterCount, preview }: Chec
       isSuppressed: !!l.suppressed,
     }))
     const total = Number(row.total) || 0
+    const pricedBy = row.blockers?.find((b) => b.code === 'FEE_PRICED_BY_AGREEMENT')
     const excluded: CheckedStudent['excluded'] =
       row.status === 'duplicate'
         ? 'duplicate'
@@ -352,6 +357,8 @@ export function serverGradeCheck({ grade, students, rosterCount, preview }: Chec
       ...(excluded ? { excluded } : {}),
       ...(row.duplicateInvoice ? { billedOn: row.duplicateInvoice } : {}),
       ...(students.length > 0 && !names.has(row.studentId) ? { offRoster: true } : {}),
+      ...(row.notices?.some((n) => n.code === 'ALREADY_PRICED_BY_AGREEMENT') ? { alreadyPricedByAgreement: true } : {}),
+      ...(pricedBy ? { feePricedByAgreement: { invoiceId: pricedBy.invoiceId, invoiceNumber: pricedBy.invoiceNumber } } : {}),
     }
   })
   const billable = checked.filter((s) => !s.excluded)

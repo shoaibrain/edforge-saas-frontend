@@ -289,6 +289,13 @@ export interface Invoice {
   agreementId?: string
   /** The agreement version in effect at invoice issue time. */
   agreementVersion?: number
+  /** FIN-AG.9 — the pricing agreement's terms version (1 at activation, +1 per financial re-version). */
+  agreementTermsVersion?: number
+  /** FIN-AG.9 — sha256 (hex) of the agreement's financial terms as priced. */
+  agreementTermsHash?: string
+  /** FIN-AG.9 — who approved those terms, and when. */
+  agreementApprovedBy?: string
+  agreementApprovedAt?: string
   /**
    * What the student's account owed immediately before this invoice was
    * issued (earlier unpaid invoices plus any remaining previous balance). A
@@ -342,6 +349,8 @@ export interface InvoiceFilterDto {
    * backend accepts exactly these two values (anything else is a 400).
    */
   billingSource?: 'standard' | 'agreement'
+  /** FIN-AG — invoices priced by any version of this agreement chain. */
+  agreementChainId?: string
   /** Student name or invoice number (≥ 2 characters; Sprint 11 Phase 2). */
   search?: string
   /** Server-side cursor pagination — prefer over deprecated page/pageSize. */
@@ -460,11 +469,99 @@ export interface Agreement {
   version: number
   versionParentId?: string
   approvedBy?: string
+  /** FIN-AG.9 — when `approvedBy` approved these terms. */
+  approvedAt?: string
+  /** FIN-AG.9 — the terms' chain position: 1 at activation, +1 per financial re-version. */
+  termsVersion?: number
   notes?: string
   statusHistory: AgreementStatusHistoryEntry[]
   createdBy: string
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * FIN-AG.15 — a covered student as resolved by the server through the student
+ * directory. `resolved: false` means the id did not resolve; the UI must not
+ * invent a name for it.
+ */
+export interface AgreementStudentRef {
+  studentId: string
+  name?: string
+  studentNumber?: string
+  gradeLevel?: string
+  resolved: boolean
+}
+
+/** FIN-AG.15 — an invoice issued under this agreement's chain. */
+export interface AgreementRelatedInvoice {
+  invoiceId: string
+  invoiceNumber: string
+  status: string
+  amount: number
+  issuedDate: string
+}
+
+/** FIN-AG.12 — the agreement lifecycle actions the audit trail records. */
+export type AgreementAuditAction =
+  | 'created'
+  | 'activated'
+  | 'versioned'
+  | 'updated'
+  | 'cancelled'
+  | 'overridden'
+
+/** FIN-AG.12 — one durable audit row of the agreement lifecycle. */
+export interface AgreementAuditEntry {
+  action: AgreementAuditAction
+  actor: string
+  at: string
+  reason?: string
+  termsHash?: string
+}
+
+/** The detail read (GET .../agreements/:id); the extras are absent on older servers. */
+export interface AgreementDetail extends Agreement {
+  /** The version chain id (`versionParentId ?? id`); filters invoices priced by any version. */
+  agreementChainId?: string
+  students?: AgreementStudentRef[]
+  relatedInvoices?: AgreementRelatedInvoice[]
+  auditTrail?: AgreementAuditEntry[]
+}
+
+/** FIN-AG.14 — server-side counts on the agreements list response. */
+export interface AgreementListSummary {
+  activeCount: number
+  draftCount: number
+  /** Distinct students on agreements active today. */
+  studentsCovered: number
+}
+
+/**
+ * FIN-AG.10 — one agreement as it applies to one student
+ * (GET /finance/students/:studentId/agreements/summary). Billed / not yet
+ * billed are derived from invoices; none of them is a posting.
+ */
+export interface StudentAgreementSummaryItem {
+  agreementId: string
+  agreementChainId?: string
+  title: string
+  status: AgreementStatus
+  termsVersion?: number
+  effectiveFrom: string
+  effectiveTo: string
+  coveredFeeTypes: string[]
+  allocation: number
+  billed: number
+  /** The part of `billed` paid; absent on older servers. */
+  paid?: number
+  /** The part of `billed` still owed; absent on older servers. */
+  outstanding?: number
+  notYetBilled: number
+}
+
+export interface StudentAgreementSummary {
+  items: StudentAgreementSummaryItem[]
 }
 
 /** Version history for an agreement (GET .../agreements/:id/versions). */

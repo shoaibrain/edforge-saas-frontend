@@ -45,7 +45,14 @@ export interface InvoicePreviewLine {
 }
 
 export interface InvoicePreviewBlocker {
-  code: 'DUPLICATE_PERIOD' | 'DUPLICATE_ONE_TIME' | 'AGREEMENT_ACTIVE' | 'NOT_APPLICABLE' | 'DISCOUNT_EXCEEDS_LINE'
+  code:
+    | 'DUPLICATE_PERIOD'
+    | 'DUPLICATE_ONE_TIME'
+    | 'AGREEMENT_ACTIVE'
+    | 'NOT_APPLICABLE'
+    | 'DISCOUNT_EXCEEDS_LINE'
+    /** FIN-AG.8 — a live agreement invoice already bills the fee this term. */
+    | 'FEE_PRICED_BY_AGREEMENT'
   message: string
   invoiceId?: string
   invoiceNumber?: string
@@ -60,6 +67,15 @@ export interface InvoicePreview {
   total: number
   balanceBroughtForward?: number
   blockers: InvoicePreviewBlocker[]
+  /** Things the operator should know that do not stop the invoice. Absent when there are none. */
+  notices?: InvoicePreviewNotice[]
+}
+
+export interface InvoicePreviewNotice {
+  /** ALREADY_PRICED_BY_AGREEMENT (FIN-AG.5): covered fees the agreement already billed were left out. */
+  code: 'JOIN_DATE_UNVERIFIED' | 'ALREADY_PRICED_BY_AGREEMENT'
+  message: string
+  feeStructureIds?: string[]
 }
 
 /** True when the server has no such route yet (an older backend). */

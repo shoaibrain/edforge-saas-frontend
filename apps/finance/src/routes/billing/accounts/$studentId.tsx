@@ -252,7 +252,7 @@ export default function StudentAccountPage() {
           </section>
         </div>
 
-        <AccountAside account={account} previous={previous} name={name} settings={settings} format={format} />
+        <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={format} />
       </div>
     </div>
   )

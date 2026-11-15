@@ -36,7 +36,7 @@ const hasException = (g: GradeCheck) =>
   || g.agreementBlocked > 0
   || g.noFee > 0
   || g.unchecked > 0
-  || g.students.some((s) => s.offRoster)
+  || g.students.some((s) => s.offRoster || s.alreadyPricedByAgreement || s.feePricedByAgreement)
   || (g.serverCount !== undefined && g.serverCount !== g.rosterCount)
 
 export function BatchCheck({ check, period, waiting, loading, failed, fromServer, estimatedGrades = [], tuitionMissing, format }: BatchCheckProps) {
@@ -170,7 +170,7 @@ function GradeBlock({
               : s.agreement
                 ? t('generateInvoices.batch.rowAgreement')
                 : null
-  const listed = exceptionsOnly ? grade.students.filter((s) => s.excluded || s.agreement || s.offRoster) : grade.students
+  const listed = exceptionsOnly ? grade.students.filter((s) => s.excluded || s.agreement || s.offRoster || s.alreadyPricedByAgreement || s.feePricedByAgreement) : grade.students
 
   return (
     <div className="border-t border-[rgb(var(--border-primary))] px-4 py-3">
@@ -209,6 +209,24 @@ function GradeBlock({
                   </Link>
                 )}
                 <span className="w-28 text-right font-mono text-xs tabular-nums">{s.excluded ? '—' : format(s.total)}</span>
+                {s.alreadyPricedByAgreement && (
+                  <p role="status" className="w-full rounded-lg bg-[rgb(var(--state-info-bg))] px-3 py-1.5 text-xs text-[rgb(var(--state-info-fg))]">
+                    {t('agreement.alreadyPricedNotice')}
+                  </p>
+                )}
+                {s.feePricedByAgreement && (
+                  <p role="alert" className="w-full rounded-lg bg-[rgb(var(--state-danger-bg))] px-3 py-1.5 text-xs text-[rgb(var(--state-danger-fg))]">
+                    {t('agreement.feePricedByAgreementInvoice', { invoice: s.feePricedByAgreement.invoiceNumber ?? '' })}
+                    {s.feePricedByAgreement.invoiceId && (
+                      <>
+                        {' '}
+                        <Link to="/invoices/$invoiceId" params={{ invoiceId: s.feePricedByAgreement.invoiceId }} className="font-medium underline underline-offset-2">
+                          {t('agreement.viewExistingInvoice')}
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                )}
               </li>
             )
           })}

@@ -500,6 +500,57 @@ describe('One student — Sprint 2 backend refusals (Sprint 2 follow-up)', () =>
   })
 })
 
+describe('One student — agreement already priced the fee (FIN-AG.5 / FIN-AG.8)', () => {
+  const tuition = { feeStructureId: 'Tuition', kind: 'fee', name: 'Tuition', amount: 500, discount: 0, taxAmount: 0, total: 500 }
+
+  it('a FEE_PRICED_BY_AGREEMENT blocker shows on its line, with the agreement invoice, and blocks', async () => {
+    h.preview = {
+      lines: [tuition], subtotal: 500, discountTotal: 0, taxTotal: 0, total: 500,
+      blockers: [{ code: 'FEE_PRICED_BY_AGREEMENT', message: 'Billed by agreement invoice INV-9', feeStructureIds: ['Tuition'], invoiceId: 'i9', invoiceNumber: 'INV-9' }],
+    }
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await screen.findByText('Billed by agreement invoice INV-9')).toBeInTheDocument()
+    fireEvent.click(issueButton())
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('an ALREADY_PRICED_BY_AGREEMENT notice is an info line, not a blocker', async () => {
+    h.preview = {
+      lines: [tuition], subtotal: 500, discountTotal: 0, taxTotal: 0, total: 500, blockers: [],
+      notices: [{ code: 'ALREADY_PRICED_BY_AGREEMENT', message: 'raw', feeStructureIds: ['Transport'] }],
+    }
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+
+    expect(await screen.findByText('agreement.alreadyPricedNotice')).toBeInTheDocument()
+    await waitFor(() => expect(issueButton().getAttribute('aria-disabled')).not.toBe('true'))
+  })
+
+  it('a 409 FEE_PRICED_BY_AGREEMENT on generate links the agreement invoice', async () => {
+    h.preview = { lines: [tuition], subtotal: 500, discountTotal: 0, taxTotal: 0, total: 500, blockers: [] }
+    h.mutateAsync.mockRejectedValueOnce(
+      Object.assign(new Error('x'), {
+        response: { status: 409, data: { code: 'FEE_PRICED_BY_AGREEMENT', message: 'raw', invoiceId: 'i9', invoiceNumber: 'INV-9' } },
+      }),
+    )
+    renderPage()
+    fireEvent.click(screen.getByText('pick grade 9'))
+    tick('Tuition')
+    await choosePeriod()
+    await waitFor(() => expect(issueButton().getAttribute('aria-disabled')).not.toBe('true'))
+    fireEvent.click(issueButton())
+
+    const alert = await screen.findByText(/agreement\.feePricedByAgreementInvoice/)
+    expect(within(alert).getByRole('link', { name: 'agreement.viewExistingInvoice' })).toHaveAttribute('href', '/invoices/i9')
+  })
+})
+
 describe('One student — the Idempotency-Key', () => {
   const keys = () => (h.mutateAsync.mock.calls as unknown as Array<[{ idempotencyKey: string }]>).map(([arg]) => arg.idempotencyKey)
   const ready = async () => {

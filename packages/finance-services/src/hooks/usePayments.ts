@@ -204,17 +204,17 @@ export function useGenerateInvoice(schoolId: string) {
   return useMutation<
     Awaited<ReturnType<typeof generateInvoice>>,
     Error,
-    { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } | GenerateInvoiceDto
+    { data: GenerateInvoiceDto; overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string } | GenerateInvoiceDto
   >({
     mutationFn: (input) => {
       const isWrapped = (
         v: unknown,
-      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } =>
+      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string } =>
         !!v && typeof v === 'object' && 'data' in (v as Record<string, unknown>)
-      const { data, overrideAgreement, idempotencyKey } = isWrapped(input)
-        ? { data: input.data, overrideAgreement: input.overrideAgreement, idempotencyKey: input.idempotencyKey }
-        : { data: input, overrideAgreement: undefined, idempotencyKey: undefined }
-      return generateInvoice(schoolId, data, { overrideAgreement, idempotencyKey })
+      const { data, overrideAgreement, overrideReason, idempotencyKey } = isWrapped(input)
+        ? input
+        : { data: input, overrideAgreement: undefined, overrideReason: undefined, idempotencyKey: undefined }
+      return generateInvoice(schoolId, data, { overrideAgreement, overrideReason, idempotencyKey })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'studentPayables', schoolId] })
@@ -229,7 +229,10 @@ export function useIssueInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (invoiceId: string) => issueInvoice(schoolId, invoiceId),
+    mutationFn: (input: string | { invoiceId: string; overrideAgreement?: boolean; overrideReason?: string }) =>
+      typeof input === 'string'
+        ? issueInvoice(schoolId, input)
+        : issueInvoice(schoolId, input.invoiceId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
