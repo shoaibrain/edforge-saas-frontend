@@ -59,3 +59,12 @@ describe('useServerSearch', () => {
     expect(normalizeServerSearch('  ab ')).toBe('ab')
   })
 })
+
+describe('lastPagePartial', () => {
+  it('reads `partial` from the last page only', async () => {
+    const { lastPagePartial } = await import('../hooks/useServerSearch')
+    expect(lastPagePartial(undefined)).toBe(false)
+    expect(lastPagePartial({ pages: [{ partial: true }, { items: [] }] })).toBe(false)
+    expect(lastPagePartial({ pages: [{ items: [] }, { partial: true }] })).toBe(true)
+  })
+})

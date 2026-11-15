@@ -11,6 +11,15 @@ export function normalizeServerSearch(raw: string): string | undefined {
   return term.length >= SERVER_SEARCH_MIN_CHARS ? term : undefined
 }
 
+/**
+ * `partial` on the last page of an infinite list query: the server's read
+ * budget ran out before it filled that page (Sprint 11 Phase 2 list contract).
+ */
+export function lastPagePartial(data: { pages: readonly unknown[] } | undefined): boolean {
+  const last = data?.pages.at(-1) as { partial?: unknown } | undefined
+  return last?.partial === true
+}
+
 function readUrlTerm(): string {
   if (typeof window === 'undefined') return ''
   return new URLSearchParams(window.location.search).get(SERVER_SEARCH_PARAM) ?? ''

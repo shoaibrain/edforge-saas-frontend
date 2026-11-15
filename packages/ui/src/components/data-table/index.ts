@@ -43,6 +43,7 @@ export {
 export {
   useServerSearch,
   normalizeServerSearch,
+  lastPagePartial,
   SERVER_SEARCH_DEBOUNCE_MS,
   SERVER_SEARCH_MIN_CHARS,
   type ServerSearch,
