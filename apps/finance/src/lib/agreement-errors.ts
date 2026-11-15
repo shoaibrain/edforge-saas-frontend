@@ -3,6 +3,10 @@
  * (see api-validation-errors.ts) and returns a typed view the UI can act on.
  */
 
+import type {
+  AgreementDateRefusalCode,
+  AgreementDateWarning as SharedAgreementDateWarning,
+} from '@aibrains/shared-types'
 import { extractApiErrorBody, extractApiErrorCode } from './api-validation-errors'
 
 /**
@@ -81,10 +85,7 @@ export function conflictKindFromError(err: unknown): ConflictKind {
 export const AGREEMENT_DATE_WARNING = 'AGREEMENT_DATE_WARNING'
 
 /** One far-from-today date off the AGREEMENT_DATE_WARNING body. */
-export interface AgreementDateWarning {
-  field: 'effectiveFrom' | 'effectiveTo'
-  date: string
-}
+export type AgreementDateWarning = Pick<SharedAgreementDateWarning, 'field' | 'date'>
 
 export function agreementDateWarningsFromError(err: unknown): AgreementDateWarning[] {
   const warnings = extractApiErrorBody(err)?.warnings
@@ -96,7 +97,7 @@ export function agreementDateWarningsFromError(err: unknown): AgreementDateWarni
 }
 
 /** The backend's AG-D8 date refusals (400), as payments i18n keys. */
-const AGREEMENT_DATE_REFUSAL_KEYS: Record<string, string> = {
+export const AGREEMENT_DATE_REFUSAL_KEYS: Record<AgreementDateRefusalCode, string> = {
   AGREEMENT_DATE_OUT_OF_RANGE: 'agreement.wizard.validation.dateOutOfRange',
   AGREEMENT_DATE_ORDER: 'agreement.wizard.validation.dateOrder',
   AGREEMENT_TERM_TOO_LONG: 'agreement.wizard.validation.termTooLong',
@@ -114,7 +115,7 @@ export interface AgreementDateRefusal {
  * refusal, `errors[0].path[0]` on a validation-pipe one. Null for any other error.
  */
 export function agreementDateRefusalFromError(err: unknown): AgreementDateRefusal | null {
-  const key = AGREEMENT_DATE_REFUSAL_KEYS[extractApiErrorCode(err) ?? '']
+  const key = (AGREEMENT_DATE_REFUSAL_KEYS as Record<string, string | undefined>)[extractApiErrorCode(err) ?? '']
   if (!key) return null
   const body = extractApiErrorBody(err)
   const firstPath = Array.isArray(body?.errors)

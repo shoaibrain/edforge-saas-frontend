@@ -56,7 +56,7 @@ import {
   type ConflictKind,
   type OpenInvoiceConflict,
 } from '../../../lib/agreement-errors'
-import { MAX_TERM_DAYS } from '../../../components/billing/agreements/wizard-types'
+import { AGREEMENT_MAX_TERM_DAYS } from '@aibrains/shared-types'
 
 interface ActivateAcknowledgements {
   acknowledgeOpenInvoices?: boolean
@@ -105,7 +105,7 @@ export default function AgreementDetailPage() {
       const refusal = agreementDateRefusalFromError(err)
       toast.error(
         refusal
-          ? t(refusal.key, { max: MAX_TERM_DAYS })
+          ? t(refusal.key, { max: AGREEMENT_MAX_TERM_DAYS })
           : (financeErrorMessage(err, t) ?? extractApiMessage(err) ?? t('agreement.activateDialog.failed')),
       )
       setShowActivate(false)

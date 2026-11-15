@@ -10,7 +10,7 @@
  */
 
 import { apiGet, apiPost } from '@edforge/api-client'
-import type { GenerateInvoiceDto } from '@edforge/types'
+import type { GenerateInvoiceDto, InvoiceBlocker, InvoiceNotice } from '@edforge/types'
 
 export interface BillableFee {
   feeStructureId: string
@@ -44,20 +44,7 @@ export interface InvoicePreviewLine {
   suppressed?: boolean
 }
 
-export interface InvoicePreviewBlocker {
-  code:
-    | 'DUPLICATE_PERIOD'
-    | 'DUPLICATE_ONE_TIME'
-    | 'AGREEMENT_ACTIVE'
-    | 'NOT_APPLICABLE'
-    | 'DISCOUNT_EXCEEDS_LINE'
-    /** FIN-AG.8 — a live agreement invoice already bills the fee this term. */
-    | 'FEE_PRICED_BY_AGREEMENT'
-  message: string
-  invoiceId?: string
-  invoiceNumber?: string
-  feeStructureIds?: string[]
-}
+export type InvoicePreviewBlocker = InvoiceBlocker
 
 export interface InvoicePreview {
   lines: InvoicePreviewLine[]
@@ -71,12 +58,7 @@ export interface InvoicePreview {
   notices?: InvoicePreviewNotice[]
 }
 
-export interface InvoicePreviewNotice {
-  /** ALREADY_PRICED_BY_AGREEMENT (FIN-AG.5): covered fees the agreement already billed were left out. */
-  code: 'JOIN_DATE_UNVERIFIED' | 'ALREADY_PRICED_BY_AGREEMENT'
-  message: string
-  feeStructureIds?: string[]
-}
+export type InvoicePreviewNotice = InvoiceNotice
 
 /** True when the server has no such route yet (an older backend). */
 export function isUnsupportedRoute(err: unknown): boolean {
