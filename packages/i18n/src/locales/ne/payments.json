@@ -178,6 +178,11 @@
     "paidCount": "{{count}} भुक्तानी भएको",
     "loadedSelectionOnly": "चयन लोड भएका रेकर्डहरूमा मात्र लागू हुन्छ ({{count}} देखाइएको)। थप बीजक समावेश गर्न थप पृष्ठहरू लोड गर्नुहोस्।",
     "billingSourceLabel": "बिलिङ स्रोत",
+    "agreementFilter": {
+      "unnamed": "सम्झौता:",
+      "chip": "सम्झौता: {{agreement}}",
+      "remove": "सम्झौता फिल्टर हटाउनुहोस्"
+    },
     "billingSourceFilter": {
       "all": "सबै स्रोत",
       "standard": "मानक",
@@ -539,6 +544,7 @@
       },
       "unknownStudent": "अज्ञात विद्यार्थी",
       "relatedInvoices": "सम्बन्धित बीजकहरू",
+      "viewInvoices": "बीजकहरू हेर्नुहोस्",
       "noRelatedInvoices": "यस सम्झौताअन्तर्गत अहिलेसम्म कुनै बीजक जारी भएको छैन।",
       "invoice": "बीजक",
       "issued": "जारी मिति",
@@ -1681,6 +1687,7 @@
       "outstanding": "बाँकी",
       "notYetBilled": "अझै बिल नगरिएको",
       "notACharge": "बीजक जारी नभएसम्म सम्झौताले मौज्दात परिवर्तन गर्दैन।",
+      "viewInvoices": "बीजकहरू हेर्नुहोस्",
       "open": "सम्झौता खोल्नुहोस्"
     }
   },

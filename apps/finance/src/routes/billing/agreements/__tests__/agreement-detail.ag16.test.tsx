@@ -54,9 +54,10 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   useParams: () => ({ agreementId: 'agr-1' }),
-  Link: ({ children, to, params }: { children: React.ReactNode; to: string; params?: Record<string, string> }) => {
+  Link: ({ children, to, params, search }: { children: React.ReactNode; to: string; params?: Record<string, string>; search?: Record<string, string> }) => {
     let href = to
     for (const [k, v] of Object.entries(params ?? {})) href = href.replace(`$${k}`, v)
+    if (search) href += `?${new URLSearchParams(search)}`
     return <a href={href}>{children}</a>
   },
 }))
@@ -147,5 +148,20 @@ describe('Agreement detail — FIN-AG.16', () => {
     render(<AgreementDetailPage />)
     expect(screen.getByText('agreement.detail.auditAction.updated')).toBeInTheDocument()
     expect(screen.getByText('agreement.detail.auditAction.overridden')).toBeInTheDocument()
+  })
+
+  it('links to the invoice list filtered by the agreement chain', () => {
+    h.agreement = { ...BASE, agreementChainId: 'chain-1', relatedInvoices: [] }
+    render(<AgreementDetailPage />)
+    expect(screen.getByRole('link', { name: 'agreement.detail.viewInvoices' })).toHaveAttribute(
+      'href',
+      '/invoices?agreementChainId=chain-1&agreementTitle=Sharma+family',
+    )
+  })
+
+  it('offers no invoice-list link without the chain id', () => {
+    h.agreement = { ...BASE, relatedInvoices: [] }
+    render(<AgreementDetailPage />)
+    expect(screen.queryByRole('link', { name: 'agreement.detail.viewInvoices' })).not.toBeInTheDocument()
   })
 })

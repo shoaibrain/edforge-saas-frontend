@@ -11,8 +11,13 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAgreementSummary: () => ({ data: h.data }),
 }))
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, params, className }: { children: React.ReactNode; to: string; params?: { agreementId?: string }; className?: string }) => (
-    <a className={className} href={String(to).replace('$agreementId', params?.agreementId ?? '')}>{children}</a>
+  Link: ({ children, to, params, search, className }: { children: React.ReactNode; to: string; params?: { agreementId?: string }; search?: Record<string, string>; className?: string }) => (
+    <a
+      className={className}
+      href={String(to).replace('$agreementId', params?.agreementId ?? '') + (search ? `?${new URLSearchParams(search)}` : '')}
+    >
+      {children}
+    </a>
   ),
 }))
 vi.mock('@edforge/i18n', () => ({
@@ -89,5 +94,26 @@ describe('AccountAgreementCard', () => {
     expect(figure(first, 'studentAccount.agreement.outstanding')).toBe('Rs 2500')
     expect(figure(second, 'studentAccount.agreement.paid')).toBe('—')
     expect(figure(second, 'studentAccount.agreement.outstanding')).toBe('—')
+  })
+
+  it('links to the invoices the agreement chain priced, only when the server names the chain', () => {
+    h.data = {
+      items: [
+        {
+          agreementId: 'agr-2', agreementChainId: 'agr-1', title: 'Sharma family', status: 'active',
+          effectiveFrom: '2026-04-14', effectiveTo: '2027-04-13', coveredFeeTypes: [],
+          allocation: 100, billed: 0, notYetBilled: 100,
+        },
+        {
+          agreementId: 'agr-9', title: 'Older server', status: 'active',
+          effectiveFrom: '2026-04-14', effectiveTo: '2027-04-13', coveredFeeTypes: [],
+          allocation: 100, billed: 0, notYetBilled: 100,
+        },
+      ],
+    }
+    render(<AccountAgreementCard schoolId="s" studentId="stu-1" settings={settings} format={format} />)
+    const links = screen.getAllByRole('link', { name: 'studentAccount.agreement.viewInvoices' })
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAttribute('href', '/invoices?agreementChainId=agr-1&agreementTitle=Sharma+family')
   })
 })

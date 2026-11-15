@@ -22,7 +22,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { Button, Skeleton, StatusBadge } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { ArrowLeft, AlertTriangle, Loader2, X, Check } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, AlertTriangle, Loader2, X, Check } from 'lucide-react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type {
@@ -237,6 +237,8 @@ export default function AgreementDetailPage() {
           {agreement.relatedInvoices && (
             <RelatedInvoicesCard
               invoices={agreement.relatedInvoices}
+              agreementChainId={agreement.agreementChainId}
+              agreementTitle={agreement.title}
               settings={settings}
               format={format}
               t={t}
@@ -506,20 +508,36 @@ function AgreementTermsCard({
 
 function RelatedInvoicesCard({
   invoices,
+  agreementChainId,
+  agreementTitle,
   settings,
   format,
   t,
 }: {
   invoices: AgreementRelatedInvoice[]
+  agreementChainId?: string
+  agreementTitle: string
   settings: Parameters<typeof formatDateDual>[1]
   format: (n: number, o?: { decimals?: number }) => string
   t: (k: string, o?: Record<string, unknown>) => string
 }) {
   return (
     <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
-      <h3 className="mb-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
-        {t('agreement.detail.relatedInvoices')}
-      </h3>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+          {t('agreement.detail.relatedInvoices')}
+        </h3>
+        {agreementChainId && (
+          <Link
+            to="/invoices"
+            search={{ agreementChainId, agreementTitle }}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
+          >
+            {t('agreement.detail.viewInvoices')}
+            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+          </Link>
+        )}
+      </div>
       {invoices.length === 0 ? (
         <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.detail.noRelatedInvoices')}</p>
       ) : (

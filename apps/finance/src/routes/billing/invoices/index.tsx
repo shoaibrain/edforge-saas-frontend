@@ -142,7 +142,18 @@ export default function InvoicesPage() {
   const money = (amount: number) => (settingsReady ? formatCompact(amount) : '—')
 
   // `?status=` opens the list filtered, e.g. on the drafts a batch made.
-  const { status: statusFromUrl } = useSearch({ strict: false }) as { status?: InvoiceStatusFilter }
+  // `?agreementChainId=` (from an agreement) limits the list to the invoices
+  // any version of that agreement priced; the chip removes it.
+  const { status: statusFromUrl, agreementChainId, agreementTitle } = useSearch({ strict: false }) as {
+    status?: InvoiceStatusFilter
+    agreementChainId?: string
+    agreementTitle?: string
+  }
+  const clearAgreementFilter = () =>
+    void navigate({
+      to: '/invoices',
+      search: (prev: Record<string, unknown>) => ({ ...prev, agreementChainId: undefined, agreementTitle: undefined }),
+    })
   const [statusFilter, setStatusFilter] = useState<InvoiceStatusFilter>(statusFromUrl ?? '')
   // Sprint B.4 — grade filter routes the backend through GSI14.
   const [gradeFilter, setGradeFilter] = useState('')
@@ -178,8 +189,9 @@ export default function InvoicesPage() {
       ...(billingSourceFilter && {
         billingSource: billingSourceFilter as 'standard' | 'agreement',
       }),
+      ...(agreementChainId && { agreementChainId }),
     }),
-    [statusFilter, gradeFilter, billingSourceFilter, search.search],
+    [statusFilter, gradeFilter, billingSourceFilter, agreementChainId, search.search],
   )
 
   const {
@@ -745,6 +757,28 @@ export default function InvoicesPage() {
               options={BILLING_SOURCE_FILTER_OPTIONS}
               buttonClassName="border-[rgb(var(--border-primary)/0.35)]"
             />
+            {agreementChainId && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] py-1 pl-2.5 pr-1 text-xs font-medium text-[rgb(var(--text-primary))]">
+                {agreementTitle ? (
+                  <span className="max-w-56 truncate" title={agreementTitle}>
+                    {t('invoices.agreementFilter.chip', { agreement: agreementTitle })}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1">
+                    {t('invoices.agreementFilter.unnamed')}
+                    <UuidBadge value={agreementChainId} />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={clearAgreementFilter}
+                  aria-label={t('invoices.agreementFilter.remove')}
+                  className="rounded p-0.5 text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-secondary))] hover:text-[rgb(var(--text-primary))]"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            )}
           </div>
         }
         selectionBar={selectionBar}

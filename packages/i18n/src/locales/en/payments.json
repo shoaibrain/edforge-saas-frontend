@@ -178,6 +178,11 @@
     "paidCount": "{{count}} paid",
     "loadedSelectionOnly": "Selection applies to loaded records only ({{count}} shown). Load more pages to include additional invoices.",
     "billingSourceLabel": "Billing source",
+    "agreementFilter": {
+      "unnamed": "Agreement:",
+      "chip": "Agreement: {{agreement}}",
+      "remove": "Remove agreement filter"
+    },
     "billingSourceFilter": {
       "all": "All sources",
       "standard": "Standard",
@@ -539,6 +544,7 @@
       },
       "unknownStudent": "Unknown student",
       "relatedInvoices": "Related invoices",
+      "viewInvoices": "View invoices",
       "noRelatedInvoices": "No invoices have been issued under this agreement yet.",
       "invoice": "Invoice",
       "issued": "Issued",
@@ -1681,6 +1687,7 @@
       "outstanding": "Outstanding",
       "notYetBilled": "Not yet billed",
       "notACharge": "An agreement does not change the balance until an invoice is issued.",
+      "viewInvoices": "View invoices",
       "open": "Open agreement"
     }
   },

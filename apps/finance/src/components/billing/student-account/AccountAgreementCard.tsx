@@ -88,6 +88,16 @@ function AgreementCard({
         {t('studentAccount.agreement.open')}
         <ArrowUpRight className="ml-auto h-3.5 w-3.5" aria-hidden="true" />
       </Link>
+      {item.agreementChainId && (
+        <Link
+          to="/invoices"
+          search={{ agreementChainId: item.agreementChainId, agreementTitle: item.title }}
+          className="flex items-center gap-2 border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:bg-[rgb(var(--background-tertiary))]"
+        >
+          {t('studentAccount.agreement.viewInvoices')}
+          <ArrowUpRight className="ml-auto h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      )}
     </section>
   )
 }
