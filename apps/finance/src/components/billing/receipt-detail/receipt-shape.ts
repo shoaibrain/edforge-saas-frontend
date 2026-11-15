@@ -3,26 +3,50 @@
  * items), or an allocation (the money went to several invoices and/or a
  * previous balance, and the receipt lists each share).
  *
- * The payment record decides it, by the same rule the server uses to build
- * the receipt (`receiptIsAllocation`: no top-level invoice, or any
- * previous-balance share). Without the payment record, the receipt's own
- * lines are the only evidence, and nothing can be linked.
+ * The server's resolved `targets` on the payment decide it and name each
+ * share. A payment without them (an older API) falls back to the same rule
+ * the server uses to build the receipt (`receiptIsAllocation`: no top-level
+ * invoice, or any previous-balance share), with each share's name read from
+ * the receipt's own lines.
  */
 
-import type { Payment, Receipt } from '@edforge/types'
+import { readPaymentTargets, type Payment, type PaymentTarget, type Receipt } from '@edforge/types'
 
 export interface ReceiptShareRow {
   kind: 'invoice' | 'previous'
   invoiceId?: string
+  invoiceNumber?: string
   studentId?: string
+  studentName?: string
+  /** A previous balance's as-of day (YYYY-MM-DD). */
+  asOf?: string
   amount: number
-  /** The receipt's own line for this share, e.g. "Invoice INV-… — Asha Thakur". */
+  /** Older APIs only: the receipt's own line, e.g. "Invoice INV-… — Asha Thakur". */
   line?: string
 }
 
 export type ReceiptShape =
   | { kind: 'invoice'; invoiceId: string | null }
   | { kind: 'allocation'; rows: ReceiptShareRow[] }
+
+function targetRow(target: PaymentTarget): ReceiptShareRow {
+  return target.kind === 'invoice'
+    ? {
+        kind: 'invoice',
+        invoiceId: target.invoiceId,
+        invoiceNumber: target.invoiceNumber || undefined,
+        studentId: target.studentId || undefined,
+        studentName: target.studentName || undefined,
+        amount: target.amount,
+      }
+    : {
+        kind: 'previous',
+        studentId: target.studentId || undefined,
+        studentName: target.studentName || undefined,
+        asOf: target.asOf ?? undefined,
+        amount: target.amount,
+      }
+}
 
 const INVOICE_LINE = /^Invoice /
 // The server writes previous-balance lines in the receipt's language.
@@ -33,6 +57,12 @@ export function receiptShape(
   payment: Payment | null | undefined,
   fallbackInvoiceId: string | null = null,
 ): ReceiptShape {
+  const targets = payment ? readPaymentTargets(payment) : null
+  if (targets) {
+    return targets.length === 1 && targets[0].kind === 'invoice'
+      ? { kind: 'invoice', invoiceId: targets[0].invoiceId }
+      : { kind: 'allocation', rows: targets.map(targetRow) }
+  }
   if (!payment) {
     const looksAllocated =
       receipt.lineItems.length > 0
@@ -98,6 +128,8 @@ export function receiptShape(
 
 /** What the payment went to, from the payment record alone. */
 export function paymentShareRows(payment: Payment): ReceiptShareRow[] {
+  const targets = readPaymentTargets(payment)
+  if (targets) return targets.map(targetRow)
   const applications = payment.applications ?? []
   const rows: ReceiptShareRow[] = applications.map((app) =>
     app.targetType === 'invoice'

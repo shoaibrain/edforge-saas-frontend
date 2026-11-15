@@ -24,6 +24,7 @@ import { useTranslation } from '@edforge/i18n'
 import { useInvoice, usePayment, usePaymentReceipt, useVoidPayment } from '@edforge/finance-services'
 import { Skeleton } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
+import { readPaymentTargets } from '@edforge/types'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -65,6 +66,11 @@ export default function FinanceReceiptPage() {
   const singleInvoiceId = shape?.kind === 'invoice' ? shape.invoiceId : null
   const { data: invoice } = useInvoice(activeSchoolId ?? '', singleInvoiceId ?? '')
   const voidMutation = useVoidPayment(activeSchoolId ?? '')
+  const knownStudents: Record<string, string> = {}
+  for (const target of (payment && readPaymentTargets(payment)) ?? []) {
+    if (target.studentId && target.studentName) knownStudents[target.studentId] = target.studentName
+  }
+  if (receipt?.studentId && receipt.studentName) knownStudents[receipt.studentId] ??= receipt.studentName
 
   const handleVoidConfirm = async (reason: string) => {
     if (!payment) return
@@ -234,6 +240,7 @@ export default function FinanceReceiptPage() {
               rows={shape.rows}
               total={receipt.amount}
               schoolId={activeSchoolId ?? ''}
+              settings={settings}
               format={format}
             />
           )}
@@ -244,7 +251,7 @@ export default function FinanceReceiptPage() {
               entityId={payment.id}
               settings={settings}
               format={format}
-              knownStudents={receipt.studentId && receipt.studentName ? { [receipt.studentId]: receipt.studentName } : undefined}
+              knownStudents={knownStudents}
             />
           )}
         </div>

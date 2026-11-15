@@ -56,3 +56,46 @@ test.describe('Payment targets on the Payments list', () => {
     await expect(row(page, 'RCT-2082-0004')).not.toContainText('2 students')
   })
 })
+
+test.describe('Payment targets on the payment detail / receipt page', () => {
+  test.use({ role: 'Accountant' })
+
+  test.beforeEach(() => {
+    test.setTimeout(60_000)
+  })
+
+  test('a family receipt names each invoice and student', async ({ page }) => {
+    const s = paymentShapes()
+    await mockFinanceApi(page, { payments: [s.family] })
+    await page.goto('/finance/payments/pay-family/receipt')
+    const shares = page.getByRole('table')
+    await expect(shares).toContainText('Sita Sharma')
+    await expect(shares).toContainText('Aarav Sharma')
+    await expect(page.getByRole('link', { name: 'Sita Sharma' })).toBeVisible()
+  })
+
+  test('a previous-balance receipt shows the as-of day and the student', async ({ page }) => {
+    const s = paymentShapes()
+    await mockFinanceApi(page, { payments: [s.previousOnly] })
+    await page.goto('/finance/payments/pay-prev/receipt')
+    const shares = page.getByRole('table')
+    await expect(shares).toContainText(/Previous balance · as of .*2026/)
+    await expect(shares).toContainText('Sita Sharma')
+  })
+
+  test('a voided previous-balance payment still names its student', async ({ page }) => {
+    const s = paymentShapes()
+    await mockFinanceApi(page, { payments: [s.voided] })
+    await page.goto('/finance/payments/pay-voided/receipt')
+    await expect(page.getByText('This payment was voided.')).toBeVisible()
+    await expect(page.getByRole('table')).toContainText('Sita Sharma')
+  })
+
+  test('a refunded payment shows its invoice and student', async ({ page }) => {
+    const s = paymentShapes()
+    await mockFinanceApi(page, { payments: [s.refunded] })
+    await page.goto('/finance/payments/pay-refunded/receipt')
+    await expect(page.getByText('This payment was refunded in full.')).toBeVisible()
+    await expect(page.getByRole('table')).toContainText('Aarav Sharma')
+  })
+})
