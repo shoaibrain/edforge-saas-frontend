@@ -39,7 +39,8 @@ export function DateSelector({
 
   // Task 5.6: Bikram Sambat date display
   const bsDateLabel = useMemo(() => {
-    return formatBSLong(adToBS(selectedDate))
+    const bs = adToBS(selectedDate)
+    return bs ? formatBSLong(bs) : null
   }, [selectedDate])
 
   return (
@@ -91,7 +92,9 @@ export function DateSelector({
             <div>
               <span className="text-sm font-medium text-text-primary block">{formattedDate}</span>
               {/* Task 5.6: BS date below Gregorian */}
-              <span className="text-xs text-text-tertiary block">{bsDateLabel} {t('attendance.dateSelector.bsSuffix')}</span>
+              {bsDateLabel && (
+                <span className="text-xs text-text-tertiary block">{bsDateLabel} {t('attendance.dateSelector.bsSuffix')}</span>
+              )}
             </div>
           </div>
         </div>

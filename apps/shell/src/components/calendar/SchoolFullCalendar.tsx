@@ -65,22 +65,19 @@ function formatDateStr(date: Date): string {
 }
 
 function getBSDualTitle(startDate: Date, endDate: Date, locale: string): string {
-  try {
-    const start = new Date(startDate.getTime() + 7 * 86400000)
-    const end = new Date(endDate.getTime() - 7 * 86400000)
-    const startBS = adToBS(start)
-    const endBS = adToBS(end)
-    const monthNames = locale === 'ne' ? BS_MONTH_NAMES_NE : BS_MONTH_NAMES_EN
-    if (startBS.month === endBS.month && startBS.year === endBS.year) {
-      return `${monthNames[startBS.month - 1]} ${startBS.year}`
-    }
-    if (startBS.year === endBS.year) {
-      return `${monthNames[startBS.month - 1]} – ${monthNames[endBS.month - 1]} ${startBS.year}`
-    }
-    return `${monthNames[startBS.month - 1]} ${startBS.year} – ${monthNames[endBS.month - 1]} ${endBS.year}`
-  } catch {
-    return ''
+  const start = new Date(startDate.getTime() + 7 * 86400000)
+  const end = new Date(endDate.getTime() - 7 * 86400000)
+  const startBS = adToBS(start)
+  const endBS = adToBS(end)
+  if (!startBS || !endBS) return ''
+  const monthNames = locale === 'ne' ? BS_MONTH_NAMES_NE : BS_MONTH_NAMES_EN
+  if (startBS.month === endBS.month && startBS.year === endBS.year) {
+    return `${monthNames[startBS.month - 1]} ${startBS.year}`
   }
+  if (startBS.year === endBS.year) {
+    return `${monthNames[startBS.month - 1]} – ${monthNames[endBS.month - 1]} ${startBS.year}`
+  }
+  return `${monthNames[startBS.month - 1]} ${startBS.year} – ${monthNames[endBS.month - 1]} ${endBS.year}`
 }
 
 // ============================================================================
@@ -174,30 +171,26 @@ export function SchoolFullCalendar({
   }, [])
 
   const renderDayCellContent = useCallback((arg: DayCellContentArg) => {
-    if (calendarSystem !== 'bikram_sambat') {
+    const bs = calendarSystem === 'bikram_sambat' ? adToBS(arg.date) : null
+    if (!bs) {
       return (
         <span className="fc-daygrid-day-number">{arg.dayNumberText}</span>
       )
     }
 
-    try {
-      const bs = adToBS(arg.date)
-      const adDay = arg.dayNumberText.replace(/\D/g, '')
-      return (
-        <div className="fc-day-header-row">
-          <span className="fc-bs-date">
-            <span className="fc-daygrid-day-number">{bs.day}</span>
-            <span className="fc-date-label">BS</span>
-          </span>
-          <span className="fc-ad-date">
-            <span className="fc-ad-day-number">{adDay}</span>
-            <span className="fc-date-label">AD</span>
-          </span>
-        </div>
-      )
-    } catch {
-      return <span className="fc-daygrid-day-number">{arg.dayNumberText}</span>
-    }
+    const adDay = arg.dayNumberText.replace(/\D/g, '')
+    return (
+      <div className="fc-day-header-row">
+        <span className="fc-bs-date">
+          <span className="fc-daygrid-day-number">{bs.day}</span>
+          <span className="fc-date-label">BS</span>
+        </span>
+        <span className="fc-ad-date">
+          <span className="fc-ad-day-number">{adDay}</span>
+          <span className="fc-date-label">AD</span>
+        </span>
+      </div>
+    )
   }, [calendarSystem])
 
   const dayCellClassNames = useCallback((arg: DayCellContentArg) => {

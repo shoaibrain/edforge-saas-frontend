@@ -8,6 +8,7 @@
  */
 
 import { toBSString } from '@edforge/date-utils'
+import { i18n } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { schoolIsoDate } from './school-date'
 
@@ -138,6 +139,14 @@ export function formatTime(
 }
 
 /**
+ * Shown in place of a BS date when the AD date is outside the BS calendar's
+ * range, so an implausible date reads as one instead of as a real BS day.
+ */
+export function bsOutOfRangeMarker(): string {
+  return i18n.t('dates.outsideBsRange', { ns: 'payments' })
+}
+
+/**
  * Format an AD date string with optional dual AD + BS display.
  *
  * With settings: only appends BS when calendarSystem === 'bikram_sambat'
@@ -158,10 +167,6 @@ export function formatDateDual(
   const showDual = settings.calendarSystem === 'bikram_sambat' && settings.enableDualDateDisplay
   if (!showDual) return adStr
 
-  try {
-    const bsStr = toBSString(tenantIsoDay(dateStr, settings))
-    return `${adStr} (BS: ${bsStr})`
-  } catch {
-    return adStr
-  }
+  const bsStr = toBSString(tenantIsoDay(dateStr, settings))
+  return bsStr ? `${adStr} (BS: ${bsStr})` : `${adStr} (${bsOutOfRangeMarker()})`
 }
