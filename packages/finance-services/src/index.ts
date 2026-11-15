@@ -26,6 +26,8 @@ export {
   getBulkPreview,
   getBulkPreviewByGrade,
   invoicesService,
+  STATEMENT_PDF_MAX_LINES,
+  StatementTooLongError,
 } from './services/invoices.service'
 export type {
   InvoiceListParams,
