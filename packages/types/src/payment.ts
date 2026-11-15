@@ -415,6 +415,17 @@ export interface Receipt {
   }
   paidBy: string // Name of person who paid
   notes?: string
+  /**
+   * Sprint 11 Phase 2: voided (`cancelled`) and refunded payments keep a
+   * receipt that shows their state. Absent on an API that issues receipts
+   * for completed payments only. Kept here until @aibrains/shared-types
+   * publishes the receipt state fields.
+   */
+  status?: PaymentStatus
+  voidedAt?: string | null
+  voidReason?: string | null
+  /** Sum of the payment's non-failed refunds. */
+  refundedAmount?: number
 }
 
 
