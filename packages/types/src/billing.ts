@@ -500,9 +500,18 @@ export interface AgreementRelatedInvoice {
   issuedDate: string
 }
 
+/** FIN-AG.12 — the agreement lifecycle actions the audit trail records. */
+export type AgreementAuditAction =
+  | 'created'
+  | 'activated'
+  | 'versioned'
+  | 'updated'
+  | 'cancelled'
+  | 'overridden'
+
 /** FIN-AG.12 — one durable audit row of the agreement lifecycle. */
 export interface AgreementAuditEntry {
-  action: string
+  action: AgreementAuditAction
   actor: string
   at: string
   reason?: string
@@ -511,6 +520,8 @@ export interface AgreementAuditEntry {
 
 /** The detail read (GET .../agreements/:id); the extras are absent on older servers. */
 export interface AgreementDetail extends Agreement {
+  /** The version chain id (`versionParentId ?? id`); filters invoices priced by any version. */
+  agreementChainId?: string
   students?: AgreementStudentRef[]
   relatedInvoices?: AgreementRelatedInvoice[]
   auditTrail?: AgreementAuditEntry[]
@@ -531,6 +542,7 @@ export interface AgreementListSummary {
  */
 export interface StudentAgreementSummaryItem {
   agreementId: string
+  agreementChainId?: string
   title: string
   status: AgreementStatus
   termsVersion?: number
@@ -539,6 +551,10 @@ export interface StudentAgreementSummaryItem {
   coveredFeeTypes: string[]
   allocation: number
   billed: number
+  /** The part of `billed` paid; absent on older servers. */
+  paid?: number
+  /** The part of `billed` still owed; absent on older servers. */
+  outstanding?: number
   notYetBilled: number
 }
 

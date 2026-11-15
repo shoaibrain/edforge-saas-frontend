@@ -1676,6 +1676,8 @@
       "effective": "Effective",
       "allocation": "This student's allocation",
       "billed": "Billed so far",
+      "paid": "Paid",
+      "outstanding": "Outstanding",
       "notYetBilled": "Not yet billed",
       "notACharge": "An agreement does not change the balance until an invoice is issued.",
       "open": "Open agreement"

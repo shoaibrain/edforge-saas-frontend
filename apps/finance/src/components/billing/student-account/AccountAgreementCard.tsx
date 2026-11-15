@@ -73,6 +73,8 @@ function AgreementCard({
         />
         <Figure label={t('studentAccount.agreement.allocation')} value={money(item.allocation)} />
         <Figure label={t('studentAccount.agreement.billed')} value={money(item.billed)} />
+        <Figure label={t('studentAccount.agreement.paid')} value={money(item.paid)} />
+        <Figure label={t('studentAccount.agreement.outstanding')} value={money(item.outstanding)} />
         <Figure label={t('studentAccount.agreement.notYetBilled')} value={money(item.notYetBilled)} />
       </dl>
       <p className="border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-xs text-[rgb(var(--text-tertiary))]">

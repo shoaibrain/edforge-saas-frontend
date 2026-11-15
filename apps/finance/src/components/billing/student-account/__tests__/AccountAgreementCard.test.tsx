@@ -65,4 +65,29 @@ describe('AccountAgreementCard', () => {
     expect(screen.getByText('studentAccount.agreement.notACharge')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'studentAccount.agreement.open' })).toHaveAttribute('href', '/agreements/agr-1')
   })
+
+  it('shows paid and outstanding next to billed, and a dash when the server omits them', () => {
+    h.data = {
+      items: [
+        {
+          agreementId: 'agr-1', title: 'Sharma family', status: 'active',
+          effectiveFrom: '2026-04-14', effectiveTo: '2027-04-13', coveredFeeTypes: [],
+          allocation: 12000, billed: 4000, paid: 1500, outstanding: 2500, notYetBilled: 8000,
+        },
+        {
+          agreementId: 'agr-2', title: 'Older server', status: 'active',
+          effectiveFrom: '2026-04-14', effectiveTo: '2027-04-13', coveredFeeTypes: ['tuition'],
+          allocation: 100, billed: 50, notYetBilled: 50,
+        },
+      ],
+    }
+    render(<AccountAgreementCard schoolId="s" studentId="stu-1" settings={settings} format={format} />)
+    const [first, second] = screen.getAllByRole('region')
+    const figure = (region: HTMLElement, label: string) =>
+      Array.from(region.querySelectorAll('dt')).find((dt) => dt.textContent === label)?.nextElementSibling?.textContent
+    expect(figure(first, 'studentAccount.agreement.paid')).toBe('Rs 1500')
+    expect(figure(first, 'studentAccount.agreement.outstanding')).toBe('Rs 2500')
+    expect(figure(second, 'studentAccount.agreement.paid')).toBe('—')
+    expect(figure(second, 'studentAccount.agreement.outstanding')).toBe('—')
+  })
 })
