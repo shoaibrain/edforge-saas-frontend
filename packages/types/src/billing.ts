@@ -501,15 +501,37 @@ export interface AgreementStudentRef {
   studentNumber?: string
   gradeLevel?: string
   resolved: boolean
+  /** true when the school roster lists the student today. */
+  atSchool?: boolean
+  /** This student's share and what the chain billed and collected of it (absent on older servers). */
+  progress?: AgreementStudentProgress
+}
+
+/** A covered student's share; paid and outstanding are pro-rated to the agreement lines of each invoice. */
+export interface AgreementStudentProgress {
+  allocation: number
+  billed: number
+  paid: number
+  outstanding: number
+  notYetBilled: number
+  invoiceCount: number
 }
 
 /** FIN-AG.15 — an invoice issued under this agreement's chain. */
 export interface AgreementRelatedInvoice {
   invoiceId: string
   invoiceNumber: string
+  studentId?: string
   status: string
+  isOverdue?: boolean
+  /** The invoice's grand total, every line. */
   amount: number
   issuedDate: string
+  dueDate?: string
+  /** What the invoice still owes, every line. */
+  amountDue?: number
+  /** The lines this agreement priced; the rest of the invoice bills at standard rates. */
+  agreementShare?: number
 }
 
 /** FIN-AG.12 — one durable audit row of the agreement lifecycle. */
@@ -528,6 +550,15 @@ export interface AgreementDetail extends Agreement {
   students?: AgreementStudentRef[]
   relatedInvoices?: AgreementRelatedInvoice[]
   auditTrail?: AgreementAuditEntry[]
+  /** Display names for `createdBy`, `approvedBy` and `statusHistory[].changedBy`; an id the server cannot name is absent. */
+  actorNames?: Record<string, string>
+}
+
+/** A list row: the agreement plus its students' names and its invoices' figures (both absent on older servers). */
+export interface AgreementListItem extends Agreement {
+  studentNames?: Array<{ studentId: string; name?: string }>
+  /** The agreement's share of the invoices its chain priced; absent until it has priced one. */
+  figures?: { billed: number; collected: number; outstanding: number; lateInvoiceCount: number }
 }
 
 /** FIN-AG.14 — server-side counts on the agreements list response (`asOf` is not read). */

@@ -1,9 +1,9 @@
 /**
  * FIN-AG.2: agreement dates are picked in the school's calendar (BS for a
  * PABSON school), echoed in both calendars and POSTed as ISO AD, through the
- * real hook, api-client and MSW. The AG-D8 rules block the step client-side,
- * the far-date warning is acknowledged and sent, and the backend's date codes
- * come back as the wizard's own messages.
+ * real hook, api-client and MSW, on the one-page new-agreement form. The AG-D8
+ * rules stop Save client-side, the far-date warning is acknowledged and sent,
+ * and the backend's date codes come back on the date they concern.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
@@ -11,6 +11,8 @@ import { useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../../../test-utils/mocks/server'
+import type * as StudentsSection from '../AgreementStudentsSection'
+import type * as FinanceServices from '@edforge/finance-services'
 
 const settings = vi.hoisted(() => ({
   current: {
@@ -34,6 +36,9 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
 }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => String(n) }) }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
 
 const t = (k: string, o?: Record<string, unknown>) => {
   if (!o) return k
@@ -47,9 +52,10 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t, i18n: { language: 'en' } }),
 }))
 
-// Step 1 is not under test: fill it with a valid family on mount.
-vi.mock('../Step1FamilyMembers', () => ({
-  Step1FamilyMembers: ({ onChange }: { onChange: (p: Record<string, unknown>) => void }) => {
+// Students and payer are not under test: fill them with a valid family on mount.
+vi.mock('../AgreementStudentsSection', async (importOriginal) => ({
+  ...(await importOriginal<typeof StudentsSection>()),
+  AgreementStudentsSection: ({ onChange }: { onChange: (p: Record<string, unknown>) => void }) => {
     useEffect(() => {
       onChange({
         title: 'Siblings',
@@ -57,30 +63,39 @@ vi.mock('../Step1FamilyMembers', () => ({
         members: [{ studentId: 'stu-a', studentName: 'Student A' }],
       })
     }, [])
-    return <div>step 1</div>
+    return <div>students</div>
   },
+  AgreementPayerSection: () => <div>payer</div>,
+}))
+// The reads beside the form are not under test; the create goes through the real hook.
+vi.mock('@edforge/finance-services', async (importOriginal) => ({
+  ...(await importOriginal<typeof FinanceServices>()),
+  useFeeStructures: () => ({ data: [] }),
+  useCurrentAcademicYear: () => ({ data: undefined }),
+  useEnrolledStudents: () => ({ data: undefined }),
+  getStudentAgreementSummary: async () => ({ items: [] }),
 }))
 
-import { AgreementCreateWizard } from '../AgreementCreateWizard'
+import { AgreementCreateForm } from '../AgreementCreateForm'
 
 const CREATE_URL = '*/finance/schools/s-1/agreements'
 
-function renderWizard() {
+function renderForm() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const onComplete = vi.fn()
   render(
     <QueryClientProvider client={client}>
-      <AgreementCreateWizard schoolId="s-1" onComplete={onComplete} onCancel={vi.fn()} />
+      <AgreementCreateForm schoolId="s-1" onComplete={onComplete} />
     </QueryClientProvider>,
   )
   return { onComplete }
 }
 
-const next = () => fireEvent.click(screen.getByRole('button', { name: /agreement\.wizard\.footer\.next/ }))
+const save = () => fireEvent.click(screen.getByRole('button', { name: /agreement\.form\.summary\.save/ }))
 
-async function toTerms() {
-  await waitFor(() => expect(screen.getByRole('button', { name: /footer\.next/ })).toBeEnabled())
-  next()
+/** Students are in; pick Tuition and put the whole total on the one student. */
+async function fillAmounts() {
+  await screen.findByText('students')
   fireEvent.click(within(screen.getByTestId('finance-wizard-feetypes')).getAllByRole('button')[0])
   const [total, allocation] = screen
     .getAllByRole('textbox')
@@ -108,15 +123,13 @@ function captureCreate(status = 201, body: Record<string, unknown> = { id: 'agr-
   return bodies
 }
 
-const createDraft = () =>
-  fireEvent.click(screen.getByRole('button', { name: /agreement\.wizard\.review\.createDraft/ }))
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   // 06:00 UTC is 11:45 in Kathmandu: the school's today is 2026-11-15 (BS 2083/07/30).
   vi.setSystemTime(new Date('2026-11-15T06:00:00Z'))
   settings.current = { ...settings.current, calendarSystem: 'bikram_sambat' }
 })
+
 afterEach(() => {
   vi.useRealTimers()
   cleanup()
@@ -125,8 +138,8 @@ afterEach(() => {
 describe('agreement dates in a BS school', () => {
   it('BS picks are echoed in both calendars and POSTed as ISO AD', async () => {
     const bodies = captureCreate()
-    const { onComplete } = renderWizard()
-    await toTerms()
+    const { onComplete } = renderForm()
+    await fillAmounts()
 
     pickBs(0, '23 Kartik 2083')
     pickBs(1, '22 Kartik 2084', 1)
@@ -137,17 +150,14 @@ describe('agreement dates in a BS school', () => {
     expect(screen.getByTestId('agreement-effectiveTo-echo')).toHaveTextContent('"ad":"2027-11-08"')
     expect(screen.getByText('agreement.wizard.terms.termLength {"count":366}')).toBeInTheDocument()
 
-    next()
-    expect(screen.getByTestId('agreement-review-period')).toHaveTextContent(/2083\/07\/23.*2084\/07\/22/)
-    createDraft()
-
+    save()
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith('agr-new'))
-    expect(bodies[0]).toMatchObject({ effectiveFrom: '2026-11-08', effectiveTo: '2027-11-08' })
+    expect(bodies[0]).toMatchObject({ effectiveFrom: '2026-11-08', effectiveTo: '2027-11-08', billingFrequency: 'annual' })
     expect(bodies[0]).not.toHaveProperty('acknowledgeDateWarning')
   })
 })
 
-describe('AG-D8 date rules block the Terms step', () => {
+describe('AG-D8 date rules stop Save', () => {
   beforeEach(() => {
     settings.current = { ...settings.current, calendarSystem: 'gregorian' }
   })
@@ -163,41 +173,43 @@ describe('AG-D8 date rules block the Terms step', () => {
     ['a term over 400 days', '2026-11-01', '2027-12-06', 'agreement.wizard.validation.termTooLong {"max":400}'],
     ['a term already ended', '2026-01-01', '2026-11-14', 'agreement.wizard.validation.alreadyEnded'],
   ])('%s', async (_case, from, to, message) => {
-    renderWizard()
-    await toTerms()
+    const bodies = captureCreate()
+    renderForm()
+    await fillAmounts()
     typeDates(from, to)
-    expect(screen.getByText(message)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /footer\.next/ })).toBeDisabled()
+    expect(screen.getAllByText(message).length).toBeGreaterThan(0)
+    save()
+    expect(screen.getByRole('alert')).toHaveTextContent(/agreement\.form\.summary\.fix/)
+    expect(bodies).toHaveLength(0)
   })
 
-  it('marks an out-of-range date instead of showing a BS date', async () => {
-    renderWizard()
-    await toTerms()
+  it('a BS year typed as AD is offered converted', async () => {
+    renderForm()
+    await fillAmounts()
     typeDates('2083-07-23', '2083-12-30')
-    expect(screen.getByTestId('agreement-effectiveFrom-echo')).toHaveTextContent(
-      'agreement.wizard.terms.dateEchoOutOfRange {"ad":"2083-07-23","marker":"dates.outsideBsRange"}',
-    )
+    fireEvent.click(screen.getAllByRole('button', { name: /agreement\.form\.term\.useAd/ })[0])
+    expect((document.getElementById('agreement-effectiveFrom') as HTMLInputElement).value).toContain('2026-11-08')
   })
 
   it('a date beyond two years needs the acknowledgement, which is sent', async () => {
     const bodies = captureCreate()
-    renderWizard()
-    await toTerms()
+    renderForm()
+    await fillAmounts()
     typeDates('2028-12-01', '2029-06-30')
 
     expect(screen.getByText('agreement.wizard.terms.dateWarning')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /footer\.next/ })).toBeDisabled()
+    save()
+    expect(bodies).toHaveLength(0)
     fireEvent.click(screen.getByRole('checkbox', { name: 'agreement.wizard.terms.acknowledgeDateWarning' }))
-    next()
-    createDraft()
+    save()
 
     await waitFor(() => expect(bodies).toHaveLength(1))
     expect(bodies[0]).toMatchObject({ effectiveFrom: '2028-12-01', acknowledgeDateWarning: true })
   })
 
   it('a changed date needs a fresh acknowledgement', async () => {
-    renderWizard()
-    await toTerms()
+    renderForm()
+    await fillAmounts()
     typeDates('2028-12-01', '2029-06-30')
     const box = screen.getByRole('checkbox', { name: 'agreement.wizard.terms.acknowledgeDateWarning' })
     fireEvent.click(box)
@@ -214,12 +226,11 @@ describe('backend date refusals', () => {
 
   async function submitWith(status: number, body: Record<string, unknown>) {
     const bodies = captureCreate(status, body)
-    renderWizard()
-    await toTerms()
+    renderForm()
+    await fillAmounts()
     fireEvent.change(document.getElementById('agreement-effectiveFrom')!, { target: { value: '2026-12-01' } })
     fireEvent.change(document.getElementById('agreement-effectiveTo')!, { target: { value: '2027-06-30' } })
-    next()
-    createDraft()
+    save()
     await waitFor(() => expect(bodies.length).toBeGreaterThan(0))
     return bodies
   }
@@ -234,6 +245,7 @@ describe('backend date refusals', () => {
     errors: [{ path: [field], message: 'refused', code: 'custom' }],
     details: { validationErrors: [{ path: field, message: 'refused' }] },
   })
+
   /** The field wrapper (label + control + error) of a date field. */
   const fieldOf = (field: string) => document.getElementById(`agreement-${field}`)!.parentElement!
 
@@ -242,17 +254,14 @@ describe('backend date refusals', () => {
     ['AGREEMENT_DATE_ORDER', 'effectiveTo', 'agreement.wizard.validation.dateOrder'],
     ['AGREEMENT_TERM_TOO_LONG', 'effectiveTo', 'agreement.wizard.validation.termTooLong {"max":400}'],
     ['AGREEMENT_ALREADY_ENDED', 'effectiveTo', 'agreement.wizard.validation.alreadyEnded'],
-  ])('%s is shown on %s on the Terms step', async (code, field, message) => {
+  ])('%s is shown on %s', async (code, field, message) => {
     await submitWith(400, refusal(code, field))
-    await screen.findByText(message)
-    expect(fieldOf(field)).toHaveTextContent(message)
-    expect(screen.getByTestId('finance-wizard-feetypes')).toBeInTheDocument()
+    await waitFor(() => expect(fieldOf(field)).toHaveTextContent(message))
   })
 
   it('a validation-pipe refusal is placed on errors[0].path[0]', async () => {
     await submitWith(400, pipeRefusal('AGREEMENT_DATE_OUT_OF_RANGE', 'effectiveFrom'))
-    await screen.findByText('agreement.wizard.validation.dateOutOfRange')
-    expect(fieldOf('effectiveFrom')).toHaveTextContent('agreement.wizard.validation.dateOutOfRange')
+    await waitFor(() => expect(fieldOf('effectiveFrom')).toHaveTextContent('agreement.wizard.validation.dateOutOfRange'))
     expect(fieldOf('effectiveTo')).not.toHaveTextContent('agreement.wizard.validation.dateOutOfRange')
   })
 
@@ -267,8 +276,6 @@ describe('backend date refusals', () => {
       warnings: [{ code: 'AGREEMENT_DATE_FAR_FROM_TODAY', field: 'effectiveTo', date: '2027-06-30', today: '2026-11-15', message: 'far' }],
     })
     const box = await screen.findByRole('checkbox', { name: 'agreement.wizard.terms.acknowledgeDateWarning' })
-    expect(screen.getByRole('button', { name: /footer\.next/ })).toBeDisabled()
-
     server.use(
       http.post(CREATE_URL, async ({ request }) => {
         bodies.push((await request.json()) as Record<string, unknown>)
@@ -276,8 +283,7 @@ describe('backend date refusals', () => {
       }),
     )
     fireEvent.click(box)
-    next()
-    createDraft()
+    save()
     await waitFor(() => expect(bodies).toHaveLength(2))
     const { acknowledgeDateWarning, ...rest } = bodies[1]
     expect(acknowledgeDateWarning).toBe(true)

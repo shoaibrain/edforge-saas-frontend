@@ -13,35 +13,45 @@
 
 import { useMemo, useState } from 'react'
 import {
+  Avatar,
   TanstackDataTable,
   PageHeader,
   StatBand,
+  cn,
   type StatMetric,
   type ColumnDef,
   useServerSearch,
 } from '@edforge/ui'
-import { UuidBadge } from '@edforge/archetype'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { Plus, FileSignature } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import type { Agreement, AgreementStatus } from '@edforge/types'
+import type { AgreementListItem, AgreementStatus } from '@edforge/types'
+import { useCurrency } from '@edforge/types/use-currency'
 import {
   useAgreements,
   buildServerPaginationProps,
 } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDateDual } from '../../../utils/format-date'
+import { formatDate } from '../../../utils/format-date'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { feeTypeLabel } from '../../../components/shared/fee-types'
+import { agreedTotal, termStanding } from '../../../components/billing/agreement-detail/agreement-figures'
 import { FinanceStatusChip } from '../../../components/shared'
 import { useServerTableLabels } from '../../../lib/server-table-labels'
 
 type AgreementStatusFilter = '' | AgreementStatus
+
+const isEnded = (a: AgreementListItem) => a.status === 'cancelled' || a.status === 'expired' || a.status === 'superseded'
 
 export default function AgreementsListPage() {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
+  const { format } = useCurrency(settings)
+  const today = useSchoolToday()
 
   const [statusFilter, setStatusFilter] = useState<AgreementStatusFilter>('')
 
@@ -62,9 +72,9 @@ export default function AgreementsListPage() {
     partial,
     loadMore,
     isFetchingNextPage,
-    totalLoaded,
     summary,
   } = useAgreements(schoolId ?? '', filters)
+  const rows = agreements as AgreementListItem[]
 
   const serverTableLabels = useServerTableLabels()
   const { serverPagination, isFetching } = buildServerPaginationProps({
@@ -81,89 +91,170 @@ export default function AgreementsListPage() {
   // active today; the fallback can only count what is loaded.
   const kpi = useMemo(() => {
     if (summary) return { ...summary, suffix: '' }
-    const active = agreements.filter((a) => a.status === 'active')
-    const draftCount = agreements.filter((a) => a.status === 'draft').length
+    const active = rows.filter((a) => a.status === 'active')
+    const draftCount = rows.filter((a) => a.status === 'draft').length
     const studentsCovered = new Set(active.flatMap((a) => a.studentIds)).size
     return { activeCount: active.length, draftCount, studentsCovered, suffix: countSuffix }
-  }, [agreements, summary, countSuffix])
+  }, [rows, summary, countSuffix])
 
-  const columns = useMemo<ColumnDef<Agreement, unknown>[]>(
+  // Money from the loaded rows: agreed on agreements in force today, still
+  // owed on every agreement's invoices (a cancelled one's debt is still owed).
+  const money = useMemo(() => {
+    const inForce = rows.filter((a) => a.status === 'active' && termStanding(a.effectiveFrom, a.effectiveTo, today).state === 'running')
+    const withFigures = rows.filter((a) => a.figures)
+    return {
+      agreed: inForce.reduce((sum, a) => sum + agreedTotal(a.terms), 0),
+      owed: withFigures.reduce((sum, a) => sum + (a.figures?.outstanding ?? 0), 0),
+      lateAgreements: withFigures.filter((a) => (a.figures?.lateInvoiceCount ?? 0) > 0).length,
+      known: rows.length === 0 || rows.some((a) => a.studentNames),
+    }
+  }, [rows, today])
+
+  const columns = useMemo<ColumnDef<AgreementListItem, unknown>[]>(
     () => [
       {
         accessorKey: 'title',
-        header: t('agreement.list.title'),
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <div className="truncate font-medium text-[rgb(var(--text-primary))]">
-              {row.original.title}
+        header: t('agreement.list.agreement'),
+        size: 260,
+        cell: ({ row }) => {
+          const a = row.original
+          const fees = a.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ')
+          return (
+            <div className="min-w-0">
+              <div className={cn('truncate font-semibold', isEnded(a) ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>
+                {a.title}
+              </div>
+              <div className="truncate text-xs text-[rgb(var(--text-tertiary))]">
+                {[a.payer?.name, t(`agreement.type.${a.agreementType}`), fees].filter(Boolean).join(' · ')}
+              </div>
             </div>
-            <div className="text-2xs text-[rgb(var(--text-tertiary))]">
-              <UuidBadge value={row.original.id} />
-            </div>
-          </div>
-        ),
-        enableSorting: true,
-      },
-      {
-        accessorKey: 'status',
-        header: t('agreement.list.type'),
-        id: 'agreementType',
-        accessorFn: (row) => row.agreementType,
-        cell: ({ row }) => (
-          <span className="text-[rgb(var(--text-secondary))]">
-            {t(`agreement.type.${row.original.agreementType}`)}
-          </span>
-        ),
+          )
+        },
         enableSorting: true,
       },
       {
         id: 'students',
         header: t('agreement.list.students'),
+        size: 190,
         accessorFn: (row) => row.studentIds.length,
-        cell: ({ row }) => (
-          <span className="text-[rgb(var(--text-secondary))]">
-            {t('agreement.list.studentCount', {
-              count: row.original.studentIds.length,
-            })}
-          </span>
-        ),
-        meta: { align: 'center' as const },
+        cell: ({ row }) => {
+          const names = (row.original.studentNames ?? []).filter((n) => n.name)
+          if (names.length === 0) {
+            return <span className="text-[rgb(var(--text-secondary))]">{t('agreement.list.studentCount', { count: row.original.studentIds.length })}</span>
+          }
+          const shown = names.slice(0, 3)
+          const more = row.original.studentIds.length - shown.length
+          return (
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex flex-none -space-x-2">
+                {shown.map((n) => (
+                  <Avatar key={n.studentId} name={n.name!} src={avatarUrl('student', n.studentId)} size="xs" className="ring-2 ring-[rgb(var(--background-primary))]" />
+                ))}
+              </span>
+              <span className="truncate text-sm text-[rgb(var(--text-secondary))]">
+                {shown.map((n) => n.name!.split(' ')[0]).join(', ')}
+                {more > 0 && ` ${t('agreement.list.more', { count: more })}`}
+              </span>
+            </div>
+          )
+        },
         enableSorting: true,
       },
       {
         id: 'effective',
-        header: t('agreement.list.effective'),
+        header: t('agreement.list.term'),
+        size: 180,
         accessorFn: (row) => row.effectiveFrom,
-        cell: ({ row }) => (
-          <span className="text-[rgb(var(--text-secondary))]">
-            {t('agreement.effectivePeriod', {
-              from: formatDateDual(row.original.effectiveFrom, settings),
-              to: formatDateDual(row.original.effectiveTo, settings),
-            })}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const a = row.original
+          const term = termStanding(a.effectiveFrom, a.effectiveTo, today)
+          const note = a.status === 'cancelled'
+            ? t('agreement.list.termCancelled')
+            : a.status === 'draft'
+              ? t('agreement.list.termDraft')
+              : term.state === 'running'
+                ? t('agreement.page.daysLeft', { count: term.daysLeft })
+                : term.state === 'upcoming'
+                  ? t('agreement.page.startsIn', { count: term.startsIn })
+                  : t('agreement.list.termEnded')
+          return (
+            <div className="whitespace-nowrap">
+              <div className="text-sm text-[rgb(var(--text-primary))]">{formatDate(a.effectiveFrom, settings)} – {formatDate(a.effectiveTo, settings)}</div>
+              <div className="text-xs text-[rgb(var(--text-tertiary))]">{note}</div>
+            </div>
+          )
+        },
         enableSorting: true,
       },
       {
-        id: 'coveredFeeTypes',
-        header: t('agreement.list.coveredFeeTypes'),
-        accessorFn: (row) => row.coveredFeeTypes.join(', '),
+        id: 'agreed',
+        header: t('agreement.page.figures.agreed'),
+        size: 120,
+        accessorFn: (row) => agreedTotal(row.terms),
         cell: ({ row }) => (
-          <span className="text-xs text-[rgb(var(--text-tertiary))]">
-            {row.original.coveredFeeTypes.join(', ') || '—'}
-          </span>
+          <span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{format(agreedTotal(row.original.terms), { decimals: 0 })}</span>
         ),
+        meta: { align: 'right' as const },
+        enableSorting: true,
+      },
+      {
+        id: 'collected',
+        header: t('agreement.page.figures.collected'),
+        size: 220,
+        accessorFn: (row) => row.figures?.collected ?? -1,
+        cell: ({ row }) => {
+          const a = row.original
+          const f = a.figures
+          if (!f) {
+            if (!a.studentNames) return <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
+            const never = a.status === 'draft' || a.status === 'cancelled'
+            return <span className="whitespace-nowrap text-xs text-[rgb(var(--text-tertiary))]">{t(never ? 'agreement.list.neverBilled' : 'agreement.list.notBilledYet')}</span>
+          }
+          const paidPct = f.billed > 0 ? Math.min(100, (f.collected / f.billed) * 100) : 0
+          const duePct = f.billed > 0 ? Math.min(100 - paidPct, (f.outstanding / f.billed) * 100) : 0
+          return (
+            <div className="w-full min-w-0">
+              <div
+                role="img"
+                aria-label={t('agreement.page.students.progressLabel', { paid: format(f.collected), due: format(f.outstanding) })}
+                className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]"
+              >
+                <span className="block h-1.5 bg-[rgb(var(--state-success-fg))]" style={{ width: `${paidPct}%` }} />
+                <span className="block h-1.5 bg-[rgb(var(--state-danger-fg))]" style={{ width: `${duePct}%` }} />
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 whitespace-nowrap text-xs">
+                <span className="tabular-nums text-[rgb(var(--text-secondary))]">
+                  {format(f.collected, { decimals: 0 })} · {Math.round(paidPct)}%
+                </span>
+                {f.outstanding > 0 && (
+                  <span
+                    className={cn(
+                      'inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 font-medium',
+                      f.lateInvoiceCount > 0
+                        ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]'
+                        : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+                    )}
+                  >
+                    {t(f.lateInvoiceCount > 0 ? 'agreement.list.late' : 'agreement.list.owed', { amount: format(f.outstanding, { decimals: 0 }) })}
+                  </span>
+                )}
+              </div>
+            </div>
+          )
+        },
+        enableSorting: true,
       },
       {
         id: 'status',
         accessorKey: 'status',
         header: t('invoices.status'),
+        size: 110,
         cell: ({ row }) => <FinanceStatusChip status={row.original.status} />,
         meta: { align: 'center' as const },
         enableSorting: true,
       },
     ],
-    [t, settings],
+    [t, settings, today, format],
   )
 
   if (!schoolId) {
@@ -176,43 +267,50 @@ export default function AgreementsListPage() {
 
   const STATUS_PRESETS = [
     { label: t('agreement.presets.all'), value: '' },
+    { label: t('agreement.presets.inForce'), value: 'active' },
     { label: t('agreement.presets.draft'), value: 'draft' },
-    { label: t('agreement.presets.active'), value: 'active' },
     { label: t('agreement.presets.cancelled'), value: 'cancelled' },
     { label: t('agreement.presets.expired'), value: 'expired' },
   ]
 
   const metrics: StatMetric[] = [
     {
-      label: t('agreement.stats.total'),
-      value: `${totalLoaded}${countSuffix}`,
-      iconSignature: 'finance',
-      state: 'normal',
-      primary: true,
-    },
-    {
-      label: t('agreement.stats.active'),
+      label: t('agreement.stats.inForce'),
       value: `${kpi.activeCount}${kpi.suffix}`,
       iconSignature: 'overview',
       state: 'normal',
+      primary: true,
+      sub: t('agreement.stats.covering', { count: kpi.studentsCovered }),
     },
     {
-      label: t('agreement.stats.draft'),
-      value: `${kpi.draftCount}${kpi.suffix}`,
-      iconSignature: 'finance_receipt',
-      state: 'normal',
-    },
-    {
-      label: t('agreement.stats.students'),
-      value: `${kpi.studentsCovered}${kpi.suffix}`,
+      label: t('agreement.stats.agreedInForce'),
+      value: `${format(money.agreed, { decimals: 0 })}${countSuffix}`,
       iconSignature: 'fees',
       state: 'normal',
+      sub: t('agreement.stats.agreedSub'),
+    },
+    {
+      label: t('agreement.stats.stillOwed'),
+      value: money.known ? `${format(money.owed)}${countSuffix}` : '—',
+      iconSignature: 'finance_receipt',
+      state: money.owed > 0 ? 'critical' : 'normal',
+      sub: money.known
+        ? money.lateAgreements > 0
+          ? t('agreement.stats.lateAgreements', { count: money.lateAgreements })
+          : t('agreement.stats.nothingLate')
+        : undefined,
+    },
+    {
+      label: t('agreement.stats.draftsWaiting'),
+      value: kpi.draftCount > 0 ? `${kpi.draftCount}${kpi.suffix}` : t('agreement.stats.none'),
+      iconSignature: 'finance',
+      state: kpi.draftCount > 0 ? 'warn' : 'muted',
+      sub: t('agreement.stats.draftsSub'),
     },
   ]
 
   return (
     <div className="p-6 space-y-5">
-      <h1 className="sr-only">{t('agreement.title')}</h1>
 
       <PageHeader
         mode="pagebar"
@@ -226,13 +324,18 @@ export default function AgreementsListPage() {
         ]}
       />
 
-      <StatBand metrics={metrics} ariaLabel={t('agreement.stats.total')} />
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{t('agreement.title')}</h1>
+        <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('agreement.list.lead')}</p>
+      </div>
 
-      <TanstackDataTable<Agreement>
+      <StatBand metrics={metrics} ariaLabel={t('agreement.stats.label')} />
+
+      <TanstackDataTable<AgreementListItem>
         labels={serverTableLabels}
         className="min-h-96"
         columns={columns}
-        data={agreements}
+        data={rows}
         getRowId={(row) => row.id}
         isLoading={isLoading}
         isFetching={isFetching}

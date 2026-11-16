@@ -107,7 +107,9 @@ describe('Agreement detail — FIN-AG.16', () => {
     expect(screen.getByRole('link', { name: 'Sita Sharma' })).toHaveAttribute('href', '/accounts/stu-1')
     expect(screen.getByText(/S-001/)).toBeInTheDocument()
     expect(screen.getByText('agreement.detail.unknownStudent')).toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    const accountLinks = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/accounts/'))
+    expect(accountLinks.map((a) => a.getAttribute('href'))).toEqual(['/accounts/stu-1'])
+    expect(screen.getByRole('link', { name: /agreement\.page\.students\.profile/ })).toHaveAttribute('href', '/academics/students/stu-1')
   })
 
   it('lists related invoices with links', () => {
@@ -119,7 +121,9 @@ describe('Agreement detail — FIN-AG.16', () => {
     }
     render(<AgreementDetailPage />)
     expect(screen.getByText('agreement.detail.relatedInvoices')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'INV-0001' })).toHaveAttribute('href', '/invoices/inv-1')
+    const links = screen.getAllByRole('link', { name: 'INV-0001' })
+    expect(links.length).toBeGreaterThan(0)
+    for (const link of links) expect(link).toHaveAttribute('href', '/invoices/inv-1')
   })
 
   it('shows the audit trail', () => {
@@ -131,10 +135,10 @@ describe('Agreement detail — FIN-AG.16', () => {
       ],
     }
     render(<AgreementDetailPage />)
-    expect(screen.getByText('agreement.detail.auditTrail')).toBeInTheDocument()
+    expect(screen.getByText('agreement.page.history.title')).toBeInTheDocument()
     expect(screen.getByText('agreement.detail.auditAction.activated')).toBeInTheDocument()
     expect(screen.getByText('agreement.detail.auditAction.created')).toBeInTheDocument()
-    expect(screen.getByText('New family')).toBeInTheDocument()
+    expect(screen.getByText('“New family”')).toBeInTheDocument()
   })
 
   it('labels in-place edits and fee overrides', () => {
@@ -151,12 +155,22 @@ describe('Agreement detail — FIN-AG.16', () => {
   })
 
   it('links to the invoice list filtered by the agreement chain', () => {
-    h.agreement = { ...BASE, agreementChainId: 'chain-1', relatedInvoices: [] }
+    h.agreement = {
+      ...BASE,
+      agreementChainId: 'chain-1',
+      relatedInvoices: [{ invoiceId: 'inv-1', invoiceNumber: 'INV-0001', status: 'issued', amount: 1200, issuedDate: '2026-09-02' }],
+    }
     render(<AgreementDetailPage />)
     expect(screen.getByRole('link', { name: 'agreement.detail.viewInvoices' })).toHaveAttribute(
       'href',
       '/invoices?agreementChainId=chain-1&agreementTitle=Sharma+family',
     )
+  })
+
+  it('offers no invoice-list link when nothing is billed yet', () => {
+    h.agreement = { ...BASE, agreementChainId: 'chain-1', relatedInvoices: [] }
+    render(<AgreementDetailPage />)
+    expect(screen.queryByRole('link', { name: 'agreement.detail.viewInvoices' })).not.toBeInTheDocument()
   })
 
   it('offers no invoice-list link without the chain id', () => {

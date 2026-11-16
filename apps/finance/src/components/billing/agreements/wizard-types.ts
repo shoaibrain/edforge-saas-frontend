@@ -57,6 +57,8 @@ export type WizardStep = 0 | 1 | 2
 export interface WizardMember {
   studentId: string
   studentName: string
+  gradeLevel?: string
+  studentNumber?: string
 }
 
 export interface WizardState {
@@ -67,6 +69,8 @@ export interface WizardState {
   payerPhone: string
   payerEmail: string
   members: WizardMember[]
+  /** The linked family's name, for the suggested title; not sent. */
+  familyName?: string
   // Step 2 — terms
   agreementType: AgreementType
   coveredFeeTypes: FeeType[]
@@ -337,4 +341,12 @@ export function buildCreateDto(
     ...(state.familyId.trim() ? { familyId: state.familyId.trim() } : {}),
     ...(state.acknowledgeDateWarning ? { acknowledgeDateWarning: true } : {}),
   }
+}
+
+/** "Chaudhary family 2083/84" for a linked family, one student's name for one student; nothing to guess otherwise. */
+export function suggestTitle(members: WizardMember[], yearName?: string, familyName?: string): string {
+  if (members.length === 0) return ''
+  const family = familyName && (/\bfamily\b/i.test(familyName) ? familyName : `${familyName} family`)
+  const base = family || (members.length === 1 ? members[0].studentName : '')
+  return base ? [base, yearName].filter(Boolean).join(' ') : ''
 }
