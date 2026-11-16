@@ -88,6 +88,12 @@ export function AgreementStudentsSection({
   const siblings = (familyData?.siblings ?? []).filter((s) => !memberIds.has(s.studentId) && (!s.status || s.status === 'active'))
   const linked = !!family && state.familyId === family.id
 
+  // A prefilled family id arrives without the family's name; take it from the lookup.
+  useEffect(() => {
+    if (linked && family && state.familyName !== family.name) onChange({ familyName: family.name })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked, family?.name])
+
   const add = (member: WizardMember) => {
     if (memberIds.has(member.studentId) || members.length >= MAX_AGREEMENT_STUDENTS) return
     onChange({ members: [...members, member] })

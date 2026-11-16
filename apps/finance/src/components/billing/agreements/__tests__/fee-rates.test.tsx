@@ -55,6 +55,7 @@ describe('form helpers', () => {
     expect(suggestTitle([a, b], '2083/84')).toBe('')
     expect(suggestTitle([a, b], '2083/84', 'Thakur')).toBe('Thakur family 2083/84')
     expect(suggestTitle([a], '2083/84')).toBe('Abishek Kumar Thakur 2083/84')
+    expect(suggestTitle([a, b], '2083/84', 'Chaudhary family (E2E)')).toBe('Chaudhary family (E2E) 2083/84')
   })
 })
 

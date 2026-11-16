@@ -19,13 +19,13 @@ import { Button, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { useCurrency } from '@edforge/types/use-currency'
-import type { FeeFrequency, FeeType, StudentAgreementSummary } from '@edforge/types'
+import type { AgreementDetail, FeeFrequency, FeeType, StudentAgreementSummary } from '@edforge/types'
 import {
   agreementKeys,
   getStudentAgreementSummary,
   useCreateAgreement,
+  useAgreement,
   useCurrentAcademicYear,
-  useEnrolledStudents,
   useFeeStructures,
 } from '@edforge/finance-services'
 import { AGREEMENT_MAX_TERM_DAYS, agreementDateRefusal } from '@aibrains/shared-types'
@@ -55,20 +55,10 @@ import {
 
 type DateField = 'effectiveFrom' | 'effectiveTo'
 
-/** What "New agreement for these students" (cancelled and expired pages) carries. */
-export interface AgreementPrefill {
-  studentIds?: string[]
-  payerName?: string
-  payerPhone?: string
-  payerEmail?: string
-  familyId?: string
-  feeTypes?: string[]
-  plan?: string
-}
-
 export interface AgreementCreateFormProps {
   schoolId: string
-  prefill?: AgreementPrefill
+  /** "New agreement for these students": start from this agreement's students, payer, family, fees and plan. */
+  fromAgreementId?: string
   onComplete: (agreementId: string) => void
   cancelTo?: string
 }
@@ -82,7 +72,7 @@ function overlaps(aFrom: string, aTo: string, bFrom: string, bTo: string): boole
   return aFrom <= bTo && bFrom <= aTo
 }
 
-export function AgreementCreateForm({ schoolId, prefill, onComplete, cancelTo = '/agreements' }: AgreementCreateFormProps) {
+export function AgreementCreateForm({ schoolId, fromAgreementId, onComplete, cancelTo = '/agreements' }: AgreementCreateFormProps) {
   const { t } = useTranslation('payments')
   const canManage = usePermission('manage', 'billing', schoolId)
   const settings = useFinanceSettings()
@@ -92,15 +82,7 @@ export function AgreementCreateForm({ schoolId, prefill, onComplete, cancelTo = 
   const { data: structures } = useFeeStructures(schoolId)
   const { data: academicYear } = useCurrentAcademicYear(schoolId)
 
-  const [state, setState] = useState<WizardState>(() => ({
-    ...initialWizardState(),
-    billingFrequency: (prefill?.plan as FeeFrequency) || 'annual',
-    payerName: prefill?.payerName ?? '',
-    payerPhone: prefill?.payerPhone ?? '',
-    payerEmail: prefill?.payerEmail ?? '',
-    familyId: prefill?.familyId ?? '',
-    coveredFeeTypes: (prefill?.feeTypes ?? []) as FeeType[],
-  }))
+  const [state, setState] = useState<WizardState>(() => ({ ...initialWizardState(), billingFrequency: 'annual' }))
   const [tried, setTried] = useState(false)
   const [serverErrors, setServerErrors] = useState<string[]>([])
   const [serverDateError, setServerDateError] = useState<{ field: DateField; message: string } | undefined>()
@@ -121,24 +103,30 @@ export function AgreementCreateForm({ schoolId, prefill, onComplete, cancelTo = 
     })
   }
 
-  // "New agreement for these students": resolve the ids to names once the roster arrives.
-  const prefillIds = prefill?.studentIds ?? []
-  const { data: roster } = useEnrolledStudents(schoolId, { enabled: prefillIds.length > 0 })
+  // "New agreement for these students": start from that agreement once it loads.
+  const { data: source } = useAgreement(schoolId, fromAgreementId ?? '')
   const prefilled = useRef(false)
   useEffect(() => {
-    if (prefilled.current || prefillIds.length === 0 || !roster) return
+    if (prefilled.current || !fromAgreementId || !source) return
     prefilled.current = true
-    const byId = new Map(roster.map((s) => [s.studentId, s]))
+    const detail = source as AgreementDetail
+    const named = new Map((detail.students ?? []).map((st) => [st.studentId, st]))
     patch({
-      members: prefillIds.flatMap((id) => {
-        const s = byId.get(id)
-        return s
-          ? [{ studentId: id, studentName: s.fullName || `${s.firstName} ${s.lastName}`.trim(), gradeLevel: s.currentGradeLevel, ...(s.studentNumber && { studentNumber: s.studentNumber }) }]
+      members: detail.studentIds.flatMap((id) => {
+        const st = named.get(id)
+        return st?.resolved && st.name
+          ? [{ studentId: id, studentName: st.name, ...(st.gradeLevel && { gradeLevel: st.gradeLevel }), ...(st.studentNumber && { studentNumber: st.studentNumber }) }]
           : []
       }),
+      payerName: detail.payer.name,
+      payerPhone: detail.payer.phone ?? '',
+      payerEmail: detail.payer.email ?? '',
+      familyId: detail.familyId ?? '',
+      coveredFeeTypes: detail.coveredFeeTypes as FeeType[],
+      billingFrequency: detail.billingFrequency as FeeFrequency,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roster])
+  }, [source])
 
   // A student already on an agreement in force, or a draft, for these dates.
   const summaries = useQueries({
@@ -184,7 +172,7 @@ export function AgreementCreateForm({ schoolId, prefill, onComplete, cancelTo = 
   const taxedFees = state.coveredFeeTypes.filter((ft) => standardRate(structures ?? [], ft, []).taxed)
   const errors = [
     ...[...step1.errors, ...step2.errors].map((e) => t(e.key, e.params)),
-    ...(taxedFees.length > 0 ? [t('agreement.form.summary.taxedError', { fees: taxedFees.map((ft) => feeTypeLabel(t, ft)).join(', ') })] : []),
+    ...(taxedFees.length > 0 ? [t('agreement.form.summary.taxedError', { fees: taxedFees.map((ft) => feeTypeLabel(t, ft)).join(', '), count: taxedFees.length })] : []),
   ]
   const canSave = step1.ok && step2.ok && conflicts.size === 0 && !serverDateError && taxedFees.length === 0
 
@@ -299,6 +287,8 @@ function AgreementCreateSummary({
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
   const { members, coveredFeeTypes } = state
+  // Paisa when there are any: 1,000.50 + 1,000.50 must not read as 1,001 + 1,001.
+  const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
   const fixed = state.agreementType === 'fixed_total'
   const share = (id: string) =>
     fixed ? parseAmount(state.allocation[id]) : coveredFeeTypes.reduce((s, ft) => s + parseAmount(state.cells[cellKey(id, ft)]), 0)
@@ -313,14 +303,14 @@ function AgreementCreateSummary({
 
   const checks: Array<{ ok: boolean; label: string }> = [
     { ok: members.length > 0, label: members.length > 0 ? t('agreement.form.summary.students', { count: members.length }) : t('agreement.form.summary.noStudents') },
-    { ok: amountsOk, label: fixed ? t('agreement.form.summary.sharesAddUp', { total: format(total, { decimals: 0 }) }) : t('agreement.form.summary.everyPrice') },
+    { ok: amountsOk, label: fixed ? t('agreement.form.summary.sharesAddUp', { total: money(total) }) : t('agreement.form.summary.everyPrice') },
     { ok: termOk, label: termOk ? t('agreement.form.summary.term', { count: termDays(state.effectiveFrom, state.effectiveTo), max: AGREEMENT_MAX_TERM_DAYS }) : t('agreement.form.summary.termPending') },
     { ok: members.length > 0 && !conflictsLoading && conflicts.size === 0, label: t('agreement.form.summary.noClash') },
     {
       ok: coveredFeeTypes.length > 0 && taxedFees.length === 0,
       label: taxedFees.length > 0
-        ? t('agreement.form.summary.taxedError', { fees: taxedFees.map((ft) => feeTypeLabel(t, ft)).join(', ') })
-        : coveredFeeTypes.length > 0 ? t('agreement.form.summary.noTax', { fees }) : t('agreement.form.summary.noFees'),
+        ? t('agreement.form.summary.taxedError', { fees: taxedFees.map((ft) => feeTypeLabel(t, ft)).join(', '), count: taxedFees.length })
+        : coveredFeeTypes.length > 0 ? t('agreement.form.summary.noTax', { fees, count: coveredFeeTypes.length }) : t('agreement.form.summary.noFees'),
     },
   ]
 
@@ -332,7 +322,7 @@ function AgreementCreateSummary({
         {state.payerName.trim() && <div className="text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.page.paidBy', { name: state.payerName.trim() })}</div>}
       </div>
       <div className="px-4 pb-1.5 pt-3.5">
-        <div className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(total, { decimals: 0 })}</div>
+        <div className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(total)}</div>
         <div className="text-xs text-[rgb(var(--text-tertiary))]">
           {fees ? t('agreement.page.figures.agreedSub', { fees, count: members.length }) : t('agreement.form.summary.noFees')}
         </div>
@@ -345,7 +335,7 @@ function AgreementCreateSummary({
                 <span className="block truncate">{m.studentName}</span>
                 {m.studentNumber && <span className="block font-mono text-xs text-[rgb(var(--text-tertiary))]">{m.studentNumber}</span>}
               </dt>
-              <dd className="font-medium tabular-nums text-[rgb(var(--text-primary))]">{format(share(m.studentId), { decimals: 0 })}</dd>
+              <dd className="font-medium tabular-nums text-[rgb(var(--text-primary))]">{money(share(m.studentId))}</dd>
             </div>
           ))}
         </dl>

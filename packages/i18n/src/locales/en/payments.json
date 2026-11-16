@@ -904,7 +904,7 @@
         "term_other": "Term is {{count}} days, within {{max}}",
         "termPending": "Pick when it starts and ends",
         "noClash": "No student is on another agreement in this term",
-        "noTax": "{{fees}} carry no tax, so they can be covered",
+        "noTax": "{{fees}} carries no tax, so it can be covered",
         "noFees": "No fees picked yet",
         "termLabel": "Term",
         "fix": "Fix {{count}} thing to save:",
@@ -913,7 +913,9 @@
         "clashError_other": "{{count}} students are already on an agreement in this term.",
         "save": "Save as draft",
         "note": "Nothing bills until a tenant admin activates the draft from its page.",
-        "taxedError": "{{fees}} carry tax in Fee Structures, so an agreement can't cover them. Remove them from Replaces."
+        "taxedError": "{{fees}} carries tax in Fee Structures, so an agreement can't cover it. Remove it from Replaces.",
+        "noTax_other": "{{fees}} carry no tax, so they can be covered",
+        "taxedError_other": "{{fees}} carry tax in Fee Structures, so an agreement can't cover them. Remove them from Replaces."
       }
     }
   },

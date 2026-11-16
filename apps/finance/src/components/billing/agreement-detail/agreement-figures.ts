@@ -156,15 +156,11 @@ export function historyItems(detail: AgreementDetail): { items: HistoryItem[]; f
   return { items, fromStatusHistory }
 }
 
-/** The create form's prefill for a new agreement with the same students, payer and fees. */
-export function renewSearch(detail: AgreementDetail): Record<string, string> {
-  return {
-    students: detail.studentIds.join(','),
-    payerName: detail.payer.name,
-    ...(detail.payer.phone && { payerPhone: detail.payer.phone }),
-    ...(detail.payer.email && { payerEmail: detail.payer.email }),
-    ...(detail.familyId && { familyId: detail.familyId }),
-    fees: detail.coveredFeeTypes.join(','),
-    plan: detail.billingFrequency,
-  }
+/**
+ * The create form's prefill: the agreement's id only. The form reads the
+ * agreement for its students, payer and fees, so no personal data goes into
+ * the URL (browser history, server logs, Referer headers).
+ */
+export function renewSearch(detail: AgreementDetail): { from: string } {
+  return { from: detail.id }
 }

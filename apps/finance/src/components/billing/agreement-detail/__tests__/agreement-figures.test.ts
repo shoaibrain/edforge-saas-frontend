@@ -6,6 +6,7 @@ import {
   daysInclusive,
   historyItems,
   lateSummary,
+  renewSearch,
   studentDaysLate,
   termStanding,
 } from '../agreement-figures'
@@ -89,5 +90,9 @@ describe('agreement figures', () => {
     })
     expect(fromStatusHistory).toBe(false)
     expect(items.map((i) => (i.kind === 'audit' ? i.entry.action : i.kind))).toEqual(['activated', 'created'])
+  })
+
+  it('the new-agreement link carries only the agreement id, no payer name or phone', () => {
+    expect(renewSearch({ ...base, payer: { name: 'Santosh Chaudhary', phone: '9800000000' } })).toEqual({ from: 'ag-1' })
   })
 })

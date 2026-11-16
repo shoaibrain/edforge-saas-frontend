@@ -115,11 +115,12 @@ export default function AgreementsListPage() {
       {
         accessorKey: 'title',
         header: t('agreement.list.agreement'),
+        size: 300,
         cell: ({ row }) => {
           const a = row.original
           const fees = a.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ')
           return (
-            <div className="min-w-56 max-w-80">
+            <div className="min-w-0">
               <div className={cn('truncate font-semibold', isEnded(a) ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>
                 {a.title}
               </div>
@@ -134,6 +135,7 @@ export default function AgreementsListPage() {
       {
         id: 'students',
         header: t('agreement.list.students'),
+        size: 220,
         accessorFn: (row) => row.studentIds.length,
         cell: ({ row }) => {
           const names = (row.original.studentNames ?? []).filter((n) => n.name)
@@ -161,6 +163,7 @@ export default function AgreementsListPage() {
       {
         id: 'effective',
         header: t('agreement.list.term'),
+        size: 200,
         accessorFn: (row) => row.effectiveFrom,
         cell: ({ row }) => {
           const a = row.original
@@ -186,6 +189,7 @@ export default function AgreementsListPage() {
       {
         id: 'agreed',
         header: t('agreement.page.figures.agreed'),
+        size: 130,
         accessorFn: (row) => agreedTotal(row.terms),
         cell: ({ row }) => (
           <span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{format(agreedTotal(row.original.terms), { decimals: 0 })}</span>
@@ -196,6 +200,7 @@ export default function AgreementsListPage() {
       {
         id: 'collected',
         header: t('agreement.page.figures.collected'),
+        size: 250,
         accessorFn: (row) => row.figures?.collected ?? -1,
         cell: ({ row }) => {
           const a = row.original
@@ -243,6 +248,7 @@ export default function AgreementsListPage() {
         id: 'status',
         accessorKey: 'status',
         header: t('invoices.status'),
+        size: 120,
         cell: ({ row }) => <FinanceStatusChip status={row.original.status} />,
         meta: { align: 'center' as const },
         enableSorting: true,

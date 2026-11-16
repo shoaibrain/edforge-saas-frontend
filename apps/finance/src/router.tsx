@@ -193,18 +193,9 @@ const createAgreementRoute = createRoute({
     path: '/agreements/create',
     component: CreateAgreementPage,
     // "New agreement for these students" (cancelled and expired agreement pages) prefills the form.
-    validateSearch: (search: Record<string, unknown>): CreateAgreementSearch => {
-        const str = (k: string) => (typeof search[k] === 'string' && search[k] ? (search[k] as string) : undefined)
-        return {
-            students: str('students'),
-            payerName: str('payerName'),
-            payerPhone: str('payerPhone'),
-            payerEmail: str('payerEmail'),
-            familyId: str('familyId'),
-            fees: str('fees'),
-            plan: str('plan'),
-        }
-    },
+    validateSearch: (search: Record<string, unknown>): CreateAgreementSearch => ({
+        from: typeof search.from === 'string' && search.from ? search.from : undefined,
+    }),
 })
 
 // Agreement Detail (FB-2.8)

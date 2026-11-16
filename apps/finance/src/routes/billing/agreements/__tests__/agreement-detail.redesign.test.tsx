@@ -174,6 +174,21 @@ describe('Agreement page — redesign', () => {
     expect(within(dialog).getByText(/agreement\.page\.cancelDialog\.standardFor:\{"names":"Aadesh, Aashik"\}/)).toBeInTheDocument()
   })
 
+  it('the cancel button stays disabled until the reason has 5 characters', () => {
+    h.agreement = { ...ACTIVE }
+    render(<AgreementDetailPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'agreement.page.menu.more' }))
+    fireEvent.click(screen.getByText('agreement.page.menu.cancel'))
+    const dialog = screen.getByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: /agreement\.cancelDialog\.confirm/ })
+    const reason = within(dialog).getByRole('textbox')
+    expect(confirm).toBeDisabled()
+    fireEvent.change(reason, { target: { value: 'abc' } })
+    expect(confirm).toBeDisabled()
+    fireEvent.change(reason, { target: { value: 'Family moved' } })
+    expect(confirm).toBeEnabled()
+  })
+
   it('a draft shows its banner, Cancel draft and Activate, and no money band', () => {
     h.agreement = { ...ACTIVE, status: 'draft', statusHistory: [], relatedInvoices: [] }
     render(<AgreementDetailPage />)

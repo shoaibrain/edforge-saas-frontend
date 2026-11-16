@@ -346,6 +346,7 @@ export function buildCreateDto(
 /** "Chaudhary family 2083/84" for a linked family, one student's name for one student; nothing to guess otherwise. */
 export function suggestTitle(members: WizardMember[], yearName?: string, familyName?: string): string {
   if (members.length === 0) return ''
-  const base = familyName ? `${familyName} family` : members.length === 1 ? members[0].studentName : ''
+  const family = familyName && (/\bfamily\b/i.test(familyName) ? familyName : `${familyName} family`)
+  const base = family || (members.length === 1 ? members[0].studentName : '')
   return base ? [base, yearName].filter(Boolean).join(' ') : ''
 }

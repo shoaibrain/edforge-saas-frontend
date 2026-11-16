@@ -2,28 +2,21 @@
  * New agreement page (FB-2.9, redesigned).
  *
  * Route: /finance/agreements/create (finance router basepath `/finance`).
- * One page with a live summary (AgreementCreateForm). The search params
- * prefill it when the operator starts a new agreement for the students of a
- * cancelled or expired one.
+ * One page with a live summary (AgreementCreateForm). `?from=<agreementId>`
+ * prefills it from a cancelled or expired agreement: the form reads that
+ * agreement, so the URL carries no names or phone numbers.
  */
 
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
-import { AgreementCreateForm, type AgreementPrefill } from '../../../components/billing/agreements/AgreementCreateForm'
+import { AgreementCreateForm } from '../../../components/billing/agreements/AgreementCreateForm'
 
 export interface CreateAgreementSearch {
-  students?: string
-  payerName?: string
-  payerPhone?: string
-  payerEmail?: string
-  familyId?: string
-  fees?: string
-  plan?: string
+  /** The agreement to start from. */
+  from?: string
 }
-
-const list = (csv?: string) => (csv ? csv.split(',').map((s) => s.trim()).filter(Boolean) : undefined)
 
 export default function CreateAgreementPage() {
   const { t } = useTranslation('payments')
@@ -37,16 +30,6 @@ export default function CreateAgreementPage() {
         {t('agreement.selectSchool')}
       </div>
     )
-  }
-
-  const prefill: AgreementPrefill = {
-    studentIds: list(search.students),
-    payerName: search.payerName,
-    payerPhone: search.payerPhone,
-    payerEmail: search.payerEmail,
-    familyId: search.familyId,
-    feeTypes: list(search.fees),
-    plan: search.plan,
   }
 
   return (
@@ -64,7 +47,7 @@ export default function CreateAgreementPage() {
       </div>
       <AgreementCreateForm
         schoolId={schoolId}
-        prefill={prefill}
+        fromAgreementId={search.from}
         onComplete={(agreementId) => navigate({ to: '/agreements/$agreementId', params: { agreementId } })}
       />
     </div>

@@ -568,11 +568,11 @@ function CancelAgreementDialog({
           required
           aria-required="true"
           aria-invalid={tried && !reasonOk}
-          aria-describedby={tried && !reasonOk ? 'cancel-agreement-reason-error' : undefined}
+          aria-describedby="cancel-agreement-reason-error"
           autoFocus
         />
-        {tried && !reasonOk && (
-          <p id="cancel-agreement-reason-error" className="mt-1 text-xs text-[rgb(var(--state-danger-fg))]">
+        {!reasonOk && (
+          <p id="cancel-agreement-reason-error" className={cn('mt-1 text-xs', tried ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
             {t('agreement.page.cancelDialog.reasonRequired', { min: MIN_CANCEL_REASON })}
           </p>
         )}
@@ -583,12 +583,13 @@ function CancelAgreementDialog({
           {t(isDraft ? 'agreement.page.cancelDialog.keepDraft' : 'agreement.cancelDialog.keep')}
         </Button>
         <Button
+          type="button"
           variant="danger"
           onClick={() => {
             setTried(true)
             if (reasonOk) onConfirm(reason.trim())
           }}
-          disabled={isPending}
+          disabled={isPending || !reasonOk}
         >
           {isPending ? (
             <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
