@@ -155,12 +155,22 @@ describe('Agreement detail — FIN-AG.16', () => {
   })
 
   it('links to the invoice list filtered by the agreement chain', () => {
-    h.agreement = { ...BASE, agreementChainId: 'chain-1', relatedInvoices: [] }
+    h.agreement = {
+      ...BASE,
+      agreementChainId: 'chain-1',
+      relatedInvoices: [{ invoiceId: 'inv-1', invoiceNumber: 'INV-0001', status: 'issued', amount: 1200, issuedDate: '2026-09-02' }],
+    }
     render(<AgreementDetailPage />)
     expect(screen.getByRole('link', { name: 'agreement.detail.viewInvoices' })).toHaveAttribute(
       'href',
       '/invoices?agreementChainId=chain-1&agreementTitle=Sharma+family',
     )
+  })
+
+  it('offers no invoice-list link when nothing is billed yet', () => {
+    h.agreement = { ...BASE, agreementChainId: 'chain-1', relatedInvoices: [] }
+    render(<AgreementDetailPage />)
+    expect(screen.queryByRole('link', { name: 'agreement.detail.viewInvoices' })).not.toBeInTheDocument()
   })
 
   it('offers no invoice-list link without the chain id', () => {

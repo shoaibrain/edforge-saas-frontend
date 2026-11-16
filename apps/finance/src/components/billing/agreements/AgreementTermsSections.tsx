@@ -168,6 +168,7 @@ export function AgreementFeesSection({
                 className="w-full max-w-72"
                 controlId="new-agreement-total"
                 label={t('agreement.form.fees.total')}
+                required
                 error={showErrors && !(total > 0) ? t('agreement.wizard.validation.totalRequired') : undefined}
               >
                 <Input
@@ -186,6 +187,7 @@ export function AgreementFeesSection({
                   <span className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('agreement.form.fees.split')}</span>
                   <span className="flex-1" />
                   <Button
+                    type="button"
                     size="sm"
                     variant="outline"
                     disabled={!(total > 0)}
@@ -205,6 +207,7 @@ export function AgreementFeesSection({
                         <label htmlFor={`share-${m.studentId}`} className="min-w-0 flex-[1_1_200px] text-sm font-medium text-[rgb(var(--text-primary))]">
                           {m.studentName}
                           {m.gradeLevel && <span className="font-normal text-[rgb(var(--text-tertiary))]"> · {t('studentAccount.page.grade', { grade: m.gradeLevel })}</span>}
+                          {m.studentNumber && <span className="block font-mono text-xs font-normal text-[rgb(var(--text-tertiary))]">{m.studentNumber}</span>}
                         </label>
                         <span className="w-12 text-right text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
                           {total > 0 && share > 0 ? `${Math.round((share / total) * 100)}%` : ''}
@@ -233,7 +236,7 @@ export function AgreementFeesSection({
                   >
                     {splitOk && <Check className="h-4 w-4" aria-hidden="true" />}
                     <span className="flex-1">{t(splitOk ? 'agreement.form.fees.splitOk' : left > 0 ? 'agreement.form.fees.splitShort' : 'agreement.form.fees.splitOver')}</span>
-                    <span className="font-semibold tabular-nums">{t('agreement.form.fees.left', { amount: format(left) })}</span>
+                    <span className="font-semibold tabular-nums">{left < 0 ? t('agreement.form.fees.over', { amount: format(-left) }) : t('agreement.form.fees.left', { amount: format(left) })}</span>
                   </div>
                 )}
               </div>
@@ -273,7 +276,12 @@ function PerStudentGrid({ state, showErrors, onChange }: { state: WizardState; s
           <tbody>
             {members.map((m) => (
               <tr key={m.studentId} className="border-t border-[rgb(var(--border-primary))]">
-                <td className="px-3 py-2 font-medium text-[rgb(var(--text-primary))]">{m.studentName}</td>
+                <td className="px-3 py-2 font-medium text-[rgb(var(--text-primary))]">
+                  {m.studentName}
+                  <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">
+                    {[m.gradeLevel && t('studentAccount.page.grade', { grade: m.gradeLevel }), m.studentNumber].filter(Boolean).join(' · ')}
+                  </span>
+                </td>
                 {coveredFeeTypes.map((ft) => {
                   const missing = showErrors && !(parseAmount(value(m.studentId, ft)) > 0)
                   return (
@@ -346,7 +354,7 @@ export function AgreementTermSection({
         {academicYear && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('agreement.form.term.quickPick')}</span>
-            <Button size="sm" variant="outline" onClick={() => setDates(academicYear.startDate.slice(0, 10), academicYear.endDate.slice(0, 10))}>
+            <Button type="button" size="sm" variant="outline" onClick={() => setDates(academicYear.startDate.slice(0, 10), academicYear.endDate.slice(0, 10))}>
               {t('agreement.form.term.academicYear', {
                 name: academicYear.name,
                 from: formatDate(academicYear.startDate, settings),
@@ -354,7 +362,7 @@ export function AgreementTermSection({
               })}
             </Button>
             {restStart && (
-              <Button size="sm" variant="outline" onClick={() => setDates(restStart, academicYear.endDate.slice(0, 10))}>
+              <Button type="button" size="sm" variant="outline" onClick={() => setDates(restStart, academicYear.endDate.slice(0, 10))}>
                 {t('agreement.form.term.restOfYear')}
               </Button>
             )}
@@ -446,7 +454,7 @@ function BsYearFix({ iso, onUse }: { iso: string; onUse: (ad: string) => void })
   }
   if (!ad) return null
   return (
-    <Button size="sm" variant="outline" className="mt-1.5" onClick={() => onUse(ad!)}>
+    <Button type="button" size="sm" variant="outline" className="mt-1.5" onClick={() => onUse(ad!)}>
       {t('agreement.form.term.useAd', { ad: formatDate(ad, settings), bs: iso.replace(/-/g, '/') })}
     </Button>
   )
@@ -477,12 +485,16 @@ export function AgreementNameSection({
           label={t('agreement.form.name.name')}
           required
           error={showErrors && !state.title.trim() ? t('agreement.wizard.validation.titleRequired') : undefined}
-          helperText={t('agreement.form.name.onInvoices', { line: t('agreement.form.name.invoiceLine', { title: state.title.trim() || suggestion || '…' }) })}
+          helperText={t('agreement.form.name.onInvoices', {
+            line: state.agreementType === 'per_student' && state.coveredFeeTypes.length > 0
+              ? t('agreement.form.name.invoiceLinePerFee', { title: state.title.trim() || suggestion || '…', fee: feeTypeLabel(t, state.coveredFeeTypes[0]) })
+              : t('agreement.form.name.invoiceLine', { title: state.title.trim() || suggestion || '…' }),
+          })}
         >
           <Input value={state.title} maxLength={MAX_TITLE_LENGTH} placeholder={suggestion} onChange={(e) => onChange({ title: e.target.value })} />
         </Field>
         {!state.title.trim() && suggestion && (
-          <Button size="sm" variant="outline" onClick={() => onChange({ title: suggestion })}>
+          <Button type="button" size="sm" variant="outline" onClick={() => onChange({ title: suggestion })}>
             {t('agreement.form.name.useSuggestion', { title: suggestion })}
           </Button>
         )}

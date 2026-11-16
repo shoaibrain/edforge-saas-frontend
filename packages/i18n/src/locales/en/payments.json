@@ -520,7 +520,8 @@
       "neverBilled": "Never billed",
       "late": "{{amount}} late",
       "owed": "{{amount}} owed",
-      "lead": "Negotiated fees that replace the standard rates for a family or a student, for one term."
+      "lead": "Negotiated fees that replace the standard rates for a family or a student, for one term.",
+      "notBilledYet": "Not billed yet"
     },
     "presets": {
       "all": "All",
@@ -862,7 +863,8 @@
         "gridEmpty": "Add students and pick at least one fee to enter amounts.",
         "studentTotal": "Student total",
         "termTotal": "Total for the term",
-        "gridNote": "Every cell needs a price above 0, for the whole term. To make a fee free, leave it out of Replaces and use a discount instead."
+        "gridNote": "Every cell needs a price above 0, for the whole term. To make a fee free, leave it out of Replaces and use a discount instead.",
+        "over": "Over by: {{amount}}"
       },
       "term": {
         "title": "Term and payment plan",
@@ -886,7 +888,8 @@
         "useSuggestion": "Use “{{title}}”",
         "notes": "Notes",
         "staffOnly": "optional, staff only",
-        "notesPlaceholder": "How the deal was reached, who approved it in the meeting…"
+        "notesPlaceholder": "How the deal was reached, who approved it in the meeting…",
+        "invoiceLinePerFee": "{{title}} — {{fee}} (family agreement)"
       },
       "summary": {
         "title": "Summary",
@@ -909,7 +912,8 @@
         "clashError": "{{count}} student is already on an agreement in this term.",
         "clashError_other": "{{count}} students are already on an agreement in this term.",
         "save": "Save as draft",
-        "note": "Nothing bills until a tenant admin activates the draft from its page."
+        "note": "Nothing bills until a tenant admin activates the draft from its page.",
+        "taxedError": "{{fees}} carry tax in Fee Structures, so an agreement can't cover them. Remove them from Replaces."
       }
     }
   },

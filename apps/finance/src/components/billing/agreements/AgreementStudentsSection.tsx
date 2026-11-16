@@ -28,7 +28,8 @@ export interface MemberConflict {
   effectiveTo: string
 }
 
-export const sectionClass = 'overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]'
+// Not overflow-hidden: the student search's results drop over the section's edge.
+export const sectionClass = 'rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]'
 
 export function SectionHead({ n, title, hint }: { n: number; title: string; hint: string }) {
   return (
@@ -93,13 +94,14 @@ export function AgreementStudentsSection({
   }
   const remove = (studentId: string) => {
     const next = members.filter((m) => m.studentId !== studentId)
-    onChange({ members: next, ...(next.length === 0 && { familyId: '' }) })
+    onChange({ members: next, ...(next.length === 0 && { familyId: '', familyName: undefined }) })
   }
   const linkFamily = () => {
     if (!family) return
     const contact = family.primaryContact
     onChange({
       familyId: family.id,
+      familyName: family.name,
       payerName: state.payerName.trim() ? state.payerName : contact?.name ?? '',
       payerPhone: state.payerPhone.trim() ? state.payerPhone : contact?.phone ?? '',
       payerEmail: state.payerEmail.trim() ? state.payerEmail : contact?.email ?? '',
@@ -160,7 +162,7 @@ export function AgreementStudentsSection({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--state-success-bg))] px-3 py-2.5 text-sm text-[rgb(var(--state-success-fg))]">
                 <Users className="h-4 w-4 flex-none" aria-hidden="true" />
                 <span className="min-w-0 flex-1">{t('agreement.form.family.linked', { name: family.name })}</span>
-                <button type="button" onClick={() => onChange({ familyId: '' })} className="font-semibold hover:underline">
+                <button type="button" onClick={() => onChange({ familyId: '', familyName: undefined })} className="font-semibold hover:underline">
                   {t('agreement.form.family.unlink')}
                 </button>
               </div>
@@ -179,14 +181,14 @@ export function AgreementStudentsSection({
                         <Avatar name={s.studentName} src={avatarUrl('student', s.studentId)} size="xs" />
                         <span className="min-w-0 flex-1 truncate font-medium text-[rgb(var(--text-primary))]">{s.studentName}</span>
                         <GradeChip grade={s.gradeLevel} />
-                        <Button size="sm" onClick={() => add(toMember(s))}>{t('agreement.form.family.add')}</Button>
+                        <Button type="button" size="sm" onClick={() => add(toMember(s))}>{t('agreement.form.family.add')}</Button>
                       </li>
                     ))}
                   </ul>
                 )}
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={linkFamily}>{t('agreement.form.family.link')}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setDismissedFamily(family.id)}>{t('agreement.form.family.notNow')}</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={linkFamily}>{t('agreement.form.family.link')}</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setDismissedFamily(family.id)}>{t('agreement.form.family.notNow')}</Button>
                 </div>
               </div>
             )}
@@ -234,8 +236,8 @@ function StudentSearch({
     <div ref={boxRef} className="relative">
       <label htmlFor="new-agreement-student-search" className="sr-only">{t('agreement.form.students.search')}</label>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
         <Input
+          prefix={<Search className="h-4 w-4 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />}
           id="new-agreement-student-search"
           type="search"
           value={search}
@@ -246,7 +248,6 @@ function StudentSearch({
           }}
           onFocus={() => setOpen(true)}
           placeholder={t('agreement.form.students.search')}
-          className="pl-9"
           autoComplete="off"
         />
         {isFetching && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[rgb(var(--text-tertiary))]" aria-hidden="true" />}

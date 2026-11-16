@@ -37,6 +37,7 @@ import { formatDate } from '../../../utils/format-date'
 import { feeTypeLabel } from '../../shared/fee-types'
 import { AgreementPayerSection, AgreementStudentsSection, type MemberConflict } from './AgreementStudentsSection'
 import { AgreementFeesSection, AgreementNameSection, AgreementTermSection } from './AgreementTermsSections'
+import { standardRate } from './fee-rates'
 import {
   AMOUNT_SUM_TOLERANCE,
   buildCreateDto,
@@ -179,8 +180,13 @@ export function AgreementCreateForm({ schoolId, prefill, onComplete, cancelTo = 
   }
   if (serverDateError) dateErrors[serverDateError.field] = serverDateError.message
 
-  const errors = [...step1.errors, ...step2.errors].map((e) => t(e.key, e.params))
-  const canSave = step1.ok && step2.ok && conflicts.size === 0 && !serverDateError
+  // The server refuses a fee type any active fee structure taxes; a prefill can bring one in.
+  const taxedFees = state.coveredFeeTypes.filter((ft) => standardRate(structures ?? [], ft, []).taxed)
+  const errors = [
+    ...[...step1.errors, ...step2.errors].map((e) => t(e.key, e.params)),
+    ...(taxedFees.length > 0 ? [t('agreement.form.summary.taxedError', { fees: taxedFees.map((ft) => feeTypeLabel(t, ft)).join(', ') })] : []),
+  ]
+  const canSave = step1.ok && step2.ok && conflicts.size === 0 && !serverDateError && taxedFees.length === 0
 
   const submit = async () => {
     setTried(true)
@@ -223,17 +229,15 @@ export function AgreementCreateForm({ schoolId, prefill, onComplete, cancelTo = 
     }
   }
 
-  const suggestion = suggestTitle(state.members, academicYear?.name)
+  const suggestion = suggestTitle(state.members, academicYear?.name, state.familyName)
 
   return (
     <div className="flex flex-wrap items-start gap-5">
       <form
         className="flex min-w-0 flex-[999_1_560px] flex-col gap-4"
         aria-label={t('agreement.wizard.title')}
-        onSubmit={(e) => {
-          e.preventDefault()
-          void submit()
-        }}
+        // Save is the summary's button; Enter in a field (the student search) must not save.
+        onSubmit={(e) => e.preventDefault()}
       >
         <AgreementStudentsSection schoolId={schoolId} state={state} conflicts={conflicts} showErrors={tried} onChange={patch} />
         <AgreementPayerSection state={state} showErrors={tried} onChange={patch} />
@@ -250,6 +254,7 @@ export function AgreementCreateForm({ schoolId, prefill, onComplete, cancelTo = 
           conflicts={conflicts}
           conflictsLoading={conflictsLoading}
           dateErrors={dateErrors}
+          taxedFees={taxedFees}
           tried={tried}
           errors={[...errors, ...serverErrors, ...(conflicts.size > 0 ? [t('agreement.form.summary.clashError', { count: conflicts.size })] : [])]}
           saving={createMutation.isPending}
@@ -269,6 +274,7 @@ function AgreementCreateSummary({
   conflicts,
   conflictsLoading,
   dateErrors,
+  taxedFees,
   tried,
   errors,
   saving,
@@ -282,6 +288,7 @@ function AgreementCreateSummary({
   conflicts: Map<string, MemberConflict>
   conflictsLoading: boolean
   dateErrors: Partial<Record<DateField, string>>
+  taxedFees: FeeType[]
   tried: boolean
   errors: string[]
   saving: boolean
@@ -309,7 +316,12 @@ function AgreementCreateSummary({
     { ok: amountsOk, label: fixed ? t('agreement.form.summary.sharesAddUp', { total: format(total, { decimals: 0 }) }) : t('agreement.form.summary.everyPrice') },
     { ok: termOk, label: termOk ? t('agreement.form.summary.term', { count: termDays(state.effectiveFrom, state.effectiveTo), max: AGREEMENT_MAX_TERM_DAYS }) : t('agreement.form.summary.termPending') },
     { ok: members.length > 0 && !conflictsLoading && conflicts.size === 0, label: t('agreement.form.summary.noClash') },
-    { ok: coveredFeeTypes.length > 0, label: coveredFeeTypes.length > 0 ? t('agreement.form.summary.noTax', { fees }) : t('agreement.form.summary.noFees') },
+    {
+      ok: coveredFeeTypes.length > 0 && taxedFees.length === 0,
+      label: taxedFees.length > 0
+        ? t('agreement.form.summary.taxedError', { fees: taxedFees.map((ft) => feeTypeLabel(t, ft)).join(', ') })
+        : coveredFeeTypes.length > 0 ? t('agreement.form.summary.noTax', { fees }) : t('agreement.form.summary.noFees'),
+    },
   ]
 
   return (
@@ -329,7 +341,10 @@ function AgreementCreateSummary({
         <dl className="mt-2 border-t border-[rgb(var(--border-primary))] py-1">
           {members.map((m) => (
             <div key={m.studentId} className="flex justify-between gap-3 px-4 py-1.5 text-sm">
-              <dt className="min-w-0 truncate text-[rgb(var(--text-secondary))]">{m.studentName}</dt>
+              <dt className="min-w-0 text-[rgb(var(--text-secondary))]">
+                <span className="block truncate">{m.studentName}</span>
+                {m.studentNumber && <span className="block font-mono text-xs text-[rgb(var(--text-tertiary))]">{m.studentNumber}</span>}
+              </dt>
               <dd className="font-medium tabular-nums text-[rgb(var(--text-primary))]">{format(share(m.studentId), { decimals: 0 })}</dd>
             </div>
           ))}

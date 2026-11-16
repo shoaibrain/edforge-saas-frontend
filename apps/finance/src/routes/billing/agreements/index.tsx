@@ -119,7 +119,7 @@ export default function AgreementsListPage() {
           const a = row.original
           const fees = a.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ')
           return (
-            <div className="min-w-0 max-w-80">
+            <div className="min-w-56 max-w-80">
               <div className={cn('truncate font-semibold', isEnded(a) ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>
                 {a.title}
               </div>
@@ -201,13 +201,14 @@ export default function AgreementsListPage() {
           const a = row.original
           const f = a.figures
           if (!f) {
+            if (!a.studentNames) return <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
             const never = a.status === 'draft' || a.status === 'cancelled'
-            return <span className="text-xs text-[rgb(var(--text-tertiary))]">{never && a.studentNames ? t('agreement.list.neverBilled') : '—'}</span>
+            return <span className="whitespace-nowrap text-xs text-[rgb(var(--text-tertiary))]">{t(never ? 'agreement.list.neverBilled' : 'agreement.list.notBilledYet')}</span>
           }
           const paidPct = f.billed > 0 ? Math.min(100, (f.collected / f.billed) * 100) : 0
           const duePct = f.billed > 0 ? Math.min(100 - paidPct, (f.outstanding / f.billed) * 100) : 0
           return (
-            <div className="w-44">
+            <div className="w-56">
               <div
                 role="img"
                 aria-label={t('agreement.page.students.progressLabel', { paid: format(f.collected), due: format(f.outstanding) })}
@@ -216,7 +217,7 @@ export default function AgreementsListPage() {
                 <span className="block h-1.5 bg-[rgb(var(--state-success-fg))]" style={{ width: `${paidPct}%` }} />
                 <span className="block h-1.5 bg-[rgb(var(--state-danger-fg))]" style={{ width: `${duePct}%` }} />
               </div>
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+              <div className="mt-1.5 flex items-center justify-between gap-2 whitespace-nowrap text-xs">
                 <span className="tabular-nums text-[rgb(var(--text-secondary))]">
                   {format(f.collected, { decimals: 0 })} · {Math.round(paidPct)}%
                 </span>

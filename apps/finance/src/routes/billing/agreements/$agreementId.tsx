@@ -583,12 +583,12 @@ function CancelAgreementDialog({
           {t(isDraft ? 'agreement.page.cancelDialog.keepDraft' : 'agreement.cancelDialog.keep')}
         </Button>
         <Button
+          variant="danger"
           onClick={() => {
             setTried(true)
             if (reasonOk) onConfirm(reason.trim())
           }}
           disabled={isPending}
-          className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
         >
           {isPending ? (
             <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />

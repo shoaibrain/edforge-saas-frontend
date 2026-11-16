@@ -35,6 +35,11 @@ import {
 
 type Format = (amount: number, options?: { decimals?: number }) => string
 
+/** Whole rupees without the .00, paisa when there are any, so 19,056.60 never reads as 19,057. */
+function money(format: Format, n: number): string {
+  return format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
+}
+
 const card = 'overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]'
 const cardHead = 'flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[rgb(var(--border-primary))] px-4 py-3'
 const cardTitle = 'text-sm font-semibold text-[rgb(var(--text-primary))]'
@@ -95,7 +100,7 @@ export function AgreementFiguresBand({
       })()
     : {
         label: t('agreement.page.figures.notYetBilled'),
-        value: totals.notYetBilled > 0 ? format(totals.notYetBilled) : t('agreement.page.figures.nothing'),
+        value: totals.notYetBilled > 0 ? money(format, totals.notYetBilled) : t('agreement.page.figures.nothing'),
         icon: <CalendarClock className="h-4 w-4" />,
         state: totals.notYetBilled > 0 ? 'warn' : 'muted',
         sub: totals.notYetBilled > 0 ? undefined : t('agreement.page.figures.everyoneBilled'),
@@ -104,27 +109,27 @@ export function AgreementFiguresBand({
   const metrics: StatMetric[] = [
     {
       label: t('agreement.page.figures.agreed'),
-      value: format(totals.agreed),
+      value: money(format, totals.agreed),
       icon: <Coins className="h-4 w-4" />,
       primary: true,
       sub: t('agreement.page.figures.agreedSub', { fees, count: detail.studentIds.length }),
     },
     {
       label: t('agreement.page.figures.billed'),
-      value: format(totals.billed),
+      value: money(format, totals.billed),
       icon: <FileText className="h-4 w-4" />,
       sub: t('agreement.page.figures.billedSub', { count: totals.invoiceCount }),
     },
     {
       label: t('agreement.page.figures.collected'),
-      value: format(totals.collected),
+      value: money(format, totals.collected),
       icon: <Receipt className="h-4 w-4" />,
       state: totals.collected > 0 ? 'good' : 'normal',
       sub: percent === null ? t('agreement.page.figures.nothingBilled') : t('agreement.page.figures.collectedSub', { percent }),
     },
     {
       label: ended ? t('agreement.page.figures.stillOwed') : t('agreement.page.figures.outstanding'),
-      value: totals.outstanding > 0 ? format(totals.outstanding) : t('agreement.page.figures.nothing'),
+      value: totals.outstanding > 0 ? money(format, totals.outstanding) : t('agreement.page.figures.nothing'),
       icon: <AlertTriangle className="h-4 w-4" />,
       state: late.count > 0 ? 'critical' : 'normal',
       sub: late.count > 0
@@ -214,7 +219,7 @@ export function AgreementStudentsCard({
         <span className={countChip}>{detail.studentIds.length}</span>
         <span className="flex-1" />
         {!single && (
-          <span className={cn('text-sm', muted)}>{t('agreement.page.students.shareOf', { total: format(total, { decimals: 0 }) })}</span>
+          <span className={cn('text-sm', muted)}>{t('agreement.page.students.shareOf', { total: money(format, total) })}</span>
         )}
       </div>
       <ul>
@@ -233,7 +238,7 @@ export function AgreementStudentsCard({
                 <StudentIdentity student={student} studentId={studentId} known={Array.isArray(detail.students)} />
               </div>
               <div className="flex-[0_0_110px] text-right">
-                <div className="text-base font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(share, { decimals: 0 })}</div>
+                <div className="text-base font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(format, share)}</div>
                 {!single && total > 0 && (
                   <div className={cn('text-xs', muted)}>{t('agreement.page.students.share', { percent: Math.round((share / total) * 100) })}</div>
                 )}
@@ -252,12 +257,12 @@ export function AgreementStudentsCard({
                       </div>
                       <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[rgb(var(--text-secondary))]">
                         <span className="tabular-nums">
-                          {t('agreement.page.students.paid', { amount: format(progress.paid, { decimals: 0 }) })}
+                          {t('agreement.page.students.paid', { amount: money(format, progress.paid) })}
                           {progress.outstanding > 0 && (
                             <>
                               {' · '}
                               <b className="font-semibold text-[rgb(var(--state-danger-fg))]">
-                                {t('agreement.page.students.due', { amount: format(progress.outstanding, { decimals: 0 }) })}
+                                {t('agreement.page.students.due', { amount: money(format, progress.outstanding) })}
                               </b>
                             </>
                           )}
@@ -311,7 +316,7 @@ function PerStudentLines({ detail, format }: { detail: AgreementDetail; format: 
   if (detail.terms.agreementType !== 'per_student') return null
   const lines = detail.terms.lines
   const feeTypes = [...new Set(lines.map((l) => l.feeType ?? ''))]
-  const names = new Map((detail.students ?? []).map((st) => [st.studentId, st.name]))
+  const byId = new Map((detail.students ?? []).map((st) => [st.studentId, st]))
   const cell = (studentId: string, feeType: string) =>
     lines.filter((l) => l.studentId === studentId && (l.feeType ?? '') === feeType).reduce((s, l) => s + l.amount, 0)
   return (
@@ -329,9 +334,12 @@ function PerStudentLines({ detail, format }: { detail: AgreementDetail; format: 
         <tbody>
           {detail.studentIds.map((studentId) => (
             <tr key={studentId} className="border-t border-[rgb(var(--border-primary))]">
-              <td className="px-4 py-2.5 text-[rgb(var(--text-primary))]">{names.get(studentId) ?? <UuidBadge value={studentId} />}</td>
+              <td className="px-4 py-2.5 text-[rgb(var(--text-primary))]">
+                {byId.get(studentId)?.name ?? <UuidBadge value={studentId} />}
+                {byId.get(studentId)?.studentNumber && <span className={cn('block font-mono text-xs', muted)}>{byId.get(studentId)?.studentNumber}</span>}
+              </td>
               {feeTypes.map((ft) => (
-                <td key={ft} className="px-4 py-2.5 text-right tabular-nums">{format(cell(studentId, ft), { decimals: 0 })}</td>
+                <td key={ft} className="px-4 py-2.5 text-right tabular-nums">{money(format, cell(studentId, ft))}</td>
               ))}
             </tr>
           ))}
@@ -366,7 +374,7 @@ export function AgreementInvoicesCard({
         <h2 id="agreement-invoices-title" className={cardTitle}>{t('agreement.detail.relatedInvoices')}</h2>
         <span className={countChip}>{invoices.length}</span>
         <span className="flex-1" />
-        {detail.agreementChainId && (
+        {detail.agreementChainId && invoices.length > 0 && (
           <Link to="/invoices" search={{ agreementChainId: detail.agreementChainId, agreementTitle: detail.title }} className={cn(linkAccent, 'text-sm')}>
             {t('agreement.detail.viewInvoices')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -783,6 +791,6 @@ export function AgreementStatusBanner({
     days !== null && t('agreement.page.banner.afterDays', { count: days }),
     reason,
     priced > 0 && t('agreement.page.banner.keptInvoices', { count: priced }),
-    totals && totals.outstanding > 0 && t('agreement.page.banner.stillOwed', { amount: format(totals.outstanding) }),
+    totals && totals.outstanding > 0 && t('agreement.page.banner.stillOwed', { amount: money(format, totals.outstanding) }),
   ], renew)
 }

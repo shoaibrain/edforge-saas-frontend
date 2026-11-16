@@ -24,13 +24,15 @@ export function standardRate(
   feeType: FeeType,
   grades: readonly string[],
 ): StandardRate {
-  const matching = structures.filter((fee) => fee.isActive !== false && fee.feeType === feeType && appliesTo(fee, grades))
+  const active = structures.filter((fee) => fee.isActive !== false && fee.feeType === feeType)
+  const matching = active.filter((fee) => appliesTo(fee, grades))
   const amounts = [...new Set(matching.map((fee) => fee.amount))].sort((a, b) => a - b)
   const frequencies = [...new Set(matching.map((fee) => fee.frequency))]
   return {
     amounts,
     ...(frequencies.length === 1 && { frequency: frequencies[0] }),
-    taxed: matching.some((fee) => (fee.taxRate ?? 0) > 0),
+    // The server refuses a fee type any active structure taxes, whatever its grades.
+    taxed: active.some((fee) => (fee.taxRate ?? 0) > 0),
   }
 }
 
