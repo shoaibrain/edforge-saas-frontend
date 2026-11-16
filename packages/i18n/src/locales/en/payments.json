@@ -694,7 +694,127 @@
     "alreadyPricedNotice": "Covered fees already billed under the agreement were skipped.",
     "tenantAdminOnly": "Only a tenant admin can activate an agreement.",
     "termsVersion": "Terms v{{version}}",
-    "invoiceTermsVersion": "Agreement terms v{{version}}"
+    "invoiceTermsVersion": "Agreement terms v{{version}}",
+    "page": {
+      "paidBy": "Paid by {{name}}",
+      "term": "{{from}} – {{to}}",
+      "termWas": "Term was {{from}} – {{to}}",
+      "daysLeft": "{{count}} day left",
+      "daysLeft_other": "{{count}} days left",
+      "startsIn": "starts in {{count}} day",
+      "startsIn_other": "starts in {{count}} days",
+      "invoicesButton": "Invoices",
+      "menu": {
+        "more": "More actions",
+        "copyId": "Copy agreement ID",
+        "idCopied": "Agreement ID copied",
+        "copyFailed": "Couldn't copy the agreement ID",
+        "cancel": "Cancel agreement…",
+        "cancelDraft": "Cancel draft"
+      },
+      "figures": {
+        "label": "Agreement figures",
+        "agreed": "Agreed",
+        "agreedSub": "{{fees}}, {{count}} student",
+        "agreedSub_other": "{{fees}}, {{count}} students",
+        "billed": "Billed",
+        "billedSub": "{{count}} invoice",
+        "billedSub_other": "{{count}} invoices",
+        "collected": "Collected",
+        "collectedSub": "{{percent}}% of what was billed",
+        "nothingBilled": "Nothing billed yet",
+        "outstanding": "Outstanding",
+        "stillOwed": "Still owed",
+        "nothing": "Nothing",
+        "notLate": "Not late yet",
+        "notYetBilled": "Not yet billed",
+        "everyoneBilled": "Every student is billed",
+        "inForce": "In force",
+        "inForceDays": "{{count}} day",
+        "inForceDays_other": "{{count}} days"
+      },
+      "students": {
+        "shareOf": "Each student's share of {{total}}",
+        "share": "{{percent}}% share",
+        "progressLabel": "{{paid}} paid, {{due}} still due",
+        "paid": "{{amount}} paid",
+        "due": "{{amount}} due",
+        "paidInFull": "Paid in full",
+        "notBilled": "Not billed yet",
+        "leftSchool": "No longer on the roster",
+        "profile": "Profile"
+      },
+      "invoices": {
+        "due": "Due",
+        "share": "Agreement share",
+        "total": "Invoice total",
+        "stillDue": "Still due",
+        "otherFees": "+ {{amount}} other fees",
+        "footnote": "Billed, collected and outstanding count only the agreement's share of each invoice. Other fees on the same invoice bill at standard rates."
+      },
+      "history": {
+        "title": "History",
+        "newestFirst": "Newest first",
+        "invoicesIssued": "{{count}} invoice issued",
+        "invoicesIssued_other": "{{count}} invoices issued",
+        "to": "to {{name}}",
+        "by": "by {{actor}}",
+        "fromStatusHistory": "This agreement predates the agreement audit trail, so its history comes from its status changes."
+      },
+      "payer": {
+        "paysFor": "Pays for {{count}} student",
+        "paysFor_other": "Pays for {{count}} students",
+        "paidFor": "Paid for {{count}} student",
+        "paidFor_other": "Paid for {{count}} students",
+        "phone": "Phone",
+        "email": "Email",
+        "family": "Family",
+        "notRecorded": "Not recorded",
+        "notLinked": "Not linked",
+        "linked": "Linked"
+      },
+      "terms": {
+        "replaces": "Replaces",
+        "replaced": "Replaced",
+        "replacesBody": "These fees bill at the agreed amounts. Every other fee bills at the school's standard rates.",
+        "paymentPlan": "Payment plan",
+        "approvedBy": "Approved by",
+        "approved": "Approved",
+        "agreementId": "Agreement ID",
+        "oneInvoice": "Each student gets one invoice for the term; the family can pay it in instalments."
+      },
+      "banner": {
+        "draft": "Not in force. Nothing bills at these amounts until a tenant admin activates it.",
+        "superseded": "Newer terms replaced these. Invoices issued under them keep their amounts.",
+        "goToCurrent": "Go to Terms v{{version}} →",
+        "expiredTitle": "Ended {{date}}",
+        "expiredBody": "These students' covered fees bill at the school's standard rates unless a new agreement covers them. Money still owed on its invoices stays owed.",
+        "cancelledDraftTitle": "Cancelled as a draft on {{date}}",
+        "cancelledDraftBody": "It was never activated, so it never priced an invoice.",
+        "cancelledTitle": "Cancelled on {{date}}",
+        "afterDays": "after {{count}} day in force",
+        "afterDays_other": "after {{count}} days in force",
+        "noReason": "No reason was given",
+        "keptInvoices": "The {{count}} invoice it priced keeps the agreed amounts.",
+        "keptInvoices_other": "The {{count}} invoices it priced keep the agreed amounts.",
+        "stillOwed": "{{amount}} of the agreement is still owed on them.",
+        "standardFromNow": "New invoices for these students bill the covered fees at the school's standard rates."
+      },
+      "cancelDialog": {
+        "title": "Cancel {{title}}?",
+        "titleDraft": "Cancel the draft {{title}}?",
+        "draftNothing": "It was never activated, so nothing has been billed under it.",
+        "keptInvoices": "The {{count}} invoice it priced keeps its amounts.",
+        "keptInvoices_other": "The {{count}} invoices it priced keep their amounts.",
+        "noInvoices": "It hasn't priced any invoice yet.",
+        "owedStays": "{{amount}} still owed on them stays owed.",
+        "standardFor": "New invoices for {{names}} bill the covered fees at the standard rate.",
+        "standard": "New invoices for these students bill the covered fees at the standard rate.",
+        "noUndo": "It can't be reactivated. A new deal needs a new agreement.",
+        "reasonHint": "(shown in the agreement's history)",
+        "keepDraft": "Keep draft"
+      }
+    }
   },
   "feeStructure": {
     "kpi": {
