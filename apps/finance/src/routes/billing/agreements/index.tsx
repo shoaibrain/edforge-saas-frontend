@@ -115,7 +115,7 @@ export default function AgreementsListPage() {
       {
         accessorKey: 'title',
         header: t('agreement.list.agreement'),
-        size: 300,
+        size: 260,
         cell: ({ row }) => {
           const a = row.original
           const fees = a.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ')
@@ -135,7 +135,7 @@ export default function AgreementsListPage() {
       {
         id: 'students',
         header: t('agreement.list.students'),
-        size: 220,
+        size: 190,
         accessorFn: (row) => row.studentIds.length,
         cell: ({ row }) => {
           const names = (row.original.studentNames ?? []).filter((n) => n.name)
@@ -163,7 +163,7 @@ export default function AgreementsListPage() {
       {
         id: 'effective',
         header: t('agreement.list.term'),
-        size: 200,
+        size: 180,
         accessorFn: (row) => row.effectiveFrom,
         cell: ({ row }) => {
           const a = row.original
@@ -189,7 +189,7 @@ export default function AgreementsListPage() {
       {
         id: 'agreed',
         header: t('agreement.page.figures.agreed'),
-        size: 130,
+        size: 120,
         accessorFn: (row) => agreedTotal(row.terms),
         cell: ({ row }) => (
           <span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{format(agreedTotal(row.original.terms), { decimals: 0 })}</span>
@@ -200,7 +200,7 @@ export default function AgreementsListPage() {
       {
         id: 'collected',
         header: t('agreement.page.figures.collected'),
-        size: 250,
+        size: 220,
         accessorFn: (row) => row.figures?.collected ?? -1,
         cell: ({ row }) => {
           const a = row.original
@@ -213,7 +213,7 @@ export default function AgreementsListPage() {
           const paidPct = f.billed > 0 ? Math.min(100, (f.collected / f.billed) * 100) : 0
           const duePct = f.billed > 0 ? Math.min(100 - paidPct, (f.outstanding / f.billed) * 100) : 0
           return (
-            <div className="w-56">
+            <div className="w-full min-w-0">
               <div
                 role="img"
                 aria-label={t('agreement.page.students.progressLabel', { paid: format(f.collected), due: format(f.outstanding) })}
@@ -222,7 +222,7 @@ export default function AgreementsListPage() {
                 <span className="block h-1.5 bg-[rgb(var(--state-success-fg))]" style={{ width: `${paidPct}%` }} />
                 <span className="block h-1.5 bg-[rgb(var(--state-danger-fg))]" style={{ width: `${duePct}%` }} />
               </div>
-              <div className="mt-1.5 flex items-center justify-between gap-2 whitespace-nowrap text-xs">
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 whitespace-nowrap text-xs">
                 <span className="tabular-nums text-[rgb(var(--text-secondary))]">
                   {format(f.collected, { decimals: 0 })} · {Math.round(paidPct)}%
                 </span>
@@ -248,7 +248,7 @@ export default function AgreementsListPage() {
         id: 'status',
         accessorKey: 'status',
         header: t('invoices.status'),
-        size: 120,
+        size: 110,
         cell: ({ row }) => <FinanceStatusChip status={row.original.status} />,
         meta: { align: 'center' as const },
         enableSorting: true,
