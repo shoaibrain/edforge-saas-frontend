@@ -1,22 +1,35 @@
 /**
- * Create Agreement Page (FB-2.9)
+ * New agreement page (FB-2.9, redesigned).
  *
  * Route: /finance/agreements/create (finance router basepath `/finance`).
- * Thin shell that wraps the AgreementCreateWizard with page layout + back
- * navigation, mirroring the bulk-generate page shell.
+ * One page with a live summary (AgreementCreateForm). The search params
+ * prefill it when the operator starts a new agreement for the students of a
+ * cancelled or expired one.
  */
 
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
-import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
-import { AgreementCreateWizard } from '../../../components/billing/agreements/AgreementCreateWizard'
+import { AgreementCreateForm, type AgreementPrefill } from '../../../components/billing/agreements/AgreementCreateForm'
+
+export interface CreateAgreementSearch {
+  students?: string
+  payerName?: string
+  payerPhone?: string
+  payerEmail?: string
+  familyId?: string
+  fees?: string
+  plan?: string
+}
+
+const list = (csv?: string) => (csv ? csv.split(',').map((s) => s.trim()).filter(Boolean) : undefined)
 
 export default function CreateAgreementPage() {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  const search = useSearch({ strict: false }) as CreateAgreementSearch
 
   if (!schoolId) {
     return (
@@ -26,38 +39,34 @@ export default function CreateAgreementPage() {
     )
   }
 
-  return (
-    <div className="w-full space-y-6 p-6">
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          onClick={() => navigate({ to: '/agreements' })}
-          className="p-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">
-            {t('agreement.wizard.title')}
-          </h1>
-          <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">
-            {t('agreement.wizard.description')}
-          </p>
-        </div>
-      </div>
+  const prefill: AgreementPrefill = {
+    studentIds: list(search.students),
+    payerName: search.payerName,
+    payerPhone: search.payerPhone,
+    payerEmail: search.payerEmail,
+    familyId: search.familyId,
+    feeTypes: list(search.fees),
+    plan: search.plan,
+  }
 
-      <div className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">
-        <AgreementCreateWizard
-          schoolId={schoolId}
-          onComplete={(agreementId) =>
-            navigate({
-              to: '/agreements/$agreementId',
-              params: { agreementId },
-            })
-          }
-          onCancel={() => navigate({ to: '/agreements' })}
-        />
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 p-6">
+      <Link
+        to="/agreements"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))]"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {t('agreement.detail.back')}
+      </Link>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{t('agreement.wizard.title')}</h1>
+        <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('agreement.form.description')}</p>
       </div>
+      <AgreementCreateForm
+        schoolId={schoolId}
+        prefill={prefill}
+        onComplete={(agreementId) => navigate({ to: '/agreements/$agreementId', params: { agreementId } })}
+      />
     </div>
   )
 }

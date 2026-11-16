@@ -34,7 +34,8 @@ vi.mock('framer-motion', () => {
 })
 
 import { BulkAdjustBalanceDrawer } from '../billing/BulkAdjustBalanceDrawer'
-import { Step2Terms } from '../billing/agreements/Step2Terms'
+import { AgreementFeesSection } from '../billing/agreements/AgreementTermsSections'
+import { initialWizardState } from '../billing/agreements/wizard-types'
 import { FeeStructureForm } from '../configuration/FeeStructureForm'
 
 afterEach(cleanup)
@@ -65,25 +66,15 @@ describe('sanitised amount fields', () => {
     expect(typeEach(input, [...CASES])).toEqual(EXPECTED)
   })
 
-  it('Step2Terms total amount (fixed total)', () => {
+  it('new agreement total for the term (fixed total)', () => {
     function Harness() {
       const [totalAmount, setTotal] = useState('')
       return (
-        <Step2Terms
-          members={[]}
-          agreementType="fixed_total"
-          coveredFeeTypes={[]}
-          billingFrequency="annual"
-          totalAmount={totalAmount}
-          allocation={{}}
-          cells={{}}
-          effectiveFrom=""
-          effectiveTo=""
-          notes=""
-          acknowledgeDateWarning={false}
-          today="2026-11-15"
-          dateWarning={false}
-          onChange={(patch: { totalAmount?: string }) => {
+        <AgreementFeesSection
+          state={{ ...initialWizardState(), totalAmount }}
+          structures={[]}
+          showErrors={false}
+          onChange={(patch) => {
             if (patch.totalAmount !== undefined) setTotal(patch.totalAmount)
           }}
         />

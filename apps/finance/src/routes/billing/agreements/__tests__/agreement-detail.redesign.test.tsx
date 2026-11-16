@@ -158,7 +158,7 @@ describe('Agreement page — redesign', () => {
       relatedInvoices: [],
     }
     render(<AgreementDetailPage />)
-    expect(screen.getByText('agreement.page.banner.cancelledDraftBody')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('agreement.page.banner.cancelledDraftBody')
     expect(screen.getAllByText('“wave smoke cleanup”').length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('agreement.page.figures.label')).not.toBeInTheDocument()
   })
@@ -177,7 +177,7 @@ describe('Agreement page — redesign', () => {
   it('a draft shows its banner, Cancel draft and Activate, and no money band', () => {
     h.agreement = { ...ACTIVE, status: 'draft', statusHistory: [], relatedInvoices: [] }
     render(<AgreementDetailPage />)
-    expect(screen.getByText('agreement.page.banner.draft')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('agreement.page.banner.draft')
     expect(screen.getByRole('button', { name: 'agreement.page.menu.cancelDraft' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'agreement.activate' })).toBeInTheDocument()
     expect(screen.queryByLabelText('agreement.page.figures.label')).not.toBeInTheDocument()

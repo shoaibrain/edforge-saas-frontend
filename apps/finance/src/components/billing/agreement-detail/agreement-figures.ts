@@ -155,3 +155,16 @@ export function historyItems(detail: AgreementDetail): { items: HistoryItem[]; f
   const items = [...lifecycle, ...issued].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
   return { items, fromStatusHistory }
 }
+
+/** The create form's prefill for a new agreement with the same students, payer and fees. */
+export function renewSearch(detail: AgreementDetail): Record<string, string> {
+  return {
+    students: detail.studentIds.join(','),
+    payerName: detail.payer.name,
+    ...(detail.payer.phone && { payerPhone: detail.payer.phone }),
+    ...(detail.payer.email && { payerEmail: detail.payer.email }),
+    ...(detail.familyId && { familyId: detail.familyId }),
+    fees: detail.coveredFeeTypes.join(','),
+    plan: detail.billingFrequency,
+  }
+}

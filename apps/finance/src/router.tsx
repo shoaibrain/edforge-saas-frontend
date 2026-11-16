@@ -27,7 +27,7 @@ import FeeStructuresPage from './routes/configuration/fee-structures'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
-import CreateAgreementPage from './routes/billing/agreements/create'
+import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
 // ============================================================================
 // ROOT ROUTE
@@ -192,6 +192,19 @@ const createAgreementRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/agreements/create',
     component: CreateAgreementPage,
+    // "New agreement for these students" (cancelled and expired agreement pages) prefills the form.
+    validateSearch: (search: Record<string, unknown>): CreateAgreementSearch => {
+        const str = (k: string) => (typeof search[k] === 'string' && search[k] ? (search[k] as string) : undefined)
+        return {
+            students: str('students'),
+            payerName: str('payerName'),
+            payerPhone: str('payerPhone'),
+            payerEmail: str('payerEmail'),
+            familyId: str('familyId'),
+            fees: str('fees'),
+            plan: str('plan'),
+        }
+    },
 })
 
 // Agreement Detail (FB-2.8)

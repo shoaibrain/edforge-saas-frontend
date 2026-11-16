@@ -554,6 +554,13 @@ export interface AgreementDetail extends Agreement {
   actorNames?: Record<string, string>
 }
 
+/** A list row: the agreement plus its students' names and its invoices' figures (both absent on older servers). */
+export interface AgreementListItem extends Agreement {
+  studentNames?: Array<{ studentId: string; name?: string }>
+  /** The agreement's share of the invoices its chain priced; absent until it has priced one. */
+  figures?: { billed: number; collected: number; outstanding: number; lateInvoiceCount: number }
+}
+
 /** FIN-AG.14 — server-side counts on the agreements list response (`asOf` is not read). */
 export type AgreementListSummary = Pick<
   BillingAgreementListCounts,

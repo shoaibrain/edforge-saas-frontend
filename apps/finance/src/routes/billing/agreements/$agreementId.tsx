@@ -71,6 +71,9 @@ import {
   termStanding,
 } from '../../../components/billing/agreement-detail/agreement-figures'
 
+/** A cancellation always says why; the history shows it. */
+const MIN_CANCEL_REASON = 5
+
 interface ActivateAcknowledgements {
   acknowledgeOpenInvoices?: boolean
   acknowledgeDateWarning?: boolean
@@ -505,6 +508,8 @@ function CancelAgreementDialog({
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
   const [reason, setReason] = useState('')
+  const [tried, setTried] = useState(false)
+  const reasonOk = reason.trim().length >= MIN_CANCEL_REASON
   const isDraft = detail.status === 'draft'
   const priced = billedInvoices(detail.relatedInvoices ?? []).length
   const owed = agreementTotals(detail)?.outstanding ?? 0
@@ -549,7 +554,8 @@ function CancelAgreementDialog({
 
       <div className="mb-4">
         <label htmlFor="cancel-agreement-reason" className="mb-1 block text-sm font-medium text-[rgb(var(--text-secondary))]">
-          {t('agreement.cancelDialog.reason')}
+          {t('agreement.page.cancelDialog.reasonLabel')}
+          <span className="text-[rgb(var(--state-danger-fg))]" aria-hidden="true"> *</span>
           <span className="ml-1 font-normal text-[rgb(var(--text-tertiary))]">{t('agreement.page.cancelDialog.reasonHint')}</span>
         </label>
         <Textarea
@@ -559,8 +565,17 @@ function CancelAgreementDialog({
           placeholder={t('agreement.cancelDialog.reasonPlaceholder')}
           maxLength={500}
           rows={3}
+          required
+          aria-required="true"
+          aria-invalid={tried && !reasonOk}
+          aria-describedby={tried && !reasonOk ? 'cancel-agreement-reason-error' : undefined}
           autoFocus
         />
+        {tried && !reasonOk && (
+          <p id="cancel-agreement-reason-error" className="mt-1 text-xs text-[rgb(var(--state-danger-fg))]">
+            {t('agreement.page.cancelDialog.reasonRequired', { min: MIN_CANCEL_REASON })}
+          </p>
+        )}
       </div>
 
       <div className="flex justify-end gap-2">
@@ -568,7 +583,10 @@ function CancelAgreementDialog({
           {t(isDraft ? 'agreement.page.cancelDialog.keepDraft' : 'agreement.cancelDialog.keep')}
         </Button>
         <Button
-          onClick={() => onConfirm(reason.trim())}
+          onClick={() => {
+            setTried(true)
+            if (reasonOk) onConfirm(reason.trim())
+          }}
           disabled={isPending}
           className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
         >

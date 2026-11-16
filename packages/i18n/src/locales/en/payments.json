@@ -504,29 +504,45 @@
     "cancelled": "Agreement cancelled",
     "selectSchool": "Select a school to manage agreements.",
     "list": {
-      "title": "Title",
       "type": "Type",
       "students": "Students",
       "studentCount": "{{count}} student",
       "studentCount_other": "{{count}} students",
-      "effective": "Effective",
-      "coveredFeeTypes": "Fee types",
       "searchPlaceholder": "Search agreements…",
       "loadedCount": "{{count}} loaded",
-      "emptyDescription": "Create your first family-billing agreement to bundle billing across siblings."
+      "emptyDescription": "Create your first family-billing agreement to bundle billing across siblings.",
+      "agreement": "Agreement",
+      "term": "Term",
+      "more": "+{{count}}",
+      "termCancelled": "Cancelled",
+      "termDraft": "Not in force yet",
+      "termEnded": "Ended",
+      "neverBilled": "Never billed",
+      "late": "{{amount}} late",
+      "owed": "{{amount}} owed",
+      "lead": "Negotiated fees that replace the standard rates for a family or a student, for one term."
     },
     "presets": {
       "all": "All",
       "draft": "Draft",
-      "active": "Active",
       "cancelled": "Cancelled",
-      "expired": "Expired"
+      "expired": "Expired",
+      "inForce": "In force"
     },
     "stats": {
-      "total": "Agreements",
-      "active": "Active",
-      "draft": "Draft",
-      "students": "Students on active agreements"
+      "label": "Agreement figures",
+      "inForce": "In force today",
+      "covering": "covering {{count}} student",
+      "covering_other": "covering {{count}} students",
+      "agreedInForce": "Agreed in force",
+      "agreedSub": "for the current terms",
+      "stillOwed": "Still owed",
+      "lateAgreements": "{{count}} agreement has late invoices",
+      "lateAgreements_other": "{{count}} agreements have late invoices",
+      "nothingLate": "Nothing late",
+      "draftsWaiting": "Drafts waiting",
+      "none": "None",
+      "draftsSub": "for a tenant admin to activate"
     },
     "detail": {
       "back": "Back to agreements",
@@ -588,26 +604,6 @@
     "wizard": {
       "title": "New agreement",
       "description": "Bundle billing across a family or multiple students into one agreement.",
-      "steps": {
-        "family": "Family & members",
-        "terms": "Terms",
-        "review": "Review"
-      },
-      "family": {
-        "title": "Title",
-        "titlePlaceholder": "e.g. Sharma siblings 2083",
-        "payerName": "Payer name",
-        "payerNamePlaceholder": "Primary contact for billing",
-        "payerPhone": "Payer phone",
-        "payerEmail": "Payer email",
-        "familyId": "Family ID (optional)",
-        "familyIdPlaceholder": "Link to a family record",
-        "familyIdHelp": "Internal family record id (UUID) — leave blank for a standalone agreement.",
-        "members": "Members",
-        "addStudent": "Add student",
-        "noMembers": "No students added yet — add at least one.",
-        "remove": "Remove"
-      },
       "terms": {
         "agreementType": "Agreement type",
         "coveredFeeTypes": "Covered fee types",
@@ -636,14 +632,6 @@
         "annual": "Annual",
         "one_time": "One-time"
       },
-      "review": {
-        "title": "Review agreement",
-        "familySection": "Family & payer",
-        "termsSection": "Terms",
-        "membersSection": "Members",
-        "currency": "Currency",
-        "createDraft": "Create draft"
-      },
       "validation": {
         "titleRequired": "Title is required.",
         "titleMax": "Title must be 160 characters or fewer.",
@@ -669,8 +657,6 @@
         "dateWarningUnacknowledged": "Confirm the dates more than 2 years from today before continuing."
       },
       "footer": {
-        "next": "Next",
-        "back": "Back",
         "cancel": "Cancel"
       },
       "serverValidation": "The server rejected the submission:",
@@ -798,7 +784,10 @@
         "keptInvoices": "The {{count}} invoice it priced keeps the agreed amounts.",
         "keptInvoices_other": "The {{count}} invoices it priced keep the agreed amounts.",
         "stillOwed": "{{amount}} of the agreement is still owed on them.",
-        "standardFromNow": "New invoices for these students bill the covered fees at the school's standard rates."
+        "standardFromNow": "New invoices for these students bill the covered fees at the school's standard rates.",
+        "draftLead": "Draft",
+        "supersededLead": "Replaced",
+        "renew": "New agreement for these students"
       },
       "cancelDialog": {
         "title": "Cancel {{title}}?",
@@ -812,7 +801,115 @@
         "standard": "New invoices for these students bill the covered fees at the standard rate.",
         "noUndo": "It can't be reactivated. A new deal needs a new agreement.",
         "reasonHint": "(shown in the agreement's history)",
-        "keepDraft": "Keep draft"
+        "keepDraft": "Keep draft",
+        "reasonLabel": "Reason",
+        "reasonRequired": "Say why, in at least {{min}} characters."
+      }
+    },
+    "form": {
+      "description": "A negotiated price for one or more students that replaces the standard fees you choose, for one term.",
+      "optional": "optional",
+      "students": {
+        "title": "Students",
+        "hint": "Who the agreement covers. Up to {{max}}.",
+        "search": "Add a student by name or student number",
+        "noMatch": "No student matches.",
+        "empty": "Add at least one student.",
+        "remove": "Remove {{name}}",
+        "clashBefore": "Already on",
+        "clashAfter": "until {{date}}. A student can be on one agreement at a time for a period: start this one after it ends, or cancel that one first."
+      },
+      "family": {
+        "found": "{{name}} is in the {{family}} family.",
+        "siblings": "{{count}} more child of the family attends this school.",
+        "siblings_other": "{{count}} more children of the family attend this school.",
+        "add": "Add",
+        "link": "Link family and use its contact as payer",
+        "notNow": "Not now",
+        "linked": "Linked to the {{name}} family.",
+        "unlink": "Unlink"
+      },
+      "payer": {
+        "title": "Payer",
+        "hint": "Who agreed to pay.",
+        "hintFamily": "Filled from the family record; change it if someone else pays.",
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email"
+      },
+      "fees": {
+        "title": "Fees and amounts",
+        "hint": "Pick the fees this deal replaces. Every other fee keeps billing at the standard rate.",
+        "replaces": "Replaces",
+        "ratesFrom": "Standard rates come from Fee Structures for these students' grades.",
+        "rate": "Standard {{amount}} · {{plan}}",
+        "rateNoPlan": "Standard {{amount}}",
+        "noRate": "No standard fee set for these grades",
+        "taxed": "Has tax, so an agreement can't replace it",
+        "how": "How the price is set",
+        "fixed_total": "One family total",
+        "fixed_totalHint": "One figure for the whole term, split between the students.",
+        "per_student": "Amounts per student",
+        "per_studentHint": "A price for each student and each fee it replaces.",
+        "total": "Total for the term",
+        "totalHint": "One invoice per student for the term. Not a monthly amount.",
+        "split": "Split between students",
+        "splitEvenly": "Split evenly",
+        "splitOk": "Shares add up to the total",
+        "splitShort": "Shares are short of the total",
+        "splitOver": "Shares are over the total",
+        "left": "Left to split: {{amount}}",
+        "gridEmpty": "Add students and pick at least one fee to enter amounts.",
+        "studentTotal": "Student total",
+        "termTotal": "Total for the term",
+        "gridNote": "Every cell needs a price above 0, for the whole term. To make a fee free, leave it out of Replaces and use a discount instead."
+      },
+      "term": {
+        "title": "Term and payment plan",
+        "hint": "When the agreed prices apply. At most 400 days.",
+        "quickPick": "Quick pick",
+        "academicYear": "Academic year {{name}} · {{from}} – {{to}}",
+        "restOfYear": "Rest of this academic year",
+        "starts": "Starts",
+        "ends": "Ends",
+        "required": "Pick a date.",
+        "useAd": "Use {{ad}} (BS {{bs}})",
+        "plan": "Payment plan",
+        "planHint": "How the family plans to pay. It doesn't split the invoice: payments land on it as part payments."
+      },
+      "name": {
+        "title": "Name and notes",
+        "hint": "How it shows in lists and on invoices.",
+        "name": "Name",
+        "onInvoices": "Shown on each invoice line as “{{line}}”.",
+        "invoiceLine": "{{title}} (family agreement)",
+        "useSuggestion": "Use “{{title}}”",
+        "notes": "Notes",
+        "staffOnly": "optional, staff only",
+        "notesPlaceholder": "How the deal was reached, who approved it in the meeting…"
+      },
+      "summary": {
+        "title": "Summary",
+        "untitled": "New agreement",
+        "checks": "Checks before saving",
+        "students": "{{count}} student added",
+        "students_other": "{{count}} students added",
+        "noStudents": "No students yet",
+        "sharesAddUp": "Shares add up to {{total}}",
+        "everyPrice": "Every student and fee has a price",
+        "term": "Term is {{count}} day, within {{max}}",
+        "term_other": "Term is {{count}} days, within {{max}}",
+        "termPending": "Pick when it starts and ends",
+        "noClash": "No student is on another agreement in this term",
+        "noTax": "{{fees}} carry no tax, so they can be covered",
+        "noFees": "No fees picked yet",
+        "termLabel": "Term",
+        "fix": "Fix {{count}} thing to save:",
+        "fix_other": "Fix {{count}} things to save:",
+        "clashError": "{{count}} student is already on an agreement in this term.",
+        "clashError_other": "{{count}} students are already on an agreement in this term.",
+        "save": "Save as draft",
+        "note": "Nothing bills until a tenant admin activates the draft from its page."
       }
     }
   },

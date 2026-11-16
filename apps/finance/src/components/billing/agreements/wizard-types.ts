@@ -57,6 +57,8 @@ export type WizardStep = 0 | 1 | 2
 export interface WizardMember {
   studentId: string
   studentName: string
+  gradeLevel?: string
+  studentNumber?: string
 }
 
 export interface WizardState {
@@ -337,4 +339,12 @@ export function buildCreateDto(
     ...(state.familyId.trim() ? { familyId: state.familyId.trim() } : {}),
     ...(state.acknowledgeDateWarning ? { acknowledgeDateWarning: true } : {}),
   }
+}
+
+/** "Chaudhary siblings 2083/84" for students sharing a surname; one student's name otherwise. */
+export function suggestTitle(members: WizardMember[], yearName?: string): string {
+  if (members.length === 0) return ''
+  const surnames = new Set(members.map((m) => m.studentName.trim().split(/\s+/).pop() ?? ''))
+  const base = members.length > 1 && surnames.size === 1 ? `${[...surnames][0]} siblings` : members.length === 1 ? members[0].studentName : ''
+  return base ? [base, yearName].filter(Boolean).join(' ') : ''
 }

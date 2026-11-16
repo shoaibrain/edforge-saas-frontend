@@ -25,6 +25,7 @@ import {
   collectedPercent,
   daysInclusive,
   historyItems,
+  renewSearch,
   invoiceDaysLate,
   lateSummary,
   studentDaysLate,
@@ -711,47 +712,55 @@ export function AgreementStatusBanner({
   format: Format
 }) {
   const { t } = useTranslation('payments')
-  const box = 'flex gap-3.5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-4'
-  const icon = (node: React.ReactNode) => (
-    <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]" aria-hidden="true">{node}</span>
+  const tones = {
+    info: 'border-[rgb(var(--state-info-fg)/0.25)] bg-[rgb(var(--state-info-bg))] text-[rgb(var(--state-info-fg))]',
+    warn: 'border-[rgb(var(--state-warning-fg)/0.25)] bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+    danger: 'border-[rgb(var(--state-danger-fg)/0.25)] bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
+  }
+  /** One slim bar: icon, a bold lead, the details after it, an optional link at the end. */
+  const bar = (
+    tone: keyof typeof tones,
+    iconNode: React.ReactNode,
+    lead: string,
+    details: Array<string | false | null | undefined>,
+    action?: React.ReactNode,
+  ) => (
+    <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3.5 py-2 text-sm', tones[tone])}>
+      <span className="flex-none" aria-hidden="true">{iconNode}</span>
+      <p className="min-w-0 flex-[1_1_320px]">
+        <b className="font-semibold">{lead}</b>
+        {details.filter(Boolean).map((d, i) => (
+          <span key={i} className="opacity-90">{' · '}{d}</span>
+        ))}
+      </p>
+      {action}
+    </div>
   )
+  const actionLink = 'flex-none font-semibold underline-offset-2 hover:underline'
 
   if (detail.status === 'draft') {
-    return (
-      <div role="status" className={box}>
-        {icon(<FileText className="h-4 w-4" />)}
-        <p className="self-center text-sm text-[rgb(var(--text-secondary))]">{t('agreement.page.banner.draft')}</p>
-      </div>
-    )
+    return bar('info', <FileText className="h-4 w-4" />, t('agreement.page.banner.draftLead'), [t('agreement.page.banner.draft')])
   }
 
   if (detail.status === 'superseded') {
     const current = versions.find((v) => v.status === 'active')
-    return (
-      <div role="status" className={box}>
-        {icon(<FileText className="h-4 w-4" />)}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 self-center text-sm">
-          <p className="flex-[1_1_260px] text-[rgb(var(--text-secondary))]">{t('agreement.page.banner.superseded')}</p>
-          {current && (
-            <Link to="/agreements/$agreementId" params={{ agreementId: current.id }} className={linkAccent}>
-              {t('agreement.page.banner.goToCurrent', { version: current.termsVersion ?? current.version })}
-            </Link>
-          )}
-        </div>
-      </div>
-    )
+    return bar('info', <FileText className="h-4 w-4" />, t('agreement.page.banner.supersededLead'), [t('agreement.page.banner.superseded')],
+      current && (
+        <Link to="/agreements/$agreementId" params={{ agreementId: current.id }} className={actionLink}>
+          {t('agreement.page.banner.goToCurrent', { version: current.termsVersion ?? current.version })}
+        </Link>
+      ))
   }
 
+  const renew = (
+    <Link to="/agreements/create" search={renewSearch(detail)} className={actionLink}>
+      {t('agreement.page.banner.renew')}
+    </Link>
+  )
+
   if (detail.status === 'expired') {
-    return (
-      <div role="status" className={box}>
-        {icon(<CalendarClock className="h-4 w-4" />)}
-        <div className="min-w-0 text-sm">
-          <div className="font-semibold text-[rgb(var(--text-primary))]">{t('agreement.page.banner.expiredTitle', { date: formatDate(detail.effectiveTo, settings) })}</div>
-          <p className="mt-1 text-[rgb(var(--text-secondary))]">{t('agreement.page.banner.expiredBody')}</p>
-        </div>
-      </div>
-    )
+    return bar('warn', <CalendarClock className="h-4 w-4" />, t('agreement.page.banner.expiredTitle', { date: formatDate(detail.effectiveTo, settings) }),
+      [t('agreement.page.banner.expiredBody')], renew)
   }
 
   if (detail.status !== 'cancelled') return null
@@ -760,49 +769,20 @@ export function AgreementStatusBanner({
   const actor = actorName(detail, cancelled?.changedBy)
   const activated = activationOf(detail)
   const date = cancelled ? formatDate(cancelled.changedAt, settings) : ''
-  const bs = cancelled ? bsSubOf(cancelled.changedAt, settings) : null
+  const by = actor ? ` ${t('agreement.page.history.by', { actor })}` : ''
+  const reason = cancelled?.reason ? `“${cancelled.reason}”` : t('agreement.page.banner.noReason')
   const priced = billedInvoices(detail.relatedInvoices ?? []).length
 
   if (!activated && priced === 0) {
-    return (
-      <div role="status" className={box}>
-        {icon(<Ban className="h-4 w-4" />)}
-        <div className="min-w-0 text-sm">
-          <div className="font-semibold text-[rgb(var(--text-primary))]">
-            {t('agreement.page.banner.cancelledDraftTitle', { date })}
-            {actor && ` ${t('agreement.page.history.by', { actor })}`}
-          </div>
-          {cancelled?.reason && <p className="mt-0.5 text-[rgb(var(--text-secondary))]">“{cancelled.reason}”</p>}
-          <p className="mt-1.5 text-[rgb(var(--text-secondary))]">{t('agreement.page.banner.cancelledDraftBody')}</p>
-        </div>
-      </div>
-    )
+    return bar('danger', <Ban className="h-4 w-4" />, `${t('agreement.page.banner.cancelledDraftTitle', { date })}${by}`,
+      [reason, t('agreement.page.banner.cancelledDraftBody')])
   }
 
   const days = activated && cancelled ? daysInclusive(activated.changedAt, cancelled.changedAt) : null
-  return (
-    <div role="status" className={box}>
-      {icon(<Ban className="h-4 w-4" />)}
-      <div className="min-w-0 text-sm">
-        <div className="font-semibold text-[rgb(var(--text-primary))]">
-          {t('agreement.page.banner.cancelledTitle', { date })}
-          {actor && ` ${t('agreement.page.history.by', { actor })}`}
-          {days !== null && `, ${t('agreement.page.banner.afterDays', { count: days })}`}
-        </div>
-        <div className={cn('text-xs', muted)}>
-          {bs && `BS ${bs} · `}
-          {cancelled?.reason ? `“${cancelled.reason}”` : t('agreement.page.banner.noReason')}
-        </div>
-        <ul className="mt-2.5 list-disc space-y-0.5 pl-5 text-[rgb(var(--text-secondary))]">
-          {priced > 0 && (
-            <li>
-              {t('agreement.page.banner.keptInvoices', { count: priced })}
-              {totals && totals.outstanding > 0 && ` ${t('agreement.page.banner.stillOwed', { amount: format(totals.outstanding) })}`}
-            </li>
-          )}
-          <li>{t('agreement.page.banner.standardFromNow')}</li>
-        </ul>
-      </div>
-    </div>
-  )
+  return bar('danger', <Ban className="h-4 w-4" />, `${t('agreement.page.banner.cancelledTitle', { date })}${by}`, [
+    days !== null && t('agreement.page.banner.afterDays', { count: days }),
+    reason,
+    priced > 0 && t('agreement.page.banner.keptInvoices', { count: priced }),
+    totals && totals.outstanding > 0 && t('agreement.page.banner.stillOwed', { amount: format(totals.outstanding) }),
+  ], renew)
 }
