@@ -9,6 +9,8 @@ import {
   meetingsOf,
   meetingsVsCourse,
   nextIdentifier,
+  singlePeriodEveryDay,
+  suggestMeetings,
   teacherLoad,
   yearTakesClassrooms,
   type ClassroomDraft,
@@ -183,5 +185,42 @@ describe('duplicateStaff and yearTakesClassrooms', () => {
     expect(yearTakesClassrooms('active')).toBe(true)
     expect(yearTakesClassrooms('completed')).toBe(false)
     expect(yearTakesClassrooms('archived')).toBe(false)
+  })
+})
+
+describe('singlePeriodEveryDay', () => {
+  const every = (p: string) => DAYS.map((dayId) => ({ dayId, periodId: p }))
+
+  it('returns the period when the week is that period every school day', () => {
+    expect(singlePeriodEveryDay(every('p3'), DAYS)).toBe('p3')
+  })
+
+  it('returns nothing for any other week', () => {
+    expect(singlePeriodEveryDay([], DAYS)).toBeUndefined()
+    expect(singlePeriodEveryDay(every('p3').slice(1), DAYS)).toBeUndefined()
+    expect(singlePeriodEveryDay([...every('p3').slice(1), { dayId: 'sun', periodId: 'p4' }], DAYS)).toBeUndefined()
+    expect(singlePeriodEveryDay([...every('p3').slice(1), { dayId: 'mon', periodId: 'p3' }], DAYS)).toBeUndefined()
+  })
+})
+
+describe('suggestMeetings', () => {
+  const periods = ['p1', 'p2', 'p3']
+
+  it('fills one period a day, earliest first, skipping busy cells', () => {
+    const busy = [{ dayId: 'sun', periodId: 'p1' }]
+    expect(suggestMeetings([], 3, DAYS, periods, busy)).toEqual([
+      { dayId: 'mon', periodId: 'p1' },
+      { dayId: 'tue', periodId: 'p1' },
+      { dayId: 'wed', periodId: 'p1' },
+    ])
+    expect(suggestMeetings([], 6, DAYS, periods, busy)).toContainEqual({ dayId: 'sun', periodId: 'p2' })
+  })
+
+  it('keeps what is placed and doubles up a day only when it must', () => {
+    const placed = [{ dayId: 'sun', periodId: 'p3' }]
+    const out = suggestMeetings(placed, 8, ['sun', 'mon'], periods, [])
+    expect(out[0]).toEqual(placed[0])
+    expect(out).toHaveLength(6)
+    expect(suggestMeetings(placed, 1, DAYS, periods, [])).toEqual(placed)
   })
 })

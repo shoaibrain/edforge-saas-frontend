@@ -17,7 +17,8 @@ export interface Meeting {
 /** The fields of a stored classroom these rules read (a subset of SectionResponseDto). */
 export interface SectionLike {
   sectionId: string
-  courseId: string
+  /** Missing on a few legacy rows. */
+  courseId?: string
   academicYearId: string
   termId?: string
   sectionNumber: string
@@ -217,4 +218,45 @@ export function duplicateStaff(primaryId: string | undefined, coTeacherIds: read
 /** Whether a year still takes new classrooms (the server accepts planning and active). */
 export function yearTakesClassrooms(status: string | undefined): boolean {
   return status === undefined || status === 'planning' || status === 'active'
+}
+
+/**
+ * The period, when the meetings are that one period on every school day:
+ * exactly what today's single stored class period means, so it saves in full.
+ */
+export function singlePeriodEveryDay(meetings: readonly Meeting[], schoolDays: readonly string[]): string | undefined {
+  const period = meetings[0]?.periodId
+  if (!period || meetings.length !== schoolDays.length || meetings.some((m) => m.periodId !== period)) return undefined
+  return schoolDays.every((d) => meetings.some((m) => m.dayId === d)) ? period : undefined
+}
+
+/**
+ * Free cells added to the placed meetings until the course's periods a week
+ * are met: one a day first, earliest period first, so the classroom tends to
+ * meet at the same time each day. Busy cells are never chosen.
+ */
+export function suggestMeetings(
+  placed: readonly Meeting[],
+  target: number,
+  schoolDays: readonly string[],
+  periodIds: readonly string[],
+  busy: readonly Meeting[],
+): Meeting[] {
+  const key = (m: Meeting) => `${m.dayId}|${m.periodId}`
+  const blocked = new Set([...busy, ...placed].map(key))
+  const usedDays = new Set(placed.map((m) => m.dayId))
+  const out = [...placed]
+  for (const oneADay of [true, false]) {
+    for (const periodId of periodIds) {
+      for (const dayId of schoolDays) {
+        if (out.length >= target) return out
+        const cell = { dayId, periodId }
+        if (blocked.has(key(cell)) || (oneADay && usedDays.has(dayId))) continue
+        out.push(cell)
+        blocked.add(key(cell))
+        usedDays.add(dayId)
+      }
+    }
+  }
+  return out
 }

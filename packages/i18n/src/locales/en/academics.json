@@ -2221,6 +2221,184 @@
       "noInactive": "No inactive sections in the selection",
       "noActive": "No active sections in the selection",
       "peekSeats": "{{enrolled}}/{{cap}} seated"
+    },
+    "page": {
+      "backToClassrooms": "Back to classrooms",
+      "createTitle": "Add classroom",
+      "createLede": "A classroom is a course taught in a year, by named teachers, in a room, at set times. Clashes with other classrooms show before you save.",
+      "stepState": {
+        "done": "Complete",
+        "error": "Needs a fix"
+      },
+      "steps": {
+        "course": {
+          "title": "Course and term",
+          "description": "What this classroom teaches and when in the year it runs. The course decides which students can join."
+        },
+        "name": {
+          "title": "Name and size",
+          "description": "How the classroom shows on timetables, attendance and report cards, and how many students it takes."
+        },
+        "teachers": {
+          "title": "Teachers",
+          "description": "The teacher of record signs the marks. Co-teachers help teach and see the classroom too."
+        },
+        "week": {
+          "title": "Room and weekly periods",
+          "description": "Where and when it meets. Taken periods are striped, so a clash shows before you save."
+        }
+      },
+      "days": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      },
+      "fields": {
+        "course": "Course",
+        "coursePlaceholder": "Choose a course",
+        "periodsPerWeek": "Periods a week: {{count}}",
+        "year": "Academic year",
+        "currentYear": "{{name}} (current)",
+        "term": "Runs for",
+        "fullYear": "Full year",
+        "termHelp": "Leave as full year unless the course runs for one term only.",
+        "siblings": "Classrooms of {{course}} this year: {{count}}",
+        "noSiblings": "This is the first classroom of {{course}} this year.",
+        "gradesNoteTitle": "Only students in Grades {{grades}} can join this classroom.",
+        "gradesNoteMissing": "This course has no grades set yet.",
+        "gradesNoteBody": "They are the grades of {{course}}, and Ed-Fi reports count the students under them. To change who can join, edit the course.",
+        "identifier": "Classroom identifier",
+        "identifierSuggested": "The next free identifier for this course this year.",
+        "identifierCustom": "Your own identifier.",
+        "identifierTaken": "{{identifier}} is already a classroom of this course this year.",
+        "useIdentifier": "Use {{identifier}}",
+        "name": "Display name",
+        "nameHelp": "Optional. Shown on timetables and report cards; the course and identifier are used when it's empty.",
+        "capacity": "Students",
+        "capacityHelp": "How many students the classroom takes.",
+        "capacityRoom": "The room seats {{seats}}.",
+        "environment": "Learning environment",
+        "language": "Teaching language",
+        "languagePlaceholder": "Choose a language",
+        "languageHelp": "The language lessons are taught in, such as an English-medium classroom.",
+        "teacherOfRecord": "Teacher of record",
+        "teacherPlaceholder": "Choose a teacher",
+        "teacherOfRecordHelp": "Takes attendance and signs marks for this classroom.",
+        "load": "Teaches {{periods}} periods a week with this classroom (limit {{limit}}).",
+        "loadOver": "Would teach {{periods}} periods a week, over the {{limit}}-period limit.",
+        "coTeachers": "Co-teachers",
+        "coTeachersHelp": "Up to 5.",
+        "coTeacher": "Co-teacher {{number}}",
+        "role": "Role",
+        "removeCoTeacher": "Remove co-teacher {{number}}",
+        "addCoTeacher": "Add co-teacher",
+        "room": "Room",
+        "roomPlaceholder": "Choose a room",
+        "seats": "Seats: {{count}}",
+        "roomFits": "Fits: the room seats {{seats}}.",
+        "roomShort": "The room seats {{seats}}, fewer than the {{capacity}} students this classroom takes."
+      },
+      "environments": {
+        "classroom": "Classroom",
+        "laboratory": "Laboratory",
+        "online": "Online",
+        "independentStudy": "Independent study"
+      },
+      "languages": {
+        "eng": "English",
+        "nep": "Nepali",
+        "hin": "Hindi",
+        "mai": "Maithili",
+        "new": "Newari"
+      },
+      "roles": {
+        "AssistantTeacher": "Assistant teacher",
+        "SupportTeacher": "Support teacher"
+      },
+      "week": {
+        "label": "Weekly timetable",
+        "thisClassroom": "This classroom",
+        "free": "Free",
+        "noSchool": "No school",
+        "teacherBusy": "Teacher busy",
+        "roomBusy": "Room busy",
+        "clash": "Clash",
+        "previous": "Was here",
+        "placedOf": "Placed {{count}} of {{target}} periods a week",
+        "placed": "Periods placed: {{count}}",
+        "suggest": "Suggest free times",
+        "help": "Click a free period to place this classroom; click it again to remove it. Arrow keys move around the timetable.",
+        "noPeriodsTitle": "No class periods yet",
+        "noPeriodsBody": "Set up the school's bell schedule first, then come back to place this classroom's periods."
+      },
+      "summary": {
+        "label": "Summary",
+        "newClassroom": "New classroom",
+        "untitled": "Untitled classroom",
+        "grades": "Grades {{grades}}",
+        "teacherWithCo": "{{name}} + co-teachers: {{count}}",
+        "noTeacher": "No teacher yet",
+        "noRoom": "No room yet",
+        "meetsOn": "Meets on: {{days}}",
+        "checks": "Checks",
+        "record": "Ed-Fi section record",
+        "teacherOfRecord": "{{name}} (teacher of record)",
+        "meetings": "Periods a week: {{count}}",
+        "create": "Create classroom",
+        "cancel": "Cancel",
+        "createNote": "Opens the new classroom next, ready to enroll students."
+      },
+      "checks": {
+        "coursePending": "Choose a course",
+        "courseActive": "{{course}} is active",
+        "courseInactive": "{{course}} is inactive. Turn it back on to add classrooms.",
+        "yearPending": "Choose a year",
+        "yearOpen": "The year takes new classrooms",
+        "yearClosed": "This year is {{status}} and takes no new classrooms.",
+        "identifierPending": "Give the classroom an identifier",
+        "identifierFree": "{{identifier}} is free for this course this year",
+        "identifierTaken": "{{identifier}} is already used this year. Next free: {{suggestion}}.",
+        "teacherPending": "Choose the teacher of record",
+        "staffOk": "Each teacher is listed once",
+        "staffDuplicate": "Listed twice: {{names}}",
+        "teacherClashPending": "Teacher clashes are checked once periods are placed",
+        "teacherFree": "Teachers are free at the placed periods",
+        "teacherClash": "{{teacher}} teaches {{classroom}} on {{day}}, {{period}}.",
+        "roomClashPending": "Room clashes are checked once a room and periods are chosen",
+        "roomFree": "The room is free at the placed periods",
+        "roomClash": "The room has {{classroom}} on {{day}}, {{period}}.",
+        "capacityPending": "Set how many students it takes",
+        "capacityOk": "Takes {{capacity}} students",
+        "capacityOverSeats": "The room seats {{seats}}; capacity is {{capacity}}.",
+        "capacityBelowEnrollment": "{{enrolled}} students are already in this classroom.",
+        "meetingsPending": "Place its weekly periods",
+        "meetingsPlaced": "Periods placed: {{placed}}",
+        "meetingsUnder": "The course asks for {{target}} periods a week; {{placed}} are placed.",
+        "meetingsOver": "The course asks for {{target}} periods a week; {{placed}} are placed.",
+        "loadOk": "Every teacher stays within {{limit}} periods a week",
+        "loadOver": "{{teacher}} would teach {{periods}} periods a week (over {{limit}})",
+        "identifierLockPending": "Identifier lock after attendance: waiting on the backend",
+        "serverPending": "Server checks across the whole school: waiting on the backend"
+      },
+      "errors": {
+        "summaryTitle": "Fix these to continue: {{total}}",
+        "identifierTaken": "This identifier is already used by a classroom of this course. Choose another."
+      },
+      "warnings": {
+        "title": "Create with warnings ({{count}})?",
+        "confirm": "Create anyway",
+        "review": "Review"
+      },
+      "discard": {
+        "title": "Discard this classroom?",
+        "body": "What you've entered on this page will be lost.",
+        "confirm": "Discard",
+        "keep": "Keep editing"
+      }
     }
   },
   "enrollmentModule": {

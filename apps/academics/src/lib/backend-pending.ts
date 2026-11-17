@@ -19,7 +19,7 @@ export type PendingEndpoint =
   | 'POST /academics/sections/:id/close'
   | 'POST|PATCH /academics/sections · meetings[]'
   | 'POST|PATCH /academics/sections · staff[] with positions'
-  | 'POST|PATCH /academics/sections · educationalEnvironment, mediumOfInstruction'
+  | 'POST|PATCH /academics/sections · educationalEnvironment, instructionLanguage'
   | 'PATCH /academics/sections/:id · effectiveDate'
 
 const announced = new Set<string>()

@@ -205,8 +205,8 @@ export const CLASSROOM_PENDING = {
     endpoints: ['POST|PATCH /academics/sections · staff[] with positions'],
   },
   environment: {
-    label: 'Learning environment and medium',
-    endpoints: ['POST|PATCH /academics/sections · educationalEnvironment, mediumOfInstruction'],
+    label: 'Learning environment and teaching language',
+    endpoints: ['POST|PATCH /academics/sections · educationalEnvironment, instructionLanguage'],
   },
   effectiveDate: {
     label: 'Changes from a chosen date',
