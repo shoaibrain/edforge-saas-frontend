@@ -1423,9 +1423,9 @@
         "cancel": "Cancel",
         "createNote": "Opens the new course next, ready to schedule into sections.",
         "editNote": "Past report cards keep what was true when they were issued.",
-        "credits": "{{value}} credit(s)",
+        "credits": "Credits: {{value}}",
         "periods": "{{value}} periods a week",
-        "grades": "Grades {{grades}}"
+        "grades": "Grades: {{grades}}"
       },
       "checks": {
         "codePending": "Enter a course code",
@@ -1434,7 +1434,7 @@
         "codeFree": "Code {{code}} is free in this school",
         "codeFixed": "Code is fixed (Ed-Fi key)",
         "gradesPending": "Pick at least one grade",
-        "gradesOffered": "Grades {{grades}} are offered by this school",
+        "gradesOffered": "Offered by this school: {{grades}}",
         "gradesNotOffered": "Not offered by this school: {{grades}}",
         "duplicatePending": "Name and grades get checked for look-alikes",
         "duplicateNone": "No other course has this name and these grades",
@@ -1446,7 +1446,8 @@
         "rangesOk": "Credits and periods are in range",
         "rangesBad": "Credits or periods are out of range",
         "serverPending": "Server checks are waiting on the backend",
-        "gradeLocksPending": "Grade locks from active sections wait on the backend"
+        "gradeLocksPending": "Grade locks from active sections wait on the backend",
+        "gradesUnchanged": "No new grades to check"
       },
       "errors": {
         "summaryTitle": "Fix these before you save ({{total}})",

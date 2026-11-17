@@ -51,7 +51,10 @@ export function defaultCreditType(courseType: CourseType): CreditType {
 const MULTI_GRADE_BANDS = new Set(['ECD', 'PPC'])
 
 function canonicalGrade(label: string): string | null {
-  return resolveDescriptorEntry('GradeLevelDescriptor', label)?.codeShort ?? null
+  // Older courses store zero-padded grades ("06"); read them as the grade they name.
+  const trimmed = label.trim()
+  const unpadded = /^0+\d+$/.test(trimmed) ? String(Number(trimmed)) : trimmed
+  return resolveDescriptorEntry('GradeLevelDescriptor', unpadded)?.codeShort ?? null
 }
 
 export function isSameGrade(a: string, b: string): boolean {

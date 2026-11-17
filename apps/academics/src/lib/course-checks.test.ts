@@ -59,4 +59,13 @@ describe('evaluateCourseChecks', () => {
     expect(checks.code).toMatchObject({ status: 'ok', key: 'codeFixed' })
     expect(checks.gradeLocks.status).toBe('pending')
   })
+  it('on edit: grades already on the course are not re-checked, added ones are', () => {
+    const legacy = { ...base, mode: 'edit' as const, selfId: 'c1', originalGrades: ['06', '07'] }
+    expect(byId({ ...legacy, draft: { ...base.draft, gradeLevels: ['06', '07'] } }).grades).toMatchObject({ status: 'ok', key: 'gradesUnchanged' })
+    expect(byId({ ...legacy, draft: { ...base.draft, gradeLevels: ['06', '07', '11'] } }).grades).toMatchObject({
+      status: 'error',
+      key: 'gradesNotOffered',
+      values: { grades: '11' },
+    })
+  })
 })

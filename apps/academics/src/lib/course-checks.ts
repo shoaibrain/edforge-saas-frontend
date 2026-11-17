@@ -43,6 +43,8 @@ export interface CourseCheckInput {
   schoolGrades: readonly string[]
   archetype?: string
   selfId?: string
+  /** The grades the course had before this edit; only grades added since are checked. */
+  originalGrades?: readonly string[]
 }
 
 const CODE_PATTERN = /^[A-Z0-9_-]{2,20}$/i
@@ -60,7 +62,7 @@ export function courseTakingCode(code: string, courses: readonly CourseLike[], s
 }
 
 export function evaluateCourseChecks(input: CourseCheckInput): CourseCheck[] {
-  const { mode, draft, courses, schoolGrades, archetype, selfId } = input
+  const { mode, draft, courses, schoolGrades, archetype, selfId, originalGrades = [] } = input
   const grades = draft.gradeLevels ?? []
   const checks: CourseCheck[] = []
 
@@ -78,11 +80,15 @@ export function evaluateCourseChecks(input: CourseCheckInput): CourseCheck[] {
   if (grades.length === 0) {
     checks.push({ id: 'grades', status: 'pending', key: 'gradesPending' })
   } else if (schoolGrades.length > 0) {
-    const notOffered = grades.filter((g) => !isGradeInList(g, schoolGrades))
+    // On edit only grades added since the last save are checked, so older courses stay editable.
+    const toCheck = mode === 'edit' ? grades.filter((g) => !isGradeInList(g, originalGrades)) : grades
+    const notOffered = toCheck.filter((g) => !isGradeInList(g, schoolGrades))
     checks.push(
-      notOffered.length > 0
-        ? { id: 'grades', status: 'error', key: 'gradesNotOffered', values: { grades: notOffered.join(', ') } }
-        : { id: 'grades', status: 'ok', key: 'gradesOffered', values: { grades: grades.join(', ') } },
+      toCheck.length === 0
+        ? { id: 'grades', status: 'ok', key: 'gradesUnchanged' }
+        : notOffered.length > 0
+          ? { id: 'grades', status: 'error', key: 'gradesNotOffered', values: { grades: notOffered.join(', ') } }
+          : { id: 'grades', status: 'ok', key: 'gradesOffered', values: { grades: toCheck.join(', ') } },
     )
   }
 

@@ -54,6 +54,12 @@ describe('course rules mirror', () => {
     expect(isSameGrade('PG', 'NUR')).toBe(false)
   })
 
+  it('reads zero-padded grades from older courses as the grade they name', () => {
+    expect(isSameGrade('06', '6')).toBe(true)
+    expect(isSameGrade('06', 'Class 6')).toBe(true)
+    expect(isSameGrade('06', '7')).toBe(false)
+  })
+
   it('finds active look-alikes that share a grade', () => {
     const courses = [
       { courseId: 'a', courseCode: 'MATH-08476', courseName: 'Algebra I', gradeLevels: ['6', '7'] },

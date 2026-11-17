@@ -284,6 +284,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
     schoolGrades,
     archetype,
     selfId: course?.courseId,
+    originalGrades: course?.gradeLevels,
   }).map((c) => ({ id: c.id, status: c.status, label: tp(`checks.${c.key}`, c.values) }))
 
   const fieldHasError = (field: string) => field in formState.errors
@@ -497,6 +498,11 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
               state={stepState(STEP_FIELDS.subject)}
               stateLabels={stateLabels}
             >
+              {mode === 'edit' && !initialValues.academicSubject && (
+                <InlineAlert variant="warning" title={t('curriculumModule.form.incompleteTitle')}>
+                  {t('curriculumModule.form.incompleteDescription')}
+                </InlineAlert>
+              )}
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <SelectField
