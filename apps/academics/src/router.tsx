@@ -10,6 +10,8 @@
  * - /classrooms/$sectionId/edit → Section edit page
  * - /classrooms/report-card → Report card page
  * - /curriculum → Curriculum module (courses, grade levels, standards)
+ * - /curriculum/create → Add course page
+ * - /curriculum/$courseId/edit → Edit course page
  * - /students → Students module
  *
  * Legacy routes (/scheduling, /grades, /attendance, etc.) redirect to /classrooms.
@@ -40,6 +42,8 @@ import { CurriculumModule } from './routes/curriculum'
 import { ExamsModule } from './routes/exams'
 import { ExamDetailModule } from './routes/exams/$examId'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
+import { CourseCreatePage } from './routes/curriculum/create'
+import { CourseEditPage } from './routes/curriculum/$courseId.edit'
 import { ReportCardPage } from './routes/grades/report-card'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
@@ -380,6 +384,20 @@ const courseDetailRoute = createRoute({
     }),
 })
 
+// Add course - full page (replaces the drawer's create mode)
+const courseCreateRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/curriculum/create',
+    component: CourseCreatePage,
+})
+
+// Edit course - full page (replaces the drawer's edit mode)
+const courseEditRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/curriculum/$courseId/edit',
+    component: CourseEditPage,
+})
+
 // ============================================================================
 // ROUTE TREE
 // ============================================================================
@@ -422,7 +440,9 @@ const routeTree = rootRoute.addChildren([
     sectionRosterRoute,
     rosteringRoute,
     curriculumRoute,
+    courseCreateRoute,
     courseDetailRoute,
+    courseEditRoute,
 ])
 
 /**

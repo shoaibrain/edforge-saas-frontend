@@ -5,6 +5,7 @@
  * Follows the same pattern as useStudents.ts.
  */
 
+import { useEffect } from 'react'
 import {
   useQuery,
   useInfiniteQuery,
@@ -78,6 +79,19 @@ export function useCourses({
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
+}
+
+/**
+ * Every course in the school, loading page after page. The course pages use it
+ * for the duplicate and code checks, which need the whole catalog.
+ */
+export function useAllSchoolCourses(schoolId: string): { courses: CourseResponseDto[]; isLoading: boolean } {
+  const query = useCourses({ schoolId, limit: 200 })
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  return { courses: flattenCoursePages(query.data), isLoading: query.isLoading || !!hasNextPage }
 }
 
 /**

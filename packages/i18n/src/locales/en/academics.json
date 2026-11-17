@@ -1245,7 +1245,9 @@
         "workbook": "Workbook",
         "digital": "Digital Resource",
         "other": "Other"
-      }
+      },
+      "removeObjective": "Remove objective: {{objective}}",
+      "removeMaterial": "Remove material {{number}}"
     },
     "drawer": {
       "subjectAreaRollup": "Subject Area (Ed-Fi rollup)",
@@ -1323,6 +1325,139 @@
       "credits": "{{value}} credit",
       "credits_other": "{{value}} credits",
       "courseTabs": "Course tabs"
+    },
+    "coursePage": {
+      "backToCurriculum": "Back to curriculum",
+      "backToCourse": "Back to course",
+      "createTitle": "Add course",
+      "createLede": "A course is a catalog entry the school schedules into sections each year. Most fields can change later; the code can't.",
+      "editTitle": "Edit {{name}}",
+      "editLede": "Changes apply to future sections, timetables and report cards. Past report cards keep what was true when they were issued.",
+      "loading": "Loading the course…",
+      "notFound": "This course can't be found. It may have been removed.",
+      "optional": "optional",
+      "stepState": {
+        "done": "Complete",
+        "error": "Needs a fix"
+      },
+      "steps": {
+        "subject": {
+          "title": "Subject and grades",
+          "description": "Start here. The subject sets the Ed-Fi subject area, and the grades decide who can join."
+        },
+        "name": {
+          "title": "Name and code",
+          "description": "How the course appears in timetables, sections and report cards."
+        },
+        "type": {
+          "title": "Type, credit and schedule",
+          "description": "How the course counts on report cards and how often it meets."
+        },
+        "extras": {
+          "title": "Description and materials",
+          "description": "Tells teachers and families what the course covers."
+        }
+      },
+      "fields": {
+        "subject": "Subject",
+        "subjectPlaceholder": "Choose a subject",
+        "edfiArea": "Ed-Fi subject area: {{area}} (set automatically)",
+        "curriculum": "Curriculum",
+        "curriculumHelp": "Defaults from your school's governance profile. Change it only for a parallel track such as IGCSE or IB MYP.",
+        "grades": "Grades",
+        "gradesHelp": "Your school's own grade levels.",
+        "gradesNoteTitle": "Only students in these grades can join this course.",
+        "gradesNoteBody": "Every section or classroom made from it takes students from these grades only, and Ed-Fi reports count them under the same grades.",
+        "bandFits": "Fits the curriculum band for this subject (Grades {{from}}–{{to}}).",
+        "bandOutside": "The curriculum teaches this subject in Grades {{from}}–{{to}}. Outside it: {{grades}}.",
+        "name": "Course name",
+        "namePlaceholder": "e.g. Computer Science",
+        "nameHelp": "2–200 characters. Teachers, students and families see it.",
+        "code": "Course code",
+        "codeSuggested": "Suggested from the subject and grades.",
+        "codeCustom": "Your own code.",
+        "suggestAgain": "Suggest again",
+        "codeLocked": "The code identifies this course in Ed-Fi, sections and past report cards, so it can't change.",
+        "codeTaken": "{{code}} is already used by {{name}}.",
+        "useFreeCode": "Use {{code}}",
+        "duplicateTitle": "This looks like a course you already have.",
+        "duplicateBody": "Same name and a shared grade: {{codes}}. Check it isn't the same course, or keep going if it's a separate track. You can still save.",
+        "openCourse": "Open {{code}}",
+        "courseType": "Course type",
+        "credits": "Credits",
+        "creditsHelp": "0–12. Counts toward GPA and report-card totals.",
+        "creditType": "Credit type",
+        "creditTypeHelp": "Only the credit types this course type allows.",
+        "periods": "Periods a week",
+        "periodsHelp": "1–20. Timetables use this to place periods.",
+        "duration": "Duration",
+        "description": "Description",
+        "descriptionPlaceholder": "What students learn in this course",
+        "stateCode": "CDC / NEB subject code",
+        "stateCodeHelp": "Only if your board gives one."
+      },
+      "courseTypeHints": {
+        "required": "Every student in these grades",
+        "elective": "Students choose it",
+        "enrichment": "Extra, beyond the core",
+        "remedial": "Catch-up support",
+        "honors": "Advanced level",
+        "ap": "Advanced Placement",
+        "ib": "International Baccalaureate",
+        "dual_enrollment": "Also earns college credit",
+        "vocational": "Technical or trade skill"
+      },
+      "summary": {
+        "label": "Summary",
+        "newCourse": "New course",
+        "editing": "Editing",
+        "untitled": "Untitled course",
+        "checks": "Checks",
+        "changes": "What changes",
+        "noChanges": "Nothing changed yet.",
+        "was": "was",
+        "now": "now",
+        "record": "Ed-Fi record",
+        "create": "Create course",
+        "save": "Save changes",
+        "cancel": "Cancel",
+        "createNote": "Opens the new course next, ready to schedule into sections.",
+        "editNote": "Past report cards keep what was true when they were issued.",
+        "credits": "{{value}} credit(s)",
+        "periods": "{{value}} periods a week",
+        "grades": "Grades {{grades}}"
+      },
+      "checks": {
+        "codePending": "Enter a course code",
+        "codeFormat": "Code uses only letters, numbers, - and _ (2–20)",
+        "codeTaken": "Code {{code}} is already used in this school",
+        "codeFree": "Code {{code}} is free in this school",
+        "codeFixed": "Code is fixed (Ed-Fi key)",
+        "gradesPending": "Pick at least one grade",
+        "gradesOffered": "Grades {{grades}} are offered by this school",
+        "gradesNotOffered": "Not offered by this school: {{grades}}",
+        "duplicatePending": "Name and grades get checked for look-alikes",
+        "duplicateNone": "No other course has this name and these grades",
+        "duplicateFound": "Same name and a shared grade: {{codes}}",
+        "bandFits": "Grades fit the subject's curriculum band",
+        "bandOutside": "Outside the subject's band: {{grades}}",
+        "creditOk": "Credit type fits the course type",
+        "creditMismatch": "{{creditType}} credit doesn't fit this course type",
+        "rangesOk": "Credits and periods are in range",
+        "rangesBad": "Credits or periods are out of range",
+        "serverPending": "Server checks are waiting on the backend",
+        "gradeLocksPending": "Grade locks from active sections wait on the backend"
+      },
+      "errors": {
+        "summaryTitle": "Fix these before you save ({{total}})",
+        "codeTaken": "This code is already used in this school. Use another code or a suggested free one."
+      },
+      "discard": {
+        "title": "Discard your changes?",
+        "description": "What you entered on this page will be lost.",
+        "confirm": "Discard",
+        "keep": "Keep editing"
+      }
     }
   },
   "rosteringModule": {

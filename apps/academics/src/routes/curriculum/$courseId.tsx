@@ -55,7 +55,6 @@ import {
   getCapacityLabel,
   getCapacityTextColor,
 } from '../../schemas/section.form'
-import { CourseDrawer, type DrawerMode } from '../../components/curriculum/CourseDrawer'
 import { useAcademicsI18n } from '../../lib/i18n'
 import type { CourseResponseDto, SectionResponseDto } from '@aibrains/shared-types'
 
@@ -580,10 +579,6 @@ export function CourseDetailPage() {
     [navigate, courseId],
   )
 
-  // Course drawer for editing
-  const [courseDrawerOpen, setCourseDrawerOpen] = useState(false)
-  const [courseDrawerMode, setCourseDrawerMode] = useState<DrawerMode>('edit')
-
 
   // Validate courseId
   const isValidId = useMemo(() => {
@@ -712,7 +707,7 @@ export function CourseDetailPage() {
               </div>
               {coursePerms.edit && (
                 <ActionsDropdown
-                  onEdit={() => setCourseDrawerOpen(true)}
+                  onEdit={() => navigate({ to: '/curriculum/$courseId/edit', params: { courseId: course.courseId } })}
                   onToggleActive={handleToggleActive}
                   isActive={course.isActive}
                 />
@@ -762,15 +757,6 @@ export function CourseDetailPage() {
           </motion.div>
         </AnimatePresence>
       </div>
-
-      {/* Edit Course Drawer */}
-      <CourseDrawer
-        open={courseDrawerOpen}
-        onClose={() => setCourseDrawerOpen(false)}
-        mode={courseDrawerMode}
-        course={course}
-        onModeChange={setCourseDrawerMode}
-      />
 
     </div>
   )

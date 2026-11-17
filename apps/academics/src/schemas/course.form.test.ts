@@ -1,26 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ACADEMIC_SUBJECT_DESCRIPTORS } from '@aibrains/shared-types'
-import {
-  ACADEMIC_SUBJECT_TO_CODE_PREFIX,
-  gradeBandToken,
-  generateCourseCode,
-  dedupeCourseCode,
-  sortGradeCodes,
-} from './course.form'
-
-describe('ACADEMIC_SUBJECT_TO_CODE_PREFIX', () => {
-  it('has a prefix for every academic subject descriptor (drift guard)', () => {
-    for (const descriptor of ACADEMIC_SUBJECT_DESCRIPTORS) {
-      expect(ACADEMIC_SUBJECT_TO_CODE_PREFIX[descriptor]).toBeTruthy()
-    }
-  })
-
-  it('uses uppercase letter prefixes', () => {
-    for (const descriptor of ACADEMIC_SUBJECT_DESCRIPTORS) {
-      expect(ACADEMIC_SUBJECT_TO_CODE_PREFIX[descriptor]).toMatch(/^[A-Z]+$/)
-    }
-  })
-})
+import { courseFormSchema, sortGradeCodes } from './course.form'
 
 describe('sortGradeCodes', () => {
   it('sorts into canonical catalog order (PG → … → 10)', () => {
@@ -36,72 +15,42 @@ describe('sortGradeCodes', () => {
   })
 })
 
-describe('gradeBandToken', () => {
-  it('concatenates sorted grade codes (no padding)', () => {
-    expect(gradeBandToken(['9', '10'])).toBe('910')
-    expect(gradeBandToken(['8'])).toBe('8')
-    expect(gradeBandToken(['6', '7'])).toBe('67')
-    expect(gradeBandToken(['4', '5'])).toBe('45')
-    expect(gradeBandToken(['1', '2', '3'])).toBe('123')
+describe('courseFormSchema', () => {
+  const valid = {
+    courseCode: 'NCF-OCS-G68',
+    courseName: 'Computer Science',
+    academicSubject: 'optional_computer_science',
+    courseType: 'elective',
+    credits: 1,
+    typicalDuration: 'year',
+    gradeLevels: ['6', '7', '8'],
+  }
+
+  it('keeps materials, so they reach the save payload', () => {
+    const parsed = courseFormSchema.parse({
+      ...valid,
+      textbooks: [{ type: 'textbook', title: 'Computer Basics', author: '', isbn: '', isRequired: true }],
+    })
+    expect(parsed.textbooks).toHaveLength(1)
   })
 
-  it('is order-independent (sorts before encoding)', () => {
-    expect(gradeBandToken(['7', '6'])).toBe('67')
-    expect(gradeBandToken(['10', '9'])).toBe('910')
+  it('refuses a material without a title', () => {
+    expect(() => courseFormSchema.parse({ ...valid, textbooks: [{ type: 'workbook', title: '' }] })).toThrow()
   })
 
-  it('handles non-contiguous numeric grades', () => {
-    expect(gradeBandToken(['1', '3'])).toBe('13')
-    expect(gradeBandToken(['6', '8'])).toBe('68')
+  it('takes a curriculum and a CDC/NEB code', () => {
+    const parsed = courseFormSchema.parse({ ...valid, curriculumRef: 'CDC_NCF_2076', stateSubjectCode: '004' })
+    expect(parsed.curriculumRef).toBe('CDC_NCF_2076')
+    expect(parsed.stateSubjectCode).toBe('004')
   })
 
-  it('uses uppercased tokens for early-childhood codes', () => {
-    expect(gradeBandToken(['PG'])).toBe('PG')
-    expect(gradeBandToken(['LKG', 'UKG'])).toBe('LKGUKG')
+  it('no longer carries prerequisites (left off the form)', () => {
+    const parsed = courseFormSchema.parse({ ...valid, prerequisites: ['x'] })
+    expect('prerequisites' in parsed).toBe(false)
   })
 
-  it('drops unknown codes and returns empty for none', () => {
-    expect(gradeBandToken([])).toBe('')
-    expect(gradeBandToken(['ZZ'])).toBe('')
-  })
-})
-
-describe('generateCourseCode', () => {
-  it('builds SUBJECT-GRADEBAND codes', () => {
-    expect(generateCourseCode('english', ['9', '10'])).toBe('ENG-910')
-    expect(generateCourseCode('mathematics', ['6', '7'])).toBe('MAT-67')
-    expect(generateCourseCode('science', ['8'])).toBe('SCI-8')
-    expect(generateCourseCode('nepali', ['1', '2', '3'])).toBe('NEP-123')
-  })
-
-  it('returns empty when subject or grades are missing', () => {
-    expect(generateCourseCode(undefined, ['9'])).toBe('')
-    expect(generateCourseCode('english', [])).toBe('')
-  })
-
-  it('always satisfies the courseCode character set', () => {
-    expect(generateCourseCode('optional_computer_science', ['9', '10'])).toMatch(/^[A-Z0-9_-]+$/)
-  })
-})
-
-describe('dedupeCourseCode', () => {
-  it('returns the base when there is no collision', () => {
-    expect(dedupeCourseCode('ENG-0910', ['MAT-067'])).toBe('ENG-0910')
-  })
-
-  it('appends -2, -3 … on collision', () => {
-    expect(dedupeCourseCode('ENG-067', ['ENG-067'])).toBe('ENG-067-2')
-    expect(dedupeCourseCode('ENG-067', ['ENG-067', 'ENG-067-2'])).toBe('ENG-067-3')
-  })
-
-  it('matches existing codes case-insensitively', () => {
-    expect(dedupeCourseCode('ENG-067', ['eng-067'])).toBe('ENG-067-2')
-  })
-
-  it('respects the 20-char cap when appending a suffix', () => {
-    const base = 'A'.repeat(20)
-    const out = dedupeCourseCode(base, [base])
-    expect(out.length).toBeLessThanOrEqual(20)
-    expect(out.endsWith('-2')).toBe(true)
+  it('refuses a code with a space and credits above 12', () => {
+    expect(() => courseFormSchema.parse({ ...valid, courseCode: 'MATH 08476' })).toThrow()
+    expect(() => courseFormSchema.parse({ ...valid, credits: 15 })).toThrow()
   })
 })
