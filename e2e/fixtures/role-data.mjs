@@ -31,6 +31,17 @@ export const E2E_TENANT = {
   academicYearName: '2082-2083',
 }
 
+/** A second school, assigned only to personas that work at two schools. */
+export const E2E_SECOND_SCHOOL = {
+  schoolId: 'school-e2e-2',
+  schoolName: 'EdForge E2E Primary School',
+}
+
+const SCHOOL_NAMES = {
+  [E2E_TENANT.schoolId]: E2E_TENANT.schoolName,
+  [E2E_SECOND_SCHOOL.schoolId]: E2E_SECOND_SCHOOL.schoolName,
+}
+
 /** The 9 school-scoped roles (packages/types/src/auth.ts SchoolRole). */
 export const SCHOOL_ROLES = [
   'Principal',
@@ -73,8 +84,107 @@ function buildUser(role) {
   }
 }
 
-/** role → UserIdentity-shaped object (matches packages/types/src/auth.ts). */
-export const ROLE_USERS = Object.fromEntries(E2E_ROLES.map((r) => [r, buildUser(r)]))
+/**
+ * Personas that are not a single school role: more than one role at a school,
+ * no school role at all, or one role at two schools. `assignments` holds the
+ * primary role per school and `schoolRoles` every role there, as the shell
+ * derives them from /users/me (packages/auth/src/user-mapper.ts).
+ */
+export const E2E_PERSONAS = ['TeacherParent', 'NoSchoolRole', 'TeacherTwoSchools']
+
+/** Every seedable identity: the 10 role users plus the personas. */
+export const ALL_E2E_IDENTITIES = [...E2E_ROLES, ...E2E_PERSONAS]
+
+function buildPersona(persona, assignments, schoolRoles, extra = {}) {
+  const slug = kebab(persona)
+  return {
+    id: `e2e-${slug}`,
+    email: `e2e-${slug}@e2e.edforge.local`,
+    name: `E2E ${persona}`,
+    displayName: `E2E ${persona}`,
+    firstName: 'E2E',
+    lastName: persona,
+    tenantId: E2E_TENANT.tenantId,
+    globalRole: 'StandardUser',
+    assignments,
+    schoolRoles,
+    ...extra,
+  }
+}
+
+const PERSONA_USERS = {
+  TeacherParent: buildPersona(
+    'TeacherParent',
+    { [E2E_TENANT.schoolId]: 'Teacher' },
+    { [E2E_TENANT.schoolId]: ['Teacher', 'Parent'] },
+    { childrenIds: ['stu-aarav'] },
+  ),
+  NoSchoolRole: buildPersona('NoSchoolRole', {}, {}),
+  TeacherTwoSchools: buildPersona(
+    'TeacherTwoSchools',
+    { [E2E_TENANT.schoolId]: 'Teacher', [E2E_SECOND_SCHOOL.schoolId]: 'Teacher' },
+    { [E2E_TENANT.schoolId]: ['Teacher'], [E2E_SECOND_SCHOOL.schoolId]: ['Teacher'] },
+  ),
+}
+
+/** identity → UserIdentity-shaped object (matches packages/types/src/auth.ts). */
+export const ROLE_USERS = {
+  ...Object.fromEntries(E2E_ROLES.map((r) => [r, buildUser(r)])),
+  ...PERSONA_USERS,
+}
+
+/** The `assignments` array /users/me returns for an identity. */
+export function meAssignments(role) {
+  const user = ROLE_USERS[role]
+  return Object.entries(user.assignments).map(([schoolId, r]) => ({
+    schoolId,
+    schoolName: SCHOOL_NAMES[schoolId],
+    role: r,
+    ...(user.schoolRoles?.[schoolId]?.length > 1 ? { roles: user.schoolRoles[schoolId] } : {}),
+  }))
+}
+
+const SCHOOL_RECORDS = [
+  {
+    schoolId: E2E_TENANT.schoolId,
+    tenantId: E2E_TENANT.tenantId,
+    name: E2E_TENANT.schoolName,
+    schoolCode: 'E2E-01',
+    schoolType: 'secondary',
+    status: 'active',
+    calendarSystem: 'BS',
+    currentAcademicYearId: E2E_TENANT.academicYearId,
+    enabledGradeLevels: ['PG', 'NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+  },
+  {
+    schoolId: E2E_SECOND_SCHOOL.schoolId,
+    tenantId: E2E_TENANT.tenantId,
+    name: E2E_SECOND_SCHOOL.schoolName,
+    schoolCode: 'E2E-02',
+    schoolType: 'primary',
+    status: 'active',
+    calendarSystem: 'BS',
+    currentAcademicYearId: E2E_TENANT.academicYearId,
+    enabledGradeLevels: ['1', '2', '3', '4', '5'],
+  },
+]
+
+/**
+ * The GET /schools items for an identity. The second school is listed only
+ * for an identity assigned there, so every other session still sees one
+ * school and no school switcher.
+ */
+export function schoolsFor(role) {
+  const user = ROLE_USERS[role]
+  return SCHOOL_RECORDS.filter((s) => s.schoolId === E2E_TENANT.schoolId || user.assignments[s.schoolId])
+}
+
+/** The school a session opens on: the E2E school, or none for a user with no school role. */
+export function activeSchoolIdFor(role) {
+  const user = ROLE_USERS[role]
+  if (user.globalRole === 'TenantAdmin' || user.assignments[E2E_TENANT.schoolId]) return E2E_TENANT.schoolId
+  return Object.keys(user.assignments)[0] ?? null
+}
 
 /** Encoded `edforge-auth` cookie value for a role. */
 export function buildAuthCookieValue(role) {
@@ -94,12 +204,13 @@ export function buildAuthCookieValue(role) {
 }
 
 /** Encoded `edforge-app` cookie value (active school + UI prefs). */
-export function buildAppCookieValue({ theme = 'light' } = {}) {
+export function buildAppCookieValue({ theme = 'light', role = 'TenantAdmin' } = {}) {
+  const activeSchoolId = activeSchoolIdFor(role)
   return encodeURIComponent(
     JSON.stringify({
       state: {
-        activeSchoolId: E2E_TENANT.schoolId,
-        activeSchoolStatus: 'active',
+        activeSchoolId,
+        activeSchoolStatus: activeSchoolId ? 'active' : null,
         sidebarCollapsed: false,
         theme,
       },
@@ -116,7 +227,7 @@ export function cookiesForRole(role, baseURL, { theme = 'light' } = {}) {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60
   return [
     { name: 'edforge-auth', value: buildAuthCookieValue(role), url: baseURL, sameSite: 'Lax', expires },
-    { name: 'edforge-app', value: buildAppCookieValue({ theme }), url: baseURL, sameSite: 'Lax', expires },
+    { name: 'edforge-app', value: buildAppCookieValue({ theme, role }), url: baseURL, sameSite: 'Lax', expires },
   ]
 }
 
@@ -132,7 +243,7 @@ export function storageStateForRole(role, baseURL = 'http://localhost:3000', { t
   return {
     cookies: [
       { name: 'edforge-auth', value: buildAuthCookieValue(role), ...common },
-      { name: 'edforge-app', value: buildAppCookieValue({ theme }), ...common },
+      { name: 'edforge-app', value: buildAppCookieValue({ theme, role }), ...common },
     ],
     origins: [],
   }
@@ -149,7 +260,7 @@ export function storageStateForRole(role, baseURL = 'http://localhost:3000', { t
  */
 export function roleSwitchSnippet(role) {
   const auth = buildAuthCookieValue(role)
-  const app = buildAppCookieValue({})
+  const app = buildAppCookieValue({ role })
   return (
     `document.cookie = 'edforge-auth=${auth}; path=/; max-age=86400; SameSite=Lax'; ` +
     `document.cookie = 'edforge-app=${app}; path=/; max-age=86400; SameSite=Lax'; ` +

@@ -12,7 +12,8 @@
  *   })
  *
  * Fixtures:
- *   - role     option fixture, default 'TenantAdmin' (any of the 10 E2E roles)
+ *   - role     option fixture, default 'TenantAdmin' (any of the 10 E2E roles
+ *              or a persona from E2E_PERSONAS)
  *   - strictApi option fixture, default false — when true, the test fails if
  *     any API call was only handled by the catch-all mock (coverage honesty)
  *   - captured  the CapturedTraffic recorder from mockShellApi (assert writes)
@@ -28,7 +29,7 @@
 import { test as base, expect } from '@playwright/test'
 import { seedRoleSession } from './roles'
 import { mockShellApi, type CapturedTraffic } from './network'
-import type { E2ERole } from './role-data.mjs'
+import type { E2ERole, E2EIdentity } from './role-data.mjs'
 
 // The app under test, its mocked API and auth hosts. Extra hosts for a run
 // against a deployed preview: E2E_ALLOWED_HOSTS=host1,host2.
@@ -58,7 +59,7 @@ function isAvatarViolation(url: string, appOrigin: string): boolean {
 }
 
 interface EdforgeFixtures {
-  role: E2ERole
+  role: E2EIdentity
   strictApi: boolean
   captured: CapturedTraffic
 }
@@ -95,4 +96,4 @@ export const test = base.extend<EdforgeFixtures>({
 })
 
 export { expect }
-export type { E2ERole, CapturedTraffic }
+export type { E2ERole, E2EIdentity, CapturedTraffic }

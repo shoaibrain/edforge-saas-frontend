@@ -1,6 +1,6 @@
 /**
  * Role session fixture — seeds an authenticated EdForge session for any of the
- * 10 E2E roles (TenantAdmin + 9 school roles) via the proven cookie-seeding
+ * 10 E2E roles (TenantAdmin + 9 school roles) or the multi-role personas via the proven cookie-seeding
  * mechanism (see pabson-tenant.ts / attendance.ts).
  *
  * Cookies are scoped to the run's target origin (PLAYWRIGHT_BASE_URL), so the
@@ -12,12 +12,12 @@
  */
 
 import type { Page } from '@playwright/test'
-import { cookiesForRole, roleSlug, E2E_ROLES, E2E_TENANT, ROLE_USERS } from './role-data.mjs'
-import type { E2ERole } from './role-data.mjs'
+import { cookiesForRole, roleSlug, E2E_ROLES, E2E_PERSONAS, E2E_TENANT, ROLE_USERS } from './role-data.mjs'
+import type { E2ERole, E2EPersona, E2EIdentity } from './role-data.mjs'
 
 export { collectConsoleErrors, expectNoConsoleErrors } from './pabson-tenant'
-export { E2E_ROLES, E2E_TENANT, ROLE_USERS, roleSlug }
-export type { E2ERole }
+export { E2E_ROLES, E2E_PERSONAS, E2E_TENANT, ROLE_USERS, roleSlug }
+export type { E2ERole, E2EPersona, E2EIdentity }
 
 const TARGET_URL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000'
 
@@ -27,7 +27,7 @@ export interface SeedSessionOptions {
 
 export async function seedRoleSession(
   page: Page,
-  role: E2ERole,
+  role: E2EIdentity,
   opts: SeedSessionOptions = {},
 ): Promise<void> {
   await page.context().addCookies(cookiesForRole(role, TARGET_URL, opts))

@@ -13,8 +13,8 @@
  */
 
 import type { Page } from '@playwright/test'
-import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
-import type { E2ERole } from './role-data.mjs'
+import { E2E_TENANT, ROLE_USERS, meAssignments, schoolsFor } from './role-data.mjs'
+import type { E2EIdentity } from './role-data.mjs'
 
 function json(body: unknown, status = 200) {
   return { status, contentType: 'application/json', body: JSON.stringify(body) }
@@ -29,7 +29,7 @@ export interface CapturedTraffic {
 
 const today = () => new Date().toISOString().split('T')[0]
 
-export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedTraffic> {
+export async function mockShellApi(page: Page, role: E2EIdentity): Promise<CapturedTraffic> {
   const user = ROLE_USERS[role]
   const captured: CapturedTraffic = { writes: [], unmocked: [] }
 
@@ -57,11 +57,7 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
         tenantId: E2E_TENANT.tenantId,
         tenantName: E2E_TENANT.tenantName,
         globalRole: user.globalRole,
-        assignments: Object.entries(user.assignments).map(([schoolId, r]) => ({
-          schoolId,
-          schoolName: E2E_TENANT.schoolName,
-          role: r,
-        })),
+        assignments: meAssignments(role),
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
       }),
@@ -126,24 +122,7 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
   )
 
   await page.route('**/api/schools?**', (route) =>
-    route.fulfill(
-      json({
-        items: [
-          {
-            schoolId: E2E_TENANT.schoolId,
-            tenantId: E2E_TENANT.tenantId,
-            name: E2E_TENANT.schoolName,
-            schoolCode: 'E2E-01',
-            schoolType: 'secondary',
-            status: 'active',
-            calendarSystem: 'BS',
-            currentAcademicYearId: E2E_TENANT.academicYearId,
-            enabledGradeLevels: ['PG', 'NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-          },
-        ],
-        hasMore: false,
-      }),
-    ),
+    route.fulfill(json({ items: schoolsFor(role), hasMore: false })),
   )
 
   await page.route('**/api/schools/*/academic-years/current**', (route) =>

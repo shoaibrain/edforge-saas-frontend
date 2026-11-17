@@ -22,12 +22,12 @@
 
 import { createServer } from '@mswjs/http-middleware'
 import { http, HttpResponse } from 'msw'
-import { E2E_TENANT, ROLE_USERS, E2E_ROLES } from '../../e2e/fixtures/role-data.mjs'
+import { E2E_TENANT, ROLE_USERS, ALL_E2E_IDENTITIES, meAssignments, schoolsFor } from '../../e2e/fixtures/role-data.mjs'
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 4010)
 const role = process.env.MOCK_API_ROLE ?? 'TenantAdmin'
-if (!E2E_ROLES.includes(role)) {
-  console.error(`Unknown MOCK_API_ROLE "${role}". Valid: ${E2E_ROLES.join(', ')}`)
+if (!ALL_E2E_IDENTITIES.includes(role)) {
+  console.error(`Unknown MOCK_API_ROLE "${role}". Valid: ${ALL_E2E_IDENTITIES.join(', ')}`)
   process.exit(1)
 }
 const user = ROLE_USERS[role]
@@ -45,11 +45,7 @@ const shellHandlers = [
       tenantId: E2E_TENANT.tenantId,
       tenantName: E2E_TENANT.tenantName,
       globalRole: user.globalRole,
-      assignments: Object.entries(user.assignments).map(([schoolId, r]) => ({
-        schoolId,
-        schoolName: E2E_TENANT.schoolName,
-        role: r,
-      })),
+      assignments: meAssignments(role),
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     }),
@@ -85,24 +81,7 @@ const shellHandlers = [
     }),
   ),
 
-  http.get('/api/schools', () =>
-    HttpResponse.json({
-      items: [
-        {
-          schoolId: E2E_TENANT.schoolId,
-          tenantId: E2E_TENANT.tenantId,
-          name: E2E_TENANT.schoolName,
-          schoolCode: 'E2E-01',
-          schoolType: 'secondary',
-          status: 'active',
-          calendarSystem: 'BS',
-          currentAcademicYearId: E2E_TENANT.academicYearId,
-          enabledGradeLevels: ['PG', 'NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-        },
-      ],
-      hasMore: false,
-    }),
-  ),
+  http.get('/api/schools', () => HttpResponse.json({ items: schoolsFor(role), hasMore: false })),
 
   http.get('/api/schools/:schoolId/academic-years/current', () =>
     HttpResponse.json({
