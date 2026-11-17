@@ -99,7 +99,7 @@ describe('evaluateClassroomChecks', () => {
     expect(byId(withDraft({ sectionNumber: '7a' })).identifier).toMatchObject({
       status: 'error',
       key: 'identifierTaken',
-      values: { identifier: '7a', suggestion: '7B' },
+      values: { identifier: '7a', suggestion: 'Science 7 A' },
     })
   })
 

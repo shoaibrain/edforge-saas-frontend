@@ -36,7 +36,6 @@ import {
   InlineAlert,
   LockedValue,
   SummaryRail,
-  SummaryRecord,
   WeekGrid,
   type ErrorSummaryItem,
   type FormStepState,
@@ -44,7 +43,7 @@ import {
   type WeekGridPeriod,
 } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { ArrowLeft, DoorOpen, Lock, Plus, RotateCw, School, Sparkles, Trash2, User } from 'lucide-react'
+import { ArrowLeft, DoorOpen, Lightbulb, Lock, Plus, RotateCw, School, Sparkles, Trash2, User } from 'lucide-react'
 import {
   CO_TEACHER_ROLES,
   EDUCATIONAL_ENVIRONMENTS,
@@ -56,9 +55,10 @@ import {
 import {
   busyCells,
   identifiersInUse,
+  isVagueIdentifier,
   meetingsOf,
-  nextIdentifier,
   singlePeriodEveryDay,
+  suggestIdentifier,
   suggestMeetings,
   teacherLoad,
   TEACHER_LOAD_LIMIT,
@@ -282,7 +282,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const lastSuggested = useRef('')
   const identifierIsCustom = (values.sectionNumber ?? '') !== lastSuggested.current
   const suggestedIdentifier = values.courseId
-    ? nextIdentifier(used, used.length === 0 && courseGrades.length === 1 ? courseGrades[0] : undefined)
+    ? suggestIdentifier(used, course?.courseName, courseGrades)
     : ''
   useEffect(() => {
     const current = getValues('sectionNumber')
@@ -310,7 +310,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
     enrolled: section?.currentEnrollment,
     schoolDays: days,
     course: course
-      ? { courseName: course.courseName, isActive: course.isActive, periodsPerWeek: course.periodsPerWeek ?? undefined }
+      ? { courseName: course.courseName, isActive: course.isActive, periodsPerWeek: course.periodsPerWeek ?? undefined, gradeLevels: course.gradeLevels }
       : undefined,
     yearStatus: year?.status,
     roomSeats: room?.capacity,
@@ -430,16 +430,18 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const identifier = values.sectionNumber?.trim() || ''
   // Schools name classrooms "7A" or "Grade 10 Section B"; only a short one fits the tile and the timetable cells.
   const shortIdentifier = identifier && identifier.length <= 4 ? identifier : undefined
-  const displayName = values.sectionName?.trim() || [course?.courseName, identifier].filter(Boolean).join(' ')
+  // An identifier like "Grade 6 English A" already names the course; don't prefix it again.
+  const withCourse = (name: string | undefined, id: string) =>
+    name && id.toLowerCase().includes(name.toLowerCase()) ? id : [name, id].filter(Boolean).join(' ')
+  const displayName = values.sectionName?.trim() || withCourse(course?.courseName, identifier)
   const initialDisplayName =
-    section?.sectionName?.trim() || [section?.courseName, section?.sectionNumber].filter(Boolean).join(' ')
+    section?.sectionName?.trim() || withCourse(section?.courseName, section?.sectionNumber ?? '')
   const meetingDays = new Set(values.meetings.map((m) => m.dayId))
   const clashDays = new Set(
     busy
       .filter((b) => values.meetings.some((m) => m.dayId === b.dayId && m.periodId === b.periodId))
       .map((b) => b.dayId),
   )
-  const offeringLabel = course && year ? [course.courseCode, year.name, term?.name ?? tp('fields.fullYear')].join(' · ') : '—'
 
   const roomName = (id?: string) => (id ? (rooms.find((r) => r.locationId === id)?.roomNumber ?? id) : '—')
   const peopleNames = (ids: string[]) => (ids.length ? ids.map((id) => staffNames[id] ?? id).join(', ') : '—')
@@ -567,21 +569,6 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                       )}
                     </div>
                   ) : undefined
-                }
-                recordTitle={tp('summary.record')}
-                record={
-                  <SummaryRecord
-                    rows={[
-                      { term: 'SectionIdentifier', value: identifier || '—' },
-                      { term: 'CourseOffering', value: offeringLabel },
-                      { term: 'SectionName', value: values.sectionName?.trim() || '—' },
-                      { term: 'StaffSectionAssociation', value: teacherName ? tp('summary.teacherOfRecord', { name: teacherName }) : '—' },
-                      { term: 'Location', value: room?.roomNumber ?? '—' },
-                      { term: 'ClassPeriods', value: values.meetings.length ? tp('summary.meetings', { count: values.meetings.length }) : '—' },
-                      { term: 'EducationalEnvironment', value: tp(`environments.${ENVIRONMENT_KEY[values.educationalEnvironment]}`) },
-                      { term: 'InstructionLanguage', value: values.instructionLanguage ? tp(`languages.${values.instructionLanguage}`) : '—' },
-                    ]}
-                  />
                 }
                 actions={
                   <>
@@ -722,6 +709,20 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                     }
                     required
                   />
+                  <p
+                    className={
+                      identifier && isVagueIdentifier(identifier)
+                        ? 'mt-2 flex items-start gap-1.5 rounded-md bg-[rgb(var(--state-warning-bg))] px-2.5 py-1.5 text-xs text-[rgb(var(--state-warning-fg))]'
+                        : 'mt-2 flex items-start gap-1.5 rounded-md bg-[rgb(var(--crayon-violet-soft)/0.6)] px-2.5 py-1.5 text-xs text-[rgb(var(--text-secondary))]'
+                    }
+                  >
+                    <Lightbulb className="mt-px h-3.5 w-3.5 flex-none" aria-hidden="true" />
+                    <span>
+                      {identifier && isVagueIdentifier(identifier)
+                        ? tp('fields.identifierVague', { identifier })
+                        : tp('fields.identifierTip')}
+                    </span>
+                  </p>
                   {identifierTaken && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       <span className="font-medium text-[rgb(var(--state-danger-fg))]">
@@ -816,7 +817,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="md:mt-7"
+                      className="md:mt-7 text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--state-danger-bg))] hover:text-[rgb(var(--state-danger-fg))] focus-visible:text-[rgb(var(--state-danger-fg))]"
                       onClick={() => coTeacherRows.remove(index)}
                       aria-label={tp('fields.removeCoTeacher', { number: index + 1 })}
                     >
@@ -907,7 +908,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   }}
                   actions={
                     <Button type="button" variant="outline" size="sm" onClick={suggestTimes}>
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      <Sparkles className="h-4 w-4 text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true" />
                       {tp('week.suggest')}
                     </Button>
                   }
@@ -931,7 +932,13 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                       : tp('close.body')}
                   </p>
                 </div>
-                <Button type="button" variant="outline" disabled={enrolled > 0} onClick={() => classroomBackendPending('close')}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={enrolled > 0}
+                  onClick={() => classroomBackendPending('close')}
+                  className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))] disabled:border-[rgb(var(--border-primary))] disabled:text-[rgb(var(--text-tertiary))]"
+                >
                   {tp('close.action')}
                 </Button>
               </section>
@@ -968,6 +975,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 }
 
 function LoadLine({ periods, tp }: { periods: number; tp: (key: string, values?: Record<string, unknown>) => string }) {
+  if (periods === 0) return null
   const over = periods > TEACHER_LOAD_LIMIT
   return (
     <p

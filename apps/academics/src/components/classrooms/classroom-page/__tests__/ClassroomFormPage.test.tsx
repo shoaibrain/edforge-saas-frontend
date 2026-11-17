@@ -22,6 +22,7 @@ vi.mock('../../../../hooks/useCourses', () => ({
   useAllSchoolCourses: () => ({
     courses: [
       { courseId: 'c-sci', courseCode: 'NCF-SCI-G7', courseName: 'Science 7', gradeLevels: ['7'], periodsPerWeek: 6, isActive: true },
+      { courseId: 'c-eng', courseCode: 'NCF-ENG-G68', courseName: 'English', gradeLevels: ['6', '7', '8'], isActive: true },
       { courseId: 'c-old', courseCode: 'OLD-1', courseName: 'Retired course', gradeLevels: ['7'], isActive: false },
     ],
     isLoading: false,
@@ -83,7 +84,7 @@ async function choose(user: User, field: RegExp, option: RegExp | string) {
 
 async function startScience(user: User) {
   await choose(user, /^Course/, /Science 7/)
-  await waitFor(() => expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('7B'))
+  await waitFor(() => expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('Science 7 A'))
 }
 
 const checks = () => screen.getByRole('list', { name: 'Checks' })
@@ -112,7 +113,27 @@ describe('ClassroomFormPage', () => {
     expect(screen.getByText('Classrooms of Science 7 this year: 1')).toBeInTheDocument()
     expect(screen.getByText('Bikash Thapa')).toBeInTheDocument()
     expect(screen.getByText('Only students in Grades 7 can join this classroom.')).toBeInTheDocument()
-    expect(within(checks()).getByText('7B is free for this course this year')).toBeInTheDocument()
+    expect(within(checks()).getByText('Science 7 A is free for this course this year')).toBeInTheDocument()
+  })
+
+  it('suggests a recognisable first identifier and never doubles the course in the name', async () => {
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await choose(user, /^Course/, /English · NCF-ENG-G68/)
+    await waitFor(() => expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('English A'))
+    expect(screen.getByLabelText(/Display name/)).toHaveAttribute('placeholder', 'English A')
+    expect(screen.queryByText('SectionIdentifier')).toBeNull()
+  })
+
+  it('warns when an identifier is too vague to find on a report', async () => {
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await startScience(user)
+    expect(screen.getByText(/Name it the way people will find it on reports and timetables/)).toBeInTheDocument()
+    const field = screen.getByLabelText(/Classroom identifier/)
+    await user.clear(field)
+    await user.type(field, 'B')
+    expect(screen.getByText(/"B" alone is hard to recognise on a report/)).toBeInTheDocument()
   })
 
   it('flags a taken identifier and offers the free one', async () => {
@@ -124,8 +145,8 @@ describe('ClassroomFormPage', () => {
     await user.clear(field)
     await user.type(field, '7a')
     expect(screen.getByText('7a is already a classroom of this course this year.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Use 7B' }))
-    expect(field).toHaveValue('7B')
+    await user.click(screen.getByRole('button', { name: 'Use Science 7 A' }))
+    expect(field).toHaveValue('Science 7 A')
   })
 
   it('stripes the periods a teacher or room already uses, and blocks saving into a clash', async () => {
@@ -192,7 +213,7 @@ describe('ClassroomFormPage', () => {
       schoolId: SCHOOL,
       academicYearId: 'y-2083',
       termId: undefined,
-      sectionNumber: '7B',
+      sectionNumber: 'Science 7 A',
       sectionName: undefined,
       primaryTeacherId: 't-gurung',
       coTeacherIds: undefined,

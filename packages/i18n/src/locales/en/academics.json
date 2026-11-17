@@ -2272,7 +2272,7 @@
         "gradesNoteMissing": "This course has no grades set yet.",
         "gradesNoteBody": "They are the grades of {{course}}, and Ed-Fi reports count the students under them. To change who can join, edit the course.",
         "identifier": "Classroom identifier",
-        "identifierSuggested": "The next free identifier for this course this year.",
+        "identifierSuggested": "Suggested from the course and its other classrooms.",
         "identifierCustom": "Your own identifier.",
         "identifierTaken": "{{identifier}} is already a classroom of this course this year.",
         "useIdentifier": "Use {{identifier}}",
@@ -2307,7 +2307,9 @@
         "lockedBody": "Attendance and marks for its {{count}} students belong to {{course}} in {{year}}. To teach them something else, make a new classroom and move the students.",
         "lockedReason": "Set when the classroom was created.",
         "effectiveDate": "Teacher, room and timetable changes start",
-        "effectiveDateHelp": "Earlier attendance keeps the teacher and periods it was taken under."
+        "effectiveDateHelp": "Earlier attendance keeps the teacher and periods it was taken under.",
+        "identifierTip": "Name it the way people will find it on reports and timetables, such as \"Grade 6 English A\". Up to 20 characters.",
+        "identifierVague": "\"{{identifier}}\" alone is hard to recognise on a report. Add the grade or subject, such as \"Grade 6 English A\"."
       },
       "environments": {
         "classroom": "Classroom",
@@ -2352,9 +2354,6 @@
         "noRoom": "No room yet",
         "meetsOn": "Meets on: {{days}}",
         "checks": "Checks",
-        "record": "Ed-Fi section record",
-        "teacherOfRecord": "{{name}} (teacher of record)",
-        "meetings": "Periods a week: {{count}}",
         "create": "Create classroom",
         "cancel": "Cancel",
         "createNote": "Opens the new classroom next, ready to enroll students.",
