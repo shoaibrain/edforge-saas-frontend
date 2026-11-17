@@ -16,7 +16,7 @@
 import type { IconName } from './icons';
 
 export type AccentHue =
-  | 'emerald' | 'violet' | 'amber' | 'sky' | 'blue' | 'teal' | 'rose' | 'indigo'
+  | 'emerald' | 'violet' | 'amber' | 'gold' | 'sky' | 'blue' | 'teal' | 'rose' | 'indigo'
   | 'slate';
 
 export type AccentMode = 'module' | 'mono';
@@ -27,11 +27,11 @@ export const ICON_ACCENT: Record<IconName, AccentHue> = {
   home: 'emerald',
   academics: 'violet',
   people: 'amber',
-  finance: 'teal',
-  settings: 'blue',
+  finance: 'gold',
+  settings: 'slate',
   // finance alternates
-  finance_receipt: 'teal',
-  finance_note: 'teal',
+  finance_receipt: 'gold',
+  finance_note: 'gold',
   // academics surfaces
   overview: 'blue',
   students: 'violet',
@@ -49,7 +49,7 @@ export const ICON_ACCENT: Record<IconName, AccentHue> = {
   metric_attendance: 'emerald',
   gpa: 'amber',
   sections: 'blue',
-  fees: 'teal',
+  fees: 'gold',
   atrisk: 'rose',
   // actions & toolbar
   create: 'emerald',
@@ -97,6 +97,21 @@ export function resolveAccent(
   if (opts.mode === 'mono' && opts.mono) return opts.mono;
   const hue = opts.accent ?? (name ? ICON_ACCENT[name] : undefined);
   return `var(--a-${hue ?? 'emerald'})`;
+}
+
+/**
+ * The soft fill or the ink paired with an accent hue (`--a-<hue>-soft` / `-ink`).
+ * Soft = active pill / chip ground; ink = label and icon on it (AA in both themes).
+ * Mono mode returns the mono colour, as `resolveAccent` does.
+ */
+export function resolveAccentTone(
+  name: IconName | undefined,
+  tone: 'soft' | 'ink',
+  opts: ResolveAccentOptions = {},
+): string {
+  if (opts.mode === 'mono' && opts.mono) return opts.mono;
+  const hue = opts.accent ?? (name ? ICON_ACCENT[name] : undefined);
+  return `var(--a-${hue ?? 'emerald'}-${tone})`;
 }
 
 /**
