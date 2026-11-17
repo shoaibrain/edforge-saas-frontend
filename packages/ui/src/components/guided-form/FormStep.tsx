@@ -1,0 +1,86 @@
+import { useId, type HTMLAttributes, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
+import { cn } from '../../utils'
+import { GUIDED_ACCENT, type GuidedAccent } from './accent'
+
+export type FormStepState = 'idle' | 'done' | 'error'
+
+export interface FormStepProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
+  number: number
+  title: ReactNode
+  /** One line under the title saying what the step is for. */
+  description?: ReactNode
+  /** idle (accent number), done (check), error (red number). */
+  state?: FormStepState
+  /** Shown beside the title, e.g. "optional". */
+  optionalLabel?: string
+  accent?: GuidedAccent
+  /** Read by screen readers after the title, since the badge is colour and shape only. */
+  stateLabels?: { done: string; error: string }
+  headingLevel?: 2 | 3
+  children: ReactNode
+}
+
+const DEFAULT_STATE_LABELS = { done: 'Complete', error: 'Needs a fix' }
+
+/**
+ * FormStep — one numbered section of a guided form: a card with a numbered
+ * badge, title and one-line help, then the step's fields.
+ */
+export function FormStep({
+  number,
+  title,
+  description,
+  state = 'idle',
+  optionalLabel,
+  accent = 'teal',
+  stateLabels = DEFAULT_STATE_LABELS,
+  headingLevel = 2,
+  children,
+  className,
+  ...rest
+}: FormStepProps) {
+  const titleId = useId()
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
+  const stateLabel = state === 'done' ? stateLabels.done : state === 'error' ? stateLabels.error : undefined
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      data-state={state}
+      className={cn(
+        'rounded-xl border bg-[rgb(var(--background-secondary))]',
+        state === 'error'
+          ? 'border-[rgb(var(--state-danger-border)/0.55)]'
+          : 'border-[rgb(var(--border-primary)/0.35)]',
+        className,
+      )}
+      {...rest}
+    >
+      <div className="flex items-start gap-3 border-b border-[rgb(var(--border-secondary))] px-5 pb-3.5 pt-4">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'mt-px grid h-7 w-7 flex-none place-items-center rounded-full text-sm font-bold tabular-nums',
+            state === 'done' && 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
+            state === 'error' && 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
+            state === 'idle' && GUIDED_ACCENT[accent].badge,
+          )}
+        >
+          {state === 'done' ? <Check className="h-4 w-4" strokeWidth={2.5} /> : number}
+        </span>
+        <div className="min-w-0">
+          <Heading id={titleId} className="text-lg font-semibold leading-snug text-[rgb(var(--text-primary))]">
+            {title}
+            {optionalLabel && (
+              <span className="ml-2 text-xs font-medium text-[rgb(var(--text-tertiary))]">{optionalLabel}</span>
+            )}
+            {stateLabel && <span className="sr-only">, {stateLabel}</span>}
+          </Heading>
+          {description && <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{description}</p>}
+        </div>
+      </div>
+      <div className="flex flex-col gap-4 px-5 pb-5 pt-4">{children}</div>
+    </section>
+  )
+}

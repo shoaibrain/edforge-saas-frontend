@@ -261,6 +261,36 @@ export {
   type TimetableClassBlock,
 } from './components/WeekTimetable'
 export { FilterTabs, type FilterTabsProps, type FilterTab } from './components/FilterTabs'
+export {
+  GuidedFormLayout,
+  FormStep,
+  CheckList,
+  ErrorSummary,
+  focusFieldById,
+  OptionCardGroup,
+  ChipMultiSelect,
+  SummaryRail,
+  SummaryRecord,
+  ChangeDiff,
+  GUIDED_ACCENT,
+  type GuidedAccent,
+  type GuidedFormLayoutProps,
+  type FormStepProps,
+  type FormStepState,
+  type CheckListProps,
+  type CheckItem,
+  type CheckStatus,
+  type ErrorSummaryProps,
+  type ErrorSummaryItem,
+  type OptionCardGroupProps,
+  type OptionCard,
+  type ChipMultiSelectProps,
+  type ChipOption,
+  type SummaryRailProps,
+  type SummaryRecordProps,
+  type ChangeDiffProps,
+  type ChangeRow,
+} from './components/guided-form'
 
 // V2 Components
 export { StatCard, type StatCardProps } from './components/StatCard'
