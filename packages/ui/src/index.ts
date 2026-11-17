@@ -241,6 +241,7 @@ export {
   type StatMetric,
   type StatBandState,
   type StatBandPillTone,
+  type StatBandHue,
   type IconName,
 } from './components/StatBand'
 export { Ring, type RingProps } from './components/Ring'

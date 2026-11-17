@@ -20,7 +20,6 @@ import {
 import { ArrowRight } from 'lucide-react'
 import { useV2ChartColors } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useAppStore } from '../../stores/app.store'
 import type { AttendanceTrendPoint } from '../../hooks/useAcademicsOverview'
 
 const THRESHOLD = 80
@@ -101,8 +100,7 @@ export function AttendanceTrendChart({
   bare,
 }: AttendanceTrendChartProps) {
   const { t } = useTranslation('academics')
-  const resolvedTheme = useAppStore((s) => s.theme) === 'dark' ? 'dark' : 'light'
-  const colors = useV2ChartColors(resolvedTheme as 'dark' | 'light')
+  const colors = useV2ChartColors()
 
   const srSummary = useMemo(() => {
     if (!summary || chartData.length === 0) return t('moduleOverview.attendanceTrend.srNoData')

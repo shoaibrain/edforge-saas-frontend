@@ -50,6 +50,7 @@ export function OwedSummaryBand({ summary, family, format }: OwedSummaryBandProp
       label: t(family ? 'recordPayment.band.familyOwes' : 'recordPayment.band.totalOwed'),
       value: format(summary.totalOwed),
       icon: <CreditCard className="h-4 w-4" />,
+      hue: 'gold',
       sub: owedSub,
     },
     overdue,
@@ -57,6 +58,7 @@ export function OwedSummaryBand({ summary, family, format }: OwedSummaryBandProp
       label: t('recordPayment.band.previousBalance'),
       value: format(summary.previousTotal),
       icon: <History className="h-4 w-4" />,
+      hue: 'violet',
       state: hasPrevious ? 'normal' : 'muted',
       sub: t(hasPrevious ? 'recordPayment.band.previousSub' : 'recordPayment.band.noPrevious'),
     },
@@ -64,6 +66,7 @@ export function OwedSummaryBand({ summary, family, format }: OwedSummaryBandProp
       label: t('recordPayment.band.payingNow'),
       value: format(summary.paying),
       icon: <Wallet className="h-4 w-4" />,
+      hue: 'teal',
       state: summary.paying > 0 ? 'good' : 'normal',
       emphasizeValue: true,
       sub:

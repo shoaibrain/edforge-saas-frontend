@@ -18,31 +18,10 @@ import {
   ReferenceLine,
 } from 'recharts'
 import { ArrowRight } from 'lucide-react'
-import { useThemeStore } from '../../stores/theme.store'
 import type { TrendPoint } from '../../hooks/useHomeData'
 import { ATTENDANCE_THRESHOLD } from '../../hooks/useHomeData'
 import { useTranslation } from '@edforge/i18n'
-
-// ============================================================================
-// CHART COLORS HOOK
-// ============================================================================
-
-function useV2ChartColors() {
-  const resolvedTheme = useThemeStore((s) => s.resolvedTheme)
-  return useMemo(
-    () => ({
-      line: '#1D9E75',
-      fill: 'rgba(29, 158, 117, 0.08)',
-      threshold: 'rgba(239, 159, 39, 0.35)',
-      grid: resolvedTheme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
-      tick: resolvedTheme === 'dark' ? '#4a5068' : '#6b7280',
-      tooltipBg: resolvedTheme === 'dark' ? '#1e2436' : '#ffffff',
-      tooltipBorder: resolvedTheme === 'dark' ? 'rgba(255,255,255,0.08)' : '#e0e4ec',
-      pointBorder: resolvedTheme === 'dark' ? '#161b27' : '#ffffff',
-    }),
-    [resolvedTheme],
-  )
-}
+import { useV2ChartColors } from '@edforge/ui'
 
 // ============================================================================
 // SKELETON
