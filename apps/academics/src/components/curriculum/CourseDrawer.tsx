@@ -548,8 +548,8 @@ export function CourseDrawer({
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-border-secondary">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 rounded-lg bg-gradient-to-br from-[rgb(var(--state-danger-bg)/0.18)] to-[rgb(var(--state-danger-bg)/0.10)] flex-shrink-0">
-                      <BookOpen className="w-5 h-5 text-[rgb(var(--state-danger-fg))] " />
+                    <div className="p-2 rounded-lg bg-[rgb(var(--area-academics-soft))] flex-shrink-0">
+                      <BookOpen className="w-5 h-5 text-[rgb(var(--area-academics-ink))]" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -560,7 +560,7 @@ export function CourseDrawer({
                           {title}
                         </h2>
                         {internalMode === 'edit' && (
-                          <span className="flex-shrink-0 text-xs bg-[rgb(var(--state-warning-bg)/0.18)] text-amber-700 dark:bg-[rgb(var(--state-warning-fg))]/20 dark:text-amber-400 px-2 py-0.5 rounded-full font-medium">
+                          <span className="flex-shrink-0 text-xs bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] px-2 py-0.5 rounded-full font-medium">
                             {t('curriculumModule.drawer.editing')}
                           </span>
                         )}

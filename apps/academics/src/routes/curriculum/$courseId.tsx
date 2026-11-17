@@ -662,8 +662,8 @@ export function CourseDetailPage() {
         <div className="px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-gradient-to-br from-[rgb(var(--state-danger-bg)/0.18)] to-[rgb(var(--state-danger-bg)/0.10)]">
-                <BookOpen className="w-6 h-6 text-[rgb(var(--state-danger-fg))] " />
+              <div className="p-3 rounded-xl bg-[rgb(var(--area-academics-soft))]">
+                <BookOpen className="w-6 h-6 text-[rgb(var(--area-academics-ink))]" />
               </div>
               <div>
                 <div className="flex items-center gap-3">

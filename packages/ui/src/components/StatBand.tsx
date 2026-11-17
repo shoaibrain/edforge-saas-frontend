@@ -281,6 +281,8 @@ function Segment({ metric }: { metric: StatMetric }) {
     // `ef-motion` lets the AnimatedIcon signature hover-replay (CSS-driven, reduced-motion safe).
     'ef-motion group relative flex min-w-0 flex-col px-5 py-4 text-left',
     metric.primary ? 'flex-[1.28]' : 'flex-1',
+    // Below 980px the band scrolls sideways; a floor width stops tiles squeezing into each other.
+    'max-[980px]:min-w-44 max-[980px]:shrink-0',
     'border-l border-[rgb(var(--border-primary)/0.15)] first:border-l-0',
     'transition-colors hover:bg-[rgb(var(--background-tertiary)/0.4)]',
     clickable && focusRing,

@@ -142,7 +142,7 @@ function RowActions({ course, onView, onEdit, onToggleActive, onNavigate }: RowA
                 }}
                 className={`flex items-center gap-2 w-full px-3 py-2 text-sm transition-colors ${
                   course.isActive
-                    ? 'text-[rgb(var(--state-warning-fg))] hover:bg-amber-50 dark:hover:bg-[rgb(var(--state-warning-fg))]/10'
+                    ? 'text-[rgb(var(--state-warning-fg))] hover:bg-[rgb(var(--state-warning-bg))]'
                     : 'text-[rgb(var(--state-success-fg))] hover:bg-[rgb(var(--state-success-bg)/0.18)] dark:hover:bg-[rgb(var(--state-success-bg)/0.18)]'
                 }`}
               >
@@ -275,7 +275,7 @@ export function CourseTable({
               <span
                 title={t('tables.courses.warnings.missingAcademicSubjectTitle')}
                 aria-label={t('tables.courses.warnings.missingAcademicSubject')}
-                className="cursor-help text-xs text-amber-500"
+                className="cursor-help text-xs text-[rgb(var(--state-warning-fg))]"
               >
                 ⚠
               </span>

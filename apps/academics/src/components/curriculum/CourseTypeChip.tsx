@@ -7,13 +7,18 @@
 
 import { formatCourseType, type CourseTypeStyle } from '../../utils/course-type'
 
+const crayon = (hue: 'orange' | 'violet' | 'gold' | 'blue' | 'red') => ({
+  bg: `rgb(var(--crayon-${hue}-soft))`,
+  color: `rgb(var(--crayon-${hue}-ink))`,
+})
+
 const STYLE_MAP: Record<CourseTypeStyle, { bg: string; color: string }> = {
-  standard: { bg: 'rgba(255,255,255,0.04)', color: 'var(--text-hint, #5a6070)' },
-  honors: { bg: 'rgba(239,159,39,0.10)', color: 'var(--color-warning, #EF9F27)' },
-  ap: { bg: 'rgba(226,75,74,0.10)', color: 'var(--color-danger, #E24B4A)' },
-  dual: { bg: 'rgba(55,138,221,0.10)', color: 'var(--color-info, #378ADD)' },
-  vocational: { bg: 'rgba(239,159,39,0.10)', color: 'var(--color-warning, #EF9F27)' },
-  elective: { bg: 'rgba(127,119,221,0.10)', color: '#7F77DD' },
+  standard: { bg: 'rgb(var(--background-tertiary))', color: 'rgb(var(--text-secondary))' },
+  honors: crayon('gold'),
+  ap: crayon('red'),
+  dual: crayon('blue'),
+  vocational: crayon('orange'),
+  elective: crayon('violet'),
 }
 
 interface CourseTypeChipProps {

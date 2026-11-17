@@ -186,10 +186,10 @@ function GradeLevelSelector({
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${
                 isSelected
                   ? isOutOfRange
-                    ? 'bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--action-primary-fg))] border-amber-500 shadow-sm'
+                    ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))] border-[rgb(var(--state-warning-border))] shadow-sm'
                     : 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] border-[rgb(var(--border-focus))] shadow-sm'
                   : isOutOfRange
-                    ? 'bg-surface-primary text-amber-500 border-amber-300 border-dashed hover:border-amber-400'
+                    ? 'bg-surface-primary text-[rgb(var(--state-warning-fg))] border-[rgb(var(--state-warning-border)/0.6)] border-dashed hover:border-[rgb(var(--state-warning-border))]'
                     : 'bg-surface-primary text-text-secondary border-border-primary hover:border-[rgb(var(--border-focus))] hover:text-text-primary'
               }`}
               title={isOutOfRange ? t('curriculumModule.form.outsideSchoolGradeRange') : undefined}

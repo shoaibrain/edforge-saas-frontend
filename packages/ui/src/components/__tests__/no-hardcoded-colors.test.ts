@@ -15,6 +15,8 @@ const SCANNED = [
   'apps/shell/src/components/home',
   'apps/shell/src/components/forms',
   'apps/shell/src/components/onboarding',
+  'apps/finance/src/components/overview-v2',
+  'apps/finance/src/components/shared',
 ]
 
 const ALLOWED = new Set([

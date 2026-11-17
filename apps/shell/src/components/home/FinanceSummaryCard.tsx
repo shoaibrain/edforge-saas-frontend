@@ -202,10 +202,10 @@ export function FinanceSummaryCard({
               <>
                 {Object.entries(byFeeType).map(([type, breakdown]) => (
                   <div key={type} className="flex items-center justify-between">
-                    <span className="text-xs text-[rgb(var(--text-disabled))]">
+                    <span className="text-xs text-[rgb(var(--text-tertiary))]">
                       {formatFeeType(type)}
                     </span>
-                    <span className="text-xs text-[rgb(var(--text-tertiary))]">
+                    <span className="text-xs text-[rgb(var(--text-secondary))]">
                       {formatShort(breakdown.totalAmount)} invoiced
                     </span>
                   </div>
@@ -216,10 +216,10 @@ export function FinanceSummaryCard({
 
             {/* Total invoiced */}
             <div className="flex items-baseline justify-between pt-1">
-              <span className="text-xs text-[rgb(var(--text-disabled))]">
+              <span className="text-xs text-[rgb(var(--text-tertiary))]">
                 {t('homeV2.finance.totalInvoiced')}
               </span>
-              <span className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]">
+              <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">
                 {formatShort(totalInvoiced)}
               </span>
             </div>
