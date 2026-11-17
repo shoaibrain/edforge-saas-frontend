@@ -211,10 +211,11 @@ const classroomDetailRoute = createRoute({
     }),
 })
 
-// Edit: /classrooms/$sectionId/edit
+// Edit: /classrooms/$sectionId/edit. A sibling of the detail route, not its child: the edit page
+// replaces the detail page instead of rendering under it.
 const classroomEditRoute = createRoute({
-    getParentRoute: () => classroomDetailRoute,
-    path: '/edit',
+    getParentRoute: () => classroomsLayoutRoute,
+    path: '/$sectionId/edit',
     component: SectionEditPage,
 })
 
@@ -417,9 +418,8 @@ const routeTree = rootRoute.addChildren([
         classroomsIndexRoute,
         classroomsCreateRoute,
         reportCardRoute,
-        classroomDetailRoute.addChildren([
-            classroomEditRoute,
-        ]),
+        classroomEditRoute,
+        classroomDetailRoute,
     ]),
     // Legacy redirects
     schedulingRedirectRoute,

@@ -260,3 +260,42 @@ export function suggestMeetings(
   }
   return out
 }
+
+/** Ed-Fi SectionIdentifier length the server accepts. */
+export const IDENTIFIER_MAX_LENGTH = 20
+
+const gradeLabel = (grade: string) => (/^\d+$/.test(grade) ? `Grade ${grade}` : grade)
+
+/**
+ * The start of a first classroom's identifier, so it is recognisable on its own in reports and
+ * timetables ("Grade 7 Science A", not "A"): the most descriptive form that still fits the limit
+ * once a letter is added.
+ */
+export function identifierPrefix(courseName: string | undefined, grades: readonly string[]): string {
+  const name = courseName?.trim() ?? ''
+  // A name that already carries the grade ("Science 7") is not given it twice.
+  const nameHasGrade = grades.length === 1 && new RegExp(`(^|\\s)${grades[0]}($|\\s)`).test(name)
+  const candidates =
+    grades.length === 1
+      ? nameHasGrade
+        ? [`${name} `, `${gradeLabel(grades[0])} `]
+        : [`${gradeLabel(grades[0])} ${name} `, `${gradeLabel(grades[0])} `]
+      : [`${name} `, grades.length > 1 ? `${gradeLabel(grades[0])}–${grades[grades.length - 1]} ` : '']
+  return candidates.find((c) => c.trim() && c.length + 1 <= IDENTIFIER_MAX_LENGTH) ?? ''
+}
+
+/** An identifier too short or generic to recognise on a report: "A", "7", "Class 5", "Section B". */
+export function isVagueIdentifier(identifier: string): boolean {
+  const id = identifier.trim()
+  return /^[A-Za-z0-9]{1,2}$/.test(id) || /^(class|section|grade|division)\s*[A-Za-z0-9]{1,2}$/i.test(id)
+}
+
+/**
+ * The identifier to suggest: the next one in the course's own pattern when that reads clearly,
+ * otherwise a descriptive one ("Grade 7 Science A") that is not taken.
+ */
+export function suggestIdentifier(used: readonly string[], courseName: string | undefined, grades: readonly string[]): string {
+  const fromPattern = used.length > 0 ? nextIdentifier(used) : ''
+  if (fromPattern && !isVagueIdentifier(fromPattern)) return fromPattern
+  return nextIdentifier(used, identifierPrefix(courseName, grades))
+}

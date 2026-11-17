@@ -8,7 +8,7 @@
  */
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import { useParams, useNavigate, useSearch, Outlet } from '@tanstack/react-router'
+import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft,
@@ -843,9 +843,6 @@ export function ClassroomDetailPage() {
           </motion.div>
         </AnimatePresence>
       </div>
-
-      {/* Outlet for nested /edit route */}
-      <Outlet />
     </div>
   )
 }

@@ -5,11 +5,14 @@ import {
   clashesIn,
   classroomTakingIdentifier,
   duplicateStaff,
+  identifierPrefix,
   identifiersInUse,
+  isVagueIdentifier,
   meetingsOf,
   meetingsVsCourse,
   nextIdentifier,
   singlePeriodEveryDay,
+  suggestIdentifier,
   suggestMeetings,
   teacherLoad,
   yearTakesClassrooms,
@@ -222,5 +225,41 @@ describe('suggestMeetings', () => {
     expect(out[0]).toEqual(placed[0])
     expect(out).toHaveLength(6)
     expect(suggestMeetings(placed, 1, DAYS, periods, [])).toEqual(placed)
+  })
+})
+
+describe('identifierPrefix', () => {
+  it('names the grade and course for a one-grade course', () => {
+    expect(nextIdentifier([], identifierPrefix('Science', ['7']))).toBe('Grade 7 Science A')
+    expect(identifierPrefix('English', ['LKG'])).toBe('LKG English ')
+    expect(identifierPrefix('Science 7', ['7'])).toBe('Science 7 ')
+  })
+
+  it('drops the course name when it would not fit 20 characters', () => {
+    expect(identifierPrefix('Opt. Mathematics', ['9'])).toBe('Grade 9 ')
+  })
+
+  it('uses the course name, or the grade span, for a course across grades', () => {
+    expect(identifierPrefix('English', ['6', '7', '8'])).toBe('English ')
+    expect(identifierPrefix('Health, Physical & Creative Arts', ['9', '10'])).toBe('Grade 9–10 ')
+    expect(identifierPrefix(undefined, [])).toBe('')
+  })
+})
+
+describe('isVagueIdentifier', () => {
+  it('flags identifiers nobody can place on a report', () => {
+    for (const id of ['A', '7', '6B', 'Class 5', 'section b', 'Grade 7']) expect(isVagueIdentifier(id), id).toBe(true)
+    for (const id of ['Grade 7 Science A', '7A Science', 'Grade 10 Section A']) expect(isVagueIdentifier(id), id).toBe(false)
+  })
+})
+
+describe('suggestIdentifier', () => {
+  it('follows the course pattern when it reads clearly', () => {
+    expect(suggestIdentifier(['Grade 10 Section A'], 'Health', ['9', '10'])).toBe('Grade 10 Section B')
+  })
+
+  it('switches to a descriptive identifier instead of a vague one', () => {
+    expect(suggestIdentifier(['7A'], 'Science', ['7'])).toBe('Grade 7 Science A')
+    expect(suggestIdentifier([], 'English', ['6', '7', '8'])).toBe('English A')
   })
 })

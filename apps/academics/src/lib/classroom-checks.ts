@@ -16,7 +16,7 @@ import {
   duplicateStaff,
   identifiersInUse,
   meetingsVsCourse,
-  nextIdentifier,
+  suggestIdentifier,
   teacherLoad,
   yearTakesClassrooms,
   type BusyCell,
@@ -54,7 +54,7 @@ export interface ClassroomCheckInput {
   /** The school's working days, in week order. */
   schoolDays: readonly string[]
   selfId?: string
-  course?: { courseName?: string; isActive?: boolean; periodsPerWeek?: number }
+  course?: { courseName?: string; isActive?: boolean; periodsPerWeek?: number; gradeLevels?: string[] }
   yearStatus?: string
   /** Students already in the classroom (edit). */
   enrolled?: number
@@ -104,7 +104,11 @@ export function evaluateClassroomChecks(input: ClassroomCheckInput): ClassroomCh
     : undefined
   if (!identifier) checks.push({ id: 'identifier', status: 'pending', key: 'identifierPending' })
   else if (taken) {
-    const suggestion = nextIdentifier(identifiersInUse(sections, draft.courseId, draft.academicYearId, selfId))
+    const suggestion = suggestIdentifier(
+      identifiersInUse(sections, draft.courseId, draft.academicYearId, selfId),
+      course?.courseName,
+      course?.gradeLevels ?? [],
+    )
     checks.push({ id: 'identifier', status: 'error', key: 'identifierTaken', values: { identifier, suggestion } })
   } else checks.push({ id: 'identifier', status: 'ok', key: 'identifierFree', values: { identifier } })
 
