@@ -9,7 +9,7 @@
  * co-teacher roles, the learning environment and the teaching language wait on
  * the backend (CLASSROOM_PENDING); the page says so when they are used.
  */
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
   FormProvider,
@@ -35,7 +35,7 @@ import {
   type WeekBusyCell,
   type WeekGridPeriod,
 } from '@edforge/ui'
-import { ArrowLeft, DoorOpen, Plus, RotateCw, Sparkles, Trash2, User } from 'lucide-react'
+import { ArrowLeft, DoorOpen, Plus, RotateCw, School, Sparkles, Trash2, User } from 'lucide-react'
 import {
   CO_TEACHER_ROLES,
   EDUCATIONAL_ENVIRONMENTS,
@@ -199,18 +199,20 @@ export function ClassroomFormPage() {
   const courseGrades = course?.gradeLevels ?? []
   const coTeacherIds = values.coTeachers.map((c) => c.staffId).filter(Boolean)
 
-  // Suggest the next free identifier until the person types their own.
+  // Suggest the next free identifier while the field still holds the last suggestion. Once the person
+  // edits it, even to empty, it is theirs: refilling a field they just cleared would join their typing to it.
   const used = identifiersInUse(sections, values.courseId, values.academicYearId)
-  const identifierIsCustom = Boolean(formState.dirtyFields.sectionNumber)
+  const lastSuggested = useRef('')
+  const identifierIsCustom = (values.sectionNumber ?? '') !== lastSuggested.current
   const suggestedIdentifier = values.courseId
     ? nextIdentifier(used, used.length === 0 && courseGrades.length === 1 ? courseGrades[0] : undefined)
     : ''
   useEffect(() => {
-    if (identifierIsCustom || !suggestedIdentifier) return
-    if (suggestedIdentifier !== getValues('sectionNumber')) {
-      setValue('sectionNumber', suggestedIdentifier, { shouldDirty: false, shouldValidate: submitted })
-    }
-  }, [identifierIsCustom, suggestedIdentifier, getValues, setValue, submitted])
+    const current = getValues('sectionNumber')
+    if (!suggestedIdentifier || current !== lastSuggested.current || current === suggestedIdentifier) return
+    lastSuggested.current = suggestedIdentifier
+    setValue('sectionNumber', suggestedIdentifier, { shouldDirty: false, shouldValidate: submitted })
+  }, [suggestedIdentifier, getValues, setValue, submitted])
 
   const siblings = sections.filter((s) => s.courseId === values.courseId && s.isActive !== false)
   const ruleDraft = toRuleDraft({ ...values, coTeacherIds })
@@ -323,6 +325,8 @@ export function ClassroomFormPage() {
   const staffOptions = staff.map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) }))
   const teacherName = values.primaryTeacherId ? staffNames[values.primaryTeacherId] : undefined
   const identifier = values.sectionNumber?.trim() || ''
+  // Schools name classrooms "7A" or "Grade 10 Section B"; only a short one fits the tile and the timetable cells.
+  const shortIdentifier = identifier && identifier.length <= 4 ? identifier : undefined
   const displayName = values.sectionName?.trim() || [course?.courseName, identifier].filter(Boolean).join(' ')
   const meetingDays = new Set(values.meetings.map((m) => m.dayId))
   const clashDays = new Set(
@@ -356,8 +360,11 @@ export function ClassroomFormPage() {
                 preview={
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-center gap-3">
-                      <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-lg font-bold text-[rgb(var(--crayon-violet-ink))]">
-                        {identifier || '—'}
+                      <span
+                        aria-hidden="true"
+                        className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-lg font-bold text-[rgb(var(--crayon-violet-ink))]"
+                      >
+                        {shortIdentifier ?? <School className="h-5 w-5" />}
                       </span>
                       <p className="text-sm text-[rgb(var(--text-secondary))]">
                         {[
@@ -703,7 +710,7 @@ export function ClassroomFormPage() {
                   onChange={setMeetings}
                   busy={gridBusy}
                   target={target}
-                  placedTitle={identifier || undefined}
+                  placedTitle={shortIdentifier}
                   accent="violet"
                   labels={{
                     thisClassroom: tp('week.thisClassroom'),

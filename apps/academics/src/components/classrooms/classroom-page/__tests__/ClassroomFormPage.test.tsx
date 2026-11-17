@@ -141,6 +141,21 @@ describe('ClassroomFormPage', () => {
     expect(createSection).not.toHaveBeenCalled()
   })
 
+  it('keeps a long identifier out of the timetable cells, where it would not fit', async () => {
+    const user = userEvent.setup()
+    render(<ClassroomFormPage />)
+    await startScience(user)
+    const field = screen.getByLabelText(/Classroom identifier/)
+    await user.clear(field)
+    await user.type(field, 'Grade 7 Section C')
+    await user.click(screen.getByRole('button', { name: /^Tue Period 2/ }))
+    expect(screen.getByRole('button', { name: /^Tue Period 2/ })).toHaveTextContent(/^This classroom$/)
+
+    await user.clear(field)
+    await user.type(field, '7C')
+    expect(screen.getByRole('button', { name: /^Tue Period 2/ })).toHaveTextContent(/^7CThis classroom$/)
+  })
+
   it('blocks the teacher of record listed again as a co-teacher', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage />)
