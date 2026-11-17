@@ -5,6 +5,7 @@
  * Follows the same pattern as useCourses.ts.
  */
 
+import { useEffect } from 'react'
 import {
   useQuery,
   useQueries,
@@ -84,6 +85,27 @@ export function useSections({
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
+}
+
+/**
+ * Every live classroom of a school in one academic year, all pages. The
+ * classroom form reads it for identifier, clash and load checks.
+ */
+export function useAllSchoolSections(
+  schoolId: string,
+  academicYearId: string | undefined,
+): { sections: SectionResponseDto[]; isLoading: boolean } {
+  const query = useSections({
+    schoolId,
+    filters: { academicYearId, isActive: true },
+    limit: 200,
+    enabled: !!academicYearId,
+  })
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage }
 }
 
 /**
