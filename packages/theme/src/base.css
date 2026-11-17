@@ -195,7 +195,7 @@
   --font-sans: 'Inter', system-ui, sans-serif;
 
   /* Background */
-  --background-primary: 230 240 224;
+  --background-primary: 243 250 239; /* paper inside the white content pane; the outer frame (--shell-page-bg) takes the deeper #e6f0e0 */
   --background-secondary: 255 255 255;
   --background-tertiary: 236 245 236;
   --background-elevated: 255 255 255;
