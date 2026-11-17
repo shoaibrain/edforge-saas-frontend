@@ -32,6 +32,7 @@ import { useAcademicsOverview } from '../../hooks/useAcademicsOverview'
 import { useCourseFilters } from '../../stores/courses.store'
 import {
   useCourses,
+  useAllSchoolCourses,
   flattenCoursePages,
   getCourseTotalFromPages,
   useUpdateCourse,
@@ -219,41 +220,28 @@ export function CurriculumModule() {
     ? courses.filter((c) => c.gradeLevels?.includes(filters.gradeLevel as string))
     : courses
 
-  // Computed stats. `total` is the server truth when unfiltered; with a
-  // client-side grade filter it reflects the filtered loaded set. The
-  // subject/elective/specialized breakdowns are derived from loaded rows, so
-  // `allLoaded` gates whether they cover the whole catalog (see header copy).
+  // The band, the tab count and the preset counts describe the whole school
+  // catalog, so a search narrows the table but never the totals.
+  const { courses: allCourses, isLoading: allCoursesLoading } = useAllSchoolCourses(schoolId || '')
   const stats = useMemo(() => {
-    const base = visibleCourses
-    const gradeFiltered = !!filters.gradeLevel
-    const total = gradeFiltered ? base.length : totalCount ?? courses.length
-    const active = base.filter((c) => c.isActive).length
+    const base = allCourses
     const elective = base.filter((c) => c.courseType === 'elective').length
-    const subjects = new Set(base.map((c) => c.subjectArea)).size
-    const specializedTypes = new Set(
-      base
-        .filter((c) =>
-          ['honors', 'ap', 'dual_enrollment'].includes(c.courseType)
-        )
-        .map((c) => c.courseType)
-    ).size
-    const electiveName =
-      elective === 1
-        ? base.find((c) => c.courseType === 'elective')?.courseName
-        : undefined
-    const allLoaded =
-      !gradeFiltered && totalCount != null && courses.length >= totalCount
     return {
-      total,
-      active,
+      total: base.length,
+      active: base.filter((c) => c.isActive).length,
       elective,
-      subjects,
-      specializedTypes,
-      electiveName,
-      allLoaded,
-      gradeFiltered,
+      subjects: new Set(base.map((c) => c.subjectArea)).size,
+      specializedTypes: new Set(
+        base.filter((c) => ['honors', 'ap', 'dual_enrollment'].includes(c.courseType)).map((c) => c.courseType),
+      ).size,
+      electiveName: elective === 1 ? base.find((c) => c.courseType === 'elective')?.courseName : undefined,
+      allLoaded: !allCoursesLoading,
     }
-  }, [visibleCourses, courses, totalCount, filters.gradeLevel])
+  }, [allCourses, allCoursesLoading])
+
+  // How many courses the current search and filters match, out of the whole catalog.
+  const filtersActive = Object.keys(queryFilters).length > 0
+  const matchCount = filters.gradeLevel ? visibleCourses.length : totalCount ?? visibleCourses.length
 
   const openCreatePage = () => {
     navigate({ to: '/curriculum/create' })
@@ -528,6 +516,14 @@ export function CurriculumModule() {
               onNavigateToCourse={navigateToCourse}
               {...courseToolbar}
             />
+          )}
+          {activeTab === 'courses' && filtersActive && !isLoading && !allCoursesLoading && (
+            <p className="mt-2 text-xs text-[rgb(var(--text-tertiary))]" role="status">
+              {t('curriculumModule.summary.matchCount', {
+                matched: formatNumber(matchCount),
+                total: formatNumber(stats.total),
+              })}
+            </p>
           )}
 
           {activeTab === 'grade-levels' && (

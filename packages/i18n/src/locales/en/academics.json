@@ -985,7 +985,8 @@
         "credits": "Credits",
         "type": "Type",
         "duration": "Duration",
-        "status": "Status"
+        "status": "Status",
+        "level": "Level"
       },
       "actions": {
         "actions": "Actions",
@@ -1169,7 +1170,8 @@
       "subjectAreasSuffix": "subject areas",
       "elective": "{{value}} elective",
       "specializedTypesSuffix": "specialized course types (Honors, AP, Dual Enrollment)",
-      "basedOnLoaded": "based on loaded courses"
+      "basedOnLoaded": "based on loaded courses",
+      "matchCount": "{{matched}} of {{total}} courses match"
     },
     "stats": {
       "totalCourses": "Total Courses",
