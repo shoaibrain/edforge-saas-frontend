@@ -504,71 +504,77 @@
   --mint-border: rgb(var(--border-focus));
 }
 
-/* Base layer styles */
-html {
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+/* Element defaults live in the base layer, after Tailwind's preflight, so
+   utility classes on an element (a size on an <h2>, a colour on a <p>, a
+   cursor on a disabled button) win over them. Outside a layer these rules
+   beat every utility, whatever its specificity. */
+@layer base {
+  /* Base layer styles */
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-/**
- * Devanagari font — applied when locale is Nepali.
- * The <html lang="ne"> attribute is set by useLocaleEffect() hook.
- * The font stylesheet is injected conditionally via JS (not CSS @import)
- * to avoid loading Devanagari glyphs for English-only users.
- */
-html[lang="ne"] {
-  font-family: var(--font-devanagari);
-}
+  /**
+   * Devanagari font — applied when locale is Nepali.
+   * The <html lang="ne"> attribute is set by useLocaleEffect() hook.
+   * The font stylesheet is injected conditionally via JS (not CSS @import)
+   * to avoid loading Devanagari glyphs for English-only users.
+   */
+  html[lang="ne"] {
+    font-family: var(--font-devanagari);
+  }
 
-body {
-  background-color: rgb(var(--background-primary));
-  color: rgb(var(--text-primary));
-  min-height: 100vh;
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
-}
+  body {
+    background-color: rgb(var(--background-primary));
+    color: rgb(var(--text-primary));
+    min-height: 100vh;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
 
-/* Pointer cursor for all interactive elements */
-a,
-button,
-[role="button"],
-[role="menuitem"],
-[role="option"],
-[role="tab"],
-[role="radio"],
-summary {
-  cursor: pointer;
-}
+  /* Pointer cursor for all interactive elements */
+  a,
+  button,
+  [role="button"],
+  [role="menuitem"],
+  [role="option"],
+  [role="tab"],
+  [role="radio"],
+  summary {
+    cursor: pointer;
+  }
 
-/* Typography defaults */
-h1 {
-  font-size: 1.875rem;
-  line-height: 2.25rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  color: rgb(var(--text-primary));
-}
+  /* Typography defaults */
+  h1 {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: rgb(var(--text-primary));
+  }
 
-h2 {
-  font-size: 1.5rem;
-  line-height: 2rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  color: rgb(var(--text-primary));
-}
+  h2 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: rgb(var(--text-primary));
+  }
 
-h3 {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 500;
-  color: rgb(var(--text-primary));
-}
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 500;
+    color: rgb(var(--text-primary));
+  }
 
-p {
-  color: rgb(var(--text-secondary));
-  line-height: 1.625;
+  p {
+    color: rgb(var(--text-secondary));
+    line-height: 1.625;
+  }
 }
 
 /* Display serif font utility — Fraunces with softened terminals.
