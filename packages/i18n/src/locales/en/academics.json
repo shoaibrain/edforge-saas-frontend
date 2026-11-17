@@ -2300,7 +2300,14 @@
         "roomPlaceholder": "Choose a room",
         "seats": "Seats: {{count}}",
         "roomFits": "Fits: the room seats {{seats}}.",
-        "roomShort": "The room seats {{seats}}, fewer than the {{capacity}} students this classroom takes."
+        "roomShort": "The room seats {{seats}}, fewer than the {{capacity}} students this classroom takes.",
+        "week": "Weekly periods",
+        "identifierEdit": "Used on timetables and attendance. It will lock once attendance is taken.",
+        "lockedTitle": "Course and year are fixed.",
+        "lockedBody": "Attendance and marks for its {{count}} students belong to {{course}} in {{year}}. To teach them something else, make a new classroom and move the students.",
+        "lockedReason": "Set when the classroom was created.",
+        "effectiveDate": "Teacher, room and timetable changes start",
+        "effectiveDateHelp": "Earlier attendance keeps the teacher and periods it was taken under."
       },
       "environments": {
         "classroom": "Classroom",
@@ -2350,7 +2357,14 @@
         "meetings": "Periods a week: {{count}}",
         "create": "Create classroom",
         "cancel": "Cancel",
-        "createNote": "Opens the new classroom next, ready to enroll students."
+        "createNote": "Opens the new classroom next, ready to enroll students.",
+        "editing": "Editing",
+        "changes": "What changes",
+        "noChanges": "Nothing changed yet.",
+        "was": "was",
+        "now": "now",
+        "save": "Save changes",
+        "editNote": "Attendance and marks already recorded stay as they are."
       },
       "checks": {
         "coursePending": "Choose a course",
@@ -2391,13 +2405,25 @@
       "warnings": {
         "title": "Create with warnings ({{count}})?",
         "confirm": "Create anyway",
-        "review": "Review"
+        "review": "Review",
+        "editTitle": "Save with warnings ({{count}})?",
+        "editConfirm": "Save anyway"
       },
       "discard": {
         "title": "Discard this classroom?",
         "body": "What you've entered on this page will be lost.",
         "confirm": "Discard",
-        "keep": "Keep editing"
+        "keep": "Keep editing",
+        "editTitle": "Discard your changes?"
+      },
+      "backToClassroom": "Back to classroom",
+      "editTitle": "Edit {{name}}",
+      "editLede": "Name, size, teachers, room and timetable can change. Attendance already taken stays with the teacher and periods it was taken under.",
+      "close": {
+        "title": "Close classroom",
+        "body": "Ends the classroom on a date and keeps all of its history. No students are enrolled.",
+        "blocked": "Ends the classroom on a date and keeps all of its history. First move its {{count}} students to another {{course}} classroom.",
+        "action": "Close classroom"
       }
     }
   },
