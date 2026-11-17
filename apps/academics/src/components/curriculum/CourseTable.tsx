@@ -316,7 +316,8 @@ export function CourseTable({
       },
       {
         accessorKey: 'courseType',
-        header: t('tables.courses.columns.type'),
+        // The chip shows the course's level (Standard, Honors, AP…), not the raw course type.
+        header: t('tables.courses.columns.level'),
         size: 110,
         cell: ({ row }) => <CourseTypeChip type={row.original.courseType} />,
       },

@@ -985,7 +985,8 @@
         "credits": "क्रेडिट",
         "type": "प्रकार",
         "duration": "अवधि",
-        "status": "स्थिति"
+        "status": "स्थिति",
+        "level": "तह"
       },
       "actions": {
         "actions": "कार्यहरू",
@@ -1169,7 +1170,8 @@
       "subjectAreasSuffix": "subject area मा",
       "elective": "{{value}} elective",
       "specializedTypesSuffix": "specialized course type (Honors, AP, Dual Enrollment)",
-      "basedOnLoaded": "लोड भएका course को आधारमा"
+      "basedOnLoaded": "लोड भएका course को आधारमा",
+      "matchCount": "{{total}} मध्ये {{matched}} विषय मिल्छन्"
     },
     "stats": {
       "totalCourses": "कुल Course",
