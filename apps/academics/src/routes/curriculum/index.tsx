@@ -38,7 +38,7 @@ import {
 } from '../../hooks/useCourses'
 import { CourseTable } from '../../components/curriculum/CourseTable'
 import { useCourseToolbar } from '../../components/curriculum/CourseFilters'
-import { CourseDrawer, type DrawerMode } from '../../components/curriculum/CourseDrawer'
+import { CourseDrawer } from '../../components/curriculum/CourseDrawer'
 import { GradeLevelsTab } from '../../components/curriculum/GradeLevelsTab'
 import { downloadCoursesCsv } from '../../components/curriculum/course-csv-export'
 import { getAllCourses, parseApiError } from '../../services/academics.service'
@@ -181,9 +181,8 @@ export function CurriculumModule() {
   const coursePerms = useResourcePermissions('courses')
   const filters = useCourseFilters()
 
-  // Drawer state
+  // Quick-view drawer state (adding and editing happen on full pages)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [drawerMode, setDrawerMode] = useState<DrawerMode>('create')
   const [selectedCourse, setSelectedCourse] = useState<CourseResponseDto | null>(null)
 
   // Update course mutation (for toggle active)
@@ -256,23 +255,17 @@ export function CurriculumModule() {
     }
   }, [visibleCourses, courses, totalCount, filters.gradeLevel])
 
-  // Drawer handlers
-  const openCreateDrawer = () => {
-    setSelectedCourse(null)
-    setDrawerMode('create')
-    setDrawerOpen(true)
+  const openCreatePage = () => {
+    navigate({ to: '/curriculum/create' })
   }
 
   const openViewDrawer = (course: CourseResponseDto) => {
     setSelectedCourse(course)
-    setDrawerMode('view')
     setDrawerOpen(true)
   }
 
-  const openEditDrawer = (course: CourseResponseDto) => {
-    setSelectedCourse(course)
-    setDrawerMode('edit')
-    setDrawerOpen(true)
+  const openEditPage = (course: CourseResponseDto) => {
+    navigate({ to: '/curriculum/$courseId/edit', params: { courseId: course.courseId } })
   }
 
   const handleToggleActive = async (course: CourseResponseDto) => {
@@ -449,7 +442,7 @@ export function CurriculumModule() {
                   label: t('curriculumModule.actions.addCourse'),
                   icon: <Plus className="h-3.5 w-3.5" />,
                   primary: true,
-                  onClick: openCreateDrawer,
+                  onClick: openCreatePage,
                 },
               ]
             : undefined
@@ -528,9 +521,9 @@ export function CurriculumModule() {
             <CourseTable
               courses={visibleCourses}
               isLoading={isLoading}
-              onAddCourse={coursePerms.create ? openCreateDrawer : undefined}
+              onAddCourse={coursePerms.create ? openCreatePage : undefined}
               onViewCourse={openViewDrawer}
-              onEditCourse={coursePerms.edit ? openEditDrawer : undefined}
+              onEditCourse={coursePerms.edit ? openEditPage : undefined}
               onToggleActive={coursePerms.edit ? handleToggleActive : undefined}
               onNavigateToCourse={navigateToCourse}
               {...courseToolbar}
@@ -554,14 +547,7 @@ export function CurriculumModule() {
       </AnimatePresence>
 
       {/* Course Drawer */}
-      <CourseDrawer
-        open={drawerOpen}
-        onClose={closeDrawer}
-        mode={drawerMode}
-        course={selectedCourse}
-        onModeChange={setDrawerMode}
-        existingCourseCodes={courses.map((c) => c.courseCode)}
-      />
+      <CourseDrawer open={drawerOpen} onClose={closeDrawer} course={selectedCourse} />
     </div>
   )
 }
