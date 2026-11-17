@@ -28,6 +28,7 @@ import {
   FormStep,
   GuidedFormLayout,
   InlineAlert,
+  LockedValue,
   OptionCardGroup,
   SummaryRail,
   SummaryRecord,
@@ -582,15 +583,16 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                   required
                 />
                 <div>
-                  <TextField
-                    name="courseCode"
-                    label={tp('fields.code')}
-                    readOnly={mode === 'edit'}
-                    helperText={
-                      mode === 'edit' ? tp('fields.codeLocked') : codeIsCustom ? tp('fields.codeCustom') : tp('fields.codeSuggested')
-                    }
-                    required
-                  />
+                  {mode === 'edit' ? (
+                    <LockedValue label={tp('fields.code')} value={values.courseCode} reason={tp('fields.codeLocked')} />
+                  ) : (
+                    <TextField
+                      name="courseCode"
+                      label={tp('fields.code')}
+                      helperText={codeIsCustom ? tp('fields.codeCustom') : tp('fields.codeSuggested')}
+                      required
+                    />
+                  )}
                   {mode === 'create' && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       {codeTakenBy && (
