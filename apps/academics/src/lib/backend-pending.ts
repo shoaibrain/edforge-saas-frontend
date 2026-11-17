@@ -2,15 +2,25 @@ import { toast } from 'sonner'
 
 /**
  * Endpoints the UI epic needs that the backend has not built yet (Platform
- * Core epic, edforge#1164 / #1180). A page calls `backendPending` once per
- * feature: every endpoint is logged, and the first call per feature on a page
- * load shows one toast, so testers see what is still missing. Grep
- * `backendPending(` to find every place to wire once the backend lands.
+ * Core epic: courses edforge#1164 / #1180; classrooms proposed 2026-11-17).
+ * A page calls `backendPending` once per feature: every endpoint is logged,
+ * and the first call per feature on a page load shows one toast, so testers
+ * see what is still missing. Grep `backendPending(` to find every place to
+ * wire once the backend lands.
  */
 export type PendingEndpoint =
   | 'POST /academics/courses/validate'
   | 'GET /academics/courses/code-availability'
   | 'GET /academics/courses/:id/impact'
+  | 'POST /academics/sections/check'
+  | 'GET /academics/sections/identifier-availability'
+  | 'GET /academics/sections/availability'
+  | 'GET /academics/sections/:id/impact'
+  | 'POST /academics/sections/:id/close'
+  | 'POST|PATCH /academics/sections · meetings[]'
+  | 'POST|PATCH /academics/sections · staff[] with positions'
+  | 'POST|PATCH /academics/sections · educationalEnvironment, mediumOfInstruction'
+  | 'PATCH /academics/sections/:id · effectiveDate'
 
 const announced = new Set<string>()
 

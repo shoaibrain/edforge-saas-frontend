@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest'
+import {
+  busyCells,
+  capacityIssues,
+  clashesIn,
+  classroomTakingIdentifier,
+  duplicateStaff,
+  identifiersInUse,
+  meetingsOf,
+  meetingsVsCourse,
+  nextIdentifier,
+  teacherLoad,
+  yearTakesClassrooms,
+  type ClassroomDraft,
+  type SectionLike,
+} from './classroom-rules'
+
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri']
+const Y = 'year-2083'
+
+const section = (over: Partial<SectionLike>): SectionLike => ({
+  sectionId: 's',
+  courseId: 'math7',
+  academicYearId: Y,
+  sectionNumber: 'A',
+  courseName: 'Maths',
+  primaryTeacherId: 't-sharma',
+  isActive: true,
+  ...over,
+})
+
+const draft = (over: Partial<ClassroomDraft> = {}): ClassroomDraft => ({
+  courseId: 'sci7',
+  academicYearId: Y,
+  staffIds: ['t-sharma'],
+  locationId: 'room-204',
+  meetings: [],
+  ...over,
+})
+
+describe('nextIdentifier', () => {
+  it('continues the letters after a shared prefix', () => {
+    expect(nextIdentifier(['6A', '6B'])).toBe('6C')
+    expect(nextIdentifier(['A', 'B', 'D'])).toBe('C')
+    expect(nextIdentifier(['7a'])).toBe('7B')
+  })
+
+  it('continues numbers, and goes past Z', () => {
+    expect(nextIdentifier(['1', '2'])).toBe('3')
+    expect(nextIdentifier(Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i)))).toBe('AA')
+  })
+
+  it('starts at A, or at the prefix the page passes', () => {
+    expect(nextIdentifier([])).toBe('A')
+    expect(nextIdentifier([], '8')).toBe('8A')
+    expect(nextIdentifier(['8A'], '8')).toBe('8B')
+  })
+})
+
+describe('identifier in use', () => {
+  const sections = [
+    section({ sectionId: 'a', sectionNumber: '10' }),
+    section({ sectionId: 'b', sectionNumber: '7B', isActive: false }),
+    section({ sectionId: 'c', sectionNumber: '7C', academicYearId: 'year-2082' }),
+    section({ sectionId: 'd', sectionNumber: '7D', courseId: 'sci7' }),
+  ]
+
+  it('matches exactly, not by prefix as the server does today', () => {
+    expect(classroomTakingIdentifier('1', sections, 'math7', Y)).toBeUndefined()
+    expect(classroomTakingIdentifier(' 10 ', sections, 'math7', Y)?.sectionId).toBe('a')
+  })
+
+  it('ignores closed classrooms, other years and other courses', () => {
+    expect(classroomTakingIdentifier('7b', sections, 'math7', Y)).toBeUndefined()
+    expect(classroomTakingIdentifier('7C', sections, 'math7', Y)).toBeUndefined()
+    expect(classroomTakingIdentifier('7D', sections, 'math7', Y)).toBeUndefined()
+  })
+
+  it('never counts the classroom being edited', () => {
+    expect(classroomTakingIdentifier('10', sections, 'math7', Y, 'a')).toBeUndefined()
+    expect(identifiersInUse(sections, 'math7', Y)).toEqual(['10'])
+    expect(identifiersInUse(sections, 'math7', Y, 'a')).toEqual([])
+    expect(identifiersInUse(sections, undefined, Y)).toEqual([])
+  })
+})
+
+describe('meetingsOf', () => {
+  it('reads a single stored period as every school day', () => {
+    expect(meetingsOf(section({ classPeriodId: 'p3' }), ['sun', 'mon'])).toEqual([
+      { dayId: 'sun', periodId: 'p3' },
+      { dayId: 'mon', periodId: 'p3' },
+    ])
+    expect(meetingsOf(section({}), DAYS)).toEqual([])
+  })
+
+  it('prefers stored meetings once the backend has them', () => {
+    const meetings = [{ dayId: 'tue', periodId: 'p1' }]
+    expect(meetingsOf(section({ classPeriodId: 'p3', meetings }), DAYS)).toBe(meetings)
+  })
+})
+
+describe('busyCells and clashesIn', () => {
+  const sections = [
+    section({ sectionId: 'math-8a', sectionNumber: '8A', primaryTeacherId: 't-sharma', meetings: [{ dayId: 'sun', periodId: 'p3' }] }),
+    section({
+      sectionId: 'nep-7b',
+      sectionNumber: '7B',
+      courseName: 'Nepali',
+      primaryTeacherId: 't-other',
+      coTeacherIds: ['t-gurung'],
+      locationId: 'room-204',
+      meetings: [{ dayId: 'tue', periodId: 'p5' }],
+    }),
+    section({ sectionId: 'closed', primaryTeacherId: 't-sharma', isActive: false, classPeriodId: 'p1' }),
+    section({ sectionId: 'last-year', primaryTeacherId: 't-sharma', academicYearId: 'year-2082', classPeriodId: 'p1' }),
+    section({ sectionId: 'term-2', primaryTeacherId: 't-sharma', termId: 'term-2', classPeriodId: 'p2' }),
+  ]
+
+  it('finds the teacher and room busy cells of live classrooms running at the same time', () => {
+    const busy = busyCells(draft({ staffIds: ['t-sharma', 't-gurung'], termId: 'term-1' }), sections, DAYS)
+    expect(busy).toEqual([
+      { dayId: 'sun', periodId: 'p3', reason: 'teacher', label: '8A Maths', sectionId: 'math-8a', staffId: 't-sharma' },
+      { dayId: 'tue', periodId: 'p5', reason: 'teacher', label: '7B Nepali', sectionId: 'nep-7b', staffId: 't-gurung' },
+      { dayId: 'tue', periodId: 'p5', reason: 'room', label: '7B Nepali', sectionId: 'nep-7b' },
+    ])
+  })
+
+  it('counts a classroom in another term as busy when the draft has no term', () => {
+    const busy = busyCells(draft(), sections, DAYS)
+    expect(busy.filter((b) => b.sectionId === 'term-2')).toHaveLength(DAYS.length)
+  })
+
+  it('never clashes with itself on edit', () => {
+    const busy = busyCells(draft({ sectionId: 'math-8a', termId: 'term-1' }), sections, DAYS)
+    expect(busy.some((b) => b.sectionId === 'math-8a')).toBe(false)
+  })
+
+  it('keeps only the busy cells the draft placed a meeting in', () => {
+    const busy = busyCells(draft({ termId: 'term-1' }), sections, DAYS)
+    expect(clashesIn([{ dayId: 'tue', periodId: 'p5' }, { dayId: 'mon', periodId: 'p1' }], busy)).toEqual([
+      { dayId: 'tue', periodId: 'p5', reason: 'room', label: '7B Nepali', sectionId: 'nep-7b' },
+    ])
+  })
+})
+
+describe('capacity, meetings and load', () => {
+  it('blocks capacity under enrollment and warns over room seats', () => {
+    expect(capacityIssues(30, 32)).toEqual({ belowEnrollment: true, overRoomSeats: false })
+    expect(capacityIssues(35, 0, 30)).toEqual({ belowEnrollment: false, overRoomSeats: true })
+    expect(capacityIssues(30, 28, 30)).toEqual({ belowEnrollment: false, overRoomSeats: false })
+    expect(capacityIssues(35, 0, 0)).toEqual({ belowEnrollment: false, overRoomSeats: false })
+  })
+
+  it('compares placed meetings with the course', () => {
+    expect(meetingsVsCourse(4, 6)).toBe('under')
+    expect(meetingsVsCourse(6, 6)).toBe('match')
+    expect(meetingsVsCourse(7, 6)).toBe('over')
+    expect(meetingsVsCourse(3)).toBeNull()
+  })
+
+  it('adds the draft to the teacher’s other classrooms this year', () => {
+    const sections = [
+      section({ sectionId: 'x', classPeriodId: 'p1' }),
+      section({ sectionId: 'y', primaryTeacherId: 't-other', coTeacherIds: ['t-sharma'], meetings: [{ dayId: 'sun', periodId: 'p2' }] }),
+      section({ sectionId: 'z', classPeriodId: 'p4', isActive: false }),
+    ]
+    const d = draft({ meetings: [{ dayId: 'mon', periodId: 'p5' }, { dayId: 'tue', periodId: 'p5' }] })
+    expect(teacherLoad('t-sharma', d, sections, DAYS)).toBe(6 + 1 + 2)
+    expect(teacherLoad('t-other', d, sections, DAYS)).toBe(1)
+    expect(teacherLoad('t-sharma', { ...d, sectionId: 'x' }, sections, DAYS)).toBe(1 + 2)
+  })
+})
+
+describe('duplicateStaff and yearTakesClassrooms', () => {
+  it('flags the teacher of record listed again, and repeated co-teachers', () => {
+    expect(duplicateStaff('a', ['b', 'a'])).toEqual(['a'])
+    expect(duplicateStaff('a', ['b', 'c', 'b'])).toEqual(['b'])
+    expect(duplicateStaff(undefined, ['b', ''])).toEqual([])
+  })
+
+  it('accepts planning and active years, as the server does', () => {
+    expect(yearTakesClassrooms('planning')).toBe(true)
+    expect(yearTakesClassrooms('active')).toBe(true)
+    expect(yearTakesClassrooms('completed')).toBe(false)
+    expect(yearTakesClassrooms('archived')).toBe(false)
+  })
+})
