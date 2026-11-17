@@ -16,8 +16,6 @@ import {
   MapPin,
   MoreHorizontal,
   Pencil,
-  ToggleLeft,
-  ToggleRight,
   Printer,
   AlertCircle,
   ClipboardCheck,
@@ -33,12 +31,12 @@ import { z } from 'zod'
 import { useResourcePermissions } from '@edforge/abac'
 import { Tabs, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useSection, useUpdateSection, useSectionRoster } from '../../hooks/useSections'
+import { useSection, useSectionRoster } from '../../hooks/useSections'
 import { useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { getCapacityPercent } from '../../schemas/section.form'
 import { getCoverForSubjectArea } from '../../lib/classroom-covers'
-import { SectionRoster } from '../../components/scheduling/SectionRoster'
+import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 
 // --- Grades imports ---
 import { useSectionGrades, useGradingPolicies } from '../../hooks/useGrades'
@@ -62,6 +60,7 @@ import { ClassroomOverview } from '../../components/classrooms/overview'
 // --- Classwork ---
 import { ClassworkFeed } from '../../components/classrooms/classwork'
 import { useAcademicsI18n } from '../../lib/i18n'
+import { classroomBackendPending } from '../../lib/classroom-checks'
 
 // ============================================================================
 // TYPES
@@ -112,15 +111,7 @@ function SectionSkeleton() {
 // ACTIONS DROPDOWN
 // ============================================================================
 
-function ActionsDropdown({
-  onEdit,
-  onToggleActive,
-  isActive,
-}: {
-  onEdit: () => void
-  onToggleActive: () => void
-  isActive: boolean
-}) {
+function ActionsDropdown({ onEdit, onRosterPdf }: { onEdit: () => void; onRosterPdf: () => void }) {
   const { t } = useAcademicsI18n()
   const [isOpen, setIsOpen] = useState(false)
   return (
@@ -151,20 +142,11 @@ function ActionsDropdown({
             <button
               type="button"
               role="menuitem"
-              onClick={() => { setIsOpen(false); window.print() }}
+              onClick={() => { setIsOpen(false); onRosterPdf() }}
               className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors"
             >
               <Printer className="w-4 h-4" aria-hidden="true" />
               {t('classrooms.actions.printRoster')}
-            </button>
-            <div className="border-t border-border-secondary my-1" role="separator" />
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => { setIsOpen(false); onToggleActive() }}
-              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors"
-            >
-              {isActive ? <><ToggleLeft className="w-4 h-4" aria-hidden="true" />{t('classrooms.actions.deactivate')}</> : <><ToggleRight className="w-4 h-4" aria-hidden="true" />{t('classrooms.actions.activate')}</>}
             </button>
           </div>
         </>
@@ -661,17 +643,6 @@ export function ClassroomDetailPage() {
     enabled: !!section && !section.subjectArea && !!schoolId,
   })
 
-  const updateMutation = useUpdateSection()
-
-  const handleToggleActive = async () => {
-    if (!section) return
-    await updateMutation.mutateAsync({
-      sectionId: section.sectionId,
-      schoolId,
-      data: { isActive: !section.isActive } as any,
-    })
-  }
-
   // Loading
   if (isLoading) {
     return <div className="min-h-full p-6"><SectionSkeleton /></div>
@@ -732,8 +703,7 @@ export function ClassroomDetailPage() {
               {schedPerms.edit && (
                 <ActionsDropdown
                   onEdit={() => navigate({ to: `/classrooms/${sectionId}/edit` })}
-                  onToggleActive={handleToggleActive}
-                  isActive={section.isActive}
+                  onRosterPdf={() => classroomBackendPending('roster')}
                 />
               )}
             </div>
@@ -826,7 +796,7 @@ export function ClassroomDetailPage() {
 
             {activeTab === 'people' && (
               <TabErrorBoundary tabName={t('classrooms.tabs.people')}>
-                <SectionRoster section={section} />
+                <PeopleTab section={section} />
               </TabErrorBoundary>
             )}
 

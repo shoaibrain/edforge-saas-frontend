@@ -1,0 +1,295 @@
+/**
+ * The People tab's pieces: a student tile (class view), a student row (list
+ * view) and the teachers strip. Colour is never the only signal: today's
+ * status is a ring plus a letter, a low rate is also worded in the name.
+ */
+import { Check, ChevronRight, Plus } from 'lucide-react'
+import { Checkbox, cn } from '@edforge/ui'
+import { UserAvatar } from '../../common/UserAvatar'
+import { sparkPoints, type PeopleRow, type TodayStatus } from '../../../lib/people-insights'
+import type { Teacher } from './usePeopleData'
+
+export type Translate = (key: string, values?: Record<string, unknown>) => string
+
+const RING: Record<TodayStatus, string> = {
+  present: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-teal))]',
+  absent: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-red-ink))]',
+  late: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-gold-ink))]',
+  partial: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-gold-ink))]',
+  excused: 'ring-2 ring-offset-2 ring-offset-[rgb(var(--background-secondary))] ring-[rgb(var(--crayon-blue-ink))]',
+  none: '',
+}
+
+const DOT: Partial<Record<TodayStatus, { letter: string; cls: string }>> = {
+  absent: { letter: 'A', cls: 'bg-[rgb(var(--crayon-red-ink))] text-[rgb(var(--text-on-accent))]' },
+  late: { letter: 'L', cls: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' },
+  partial: { letter: 'P', cls: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' },
+  excused: { letter: 'E', cls: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]' },
+}
+
+export const TODAY_BADGE: Record<TodayStatus, string> = {
+  present: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  absent: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
+  late: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  partial: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
+  excused: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  none: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+}
+
+export function gradeLabel(grade: string, t: Translate): string {
+  if (!grade) return '—'
+  return /^\d+$/.test(grade) ? t('classrooms.people.gradeNumber', { grade }) : grade
+}
+
+function markLabel(row: PeopleRow, t: Translate): string {
+  if (!row.mark) return t('classrooms.people.noMarks')
+  const base = row.mark.letter ? `${row.mark.letter} · ${row.mark.percent}%` : `${row.mark.percent}%`
+  return row.belowPass ? t('classrooms.people.belowPassMark', { mark: base }) : base
+}
+
+/** Everything a screen reader needs, in one name: who, which one, today, attendance, marks. */
+export function studentAria(row: PeopleRow, t: Translate): string {
+  return [
+    row.name,
+    row.number,
+    gradeLabel(row.grade, t),
+    t(`classrooms.people.today.${row.today}`),
+    row.attendance
+      ? t(row.lowAttendance ? 'classrooms.people.aria.attendanceLow' : 'classrooms.people.aria.attendance', { rate: row.attendance.rate })
+      : t('classrooms.people.aria.noAttendance'),
+    markLabel(row, t),
+  ].join(', ')
+}
+
+function Spark({ row, width }: { row: PeopleRow; width: number }) {
+  if (!row.attendance || row.attendance.series.length === 0) return null
+  return (
+    <svg width={width} height={16} viewBox="0 0 56 18" aria-hidden="true" className="flex-none">
+      <polyline
+        points={sparkPoints(row.attendance.series)}
+        fill="none"
+        stroke={row.lowAttendance ? 'rgb(var(--crayon-gold-ink))' : 'rgb(var(--crayon-teal))'}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function Attendance({ row, width, t }: { row: PeopleRow; width: number; t: Translate }) {
+  if (!row.attendance) return <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.people.noAttendance')}</span>
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums',
+        row.lowAttendance ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]',
+      )}
+    >
+      <Spark row={row} width={width} />
+      {row.attendance.rate}%
+    </span>
+  )
+}
+
+function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold tabular-nums',
+        !row.mark
+          ? 'bg-[rgb(var(--background-tertiary))] font-medium text-[rgb(var(--text-tertiary))]'
+          : row.belowPass
+            ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]'
+            : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
+      )}
+    >
+      {markLabel(row, t)}
+    </span>
+  )
+}
+
+function GradeChip({ grade, t }: { grade: string; t: Translate }) {
+  return (
+    <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
+      {gradeLabel(grade, t)}
+    </span>
+  )
+}
+
+function Face({ row, size }: { row: PeopleRow; size: 'lg' | 'xl' }) {
+  const dot = DOT[row.today]
+  return (
+    <span className={cn('relative inline-flex flex-none rounded-full', RING[row.today])} aria-hidden="true">
+      <UserAvatar userId={row.studentId} userName={row.name} size={size} />
+      {dot && (
+        <span
+          className={cn(
+            'absolute -bottom-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[rgb(var(--background-secondary))] px-1 text-xs font-bold',
+            dot.cls,
+          )}
+        >
+          {dot.letter}
+        </span>
+      )}
+    </span>
+  )
+}
+
+export function StudentTile({
+  row,
+  t,
+  selectMode,
+  selected,
+  onActivate,
+}: {
+  row: PeopleRow
+  t: Translate
+  selectMode: boolean
+  selected: boolean
+  onActivate: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onActivate}
+      aria-label={studentAria(row, t)}
+      aria-pressed={selectMode ? selected : undefined}
+      className={cn(
+        'relative flex flex-col gap-3 rounded-2xl border bg-[rgb(var(--background-secondary))] p-4 text-left transition-[border-color,box-shadow]',
+        'border-[rgb(var(--border-primary)/0.3)] hover:border-[rgb(var(--crayon-violet))] hover:shadow-md',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-2',
+        selectMode && selected && 'border-[rgb(var(--crayon-violet))] shadow-[inset_0_0_0_1px_rgb(var(--crayon-violet))]',
+      )}
+    >
+      {selectMode && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-md border-2',
+            selected
+              ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--crayon-violet))] text-[rgb(var(--text-on-accent))]'
+              : 'border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]',
+          )}
+        >
+          {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+        </span>
+      )}
+      <span className="flex min-w-0 items-center gap-3">
+        <Face row={row} size="xl" />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{row.name}</span>
+          <span className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{row.number}</span>
+        </span>
+      </span>
+      <span className="flex flex-wrap items-center gap-2">
+        <GradeChip grade={row.grade} t={t} />
+        <Attendance row={row} width={40} t={t} />
+        <span className="flex-1" />
+        <Mark row={row} t={t} />
+      </span>
+    </button>
+  )
+}
+
+export const LIST_COLUMNS = 'grid grid-cols-[28px_minmax(200px,2fr)_96px_minmax(150px,1fr)_100px_130px_36px] items-center gap-3'
+
+export function StudentRow({
+  row,
+  t,
+  selected,
+  onToggle,
+  onOpen,
+}: {
+  row: PeopleRow
+  t: Translate
+  selected: boolean
+  onToggle: () => void
+  onOpen: () => void
+}) {
+  return (
+    <div role="row" className={cn(LIST_COLUMNS, 'border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]')}>
+      <span role="gridcell">
+        <Checkbox
+          size="sm"
+          checked={selected}
+          onChange={onToggle}
+          aria-label={t('classrooms.people.selectStudent', { name: row.name, number: row.number })}
+        />
+      </span>
+      <span role="gridcell" className="flex min-w-0 items-center gap-3">
+        <Face row={row} size="lg" />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{row.name}</span>
+          <span className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{row.number}</span>
+        </span>
+      </span>
+      <span role="gridcell"><GradeChip grade={row.grade} t={t} /></span>
+      <span role="gridcell"><Attendance row={row} width={64} t={t} /></span>
+      <span role="gridcell">
+        <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', TODAY_BADGE[row.today])}>
+          {t(`classrooms.people.today.${row.today}`)}
+        </span>
+      </span>
+      <span role="gridcell"><Mark row={row} t={t} /></span>
+      <span role="gridcell">
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={t('classrooms.people.openStudent', { name: row.name, number: row.number })}
+          className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]"
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </span>
+    </div>
+  )
+}
+
+export function TeachersStrip({ teachers, t, onAddCoTeacher }: { teachers: Teacher[]; t: Translate; onAddCoTeacher?: () => void }) {
+  const hasCo = teachers.some((x) => x.role === 'co')
+  return (
+    <section aria-labelledby="people-teachers" className="flex flex-col gap-2.5">
+      <h2 id="people-teachers" className="text-lg font-semibold text-[rgb(var(--text-primary))]">
+        {t('classrooms.people.teachers')}
+      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        {teachers.map((x) => (
+          <div
+            key={x.staffId}
+            className="flex min-w-64 max-w-md flex-1 items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-4 py-3"
+          >
+            <UserAvatar userId={x.staffId} userName={x.name || '?'} role="staff" size="lg" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{x.name || t('classrooms.people.unknownTeacher')}</span>
+              <span className="text-xs text-[rgb(var(--text-tertiary))]">
+                {x.role === 'lead' ? t('classrooms.people.leadHelp') : t('classrooms.people.coHelp')}
+              </span>
+            </span>
+            <span className="flex-1" />
+            <span
+              className={cn(
+                'inline-flex h-6 items-center rounded-full px-2 text-xs font-semibold',
+                x.role === 'lead'
+                  ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
+                  : 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
+              )}
+            >
+              {x.role === 'lead' ? t('classrooms.people.teacherOfRecord') : t('classrooms.people.coTeacher')}
+            </span>
+          </div>
+        ))}
+        {!hasCo && onAddCoTeacher && (
+          <button
+            type="button"
+            onClick={onAddCoTeacher}
+            className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('classrooms.people.addCoTeacher')}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}

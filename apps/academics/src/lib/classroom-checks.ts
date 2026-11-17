@@ -224,6 +224,10 @@ export const CLASSROOM_PENDING = {
     label: 'Close classroom',
     endpoints: ['POST /academics/sections/:id/close'],
   },
+  roster: {
+    label: 'Roster PDF',
+    endpoints: ['GET /academics/sections/:id/roster.pdf'],
+  },
 } satisfies Record<string, { label: string; endpoints: PendingEndpoint[] }>
 
 export type ClassroomPendingFeature = keyof typeof CLASSROOM_PENDING

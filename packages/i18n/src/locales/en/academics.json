@@ -1058,31 +1058,6 @@
         "description": "Create your first class section to start building your schedule."
       }
     },
-    "sectionRoster": {
-      "columns": {
-        "name": "Name",
-        "studentId": "Student ID",
-        "grade": "Grade",
-        "enrolled": "Enrolled"
-      },
-      "actions": {
-        "forStudent": "Actions for {{studentName}}",
-        "removeFromSection": "Remove from Section",
-        "addStudents": "Add Students"
-      },
-      "capacity": "{{current}}/{{max}} enrolled",
-      "search": "Search by name or student ID...",
-      "empty": {
-        "title": "No students enrolled yet",
-        "description": "Add students to this section to build your class roster."
-      },
-      "confirmRemove": {
-        "title": "Remove Student",
-        "description": "Are you sure you want to remove {{studentName}} from this section?",
-        "fallbackStudent": "this student",
-        "confirm": "Remove"
-      }
-    },
     "teachers": {
       "columns": {
         "name": "Name",
@@ -2003,8 +1978,8 @@
       "gridView": "Grid view",
       "listView": "List view",
       "edit": "Edit",
-      "editSection": "Edit Section",
-      "printRoster": "Print Roster",
+      "editSection": "Edit classroom",
+      "printRoster": "Roster PDF",
       "backToClassrooms": "Back to Classrooms",
       "backToSection": "Back to section",
       "openGradebook": "Open Gradebook",
@@ -2423,6 +2398,99 @@
         "body": "Ends the classroom on a date and keeps all of its history. No students are enrolled.",
         "blocked": "Ends the classroom on a date and keeps all of its history. First move its {{count}} students to another {{course}} classroom.",
         "action": "Close classroom"
+      }
+    },
+    "people": {
+      "teachers": "Teachers",
+      "teacherOfRecord": "Teacher of record",
+      "coTeacher": "Co-teacher",
+      "leadHelp": "Takes attendance and records marks",
+      "coHelp": "Helps teach this classroom",
+      "unknownTeacher": "Teacher not found",
+      "addCoTeacher": "Add a co-teacher",
+      "students": "Students",
+      "seats": "{{count}} of {{max}} seats",
+      "rosterPdf": "Roster PDF",
+      "addStudents": "Add students",
+      "outsideTitle": "Students not in {{course}}'s grades: {{count}}.",
+      "outsideBody": "They joined before grade checks existed, so grade reports place them in the wrong course. Move each to a classroom for their grade, or change the course's grades.",
+      "reviewOutside": "Review them ({{count}})",
+      "needsLook": "Needs a look",
+      "presentOf": "{{present}} of {{total}} here",
+      "missingToday": "Absent, late or part day today: {{count}}",
+      "showMissing": "Show who is missing",
+      "notTakenYet": "Not taken yet",
+      "todayNotTaken": "Today's attendance for this classroom",
+      "takeAttendance": "Take attendance",
+      "lowAttendance": "Under the school's {{pct}}% attendance line, last 30 days",
+      "belowPass": "Below the {{mark}}% pass mark here",
+      "showThem": "Show them",
+      "searchPlaceholder": "Search by name or student ID",
+      "searchLabel": "Search students",
+      "gradeFilter": "Grade",
+      "allGrades": "All",
+      "gradeNumber": "Grade {{grade}}",
+      "sortLabel": "Sort students",
+      "sort": {
+        "needs": "Needs a look first",
+        "name": "Name A–Z",
+        "attendance": "Attendance, lowest first",
+        "marks": "Marks, lowest first",
+        "newest": "Newest here"
+      },
+      "select": "Select",
+      "doneSelecting": "Done selecting",
+      "viewLabel": "View",
+      "classView": "Class",
+      "listView": "List",
+      "showingAll": "Showing all {{total}} students",
+      "showingSome": "Showing {{shown}} of {{total}}",
+      "showEveryone": "Show everyone",
+      "focus": {
+        "today": "absent, late or part day today",
+        "attendance": "under the {{pct}}% attendance line",
+        "marks": "below the pass mark",
+        "grade": "not in the course's grades"
+      },
+      "selectedCount": "Selected: {{count}}",
+      "rosterForThese": "Roster PDF for these",
+      "removeFromClassroom": "Remove from classroom",
+      "keepThem": "Keep them",
+      "confirmRemoveTitle": "Remove the selected students ({{count}})?",
+      "confirmRemoveBody": "Their attendance and marks stay on their records. Their place in this classroom ends today and the seats free up.",
+      "removedCount": "Removed from this classroom: {{count}}",
+      "removedSome": "Removed: {{count}}. Couldn't remove: {{names}}",
+      "emptyTitle": "No students yet",
+      "emptyBody": "Students in {{grades}} can join this classroom.",
+      "noMatch": "No students match. Clear the search or filters to see everyone.",
+      "noAttendance": "No attendance yet",
+      "noMarks": "No marks yet",
+      "belowPassMark": "{{mark}} · below pass",
+      "today": {
+        "present": "Present",
+        "absent": "Absent",
+        "late": "Late",
+        "partial": "Part day",
+        "excused": "Excused",
+        "none": "Not taken"
+      },
+      "aria": {
+        "attendance": "attendance {{rate}} percent",
+        "attendanceLow": "attendance {{rate}} percent, under the line",
+        "noAttendance": "no attendance yet"
+      },
+      "selectStudent": "Select {{name}}, {{number}}",
+      "selectAllShown": "Select all shown",
+      "openStudent": "Open {{name}}, {{number}}",
+      "groupIn": "In the course's grades · {{count}}",
+      "groupOut": "Not in the course's grades · {{count}} · move them to a classroom for their grade",
+      "col": {
+        "student": "Student",
+        "grade": "Grade",
+        "attendance": "Attendance · 30 days",
+        "today": "Today",
+        "marks": "Marks here",
+        "open": "Open"
       }
     }
   },
