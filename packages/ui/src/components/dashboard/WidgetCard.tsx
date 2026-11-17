@@ -96,7 +96,7 @@ export function WidgetCard({
     <section
       className={cn(
         'col-span-12 flex flex-col rounded-xl border border-[rgb(var(--border-primary)/0.35)]',
-        'bg-[rgb(var(--background-secondary))] shadow-[0_1px_3px_0_rgb(0_0_0/0.06)]',
+        'bg-[rgb(var(--background-secondary))] shadow-raised',
         SPAN_CLASS[span],
         className,
       )}

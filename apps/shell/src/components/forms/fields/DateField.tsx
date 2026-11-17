@@ -75,9 +75,9 @@ export function DateField({
         className={cn(
           'relative flex items-center rounded-xl border bg-[rgb(var(--background-secondary))] transition-all duration-200',
           hasError 
-            ? 'border-rust-500 shadow-[0_0_0_3px_rgba(239,68,68,0.1)]'
+            ? 'border-[rgb(var(--state-danger-border))] shadow-[0_0_0_3px_rgb(var(--state-danger-border)/0.15)]'
             : isFocused 
-              ? 'border-[rgb(var(--border-focus))] shadow-[0_0_0_3px_rgba(20,184,166,0.15)]'
+              ? 'border-[rgb(var(--border-focus))] shadow-[0_0_0_3px_rgb(var(--border-focus)/0.2)]'
               : 'border-[rgb(var(--border-primary))]',
           disabled && 'opacity-60 cursor-not-allowed'
         )}

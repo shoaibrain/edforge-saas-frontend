@@ -88,7 +88,7 @@ export function GettingStartedGuide({
               className="flex items-center justify-center rounded-lg bg-[rgb(var(--accent-enrollment)/0.12)]"
               style={{ width: 28, height: 28 }}
             >
-              <Sparkles className="w-4 h-4 text-[#1D9E75]" />
+              <Sparkles className="w-4 h-4 text-[rgb(var(--crayon-teal-ink))]" />
             </div>
             <div>
               <h3 className="text-sm font-semibold leading-tight text-[rgb(var(--text-primary))]">
@@ -116,7 +116,7 @@ export function GettingStartedGuide({
               // allow-presentation-style: decorative brand progress gradient
               className="h-full rounded-full"
               style={{
-                background: 'linear-gradient(90deg, #0a9396, #14b8a6)',
+                background: 'linear-gradient(90deg, rgb(var(--crayon-teal)), rgb(var(--crayon-green)))',
               }}
               initial={{ scaleX: 0 }}
               animate={{ scaleX: progress }}
@@ -162,11 +162,11 @@ export function GettingStartedGuide({
                   {/* Status indicator */}
                   <div className="shrink-0">
                     {item.completed ? (
-                      <CheckCircle2 className="w-5 h-5 text-[#1D9E75]" />
+                      <CheckCircle2 className="w-5 h-5 text-[rgb(var(--crayon-teal-ink))]" />
                     ) : item.blocked ? (
                       <Lock className="w-4 h-4 ml-[1.5px] text-[rgb(var(--text-disabled))]" />
                     ) : (
-                      <Circle className={`w-5 h-5 ${isFirstIncomplete ? 'text-[#1D9E75]' : 'text-[rgb(var(--text-disabled))]'}`} />
+                      <Circle className={`w-5 h-5 ${isFirstIncomplete ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-disabled))]'}`} />
                     )}
                   </div>
 
@@ -175,7 +175,7 @@ export function GettingStartedGuide({
                     className={`shrink-0 flex items-center justify-center rounded-md ${item.completed ? 'bg-[rgb(var(--accent-enrollment)/0.08)]' : 'bg-[rgb(var(--background-tertiary)/0.5)]'}`}
                     style={{ width: 28, height: 28 }}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${item.completed ? 'text-[#1D9E75]' : 'text-[rgb(var(--text-secondary))]'}`} />
+                    <Icon className={`w-3.5 h-3.5 ${item.completed ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-secondary))]'}`} />
                   </div>
 
                   {/* Text */}
@@ -185,7 +185,7 @@ export function GettingStartedGuide({
                         {item.title}
                       </span>
                       {isFirstIncomplete && (
-                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-[#1D9E75] text-[#fff]">
+                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]">
                           Start here
                         </span>
                       )}

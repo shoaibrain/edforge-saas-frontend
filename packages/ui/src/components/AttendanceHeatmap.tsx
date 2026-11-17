@@ -157,7 +157,7 @@ export const AttendanceHeatmap = forwardRef<HTMLDivElement, AttendanceHeatmapPro
                 style={{
                   background: colors.bg,
                   border: cell.isToday
-                    ? '2px solid #1D9E75'
+                    ? '2px solid rgb(var(--border-focus))'
                     : colors.border ?? 'none',
                   color: STATUS_TEXT[cell.status],
                 }}

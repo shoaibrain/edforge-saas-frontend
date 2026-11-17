@@ -28,7 +28,7 @@ export function DataTableEmpty({
       className={cn(
         'flex flex-col items-center justify-center py-12 px-4 text-center',
         !bare &&
-          'rounded-xl border border-[rgb(var(--border-primary)/0.5)] shadow-[0_1px_3px_0_rgb(0_0_0/0.08),0_1px_2px_-1px_rgb(0_0_0/0.08)] bg-[rgb(var(--background-primary))]',
+          'rounded-xl border border-[rgb(var(--border-primary)/0.5)] shadow-raised bg-[rgb(var(--background-primary))]',
         className
       )}
     >

@@ -34,7 +34,7 @@ export function FinanceSummaryFooter() {
     <Link
       to="/finance/$"
       params={{ _splat: '' }}
-      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[#1D9E75]"
+      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
     >
       {t('homeV2.finance.viewFinance')}
       <ArrowRight className="w-3 h-3" />
@@ -149,13 +149,13 @@ export function FinanceSummaryCard({
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">
                   {t('homeV2.finance.collected')}
                 </span>
-                <span className="text-xs font-medium text-[#1D9E75]">
+                <span className="text-xs font-medium text-[rgb(var(--crayon-teal-ink))]">
                   {formatShort(totalCollected)}
                 </span>
               </div>
               <AnimatedBar
                 percentage={collectedPct}
-                color="#1D9E75"
+                color="rgb(var(--crayon-teal))"
                 label={`Collected: ${formatShort(totalCollected)}`}
               />
             </div>
