@@ -169,7 +169,9 @@ describe('CourseFormPage, edit', () => {
       'POST /academics/courses/validate',
       'GET /academics/courses/:id/impact',
     ])
-    expect(screen.getByLabelText(/Course code/)).toHaveAttribute('readonly')
+    const code = screen.getByRole('textbox', { name: /Course code/ })
+    expect(code).toHaveAttribute('aria-readonly', 'true')
+    expect(code).toHaveTextContent('NCF-MATH-G68')
     expect(screen.getByText('Nothing changed yet.')).toBeInTheDocument()
 
     const periods = screen.getByLabelText(/Periods a week/)

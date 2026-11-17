@@ -59,6 +59,11 @@ describe('guided-form contrast', () => {
       ['warning chip', t['state-warning-fg'], t['state-warning-bg']],
       ['footnote on the actions block', t['text-tertiary'], over(t['background-tertiary'], 0.5, card)],
       ...accents.map((a): [string, Rgb, Rgb] => [`${a} ink on its soft fill`, t[`crayon-${a}-ink`], t[`crayon-${a}-soft`]]),
+      // WeekGrid: busy cells stripe the state fill with the card, so text must read on both.
+      ['week grid teacher busy on its stripe', t['state-danger-fg'], t['state-danger-bg']],
+      ['week grid room busy on the card stripe', t['state-warning-fg'], card],
+      ...accents.map((a): [string, Rgb, Rgb] => [`week grid "was here" in ${a} ink on card`, t[`crayon-${a}-ink`], card]),
+      ['locked value on its tertiary fill', t['text-primary'], t['background-tertiary']],
     ]
     const iconPairs: Array<[string, Rgb, Rgb]> = [
       ['passed icon', t['state-success-fg'], t['state-success-bg']],
@@ -68,6 +73,8 @@ describe('guided-form contrast', () => {
       ['done badge', t['state-success-fg'], t['state-success-bg']],
       ['focus ring on card', t['border-focus'], card],
       ...accents.map((a): [string, Rgb, Rgb] => [`${a} chosen border on card`, t[chosenBorderToken(a)], card]),
+      ['week grid clash border on card', t['state-danger-border'], card],
+      ['locked value lock icon', t['text-tertiary'], t['background-tertiary']],
     ]
 
     it(`${theme}: text pairs reach 4.5:1`, () => {

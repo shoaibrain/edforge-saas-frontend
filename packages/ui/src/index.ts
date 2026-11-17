@@ -290,6 +290,15 @@ export {
   type SummaryRecordProps,
   type ChangeDiffProps,
   type ChangeRow,
+  LockedValue,
+  type LockedValueProps,
+  WeekGrid,
+  type WeekGridProps,
+  type WeekGridLabels,
+  type WeekGridDay,
+  type WeekGridPeriod,
+  type WeekCell,
+  type WeekBusyCell,
 } from './components/guided-form'
 
 // V2 Components
