@@ -172,7 +172,7 @@ export function FinanceSummaryCard({
               </div>
               <AnimatedBar
                 percentage={outstandingPct}
-                color="rgb(var(--state-warning-fg))"
+                color="rgb(var(--crayon-gold))"
                 label={`Outstanding: ${formatShort(outstanding)}`}
               />
             </div>
@@ -189,7 +189,7 @@ export function FinanceSummaryCard({
               </div>
               <AnimatedBar
                 percentage={overduePct}
-                color="rgb(var(--state-danger-fg))"
+                color="rgb(var(--crayon-red))"
                 label={`Overdue: ${formatShort(overdue)}`}
               />
             </div>
