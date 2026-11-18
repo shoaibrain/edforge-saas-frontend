@@ -1953,9 +1953,6 @@
     },
     "actions": {
       "newSection": "New Section",
-      "record": "Record",
-      "finalize": "Finalize",
-      "gradeAnalytics": "Grade Analytics",
       "edit": "Edit",
       "editSection": "Edit classroom",
       "printRoster": "Roster PDF",
@@ -2001,7 +1998,6 @@
     "empty": {
       "noClassesTitle": "No classes yet",
       "noClassesDescription": "Create your first class section to get started. Classes will appear here as cards.",
-      "noSectionsAssigned": "No sections assigned. Contact your administrator.",
       "selectClassSectionTitle": "Select a Class Section",
       "selectClassSectionDescription": "Choose a section from the dropdown to view and manage student grades.",
       "sectionNotFound": "Classroom not found",
@@ -2015,50 +2011,8 @@
       "noClassworkItems": "No classwork items yet"
     },
     "gradebook": {
-      "selectSection": "Select a section...",
-      "sectionFallback": "Section",
-      "selectGradingPeriod": "Select grading period...",
-      "selectGradingPeriodPrompt": "Select a grading period",
-      "noPolicyTitle": "No grading policy configured",
-      "noPolicyDescription": "Grades will use simple averaging without letter grades or category weights.",
-      "noDefaultPolicyTitle": "No default grading policy set",
-      "noDefaultPolicyDescription": "You have {{count}} grading policy, but none is marked as default.",
-      "noDefaultPolicyDescription_other": "You have {{count}} grading policies, but none is marked as default.",
       "setAcademicYearBeforeGrades": "Set up an academic year before recording grades.",
-      "classAverage": "class average",
-      "gradedChip": "{{pct}}% graded · avg {{avg}}%",
-      "launchpad": {
-        "helper": "Choose a section to record and review grades, or open school-wide analytics.",
-        "noSectionsTitle": "No sections assigned",
-        "backToSections": "Sections",
-        "summary": {
-          "sections": "sections",
-          "withGrades": "with grades",
-          "needAttention": "need attention",
-          "notStarted": "not started"
-        },
-        "resume": {
-          "title": "Jump back in",
-          "action": "Resume"
-        },
-        "status": {
-          "attention": "Needs attention",
-          "inProgress": "In progress",
-          "notStarted": "Not started",
-          "onTrack": "On track"
-        },
-        "card": {
-          "classAvg": "Class avg",
-          "avgGpa": "Avg GPA",
-          "atRisk": "At-risk",
-          "noGradesYet": "No grades recorded yet ·",
-          "startGrading": "Start grading",
-          "gradedAvg": "{{pct}}% graded · avg {{avg}}%",
-          "gradedProgress": "{{graded}}/{{total}} graded · {{pct}}%",
-          "progressAria": "{{pct}}% graded",
-          "students": "{{count}} students"
-        }
-      }
+      "classAverage": "class average"
     },
     "context": {
       "activeSections": "active sections",
@@ -3233,18 +3187,7 @@
       "generated": "Generated on {{dateTime}} - EdForge Student Information System"
     },
     "gradebook": {
-      "noStudentsTitle": "No students enrolled",
-      "noStudentsDescription": "Enroll students in this section to begin recording grades.",
-      "student": "Student",
-      "transferredStudent": "Student (transferred)",
-      "assignmentTooltip": "{{name}}\nPoints: {{points}}",
-      "assignmentTooltipWithCategory": "{{name}}\nCategory: {{category}}\nPoints: {{points}}",
-      "scoreForStudent": "Score for {{studentName}}",
-      "addAssignment": "Add assignment",
-      "overall": "Overall",
-      "pointsShort": "{{points}} pts",
-      "gradeFinalized": "Grade finalized",
-      "viewReportCard": "View Report Card"
+      "scoreForStudent": "Score for {{studentName}}"
     },
     "management": {
       "recordGrades": "Record Grades",
@@ -3325,92 +3268,25 @@
       "finalizeGrades": "Finalize {{value}} Grades",
       "done": "Done"
     },
-    "policyForm": {
-      "createTitle": "Create Grading Policy",
-      "editTitle": "Edit Grading Policy",
-      "policyName": "Policy Name",
-      "policyNamePlaceholder": "e.g., Standard A-F Scale",
-      "description": "Description",
-      "descriptionPlaceholder": "Brief description of this policy",
-      "roundingRule": "Rounding Rule",
-      "rounding": {
-        "nearest": "Round to Nearest",
-        "up": "Round Up",
-        "down": "Round Down"
-      },
-      "passingGrade": "Passing Grade",
-      "setDefault": "Set as default",
-      "letterGrades": "Letter Grades",
-      "gpaScale": "GPA scale",
-      "to": "to",
-      "gpaPlaceholder": "GPA",
-      "categoryWeights": "Category Weights",
-      "totalWeight": "Total: {{total}}%",
-      "categoryNamePlaceholder": "Category name",
-      "dropLowestTitle": "Drop lowest N scores",
-      "drop": "drop",
-      "addCategory": "Add Category",
-      "createPolicy": "Create Policy",
-      "updatePolicy": "Update Policy"
-    },
-    "policyList": {
-      "title": "Grading Policies",
-      "default": "Default",
-      "editPolicy": "Edit policy",
-      "gradeScale": "Grade Scale",
-      "categoryWeights": "Category Weights ({{total}}%)",
-      "newPolicy": "New Policy",
-      "emptyTitle": "No grading policies configured",
-      "emptyDescription": "Create a grading policy to define grade scales, category weights, and rounding rules.",
-      "gradeChip": "{{letter}} · {{min}}–{{max}}% · {{gpa}} GPA",
-      "weightAria": "{{category}} weight: {{weight}}%",
-      "scheme": "Scheme",
-      "schemeValue": "{{scheme}} · {{scale}}",
-      "schemeType": {
-        "letter_gpa": "Letter + GPA",
-        "division": "Division"
-      },
-      "minimumPassing": "Minimum passing",
-      "roundingLabel": "Rounding"
-    },
     "overview": {
-      "title": "Grade Analytics",
       "subtitle": "School-wide academic performance",
-      "error": "Failed to load grade data. Please try refreshing.",
       "errorStats": "Failed to load grade statistics",
       "empty": "No grades recorded yet across sections.",
       "sectionsGraded": "{{graded}} of {{total}} sections graded",
       "actions": {
         "more": "More actions",
         "exportGradebookCsv": "Export Gradebook CSV",
-        "exportAtRiskCsv": "Export At-Risk CSV",
-        "export": "Export"
+        "exportAtRiskCsv": "Export At-Risk CSV"
       },
       "kpis": {
-        "studentsGraded": "STUDENTS GRADED",
-        "averageGpa": "AVERAGE GPA",
-        "passRate": "PASS RATE",
-        "atRisk": "AT RISK",
-        "avgGradeHint": "Avg grade: {{grade}}%",
-        "passRateHint": "Students scoring 60%+",
-        "atRiskHint": "Below 60% threshold",
-        "belowThreshold": "below 60%",
-        "needSupport": "need support"
+        "atRiskHint": "Below 60% threshold"
       },
       "completion": {
-        "title": "Grading Completion",
-        "subtitle": "Assignment entries across active sections",
-        "gradedShort": "graded",
         "graded": "Graded",
         "remaining": "Remaining",
-        "totalEntries": "{{total}} total assignment entries",
-        "gradedCount": "{{count}} graded",
-        "remainingCount": "{{count}} awaiting grades",
-        "total": "{{count}} total assignment entries"
+        "totalEntries": "{{total}} total assignment entries"
       },
       "assessment": {
-        "title": "Assessment Performance",
-        "subtitle": "Average scores by assessment type",
         "formativeExamples": "Quizzes, homework, participation",
         "summativeExamples": "Tests, exams, projects",
         "formativeHigher": "Formative {{diff}}% higher",
@@ -3418,23 +3294,14 @@
         "summativeHigher": "Summative {{diff}}% higher",
         "summativeHigherSuffix": "than formative.",
         "equal": "Formative and summative scores are equal — well balanced.",
-        "unclassified": "+{{value}} unclassified (avg {{avg}}%)",
-        "formative": "Formative — quizzes, homework ({{count}} items)",
-        "summative": "Summative — tests, exams ({{count}} items)",
-        "noneYet": "— · none yet",
-        "noteBalanced": "Grading is well balanced toward ongoing work.",
-        "noteNoSummative": "All graded items are formative — no summative assessments recorded yet."
+        "unclassified": "+{{value}} unclassified (avg {{avg}}%)"
       },
       "distribution": {
-        "title": "Grade Distribution",
-        "subtitle": "Number of students in each grade range based on overall course averages",
         "a": "A (90–100)",
         "b": "B (80–89)",
         "c": "C (70–79)",
         "d": "D (60–69)",
-        "f": "F (0–59)",
-        "metric": "{{count}} graded",
-        "note": "The F count includes students still awaiting grades (they read as 0%)."
+        "f": "F (0–59)"
       },
       "category": {
         "title": "Category Performance",
@@ -3459,7 +3326,6 @@
         "passRate": "Pass %"
       },
       "atRisk": {
-        "title": "At-Risk Students",
         "subtitle": "Students scoring below 60% in any course",
         "studentCount": "{{value}} students",
         "empty": "No students below the grade threshold",
@@ -3468,43 +3334,7 @@
           "course": "Course",
           "grade": "Grade",
           "letter": "Letter"
-        },
-        "dedupeSubtitle": "Unique students below the 60% pass threshold — deduped from {{raw}} flagged entries",
-        "export": "Export at-risk",
-        "filterAria": "Filter at-risk students",
-        "filterAll": "All",
-        "filterGraded": "Graded",
-        "filterPending": "Awaiting grades",
-        "pendingNote": "{{count}} flagged only because grades aren't entered yet",
-        "tagFailing": "Failing",
-        "tagBelowPass": "Below pass",
-        "tagNotGraded": "Not graded yet"
-      },
-      "backToGradebook": "Back to gradebook",
-      "scope": "School-wide · {{graded}} of {{total}} sections graded",
-      "noData": "No data available",
-      "emptyState": {
-        "title": "No grades recorded yet",
-        "description": "Grade some assignments to see school-wide analytics."
-      },
-      "insight": {
-        "body": "{{pending}} of {{unique}} at-risk flags are pending grades, not failing students. {{ungraded}} of {{totalEntries}} assignment entries are ungraded, so those students read as 0% — which deflates the {{passRate}}% pass rate and inflates the at-risk count. Grade the pending work for a true picture.",
-        "reviewPending": "Review pending grades"
-      },
-      "courses": {
-        "title": "Course Performance",
-        "subtitle": "Aggregated grade metrics per course",
-        "course": "Course",
-        "sections": "Sec.",
-        "students": "Students",
-        "avg": "Avg",
-        "gpa": "GPA",
-        "pass": "Pass %"
-      },
-      "categories": {
-        "title": "Category Performance",
-        "subtitle": "Average score by grading-policy category",
-        "empty": "No category data yet"
+        }
       }
     }
   },
@@ -4088,6 +3918,156 @@
         "average": "Classwork average",
         "classrooms": "Classrooms with marks"
       }
+    },
+    "policies": {
+      "madeDefault": "{{name}} now grades every classroom.",
+      "intro": "The default policy grades every classroom: its letters, pass mark and category weights turn marks into term grades and report cards.",
+      "newPolicy": "New policy",
+      "emptyTitle": "No grading policy yet",
+      "emptyBody": "Create one to turn marks into letters, pass or fail, and report-card grades.",
+      "anotherTitle": "Another scale for some grades?",
+      "anotherBody": "Only the default policy grades classrooms. Draft another policy now and make it the default when it's ready.",
+      "default": "Default",
+      "gradesAll": "Grades {{count}} classroom · letter and GPA on a {{scale}} scale · every term",
+      "gradesAll_other": "Grades all {{count}} classrooms · letter and GPA on a {{scale}} scale · every term",
+      "notUsed": "Not grading any classroom · GPA on a {{scale}} scale",
+      "makeDefault": "Make default",
+      "editNamed": "Edit {{name}}",
+      "edit": "Edit",
+      "scale": "Letter scale",
+      "scaleSub": "percent of the term grade",
+      "rulerAria": "Letter scale: {{list}}",
+      "passLine": "Pass {{mark}}%",
+      "gpa": "GPA {{gpa}}",
+      "pass": "Pass",
+      "fail": "Fail",
+      "ngShort": "Not graded",
+      "weights": "Category weights",
+      "total": "Total {{total}}%",
+      "dropsLowest": "drops lowest {{count}}",
+      "dropsLowest_other": "drops lowest {{count}}",
+      "passMark": "Pass mark",
+      "lowestPassing": "{{letter}} is the lowest passing letter",
+      "rounding": "Rounding",
+      "round": {
+        "nearest": "To nearest",
+        "up": "Always up",
+        "down": "Always down"
+      },
+      "roundExample": "{{from}}% shows as {{to}}%",
+      "missing": "Missing work",
+      "countsZero": "Counts zero",
+      "missingNote": "Blank marks are left out; excused is left out",
+      "healthy": "Scale covers 0–100 with no gaps · weights total 100% · pass mark starts a letter",
+      "lastChanged": "Last changed {{date}}",
+      "try": "Try a score",
+      "trySub": "See how this policy reads a term mark",
+      "tryLabel": "Term mark, percent",
+      "tryInvalid": "Enter a mark from 0 to 100",
+      "noLetter": "{{value}}% has no letter on this scale",
+      "passes": "Passes",
+      "below": "Below the {{mark}}% pass mark",
+      "tryDetail": "Rounds to {{rounded}}% · GPA {{gpa}} · {{from}}–{{to}}%",
+      "howTitle": "How a term mark is made",
+      "how1": "Each category's average, from its marks. Blanks and excused are left out; missing counts zero.",
+      "how2": "Combined using the category weights above.",
+      "how3": {
+        "nearest": "Rounded to the nearest 0.01, then matched to a letter.",
+        "up": "Rounded up to 0.01, then matched to a letter.",
+        "down": "Rounded down to 0.01, then matched to a letter."
+      },
+      "problem": {
+        "nameRequired": "Give the policy a name.",
+        "letterRequired": "A letter row has no letter.",
+        "letterDuplicate": "{{letter}} is used twice.",
+        "rangeInvalid": "{{letter}} needs a range from 0 to 100, low to high.",
+        "gpaInvalid": "{{letter}} GPA must be 0 to {{max}}.",
+        "startZero": "The scale must start at 0; {{letter}} starts higher.",
+        "reach100": "The scale must reach 100; {{letter}} ends lower.",
+        "gap": "{{from}} to {{to}} has no letter. Start {{b}} lower or end {{a}} higher.",
+        "overlap": "{{a}} and {{b}} overlap.",
+        "passInvalid": "The pass mark must be 0 to 100.",
+        "passNotStart": "The pass mark {{mark}}% must start a letter.",
+        "categoryRequired": "A category has no name.",
+        "categoryDuplicate": "{{name}} is listed twice.",
+        "weightInvalid": "{{name}} weight must be 0 to 100.",
+        "weightsTotal": "Weights total {{total}}%; they must total 100%.",
+        "dropInvalid": "{{name}}: drop lowest must be a whole number from 0 to 10."
+      },
+      "ng": "NG",
+      "gpaScale": "GPA scale",
+      "back": "Back to grading policies",
+      "editTitle": "Edit {{name}}",
+      "newTitle": "New grading policy",
+      "editNoteDefault": "Changes apply to every classroom's term grades when you save.",
+      "editNote": "This policy grades no classroom until it is the default.",
+      "sec": {
+        "name": "Name and use",
+        "scale": "Letter scale",
+        "categories": "Categories and weights",
+        "rounding": "Rounding"
+      },
+      "field": {
+        "name": "Name",
+        "description": "Description"
+      },
+      "nameHint": "Name it for what it grades, so teachers recognise it on report cards and in the Gradebook: “Standard grading”, “Pre-primary descriptive”, “Grades 9–10 with practicals”.",
+      "defaultSwitch": "Default policy",
+      "defaultLocked": "Grades every classroom. To stop, make another policy the default first.",
+      "defaultMove": "Turn on to grade every classroom with this policy instead of {{name}}.",
+      "defaultFirst": "The school's first policy is its default.",
+      "lettersTable": "Letters and GPA",
+      "col": {
+        "letter": "Letter",
+        "from": "From %",
+        "to": "To %",
+        "gpa": "GPA",
+        "result": "Result",
+        "category": "Category",
+        "weight": "Weight %",
+        "usually": "Usually",
+        "dropLowest": "Drop lowest"
+      },
+      "remove": "Remove",
+      "fromFor": "{{letter}} from percent",
+      "toFor": "{{letter}} to percent",
+      "gpaFor": "{{letter}} GPA",
+      "removeLetter": "Remove {{letter}}",
+      "addLetter": "Add a letter",
+      "passExplains": "{{letter}} starts at {{mark}}, so {{letter}} and every letter above it pass.",
+      "ngHelp": "Not graded, the terminal fail, given below the lowest passing letter. A student who missed an exam is marked Absent instead, which is not a fail.",
+      "categoriesTable": "Categories and weights",
+      "weightFor": "{{name}} weight",
+      "formative": "Formative",
+      "summative": "Summative",
+      "usuallyFor": "{{name}} usual purpose",
+      "dropFor": "{{name}} lowest marks to drop",
+      "removeCategory": "Remove {{name}}",
+      "addCategory": "Add a category",
+      "usuallyHint": "“Usually” sets the purpose new assessments start with. Drop lowest leaves a student's lowest marks in that category out.",
+      "roundBecomes": "{{from}} becomes {{to}}",
+      "roundHint": "Term marks round to two decimals before the letter is chosen.",
+      "beforeSave": "Before you save",
+      "problems": "{{count}} problem to fix:",
+      "problems_other": "{{count}} problems to fix:",
+      "goTo": "Go to",
+      "noProblems": "No problems: the scale covers 0–100, the pass mark starts a letter and weights total 100%.",
+      "gradedBy": "Classrooms graded by it",
+      "allClassrooms": "{{count}} classroom",
+      "allClassrooms_other": "All {{count}}",
+      "noneUntilDefault": "None until it is the default",
+      "savedGrades": "Saved term grades keep their letters until marks are recorded again, so check report cards after a change. Finalized grades keep theirs.",
+      "changes": "Scores that change letter",
+      "noChanges": "No score changes letter.",
+      "noLetterShort": "no letter",
+      "save": "Save policy",
+      "cancel": "Cancel",
+      "saveHint": "Save takes you to the first problem. Leaving with unsaved changes asks first.",
+      "leaveTitle": "Leave without saving?",
+      "leaveBody": "Your changes to this policy will be lost.",
+      "leave": "Leave",
+      "keepEditing": "Keep editing",
+      "ngAdd": "Use NG"
     }
   }
 }
