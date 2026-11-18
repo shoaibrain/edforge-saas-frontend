@@ -4,4 +4,3 @@
 
 export { SectionTable } from './SectionTable'
 
-export { SectionRoster } from './SectionRoster'
