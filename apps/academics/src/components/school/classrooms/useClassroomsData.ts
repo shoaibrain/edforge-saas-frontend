@@ -2,19 +2,24 @@
  * Everything the Classrooms tab shows, from endpoints that exist today:
  * every classroom of the chosen year (all pages, open and closed), course
  * grade levels and subjects, teacher names, today's attendance per classroom,
- * and each open classroom's marks for the current term. The grade and roster
- * reads share their cache keys with the classroom page.
+ * and each open classroom's marks for the current term. The roster, grade and
+ * attendance reads share their cache keys with the classroom page.
+ *
+ * Today's state comes from each classroom's own attendance records, not the
+ * attendance overview: the overview counts a student's school-day record from
+ * any classroom, so a classroom nobody has marked showed as in progress
+ * (edforge#1247).
  */
 import { useEffect, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { flattenSectionPages, useBulkSectionRosters, useSections } from '../../../hooks/useSections'
 import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
 import { flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
 import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
-import { useAttendanceOverview } from '../../../hooks/useAttendance'
+import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
 import { useBulkSectionGrades, useGradingPolicies } from '../../../hooks/useGrades'
-import { getCalendarDays } from '../../../services/academics.service'
+import { getCalendarDays, getSectionAttendanceByDate } from '../../../services/academics.service'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend, periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { classroomToday } from '../../../lib/school/attendance'
@@ -93,12 +98,6 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
     : !fallbackWeekend(calendarSystem).includes(new Date(`${today}T00:00:00Z`).getUTCDay())
   const todayKind: TodayKind = !isCurrentYear ? 'past_year' : isSchoolDay ? 'school' : 'no_school'
 
-  const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId && todayKind === 'school' })
-  const countsBySection = useMemo(
-    () => new Map((overview.data?.sectionCompletion?.sections ?? []).map((s) => [s.sectionId, s])),
-    [overview.data],
-  )
-
   const policies = useGradingPolicies(schoolId)
   const policy = defaultPolicy(policies.data)
   const pass = passMark(policy)
@@ -115,6 +114,14 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
   const openIds = useMemo(() => sections.filter((s) => s.isActive).map((s) => s.sectionId), [sections])
   const rosters = useBulkSectionRosters(openIds, schoolId)
   const grades = useBulkSectionGrades(openIds, { schoolId, termId: termId ?? undefined }, !!termId)
+  const todayRecords = useQueries({
+    queries: openIds.map((sectionId) => ({
+      queryKey: sectionAttendanceKeys.records(sectionId, schoolId, today),
+      queryFn: async () => (await getSectionAttendanceByDate(sectionId, schoolId, today)).items,
+      enabled: !!schoolId && todayKind === 'school',
+      staleTime: 30 * 1000,
+    })),
+  })
   const windowOpen = finalizeWindowOpen(term, today)
 
   const rows = useMemo<ClassroomRow[]>(() => {
@@ -130,7 +137,12 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
         s.isActive && roster && book
           ? classroomMarks({ roster: roster.students ?? [], grades: book.grades ?? [], passMark: pass, prePrimary, weightedCategoryIds, windowOpen })
           : null
-      const todayState = todayKind === 'school' ? classroomToday(countsBySection.get(s.sectionId)) : { state: 'off' as const, recorded: 0, total: s.currentEnrollment }
+      const records = i === undefined ? undefined : todayRecords[i]?.data
+      const onRoster = roster ? new Set((roster.students ?? []).map((x) => x.studentId)) : null
+      const recorded = new Set((records ?? []).map((r) => r.studentId).filter((id) => !onRoster || onRoster.has(id))).size
+      const total = onRoster ? onRoster.size : s.currentEnrollment
+      const todayState =
+        todayKind === 'school' ? classroomToday({ studentCount: total, recordedCount: recorded }) : { state: 'off' as const, recorded: 0, total }
       return {
         id: s.sectionId,
         title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
@@ -152,7 +164,7 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
         prePrimary,
       }
     })
-  }, [sections, openIds, courseById, rosters, grades, pass, weightedCategoryIds, windowOpen, todayKind, countsBySection, staffById])
+  }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, staffById])
 
   const teachers = useMemo(() => {
     const ids = new Set(rows.flatMap((r) => [r.teacherId, ...r.coTeacherIds]))

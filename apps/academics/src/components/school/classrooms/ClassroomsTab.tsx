@@ -421,6 +421,7 @@ export function ClassroomsTab() {
               onToggle={toggle}
               onToggleAll={() => setSelected(shown.every((r) => selected.has(r.id)) ? new Set() : new Set(shown.map((r) => r.id)))}
               onOpen={(id) => setSearch({ sel: search.sel === id ? undefined : id })}
+              compact={!!openRow}
             />
           </div>
           {openRow && (

@@ -9,7 +9,7 @@ import { UserAvatar } from '../../common/UserAvatar'
 import { SeatMeter, TodayChip } from '../Chips'
 import { gradesLabel, marksText, type ClassroomGroupOf, type ClassroomRow } from '../../../lib/school/classrooms'
 import { SUBJECT_COVER, subjectStyle } from '../../../lib/school/subject'
-import { ICON_BUTTON, LIST_COLUMNS, MARK_TONE } from './styles'
+import { ICON_BUTTON, LIST_COLUMNS, LIST_COLUMNS_COMPACT, MARK_TONE } from './styles'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -23,6 +23,7 @@ export function ClassroomsList({
   onToggle,
   onToggleAll,
   onOpen,
+  compact = false,
 }: {
   groups: ClassroomGroupOf[]
   shown: ClassroomRow[]
@@ -33,11 +34,13 @@ export function ClassroomsList({
   onToggle: (id: string) => void
   onToggleAll: () => void
   onOpen: (id: string) => void
+  compact?: boolean
 }) {
+  const columns = compact ? LIST_COLUMNS_COMPACT : LIST_COLUMNS
   const allSelected = shown.length > 0 && shown.every((r) => selected.has(r.id))
   return (
     <div role="grid" aria-label={t('school.classrooms.listLabel')} className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-      <div role="row" className={cn(LIST_COLUMNS, 'min-w-max bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]')}>
+      <div role="row" className={cn(columns, 'min-w-max bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]')}>
         <span role="columnheader">
           <Checkbox
             size="sm"
@@ -48,10 +51,10 @@ export function ClassroomsList({
           />
         </span>
         <span role="columnheader">{t('school.classrooms.col.classroom')}</span>
-        <span role="columnheader">{t('school.classrooms.col.grade')}</span>
+        {!compact && <span role="columnheader">{t('school.classrooms.col.grade')}</span>}
         <span role="columnheader">{t('school.classrooms.col.seats')}</span>
         <span role="columnheader">{t('school.classrooms.col.today')}</span>
-        <span role="columnheader">{termName}</span>
+        {!compact && <span role="columnheader">{termName}</span>}
         <span role="columnheader"><span className="sr-only">{t('school.classrooms.col.open')}</span></span>
       </div>
       {groups.map((g) => (
@@ -66,7 +69,7 @@ export function ClassroomsList({
             </div>
           )}
           {g.rows.map((r) => (
-            <Row key={`${g.key}:${r.id}`} row={r} t={t} selected={selected.has(r.id)} open={openId === r.id} onToggle={() => onToggle(r.id)} onOpen={() => onOpen(r.id)} />
+            <Row key={`${g.key}:${r.id}`} row={r} t={t} columns={columns} compact={compact} selected={selected.has(r.id)} open={openId === r.id} onToggle={() => onToggle(r.id)} onOpen={() => onOpen(r.id)} />
           ))}
         </div>
       ))}
@@ -74,7 +77,25 @@ export function ClassroomsList({
   )
 }
 
-function Row({ row, t, selected, open, onToggle, onOpen }: { row: ClassroomRow; t: Translate; selected: boolean; open: boolean; onToggle: () => void; onOpen: () => void }) {
+function Row({
+  row,
+  t,
+  columns,
+  compact,
+  selected,
+  open,
+  onToggle,
+  onOpen,
+}: {
+  row: ClassroomRow
+  t: Translate
+  columns: string
+  compact: boolean
+  selected: boolean
+  open: boolean
+  onToggle: () => void
+  onOpen: () => void
+}) {
   const { tone, icon: Glyph } = subjectStyle(row.subjectArea)
   const marks = marksText(row, t)
   const course = [row.courseName, row.courseCode].filter(Boolean).join(' · ')
@@ -82,7 +103,7 @@ function Row({ row, t, selected, open, onToggle, onOpen }: { row: ClassroomRow; 
     <div
       role="row"
       className={cn(
-        LIST_COLUMNS,
+        columns,
         'min-w-max border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
         (open || selected) && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]',
       )}
@@ -102,12 +123,14 @@ function Row({ row, t, selected, open, onToggle, onOpen }: { row: ClassroomRow; 
           {course && <span className="truncate text-xs text-[rgb(var(--text-tertiary))]">{course}</span>}
         </span>
       </span>
-      <span role="gridcell">
-        <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradesLabel(row.grades, t)}</span>
-      </span>
+      {!compact && (
+        <span role="gridcell">
+          <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradesLabel(row.grades, t)}</span>
+        </span>
+      )}
       <span role="gridcell"><SeatMeter enrolled={row.enrolled} max={row.max} /></span>
       <span role="gridcell"><TodayChip today={row.today} /></span>
-      <span role="gridcell" className={cn('truncate text-sm tabular-nums', MARK_TONE[marks.tone])}>{marks.text}</span>
+      {!compact && <span role="gridcell" className={cn('truncate text-sm tabular-nums', MARK_TONE[marks.tone])}>{marks.text}</span>}
       <span role="gridcell">
         <button
           type="button"
