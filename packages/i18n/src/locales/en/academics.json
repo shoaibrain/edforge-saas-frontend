@@ -3914,6 +3914,97 @@
         "prePrimary_other": "{{grades}} are pre-primary. Their marks show for reference, without pass or fail.",
         "multiGrade": "A classroom that teaches more than one grade shows under each of its grade chips."
       }
+    },
+    "gradebook": {
+      "exam": {
+        "none": "Not scheduled",
+        "draft": "Draft",
+        "scheduled": "Scheduled",
+        "scheduledOn": "Scheduled for {{date}}",
+        "in_progress": "In progress",
+        "closed": "Closed, results pending",
+        "published": "Published"
+      },
+      "passMark": "pass mark {{mark}}%",
+      "noPolicy": "No grading policy yet",
+      "heroLabel": "Where marking stands this term",
+      "termLabel": "Term",
+      "now": "now",
+      "hero": {
+        "marks": "Classwork marks",
+        "notStarted": "{{count}} not started",
+        "notStarted_other": "{{count}} not started",
+        "ready": "{{count}} ready to finalize",
+        "ready_other": "{{count}} ready to finalize",
+        "noneReady": "none ready to finalize yet",
+        "marksBar": "{{ready}} ready, {{finalized}} finalized, {{marking}} marking, {{none}} not started",
+        "toCheck": "To check",
+        "toCheckCaption": "Blanks are left out of averages. A student with 0 on every assessment is usually an entry slip.",
+        "nothingToCheck": "Nothing to check: no blank marks and no zeros on everything.",
+        "blankMarks": "blank mark",
+        "blankMarks_other": "blank marks",
+        "zero": "zero on everything",
+        "exams": "Term exams",
+        "examsCaption": "The term result comes from exams and result cards",
+        "openExams": "Open Exams →"
+      },
+      "statusLabel": "Marking status",
+      "status": {
+        "not_started": "Not started",
+        "marking": "Marking",
+        "ready": "Ready to finalize",
+        "finalized": "Finalized"
+      },
+      "classrooms": "Classrooms",
+      "insights": "Insights",
+      "checkNote": {
+        "blank": "classrooms with blank marks",
+        "zero": "classrooms with zero on everything"
+      },
+      "noClassrooms": "No open classrooms this year.",
+      "tableLabel": "{{term}} marks by classroom",
+      "col": {
+        "classroom": "Classroom",
+        "assessments": "Assessments",
+        "entered": "Marks entered",
+        "average": "Classwork average",
+        "belowPass": "Below pass",
+        "exam": "Term exam",
+        "status": "Status"
+      },
+      "footnote": "Marks entered = marks recorded out of students × assessments. Ready to finalize = every weighted category has an assessment, every student is marked or excused, and the grades-due window is open. Averages leave blanks out and use this term only. Pre-primary classrooms show marks without pass or fail.",
+      "noAssessments": "No assessments yet",
+      "enteredOf": "{{entered}} of {{cells}}",
+      "notJudged": "Not judged · pre-primary",
+      "notJudgedShort": "Not judged",
+      "quickLookAt": "Quick look at {{name}}'s marks",
+      "csv": {
+        "classroom": "Classroom",
+        "grades": "Grades",
+        "teacher": "Teacher",
+        "assessments": "Assessments",
+        "entered": "Marks entered",
+        "blanks": "Blank marks",
+        "average": "Classwork average",
+        "belowPass": "Below pass",
+        "exam": "Term exam",
+        "status": "Status"
+      },
+      "panel": {
+        "sub": "{{term}} · {{count}} student · {{teacher}}",
+        "sub_other": "{{term}} · {{count}} students · {{teacher}}",
+        "zero": "{{count}} student has 0 on every assessment:",
+        "zero_other": "{{count}} students have 0 on every assessment:",
+        "zeroHint": "Check whether these are entry slips, missing work or absences before the term closes.",
+        "letters": "Letters so far",
+        "average": "classwork average {{avg}}%",
+        "prePrimary": "Pre-primary: letters are shown for reference, not as pass or fail.",
+        "assessments": "Assessments",
+        "missing": "{{names}} has no assessment yet.",
+        "missing_other": "{{names}} have no assessment yet.",
+        "openMarks": "Open marks",
+        "finalize": "Finalize from the classroom"
+      }
     }
   }
 }

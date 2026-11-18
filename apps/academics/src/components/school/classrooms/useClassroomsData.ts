@@ -26,6 +26,7 @@ import { classroomToday } from '../../../lib/school/attendance'
 import { classroomMarks, finalizeWindowOpen } from '../../../lib/school/marks'
 import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school/policy'
 import type { ClassroomRow } from '../../../lib/school/classrooms'
+import type { ProgressGrade, ProgressRosterEntry } from '../../../lib/progress'
 import { schoolToday } from '../../classrooms/people/usePeopleData'
 
 export type TodayKind = 'school' | 'no_school' | 'past_year'
@@ -38,8 +39,25 @@ export interface YearInfo {
   endDate?: string
 }
 
+export interface ClassroomBook {
+  roster: readonly ProgressRosterEntry[]
+  grades: readonly ProgressGrade[]
+}
+
+export interface PolicyInfo {
+  name: string
+  letterGrades?: { letter: string; minPercentage: number; maxPercentage: number; gpaPoints: number; isPassing?: boolean; isTerminalFail?: boolean; displayName?: string }[]
+  minimumPassingGrade?: number | null
+  roundingRule?: 'nearest' | 'up' | 'down'
+  categoryWeights?: { categoryId: string; categoryName: string; weight?: number | null }[]
+}
+
 export interface ClassroomsData {
   rows: ClassroomRow[]
+  /** Each open classroom's roster and term grades, once loaded. */
+  books: Map<string, ClassroomBook>
+  periods: ProgressPeriod[]
+  policy: PolicyInfo | null
   years: YearInfo[]
   year: YearInfo | null
   term: ProgressPeriod | null
@@ -61,7 +79,7 @@ function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: bool
   return query
 }
 
-export function useClassroomsData(schoolId: string, yearParam: string | undefined): ClassroomsData {
+export function useClassroomsData(schoolId: string, yearParam: string | undefined, termParam?: string): ClassroomsData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
   const calendarSystem = regional?.calendarSystem ?? 'gregorian'
@@ -108,7 +126,13 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
 
   const periodsQuery = useGradingPeriods(schoolId, yearId, !!yearId)
   const periods = useMemo(() => sortPeriods((periodsQuery.data ?? []) as ProgressPeriod[]), [periodsQuery.data])
-  const termId = periodsQuery.isFetched ? (periods.length ? pickTerm(periods, today) : yearId || null) : null
+  const termId = !periodsQuery.isFetched
+    ? null
+    : periods.length === 0
+      ? yearId || null
+      : termParam && periods.some((p) => periodId(p) === termParam)
+        ? termParam
+        : pickTerm(periods, today)
   const term = periods.find((p) => periodId(p) === termId) ?? null
 
   const openIds = useMemo(() => sections.filter((s) => s.isActive).map((s) => s.sectionId), [sections])
@@ -166,6 +190,16 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
     })
   }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, staffById])
 
+  const books = useMemo(() => {
+    const map = new Map<string, ClassroomBook>()
+    openIds.forEach((id, i) => {
+      const roster = rosters[i]?.data
+      const book = grades[i]?.data
+      if (roster && book) map.set(id, { roster: roster.students ?? [], grades: book.grades ?? [] })
+    })
+    return map
+  }, [openIds, rosters, grades])
+
   const teachers = useMemo(() => {
     const ids = new Set(rows.flatMap((r) => [r.teacherId, ...r.coTeacherIds]))
     return [...ids]
@@ -180,6 +214,9 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
 
   return {
     rows,
+    books,
+    periods,
+    policy: policy as PolicyInfo | null,
     years,
     year,
     term,
