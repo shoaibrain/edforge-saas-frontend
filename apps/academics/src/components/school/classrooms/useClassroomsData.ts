@@ -45,7 +45,7 @@ export interface ClassroomBook {
 }
 
 export interface PolicyInfo {
-  name: string
+  policyName: string
   letterGrades?: { letter: string; minPercentage: number; maxPercentage: number; gpaPoints: number; isPassing?: boolean; isTerminalFail?: boolean; displayName?: string }[]
   minimumPassingGrade?: number | null
   roundingRule?: 'nearest' | 'up' | 'down'
