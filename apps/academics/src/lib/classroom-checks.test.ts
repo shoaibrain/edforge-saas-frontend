@@ -4,7 +4,8 @@ import type { SectionLike } from './classroom-rules'
 import { resetBackendPendingForTest } from './backend-pending'
 
 const toastInfo = vi.hoisted(() => vi.fn())
-vi.mock('sonner', () => ({ toast: { info: toastInfo } }))
+const toastDismiss = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast: { info: toastInfo, dismiss: toastDismiss } }))
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri']
 const Y = 'year-2083'
@@ -165,6 +166,7 @@ describe('classroomBackendPending', () => {
   beforeEach(() => {
     resetBackendPendingForTest()
     toastInfo.mockClear()
+    toastDismiss.mockClear()
   })
 
   it('logs every endpoint of a feature and toasts once', () => {
@@ -176,15 +178,17 @@ describe('classroomBackendPending', () => {
     info.mockRestore()
   })
 
-  it('answers every click for a button that does nothing yet', () => {
+  it('answers every click with a fresh toast for a button that does nothing yet', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    toastInfo.mockReturnValueOnce('t1').mockReturnValueOnce('t2')
     classroomBackendPending('roster', { everyClick: true })
     classroomBackendPending('roster', { everyClick: true })
     expect(toastInfo).toHaveBeenCalledTimes(2)
     expect(toastInfo).toHaveBeenLastCalledWith('Roster PDF: waiting on the backend', {
-      id: 'backend-pending:Roster PDF',
       description: 'GET /academics/sections/:id/roster.pdf',
     })
+    expect(toastDismiss).toHaveBeenCalledTimes(1)
+    expect(toastDismiss).toHaveBeenCalledWith('t1')
     info.mockRestore()
   })
 

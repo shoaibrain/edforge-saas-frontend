@@ -26,17 +26,26 @@ export type PendingEndpoint =
   | 'PATCH /academics/sections/:id · effectiveDate'
 
 const announced = new Set<string>()
+const lastClick = new Map<string, string | number>()
 
 export function backendPending(feature: string, endpoints: PendingEndpoint[], opts: { everyClick?: boolean } = {}): void {
   for (const endpoint of endpoints) console.info(`[backend-pending] ${feature}: ${endpoint}`)
-  if (!opts.everyClick && announced.has(feature)) return
+  const title = `${feature}: waiting on the backend`
+  const description = endpoints.join(' · ')
+  if (opts.everyClick) {
+    // A fresh toast per click: reusing an id updates the toast in place
+    // without restarting its timer, so a click near its end showed nothing.
+    const previous = lastClick.get(feature)
+    if (previous !== undefined) toast.dismiss(previous)
+    lastClick.set(feature, toast.info(title, { description }))
+    return
+  }
+  if (announced.has(feature)) return
   announced.add(feature)
-  toast.info(`${feature}: waiting on the backend`, {
-    id: `backend-pending:${feature}`,
-    description: endpoints.join(' · '),
-  })
+  toast.info(title, { id: `backend-pending:${feature}`, description })
 }
 
 export function resetBackendPendingForTest(): void {
   announced.clear()
+  lastClick.clear()
 }
