@@ -4,6 +4,5 @@
 
 export * from './app.store'
 export * from './students.store'
-export * from './courses.store'
 export * from './attendance.store'
 export * from './enrollment.store'

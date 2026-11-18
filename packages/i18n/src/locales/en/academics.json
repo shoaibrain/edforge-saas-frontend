@@ -4453,6 +4453,90 @@
         "status": "Make inactive",
         "standards": "Standards",
         "gradeRules": "Compulsory subjects"
+      },
+      "title": "Curriculum",
+      "inactive": "Inactive",
+      "heroLabel": "Where the catalog stands",
+      "catalogTitle": "Course catalog",
+      "catalogHint": "Courses are taught as classrooms each year",
+      "hero": {
+        "catalog": "Catalog",
+        "catalogUnit": "active courses in {{count}} subject",
+        "catalogUnit_other": "active courses in {{count}} subjects",
+        "inactive": "{{count}} inactive course",
+        "inactive_other": "{{count}} inactive courses",
+        "showInactive": "Show them",
+        "catalogBar": "{{active}} active, {{inactive}} inactive",
+        "grades": "Grades covered",
+        "ofGrades": "{{n}} of {{total}}",
+        "gradesUnit": "of your grades have a course",
+        "gradeGap": "{{grade}} has {{count}} student and no course",
+        "gradeGap_other": "{{grade}} has {{count}} students and no course",
+        "allCovered": "Every grade has a course",
+        "openGradeMap": "Open grade map",
+        "gradesBar": "{{covered}} grades with a course, {{none}} without",
+        "toCheck": "To check",
+        "checkFlags": "Show courses to check",
+        "pickFlag": "Pick one to show those courses below",
+        "nothingToCheck": "Nothing to check in the catalog"
+      },
+      "flag": {
+        "no_subject": "no academic subject",
+        "outside_grades": "grades outside your school",
+        "duplicate": "may be duplicates",
+        "test": "look like tests"
+      },
+      "searchPlaceholder": "Search course, code or subject",
+      "searchLabel": "Search courses",
+      "subject": "Subject",
+      "allSubjects": "All subjects",
+      "grade": "Grade",
+      "allGrades": "All grades",
+      "requirementLabel": "Requirement",
+      "allRequirements": "All requirements",
+      "status": "Status",
+      "statusOption": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "all": "All"
+      },
+      "sortLabel": "Sort courses",
+      "sort": {
+        "subject": "Subject, then grade",
+        "attention": "Needs a look first",
+        "taught": "Most taught",
+        "name": "Name"
+      },
+      "export": "Export",
+      "bandFilter": "Grade band",
+      "allBands": "All",
+      "bandShort": {
+        "pre": "Pre-primary",
+        "p13": "Grades 1–3",
+        "primary": "Grades 4–5",
+        "lower": "Grades 6–8",
+        "sec": "Grades 9–10",
+        "higher": "Grades 11–12"
+      },
+      "showingAll": "Showing all {{count}} course",
+      "showingAll_other": "Showing all {{count}} courses",
+      "showingSome": "Showing {{shown}} of {{total}} courses",
+      "showAll": "Show all",
+      "noMatch": "No course matches these filters.",
+      "emptyTitle": "No courses yet",
+      "emptyBody": "Add the courses your school teaches; classrooms are opened from them each year.",
+      "key": {
+        "grades": "Grades",
+        "yours": "In your school",
+        "notYours": "Not one of your grades",
+        "thisYear": "This year",
+        "offered": "Offered · N classrooms",
+        "bands": "A course that spans bands counts in each"
+      },
+      "notes": {
+        "label": "About these courses",
+        "offered": "A course is what is taught; a classroom is who teaches it, to whom, this year. Offered counts this year's classrooms.",
+        "gradeNames": "Your school's grade names stay as they are. Reports use the reporting body's grade bands; that mapping happens when a report is made."
       }
     }
   }

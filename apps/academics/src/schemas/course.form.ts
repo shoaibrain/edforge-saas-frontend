@@ -20,7 +20,7 @@ import {
 // `subjectArea` is the Ed-Fi Core rollup. It is no longer operator-entered —
 // the form derives it from the granular `academicSubject` (the Edge field)
 // before submit (see deriveSubjectAreaFromAcademicSubject). These constants stay
-// because read surfaces (CourseTable, CourseDrawer detail) still
+// because read surfaces (CourseDrawer detail) still
 // render the stored rollup + colours.
 export const SUBJECT_AREA_OPTIONS = [
   { value: 'mathematics', label: 'Mathematics' },
