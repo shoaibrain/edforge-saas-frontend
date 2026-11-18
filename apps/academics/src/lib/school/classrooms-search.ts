@@ -1,0 +1,30 @@
+import { z } from 'zod'
+
+/**
+ * The Classrooms module's URL state (/classrooms?…). The Classrooms tab is
+ * the default, so it has no `tab`; old `?tab=overview` and `?tab=my-classes`
+ * links land on it. Anything that does not parse is dropped.
+ */
+export interface ClassroomsModuleSearch {
+  tab?: 'gradebook' | 'policies' | 'attendance'
+  view?: 'list'
+  group?: 'grade' | 'course' | 'none'
+  grade?: string
+  focus?: 'full' | 'low'
+  sel?: string
+  year?: string
+}
+
+const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
+
+export function parseClassroomsSearch(search: Record<string, unknown>): ClassroomsModuleSearch {
+  return {
+    tab: opt(z.enum(['gradebook', 'policies', 'attendance']), search.tab),
+    view: opt(z.enum(['list']), search.view),
+    group: opt(z.enum(['grade', 'course', 'none']), search.group),
+    grade: opt(z.string().min(1).max(20), search.grade),
+    focus: opt(z.enum(['full', 'low']), search.focus),
+    sel: opt(z.string().uuid(), search.sel),
+    year: opt(z.string().min(1).max(64), search.year),
+  }
+}
