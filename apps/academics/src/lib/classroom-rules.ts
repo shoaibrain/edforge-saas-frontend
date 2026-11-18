@@ -72,7 +72,7 @@ export function meetingsOf(s: SectionLike, schoolDays: readonly string[]): Meeti
 }
 
 /** Two classrooms run at the same time of year: same year, and not in two different terms. */
-function overlaps(s: SectionLike, draft: Pick<ClassroomDraft, 'academicYearId' | 'termId'>): boolean {
+export function overlaps(s: SectionLike, draft: Pick<ClassroomDraft, 'academicYearId' | 'termId'>): boolean {
   if (!draft.academicYearId || s.academicYearId !== draft.academicYearId) return false
   return !(s.termId && draft.termId && s.termId !== draft.termId)
 }

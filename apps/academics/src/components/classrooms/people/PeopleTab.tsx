@@ -5,8 +5,8 @@
  * grades. Everything shown comes from endpoints that exist today.
  *
  * Opening a student shows the student panel beside the roster
- * (?student=<id>). Until their tickets land: Add students still opens the
- * existing selector (P3), and Roster PDF waits on the backend (P4).
+ * (?student=<id>); Add students turns the tab into the add workspace
+ * (?mode=add). Roster PDF waits on the backend (P4).
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -21,13 +21,13 @@ import { sectionKeys } from '../../../hooks/useSections'
 import { removeStudentFromSection } from '../../../services/academics.service'
 import { classroomBackendPending } from '../../../lib/classroom-checks'
 import { filterPeople, gradeCounts, sortPeople, type PeopleFocus, type PeopleSort } from '../../../lib/people-insights'
-import { StudentSelector } from '../../common/StudentSelector'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { usePeopleData } from './usePeopleData'
 import { LIST_COLUMNS, StudentRow, StudentTile, TeachersStrip, gradeLabel } from './PeopleViews'
 import { StudentPanel } from './StudentPanel'
+import { AddStudentsWorkspace } from './AddStudentsWorkspace'
 
-type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string }
+type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string; mode?: 'add' }
 
 const FOCUS_VALUES: PeopleFocus[] = ['today', 'attendance', 'marks', 'grade']
 const SORTS: PeopleSort[] = ['needs', 'name', 'attendance', 'marks', 'newest']
@@ -47,7 +47,6 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
   const [sort, setSort] = useState<PeopleSort>('needs')
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [showSelector, setShowSelector] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [removing, setRemoving] = useState(false)
 
@@ -82,6 +81,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(focusTarget)?.focus())
   }
   const panelRow = search.student ? rows.find((r) => r.studentId === search.student) ?? null : null
+  const openAdd = () => setSearch({ mode: 'add', student: undefined })
   const allShownSelected = shown.length > 0 && shown.every((r) => selected.has(r.studentId))
   const selectedRows = rows.filter((r) => selected.has(r.studentId))
 
@@ -146,6 +146,10 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
   const att = insight('attendance', 'gold')
   const marks = insight('marks', 'red')
 
+  if (search.mode === 'add') {
+    return <AddStudentsWorkspace section={section} schoolId={schoolId} onDone={() => setSearch({ mode: undefined })} />
+  }
+
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
@@ -165,7 +169,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
               <FileDown className="h-4 w-4" aria-hidden="true" />
               {t('classrooms.people.rosterPdf')}
             </Button>
-            <Button onClick={() => setShowSelector(true)}>
+            <Button onClick={openAdd}>
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               {t('classrooms.people.addStudents')}
             </Button>
@@ -306,7 +310,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
               <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true"><UserPlus className="h-6 w-6" /></span>
               <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.people.emptyTitle')}</p>
               <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.emptyBody', { grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') || '—' })}</p>
-              <Button onClick={() => setShowSelector(true)}>{t('classrooms.people.addStudents')}</Button>
+              <Button onClick={openAdd}>{t('classrooms.people.addStudents')}</Button>
             </div>
           ) : shown.length === 0 ? (
             <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.noMatch')}</p>
@@ -386,14 +390,6 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
         </div>
       )}
 
-      <StudentSelector
-        open={showSelector}
-        onClose={() => setShowSelector(false)}
-        sectionId={section.sectionId}
-        excludeStudentIds={rows.map((r) => r.studentId)}
-        maxCapacity={section.maxEnrollment}
-        currentEnrollment={summary.total}
-      />
       <ConfirmationDialog
         open={confirmRemove}
         onClose={() => setConfirmRemove(false)}

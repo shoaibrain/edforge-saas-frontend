@@ -24,7 +24,14 @@ vi.mock('../../../../services/academics.service', async () => ({
   ...(await vi.importActual<object>('../../../../services/academics.service')),
   removeStudentFromSection: (...a: unknown[]) => removeStudent(...a),
 }))
-vi.mock('../../../common/StudentSelector', () => ({ StudentSelector: ({ open }: { open: boolean }) => (open ? <div>Student selector</div> : null) }))
+vi.mock('../AddStudentsWorkspace', () => ({
+  AddStudentsWorkspace: ({ onDone }: { onDone: () => void }) => (
+    <div>
+      <h2>Add students workspace</h2>
+      <button type="button" onClick={onDone}>Done adding</button>
+    </div>
+  ),
+}))
 vi.mock('../StudentPanel', () => ({
   StudentPanel: ({ row, onClose }: { row: { name: string }; onClose: () => void }) => (
     <aside aria-label={`Panel for ${row.name}`}>
@@ -205,6 +212,21 @@ describe('PeopleTab', () => {
     expect(screen.getByText('Showing 2 of 4')).toBeInTheDocument()
     await user.type(screen.getByRole('searchbox', { name: 'Search students' }), '00098')
     expect(screen.getByText('Showing 1 of 4')).toBeInTheDocument()
+  })
+
+  it('opens the add workspace in place of the roster, and comes back', async () => {
+    search = { student: 's2' }
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Add students' }))
+    again()
+    expect(search).toMatchObject({ mode: 'add', student: undefined })
+    expect(screen.getByRole('heading', { name: 'Add students workspace' })).toBeInTheDocument()
+    expect(screen.queryByText('John Smith')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Done adding' }))
+    again()
+    expect(search.mode).toBeUndefined()
+    expect(screen.getByText('John Smith')).toBeInTheDocument()
   })
 
   it('waits on the backend for the roster PDF', async () => {
