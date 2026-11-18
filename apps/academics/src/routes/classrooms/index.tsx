@@ -5,7 +5,8 @@
  *   one hero band (components/school/classrooms).
  * - Gradebook: every classroom's marks for a term, and insights
  *   (components/school/gradebook).
- * - Grading policies: policy management.
+ * - Grading policies: the default policy, others, Try a score and the
+ *   full-page editor (components/school/policies).
  * - Attendance: daily attendance and analytics.
  *
  * The `?tab=` URL is the source of truth; old `?tab=overview` links land on
@@ -21,7 +22,7 @@ import { Button, Tabs } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSections, getSectionTotalFromPages } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
-import { GradingPolicyList } from '../../components/grades/GradingPolicyList'
+import { PoliciesTab } from '../../components/school/policies/PoliciesTab'
 import { ClassroomsTab } from '../../components/school/classrooms/ClassroomsTab'
 import { GradebookTab } from '../../components/school/gradebook/GradebookTab'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
@@ -144,7 +145,7 @@ export function ClassroomsModule() {
 
             {activeTab === 'policies' && (
               <TabErrorBoundary tabName={t('school.tabs.policies')}>
-                <GradingPolicyList />
+                <PoliciesTab />
               </TabErrorBoundary>
             )}
 

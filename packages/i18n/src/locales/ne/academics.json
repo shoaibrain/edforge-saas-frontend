@@ -1953,9 +1953,6 @@
     },
     "actions": {
       "newSection": "नयाँ सेक्सन",
-      "record": "रेकर्ड गर्नुहोस्",
-      "finalize": "अन्तिम गर्नुहोस्",
-      "gradeAnalytics": "ग्रेड विश्लेषण",
       "edit": "सम्पादन गर्नुहोस्",
       "editSection": "कक्षाकोठा सम्पादन गर्नुहोस्",
       "printRoster": "रोस्टर PDF",
@@ -2001,7 +1998,6 @@
     "empty": {
       "noClassesTitle": "अहिलेसम्म कुनै कक्षा छैन",
       "noClassesDescription": "सुरु गर्न पहिलो कक्षा सेक्सन सिर्जना गर्नुहोस्। कक्षाहरू यहाँ कार्डको रूपमा देखिनेछन्।",
-      "noSectionsAssigned": "कुनै सेक्सन तोकिएको छैन। कृपया प्रशासकलाई सम्पर्क गर्नुहोस्।",
       "selectClassSectionTitle": "कक्षा सेक्सन छान्नुहोस्",
       "selectClassSectionDescription": "विद्यार्थी ग्रेड हेर्न र व्यवस्थापन गर्न ड्रपडाउनबाट सेक्सन छान्नुहोस्।",
       "sectionNotFound": "कक्षाकोठा भेटिएन",
@@ -2015,50 +2011,8 @@
       "noClassworkItems": "अहिलेसम्म कुनै कक्षा कार्य वस्तु छैन"
     },
     "gradebook": {
-      "selectSection": "सेक्सन छान्नुहोस्...",
-      "sectionFallback": "सेक्सन",
-      "selectGradingPeriod": "ग्रेडिङ अवधि छान्नुहोस्...",
-      "selectGradingPeriodPrompt": "ग्रेडिङ अवधि छान्नुहोस्",
-      "noPolicyTitle": "ग्रेडिङ नीति कन्फिगर गरिएको छैन",
-      "noPolicyDescription": "ग्रेडहरू अक्षर ग्रेड वा श्रेणी तौल बिना साधारण औसत प्रयोग गर्नेछन्।",
-      "noDefaultPolicyTitle": "पूर्वनिर्धारित ग्रेडिङ नीति सेट गरिएको छैन",
-      "noDefaultPolicyDescription": "तपाईंसँग {{count}} ग्रेडिङ नीति छ, तर कुनै पनि पूर्वनिर्धारित छैन।",
-      "noDefaultPolicyDescription_other": "तपाईंसँग {{count}} ग्रेडिङ नीतिहरू छन्, तर कुनै पनि पूर्वनिर्धारित छैन।",
       "setAcademicYearBeforeGrades": "ग्रेड रेकर्ड गर्नु अघि शैक्षिक वर्ष सेटअप गर्नुहोस्।",
-      "classAverage": "कक्षा औसत",
-      "gradedChip": "{{pct}}% ग्रेड गरिएको · औसत {{avg}}%",
-      "launchpad": {
-        "helper": "ग्रेड रेकर्ड र समीक्षा गर्न सेक्सन छान्नुहोस्, वा विद्यालयव्यापी विश्लेषण खोल्नुहोस्।",
-        "noSectionsTitle": "कुनै सेक्सन तोकिएको छैन",
-        "backToSections": "सेक्सनहरू",
-        "summary": {
-          "sections": "सेक्सन",
-          "withGrades": "ग्रेड सहित",
-          "needAttention": "ध्यान चाहिन्छ",
-          "notStarted": "सुरु भएको छैन"
-        },
-        "resume": {
-          "title": "फेरि सुरु गर्नुहोस्",
-          "action": "पुनः सुरु"
-        },
-        "status": {
-          "attention": "ध्यान चाहिन्छ",
-          "inProgress": "प्रगतिमा",
-          "notStarted": "सुरु भएको छैन",
-          "onTrack": "ठीक ट्र्याकमा"
-        },
-        "card": {
-          "classAvg": "कक्षा औसत",
-          "avgGpa": "औसत GPA",
-          "atRisk": "जोखिममा",
-          "noGradesYet": "अझै ग्रेड रेकर्ड गरिएको छैन ·",
-          "startGrading": "ग्रेडिङ सुरु गर्नुहोस्",
-          "gradedAvg": "{{pct}}% ग्रेड · औसत {{avg}}%",
-          "gradedProgress": "{{graded}}/{{total}} ग्रेड · {{pct}}%",
-          "progressAria": "{{pct}}% ग्रेड गरिएको",
-          "students": "{{count}} विद्यार्थी"
-        }
-      }
+      "classAverage": "कक्षा औसत"
     },
     "context": {
       "activeSections": "सक्रिय सेक्सनहरू",
@@ -3233,18 +3187,7 @@
       "generated": "{{dateTime}} मा सिर्जना गरिएको - EdForge Student Information System"
     },
     "gradebook": {
-      "noStudentsTitle": "विद्यार्थी भर्ना छैन",
-      "noStudentsDescription": "ग्रेड रेकर्ड गर्न यो सेक्सनमा विद्यार्थी भर्ना गर्नुहोस्।",
-      "student": "विद्यार्थी",
-      "transferredStudent": "विद्यार्थी (स्थानान्तरित)",
-      "assignmentTooltip": "{{name}}\nअङ्क: {{points}}",
-      "assignmentTooltipWithCategory": "{{name}}\nश्रेणी: {{category}}\nअङ्क: {{points}}",
-      "scoreForStudent": "{{studentName}} का लागि अङ्क",
-      "addAssignment": "असाइनमेन्ट थप्नुहोस्",
-      "overall": "समग्र",
-      "pointsShort": "{{points}} अङ्क",
-      "gradeFinalized": "ग्रेड अन्तिम भयो",
-      "viewReportCard": "रिपोर्ट कार्ड हेर्नुहोस्"
+      "scoreForStudent": "{{studentName}} का लागि अङ्क"
     },
     "management": {
       "recordGrades": "ग्रेड रेकर्ड गर्नुहोस्",
@@ -3325,92 +3268,25 @@
       "finalizeGrades": "{{value}} ग्रेड अन्तिम गर्नुहोस्",
       "done": "सकियो"
     },
-    "policyForm": {
-      "createTitle": "ग्रेडिङ नीति सिर्जना गर्नुहोस्",
-      "editTitle": "ग्रेडिङ नीति सम्पादन गर्नुहोस्",
-      "policyName": "नीति नाम",
-      "policyNamePlaceholder": "जस्तै, Standard A-F Scale",
-      "description": "विवरण",
-      "descriptionPlaceholder": "यो नीतिको छोटो विवरण",
-      "roundingRule": "Rounding Rule",
-      "rounding": {
-        "nearest": "नजिककोमा round गर्नुहोस्",
-        "up": "माथि round गर्नुहोस्",
-        "down": "तल round गर्नुहोस्"
-      },
-      "passingGrade": "पास हुने ग्रेड",
-      "setDefault": "Default बनाउनुहोस्",
-      "letterGrades": "अक्षर ग्रेड",
-      "gpaScale": "GPA scale",
-      "to": "देखि",
-      "gpaPlaceholder": "GPA",
-      "categoryWeights": "श्रेणी weight",
-      "totalWeight": "कुल: {{total}}%",
-      "categoryNamePlaceholder": "श्रेणी नाम",
-      "dropLowestTitle": "सबैभन्दा कम N अङ्क हटाउनुहोस्",
-      "drop": "drop",
-      "addCategory": "श्रेणी थप्नुहोस्",
-      "createPolicy": "नीति सिर्जना गर्नुहोस्",
-      "updatePolicy": "नीति अद्यावधिक गर्नुहोस्"
-    },
-    "policyList": {
-      "title": "ग्रेडिङ नीतिहरू",
-      "default": "Default",
-      "editPolicy": "नीति सम्पादन गर्नुहोस्",
-      "gradeScale": "ग्रेड scale",
-      "categoryWeights": "श्रेणी weight ({{total}}%)",
-      "newPolicy": "नयाँ नीति",
-      "emptyTitle": "ग्रेडिङ नीति configured छैन",
-      "emptyDescription": "ग्रेड scale, category weight र rounding rule परिभाषित गर्न grading policy सिर्जना गर्नुहोस्।",
-      "gradeChip": "{{letter}} · {{min}}–{{max}}% · {{gpa}} GPA",
-      "weightAria": "{{category}} भार: {{weight}}%",
-      "scheme": "पद्धति",
-      "schemeValue": "{{scheme}} · {{scale}}",
-      "schemeType": {
-        "letter_gpa": "अक्षर + GPA",
-        "division": "डिभिजन"
-      },
-      "minimumPassing": "न्यूनतम उत्तीर्णाङ्क",
-      "roundingLabel": "Rounding"
-    },
     "overview": {
-      "title": "ग्रेड विश्लेषण",
       "subtitle": "विद्यालयभरको शैक्षिक प्रदर्शन",
-      "error": "ग्रेड data लोड गर्न असफल। कृपया refresh गर्नुहोस्।",
       "errorStats": "ग्रेड तथ्याङ्क लोड गर्न असफल",
       "empty": "सेक्सनहरूमा अहिलेसम्म ग्रेड रेकर्ड गरिएको छैन।",
       "sectionsGraded": "{{graded}} / {{total}} सेक्सन graded",
       "actions": {
         "more": "थप actions",
         "exportGradebookCsv": "Gradebook CSV निर्यात गर्नुहोस्",
-        "exportAtRiskCsv": "At-Risk CSV निर्यात गर्नुहोस्",
-        "export": "निर्यात"
+        "exportAtRiskCsv": "At-Risk CSV निर्यात गर्नुहोस्"
       },
       "kpis": {
-        "studentsGraded": "ग्रेड भएका विद्यार्थी",
-        "averageGpa": "औसत GPA",
-        "passRate": "पास दर",
-        "atRisk": "जोखिममा",
-        "avgGradeHint": "औसत ग्रेड: {{grade}}%",
-        "passRateHint": "60%+ ल्याएका विद्यार्थी",
-        "atRiskHint": "60% threshold भन्दा तल",
-        "belowThreshold": "६०% भन्दा कम",
-        "needSupport": "सहयोग चाहिन्छ"
+        "atRiskHint": "60% threshold भन्दा तल"
       },
       "completion": {
-        "title": "ग्रेडिङ प्रगति",
-        "subtitle": "सक्रिय सेक्सनका assignment entries",
-        "gradedShort": "graded",
         "graded": "ग्रेड गरिएको",
         "remaining": "बाँकी",
-        "totalEntries": "कुल {{total}} assignment entries",
-        "gradedCount": "{{count}} ग्रेड",
-        "remainingCount": "{{count}} ग्रेड पर्खिरहेको",
-        "total": "{{count}} कुल असाइनमेन्ट प्रविष्टि"
+        "totalEntries": "कुल {{total}} assignment entries"
       },
       "assessment": {
-        "title": "मूल्यांकन प्रदर्शन",
-        "subtitle": "Assessment type अनुसार औसत अङ्क",
         "formativeExamples": "क्विज, गृहकार्य, सहभागिता",
         "summativeExamples": "परीक्षा, exams, projects",
         "formativeHigher": "Formative {{diff}}% बढी",
@@ -3418,23 +3294,14 @@
         "summativeHigher": "Summative {{diff}}% बढी",
         "summativeHigherSuffix": "formative भन्दा।",
         "equal": "Formative र summative अङ्क बराबर छन् — राम्रो सन्तुलन।",
-        "unclassified": "+{{value}} unclassified (avg {{avg}}%)",
-        "formative": "फर्मेटिभ — क्विज, गृहकार्य ({{count}} वटा)",
-        "summative": "समेटिभ — परीक्षा ({{count}} वटा)",
-        "noneYet": "— · अझै छैन",
-        "noteBalanced": "ग्रेडिङ चलिरहेको कामतर्फ राम्रोसँग सन्तुलित छ।",
-        "noteNoSummative": "सबै ग्रेड गरिएका वस्तुहरू फर्मेटिभ हुन् — अझै कुनै समेटिभ मूल्याङ्कन रेकर्ड गरिएको छैन।"
+        "unclassified": "+{{value}} unclassified (avg {{avg}}%)"
       },
       "distribution": {
-        "title": "ग्रेड वितरण",
-        "subtitle": "समग्र course average का आधारमा प्रत्येक grade range मा विद्यार्थी संख्या",
         "a": "A (90–100)",
         "b": "B (80–89)",
         "c": "C (70–79)",
         "d": "D (60–69)",
-        "f": "F (0–59)",
-        "metric": "{{count}} ग्रेड",
-        "note": "F गणनामा अझै ग्रेड पर्खिरहेका विद्यार्थी समावेश छन् (तिनीहरू 0% देखिन्छन्)।"
+        "f": "F (0–59)"
       },
       "category": {
         "title": "श्रेणी प्रदर्शन",
@@ -3459,7 +3326,6 @@
         "passRate": "Pass %"
       },
       "atRisk": {
-        "title": "जोखिममा रहेका विद्यार्थी",
         "subtitle": "कुनै course मा 60% भन्दा तल रहेका विद्यार्थी",
         "studentCount": "{{value}} विद्यार्थी",
         "empty": "ग्रेड threshold भन्दा तल विद्यार्थी छैनन्",
@@ -3468,43 +3334,7 @@
           "course": "Course",
           "grade": "ग्रेड",
           "letter": "अक्षर"
-        },
-        "dedupeSubtitle": "६०% उत्तीर्ण सीमाभन्दा तलका अद्वितीय विद्यार्थी — {{raw}} फ्ल्याग प्रविष्टिबाट डिड्युप गरिएको",
-        "export": "जोखिम निर्यात",
-        "filterAria": "जोखिम विद्यार्थी फिल्टर गर्नुहोस्",
-        "filterAll": "सबै",
-        "filterGraded": "ग्रेड गरिएको",
-        "filterPending": "ग्रेड पर्खिरहेको",
-        "pendingNote": "{{count}} जना ग्रेड प्रविष्ट नगरिएकाले मात्र फ्ल्याग गरिएका",
-        "tagFailing": "फेल",
-        "tagBelowPass": "उत्तीर्ण तल",
-        "tagNotGraded": "अझै ग्रेड गरिएको छैन"
-      },
-      "backToGradebook": "ग्रेडबुकमा फर्कनुहोस्",
-      "scope": "विद्यालयव्यापी · {{total}} मध्ये {{graded}} सेक्सन ग्रेड गरिएको",
-      "noData": "डाटा उपलब्ध छैन",
-      "emptyState": {
-        "title": "अझै ग्रेड रेकर्ड गरिएको छैन",
-        "description": "विद्यालयव्यापी विश्लेषण हेर्न केही असाइनमेन्ट ग्रेड गर्नुहोस्।"
-      },
-      "insight": {
-        "body": "{{unique}} मध्ये {{pending}} जोखिम फ्ल्यागहरू ग्रेड बाँकी भएका हुन्, फेल भएका विद्यार्थी होइनन्। {{totalEntries}} मध्ये {{ungraded}} असाइनमेन्ट प्रविष्टि ग्रेड नगरिएका छन्, त्यसैले ती विद्यार्थी 0% देखिन्छन् — जसले {{passRate}}% उत्तीर्ण दरलाई घटाउँछ र जोखिम गणना बढाउँछ। सही चित्रका लागि बाँकी काम ग्रेड गर्नुहोस्।",
-        "reviewPending": "बाँकी ग्रेडहरू समीक्षा गर्नुहोस्"
-      },
-      "courses": {
-        "title": "पाठ्यक्रम प्रदर्शन",
-        "subtitle": "प्रति पाठ्यक्रम समग्र ग्रेड मेट्रिक्स",
-        "course": "पाठ्यक्रम",
-        "sections": "सेक्सन",
-        "students": "विद्यार्थी",
-        "avg": "औसत",
-        "gpa": "GPA",
-        "pass": "उत्तीर्ण %"
-      },
-      "categories": {
-        "title": "कोटि प्रदर्शन",
-        "subtitle": "ग्रेडिङ नीति कोटि अनुसार औसत अंक",
-        "empty": "अझै कोटि डाटा छैन"
+        }
       }
     }
   },
@@ -4088,6 +3918,156 @@
         "average": "कक्षाकार्य औसत",
         "classrooms": "अंक भएका कक्षाकोठा"
       }
+    },
+    "policies": {
+      "madeDefault": "अब {{name}} ले हरेक कक्षाकोठाको ग्रेड गर्छ।",
+      "intro": "पूर्वनिर्धारित नीतिले हरेक कक्षाकोठाको ग्रेड गर्छ: यसका ग्रेड, उत्तीर्णाङ्क र वर्ग भारले अंकलाई सत्र ग्रेड र नतिजा पत्रमा बदल्छन्।",
+      "newPolicy": "नयाँ नीति",
+      "emptyTitle": "अहिलेसम्म ग्रेडिङ नीति छैन",
+      "emptyBody": "अंकलाई ग्रेड, उत्तीर्ण/अनुत्तीर्ण र नतिजा पत्रमा बदल्न एउटा बनाउनुहोस्।",
+      "anotherTitle": "केही कक्षाका लागि अर्को मापदण्ड?",
+      "anotherBody": "पूर्वनिर्धारित नीतिले मात्र कक्षाकोठाको ग्रेड गर्छ। अर्को नीति अहिले तयार गर्नुहोस् र तयार भएपछि पूर्वनिर्धारित बनाउनुहोस्।",
+      "default": "पूर्वनिर्धारित",
+      "gradesAll": "{{count}} कक्षाकोठाको ग्रेड · {{scale}} मापदण्डमा ग्रेड र GPA · हरेक सत्र",
+      "gradesAll_other": "सबै {{count}} कक्षाकोठाको ग्रेड · {{scale}} मापदण्डमा ग्रेड र GPA · हरेक सत्र",
+      "notUsed": "कुनै कक्षाकोठाको ग्रेड गर्दैन · {{scale}} मापदण्डमा GPA",
+      "makeDefault": "पूर्वनिर्धारित बनाउनुहोस्",
+      "editNamed": "{{name}} सम्पादन गर्नुहोस्",
+      "edit": "सम्पादन",
+      "scale": "ग्रेड मापदण्ड",
+      "scaleSub": "सत्र ग्रेडको प्रतिशत",
+      "rulerAria": "ग्रेड मापदण्ड: {{list}}",
+      "passLine": "उत्तीर्ण {{mark}}%",
+      "gpa": "GPA {{gpa}}",
+      "pass": "उत्तीर्ण",
+      "fail": "अनुत्तीर्ण",
+      "ngShort": "ग्रेड नभएको",
+      "weights": "वर्ग भार",
+      "total": "जम्मा {{total}}%",
+      "dropsLowest": "सबैभन्दा कम {{count}} हटाइन्छ",
+      "dropsLowest_other": "सबैभन्दा कम {{count}} हटाइन्छन्",
+      "passMark": "उत्तीर्णाङ्क",
+      "lowestPassing": "{{letter}} सबैभन्दा तल्लो उत्तीर्ण ग्रेड हो",
+      "rounding": "राउन्डिङ",
+      "round": {
+        "nearest": "नजिकको",
+        "up": "सधैँ माथि",
+        "down": "सधैँ तल"
+      },
+      "roundExample": "{{from}}% लाई {{to}}% देखाइन्छ",
+      "missing": "नबुझाएको काम",
+      "countsZero": "० गनिन्छ",
+      "missingNote": "खाली अंक र छुट गनिँदैनन्",
+      "healthy": "मापदण्ड ०–१०० खाली बिना · भार जम्मा १००% · उत्तीर्णाङ्कबाट ग्रेड सुरु",
+      "lastChanged": "अन्तिम परिवर्तन {{date}}",
+      "try": "अंक परीक्षण",
+      "trySub": "यो नीतिले सत्र अंक कसरी पढ्छ हेर्नुहोस्",
+      "tryLabel": "सत्र अंक, प्रतिशत",
+      "tryInvalid": "० देखि १०० सम्मको अंक लेख्नुहोस्",
+      "noLetter": "यो मापदण्डमा {{value}}% को ग्रेड छैन",
+      "passes": "उत्तीर्ण",
+      "below": "{{mark}}% उत्तीर्णाङ्कभन्दा कम",
+      "tryDetail": "{{rounded}}% मा राउन्ड · GPA {{gpa}} · {{from}}–{{to}}%",
+      "howTitle": "सत्र अंक कसरी बन्छ",
+      "how1": "हरेक वर्गको औसत, त्यसका अंकबाट। खाली र छुट गनिँदैन; नबुझाएको ० गनिन्छ।",
+      "how2": "माथिका वर्ग भार प्रयोग गरी जोडिन्छ।",
+      "how3": {
+        "nearest": "नजिकको ०.०१ मा राउन्ड गरी ग्रेड मिलाइन्छ।",
+        "up": "०.०१ मा माथि राउन्ड गरी ग्रेड मिलाइन्छ।",
+        "down": "०.०१ मा तल राउन्ड गरी ग्रेड मिलाइन्छ।"
+      },
+      "problem": {
+        "nameRequired": "नीतिको नाम दिनुहोस्।",
+        "letterRequired": "एउटा पङ्क्तिमा ग्रेड छैन।",
+        "letterDuplicate": "{{letter}} दुई पटक छ।",
+        "rangeInvalid": "{{letter}} को दायरा ० देखि १०० सम्म, तलदेखि माथि हुनुपर्छ।",
+        "gpaInvalid": "{{letter}} को GPA ० देखि {{max}} हुनुपर्छ।",
+        "startZero": "मापदण्ड ० बाट सुरु हुनुपर्छ; {{letter}} माथिबाट सुरु हुन्छ।",
+        "reach100": "मापदण्ड १०० सम्म पुग्नुपर्छ; {{letter}} तल सकिन्छ।",
+        "gap": "{{from}} देखि {{to}} को ग्रेड छैन। {{b}} तलबाट सुरु गर्नुहोस् वा {{a}} माथिसम्म लैजानुहोस्।",
+        "overlap": "{{a}} र {{b}} खप्टिन्छन्।",
+        "passInvalid": "उत्तीर्णाङ्क ० देखि १०० हुनुपर्छ।",
+        "passNotStart": "उत्तीर्णाङ्क {{mark}}% बाट कुनै ग्रेड सुरु हुनुपर्छ।",
+        "categoryRequired": "एउटा वर्गको नाम छैन।",
+        "categoryDuplicate": "{{name}} दुई पटक छ।",
+        "weightInvalid": "{{name}} को भार ० देखि १०० हुनुपर्छ।",
+        "weightsTotal": "भार जम्मा {{total}}% छ; १००% हुनुपर्छ।",
+        "dropInvalid": "{{name}}: हटाउने सङ्ख्या ० देखि १० सम्मको पूर्ण अंक हुनुपर्छ।"
+      },
+      "ng": "NG",
+      "gpaScale": "GPA मापदण्ड",
+      "back": "ग्रेडिङ नीतिमा फर्कनुहोस्",
+      "editTitle": "{{name}} सम्पादन",
+      "newTitle": "नयाँ ग्रेडिङ नीति",
+      "editNoteDefault": "सेभ गर्दा परिवर्तन हरेक कक्षाकोठाका सत्र ग्रेडमा लागू हुन्छ।",
+      "editNote": "पूर्वनिर्धारित नभएसम्म यो नीतिले कुनै कक्षाकोठाको ग्रेड गर्दैन।",
+      "sec": {
+        "name": "नाम र प्रयोग",
+        "scale": "ग्रेड मापदण्ड",
+        "categories": "वर्ग र भार",
+        "rounding": "राउन्डिङ"
+      },
+      "field": {
+        "name": "नाम",
+        "description": "विवरण"
+      },
+      "nameHint": "यसले के ग्रेड गर्छ त्यही नाम दिनुहोस्, ताकि शिक्षकले नतिजा पत्र र ग्रेडबुकमा चिनून्: “मानक ग्रेडिङ”, “पूर्व-प्राथमिक वर्णनात्मक”, “कक्षा ९–१० प्रयोगात्मकसहित”।",
+      "defaultSwitch": "पूर्वनिर्धारित नीति",
+      "defaultLocked": "हरेक कक्षाकोठाको ग्रेड गर्छ। रोक्न, पहिले अर्को नीतिलाई पूर्वनिर्धारित बनाउनुहोस्।",
+      "defaultMove": "{{name}} को सट्टा यो नीतिले हरेक कक्षाकोठाको ग्रेड गर्न खोल्नुहोस्।",
+      "defaultFirst": "विद्यालयको पहिलो नीति नै पूर्वनिर्धारित हुन्छ।",
+      "lettersTable": "ग्रेड र GPA",
+      "col": {
+        "letter": "ग्रेड",
+        "from": "देखि %",
+        "to": "सम्म %",
+        "gpa": "GPA",
+        "result": "नतिजा",
+        "category": "वर्ग",
+        "weight": "भार %",
+        "usually": "प्रायः",
+        "dropLowest": "कम हटाउने"
+      },
+      "remove": "हटाउनुहोस्",
+      "fromFor": "{{letter}} देखि प्रतिशत",
+      "toFor": "{{letter}} सम्म प्रतिशत",
+      "gpaFor": "{{letter}} GPA",
+      "removeLetter": "{{letter}} हटाउनुहोस्",
+      "addLetter": "ग्रेड थप्नुहोस्",
+      "passExplains": "{{letter}} {{mark}} बाट सुरु हुन्छ, त्यसैले {{letter}} र माथिका सबै ग्रेड उत्तीर्ण।",
+      "ngHelp": "ग्रेड नभएको, अन्तिम अनुत्तीर्ण, सबैभन्दा तल्लो उत्तीर्ण ग्रेडभन्दा तल दिइन्छ। परीक्षा छुटेको विद्यार्थीलाई अनुपस्थित भनिन्छ, जुन अनुत्तीर्ण होइन।",
+      "categoriesTable": "वर्ग र भार",
+      "weightFor": "{{name}} भार",
+      "formative": "निर्माणात्मक",
+      "summative": "निर्णयात्मक",
+      "usuallyFor": "{{name}} को सामान्य उद्देश्य",
+      "dropFor": "{{name}} मा हटाउने कम अंक",
+      "removeCategory": "{{name}} हटाउनुहोस्",
+      "addCategory": "वर्ग थप्नुहोस्",
+      "usuallyHint": "“प्रायः” ले नयाँ मूल्याङ्कन कुन उद्देश्यबाट सुरु हुन्छ तोक्छ। कम हटाउँदा त्यो वर्गमा विद्यार्थीका सबैभन्दा कम अंक गनिँदैनन्।",
+      "roundBecomes": "{{from}} {{to}} हुन्छ",
+      "roundHint": "ग्रेड छान्नुअघि सत्र अंक दुई दशमलवमा राउन्ड हुन्छ।",
+      "beforeSave": "सेभ गर्नुअघि",
+      "problems": "मिलाउनुपर्ने {{count}} समस्या:",
+      "problems_other": "मिलाउनुपर्ने {{count}} समस्या:",
+      "goTo": "जानुहोस्",
+      "noProblems": "समस्या छैन: मापदण्ड ०–१०० छ, उत्तीर्णाङ्कबाट ग्रेड सुरु हुन्छ र भार जम्मा १००% छ।",
+      "gradedBy": "यसले ग्रेड गर्ने कक्षाकोठा",
+      "allClassrooms": "{{count}} कक्षाकोठा",
+      "allClassrooms_other": "सबै {{count}}",
+      "noneUntilDefault": "पूर्वनिर्धारित नभएसम्म कुनै छैन",
+      "savedGrades": "सेभ भएका सत्र ग्रेड अंक फेरि नराखेसम्म आफ्नै ग्रेडमा रहन्छन्, त्यसैले परिवर्तनपछि नतिजा पत्र जाँच्नुहोस्। अन्तिम भएका ग्रेड उस्तै रहन्छन्।",
+      "changes": "ग्रेड बदलिने अंक",
+      "noChanges": "कुनै अंकको ग्रेड बदलिँदैन।",
+      "noLetterShort": "ग्रेड छैन",
+      "save": "नीति सेभ गर्नुहोस्",
+      "cancel": "रद्द गर्नुहोस्",
+      "saveHint": "सेभले पहिलो समस्यामा लैजान्छ। सेभ नगरी छाड्दा पहिले सोधिन्छ।",
+      "leaveTitle": "सेभ नगरी छाड्ने?",
+      "leaveBody": "यो नीतिमा गरिएका परिवर्तन हराउनेछन्।",
+      "leave": "छाड्नुहोस्",
+      "keepEditing": "सम्पादन जारी राख्नुहोस्",
+      "ngAdd": "NG प्रयोग गर्नुहोस्"
     }
   }
 }
