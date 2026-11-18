@@ -37,7 +37,7 @@ import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
 
 // --- Overview ---
-import { ClassroomOverview } from '../../components/classrooms/overview'
+import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
 
 // --- Classwork ---
 import { ClassworkTab } from '../../components/classrooms/classwork/ClassworkTab'
@@ -297,19 +297,7 @@ export function ClassroomDetailPage() {
             >
               {activeTab === 'overview' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.overview')}>
-                  <ClassroomOverview
-                    sectionId={sectionId}
-                    section={section}
-                    onNavigateTab={(tab) => {
-                      if (tab === 'progress:attendance') {
-                        navigate({ search: { tab: 'progress', mode: 'attendance' } as never })
-                      } else if (tab.startsWith('progress:')) {
-                        navigate({ search: { tab: 'progress' } as never })
-                      } else {
-                        setActiveTab(tab as ClassroomDetailTab)
-                      }
-                    }}
-                  />
+                  <OverviewTab section={section} />
                 </TabErrorBoundary>
               )}
 

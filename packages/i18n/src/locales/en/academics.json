@@ -2849,6 +2849,41 @@
         "linkFailed": "Saved, but the marks column couldn't be added: {{reason}}",
         "leaveBody": "What you typed here will be lost."
       }
+    },
+    "ov": {
+      "today": "Today",
+      "noPeriod": "Period not set",
+      "room": "Room {{room}}",
+      "noRoom": "Room not set",
+      "editClassroom": "Edit classroom",
+      "notSchoolDay": "Not a school day by the school calendar.",
+      "allClear": "Nothing needs doing here today.",
+      "todo": {
+        "attendance": "Attendance not taken today",
+        "attendanceDetail": "{{count}} student in this classroom",
+        "attendanceDetail_other": "{{count}} students in this classroom",
+        "blanks": "{{count}} blank mark to fill in",
+        "blanks_other": "{{count}} blank marks to fill in",
+        "blanksDetail": "{{count}} student · left out of the term grade until filled",
+        "blanksDetail_other": "{{count}} students · left out of the term grade until filled",
+        "showBlanks": "Show them",
+        "outsideDetail": "Grade reports place them in the wrong course.",
+        "reviewPeople": "Review on People"
+      },
+      "comingUp": "Coming up",
+      "gradesDue": "{{term}} grades due",
+      "notFinalized": "Not finalized yet",
+      "nothingDue": "No classwork due in the next 14 days.",
+      "createClasswork": "Create classwork",
+      "glance": "This classroom at a glance",
+      "glanceUnder": "{{count}} under the {{pct}}% line",
+      "glanceUnder_other": "{{count}} under the {{pct}}% line",
+      "glancePresent": "present at school",
+      "glanceBelow": "class average · {{count}} below the {{mark}}% pass mark",
+      "glanceBelow_other": "class average · {{count}} below the {{mark}}% pass mark",
+      "glanceClasswork": "items · {{graded}} graded · drafts: {{drafts}}",
+      "recent": "Recent classwork",
+      "allClasswork": "All classwork"
     }
   },
   "enrollmentModule": {

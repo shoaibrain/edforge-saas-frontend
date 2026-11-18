@@ -2849,6 +2849,41 @@
         "linkFailed": "सुरक्षित भयो, तर अंक स्तम्भ थप्न सकिएन: {{reason}}",
         "leaveBody": "यहाँ लेखिएको हराउनेछ।"
       }
+    },
+    "ov": {
+      "today": "आज",
+      "noPeriod": "पिरियड तोकिएको छैन",
+      "room": "कोठा {{room}}",
+      "noRoom": "कोठा तोकिएको छैन",
+      "editClassroom": "कक्षाकोठा सम्पादन",
+      "notSchoolDay": "विद्यालय पात्रो अनुसार आज विद्यालय दिन होइन।",
+      "allClear": "आज यहाँ गर्नुपर्ने केही छैन।",
+      "todo": {
+        "attendance": "आजको हाजिरी लिइएको छैन",
+        "attendanceDetail": "यो कक्षाकोठामा {{count}} विद्यार्थी",
+        "attendanceDetail_other": "यो कक्षाकोठामा {{count}} विद्यार्थी",
+        "blanks": "{{count}} खाली अंक भर्न बाँकी",
+        "blanks_other": "{{count}} खाली अंक भर्न बाँकी",
+        "blanksDetail": "{{count}} विद्यार्थी · नभरेसम्म त्रैमासिक ग्रेडमा गनिँदैन",
+        "blanksDetail_other": "{{count}} विद्यार्थी · नभरेसम्म त्रैमासिक ग्रेडमा गनिँदैन",
+        "showBlanks": "उनीहरूलाई देखाउनुहोस्",
+        "outsideDetail": "ग्रेड रिपोर्टले उनीहरूलाई गलत पाठ्यक्रममा राख्छ।",
+        "reviewPeople": "मानिसहरूमा हेर्नुहोस्"
+      },
+      "comingUp": "आउँदै गरेका",
+      "gradesDue": "{{term}} ग्रेड बुझाउने मिति",
+      "notFinalized": "अहिलेसम्म अन्तिम गरिएको छैन",
+      "nothingDue": "अर्को १४ दिनभित्र बुझाउनुपर्ने कक्षाकार्य छैन।",
+      "createClasswork": "कक्षाकार्य बनाउनुहोस्",
+      "glance": "यो कक्षाकोठा एक नजरमा",
+      "glanceUnder": "{{count}} जना {{pct}}% रेखाभन्दा कम",
+      "glanceUnder_other": "{{count}} जना {{pct}}% रेखाभन्दा कम",
+      "glancePresent": "विद्यालयमा उपस्थित",
+      "glanceBelow": "कक्षाको औसत · {{count}} जना {{mark}}% उत्तीर्ण अंकभन्दा कम",
+      "glanceBelow_other": "कक्षाको औसत · {{count}} जना {{mark}}% उत्तीर्ण अंकभन्दा कम",
+      "glanceClasswork": "कार्य · {{graded}} अंक दिइएका · मस्यौदा: {{drafts}}",
+      "recent": "हालैका कक्षाकार्य",
+      "allClasswork": "सबै कक्षाकार्य"
     }
   },
   "enrollmentModule": {
