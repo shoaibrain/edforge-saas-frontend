@@ -1,8 +1,7 @@
 /**
  * Students module (/students): the school's students (the default tab), its
  * families (?tab=families) and every movement in and out this year
- * (?tab=enrollments), in components/school/students. Until S7, Reports opens the
- * existing page.
+ * (?tab=enrollments), in components/school/students.
  */
 
 import { useCallback } from 'react'
@@ -77,7 +76,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
               <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
               {t('school.students.importStudents')}
             </Link>
-            <Link to="/reports/government" className={cn(ACTION, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
+            <Link to="/students/reports" className={cn(ACTION, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>
               <span className={cn(TILE, 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
               {t('school.students.reports')}
             </Link>

@@ -33,11 +33,11 @@ import { parseStudentsSearch } from './lib/school/students-search'
 import { StudentProfilePage } from './routes/students/$studentId'
 import { AddStudentPage } from './components/school/students/AddStudentPage'
 import { ImportStudentsPage } from './components/school/students/ImportStudentsPage'
+import { StudentReportsPage } from './components/school/students/StudentReportsPage'
 import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
 import { StudentProfilesModule } from './routes/students/profiles'
 import { IemisImport } from './components/students/iemis/IemisImport'
-import { GovernmentReportsExport } from './components/reports/GovernmentReportsExport'
 import { CalendarModule } from './routes/calendar'
 import { SectionRosterPage } from './routes/sections/roster'
 import { BulkRosteringPage } from './routes/rostering'
@@ -105,6 +105,12 @@ const studentImportRoute = createRoute({
     component: ImportStudentsPage,
 })
 
+const studentReportsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/reports',
+    component: StudentReportsPage,
+})
+
 const studentEnrollmentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/enrollment',
@@ -148,12 +154,13 @@ const studentIemisImportRoute = createRoute({
     component: IemisImport,
 })
 
-// Government Reports — CEHRD IEMIS Flash I/II export (the export counterpart
-// to the IEMIS import flow). Full-page route; history + pre-flight can be long.
+// The old official-returns page moved into Students › Reports.
 const reportsGovernmentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/reports/government',
-    component: GovernmentReportsExport,
+    beforeLoad: () => {
+        throw redirect({ to: '/students/reports' })
+    },
 })
 
 // Teachers
@@ -402,6 +409,7 @@ const routeTree = rootRoute.addChildren([
     studentsRoute,
     studentNewRoute,
     studentImportRoute,
+    studentReportsRoute,
     studentEnrollmentRoute,
     studentProfileRoute,
     studentProfilesRoute,

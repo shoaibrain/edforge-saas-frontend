@@ -1,0 +1,384 @@
+/**
+ * Student reports (/students/reports): the official returns in the reporting
+ * body's format (for archetypes that have one), with "Before you generate",
+ * versions and their status (made → submitted → verified), this year's
+ * submissions, and the everyday lists the office prints, built in the browser.
+ *
+ * The census counts this year's enrollments, so pending admissions are never
+ * in it; test records that are enrolled are, so making it waits until they
+ * are removed or the user ticks to count them.
+ */
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ArrowLeft, ClipboardList, Contact, Download, FileSpreadsheet, Repeat } from 'lucide-react'
+import { Button, Checkbox, DateInput, Select, cn } from '@edforge/ui'
+import { useTenantContext } from '@edforge/forms'
+import { useResourcePermissions } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { backendPending } from '../../../lib/backend-pending'
+import { downloadCsv } from '../../../lib/school/classrooms'
+import { longDate } from '../../../lib/school-date'
+import { useAcademicYears, useSchoolProfile } from '../../../hooks/useSchool'
+import { flattenEnrollmentPages, useEnrollments } from '../../../hooks/useEnrollments'
+import {
+  useCreateReportingSnapshot,
+  usePreflightReportingSnapshot,
+  useReportingSnapshotDownload,
+  useReportingSnapshotPoll,
+  useReportingSnapshots,
+  useTransitionReportingSnapshot,
+} from '../../../hooks/useReportingSnapshots'
+import { triggerBrowserDownload } from '../../reports/government-reports.helpers'
+import type { PreflightReportingSnapshotResponse, ReportingSnapshot, ReportingTemplateId } from '../../reports/government-reports.types'
+import type { EnrollmentResponseDto } from '../../../services/academics.service'
+import { censusCheck, classListCsv, guardianContactsCsv, latestReturn, movementsBetween, movementsCsv, submissions, yearDigits } from '../../../lib/school/reports'
+import { YearChip } from '../YearChip'
+import { gradeName } from '../curriculum/labels'
+import { useStudentsData } from './useStudentsData'
+
+type Translate = (key: string, values?: Record<string, unknown>) => string
+
+const RETURNS: readonly { key: 'census' | 'outcomes'; templateId: ReportingTemplateId }[] = [
+  { key: 'census', templateId: 'IEMIS_NPL_CEHRD_FLASH_I' },
+  { key: 'outcomes', templateId: 'IEMIS_NPL_CEHRD_FLASH_II' },
+]
+
+const STATUS_PILL: Record<ReportingSnapshot['status'], string> = {
+  generating: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  generated: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  submitted: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
+  verified: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  failed: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+}
+
+function Pill({ status, t }: { status: ReportingSnapshot['status']; t: Translate }) {
+  return <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-bold', STATUS_PILL[status])}>{t(`school.students.report.status.${status}`)}</span>
+}
+
+function H2({ id, children }: { id: string; children: ReactNode }) {
+  return <h2 id={id} className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{children}</h2>
+}
+
+export function StudentReportsPage() {
+  const { t } = useAcademicsI18n()
+  const schoolId = useActiveSchoolId() || ''
+  const archetype = useTenantContext().archetype ?? null
+  const perms = useResourcePermissions('students')
+  const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem ?? 'gregorian'
+  const data = useStudentsData(schoolId)
+  const { data: profile } = useSchoolProfile(schoolId)
+  const yearsQuery = useAcademicYears(schoolId)
+  const years = useMemo(
+    () => [...(yearsQuery.data ?? [])].sort((a, b) => (b.startDate ?? '').localeCompare(a.startDate ?? '')).map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: !!y.isCurrent, startDate: y.startDate, endDate: y.endDate })),
+    [yearsQuery.data],
+  )
+  const [yearId, setYearId] = useState<string | null>(null)
+  const year = years.find((y) => y.yearId === yearId) ?? years.find((y) => y.isCurrent) ?? years.at(0) ?? null
+  const yearBs = year ? yearDigits(year.name) : null
+
+  const official = archetype === 'PABSON'
+  const snapshotsQuery = useReportingSnapshots({ schoolId }, official && !!profile?.emisSchoolCode)
+  const snapshots = useMemo(() => snapshotsQuery.data?.snapshots ?? [], [snapshotsQuery.data])
+  const generating = snapshots.find((s) => s.status === 'generating' && !s.dryRun)
+  useReportingSnapshotPoll(schoolId || null, generating?.snapshotId ?? null)
+  const list = yearBs ? submissions(snapshots, yearBs) : []
+
+  return (
+    <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
+      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {t('school.students.add.back')}
+      </Link>
+      <div className="mt-3 flex flex-wrap items-end gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-extrabold text-[rgb(var(--text-primary))]">{t('school.students.report.title')}</h1>
+          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t(official ? 'school.students.report.subtitle' : 'school.students.report.subtitleLists')}</p>
+        </div>
+        {year && <YearChip years={years} value={year.yearId} onChange={setYearId} />}
+      </div>
+
+      <div className="mt-5 flex flex-col gap-6">
+        {official && (
+          <section aria-labelledby="rep-official-h" className="flex flex-col gap-3">
+            <H2 id="rep-official-h">{t('school.students.report.official')}</H2>
+            {!profile?.emisSchoolCode ? (
+              <p role="note" className="rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-4 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.report.needsCode')}</p>
+            ) : !yearBs ? (
+              <p role="note" className="rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-4 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.report.noYearNumber', { year: year?.name ?? '' })}</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                {RETURNS.map((r) => (
+                  <ReturnCard key={r.key} kind={r.key} templateId={r.templateId} yearBs={yearBs} latest={latestReturn(snapshots, r.templateId, yearBs)} schoolId={schoolId} students={data.students} canEdit={!!perms.edit} calendarSystem={calendarSystem} t={t} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section aria-labelledby="rep-lists-h" className="flex flex-col gap-3">
+          <H2 id="rep-lists-h">{t('school.students.report.lists')}</H2>
+          <EverydayLists schoolId={schoolId} yearId={year?.yearId ?? ''} yearStart={year?.startDate} calendarSystem={calendarSystem} t={t} />
+        </section>
+
+        {official && yearBs && list.length > 0 && (
+          <section aria-labelledby="rep-subs-h" className="flex flex-col gap-3">
+            <H2 id="rep-subs-h">{t('school.students.report.submissions', { year: yearBs })}</H2>
+            <ul className="flex flex-col divide-y divide-[rgb(var(--border-secondary))] rounded-2xl bg-[rgb(var(--background-secondary))]">
+              {list.map((s) => (
+                <li key={s.snapshotId} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <b className="font-semibold text-[rgb(var(--text-primary))]">{t(`school.students.report.${s.templateId === 'IEMIS_NPL_CEHRD_FLASH_I' ? 'census' : 'outcomes'}.title`, { year: s.academicYearBs })}</b>
+                    {s.superseded && <span className="text-[rgb(var(--text-tertiary))]"> {t('school.students.report.earlier')}</span>}
+                    <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.report.rows', { count: s.rowCount ?? 0 })} · {t('school.students.report.madeOn', { date: longDate((s.generatedAt ?? s.createdAt).slice(0, 10), calendarSystem) })}</span>
+                  </span>
+                  <Pill status={s.status} t={t} />
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.report.flow')}</p>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ReturnCard({
+  kind,
+  templateId,
+  yearBs,
+  latest,
+  schoolId,
+  students,
+  canEdit,
+  calendarSystem,
+  t,
+}: {
+  kind: 'census' | 'outcomes'
+  templateId: ReportingTemplateId
+  yearBs: string
+  latest: ReportingSnapshot | null
+  schoolId: string
+  students: Parameters<typeof censusCheck>[0]
+  canEdit: boolean
+  calendarSystem: string
+  t: Translate
+}) {
+  const preflight = usePreflightReportingSnapshot()
+  const create = useCreateReportingSnapshot()
+  const download = useReportingSnapshotDownload()
+  const transition = useTransitionReportingSnapshot()
+  const [checked, setChecked] = useState<PreflightReportingSnapshotResponse | null>(null)
+  const [countTests, setCountTests] = useState(false)
+  const census = kind === 'census' ? censusCheck(students) : null
+  const testsBlock = !!census && census.tests.length > 0 && !countTests
+  const blocked = testsBlock || (checked !== null && !checked.canProceed)
+  const status = latest?.status ?? null
+  const hasFile = status === 'generated' || status === 'submitted' || status === 'verified'
+  useEffect(() => setChecked(null), [yearBs])
+
+  const make = async () => {
+    await create.mutateAsync({ templateId, academicYearBs: yearBs, schoolId })
+    setChecked(null)
+  }
+  const check = async () => setChecked(await preflight.mutateAsync({ templateId, academicYearBs: yearBs, schoolId }))
+  const get = async () => {
+    if (!latest) return
+    const res = await download.mutateAsync({ snapshotId: latest.snapshotId, schoolId })
+    triggerBrowserDownload(res.url, res.fileName)
+  }
+  const mark = (nextStatus: 'submitted' | 'verified') => latest && transition.mutate({ snapshotId: latest.snapshotId, schoolId, nextStatus })
+
+  return (
+    <article aria-labelledby={`rep-${kind}-h`} className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
+      <header className="flex items-start gap-3">
+        <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', kind === 'census' ? 'bg-[rgb(var(--crayon-teal))]' : 'bg-[rgb(var(--crayon-violet))]')} aria-hidden="true">
+          <FileSpreadsheet className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 id={`rep-${kind}-h`} className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.report.${kind}.title`, { year: yearBs })}</h3>
+          <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.report.${kind}.body`)}</p>
+        </div>
+        {status ? <Pill status={status} t={t} /> : <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--background-tertiary))] px-2.5 text-xs font-bold text-[rgb(var(--text-secondary))]">{t('school.students.report.status.none')}</span>}
+      </header>
+
+      {census && status !== 'submitted' && status !== 'verified' && (
+        <div className="flex flex-col gap-2 rounded-xl bg-[rgb(var(--crayon-gold-soft)/0.6)] px-4 py-3 text-sm text-[rgb(var(--text-primary))]">
+          <span>
+            <b>{t('school.students.report.before')}</b> {t('school.students.report.pendingOut', { count: census.pending })}{' '}
+            {census.tests.length > 0 ? t('school.students.report.testsIn', { count: census.tests.length, names: census.tests.slice(0, 3).map((s) => `${s.firstName} ${s.lastName}`).join(', ') }) : t('school.students.report.noTests')}
+          </span>
+          {census.tests.length > 0 && (
+            <span className="flex flex-wrap items-center gap-3">
+              <Link to="/students" search={{ tab: 'enrollments', stage: 'enrolled' } as never} className="font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">{t('school.students.report.removeTests')}</Link>
+              <Checkbox size="sm" checked={countTests} onChange={(e) => setCountTests(e.target.checked)} label={t('school.students.report.countTests', { count: census.tests.length })} />
+            </span>
+          )}
+        </div>
+      )}
+
+      {checked && (
+        <div role="status" className={cn('rounded-xl px-4 py-3 text-sm', checked.canProceed ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]')}>
+          <b>{checked.canProceed ? t('school.students.report.checkOk', { count: checked.rowCount }) : t('school.students.report.checkBad', { count: checked.errors.length })}</b>
+          {checked.warnings.length > 0 && <span> {t('school.students.report.warnings', { count: checked.warnings.length })}</span>}
+          {[...checked.errors.map((e) => e.error), ...checked.warnings.map((w) => w.message)].slice(0, 5).map((m, i) => (
+            <span key={i} className="mt-1 block text-xs">{m}</span>
+          ))}
+        </div>
+      )}
+
+      {latest && (
+        <p className="text-sm text-[rgb(var(--text-secondary))]">
+          {status === 'generating'
+            ? t('school.students.report.making')
+            : status === 'failed'
+              ? t('school.students.report.failedLine', { error: (latest as ReportingSnapshot).errorSummary ?? '' })
+              : t('school.students.report.lastMade', { date: longDate((latest.generatedAt ?? latest.createdAt).slice(0, 10), calendarSystem), count: latest.rowCount ?? 0, status: t(`school.students.report.status.${status}`) })}
+        </p>
+      )}
+
+      {canEdit && (
+        <div className="flex flex-wrap items-center gap-2">
+          {status === 'generated' && <Button variant="outline" onClick={() => mark('submitted')} disabled={transition.isPending}>{t('school.students.report.markSubmitted')}</Button>}
+          {status === 'submitted' && <Button variant="outline" onClick={() => mark('verified')} disabled={transition.isPending}>{t('school.students.report.markVerified')}</Button>}
+          {hasFile && (
+            <Button variant="tonal" onClick={get} disabled={download.isPending}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('school.students.report.download')}
+            </Button>
+          )}
+          <span className="flex-1" />
+          {status !== 'generating' && status !== 'verified' && (
+            <>
+              <Button variant="ghost" onClick={check} disabled={preflight.isPending}>{t('school.students.report.checkFirst')}</Button>
+              <Button variant={hasFile ? 'outline' : 'primary'} onClick={make} disabled={blocked || create.isPending}>
+                {hasFile && <Repeat className="h-4 w-4" aria-hidden="true" />}
+                {hasFile ? t('school.students.report.newVersion') : status === 'failed' ? t('school.students.report.tryAgain') : t('school.students.report.make')}
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+      {hasFile && status !== 'verified' && canEdit && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.report.newVersionNote')}</p>}
+    </article>
+  )
+}
+
+function EverydayLists({ schoolId, yearId, yearStart, calendarSystem, t }: { schoolId: string; yearId: string; yearStart?: string; calendarSystem: string; t: Translate }) {
+  const data = useStudentsData(schoolId)
+  const [open, setOpen] = useState<'class' | 'contacts' | 'moves' | null>(null)
+  const [by, setBy] = useState<'grade' | 'classroom'>('grade')
+  const [from, setFrom] = useState(yearStart ?? data.today)
+  const [to, setTo] = useState(data.today)
+  useEffect(() => {
+    if (yearStart) setFrom(yearStart)
+  }, [yearStart])
+  const enrollmentsQuery = useEnrollments({ schoolId, yearId, limit: 200, enabled: open === 'moves' && !!yearId })
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = enrollmentsQuery
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  const enrollments = useMemo(() => flattenEnrollmentPages(enrollmentsQuery.data) as EnrollmentResponseDto[], [enrollmentsQuery.data])
+  const moves = useMemo(() => (from <= to ? movementsBetween(enrollments, from, to) : []), [enrollments, from, to])
+  const familyContact = useMemo(() => {
+    const m = new Map<string, { name: string; phone?: string }>()
+    for (const f of data.families) for (const id of f.studentIds) m.set(id, f.contact)
+    return m
+  }, [data.families])
+  const grade = (g: string) => gradeName(g, t)
+
+  const makeClassList = () =>
+    downloadCsv(
+      classListCsv(data.students, by, data.classroomsOf, {
+        headers: [t(by === 'grade' ? 'school.students.csv.grade' : 'school.students.report.classroom'), t('school.students.import.col.student'), t('school.students.report.studentId'), t('school.students.import.field.gender'), t('school.students.csv.grade')],
+        grade,
+        gender: (g) => (g ? t(`school.students.gender.${g}`) : ''),
+        none: t('school.students.report.noClassroom'),
+      }),
+      by === 'grade' ? 'class-lists-by-grade.csv' : 'class-lists-by-classroom.csv',
+    )
+
+  const makeContacts = () => {
+    const { csv, withoutPhone } = guardianContactsCsv(data.students, familyContact, {
+      headers: [t('school.students.csv.grade'), t('school.students.import.col.student'), t('school.students.import.col.guardian'), t('school.students.report.relationship'), t('school.students.families.csv.phone'), t('school.students.families.primaryContact')],
+      grade,
+      relationship: (r) => t(`school.students.relationship.${r}`),
+      primary: t('school.students.report.yes'),
+    })
+    downloadCsv(csv, 'guardian-contacts.csv')
+    if (withoutPhone > 0) backendPending(t('school.students.report.contacts.title'), ['GET /academics/students · total, sort, guardian phone and search (edforge#1257)'])
+  }
+
+  const makeMoves = () =>
+    downloadCsv(
+      movementsCsv(moves, {
+        headers: [t('school.students.report.date'), t('school.students.import.col.student'), t('school.students.csv.grade'), t('school.students.report.movement'), t('school.students.report.how')],
+        kind: (k) => t(`school.students.report.moveKind.${k}`),
+        grade,
+        how: (m) => (m.kind === 'joined' ? t(`school.students.enrollments.joined.${m.how}`) : m.how === 'noshow' ? t('school.students.enrollments.what.noshow') : t(`school.students.enrollments.reason.${m.how}`)),
+        date: (d) => longDate(d, calendarSystem),
+      }),
+      `joined-and-left-${from}-to-${to}.csv`,
+    )
+
+  const tiles = [
+    { key: 'class' as const, icon: ClipboardList, hue: 'violet' },
+    { key: 'contacts' as const, icon: Contact, hue: 'blue' },
+    { key: 'moves' as const, icon: Repeat, hue: 'teal' },
+  ]
+  const HUE: Record<string, [string, string]> = {
+    violet: ['bg-[rgb(var(--crayon-violet-soft))]', 'bg-[rgb(var(--crayon-violet))]'],
+    blue: ['bg-[rgb(var(--crayon-blue-soft))]', 'bg-[rgb(var(--crayon-blue))]'],
+    teal: ['bg-[rgb(var(--crayon-teal-soft))]', 'bg-[rgb(var(--crayon-teal))]'],
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {tiles.map((tile) => (
+          <div key={tile.key} className={cn('flex flex-col gap-2 rounded-2xl p-4', HUE[tile.hue][0])}>
+            <span className={cn('grid h-9 w-9 place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', HUE[tile.hue][1])} aria-hidden="true"><tile.icon className="h-5 w-5" /></span>
+            <b className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.report.${tile.key}.title`)}</b>
+            <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.report.${tile.key}.body`)}</span>
+            <Button variant="outline" className="self-start" aria-expanded={open === tile.key} onClick={() => setOpen(open === tile.key ? null : tile.key)}>{t(`school.students.report.${tile.key}.action`)}</Button>
+          </div>
+        ))}
+      </div>
+
+      {open === 'class' && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3" role="region" aria-label={t('school.students.report.class.title')}>
+          <Select value={by} onChange={(v) => v && setBy(v as 'grade' | 'classroom')} aria-label={t('school.students.report.groupBy')} className="w-48" options={[{ value: 'grade', label: t('school.students.report.byGrade') }, { value: 'classroom', label: t('school.students.report.byClassroom') }]} />
+          <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.report.class.count', { count: data.students.filter((s) => s.status === 'active' || s.status === 'suspended').length })}</span>
+          <Button onClick={makeClassList} disabled={data.loading.roster}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t('school.students.report.downloadList')}
+          </Button>
+        </div>
+      )}
+      {open === 'contacts' && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3" role="region" aria-label={t('school.students.report.contacts.title')}>
+          <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.report.contacts.note')}</span>
+          <Button onClick={makeContacts} disabled={data.loading.roster}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t('school.students.report.downloadList')}
+          </Button>
+        </div>
+      )}
+      {open === 'moves' && (
+        <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3" role="region" aria-label={t('school.students.report.moves.title')}>
+          <DateInput label={t('school.students.report.from')} value={from} onChange={setFrom} calendarSystem={calendarSystem} max={to} today={data.today} />
+          <DateInput label={t('school.students.report.to')} value={to} onChange={setTo} calendarSystem={calendarSystem} today={data.today} />
+          <span className="flex-1 pb-2 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+            {enrollmentsQuery.isLoading || hasNextPage ? t('school.students.families.loading') : t('school.students.report.moves.count', { joined: moves.filter((m) => m.kind === 'joined').length, left: moves.filter((m) => m.kind === 'left').length })}
+          </span>
+          <Button onClick={makeMoves} disabled={moves.length === 0}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t('school.students.report.downloadList')}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
