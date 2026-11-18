@@ -1,8 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, fireEvent, within } from '@testing-library/react'
 import type { GuardianDto } from '@aibrains/shared-types'
-import { GradeChip } from './GradeChip'
-import { StudentLocationCell } from './StudentLocationCell'
 import { GuardianCell } from './GuardianCell'
 
 const g = (over: Partial<GuardianDto>): GuardianDto => ({
@@ -13,30 +11,6 @@ const g = (over: Partial<GuardianDto>): GuardianDto => ({
   hasPortalAccess: false,
   canPickup: true,
   ...over,
-})
-
-describe('GradeChip', () => {
-  afterEach(() => cleanup())
-  it('renders the local grade code verbatim', () => {
-    expect(render(<GradeChip grade="ECD" />).container.textContent).toBe('ECD')
-  })
-  it('renders an em-dash when empty', () => {
-    expect(render(<GradeChip grade={undefined} />).container.textContent).toBe('—')
-  })
-})
-
-describe('StudentLocationCell', () => {
-  afterEach(() => cleanup())
-  it('renders municipality + district', () => {
-    const { container } = render(
-      <StudentLocationCell address={{ municipality: 'Kshireshwarnath', district: 'Dhanusha', country: 'NPL' }} />,
-    )
-    expect(container.textContent).toContain('Kshireshwarnath')
-    expect(container.textContent).toContain('Dhanusha')
-  })
-  it('renders an em-dash when no address', () => {
-    expect(render(<StudentLocationCell address={undefined} />).container.textContent).toBe('—')
-  })
 })
 
 describe('GuardianCell', () => {

@@ -315,7 +315,7 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
                   label: t('moduleOverview.actions.enrollStudent'),
                   icon: <UserPlus className="h-3.5 w-3.5" />,
                   ariaLabel: t('moduleOverview.actions.enrollStudentAria'),
-                  onClick: () => navigate({ to: '/students/enrollment', search: { tab: 'registration' } }),
+                  onClick: () => navigate({ to: '/students/new', search: {} as never }),
                 },
                 {
                   label: t('moduleOverview.actions.takeAttendance'),

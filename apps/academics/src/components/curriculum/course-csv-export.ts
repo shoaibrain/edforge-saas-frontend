@@ -1,7 +1,6 @@
 /**
  * Course catalog CSV export. Kept as a separate module so the pure serializer
- * (`coursesToCsv`) stays unit-testable without DOM stubs, mirroring the IEMIS
- * findings export pattern (`students/iemis/iemis-findings-export.ts`).
+ * (`coursesToCsv`) stays unit-testable without DOM stubs.
  *
  * Columns match the on-screen catalog table:
  * CODE, COURSE NAME, SUBJECT, GRADES, CREDITS, TYPE, DURATION, STATUS.
