@@ -4393,6 +4393,67 @@
         "excused": "Excused days",
         "schoolDays": "School days"
       }
+    },
+    "curriculum": {
+      "group": {
+        "mathematics": "Mathematics",
+        "nepali": "Nepali",
+        "english": "English",
+        "social_studies": "Social Studies",
+        "science": "Science",
+        "eph": "Environment, Population & Health",
+        "hpca": "Health, Physical & Creative Arts",
+        "local": "Local subject",
+        "optional": "Optional and school-added",
+        "pre_primary": "Pre-primary",
+        "unclassified": "Unclassified"
+      },
+      "requirement": {
+        "compulsory": "Compulsory",
+        "optional": "Optional",
+        "school_added": "School-added"
+      },
+      "band": {
+        "pre": "Pre-primary",
+        "p13": "Basic · Grades 1–3 (integrated)",
+        "primary": "Basic · Grades 4–5",
+        "lower": "Basic · Grades 6–8",
+        "sec": "Secondary · Grades 9–10",
+        "higher": "Secondary · Grades 11–12"
+      },
+      "column": {
+        "math": "Maths",
+        "nep": "Nepali",
+        "eng": "English",
+        "sci": "Science",
+        "surr": "Our Surroundings",
+        "soc": "Social",
+        "hl": "HPCA",
+        "loc": "Local",
+        "opt": "Optional"
+      },
+      "check": {
+        "no_subject": "No academic subject: reports file it under a rollup",
+        "outside_grades": "Grades {{grades}} are not grades your school runs",
+        "duplicate": "Same name and grades as another course",
+        "test": "Looks like a test course"
+      },
+      "credits": "{{count}} credit hour",
+      "credits_other": "{{count}} credit hours",
+      "notCreditBearing": "Not credit-bearing",
+      "creditsUnset": "Credit hours not set",
+      "offered": "Offered · {{classrooms}} · {{students}}",
+      "classroomCount": "{{count}} classroom",
+      "classroomCount_other": "{{count}} classrooms",
+      "studentCount": "{{count}} student",
+      "studentCount_other": "{{count}} students",
+      "notOffered": "Not offered this year",
+      "pending": {
+        "usage": "Course usage",
+        "status": "Make inactive",
+        "standards": "Standards",
+        "gradeRules": "Compulsory subjects"
+      }
     }
   }
 }
