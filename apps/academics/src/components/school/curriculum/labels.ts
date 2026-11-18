@@ -56,3 +56,10 @@ export function groupLabel(g: FactGroup<CourseFacts>, t: Translate): string | nu
   if (g.kind === 'requirement') return t(`school.curriculum.requirement.${g.value}`)
   return t(`school.curriculum.group.${g.value}`)
 }
+
+export function gradeName(code: string, t: Translate): string {
+  const key = code.trim().toUpperCase()
+  if (/^\d+$/.test(key)) return t('school.grade.one', { grade: String(Number(key)) })
+  const name = t(`school.curriculum.gradeName.${key}`)
+  return name === `school.curriculum.gradeName.${key}` ? code : name
+}

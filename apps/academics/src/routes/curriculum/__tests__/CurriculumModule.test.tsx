@@ -7,8 +7,6 @@ const perms = { create: true }
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({}) }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: undefined, isLoading: false }) }))
-vi.mock('../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => ({ enrollmentByGradeLevel: null, isLoading: false }) }))
 vi.mock('../../../hooks/useCourses', () => ({
   useAllSchoolCourses: () => ({
     courses: [
@@ -20,7 +18,7 @@ vi.mock('../../../hooks/useCourses', () => ({
   }),
 }))
 vi.mock('../../../components/school/curriculum/CoursesTab', () => ({ CoursesTab: () => <div>courses tab</div> }))
-vi.mock('../../../components/curriculum/CourseDrawer', () => ({ CourseDrawer: () => null }))
+vi.mock('../../../components/school/curriculum/GradeMapTab', () => ({ GradeMapTab: () => <div>grade map</div> }))
 
 describe('Curriculum module', () => {
   it('counts active courses on the Courses tab and opens on it', () => {
