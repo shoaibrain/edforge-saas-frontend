@@ -5,7 +5,8 @@
  * term exams. The table opens a quick panel; recording and finalizing stay on
  * the classroom's own Progress page. URL: term, status, check, sel, gview.
  *
- * Replaces the Gradebook launchpad, the section grid and its modals.
+ * Replaces the Gradebook launchpad, the section grid and its modals; the
+ * Insights view replaces Grade Analytics.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -28,7 +29,9 @@ import { useClassroomsData } from '../classrooms/useClassroomsData'
 import { ICON_BUTTON } from '../classrooms/styles'
 import { GradebookPanel } from './GradebookPanel'
 import { STATUS_CHIP, examLabel } from './labels'
-import { GradeOverview } from '../../../routes/grades/overview'
+import { Insights } from './Insights'
+import { buildInsights } from '../../../lib/school/insights'
+import { sortGradeCodes } from '../../../schemas/course.form'
 
 export interface GradebookSearch {
   year?: string
@@ -74,6 +77,7 @@ export function GradebookTab() {
   const data = useClassroomsData(schoolId, search.year, search.term)
   const { year, term, periods, policy, calendarSystem, today } = data
   const [teacherId, setTeacherId] = useState<string | null>(null)
+  const [courseId, setCourseId] = useState<string | null>(null)
 
   const setSearch = useCallback(
     (patch: Partial<GradebookSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true }),
@@ -114,10 +118,85 @@ export function GradebookTab() {
   const schoolExams = termExamsState(termExams)
   const firstExam = termExamFor([], termExams.map((e) => ({ ...e, gradeLevels: undefined }))).exam
 
+  const termBar = (
+    <>
+            {year && <YearChip years={data.years} value={year.yearId} onChange={(id) => setSearch({ year: id, term: undefined, sel: undefined })} />}
+            {periods.length > 0 && (
+              <div role="group" aria-label={t('school.gradebook.termLabel')} className="flex flex-wrap gap-1.5">
+                {periods.map((p) => {
+                  const id = periodId(p)
+                  const on = id === termId
+                  return (
+                    <button key={id} type="button" aria-pressed={on} onClick={() => setSearch({ term: id === currentTermId ? undefined : id, sel: undefined })} className={pill(on)}>
+                      {p.name}
+                      {id === currentTermId && <span className="text-xs font-medium opacity-75">{` · ${t('school.gradebook.now')}`}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <span className="flex-1" />
+            <span>{policyLine}</span>
+    </>
+  )
+
   if (!data.isLoading && !year) return <NoCurrentAcademicYearEmptyState />
 
+  const viewSwitch = (
+    <div role="group" aria-label={t('school.classrooms.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
+      <button type="button" aria-pressed={search.gview !== 'insights'} onClick={() => setSearch({ gview: undefined })} className={seg(search.gview !== 'insights')}>
+        <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
+        {t('school.gradebook.classrooms')}
+      </button>
+      <button type="button" aria-pressed={search.gview === 'insights'} onClick={() => setSearch({ gview: 'insights', sel: undefined })} className={seg(search.gview === 'insights')}>
+        <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+        {t('school.gradebook.insights')}
+      </button>
+    </div>
+  )
+
   if (search.gview === 'insights' && year) {
-    return <GradeOverview schoolId={schoolId} academicYearId={year.yearId} policyWeights={policy?.categoryWeights as never} onBack={() => setSearch({ gview: undefined })} />
+    const exportStudents = () => {
+      const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes })
+      const esc = (v: string | number) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
+      const header = ['student', 'grade', 'average', 'classrooms'].map((k) => t(`school.insights.csv.${k}`))
+      const lines = ins.students.map((st) => [st.name, gradesLabel([st.grade], t), st.average, st.classroomIds.length].map(esc).join(','))
+      downloadCsv([header.map(esc).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-insights-${year.name}-${termName}.csv`)
+    }
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-primary))] px-5 py-2.5 text-sm text-[rgb(var(--text-secondary))]">{termBar}</div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Select
+            value={courseId ?? ''}
+            onChange={(v) => setCourseId(v || null)}
+            clearable
+            placeholder={t('school.classrooms.allCourses')}
+            aria-label={t('school.classrooms.course')}
+            options={data.courses.map((c) => ({ value: c.courseId, label: c.name }))}
+            className="w-60"
+          />
+          <span className="flex-1" />
+          <Button variant="outline" onClick={exportStudents}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t('school.classrooms.export')}
+          </Button>
+          {viewSwitch}
+        </div>
+        <Insights
+          schoolId={schoolId}
+          rows={data.rows}
+          books={data.books}
+          policy={policy}
+          passMark={pass}
+          termName={termName}
+          termId={termId ?? null}
+          yearStart={(year.startDate ?? today).slice(0, 10)}
+          today={today}
+          courseId={courseId}
+        />
+      </div>
+    )
   }
 
   const openRow = search.sel ? open.find((r) => r.id === search.sel) ?? null : null
@@ -149,27 +228,7 @@ export function GradebookTab() {
     <div className="flex flex-col gap-4">
       <PulseBand
         label={t('school.gradebook.heroLabel')}
-        head={
-          <>
-            {year && <YearChip years={data.years} value={year.yearId} onChange={(id) => setSearch({ year: id, term: undefined, sel: undefined })} />}
-            {periods.length > 0 && (
-              <div role="group" aria-label={t('school.gradebook.termLabel')} className="flex flex-wrap gap-1.5">
-                {periods.map((p) => {
-                  const id = periodId(p)
-                  const on = id === termId
-                  return (
-                    <button key={id} type="button" aria-pressed={on} onClick={() => setSearch({ term: id === currentTermId ? undefined : id, sel: undefined })} className={pill(on)}>
-                      {p.name}
-                      {id === currentTermId && <span className="text-xs font-medium opacity-75">{` · ${t('school.gradebook.now')}`}</span>}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            <span className="flex-1" />
-            <span>{policyLine}</span>
-          </>
-        }
+        head={termBar}
       >
         <PulseSection
           tone="violet"
@@ -245,16 +304,7 @@ export function GradebookTab() {
           <Download className="h-4 w-4" aria-hidden="true" />
           {t('school.classrooms.export')}
         </Button>
-        <div role="group" aria-label={t('school.classrooms.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
-          <button type="button" aria-pressed className={seg(true)}>
-            <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('school.gradebook.classrooms')}
-          </button>
-          <button type="button" aria-pressed={false} onClick={() => setSearch({ gview: 'insights', sel: undefined })} className={seg(false)}>
-            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('school.gradebook.insights')}
-          </button>
-        </div>
+        {viewSwitch}
       </div>
 
       <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">

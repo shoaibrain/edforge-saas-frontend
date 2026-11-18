@@ -23,7 +23,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: true }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../../routes/grades/overview', () => ({ GradeOverview: () => <p>Grade overview</p> }))
+vi.mock('../Insights', () => ({ Insights: () => <p>Insights view</p> }))
 vi.mock('../../../../hooks/useExams', () => ({
   useExams: () => ({ data: { items: [{ examId: 'e1', examName: 'First Term Exam', status: 'scheduled', startDate: '2027-01-10', gradeLevels: ['9', '10'] }] } }),
 }))
@@ -112,6 +112,6 @@ describe('GradebookTab', () => {
   it('Insights shows the analytics view', async () => {
     search = { gview: 'insights' }
     render(<GradebookTab />)
-    expect(screen.getByText('Grade overview')).toBeInTheDocument()
+    expect(screen.getByText('Insights view')).toBeInTheDocument()
   })
 })
