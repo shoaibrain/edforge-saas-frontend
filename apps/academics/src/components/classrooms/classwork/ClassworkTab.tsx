@@ -519,6 +519,7 @@ function ItemPanel({
         <div className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] px-5 py-4">
           <Select
             label={t('classrooms.cw.moveTo')}
+            optionalText={null}
             value={item.topicId ?? ''}
             onChange={(v) => moveTo(v || null)}
             options={[{ value: '', label: t('classrooms.cw.noTopic') }, ...data.topics.map((x) => ({ value: x.topicId, label: x.name }))]}
