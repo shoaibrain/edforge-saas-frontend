@@ -80,8 +80,10 @@ export function letterFor(percent: number, policy: PolicyLike | null | undefined
 }
 
 // Operational pre-primary codes and the canonical descriptors they report as
-// (PG, NUR → ECD; LKG, UKG → PPC), plus pre-kindergarten.
-const PRE_PRIMARY = new Set(['ECD', 'PPC', 'PG', 'NUR', 'LKG', 'UKG', 'PK'])
+// (PG, NUR → ECD; LKG, UKG → PPC), plus pre-kindergarten and kindergarten
+// (K, KG): Ed-Fi treats K as its own grade, but schools here grade it as
+// pre-primary, without pass or fail.
+const PRE_PRIMARY = new Set(['ECD', 'PPC', 'PG', 'NUR', 'LKG', 'UKG', 'PK', 'K', 'KG'])
 
 /** Pre-primary grades are shown with marks but never judged pass or fail. */
 export function isPrePrimary(grade: string | null | undefined): boolean {

@@ -76,12 +76,14 @@ describe('passMark', () => {
 
 describe('isPrePrimary', () => {
   it('knows the operational and canonical pre-primary codes', () => {
-    for (const g of ['PG', 'NUR', 'LKG', 'UKG', 'ECD', 'PPC', 'PK', 'ukg']) expect(isPrePrimary(g)).toBe(true)
-    for (const g of ['K', '1', '10', '', undefined]) expect(isPrePrimary(g)).toBe(false)
+    for (const g of ['PG', 'NUR', 'LKG', 'UKG', 'ECD', 'PPC', 'PK', 'K', 'KG', 'ukg', 'k']) expect(isPrePrimary(g)).toBe(true)
+    for (const g of ['1', '10', '', undefined]) expect(isPrePrimary(g)).toBe(false)
   })
 
   it('treats a course as pre-primary only when every grade is', () => {
     expect(isPrePrimaryCourse(['LKG', 'UKG'])).toBe(true)
+    expect(isPrePrimaryCourse(['ECD', 'PPC', 'PK', 'K'])).toBe(true)
+    expect(isPrePrimaryCourse(['K', '1'])).toBe(false)
     expect(isPrePrimaryCourse(['UKG', '1'])).toBe(false)
     expect(isPrePrimaryCourse([])).toBe(false)
   })
