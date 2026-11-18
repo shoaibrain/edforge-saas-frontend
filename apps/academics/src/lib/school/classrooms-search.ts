@@ -19,6 +19,8 @@ export interface ClassroomsModuleSearch {
   gview?: 'insights'
   mode?: 'edit' | 'new'
   policy?: string
+  date?: string
+  tgroup?: 'grade' | 'teacher'
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
@@ -38,5 +40,7 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     gview: opt(z.enum(['insights']), search.gview),
     mode: opt(z.enum(['edit', 'new']), search.mode),
     policy: opt(z.string().min(1).max(64), search.policy),
+    date: opt(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), search.date),
+    tgroup: opt(z.enum(['grade', 'teacher']), search.tgroup),
   }
 }

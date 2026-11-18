@@ -1,0 +1,368 @@
+/**
+ * The school Attendance tab (/classrooms?tab=attendance): a date bar in the
+ * school's time zone, one hero band (classrooms that took attendance, who is
+ * at school so far, students missing 10% or more this year), today's
+ * classrooms as tiles grouped by status, grade or teacher, and a right
+ * column with the watch list, by weekday and by grade. Counting follows the
+ * school's attendance policy. Recording happens in each classroom: a tile
+ * opens its Take attendance step for the chosen date.
+ *
+ * Replaces the attendance dashboard and its recording drawer.
+ */
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, MessageSquare } from 'lucide-react'
+import { Button, cn } from '@edforge/ui'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { backendPending } from '../../../lib/backend-pending'
+import { longDate } from '../../../lib/school-date'
+import { useAttendanceOverview, useAttendancePolicy } from '../../../hooks/useAttendance'
+import { getCalendarDays } from '../../../services/academics.service'
+import { sortGradeCodes } from '../../../schemas/course.form'
+import { addDays, fallbackWeekend } from '../../../lib/progress'
+import { atSchool, type CountingPolicy } from '../../../lib/school/attendance'
+import { downloadCsv, gradesLabel, todaySummary } from '../../../lib/school/classrooms'
+import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, watchList, type TileGroup } from '../../../lib/school/attendance-day'
+import { todayLabel as todayText } from '../../../lib/school/attendance'
+import { NoCurrentAcademicYearEmptyState } from '../../common'
+import { IemisExportDialog } from '../../attendance/dashboard/IemisExportDialog'
+import { UserAvatar } from '../../common/UserAvatar'
+import { Flag, PulseBand, PulseSection, StackBar } from '../Pulse'
+import { DotRows, TrendLine } from '../Charts'
+import { TodayChip } from '../Chips'
+import { YearChip } from '../YearChip'
+import { useClassroomsData } from '../classrooms/useClassroomsData'
+import { useStudentTrends } from '../gradebook/useStudentRates'
+
+interface AttendanceSearch {
+  year?: string
+  date?: string
+  tgroup?: 'grade' | 'teacher'
+}
+
+const RECENT_DAYS = 18
+
+function seg(on: boolean): string {
+  return cn('inline-flex h-8 items-center rounded-lg px-2.5 text-sm', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')
+}
+
+const ICON = 'grid h-9 w-9 place-items-center rounded-lg border border-[rgb(var(--border-primary)/0.45)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const GO = 'rounded text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+
+export function AttendanceTab() {
+  const { t } = useAcademicsI18n()
+  const navigate = useNavigate()
+  const schoolId = useActiveSchoolId() || ''
+  const search = useSearch({ strict: false }) as AttendanceSearch
+  const regional = getSchoolContext().resolvedSettings
+  const data = useClassroomsData(schoolId, search.year, undefined, search.date)
+  const { year, term, today, day, todayKind, calendarSystem } = data
+  const policyQuery = useAttendancePolicy(schoolId)
+  const policy = policyQuery.data?.countingPolicy as CountingPolicy | undefined
+  const weekend = fallbackWeekend(calendarSystem)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [showAbsent, setShowAbsent] = useState(false)
+  const group: TileGroup = search.tgroup ?? 'status'
+
+  const setSearch = (patch: Partial<AttendanceSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
+
+  const from = addDays(day, -45)
+  const calendarQuery = useQuery({
+    queryKey: ['calendar-dates', schoolId, 'range', from, today],
+    queryFn: () => getCalendarDays(schoolId, from, today),
+    enabled: !!schoolId,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  })
+  const calendar = useMemo(() => new Map((calendarQuery.data ?? []).map((d) => [d.date.slice(0, 10), d.isInstructionalDay])), [calendarQuery.data])
+  const prevDay = stepSchoolDay(day, -1, today, calendar, weekend)
+  const nextDay = stepSchoolDay(day, 1, today, calendar, weekend)
+  const goDay = (d: string | null) => d && setSearch({ date: d === today ? undefined : d })
+
+  const overview = useAttendanceOverview({ schoolId, academicYearId: year?.yearId ?? '', date: day, enabled: !!year?.yearId })
+
+  const records = useMemo(() => [...data.dayRecords.values()].flat(), [data.dayRecords])
+  const school = atSchool(records.map((r) => ({ studentId: r.studentId, status: r.status })), policy)
+  const absentNoReason = records.filter((r) => r.status === 'absent')
+  const tardy = new Set(records.filter((r) => r.status === 'late').map((r) => r.studentId)).size
+  const totals = todaySummary(data.rows)
+
+  const students = useMemo(() => {
+    const out: { studentId: string; name: string; classroom: string; grade: string }[] = []
+    for (const r of data.rows) {
+      for (const s of data.rosters.get(r.id) ?? []) out.push({ studentId: s.studentId, name: s.studentName ?? s.studentNumber ?? s.studentId, classroom: r.title, grade: s.currentGradeLevel ?? '' })
+    }
+    return out
+  }, [data.rows, data.rosters])
+  const ids = useMemo(() => [...new Set(students.map((s) => s.studentId))], [students])
+  const { trends } = useStudentTrends(schoolId, ids, (year?.startDate ?? day).slice(0, 10), day)
+  const watch = watchList(students, trends, policy)
+  const byGrade = ratesByGrade(students, trends, sortGradeCodes)
+  const week = schoolWeek(weekend, regional?.weekStartsOn)
+  const byWeekday = week.filter((d) => overview.data?.dayOfWeekPattern?.[d]).map((d) => ({ key: d, label: t(`school.attendance.weekday.${d}`), value: Math.round((overview.data?.dayOfWeekPattern?.[d]?.avgRate ?? 0) * 10) / 10 }))
+  const recent = (overview.data?.trend ?? [])
+    .filter((p) => p.date.slice(0, 10) <= day && isSchoolDay(p.date.slice(0, 10), calendar, weekend))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-RECENT_DAYS)
+    .map((p) => ({ key: p.date, label: longDate(p.date.slice(0, 10), calendarSystem), value: Math.round(Math.min(100, p.attendanceRate) * 10) / 10 }))
+  const chronicLine = 100 - (policy?.chronicThresholdPct ?? 10)
+
+  const weekdayName = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
+  const adShort = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  const excusedCounts = policy?.excusedTreatment === 'present_for_rate'
+  const tiles = groupTiles(data.rows, group, sortGradeCodes)
+
+  if (!data.isLoading && !year) return <NoCurrentAcademicYearEmptyState />
+
+  const exportToday = () => {
+    const esc = (v: string | number) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
+    const header = ['classroom', 'grades', 'teacher', 'recorded', 'students', 'status'].map((k) => t(`school.attendance.csv.${k}`))
+    const lines = data.rows.filter((r) => r.isActive).map((r) => [r.title, gradesLabel(r.grades, t), r.teacherName, r.today.recorded, r.today.total, todayText(r.today, t)].map(esc).join(','))
+    downloadCsv([header.map(esc).join(','), ...lines].join('\r\n') + '\r\n', `attendance-${day}.csv`)
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1.5">
+          <button type="button" className={ICON} onClick={() => goDay(prevDay)} disabled={!prevDay} aria-label={t('school.attendance.prevDay')}>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button type="button" className={ICON} onClick={() => goDay(nextDay)} disabled={!nextDay} aria-label={t('school.attendance.nextDay')}>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-[rgb(var(--text-primary))]">{calendarSystem === 'bikram_sambat' ? `${weekdayName}, ${longDate(day, calendarSystem)}` : `${weekdayName}, ${adShort}`}</h2>
+          <p className="text-sm text-[rgb(var(--text-secondary))]">
+            {calendarSystem === 'bikram_sambat' ? adShort : ''}
+            {day === today ? `${calendarSystem === 'bikram_sambat' ? ' · ' : ''}${t('school.attendance.today')}` : ''}
+            {' · '}
+            {t('school.attendance.dailyPresence')}
+          </p>
+        </div>
+        {day !== today && (
+          <Button variant="ghost" size="sm" onClick={() => setSearch({ date: undefined })}>
+            {t('school.attendance.backToToday')}
+          </Button>
+        )}
+        <span className="flex-1" />
+        <Link to="/calendar" className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
+          {t('school.attendance.markClosed')}
+        </Link>
+        <Menu as="div" className="relative">
+          <MenuButton className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t('school.classrooms.export')}
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          </MenuButton>
+          <MenuItems anchor="bottom end" className="z-50 mt-1 flex min-w-60 flex-col gap-0.5 rounded-xl bg-[rgb(var(--background-secondary))] p-1.5 shadow-lg ring-1 ring-[rgb(var(--border-primary)/0.3)] focus:outline-none">
+            <MenuItem>
+              <button type="button" onClick={exportToday} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
+                {t('school.attendance.exportDay')}
+              </button>
+            </MenuItem>
+            <MenuItem>
+              <button type="button" onClick={() => setExportOpen(true)} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
+                {t('school.attendance.exportMonth')}
+              </button>
+            </MenuItem>
+          </MenuItems>
+        </Menu>
+      </div>
+
+      <PulseBand
+        label={t('school.attendance.heroLabel')}
+        head={
+          <>
+            {year && <YearChip years={data.years} value={year.yearId} onChange={(id) => setSearch({ year: id, date: undefined })} />}
+            {term && <span>{term.name}</span>}
+            <span className="flex-1" />
+            <span>{excusedCounts ? t('school.attendance.policyExcusedPresent') : t('school.attendance.policyExcusedAbsent')}</span>
+          </>
+        }
+      >
+        {todayKind === 'school' ? (
+          <PulseSection
+            tone="blue"
+            label={t('school.attendance.taken')}
+            value={t('school.classrooms.hero.ofExpected', { taken: totals.taken, expected: totals.expected })}
+            unit={t('school.attendance.expected')}
+            caption={[t('school.classrooms.hero.notTaken', { count: totals.notTaken }), t('school.classrooms.hero.inProgress', { count: totals.inProgress })].join(' · ')}
+            action={
+              group !== 'status' ? (
+                <button type="button" className={GO} onClick={() => setSearch({ tgroup: undefined })}>{t('school.attendance.notTakenFirst')}</button>
+              ) : undefined
+            }
+          >
+            <StackBar
+              label={t('school.classrooms.hero.attendanceBar', { taken: totals.taken, part: totals.inProgress, none: totals.notTaken })}
+              parts={[{ value: totals.taken, tone: 'done' }, { value: totals.inProgress, tone: 'part' }, { value: totals.notTaken, tone: 'rest' }]}
+            />
+          </PulseSection>
+        ) : (
+          <PulseSection tone="blue" label={t('school.attendance.taken')} value={todayKind === 'no_school' ? t('school.classrooms.hero.noSchool') : '—'} caption={todayKind === 'no_school' ? t('school.classrooms.hero.noSchoolCaption') : t('school.classrooms.hero.yearClosed')} />
+        )}
+        <PulseSection
+          tone="teal"
+          label={t('school.attendance.atSchool')}
+          value={school.rate === null ? '—' : `${school.rate}%`}
+          unit={t('school.attendance.marked', { marked: school.marked, total: ids.length })}
+          caption={school.marked > 0 ? [t('school.attendance.absentNoReason', { count: absentNoReason.length }), t('school.attendance.tardyPresent', { count: tardy })].join(' · ') : undefined}
+          action={absentNoReason.length > 0 ? <button type="button" className={GO} aria-expanded={showAbsent} onClick={() => setShowAbsent((v) => !v)}>{t('school.attendance.seeWho')}</button> : undefined}
+        />
+        <PulseSection tone="red" label={t('school.attendance.thisYear')} caption={t('school.attendance.sinceJoined', { count: watch.tooNew })}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Flag tone="red" count={watch.chronic.length} label={t('school.attendance.missing', { pct: policy?.chronicThresholdPct ?? 10 })} href="#attendance-watch" />
+          </div>
+        </PulseSection>
+      </PulseBand>
+
+      {showAbsent && absentNoReason.length > 0 && (
+        <section aria-label={t('school.attendance.absentList')} className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {absentNoReason.map((r) => (
+              <li key={`${r.sectionId}:${r.studentId}`} className="flex items-center gap-2.5 text-sm">
+                <UserAvatar userId={r.studentId} userName={r.studentName ?? r.studentId} size="sm" />
+                <span className="min-w-0">
+                  <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{r.studentName ?? r.studentId}</b>
+                  <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{data.rows.find((x) => x.id === r.sectionId)?.title ?? r.courseName ?? ''}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section aria-labelledby="attendance-tiles" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 id="attendance-tiles" className="flex-1 text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.classroomsToday')}</h3>
+              <div role="group" aria-label={t('school.attendance.groupLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
+                {(['status', 'grade', 'teacher'] as const).map((g) => (
+                  <button key={g} type="button" aria-pressed={group === g} onClick={() => setSearch({ tgroup: g === 'status' ? undefined : g })} className={seg(group === g)}>
+                    {t(`school.attendance.by.${g}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {data.isLoading ? (
+              <div className="h-40 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+            ) : tiles.length === 0 ? (
+              <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.gradebook.noClassrooms')}</p>
+            ) : (
+              tiles.map((g) => (
+                <div key={g.key} className="flex flex-col gap-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                    {group === 'status' ? t(`school.attendance.status.${g.key}`) : group === 'grade' ? gradesLabel([g.key], t) : g.key} · {g.rows.length}
+                  </h4>
+                  <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+                    {g.rows.map((r) => (
+                      <li key={`${g.key}:${r.id}`}>
+                        <Link
+                          to="/classrooms/$sectionId"
+                          params={{ sectionId: r.id }}
+                          search={{ tab: 'progress', mode: 'attendance', date: day === today ? undefined : day } as never}
+                          aria-label={t('school.attendance.tileAria', { name: r.title, state: todayText(r.today, t) })}
+                          className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.3)] px-3.5 py-3 hover:border-[rgb(var(--crayon-violet))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+                        >
+                          <b className="w-14 flex-none text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{r.today.state === 'off' ? '—' : `${r.today.recorded}/${r.today.total}`}</b>
+                          <span className="min-w-0 flex-1">
+                            <b className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{r.title}</b>
+                            <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{gradesLabel(r.grades, t)} · {r.teacherName}</span>
+                          </span>
+                          <TodayChip today={r.today} />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
+            <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.attendance.tilesNote')}</p>
+          </section>
+
+          <section aria-labelledby="attendance-recent" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
+            <div>
+              <h3 id="attendance-recent" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.recent', { count: RECENT_DAYS })}</h3>
+              <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.attendance.recentSub')}</p>
+            </div>
+            {recent.length === 0 ? (
+              <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.attendance.noRecent')}</p>
+            ) : (
+              <TrendLine points={recent} line={90} min={Math.min(80, ...recent.map((p) => Math.floor(p.value ?? 100) - 2))} label={t('school.attendance.recentAria', { count: recent.length })} lineLabel={t('school.attendance.line90')} />
+            )}
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <section id="attendance-watch" aria-labelledby="attendance-watch-h" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
+            <div>
+              <h3 id="attendance-watch-h" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.missing', { pct: policy?.chronicThresholdPct ?? 10 })}</h3>
+              <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.attendance.watchSub')}</p>
+            </div>
+            {watch.chronic.length === 0 ? (
+              <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.attendance.noneMissing')}</p>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {watch.chronic.slice(0, 12).map((s) => (
+                  <li key={s.studentId} className="flex items-center gap-3 text-sm">
+                    <UserAvatar userId={s.studentId} userName={s.name} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.name}</b>
+                      <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{t('school.attendance.watchLine', { classroom: s.classroom, missed: s.missed, days: s.days })}</span>
+                    </span>
+                    <b className={cn('tabular-nums', s.rate < chronicLine ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{s.rate}%</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {watch.tooNew > 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.attendance.tooNew', { count: watch.tooNew })}</p>}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-fit"
+              onClick={() => backendPending(t('school.attendance.textGuardians'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })}
+            >
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('school.attendance.textGuardians')}
+            </Button>
+          </section>
+
+          {byWeekday.length > 0 && (
+            <section aria-labelledby="attendance-weekday" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
+              <div>
+                <h3 id="attendance-weekday" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.byWeekday')}</h3>
+                <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.attendance.byWeekdaySub', { first: byWeekday[0].label, last: byWeekday[byWeekday.length - 1].label })}</p>
+              </div>
+              <DotRows items={byWeekday} min={Math.min(80, ...byWeekday.map((d) => Math.floor(d.value) - 2))} line={90} label={t('school.attendance.byWeekday')} lineLabel={t('school.attendance.line90')} />
+            </section>
+          )}
+
+          {byGrade.length > 0 && (
+            <section aria-labelledby="attendance-grade" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
+              <div>
+                <h3 id="attendance-grade" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.byGrade')}</h3>
+                <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.attendance.byGradeSub')}</p>
+              </div>
+              <DotRows
+                items={byGrade.map((g) => ({ key: g.grade, label: gradesLabel([g.grade], t), value: g.rate, note: t('school.insights.studentsCount', { count: g.count }) }))}
+                min={Math.min(80, ...byGrade.map((g) => Math.floor(g.rate) - 2))}
+                line={90}
+                label={t('school.attendance.byGrade')}
+                lineLabel={t('school.attendance.line90')}
+              />
+            </section>
+          )}
+        </div>
+      </div>
+
+      {exportOpen && year && <IemisExportDialog open={exportOpen} onClose={() => setExportOpen(false)} schoolId={schoolId} academicYearId={year.yearId} />}
+    </div>
+  )
+}

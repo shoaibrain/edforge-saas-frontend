@@ -19,7 +19,7 @@ import { flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../
 import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
 import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
 import { useBulkSectionGrades, useGradingPolicies } from '../../../hooks/useGrades'
-import { getCalendarDays, getSectionAttendanceByDate } from '../../../services/academics.service'
+import { getCalendarDays, getSectionAttendanceByDate, type SectionAttendanceRecord } from '../../../services/academics.service'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend, periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { classroomToday } from '../../../lib/school/attendance'
@@ -52,8 +52,21 @@ export interface PolicyInfo {
   categoryWeights?: { categoryId: string; categoryName: string; weight?: number | null }[]
 }
 
+export interface RosterStudent {
+  studentId: string
+  studentName?: string
+  studentNumber?: string
+  currentGradeLevel?: string
+}
+
 export interface ClassroomsData {
   rows: ClassroomRow[]
+  /** Each open classroom's roster, once loaded. */
+  rosters: Map<string, readonly RosterStudent[]>
+  /** Each open classroom's attendance records for `day`, once loaded. */
+  dayRecords: Map<string, readonly SectionAttendanceRecord[]>
+  /** The attendance day the rows' `today` describes: `dayParam`, else the school's today. */
+  day: string
   /** Each open classroom's roster and term grades, once loaded. */
   books: Map<string, ClassroomBook>
   periods: ProgressPeriod[]
@@ -79,10 +92,11 @@ function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: bool
   return query
 }
 
-export function useClassroomsData(schoolId: string, yearParam: string | undefined, termParam?: string): ClassroomsData {
+export function useClassroomsData(schoolId: string, yearParam: string | undefined, termParam?: string, dayParam?: string): ClassroomsData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
   const calendarSystem = regional?.calendarSystem ?? 'gregorian'
+  const day = dayParam && dayParam <= today ? dayParam : today
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo<YearInfo[]>(
@@ -104,16 +118,16 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
   const staffById = useMemo(() => new Map(flattenStaffData(staffQuery.data).map((s) => [s.staffId, getStaffDisplayName(s)])), [staffQuery.data])
 
   const calendar = useQuery({
-    queryKey: ['calendar-dates', schoolId, 'range', today, today],
-    queryFn: () => getCalendarDays(schoolId, today, today),
+    queryKey: ['calendar-dates', schoolId, 'range', day, day],
+    queryFn: () => getCalendarDays(schoolId, day, day),
     enabled: !!schoolId && isCurrentYear,
     staleTime: 10 * 60 * 1000,
     retry: false,
   })
-  const calendarDay = calendar.data?.find((d) => d.date.slice(0, 10) === today)
+  const calendarDay = calendar.data?.find((d) => d.date.slice(0, 10) === day)
   const isSchoolDay = calendarDay
     ? calendarDay.isInstructionalDay
-    : !fallbackWeekend(calendarSystem).includes(new Date(`${today}T00:00:00Z`).getUTCDay())
+    : !fallbackWeekend(calendarSystem).includes(new Date(`${day}T00:00:00Z`).getUTCDay())
   const todayKind: TodayKind = !isCurrentYear ? 'past_year' : isSchoolDay ? 'school' : 'no_school'
 
   const policies = useGradingPolicies(schoolId)
@@ -140,8 +154,8 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
   const grades = useBulkSectionGrades(openIds, { schoolId, termId: termId ?? undefined }, !!termId)
   const todayRecords = useQueries({
     queries: openIds.map((sectionId) => ({
-      queryKey: sectionAttendanceKeys.records(sectionId, schoolId, today),
-      queryFn: async () => (await getSectionAttendanceByDate(sectionId, schoolId, today)).items,
+      queryKey: sectionAttendanceKeys.records(sectionId, schoolId, day),
+      queryFn: async () => (await getSectionAttendanceByDate(sectionId, schoolId, day)).items,
       enabled: !!schoolId && todayKind === 'school',
       staleTime: 30 * 1000,
     })),
@@ -190,6 +204,23 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
     })
   }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, staffById])
 
+  const rosterMap = useMemo(() => {
+    const map = new Map<string, readonly RosterStudent[]>()
+    openIds.forEach((id, i) => {
+      const roster = rosters[i]?.data
+      if (roster) map.set(id, (roster.students ?? []) as RosterStudent[])
+    })
+    return map
+  }, [openIds, rosters])
+  const dayRecords = useMemo(() => {
+    const map = new Map<string, readonly SectionAttendanceRecord[]>()
+    openIds.forEach((id, i) => {
+      const records = todayRecords[i]?.data
+      if (records) map.set(id, records)
+    })
+    return map
+  }, [openIds, todayRecords])
+
   const books = useMemo(() => {
     const map = new Map<string, ClassroomBook>()
     openIds.forEach((id, i) => {
@@ -214,6 +245,9 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
 
   return {
     rows,
+    rosters: rosterMap,
+    dayRecords,
+    day,
     books,
     periods,
     policy: policy as PolicyInfo | null,
