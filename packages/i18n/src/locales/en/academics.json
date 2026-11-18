@@ -4620,6 +4620,66 @@
           }
         }
       }
+    },
+    "students": {
+      "status": {
+        "active": "Active",
+        "pending": "Pending",
+        "suspended": "Suspended",
+        "left": "Left",
+        "active_pending": "Active and pending",
+        "all": "All"
+      },
+      "check": {
+        "low_attendance": "low attendance",
+        "no_classroom": "in no classroom",
+        "duplicate": "may be duplicates or re-admissions",
+        "no_phone": "no guardian phone",
+        "test": "look like test records"
+      },
+      "flag": {
+        "low_attendance": "Low attendance",
+        "no_classroom": "In no classroom",
+        "duplicate": "May be a duplicate",
+        "readmitted": "May be re-admitted",
+        "no_phone": "No guardian phone",
+        "test": "Looks like a test record"
+      },
+      "band": {
+        "good": "90% and up",
+        "low": "80–89%",
+        "bad": "Below 80%",
+        "none": "No records"
+      },
+      "relationship": {
+        "mother": "Mother",
+        "father": "Father",
+        "guardian": "Guardian",
+        "grandparent": "Grandparent",
+        "sibling": "Elder brother or sister",
+        "aunt": "Aunt",
+        "uncle": "Uncle",
+        "local_guardian": "Local guardian",
+        "other": "Other"
+      },
+      "csv": {
+        "student": "Student",
+        "id": "Student ID",
+        "grade": "Grade",
+        "status": "Status",
+        "guardian": "Primary guardian",
+        "relationship": "Relationship",
+        "attendance": "Attendance, 30 days"
+      },
+      "pending": {
+        "list": "Student list",
+        "readmit": "Re-enroll and merge",
+        "admit": "Admit in one step",
+        "fields": "Section, roll and documents",
+        "guardians": "Guardian roles and family search",
+        "movements": "Exit reasons and movements",
+        "import": "Check before import"
+      }
     }
   }
 }

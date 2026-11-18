@@ -35,6 +35,13 @@ export type PendingEndpoint =
   | 'PATCH /academics/courses/:id · isActive, requirement, archive (edforge#1254)'
   | 'GET /academics/learning-standards (edforge#1255)'
   | 'GET /academics/grade-level-rules · compulsory subjects per band (edforge#1256)'
+  | 'GET /academics/students · total, sort, guardian phone and search (edforge#1257)'
+  | 'POST /academics/schools/:s/years/:y/students/:id/re-enroll · merge records, test flag (edforge#1258)'
+  | 'POST /academics/schools/:s/years/:y/admissions · one-call admit (edforge#1259)'
+  | 'PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'
+  | 'Guardian roles, shared guardians, family search (edforge#1261)'
+  | 'Enrollment exit reasons, transfer certificate, movements (edforge#1262)'
+  | 'POST /academics/students/import · dry run, returning match, saved mappings (edforge#1263)'
 
 const announced = new Set<string>()
 const lastClick = new Map<string, string | number>()
