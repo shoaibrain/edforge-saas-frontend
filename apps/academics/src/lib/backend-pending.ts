@@ -2,7 +2,8 @@ import { toast } from 'sonner'
 
 /**
  * Endpoints the UI epic needs that the backend has not built yet (Platform
- * Core epic: courses edforge#1164 / #1180; classrooms proposed 2026-11-17).
+ * Core epic: courses edforge#1164 / #1180; classrooms proposed 2026-11-17;
+ * school-wide classroom pages edforge#1247–#1251).
  * A page calls `backendPending` once per feature: every endpoint is logged,
  * and the first call per feature on a page load shows one toast, so testers
  * see what is still missing. A button that does nothing yet passes
@@ -25,6 +26,11 @@ export type PendingEndpoint =
   | 'POST|PATCH /academics/sections · educationalEnvironment, instructionLanguage'
   | 'PATCH /academics/sections/:id · effectiveDate'
   | 'DELETE /academics/grades · clear one mark'
+  | 'GET /academics/attendance/overview · academicYearId, meetsToday, policy rates'
+  | 'GET /academics/grades/summary · policy pass mark, termId'
+  | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'
+  | 'GET /academics/attendance/reports/monthly · school-calendar month'
+  | 'POST /messages · classroom teachers, guardians of absent students'
 
 const announced = new Set<string>()
 const lastClick = new Map<string, string | number>()
