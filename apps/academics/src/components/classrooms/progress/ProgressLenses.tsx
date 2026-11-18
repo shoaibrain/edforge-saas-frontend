@@ -1,0 +1,503 @@
+/**
+ * The Progress page's student table, two lenses over the same students:
+ * Marks (the gradebook, edited in place) and Register (the last ten school
+ * days). A mark cell is a button: Enter or a digit edits it, Enter, Tab and
+ * the arrows save and move, Esc cancels. Read-only cells are plain text.
+ */
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { ChevronRight, Lock, Plus } from 'lucide-react'
+import { Input, cn } from '@edforge/ui'
+import { UserAvatar } from '../../common/UserAvatar'
+import { gradeKeys } from '../../../hooks/useGrades'
+import { parseApiError, recordGrade } from '../../../services/academics.service'
+import { backendPending } from '../../../lib/backend-pending'
+import { longDate } from '../../../lib/school-date'
+import { dayLabel, parseMark, type MarkCell, type MarkRow, type ProgressColumn, type RegisterCode, type RegisterDay } from '../../../lib/progress'
+import type { PeopleRow } from '../../../lib/people-insights'
+import type { PolicyCategory } from './useProgressData'
+
+type Translate = (key: string, values?: Record<string, unknown>) => string
+
+export interface SaveContext {
+  sectionId: string
+  courseId: string
+  courseName?: string
+  schoolId: string
+  termId: string
+  academicYearId: string
+  teacherId: string
+}
+
+interface Editing {
+  studentId: string
+  colId: string
+  value: string
+  error: string | null
+}
+
+const STICKY = 'sticky left-0 z-10 bg-[rgb(var(--background-secondary))]'
+
+function StudentHead({ name, number, studentId, open, onOpen, t, left }: {
+  name: string
+  number: string
+  studentId: string
+  open: boolean
+  onOpen?: () => void
+  t: Translate
+  left?: boolean
+}) {
+  const body = (
+    <>
+      <UserAvatar userId={studentId} userName={name} size="sm" />
+      <span className="flex min-w-0 flex-col text-left">
+        <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
+        {number && <span className="truncate font-mono text-xs font-normal text-[rgb(var(--text-tertiary))]">{number}</span>}
+      </span>
+    </>
+  )
+  return (
+    <th scope="row" className={cn(STICKY, 'min-w-56 border-r border-[rgb(var(--border-secondary))] px-4 py-2 font-normal', open && 'bg-[rgb(var(--crayon-violet-soft))]')}>
+      {onOpen && !left ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          data-student-open={studentId}
+          aria-expanded={open}
+          aria-label={t('classrooms.people.openStudent', { name, number })}
+          className="group flex w-full items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+        >
+          {body}
+          <ChevronRight className="ml-auto h-4 w-4 flex-none text-[rgb(var(--text-tertiary))] opacity-0 group-hover:opacity-100" aria-hidden="true" />
+        </button>
+      ) : (
+        <span className="flex items-center gap-2.5">{body}</span>
+      )}
+    </th>
+  )
+}
+
+function cellText(cell: MarkCell, t: Translate): { text: string; sr: string } {
+  switch (cell.kind) {
+    case 'mark':
+      return {
+        text: `${cell.earned} / ${cell.possible}`,
+        sr: `${cell.earned} / ${cell.possible}${cell.below ? `, ${t('classrooms.progress.lens.belowPassSr')}` : ''}`,
+      }
+    case 'missing':
+      return { text: t('classrooms.progress.lens.missing'), sr: t('classrooms.progress.lens.missingSr') }
+    case 'excused':
+      return { text: t('classrooms.progress.lens.excused'), sr: t('classrooms.progress.lens.excusedSr') }
+    default:
+      return { text: '—', sr: t('classrooms.progress.lens.blankSr') }
+  }
+}
+
+export function MarksLens({
+  rows,
+  columns,
+  categories,
+  canEdit,
+  save,
+  openStudentId,
+  onOpenStudent,
+  onAddAssessment,
+  onOpenClasswork,
+  calendar,
+  t,
+}: {
+  rows: MarkRow[]
+  columns: ProgressColumn[]
+  categories: PolicyCategory[]
+  canEdit: boolean
+  save: SaveContext | null
+  openStudentId: string | null
+  onOpenStudent: (id: string) => void
+  onAddAssessment?: () => void
+  onOpenClasswork: () => void
+  calendar: string
+  t: Translate
+}) {
+  const queryClient = useQueryClient()
+  const tableRef = useRef<HTMLTableElement>(null)
+  const cancelled = useRef(false)
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const [saving, setSaving] = useState<string | null>(null)
+  const [announce, setAnnounce] = useState('')
+  const catName = new Map(categories.map((c) => [c.id, c.name]))
+  const current = rows.filter((r) => !r.left)
+  const left = rows.filter((r) => r.left)
+  const ordered = [...current, ...left]
+  const editable = (r: MarkRow, c: ProgressColumn) => {
+    const cell = r.cells[c.id]
+    return canEdit && !!save && !r.isFinal && !r.left && (cell?.kind === 'mark' || cell?.kind === 'blank')
+  }
+
+  const focusCell = (ri: number, ci: number) =>
+    requestAnimationFrame(() => tableRef.current?.querySelector<HTMLElement>(`[data-cell="${ri}:${ci}"]`)?.focus())
+
+  const startEdit = (r: MarkRow, c: ProgressColumn, initial?: string) => {
+    if (!editable(r, c)) return
+    cancelled.current = false
+    const cell = r.cells[c.id]
+    setEditing({ studentId: r.studentId, colId: c.id, value: initial ?? (cell?.kind === 'mark' ? String(cell.earned) : ''), error: null })
+  }
+
+  const commit = async (r: MarkRow, c: ProgressColumn, value: string): Promise<boolean> => {
+    const parsed = parseMark(value, c.possible)
+    if (!parsed.ok) {
+      const error = parsed.reason === 'over' ? t('classrooms.progress.lens.over', { max: c.possible }) : t('classrooms.progress.lens.notNumber')
+      setEditing({ studentId: r.studentId, colId: c.id, value, error })
+      return false
+    }
+    setEditing(null)
+    const cell = r.cells[c.id]
+    if (parsed.value === null) {
+      if (cell?.kind === 'mark') {
+        backendPending(t('classrooms.progress.lens.clearFeature'), ['DELETE /academics/grades · clear one mark'], { everyClick: true })
+      }
+      return true
+    }
+    if (cell?.kind === 'mark' && cell.earned === parsed.value) return true
+    if (!save) return true
+    const key = `${r.studentId}:${c.id}`
+    setSaving(key)
+    try {
+      await recordGrade({
+        studentId: r.studentId,
+        studentName: r.name,
+        courseId: save.courseId,
+        courseName: save.courseName,
+        sectionId: save.sectionId,
+        schoolId: save.schoolId,
+        termId: save.termId,
+        academicYearId: save.academicYearId,
+        teacherId: save.teacherId,
+        assignment: {
+          assignmentId: c.id,
+          assignmentName: c.name,
+          assignmentType: c.assignmentType || 'assignment',
+          categoryId: c.categoryId ?? '',
+          possiblePoints: c.possible,
+          earnedPoints: parsed.value,
+        },
+      })
+      await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
+      setAnnounce(t('classrooms.progress.lens.saved', { name: r.name, mark: `${parsed.value} / ${c.possible}` }))
+    } catch (err) {
+      toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: parseApiError(err).message }))
+    } finally {
+      setSaving(null)
+    }
+    return true
+  }
+
+  const move = (ri: number, ci: number, dr: number, dc: number): [number, number] => {
+    let r = ri + dr
+    let c = ci + dc
+    if (c >= columns.length) { c = 0; r += 1 }
+    if (c < 0) { c = columns.length - 1; r -= 1 }
+    r = Math.max(0, Math.min(ordered.length - 1, r))
+    return [r, c]
+  }
+
+  const onInputKey = async (e: KeyboardEvent<HTMLInputElement>, ri: number, ci: number) => {
+    const r = ordered[ri]
+    const c = columns[ci]
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      cancelled.current = true
+      setEditing(null)
+      focusCell(ri, ci)
+      return
+    }
+    const step: Record<string, [number, number]> = { Enter: [1, 0], ArrowDown: [1, 0], ArrowUp: [-1, 0], Tab: [0, e.shiftKey ? -1 : 1] }
+    const d = step[e.key]
+    if (!d) return
+    e.preventDefault()
+    cancelled.current = true
+    const ok = await commit(r, c, (e.target as HTMLInputElement).value)
+    cancelled.current = false
+    if (!ok) return
+    const [nr, nc] = move(ri, ci, d[0], d[1])
+    const next = ordered[nr]
+    if (next && editable(next, columns[nc]) && !(nr === ri && nc === ci)) startEdit(next, columns[nc])
+    else focusCell(nr, nc)
+  }
+
+  const onCellKey = (e: KeyboardEvent<HTMLElement>, ri: number, ci: number) => {
+    const arrows: Record<string, [number, number]> = { ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1] }
+    const d = arrows[e.key]
+    if (d) {
+      e.preventDefault()
+      const r = Math.max(0, Math.min(ordered.length - 1, ri + d[0]))
+      const c = Math.max(0, Math.min(columns.length - 1, ci + d[1]))
+      focusCell(r, c)
+      return
+    }
+    if (/^[0-9.]$/.test(e.key)) {
+      e.preventDefault()
+      startEdit(ordered[ri], columns[ci], e.key)
+    }
+  }
+
+  const renderRow = (r: MarkRow, ri: number) => (
+    <tr key={r.studentId} className={cn('border-t border-[rgb(var(--border-secondary))]', openStudentId === r.studentId && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+      <StudentHead name={r.name} number={r.number} studentId={r.studentId} open={openStudentId === r.studentId} onOpen={() => onOpenStudent(r.studentId)} t={t} left={r.left} />
+      {columns.map((c, ci) => {
+        const cell = r.cells[c.id] ?? { kind: 'blank' as const }
+        const { text, sr } = cellText(cell, t)
+        const isEditing = editing?.studentId === r.studentId && editing.colId === c.id
+        const tone = cell.kind === 'mark' && cell.below
+          ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]'
+          : cell.kind === 'mark'
+            ? 'text-[rgb(var(--text-primary))]'
+            : 'text-[rgb(var(--text-tertiary))]'
+        return (
+          <td key={c.id} className="border-r border-[rgb(var(--border-secondary))] px-1.5 py-1 text-center">
+            {isEditing && editing ? (
+              <span className="inline-flex flex-col items-center gap-0.5">
+                <Input
+                  autoFocus
+                  size="sm"
+                  inputMode="decimal"
+                  value={editing.value}
+                  onChange={(e) => setEditing({ ...editing, value: e.target.value, error: null })}
+                  onKeyDown={(e) => void onInputKey(e, ri, ci)}
+                  onBlur={(e) => {
+                    if (cancelled.current) return
+                    void commit(r, c, e.target.value)
+                  }}
+                  aria-label={t('classrooms.progress.lens.markFor', { name: r.name, item: c.name, max: c.possible })}
+                  invalid={!!editing.error}
+                  aria-describedby={editing.error ? `mark-error-${ri}-${ci}` : undefined}
+                  className="w-20 tabular-nums"
+                />
+                {editing.error && (
+                  <span id={`mark-error-${ri}-${ci}`} className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{editing.error}</span>
+                )}
+              </span>
+            ) : editable(r, c) ? (
+              <button
+                type="button"
+                data-cell={`${ri}:${ci}`}
+                onClick={() => startEdit(r, c)}
+                onKeyDown={(e) => onCellKey(e, ri, ci)}
+                aria-label={`${c.name}: ${sr}`}
+                aria-busy={saving === `${r.studentId}:${c.id}`}
+                className={cn(
+                  'inline-flex h-8 min-w-16 items-center justify-center rounded-md px-2 text-sm font-semibold tabular-nums hover:bg-[rgb(var(--background-tertiary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
+                  tone,
+                  saving === `${r.studentId}:${c.id}` && 'opacity-60',
+                )}
+              >
+                {text}
+              </button>
+            ) : (
+              <span data-cell={`${ri}:${ci}`} tabIndex={-1} onKeyDown={(e) => onCellKey(e, ri, ci)} className={cn('inline-flex h-8 min-w-16 items-center justify-center rounded-md px-2 text-sm font-semibold tabular-nums !outline-none', tone)}>
+                <span aria-hidden="true">{text}</span>
+                <span className="sr-only">{sr}</span>
+              </span>
+            )}
+          </td>
+        )
+      })}
+      <td className="px-3 py-1 text-center tabular-nums">
+        {r.term ? (
+          <span className={cn('font-semibold', r.belowPass ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>
+            {r.term.percent}%{r.belowPass && <span className="sr-only">, {t('classrooms.progress.lens.belowPassSr')}</span>}
+          </span>
+        ) : (
+          <span className="text-[rgb(var(--text-tertiary))]">—</span>
+        )}
+      </td>
+      <td className="px-3 py-1 text-center">
+        <span className="inline-flex items-center gap-1 font-semibold text-[rgb(var(--text-primary))]">
+          {r.term?.letter || '—'}
+          {r.isFinal && <Lock className="h-3 w-3 text-[rgb(var(--text-tertiary))]" aria-label={t('classrooms.progress.lens.final')} />}
+        </span>
+      </td>
+      {onAddAssessment && <td />}
+    </tr>
+  )
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="overflow-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)]">
+        <table ref={tableRef} className="w-full border-collapse text-sm">
+          <caption className="sr-only">{t('classrooms.progress.lens.marksCaption')}</caption>
+          <thead>
+            <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+              <th scope="col" className={cn(STICKY, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 uppercase tracking-wide')}>{t('classrooms.people.col.student')}</th>
+              {columns.map((c) => (
+                <th key={c.id} scope="col" className="min-w-28 border-r border-[rgb(var(--border-secondary))] px-2 py-2 text-center align-bottom">
+                  <span className="flex flex-col items-center gap-0.5">
+                    <span className="inline-flex max-w-40 items-center gap-1.5 text-sm font-semibold normal-case text-[rgb(var(--text-primary))]">
+                      <span className={cn('h-2 w-2 flex-none rounded-full', c.linked ? 'bg-[rgb(var(--crayon-violet))]' : 'bg-[rgb(var(--text-tertiary))]')} aria-hidden="true" />
+                      {c.linked ? (
+                        <button type="button" onClick={onOpenClasswork} className="truncate hover:underline" title={c.name}>{c.name}</button>
+                      ) : (
+                        <span className="truncate" title={c.name}>{c.name}</span>
+                      )}
+                    </span>
+                    <span className="font-normal normal-case">
+                      {[c.categoryId ? catName.get(c.categoryId) : null, t('classrooms.progress.lens.points', { points: c.possible }), c.linked ? t('classrooms.progress.lens.classwork') : c.date ? longDate(c.date, calendar) : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                </th>
+              ))}
+              <th scope="col" className="px-3 py-2.5 text-center uppercase tracking-wide">{t('classrooms.progress.lens.term')}</th>
+              <th scope="col" className="px-3 py-2.5 text-center uppercase tracking-wide">{t('classrooms.progress.lens.letter')}</th>
+              {onAddAssessment && (
+                <th scope="col" className="px-2 py-2.5 text-center">
+                  <button type="button" onClick={onAddAssessment} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold normal-case text-[rgb(var(--crayon-violet-ink))] hover:bg-[rgb(var(--crayon-violet-soft))]">
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('classrooms.progress.lens.addAssessment')}
+                  </button>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>{current.map((r, i) => renderRow(r, i))}</tbody>
+          {left.length > 0 && (
+            <tbody>
+              <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]">
+                <th scope="rowgroup" colSpan={columns.length + 3 + (onAddAssessment ? 1 : 0)} className="px-4 py-2 text-left text-xs font-semibold text-[rgb(var(--text-secondary))]">
+                  {t('classrooms.progress.lens.leftGroup', { count: left.length })}
+                </th>
+              </tr>
+              {left.map((r, i) => renderRow(r, current.length + i))}
+            </tbody>
+          )}
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
+        <span><span className="mr-1 inline-flex h-5 min-w-8 items-center justify-center rounded-md bg-[rgb(var(--background-tertiary))]">—</span>{t('classrooms.progress.lens.legendBlank')}</span>
+        <span><span className="mr-1 inline-flex h-5 items-center rounded-md bg-[rgb(var(--crayon-red-soft))] px-1.5 font-semibold text-[rgb(var(--crayon-red-ink))]">3 / 20</span>{t('classrooms.progress.lens.legendBelow')}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[rgb(var(--crayon-violet))]" aria-hidden="true" />{t('classrooms.progress.lens.legendLinked')}</span>
+        {canEdit && <span>{t('classrooms.progress.lens.keys')}</span>}
+      </div>
+      <span className="sr-only" aria-live="polite">{announce}</span>
+    </div>
+  )
+}
+
+const CODE_STYLE: Record<RegisterCode, string> = {
+  P: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  A: 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]',
+  T: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  E: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  R: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
+  H: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  none: 'text-[rgb(var(--text-tertiary))]',
+}
+
+const CODE_LABEL: Record<RegisterCode, string> = {
+  P: 'present',
+  A: 'absent',
+  T: 'tardy',
+  E: 'excused',
+  R: 'remote',
+  H: 'halfDay',
+  none: 'notTaken',
+}
+
+export function RegisterLens({
+  rows,
+  people,
+  days,
+  codes,
+  openStudentId,
+  onOpenStudent,
+  onOpenDay,
+  calendar,
+  locale,
+  t,
+}: {
+  rows: MarkRow[]
+  people: ReadonlyMap<string, PeopleRow>
+  days: RegisterDay[]
+  codes: Record<string, RegisterCode[]>
+  openStudentId: string | null
+  onOpenStudent: (id: string) => void
+  onOpenDay?: (date: string) => void
+  calendar: string
+  locale: string
+  t: Translate
+}) {
+  const current = rows.filter((r) => !r.left)
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="overflow-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)]">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">{t('classrooms.progress.lens.registerCaption')}</caption>
+          <thead>
+            <tr className="bg-[rgb(var(--background-primary))] text-xs font-semibold text-[rgb(var(--text-tertiary))]">
+              <th scope="col" className={cn(STICKY, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-left uppercase tracking-wide')}>{t('classrooms.people.col.student')}</th>
+              <th scope="col" className="px-3 py-2.5 text-left uppercase tracking-wide">{t('classrooms.progress.attendance.atSchool30')}</th>
+              {days.map((d) => {
+                const { n, w } = dayLabel(d.date, calendar, locale)
+                const full = longDate(d.date, calendar)
+                const inner = (
+                  <>
+                    <span aria-hidden="true" className="block text-sm font-semibold text-[rgb(var(--text-primary))]">{n}</span>
+                    <span aria-hidden="true" className="block font-medium">{w}</span>
+                    <span className="sr-only">{full}</span>
+                  </>
+                )
+                return (
+                  <th key={d.date} scope="col" className={cn('min-w-11 px-1 py-2 text-center', d.isToday && 'bg-[rgb(var(--crayon-violet-soft))]')}>
+                    {onOpenDay ? (
+                      <button type="button" onClick={() => onOpenDay(d.date)} className="w-full rounded-md hover:bg-[rgb(var(--background-tertiary))]" title={t('classrooms.progress.attendance.openDay', { date: full })}>
+                        {inner}
+                      </button>
+                    ) : inner}
+                  </th>
+                )
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {current.map((r) => {
+              const p = people.get(r.studentId)
+              const rate = p?.attendance?.rate
+              return (
+                <tr key={r.studentId} className={cn('border-t border-[rgb(var(--border-secondary))]', openStudentId === r.studentId && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+                  <StudentHead name={r.name} number={r.number} studentId={r.studentId} open={openStudentId === r.studentId} onOpen={() => onOpenStudent(r.studentId)} t={t} />
+                  <td className="px-3 py-1 tabular-nums">
+                    {typeof rate === 'number' ? (
+                      <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', p?.lowAttendance ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-primary))]')}>
+                        {rate}%{p?.lowAttendance && <span className="sr-only">, {t('classrooms.progress.attendance.underLineSr')}</span>}
+                      </span>
+                    ) : (
+                      <span className="text-[rgb(var(--text-tertiary))]">—</span>
+                    )}
+                  </td>
+                  {(codes[r.studentId] ?? days.map(() => 'none' as RegisterCode)).map((code, i) => (
+                    <td key={days[i]?.date ?? i} className="px-1 py-1 text-center">
+                      <span className={cn('inline-grid h-7 w-7 place-items-center rounded-md text-xs font-bold', CODE_STYLE[code])}>
+                        <span aria-hidden="true">{code === 'none' ? '·' : code}</span>
+                        <span className="sr-only">{t(`classrooms.progress.register.${CODE_LABEL[code]}`)}</span>
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-secondary))]">
+        {(['P', 'A', 'T', 'E', 'R', 'H', 'none'] as RegisterCode[]).map((c) => (
+          <span key={c} className="inline-flex items-center gap-1.5">
+            <span className={cn('inline-grid h-5 w-5 place-items-center rounded text-xs font-bold', CODE_STYLE[c])} aria-hidden="true">{c === 'none' ? '·' : c}</span>
+            {t(`classrooms.progress.register.${CODE_LABEL[c]}`)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}

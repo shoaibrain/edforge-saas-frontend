@@ -49,6 +49,7 @@ import { ReportCardPage } from './routes/grades/report-card'
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { ClassroomsModule } from './routes/classrooms'
 import { ClassroomDetailPage } from './routes/classrooms/$sectionId'
+import { parseClassroomSearch } from './lib/classroom-search'
 import { SectionCreatePage } from './routes/classrooms/create'
 import { SectionEditPage } from './routes/classrooms/$sectionId.edit'
 
@@ -197,23 +198,7 @@ const classroomDetailRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/$sectionId',
     component: ClassroomDetailPage,
-    validateSearch: (search: Record<string, unknown>) => ({
-        tab: z
-            .enum(['classwork', 'people', 'progress', 'grades', 'attendance'])
-            .optional()
-            .catch(undefined)
-            .parse(search.tab),
-        view: z
-            .enum(['overview', 'gradebook', 'attendance'])
-            .optional()
-            .catch(undefined)
-            .parse(search.view),
-        roster: z.enum(['list']).optional().catch(undefined).parse(search.roster),
-        focus: z.enum(['today', 'attendance', 'marks', 'grade']).optional().catch(undefined).parse(search.focus),
-        grade: z.string().max(20).optional().catch(undefined).parse(search.grade),
-        student: z.string().uuid().optional().catch(undefined).parse(search.student),
-        mode: z.enum(['add', 'roster', 'close']).optional().catch(undefined).parse(search.mode),
-    }),
+    validateSearch: parseClassroomSearch,
 })
 
 // Edit: /classrooms/$sectionId/edit. A sibling of the detail route, not its child: the edit page
@@ -241,7 +226,7 @@ const schedulingDetailRedirectRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/scheduling/$sectionId',
     beforeLoad: ({ params }) => {
-        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: { tab: undefined, view: undefined, roster: undefined, focus: undefined, grade: undefined, student: undefined, mode: undefined } })
+        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: {} })
     },
     component: () => null,
 })

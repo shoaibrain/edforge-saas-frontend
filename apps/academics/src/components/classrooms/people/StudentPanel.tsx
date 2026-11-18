@@ -346,6 +346,13 @@ export function StudentPanel({
           <Button variant="outline" size="sm" onClick={openProfile}>
             {t('classrooms.people.panel.openProfile')}
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate({ to: '/classrooms/report-card', search: { studentId: row.studentId, studentName: row.name } as never })}
+          >
+            {t('classrooms.people.panel.reportCard')}
+          </Button>
           <span className="flex-1" />
           <Button
             ref={removeRef}

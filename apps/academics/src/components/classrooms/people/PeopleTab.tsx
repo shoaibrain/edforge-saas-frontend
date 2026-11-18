@@ -193,7 +193,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
 
           {showRibbon && (
             <div role="group" aria-label={t('classrooms.people.needsLook')} className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <button type="button" aria-pressed={today.pressed} className={today.className} onClick={summary.todayTaken ? today.onClick : () => navigate({ search: { tab: 'progress', view: 'attendance' } as never })}>
+              <button type="button" aria-pressed={today.pressed} className={today.className} onClick={summary.todayTaken ? today.onClick : () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never })}>
                 <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', today.tile)} aria-hidden="true"><ClipboardCheck className="h-4.5 w-4.5" /></span>
                 <span>
                   <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">

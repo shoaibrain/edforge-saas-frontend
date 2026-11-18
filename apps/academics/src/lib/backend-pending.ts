@@ -24,6 +24,7 @@ export type PendingEndpoint =
   | 'POST|PATCH /academics/sections · staff[] with positions'
   | 'POST|PATCH /academics/sections · educationalEnvironment, instructionLanguage'
   | 'PATCH /academics/sections/:id · effectiveDate'
+  | 'DELETE /academics/grades · clear one mark'
 
 const announced = new Set<string>()
 const lastClick = new Map<string, string | number>()
