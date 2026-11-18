@@ -5,14 +5,15 @@
  */
 import { ChevronRight } from 'lucide-react'
 import { Checkbox, cn } from '@edforge/ui'
+import { sortGradeCodes } from '../../../schemas/course.form'
 import type { CourseFacts, FactGroup } from '../../../lib/school/curriculum'
 import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { ICON_BUTTON } from '../classrooms/styles'
 import type { CourseUsage } from './useCurriculumData'
 import { GROUP_STYLE, REQUIREMENT_BADGE, creditText, gradeChipLabel, groupLabel, offeredText, type Translate } from './labels'
 
-const COLUMNS = 'grid grid-cols-[28px_minmax(220px,2fr)_minmax(150px,1fr)_120px_140px_minmax(180px,1fr)_36px] items-center gap-3'
-const COLUMNS_COMPACT = 'grid grid-cols-[28px_minmax(200px,2fr)_minmax(150px,1fr)_36px] items-center gap-3'
+const COLUMNS = 'grid grid-cols-[28px_minmax(240px,2fr)_200px_120px_130px_minmax(220px,1fr)_36px] items-center gap-3'
+const COLUMNS_COMPACT = 'grid grid-cols-[28px_minmax(200px,2fr)_minmax(200px,1fr)_36px] items-center gap-3'
 
 export function CoursesList({
   groups,
@@ -42,7 +43,8 @@ export function CoursesList({
   const allSelected = ids.length > 0 && ids.every((id) => selected.has(id))
   return (
     <div role="grid" aria-label={t('school.curriculum.listLabel')} className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-      <div role="row" className={cn(columns, 'min-w-max bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]')}>
+      <div className="min-w-max">
+      <div role="row" className={cn(columns, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]')}>
         <span role="columnheader">
           <Checkbox
             size="sm"
@@ -65,7 +67,7 @@ export function CoursesList({
         return (
           <div key={g.key} role="rowgroup">
             {label && (
-              <div role="row" className="flex min-w-max items-center gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
+              <div role="row" className="flex items-center gap-2 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
                 <span role="columnheader" className="flex items-center gap-2">
                   {style && (
                     <span className={cn('grid h-6 w-6 place-items-center rounded-md', SUBJECT_COVER[style.tone])} aria-hidden="true">
@@ -93,6 +95,7 @@ export function CoursesList({
           </div>
         )
       })}
+      </div>
     </div>
   )
 }
@@ -126,7 +129,7 @@ function Row({
       role="row"
       className={cn(
         columns,
-        'min-w-max border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
+        'border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
         (open || selected) && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]',
       )}
     >
@@ -145,7 +148,7 @@ function Row({
       </span>
       {!compact && (
         <span role="gridcell" className="flex flex-wrap gap-1">
-          {(c.gradeLevels ?? []).map((g) => (
+          {sortGradeCodes([...(c.gradeLevels ?? [])]).map((g) => (
             <span
               key={g}
               className={cn(

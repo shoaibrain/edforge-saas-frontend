@@ -11,7 +11,7 @@ import { cn } from '@edforge/ui'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import type { CourseFacts } from '../../../lib/school/curriculum'
 import { SUBJECT_COVER } from '../../../lib/school/subject'
-import { ACADEMIC_SUBJECT_OPTIONS, CURRICULUM_OPTIONS, getDurationLabel } from '../../../schemas/course.form'
+import { ACADEMIC_SUBJECT_OPTIONS, CURRICULUM_OPTIONS, getDurationLabel, sortGradeCodes } from '../../../schemas/course.form'
 import { ICON_BUTTON } from '../classrooms/styles'
 import type { CourseClassroom } from './useCurriculumData'
 import { CHECK_ORDER, GROUP_STYLE, REQUIREMENT_BADGE, creditText, gradeChipLabel, type Translate } from './labels'
@@ -101,7 +101,7 @@ export function CourseQuickLook({
           </h2>
           <span className="truncate text-sm text-[rgb(var(--text-tertiary))]">{[c.courseCode, subject].filter(Boolean).join(' · ')}</span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            {(c.gradeLevels ?? []).map((g) => (
+            {sortGradeCodes([...(c.gradeLevels ?? [])]).map((g) => (
               <span
                 key={g}
                 className={cn(

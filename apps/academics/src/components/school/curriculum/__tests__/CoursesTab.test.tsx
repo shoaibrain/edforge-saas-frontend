@@ -33,7 +33,7 @@ function c(id: string, name: string, grades: string[], extra: Partial<Curriculum
 const SCHOOL = ['ECD', '4', '5', '6', '7', '9', '10', '11']
 const courses = [
   c('math45', 'Mathematics', ['4', '5'], { academicSubject: 'mathematics' }),
-  c('soc58', 'Middle School Social Studies', ['5', '6', '7'], { academicSubject: 'social_studies' }),
+  c('soc58', 'Middle School Social Studies', ['6', '7', '5'], { academicSubject: 'social_studies' }),
   c('opt910', 'Opt. Mathematics', ['9', '10'], { academicSubject: 'optional_mathematics', credits: 4 }),
   c('alg1', 'Algebra I', ['06', '07']),
   c('alg2', 'Algebra I', ['06', '07']),
@@ -113,6 +113,8 @@ describe('CoursesTab catalog', () => {
     expect(within(opt).getByText('Offered · 1 classroom · 29 students')).toBeInTheDocument()
     const ecd = screen.getByRole('link', { name: 'ECD program, ECD' })
     expect(within(ecd).getByText('Not credit-bearing')).toBeInTheDocument()
+    const soc = screen.getByRole('link', { name: 'Middle School Social Studies, SOC58' })
+    expect(within(soc).getAllByText(/^Grade \d+$/).map((x) => x.textContent)).toEqual(['Grade 5', 'Grade 6', 'Grade 7'])
     const alg = screen.getByRole('link', { name: 'Algebra I, ALG1' })
     expect(within(alg).getByText(/Grades 06, 07 are not grades your school runs/)).toBeInTheDocument()
   })

@@ -6,6 +6,7 @@
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle } from 'lucide-react'
 import { cn } from '@edforge/ui'
+import { sortGradeCodes } from '../../../schemas/course.form'
 import type { CourseFacts } from '../../../lib/school/curriculum'
 import type { CourseUsage } from './useCurriculumData'
 import { CHECK_ORDER, REQUIREMENT_BADGE, creditText, gradeChipLabel, offeredText, type Translate } from './labels'
@@ -47,7 +48,7 @@ export function CourseTile({ facts, usage, t }: { facts: CourseFacts; usage: Cou
         )}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {(c.gradeLevels ?? []).map((g) => (
+        {sortGradeCodes([...(c.gradeLevels ?? [])]).map((g) => (
           <span
             key={g}
             className={cn(
