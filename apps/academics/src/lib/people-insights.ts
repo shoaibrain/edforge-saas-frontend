@@ -102,6 +102,16 @@ export function asPercentSeries(series: readonly number[]): number[] {
   return series.map((v) => Math.round((fractions ? v * 100 : v) * 10) / 10)
 }
 
+/** Each student's most recent grade record; the gradebook holds one per student and term. */
+export function latestByStudent<G extends { studentId: string; updatedAt: string }>(grades: readonly G[]): Map<string, G> {
+  const latest = new Map<string, G>()
+  for (const g of grades) {
+    const prev = latest.get(g.studentId)
+    if (!prev || g.updatedAt > prev.updatedAt) latest.set(g.studentId, g)
+  }
+  return latest
+}
+
 export function buildPeopleRows(input: {
   roster: readonly PeopleRosterEntry[]
   trends: Readonly<Record<string, PeopleTrend>>
@@ -113,11 +123,7 @@ export function buildPeopleRows(input: {
 }): PeopleRow[] {
   const { roster, trends, today, grades, courseGrades, thresholds } = input
   const todayByStudent = new Map(today.map((r) => [r.studentId, TODAY_STATUS[r.status] ?? 'present']))
-  const latestGrade = new Map<string, PeopleGradeRecord>()
-  for (const g of grades) {
-    const prev = latestGrade.get(g.studentId)
-    if (!prev || g.updatedAt > prev.updatedAt) latestGrade.set(g.studentId, g)
-  }
+  const latestGrade = latestByStudent(grades)
   return roster.map((s) => {
     const trend = trends[s.studentId]
     const attendance = trend ? { ...trend, series: asPercentSeries(trend.series) } : null
@@ -215,19 +221,21 @@ export function sortPeople(rows: readonly PeopleRow[], sort: PeopleSort): People
 
 const GRADE_ORDER = ['PG', 'NUR', 'LKG', 'UKG', 'ECD', 'PPC', 'PK', 'K']
 
+/** Sort key for a grade: pre-primary first, then numeric, then anything else. */
+export function gradeRank(grade: string): number {
+  const i = GRADE_ORDER.indexOf(grade.toUpperCase())
+  if (i >= 0) return i
+  const n = Number(grade)
+  return Number.isFinite(n) ? 100 + n : 1000
+}
+
 /** Grades present in the roster with counts, pre-primary first, then numeric. */
-export function gradeCounts(rows: readonly PeopleRow[]): Array<{ grade: string; count: number }> {
+export function gradeCounts(rows: ReadonlyArray<Pick<PeopleRow, 'grade'>>): Array<{ grade: string; count: number }> {
   const counts = new Map<string, number>()
   for (const r of rows) if (r.grade) counts.set(r.grade, (counts.get(r.grade) ?? 0) + 1)
-  const rank = (g: string) => {
-    const i = GRADE_ORDER.indexOf(g.toUpperCase())
-    if (i >= 0) return i
-    const n = Number(g)
-    return Number.isFinite(n) ? 100 + n : 1000
-  }
   return [...counts.entries()]
     .map(([grade, count]) => ({ grade, count }))
-    .sort((a, b) => rank(a.grade) - rank(b.grade) || a.grade.localeCompare(b.grade))
+    .sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade) || a.grade.localeCompare(b.grade))
 }
 
 /** Points for a small sparkline in a `viewBox="0 0 w h"`, rates 0–100 on a floor of `floor`. */

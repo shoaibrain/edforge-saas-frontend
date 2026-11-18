@@ -257,7 +257,7 @@ export function useDeleteSection() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
       queryClient.removeQueries({ queryKey: sectionKeys.detail(variables.sectionId) })
-      toast.success('Section deactivated successfully')
+      toast.success('Classroom deleted')
     },
     onError: (error) => {
       const parsed = parseApiError(error)

@@ -212,7 +212,7 @@ const classroomDetailRoute = createRoute({
         focus: z.enum(['today', 'attendance', 'marks', 'grade']).optional().catch(undefined).parse(search.focus),
         grade: z.string().max(20).optional().catch(undefined).parse(search.grade),
         student: z.string().uuid().optional().catch(undefined).parse(search.student),
-        mode: z.enum(['add']).optional().catch(undefined).parse(search.mode),
+        mode: z.enum(['add', 'roster', 'close']).optional().catch(undefined).parse(search.mode),
     }),
 })
 

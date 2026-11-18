@@ -1997,7 +1997,10 @@
       "creating": "Creating...",
       "createSection": "Create Section",
       "discard": "Discard",
-      "keepEditing": "Keep Editing"
+      "keepEditing": "Keep Editing",
+      "closeClassroom": "Close classroom…",
+      "deleteClassroom": "Delete",
+      "deleteOnlyEmpty": "Only a classroom with no students"
     },
     "aria": {
       "tabs": "Classrooms tabs",
@@ -2005,7 +2008,7 @@
       "progressViews": "Progress views",
       "createMenu": "Create menu",
       "cardActions": "Card actions",
-      "sectionActions": "Section actions",
+      "sectionActions": "Classroom actions",
       "createClasswork": "Create classwork",
       "createClassworkOptions": "Create classwork options",
       "loadingClasswork": "Loading classwork",
@@ -2035,8 +2038,8 @@
       "noSectionsAssigned": "No sections assigned. Contact your administrator.",
       "selectClassSectionTitle": "Select a Class Section",
       "selectClassSectionDescription": "Choose a section from the dropdown to view and manage student grades.",
-      "sectionNotFound": "Section Not Found",
-      "sectionNotFoundDescription": "This section may have been removed or you don't have access.",
+      "sectionNotFound": "Classroom not found",
+      "sectionNotFoundDescription": "This classroom may have been removed, or you don't have access to it.",
       "noGradesRecorded": "No grades recorded yet",
       "noAttendanceToday": "No attendance recorded for today yet",
       "noStudentsEnrolled": "No students enrolled yet",
@@ -2115,7 +2118,6 @@
       "articleLabel": "{{sectionName}} - {{courseName}}, {{teacherName}}, {{current}} of {{max}} students"
     },
     "detail": {
-      "sectionFallback": "Section {{number}}",
       "createSectionTitle": "Create Class Section",
       "createSectionDescription": "Set up a new class section with course, teacher, and schedule details.",
       "studentsWithCapacity": "{{current}}/{{max}} students ({{percent}}%)",
@@ -2169,7 +2171,12 @@
       "discardLeaveDescription": "You have unsaved changes. Are you sure you want to leave? Your changes will be lost.",
       "dueDateShort": "Due {{date}}",
       "pointsShort": "{{points}} pts",
-      "typeCount": "{{type}}s"
+      "typePlural": {
+        "assignment": "Assignments",
+        "quiz": "Quizzes",
+        "material": "Materials",
+        "question": "Questions"
+      }
     },
     "overviewPanels": {
       "grades": "Grades",
@@ -2581,7 +2588,88 @@
         "moveHereFor": "Move {{name}} here",
         "seeClassroomsFor": "See {{name}}'s classrooms",
         "openProfileFor": "Open {{name}}'s profile"
+      },
+      "roster": {
+        "title": "Roster PDF",
+        "subtitle": "{{classroom}}. Printed on the school's letterhead, the same way as invoices and receipts.",
+        "columns": "Columns",
+        "colStudentId": "Student ID",
+        "colGrade": "Grade",
+        "bsDates": "Dates in Bikram Sambat, with AD beneath",
+        "students": "Students",
+        "all": "All {{count}}",
+        "allHelp": "Everyone in the classroom today",
+        "selected": "Only the {{count}} selected",
+        "selectedHelp": "From Select on the People tab",
+        "order": "Order",
+        "orders": {
+          "name": "Name A–Z",
+          "studentId": "Student ID",
+          "grade": "Grade, then name"
+        },
+        "download": "Download PDF",
+        "nobody": "No students to list",
+        "sameAsFinance": "Same letterhead, fonts and Nepali text as invoices and receipts.",
+        "previewAria": "Preview of the class list PDF, first page",
+        "schoolCode": "School code {{code}}",
+        "emisCode": "EMIS {{code}}",
+        "printed": "Printed {{date}}",
+        "listTitle": "Class list · {{name}}",
+        "yearLine": "Academic year {{year}}",
+        "teacherLine": "Teacher: {{name}}",
+        "studentsLine": "{{count}} student",
+        "studentsLine_other": "{{count}} students",
+        "no": "No.",
+        "student": "Student",
+        "moreRows": "{{count}} more on the next pages",
+        "signature": "Class teacher's signature",
+        "footer": "{{school}} · printed from EdForge",
+        "page": "Page {{page}} of {{pages}}"
       }
+    },
+    "deleteDialog": {
+      "title": "Delete {{name}}?",
+      "body": "It has no students. It leaves the classroom list and the timetable.",
+      "confirm": "Delete classroom",
+      "cancel": "Keep it"
+    },
+    "close": {
+      "title": "Close {{name}}",
+      "subtitle": "For the end of the year, a merge, or a classroom made by mistake. Nothing is deleted.",
+      "whereTitle": "{{count}} student is still here. Where do they go?",
+      "whereTitle_other": "{{count}} students are still here. Where does each group go?",
+      "noStudentsTitle": "No students are here",
+      "noStudentsBody": "Nobody needs to move. Closing keeps the classroom's records.",
+      "inGradeGroup": "{{count}} {{grades}} student",
+      "inGradeGroup_other": "{{count}} {{grades}} students",
+      "allGroup": "{{count}} student",
+      "allGroup_other": "{{count}} students",
+      "moveTo": "Move them to",
+      "endHere": "Don't move: end their place here",
+      "seatsFree": "{{count}} seat free",
+      "seatsFree_other": "{{count}} seats free",
+      "notEnoughSeats": "Not enough seats ({{count}} free)",
+      "noTargets": "There is no other classroom of this course this year, so their place here ends.",
+      "otherGradesGroup": "{{count}} student from other grades",
+      "otherGradesGroup_other": "{{count}} students from other grades",
+      "otherGradesBody": "Their place here ends on the closing date. They keep their school place and other classrooms. {{course}} isn't their grade's course, so there is no classroom of it to move them to.",
+      "whenTitle": "When and why",
+      "closesOn": "Closes on",
+      "reason": "Reason",
+      "reasons": {
+        "endOfYear": "End of the year",
+        "merged": "Merged with another classroom",
+        "mistake": "Made by mistake"
+      },
+      "staysTitle": "What stays",
+      "stayRecords": "Attendance, marks and classwork stay on each student's record and in reports.",
+      "stayReadOnly": "The classroom becomes read-only and moves to Closed in the classroom list.",
+      "stayReopen": "You can reopen it before the year ends if it was closed early.",
+      "closeToday": "Close classroom today",
+      "closeOn": "Close classroom on {{date}}",
+      "cancel": "Cancel",
+      "deleteInstead": "Made by mistake, with no students?",
+      "deleteLink": "Delete it instead"
     }
   },
   "enrollmentModule": {

@@ -29,6 +29,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { getCapacityPercent } from '../../../schemas/section.form'
 import type { ClassworkItemResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { latestByStudent } from '../../../lib/people-insights'
 
 interface ClassroomOverviewProps {
   sectionId: string
@@ -152,9 +153,8 @@ function GradeSummaryWidget({
   const { data: gradebook, isError } = useSectionGrades(sectionId, { schoolId }, !!schoolId)
 
   const stats = useMemo(() => {
-    const grades = gradebook?.grades ?? []
-    if (grades.length === 0) return null
-    const scored = grades.filter((g) => g.numericGrade != null)
+    // Count each student once, by their latest record, not each term's record.
+    const scored = [...latestByStudent((gradebook?.grades ?? []).filter((g) => g.numericGrade != null)).values()]
     if (scored.length === 0) return null
     const avg = scored.reduce((s, g) => s + (g.numericGrade || 0), 0) / scored.length
     const distribution = { A: 0, B: 0, C: 0, D: 0, F: 0 }
@@ -405,7 +405,7 @@ function RecentClassworkWidget({
                   <div className={`p-1 rounded-full ${config.bg}`}>
                     <Icon className={`w-3 h-3 ${config.color}`} />
                   </div>
-                  <span className="text-text-secondary capitalize">{t('classrooms.classwork.typeCount', { type: t(`classrooms.classwork.${type}`, { defaultValue: type }) })}</span>
+                  <span className="text-text-secondary">{t(`classrooms.classwork.typePlural.${type}`)}</span>
                   <span className="text-text-tertiary">{formatNumber(count)}</span>
                 </div>
               )

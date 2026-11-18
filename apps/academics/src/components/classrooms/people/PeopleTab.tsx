@@ -5,29 +5,29 @@
  * grades. Everything shown comes from endpoints that exist today.
  *
  * Opening a student shows the student panel beside the roster
- * (?student=<id>); Add students turns the tab into the add workspace
- * (?mode=add). Roster PDF waits on the backend (P4).
+ * (?student=<id>). Add students and Roster PDF turn the tab into their own
+ * pages (?mode=add, ?mode=roster).
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, BookAlert, ClipboardCheck, FileDown, LayoutGrid, List, Search, TrendingDown, UserPlus } from 'lucide-react'
-import { Button, Checkbox, Input, Select, cn } from '@edforge/ui'
+import { AlertTriangle, BookAlert, ClipboardCheck, LayoutGrid, List, Search, TrendingDown, UserPlus } from 'lucide-react'
+import { Button, Checkbox, Input, PdfAction, Select, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys } from '../../../hooks/useSections'
 import { removeStudentFromSection } from '../../../services/academics.service'
-import { classroomBackendPending } from '../../../lib/classroom-checks'
 import { filterPeople, gradeCounts, sortPeople, type PeopleFocus, type PeopleSort } from '../../../lib/people-insights'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { usePeopleData } from './usePeopleData'
 import { LIST_COLUMNS, StudentRow, StudentTile, TeachersStrip, gradeLabel } from './PeopleViews'
 import { StudentPanel } from './StudentPanel'
 import { AddStudentsWorkspace } from './AddStudentsWorkspace'
+import { RosterWorkspace } from './RosterWorkspace'
 
-type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string; mode?: 'add' }
+type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string; mode?: 'add' | 'roster' }
 
 const FOCUS_VALUES: PeopleFocus[] = ['today', 'attendance', 'marks', 'grade']
 const SORTS: PeopleSort[] = ['needs', 'name', 'attendance', 'marks', 'newest']
@@ -82,6 +82,9 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
   }
   const panelRow = search.student ? rows.find((r) => r.studentId === search.student) ?? null : null
   const openAdd = () => setSearch({ mode: 'add', student: undefined })
+  // Keeps the selection: the roster page can print only the selected students.
+  const openRoster = () =>
+    navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, mode: 'roster', student: undefined })) as never, replace: true })
   const allShownSelected = shown.length > 0 && shown.every((r) => selected.has(r.studentId))
   const selectedRows = rows.filter((r) => selected.has(r.studentId))
 
@@ -149,6 +152,9 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
   if (search.mode === 'add') {
     return <AddStudentsWorkspace section={section} schoolId={schoolId} onDone={() => setSearch({ mode: undefined })} />
   }
+  if (search.mode === 'roster') {
+    return <RosterWorkspace section={section} schoolId={schoolId} selectedIds={[...selected]} onDone={() => setSearch({ mode: undefined })} />
+  }
 
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
@@ -165,10 +171,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
               {t('classrooms.people.seats', { count: summary.total, max: section.maxEnrollment })}
             </span>
             <span className="flex-1" />
-            <Button variant="outline" onClick={() => classroomBackendPending('roster')}>
-              <FileDown className="h-4 w-4" aria-hidden="true" />
-              {t('classrooms.people.rosterPdf')}
-            </Button>
+            <PdfAction label={t('classrooms.people.rosterPdf')} onClick={openRoster} />
             <Button onClick={openAdd}>
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               {t('classrooms.people.addStudents')}
@@ -287,7 +290,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
               <span>{t('classrooms.people.selectedCount', { count: selected.size })}</span>
               <span className="flex-1" />
-              <Button variant="outline" size="sm" onClick={() => classroomBackendPending('roster')}>{t('classrooms.people.rosterForThese')}</Button>
+              <PdfAction size="inline" label={t('classrooms.people.rosterForThese')} onClick={openRoster} />
               <Button
                 variant="outline"
                 size="sm"

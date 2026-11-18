@@ -1997,7 +1997,10 @@
       "creating": "सिर्जना गर्दै...",
       "createSection": "सेक्सन सिर्जना गर्नुहोस्",
       "discard": "त्याग्नुहोस्",
-      "keepEditing": "सम्पादन जारी राख्नुहोस्"
+      "keepEditing": "सम्पादन जारी राख्नुहोस्",
+      "closeClassroom": "कक्षाकोठा बन्द गर्नुहोस्…",
+      "deleteClassroom": "मेटाउनुहोस्",
+      "deleteOnlyEmpty": "विद्यार्थी नभएको कक्षाकोठा मात्र"
     },
     "aria": {
       "tabs": "कक्षाहरू ट्याबहरू",
@@ -2005,7 +2008,7 @@
       "progressViews": "प्रगति दृश्यहरू",
       "createMenu": "सिर्जना मेनु",
       "cardActions": "कार्ड कार्यहरू",
-      "sectionActions": "सेक्सन कार्यहरू",
+      "sectionActions": "कक्षाकोठाका कार्यहरू",
       "createClasswork": "कक्षा कार्य सिर्जना गर्नुहोस्",
       "createClassworkOptions": "कक्षा कार्य विकल्पहरू",
       "loadingClasswork": "कक्षा कार्य लोड हुँदै",
@@ -2035,8 +2038,8 @@
       "noSectionsAssigned": "कुनै सेक्सन तोकिएको छैन। कृपया प्रशासकलाई सम्पर्क गर्नुहोस्।",
       "selectClassSectionTitle": "कक्षा सेक्सन छान्नुहोस्",
       "selectClassSectionDescription": "विद्यार्थी ग्रेड हेर्न र व्यवस्थापन गर्न ड्रपडाउनबाट सेक्सन छान्नुहोस्।",
-      "sectionNotFound": "सेक्सन फेला परेन",
-      "sectionNotFoundDescription": "यो सेक्सन हटाइएको हुन सक्छ वा तपाईंसँग पहुँच छैन।",
+      "sectionNotFound": "कक्षाकोठा भेटिएन",
+      "sectionNotFoundDescription": "यो कक्षाकोठा हटाइएको हुन सक्छ, वा तपाईंलाई यसको पहुँच छैन।",
       "noGradesRecorded": "अहिलेसम्म कुनै ग्रेड रेकर्ड गरिएको छैन",
       "noAttendanceToday": "आजका लागि अहिलेसम्म कुनै उपस्थिति रेकर्ड गरिएको छैन",
       "noStudentsEnrolled": "अहिलेसम्म कुनै विद्यार्थी भर्ना छैन",
@@ -2115,7 +2118,6 @@
       "articleLabel": "{{sectionName}} - {{courseName}}, {{teacherName}}, {{current}} मध्ये {{max}} विद्यार्थी"
     },
     "detail": {
-      "sectionFallback": "सेक्सन {{number}}",
       "createSectionTitle": "कक्षा सेक्सन सिर्जना गर्नुहोस्",
       "createSectionDescription": "पाठ्यक्रम, शिक्षक र तालिका विवरणसहित नयाँ कक्षा सेक्सन सेटअप गर्नुहोस्।",
       "studentsWithCapacity": "{{current}}/{{max}} विद्यार्थी ({{percent}}%)",
@@ -2169,7 +2171,12 @@
       "discardLeaveDescription": "तपाईंसँग सुरक्षित नगरिएका परिवर्तनहरू छन्। छोड्न निश्चित हुनुहुन्छ? परिवर्तनहरू हराउनेछन्।",
       "dueDateShort": "{{date}} सम्म",
       "pointsShort": "{{points}} अङ्क",
-      "typeCount": "{{type}}हरू"
+      "typePlural": {
+        "assignment": "असाइनमेन्टहरू",
+        "quiz": "क्विजहरू",
+        "material": "सामग्रीहरू",
+        "question": "प्रश्नहरू"
+      }
     },
     "overviewPanels": {
       "grades": "ग्रेडहरू",
@@ -2581,7 +2588,88 @@
         "moveHereFor": "{{name}} लाई यहाँ सार्नुहोस्",
         "seeClassroomsFor": "{{name}} का कक्षाकोठा हेर्नुहोस्",
         "openProfileFor": "{{name}} को प्रोफाइल खोल्नुहोस्"
+      },
+      "roster": {
+        "title": "रोस्टर PDF",
+        "subtitle": "{{classroom}}। बिल र रसिद जस्तै विद्यालयको लेटरहेडमा छापिन्छ।",
+        "columns": "स्तम्भहरू",
+        "colStudentId": "विद्यार्थी आईडी",
+        "colGrade": "कक्षा",
+        "bsDates": "विक्रम संवत्‌मा मिति, तल ईस्वी सहित",
+        "students": "विद्यार्थीहरू",
+        "all": "सबै {{count}}",
+        "allHelp": "आज कक्षाकोठामा भएका सबै",
+        "selected": "छानिएका {{count}} मात्र",
+        "selectedHelp": "व्यक्तिहरू ट्याबको छान्नुहोस्‌बाट",
+        "order": "क्रम",
+        "orders": {
+          "name": "नाम (क–ज्ञ)",
+          "studentId": "विद्यार्थी आईडी",
+          "grade": "कक्षा, त्यसपछि नाम"
+        },
+        "download": "PDF डाउनलोड गर्नुहोस्",
+        "nobody": "सूचीमा राख्ने विद्यार्थी छैनन्",
+        "sameAsFinance": "बिल र रसिद जस्तै लेटरहेड, फन्ट र नेपाली अक्षर।",
+        "previewAria": "कक्षा सूची PDF को पहिलो पृष्ठको झलक",
+        "schoolCode": "विद्यालय कोड {{code}}",
+        "emisCode": "EMIS {{code}}",
+        "printed": "छापिएको {{date}}",
+        "listTitle": "कक्षा सूची · {{name}}",
+        "yearLine": "शैक्षिक वर्ष {{year}}",
+        "teacherLine": "शिक्षक: {{name}}",
+        "studentsLine": "{{count}} विद्यार्थी",
+        "studentsLine_other": "{{count}} विद्यार्थी",
+        "no": "क्र.सं.",
+        "student": "विद्यार्थी",
+        "moreRows": "अर्को पृष्ठमा थप {{count}}",
+        "signature": "कक्षा शिक्षकको हस्ताक्षर",
+        "footer": "{{school}} · EdForge बाट छापिएको",
+        "page": "पृष्ठ {{page}} / {{pages}}"
       }
+    },
+    "deleteDialog": {
+      "title": "{{name}} मेटाउने?",
+      "body": "यसमा विद्यार्थी छैनन्। यो कक्षाकोठा सूची र समयतालिकाबाट हट्छ।",
+      "confirm": "कक्षाकोठा मेटाउनुहोस्",
+      "cancel": "राख्नुहोस्"
+    },
+    "close": {
+      "title": "{{name}} बन्द गर्नुहोस्",
+      "subtitle": "वर्षको अन्त्य, गाभिएको, वा गल्तीले बनेको कक्षाकोठाका लागि। केही पनि मेटिँदैन।",
+      "whereTitle": "{{count}} विद्यार्थी अझै यहाँ छन्। उनीहरू कहाँ जान्छन्?",
+      "whereTitle_other": "{{count}} विद्यार्थी अझै यहाँ छन्। हरेक समूह कहाँ जान्छ?",
+      "noStudentsTitle": "यहाँ कुनै विद्यार्थी छैनन्",
+      "noStudentsBody": "कसैलाई सार्नु पर्दैन। बन्द गर्दा कक्षाकोठाका रेकर्ड रहन्छन्।",
+      "inGradeGroup": "{{grades}} का {{count}} विद्यार्थी",
+      "inGradeGroup_other": "{{grades}} का {{count}} विद्यार्थी",
+      "allGroup": "{{count}} विद्यार्थी",
+      "allGroup_other": "{{count}} विद्यार्थी",
+      "moveTo": "उनीहरूलाई सार्ने ठाउँ",
+      "endHere": "नसार्नुहोस्: यहाँको स्थान सक्नुहोस्",
+      "seatsFree": "{{count}} सिट खाली",
+      "seatsFree_other": "{{count}} सिट खाली",
+      "notEnoughSeats": "पर्याप्त सिट छैन ({{count}} खाली)",
+      "noTargets": "यो वर्ष यस विषयको अर्को कक्षाकोठा छैन, त्यसैले उनीहरूको यहाँको स्थान सकिन्छ।",
+      "otherGradesGroup": "अन्य कक्षाका {{count}} विद्यार्थी",
+      "otherGradesGroup_other": "अन्य कक्षाका {{count}} विद्यार्थी",
+      "otherGradesBody": "बन्द हुने मितिमा उनीहरूको यहाँको स्थान सकिन्छ। उनीहरूको विद्यालयको स्थान र अन्य कक्षाकोठा रहन्छन्। {{course}} उनीहरूको कक्षाको विषय होइन, त्यसैले सार्ने कक्षाकोठा छैन।",
+      "whenTitle": "कहिले र किन",
+      "closesOn": "बन्द हुने मिति",
+      "reason": "कारण",
+      "reasons": {
+        "endOfYear": "वर्षको अन्त्य",
+        "merged": "अर्को कक्षाकोठासँग गाभिएको",
+        "mistake": "गल्तीले बनेको"
+      },
+      "staysTitle": "के रहन्छ",
+      "stayRecords": "हाजिरी, अंक र कक्षा कार्य हरेक विद्यार्थीको रेकर्ड र प्रतिवेदनमा रहन्छन्।",
+      "stayReadOnly": "कक्षाकोठा हेर्न मात्र मिल्ने हुन्छ र कक्षाकोठा सूचीमा बन्द भागमा जान्छ।",
+      "stayReopen": "चाँडै बन्द गरिएको भए वर्ष सकिनुअघि फेरि खोल्न सकिन्छ।",
+      "closeToday": "आज कक्षाकोठा बन्द गर्नुहोस्",
+      "closeOn": "{{date}} मा कक्षाकोठा बन्द गर्नुहोस्",
+      "cancel": "रद्द गर्नुहोस्",
+      "deleteInstead": "गल्तीले बनेको, विद्यार्थी नभएको?",
+      "deleteLink": "बरु मेटाउनुहोस्"
     }
   },
   "enrollmentModule": {
