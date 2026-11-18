@@ -4,7 +4,8 @@
  * - Courses: every course grouped by subject under one hero band
  *   (components/school/curriculum).
  * - Grade levels: the grade map, grades down and subjects across.
- * - Standards: empty until the school's framework can be imported.
+ * - Standards: what the tab will show once the school's framework can be
+ *   imported (components/school/curriculum/StandardsTab).
  *
  * The `?tab=` URL is the source of truth.
  */
@@ -19,6 +20,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { useAllSchoolCourses } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
 import { GradeMapTab } from '../../components/school/curriculum/GradeMapTab'
+import { StandardsTab } from '../../components/school/curriculum/StandardsTab'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { useAcademicsI18n } from '../../lib/i18n'
 import type { CurriculumModuleSearch } from '../../lib/school/curriculum-search'
@@ -30,19 +32,6 @@ const TABS: { id: CurriculumTab; labelKey: string; icon: typeof BookOpen }[] = [
   { id: 'grade-levels', labelKey: 'curriculumModule.tabs.gradeLevels', icon: Layers },
   { id: 'standards', labelKey: 'curriculumModule.tabs.standards', icon: ShieldCheck },
 ]
-
-function StandardsContent() {
-  const { t } = useAcademicsI18n()
-  return (
-    <div className="flex min-h-80 flex-col items-center justify-center text-center">
-      <div className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]">
-        <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-      </div>
-      <h3 className="mb-1.5 text-sm font-medium text-[rgb(var(--text-primary))]">{t('curriculumModule.standards.title')}</h3>
-      <p className="max-w-80 text-xs leading-normal text-[rgb(var(--text-tertiary))]">{t('curriculumModule.standards.description')}</p>
-    </div>
-  )
-}
 
 export function CurriculumModule() {
   const { t } = useAcademicsI18n()
@@ -66,6 +55,11 @@ export function CurriculumModule() {
       <span className="inline-flex items-center gap-1.5">
         <tab.icon className={activeTab === tab.id ? 'h-4 w-4' : 'h-4 w-4 opacity-70'} aria-hidden="true" />
         {t(tab.labelKey)}
+        {tab.id === 'standards' && (
+          <span className="inline-flex h-5 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-1.5 text-2xs font-semibold text-[rgb(var(--text-secondary))]">
+            {t('school.curriculum.soon')}
+          </span>
+        )}
       </span>
     ),
     count: tab.id === 'courses' && !isLoading ? activeCount : undefined,
@@ -112,7 +106,11 @@ export function CurriculumModule() {
                 <GradeMapTab />
               </TabErrorBoundary>
             )}
-            {activeTab === 'standards' && <StandardsContent />}
+            {activeTab === 'standards' && (
+              <TabErrorBoundary tabName={t('curriculumModule.tabs.standards')}>
+                <StandardsTab />
+              </TabErrorBoundary>
+            )}
           </motion.div>
         </AnimatePresence>
       </div>

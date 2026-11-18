@@ -1064,10 +1064,6 @@
       "removeObjective": "Remove objective: {{objective}}",
       "removeMaterial": "Remove material {{number}}"
     },
-    "standards": {
-      "title": "Standards alignment",
-      "description": "Map courses to academic standards to track curriculum coverage and Ed-Fi compliance. Standards can be configured per course."
-    },
     "export": {
       "headers": {
         "code": "Code",
@@ -4588,6 +4584,41 @@
         "noCourseFor": "{{grade}} has students and no course.",
         "missingFor": "No {{subjects}} course for {{grade}}.",
         "missingHint": "Add a course for it, or note why the grade does not take it."
+      },
+      "standards": {
+        "title": "Standards come next",
+        "body": "Import your school's curriculum framework to see the learning outcomes for each subject and grade, which outcomes each course plans to cover, and which ones classwork and exams have checked this year.",
+        "import": "Import a framework",
+        "previewLabel": "What this tab will show",
+        "preview": {
+          "outcomes": {
+            "title": "Learning outcomes",
+            "body": "Every outcome in the framework, grouped by subject, grade and strand, with its code."
+          },
+          "aligned": {
+            "title": "Aligned",
+            "body": "The share of outcomes a course plans to cover, and outcomes no course covers yet. Alignment is the plan."
+          },
+          "assessed": {
+            "title": "Assessed this year",
+            "body": "The share of outcomes an assessment has checked, from classwork and exams tagged with outcomes. Assessment is the evidence."
+          }
+        },
+        "howTitle": "How it will work",
+        "how": {
+          "import": {
+            "title": "Import the framework.",
+            "body": "Competencies and grade outcomes come in from a file, versioned, so a revised framework does not overwrite last year's."
+          },
+          "align": {
+            "title": "Align courses.",
+            "body": "Each course lists the outcomes it covers; the catalog and grade map show the gaps."
+          },
+          "tag": {
+            "title": "Tag assessments.",
+            "body": "Teachers pick outcomes when they create classwork or an exam; tagged ones count as assessed."
+          }
+        }
       }
     }
   }
