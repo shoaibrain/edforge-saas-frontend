@@ -5072,6 +5072,70 @@
         "sibling": "Add a brother or sister",
         "siblingSub": "Starts with this family chosen",
         "another": "Add another student"
+      },
+      "families": {
+        "tab": "Families",
+        "heroLabel": "Families at a glance",
+        "hero": {
+          "families": "Families",
+          "households": "household with {{students}} students",
+          "households_other": "households with {{students}} students",
+          "off": "Families are off for this school",
+          "multi": "{{count}} has more than one child here",
+          "multi_other": "{{count}} have more than one child here",
+          "reachable": "Reachable",
+          "reachableUnit": "of students have a guardian with a phone",
+          "reachableHow": "Any guardian with a phone counts",
+          "whyUnknown": "Why no figure?",
+          "pick": "Pick one to show those families"
+        },
+        "check": {
+          "suggest": "may be siblings",
+          "suggest_other": "may be siblings",
+          "no_phone": "no guardian phone",
+          "no_phone_other": "no guardian phone",
+          "no_guardian": "student with no guardian",
+          "no_guardian_other": "students with no guardian"
+        },
+        "searchLabel": "Search families",
+        "searchPlaceholder": "Family, guardian, phone, child or student ID",
+        "sizeLabel": "Family size",
+        "size": {
+          "all": "All families",
+          "multi": "More than one child",
+          "single": "One child"
+        },
+        "export": "Export contacts",
+        "csv": {
+          "family": "Family",
+          "contact": "Primary contact",
+          "phone": "Phone",
+          "student": "Student"
+        },
+        "suggestTitle": "May be the same family",
+        "suggestSub": "Suggestions never link by themselves; one phone can serve two households.",
+        "sharePhone": "{{names}} share a guardian phone ({{guardian}}). Brothers and sisters?",
+        "shareGuardian": "{{names}} list the same guardian, {{guardian}}. Brothers and sisters?",
+        "and": " and ",
+        "review": "Review",
+        "notFamily": "Not a family",
+        "link": "Link as one family",
+        "addTo": "Add to the {{family}}",
+        "conflict": "They are already in {{families}}. A student can be in one family only; move one of them from their profile first.",
+        "offLink": "Families are off for this school, so they can't be linked here.",
+        "offTitle": "Families are off for this school.",
+        "offBody": "Brothers and sisters still show in the suggestions above; turning families on groups them for fees.",
+        "loading": "Loading families…",
+        "none": "No families yet. Link brothers and sisters from a suggestion or from Add student.",
+        "noMatch": "No family matches.",
+        "list": "Families",
+        "children": "{{count}} child",
+        "children_other": "{{count}} children",
+        "billedTogether": "billed together",
+        "primaryContact": "Primary contact",
+        "childrenOf": "Children in the {{family}}",
+        "backToFamilies": "Back to families",
+        "addGuardian": "Add a guardian"
       }
     }
   }
