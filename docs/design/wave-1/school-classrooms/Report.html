@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Attendance · Export › monthly report, by school-calendar month (?tab=attendance&mode=report)" board from the School-wide Classrooms: list, Gradebook, Policies, Attendance design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Monthly attendance report</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="school.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="Report"><div class="pp">
+  <div class="pp-crumbs"><span>Home</span><span>›</span><span>Academics</span><span>›</span><span>Attendance</span><span>›</span><b>Monthly report</b></div>
+  <div class="pp-pane">
+    <div class="pp-body">
+      <div><a class="pp-link" href="Attendance.html" style="display: inline-flex; gap: 4px; align-items: center; font-size: 13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Back to attendance</a></div>
+      <div style="margin-top: -8px;">
+        <h1 class="pp-h2" style="font-size: 24px; line-height: 30px;">Monthly attendance report</h1>
+        <p class="pp-muted" style="margin: 2px 0px 0px;">Each student's present, absent and excused days for one month of the school calendar, by grade. EdForge prepares it in the format your school reports in.</p>
+      </div>
+
+      <div class="sc-period" role="group" aria-label="Report period">
+        <div class="yr">
+          <span class="k" id="yr-k">Academic year</span>
+          <button type="button" class="sc-yr" aria-haspopup="true" aria-expanded="false" aria-describedby="yr-span"><b><span class="sc-interp">2083</span></b><span class="pp-badge ok"><span class="sc-interp">Current</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+          <span class="pp-faint" id="yr-span"><span class="sc-interp">1 Baisakh – 30 Chaitra 2083 · Apr 14, 2026 – Apr 14, 2027</span></span>
+          
+        </div>
+        <div class="months">
+          <div class="pp-row" style="gap: 10px;"><span class="pp-eyebrow" id="mo-k">Month</span><span class="pp-spacer"></span>
+            <span class="sc-key"><span><i style="background: var(--crayon-teal); border-radius: 999px;"></i>Downloaded</span><span><i style="box-shadow: inset 0 0 0 1.5px var(--text-tertiary); border-radius: 999px;"></i>Not downloaded</span><span><i style="background: var(--crayon-gold); border-radius: 999px;"></i>In progress</span></span>
+          </div>
+          <div class="sc-months" role="radiogroup" aria-labelledby="mo-k">
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Baisakh 2083, downloaded"><i class="done" aria-hidden="true"></i><span class="sc-interp">Baisakh</span><span><span class="sc-interp">Apr–May</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Jestha 2083, downloaded"><i class="done" aria-hidden="true"></i><span class="sc-interp">Jestha</span><span><span class="sc-interp">May–Jun</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Asar 2083, downloaded"><i class="done" aria-hidden="true"></i><span class="sc-interp">Asar</span><span><span class="sc-interp">Jun–Jul</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Shrawan 2083, downloaded"><i class="done" aria-hidden="true"></i><span class="sc-interp">Shrawan</span><span><span class="sc-interp">Jul–Aug</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Bhadra 2083, downloaded"><i class="done" aria-hidden="true"></i><span class="sc-interp">Bhadra</span><span><span class="sc-interp">Aug–Sep</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Ashwin 2083, not downloaded yet"><i class="open" aria-hidden="true"></i><span class="sc-interp">Ashwin</span><span><span class="sc-interp">Sep–Oct</span></span></button>
+            
+              <button type="button" class="sc-mo on" role="radio" aria-checked="true" aria-label="Kartik 2083, not downloaded yet"><i class="open" aria-hidden="true"></i><span class="sc-interp">Kartik</span><span><span class="sc-interp">Oct–Nov</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Mangsir 2083, in progress, not ready until it ends" disabled=""><i class="now" aria-hidden="true"></i><span class="sc-interp">Mangsir</span><span><span class="sc-interp">Nov–Dec</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Poush 2083, not started" disabled=""><span class="sc-interp">Poush</span><span><span class="sc-interp">Dec–Jan</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Magh 2083, not started" disabled=""><span class="sc-interp">Magh</span><span><span class="sc-interp">Jan–Feb</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Falgun 2083, not started" disabled=""><span class="sc-interp">Falgun</span><span><span class="sc-interp">Feb–Mar</span></span></button>
+            
+              <button type="button" class="sc-mo " role="radio" aria-checked="false" aria-label="Chaitra 2083, not started" disabled=""><span class="sc-interp">Chaitra</span><span><span class="sc-interp">Mar–Apr</span></span></button>
+            
+          </div>
+        </div>
+      </div>
+      
+
+      <div class="pp-split">
+        <div class="main">
+          <section class="pp-panel" aria-labelledby="ck-h" style="box-shadow: none;">
+            <div class="ph" style="align-items: center;"><span class="pp-step">1</span><div style="flex: 1 1 auto;"><h2 class="pp-h2" id="ck-h" style="font-size: 16px;">Check the month</h2><div class="pp-faint" style="font-size: 13px;">15 school days in Kartik on the school calendar. Each student's days are the days their attendance was taken.</div></div></div>
+            <div class="pb">
+              <div class="pp-split" style="gap: 20px; align-items: flex-start;">
+                <div style="flex: 0 0 300px;">
+                  <div class="sc-month" role="list" aria-label="Kartik 2083 calendar">
+                    <span class="h">Sun</span><span class="h">Mon</span><span class="h">Tue</span><span class="h">Wed</span><span class="h">Thu</span><span class="h">Fri</span><span class="h">Sat</span>
+                    <span class="" role="presentation"><span class="sc-interp"></span></span><span class="" role="presentation"><span class="sc-interp"></span></span><span class="" role="presentation"><span class="sc-interp"></span></span><span class="" role="presentation"><span class="sc-interp"></span></span><span class="" role="presentation"><span class="sc-interp"></span></span><span class="" role="presentation"><span class="sc-interp"></span></span><span class="off" role="listitem" aria-label="1 Kartik, Saturday"><span class="sc-interp">1</span></span><span class="off" role="listitem" aria-label="2 Kartik, holiday"><span class="sc-interp">2</span></span><span class="off" role="listitem" aria-label="3 Kartik, holiday"><span class="sc-interp">3</span></span><span class="off" role="listitem" aria-label="4 Kartik, holiday"><span class="sc-interp">4</span></span><span class="off" role="listitem" aria-label="5 Kartik, holiday"><span class="sc-interp">5</span></span><span class="off" role="listitem" aria-label="6 Kartik, holiday"><span class="sc-interp">6</span></span><span class="off" role="listitem" aria-label="7 Kartik, holiday"><span class="sc-interp">7</span></span><span class="off" role="listitem" aria-label="8 Kartik, Saturday"><span class="sc-interp">8</span></span><span class="ok" role="listitem" aria-label="9 Kartik, taken in every classroom"><span class="sc-interp">9</span></span><span class="ok" role="listitem" aria-label="10 Kartik, taken in every classroom"><span class="sc-interp">10</span></span><span class="ok" role="listitem" aria-label="11 Kartik, taken in every classroom"><span class="sc-interp">11</span></span><span class="gap" role="listitem" aria-label="12 Kartik, some classrooms did not take attendance"><span class="sc-interp">12</span></span><span class="ok" role="listitem" aria-label="13 Kartik, taken in every classroom"><span class="sc-interp">13</span></span><span class="ok" role="listitem" aria-label="14 Kartik, taken in every classroom"><span class="sc-interp">14</span></span><span class="off" role="listitem" aria-label="15 Kartik, Saturday"><span class="sc-interp">15</span></span><span class="ok" role="listitem" aria-label="16 Kartik, taken in every classroom"><span class="sc-interp">16</span></span><span class="ok" role="listitem" aria-label="17 Kartik, taken in every classroom"><span class="sc-interp">17</span></span><span class="ok" role="listitem" aria-label="18 Kartik, taken in every classroom"><span class="sc-interp">18</span></span><span class="gap" role="listitem" aria-label="19 Kartik, some classrooms did not take attendance"><span class="sc-interp">19</span></span><span class="ok" role="listitem" aria-label="20 Kartik, taken in every classroom"><span class="sc-interp">20</span></span><span class="ok" role="listitem" aria-label="21 Kartik, taken in every classroom"><span class="sc-interp">21</span></span><span class="off" role="listitem" aria-label="22 Kartik, Saturday"><span class="sc-interp">22</span></span><span class="off" role="listitem" aria-label="23 Kartik, holiday"><span class="sc-interp">23</span></span><span class="off" role="listitem" aria-label="24 Kartik, holiday"><span class="sc-interp">24</span></span><span class="off" role="listitem" aria-label="25 Kartik, holiday"><span class="sc-interp">25</span></span><span class="off" role="listitem" aria-label="26 Kartik, holiday"><span class="sc-interp">26</span></span><span class="ok" role="listitem" aria-label="27 Kartik, taken in every classroom"><span class="sc-interp">27</span></span><span class="ok" role="listitem" aria-label="28 Kartik, taken in every classroom"><span class="sc-interp">28</span></span><span class="off" role="listitem" aria-label="29 Kartik, Saturday"><span class="sc-interp">29</span></span><span class="ok" role="listitem" aria-label="30 Kartik, taken in every classroom"><span class="sc-interp">30</span></span>
+                  </div>
+                </div>
+                <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px;">
+                  <div class="sc-key" style="flex-direction: column; gap: 6px;">
+                    <span><i style="background: var(--crayon-teal-soft); box-shadow: inset 0 0 0 1px var(--crayon-teal);"></i>Taken in every classroom · 13 days</span>
+                    <span><i style="box-shadow: inset 0 0 0 1.5px var(--state-warning-fg);"></i>Some classrooms didn't take it · 2 days</span>
+                    <span><i style="background: var(--background-tertiary);"></i>Holiday or Saturday · 15 days</span>
+                  </div>
+                  <div class="pp-callout warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top: 2px; flex: 0 0 auto;" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><span><b>3 classroom-days are missing.</b> 12 Kartik: Social Studies 4B and Grade 5 Section B. 19 Kartik: Social Studies 4B. Their students show fewer days until these are filled in.</span></div>
+                  <div class="pp-row" style="gap: 8px;"><a class="pp-btn pp-btn--outline pp-btn--sm" href="#take-12">Fill 12 Kartik</a><a class="pp-btn pp-btn--outline pp-btn--sm" href="#take-19">Fill 19 Kartik</a></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="pp-panel" aria-labelledby="gs-h" style="box-shadow: none;">
+            <div class="ph" style="align-items: center;"><span class="pp-step">2</span><div style="flex: 1 1 auto;"><h2 class="pp-h2" id="gs-h" style="font-size: 16px;">Grades and students</h2><div class="pp-faint" style="font-size: 13px;">99 students in 6 grades. Days are student-days: a student counts once a day, however many classrooms they attend.</div></div>
+              <div role="group" aria-label="Rows" class="pp-seg"><button type="button" class="" aria-pressed="false">Grades only</button><button type="button" class="" aria-pressed="false">With students</button></div>
+            </div>
+            <div class="pb" style="gap: 10px; padding-bottom: 10px; border-bottom: 0px;">
+              <div class="pp-toolbar">
+                <label class="pp-search" style="width: 260px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Search by name or student ID" aria-label="Search students"></label>
+                <div role="group" aria-label="Show" class="pp-chips">
+                  <button type="button" class="pp-chip on" aria-pressed="true"><span class="sc-interp">Everyone</span> <b><span class="sc-interp">99</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Under 90% present</span> <b><span class="sc-interp">14</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Fewer school days</span> <b><span class="sc-interp">45</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Any excused</span> <b><span class="sc-interp">21</span></b></button>
+                </div>
+                <span class="pp-spacer"></span>
+                <select class="pp-select" aria-label="Sort students" style="width: 190px;"><option>Grade, then name</option><option>Lowest present rate</option><option>Most absences</option></select>
+              </div>
+              <div role="group" aria-label="Grade" class="pp-chips">
+                <button type="button" class="pp-chip on" aria-pressed="true"><span class="sc-interp">All</span> <b><span class="sc-interp">99</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">UKG</span> <b><span class="sc-interp">17</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 4</span> <b><span class="sc-interp">15</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 5</span> <b><span class="sc-interp">30</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 6</span> <b><span class="sc-interp">2</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 9</span> <b><span class="sc-interp">18</span></b></button><button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 10</span> <b><span class="sc-interp">17</span></b></button>
+              </div>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="sc-table" aria-label="Kartik 2083 attendance by grade and student">
+                <thead><tr><th scope="col">Grade or student</th><th scope="col">School days</th><th scope="col">Present</th><th scope="col">Absent</th><th scope="col">Excused</th><th scope="col">Present rate</th></tr></thead>
+                
+                  <tbody>
+                    <tr class="gl">
+                      <th scope="rowgroup" style="text-align: left; font-weight: 600; padding: 6px 8px; background: inherit inherit inherit inherit inherit inherit inherit;"><button type="button" class="sc-exp" aria-expanded="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span class="pp-grade"><span class="sc-interp">UKG</span></span><span class="pp-badge neutral" style="height: 20px; font-size: 11px;"><span class="sc-interp">reported as PPC</span></span><span style="font-weight: 500; color: var(--text-secondary);"><span class="sc-interp">17</span> students</span></button></th>
+                      <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">242</span></td><td class="num"><span class="sc-interp">9</span></td><td class="num"><span class="sc-interp">4</span></td>
+                      <td><span class="sc-rate"><span class="bar"><span style="width: 95%;"></span></span><b><span class="sc-interp">94.9%</span></b></span></td>
+                    </tr>
+                    
+                      
+                        <tr class="row st">
+                          <td><b style="font-weight: 600;"><span class="sc-interp">Aafrin Khatun</span></b> <span class="pp-mono"><span class="sc-interp">DPPSW-2026-00019</span></span></td>
+                          <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">0</span></td><td class="num"><span class="sc-interp">0</span></td>
+                          <td><span class="sc-rate"><span class="bar"><span class="" style="width: 100%;"></span></span><span class="sc-interp">100.0%</span></span></td>
+                        </tr>
+                      
+                        <tr class="row st">
+                          <td><b style="font-weight: 600;"><span class="sc-interp">Aaisha Khatun</span></b> <span class="pp-mono"><span class="sc-interp">DPPSW-2026-00012</span></span></td>
+                          <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">12</span></td><td class="num"><span class="sc-interp">2</span></td><td class="num"><span class="sc-interp">1</span></td>
+                          <td><span class="sc-rate"><span class="bar"><span class="low" style="width: 80%;"></span></span><span class="sc-interp">80.0%</span></span></td>
+                        </tr>
+                      
+                        <tr class="row st">
+                          <td><b style="font-weight: 600;"><span class="sc-interp">Abdul Karim</span></b> <span class="pp-mono"><span class="sc-interp">DPPSW-2026-00113</span></span></td>
+                          <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">13</span></td><td class="num"><span class="sc-interp">1</span></td><td class="num"><span class="sc-interp">1</span></td>
+                          <td><span class="sc-rate"><span class="bar"><span class="low" style="width: 87%;"></span></span><span class="sc-interp">86.7%</span></span></td>
+                        </tr>
+                      
+                        <tr class="row st">
+                          <td><b style="font-weight: 600;"><span class="sc-interp">Chandan Gurung</span></b> <span class="pp-mono"><span class="sc-interp">DPPSW-2026-00207</span></span></td>
+                          <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">13</span></td><td class="num"><span class="sc-interp">2</span></td><td class="num"><span class="sc-interp">0</span></td>
+                          <td><span class="sc-rate"><span class="bar"><span class="low" style="width: 87%;"></span></span><span class="sc-interp">86.7%</span></span></td>
+                        </tr>
+                      
+                      <tr class="more"><td colspan="6"><span class="sc-interp">13 more in UKG · Show all</span></td></tr>
+                    
+                  </tbody>
+                
+                  <tbody>
+                    <tr class="gl">
+                      <th scope="rowgroup" style="text-align: left; font-weight: 600; padding: 6px 8px; background: inherit inherit inherit inherit inherit inherit inherit;"><button type="button" class="sc-exp" aria-expanded="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span class="pp-grade"><span class="sc-interp">Grade 4</span></span><span style="font-weight: 500; color: var(--text-secondary);"><span class="sc-interp">15</span> students</span></button></th>
+                      <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">186</span></td><td class="num"><span class="sc-interp">6</span></td><td class="num"><span class="sc-interp">3</span></td>
+                      <td><span class="sc-rate"><span class="bar"><span style="width: 95%;"></span></span><b><span class="sc-interp">95.4%</span></b></span></td>
+                    </tr>
+                    
+                      
+                        <tr class="row st">
+                          <td><b style="font-weight: 600;"><span class="sc-interp">Ankush Chaudhary</span></b> <span class="pp-mono"><span class="sc-interp">DPPSW-2026-00141</span></span> <span class="pp-badge warn" style="height: 20px; font-size: 11px;"><span class="sc-interp">2 days not taken</span></span></td>
+                          <td class="num"><span class="sc-interp">13</span></td><td class="num"><span class="sc-interp">13</span></td><td class="num"><span class="sc-interp">0</span></td><td class="num"><span class="sc-interp">0</span></td>
+                          <td><span class="sc-rate"><span class="bar"><span class="" style="width: 100%;"></span></span><span class="sc-interp">100.0%</span></span></td>
+                        </tr>
+                      
+                        <tr class="row st">
+                          <td><b style="font-weight: 600;"><span class="sc-interp">Anish Chaudhary</span></b> <span class="pp-mono"><span class="sc-interp">DPPSW-2026-00142</span></span> <span class="pp-badge warn" style="height: 20px; font-size: 11px;"><span class="sc-interp">2 days not taken</span></span></td>
+                          <td class="num"><span class="sc-interp">13</span></td><td class="num"><span class="sc-interp">12</span></td><td class="num"><span class="sc-interp">1</span></td><td class="num"><span class="sc-interp">0</span></td>
+                          <td><span class="sc-rate"><span class="bar"><span class="" style="width: 92%;"></span></span><span class="sc-interp">92.3%</span></span></td>
+                        </tr>
+                      
+                      <tr class="more"><td colspan="6"><span class="sc-interp">13 more in Grade 4 · Show all</span></td></tr>
+                    
+                  </tbody>
+                
+                  <tbody>
+                    <tr class="gl">
+                      <th scope="rowgroup" style="text-align: left; font-weight: 600; padding: 6px 8px; background: inherit inherit inherit inherit inherit inherit inherit;"><button type="button" class="sc-exp" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span class="pp-grade"><span class="sc-interp">Grade 5</span></span><span style="font-weight: 500; color: var(--text-secondary);"><span class="sc-interp">30</span> students</span></button></th>
+                      <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">404</span></td><td class="num"><span class="sc-interp">21</span></td><td class="num"><span class="sc-interp">10</span></td>
+                      <td><span class="sc-rate"><span class="bar"><span style="width: 93%;"></span></span><b><span class="sc-interp">92.9%</span></b></span></td>
+                    </tr>
+                    
+                  </tbody>
+                
+                  <tbody>
+                    <tr class="gl">
+                      <th scope="rowgroup" style="text-align: left; font-weight: 600; padding: 6px 8px; background: inherit inherit inherit inherit inherit inherit inherit;"><button type="button" class="sc-exp" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span class="pp-grade"><span class="sc-interp">Grade 6</span></span><span style="font-weight: 500; color: var(--text-secondary);"><span class="sc-interp">2</span> students</span></button></th>
+                      <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">29</span></td><td class="num"><span class="sc-interp">1</span></td><td class="num"><span class="sc-interp">0</span></td>
+                      <td><span class="sc-rate"><span class="bar"><span style="width: 97%;"></span></span><b><span class="sc-interp">96.7%</span></b></span></td>
+                    </tr>
+                    
+                  </tbody>
+                
+                  <tbody>
+                    <tr class="gl">
+                      <th scope="rowgroup" style="text-align: left; font-weight: 600; padding: 6px 8px; background: inherit inherit inherit inherit inherit inherit inherit;"><button type="button" class="sc-exp" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span class="pp-grade"><span class="sc-interp">Grade 9</span></span><span style="font-weight: 500; color: var(--text-secondary);"><span class="sc-interp">18</span> students</span></button></th>
+                      <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">254</span></td><td class="num"><span class="sc-interp">12</span></td><td class="num"><span class="sc-interp">4</span></td>
+                      <td><span class="sc-rate"><span class="bar"><span style="width: 94%;"></span></span><b><span class="sc-interp">94.1%</span></b></span></td>
+                    </tr>
+                    
+                  </tbody>
+                
+                  <tbody>
+                    <tr class="gl">
+                      <th scope="rowgroup" style="text-align: left; font-weight: 600; padding: 6px 8px; background: inherit inherit inherit inherit inherit inherit inherit;"><button type="button" class="sc-exp" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><span class="pp-grade"><span class="sc-interp">Grade 10</span></span><span style="font-weight: 500; color: var(--text-secondary);"><span class="sc-interp">17</span> students</span></button></th>
+                      <td class="num"><span class="sc-interp">15</span></td><td class="num"><span class="sc-interp">246</span></td><td class="num"><span class="sc-interp">6</span></td><td class="num"><span class="sc-interp">3</span></td>
+                      <td><span class="sc-rate"><span class="bar"><span style="width: 96%;"></span></span><b><span class="sc-interp">96.5%</span></b></span></td>
+                    </tr>
+                    
+                  </tbody>
+                
+                <tbody>
+                  <tr class="grp"><td>All grades · 99 students</td><td class="num">15</td><td class="num">1,361</td><td class="num">55</td><td class="num">24</td><td class="num"><b>94.5%</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pf" style="background: transparent;"><span class="pp-faint">Grade rows always count every student in the grade. Search, chips and presets change what's shown here, not what's downloaded.</span></div>
+          </section>
+        </div>
+
+        <aside class="side pp-panel" aria-labelledby="dl-h">
+          <div class="ph"><div><h2 class="pp-h2" id="dl-h">Download</h2><div class="pp-faint" style="font-size: 13px;">Kartik 2083 · 99 students · 6 grades</div></div></div>
+          <div class="pb">
+            <div class="pp-kv"><span>Month</span><b>Kartik 2083 · Oct 17 – Nov 15, 2026</b></div>
+            <div class="pp-kv"><span>School days</span><b>15 on the calendar</b></div>
+            <div class="pp-kv"><span>Missing classroom-days</span><b style="color: var(--state-warning-fg);">3</b></div>
+            <div class="pp-kv"><span>Format</span><b>Set for your school</b></div>
+            <div class="pp-kv"><span>Grade names</span><b>The reporting body's, yours beside</b></div>
+          </div>
+          <div class="pb">
+            <div class="pp-callout warn"><span><b>12 students have no reporting ID yet.</b> The report lists them with the ID blank. <a class="pp-link" href="#ids">Add IDs</a></span></div>
+          </div>
+          <div class="pb">
+            <label class="pp-check-row" style="justify-content: flex-start; gap: 10px; align-items: flex-start;"><input type="checkbox" style="margin-top: 2px;"><span><b style="font-weight: 600; display: block;">Download with 3 days missing</b><span class="pp-faint">Students in those classrooms will show 13 or 14 school days.</span></span></label>
+          </div>
+          <div class="pf">
+            <button type="button" class="pp-btn" disabled="">Download report</button>
+            <span class="pp-faint" style="flex-basis: 100%;">Fill the missing days, or tick the box, to download. The file follows the reporting format your school's settings call for.</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div></div></div></div>
+
+
+
+</body></html>

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Students · roster" board from the Students: roster, families, enrollments, add student, import, reports design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Students · roster</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="school.css">
+<link rel="stylesheet" href="students.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="Main"><div class="pp">
+  <nav class="pp-crumbs" aria-label="Breadcrumb"><span>Home</span><span>›</span><span>Academics</span><span>›</span><b>Students</b></nav>
+  <div class="pp-pane">
+    <h1 class="sc-sr">Students</h1>
+    <nav class="sc-tabs" aria-label="Students">
+      <a class="on" href="Main.html" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 8M22 21c0-3-2-6-5-7"></path></svg>Students <b>261</b></a>
+      <a href="Families.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Families <b>[n]</b></a>
+      <a href="Admissions.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16v16H4zM4 10h16M10 4v16"></path></svg>Enrollments <b>6 pending</b></a>
+      <span class="end" style="display: flex; gap: 8px; align-items: center; padding-bottom: 6px;">
+        <a class="st-act blue" href="Import.html"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M5 21h14"></path></svg></i>Import students</a>
+        <a class="st-act teal" href="Reports.html"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h5"></path></svg></i>Reports</a>
+        <a class="st-act primary" href="AddStudent.html"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></i>Add student</a>
+      </span>
+    </nav>
+
+    <div class="pp-body">
+      <div class="sc-pulse" role="region" aria-label="Where your students stand">
+        <div class="hd"><span>Academic year <b>2083</b></span><span>·</span><span>13 grades</span><span class="pp-spacer"></span><span>Wednesday, 18 November</span></div>
+        <section aria-labelledby="p1">
+          <span class="lab" id="p1"><i style="background: var(--crayon-violet);"></i>Enrolled</span>
+          <span class="big"><b>261</b><span>active students</span></span>
+          <span class="sc-cover" role="img" aria-label="Students by band: pre-primary 15, Grades 1 to 5 147, Grades 6 to 8 58, Grades 9 to 12 41"><span class="done" style="flex: 15 1 0%; background: var(--crayon-violet);"></span><span class="done" style="flex: 147 1 0%; background: var(--crayon-blue);"></span><span class="done" style="flex: 58 1 0%; background: var(--crayon-teal);"></span><span class="done" style="flex: 41 1 0%; background: var(--crayon-orange);"></span></span>
+          <span class="cap"><span>Pre-primary 15 · Grades 1–5 147 · 6–8 58 · 9–12 41</span></span>
+        </section>
+        <section aria-labelledby="p2">
+          <span class="lab" id="p2"><i style="background: var(--crayon-teal);"></i>Here today</span>
+          <span class="big"><b>61</b><span>present · 2 absent or late</span></span>
+          <span class="sc-cover" role="img" aria-label="63 of 261 students marked today"><span class="done" style="flex: 63 1 0%;"></span><span style="flex: 198 1 0%;"></span></span>
+          <span class="cap"><span>198 of 261 not marked yet</span><a class="go" href="#attendance">Open attendance</a></span>
+        </section>
+        <section aria-labelledby="p3">
+          <span class="lab" id="p3"><i style="background: var(--crayon-orange);"></i>To check</span>
+          <div class="sc-flags" role="group" aria-label="Show students to check">
+            <button type="button" class="sc-flag red " aria-pressed="false"><b>9</b>low attendance</button>
+            <button type="button" class="sc-flag orange " aria-pressed="false"><b>113</b>in no classroom</button>
+            <button type="button" class="sc-flag gold " aria-pressed="false"><b>13</b>may be duplicates or re-admissions</button>
+            <button type="button" class="sc-flag gold " aria-pressed="false"><b>[n]</b>no guardian phone</button>
+            <button type="button" class="sc-flag orange " aria-pressed="false"><b>3</b>look like test records</button>
+          </div>
+          <span class="cap"><span>Pick one to show those students</span></span>
+        </section>
+      </div>
+
+      <div class="pp-toolbar">
+        <label class="pp-search" style="width: 340px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Name, student ID, guardian or phone" aria-label="Search students"></label>
+        <select class="pp-select" aria-label="Classroom" style="width: 180px;"><option>All classrooms</option></select>
+        <select class="pp-select" aria-label="Status" style="width: 170px;"><option>Active and pending</option><option>Active</option><option>Pending</option><option>Suspended</option><option>Left</option><option>All</option></select>
+        <span class="pp-spacer"></span>
+        <div role="group" aria-label="Group by" class="pp-seg">
+          <button type="button" class="on" aria-pressed="true">By grade</button>
+          <button type="button" class="" aria-pressed="false">By family</button>
+        </div>
+        <button type="button" class="pp-btn pp-btn--outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"></path></svg>Export</button>
+      </div>
+
+      <div class="pp-row" style="gap: 8px; margin-top: -6px;">
+        <div role="group" aria-label="Grade" class="pp-chips">
+          
+            <button type="button" class="pp-chip on" aria-pressed="true"><span class="sc-interp">All</span> <b><span class="sc-interp">261</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">ECD</span> <b><span class="sc-interp">15</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 1</span> <b><span class="sc-interp">13</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 2</span> <b><span class="sc-interp">65</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 3</span> <b><span class="sc-interp">35</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 4</span> <b><span class="sc-interp">20</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 5</span> <b><span class="sc-interp">14</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 6</span> <b><span class="sc-interp">17</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 7</span> <b><span class="sc-interp">23</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 8</span> <b><span class="sc-interp">18</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 9</span> <b><span class="sc-interp">15</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 10</span> <b><span class="sc-interp">17</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 11</span> <b><span class="sc-interp">1</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 12</span> <b><span class="sc-interp">8</span></b></button>
+          
+        </div>
+        <span class="pp-spacer"></span>
+        <span class="pp-muted" aria-live="polite" style="font-size: 13px;"><span class="sc-interp">Showing all 261 students</span></span>
+        
+      </div>
+
+      <div class="sc-legend" role="group" aria-label="Colour key">
+        <span class="grp"><span class="k">Attendance, 30 days</span><span class="st-meter" style="min-width: 0px;"><span class="bar" style="width: 28px;"><span style="width: 100%;"></span></span></span>90% and up<span class="st-meter" style="min-width: 0px;"><span class="bar" style="width: 28px;"><span class="low" style="width: 100%;"></span></span></span>80–89%<span class="st-meter" style="min-width: 0px;"><span class="bar" style="width: 28px;"><span class="bad" style="width: 100%;"></span></span></span>below 80%</span>
+        <span class="grp"><span class="k">Family</span><span class="st-sib">2 siblings</span>others in this school</span>
+        <span class="grp"><span class="k">Status</span><span class="pp-badge ok">Active</span><span class="pp-badge info">Pending</span><span class="pp-badge neutral">Left</span></span>
+      </div>
+
+      <div class="sc-tablebox" style="overflow-x: auto;">
+        <table class="st-list" aria-label="Students">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 36px;"><input class="pp-check" type="checkbox" aria-label="Select all shown"></th>
+              <th scope="col">Student</th>
+              <th scope="col">Classrooms</th>
+              <th scope="col">Primary guardian</th>
+              <th scope="col">Family</th>
+              <th scope="col">Attendance, 30 days</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="sc-sr">Quick look</span></th>
+            </tr>
+          </thead>
+          
+            <tbody>
+              <tr class="grp"><th scope="rowgroup" colspan="8" style="text-align: left; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0px; color: var(--text-primary); background: transparent; padding: 0px; border: 0px;"><span class="sc-interp">Grade 2</span> · <span class="sc-interp">65 students</span></th></tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Abdul Karim"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">AK</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Abdul Karim</span><span class="flag"><span class="sc-interp">May be a duplicate</span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00113</span></span></span></span></td>
+                  <td><span class="pp-faint" style="font-size: 13px;"><span class="sc-interp">No classroom</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">RK</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Rahim Karim</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="" style="width: 100%;"></span></span><b><span class="sc-interp">100%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Abdul Karim" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Abdul Karim"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">AK</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Abdul Karim</span><span class="flag"><span class="sc-interp">May be a duplicate</span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00104</span></span></span></span></td>
+                  <td><span class="pp-faint" style="font-size: 13px;"><span class="sc-interp">No classroom</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">RK</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Rahim Karim</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="" style="width: 100%;"></span></span><b><span class="sc-interp">100%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Abdul Karim" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Abdul Karim"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">AK</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Abdul Karim</span><span class="flag"><span class="sc-interp">May be a duplicate</span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00109</span></span></span></span></td>
+                  <td><span class="pp-faint" style="font-size: 13px;"><span class="sc-interp">No classroom</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">RK</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Rahim Karim</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="bad" style="width: 0%;"></span></span><b><span class="sc-interp">0%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Abdul Karim" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Abdul Ansari"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">AA</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Abdul Ansari</span><span class="flag"><span class="sc-interp"></span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00119</span></span></span></span></td>
+                  <td><span class="pp-faint" style="font-size: 13px;"><span class="sc-interp">No classroom</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">OA</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Ojir Ansari</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="" style="width: 100%;"></span></span><b><span class="sc-interp">100%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Abdul Ansari" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Aashik Chaudhary"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">AC</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Aashik Chaudhary</span><span class="flag"><span class="sc-interp"></span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00065</span></span></span></span></td>
+                  <td><span class="pp-faint" style="font-size: 13px;"><span class="sc-interp">No classroom</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">RC</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Ram Chaudhary</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="none"><span class="sc-interp">No phone</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="bad" style="width: 0%;"></span></span><b><span class="sc-interp">—</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Aashik Chaudhary" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+              <tr><td colspan="8" style="font-size: 13px; padding-left: 48px;"><a class="pp-link" href="#more"><span class="sc-interp">Show all 65 in Grade 2</span></a></td></tr>
+            </tbody>
+          
+            <tbody>
+              <tr class="grp"><th scope="rowgroup" colspan="8" style="text-align: left; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0px; color: var(--text-primary); background: transparent; padding: 0px; border: 0px;"><span class="sc-interp">Grade 6</span> · <span class="sc-interp">17 students</span></th></tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Priya Adhikari"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-gold" aria-hidden="true"><span class="sc-interp">PA</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Priya Adhikari</span><span class="flag"><span class="sc-interp">May be re-admitted</span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00267</span></span></span></span></td>
+                  <td><span class="" style="font-size: 13px;"><span class="sc-interp">4 classrooms</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">MA</span></span><span class="pp-av pp-av--sm h-orange"><span class="sc-interp">GA</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Mohan Adhikari</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="" style="width: 100%;"></span></span><b><span class="sc-interp">100%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Priya Adhikari" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Chandan Gurung"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">CG</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Chandan Gurung</span><span class="flag"><span class="sc-interp"></span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00207</span></span></span></span></td>
+                  <td><span class="" style="font-size: 13px;"><span class="sc-interp">4 classrooms</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">HG</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Hari Gurung</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="bad" style="width: 67%;"></span></span><b><span class="sc-interp">67%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Chandan Gurung" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Liam Import_49159"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">LI</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Liam Import_49159</span><span class="flag"><span class="sc-interp">Looks like a test record</span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00297</span></span></span></span></td>
+                  <td><span class="pp-faint" style="font-size: 13px;"><span class="sc-interp">No classroom</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">NG</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">No guardian</span></span> <span class="rel"><span class="sc-interp"></span></span></span><span class="none"><span class="sc-interp">No phone</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="bad" style="width: 0%;"></span></span><b><span class="sc-interp">—</span></b></span></td>
+                  <td><span class="pp-badge info"><span class="sc-interp">Pending</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Liam Import_49159" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+              <tr><td colspan="8" style="font-size: 13px; padding-left: 48px;"><a class="pp-link" href="#more"><span class="sc-interp">Show all 17 in Grade 6</span></a></td></tr>
+            </tbody>
+          
+            <tbody>
+              <tr class="grp"><th scope="rowgroup" colspan="8" style="text-align: left; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0px; color: var(--text-primary); background: transparent; padding: 0px; border: 0px;"><span class="sc-interp">Grade 7</span> · <span class="sc-interp">23 students</span></th></tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Bindu Adhikari"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">BA</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Bindu Adhikari</span><span class="flag"><span class="sc-interp"></span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00289</span></span></span></span></td>
+                  <td><span class="" style="font-size: 13px;"><span class="sc-interp">5 classrooms</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">SA</span></span><span class="pp-av pp-av--sm h-orange"><span class="sc-interp">KA</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Sita Adhikari</span></span> <span class="rel"><span class="sc-interp">Mother</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="bad" style="width: 0%;"></span></span><b><span class="sc-interp">—</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Bindu Adhikari" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Aarav Gurung"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">AG</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Aarav Gurung</span><span class="flag"><span class="sc-interp"></span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00237</span></span></span></span></td>
+                  <td><span class="" style="font-size: 13px;"><span class="sc-interp">5 classrooms</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">DG</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Dil Gurung</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="bad" style="width: 67%;"></span></span><b><span class="sc-interp">67%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Aarav Gurung" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Aditya Kapar"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">AK</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Aditya Kapar</span><span class="flag"><span class="sc-interp"></span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00122</span></span></span></span></td>
+                  <td><span class="" style="font-size: 13px;"><span class="sc-interp">5 classrooms</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">SK</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Suresh Kapar</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td></td>
+                  <td><span class="st-meter"><span class="bar"><span class="bad" style="width: 67%;"></span></span><b><span class="sc-interp">67%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Aditya Kapar" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+                <tr>
+                  <td><input class="pp-check" type="checkbox" aria-label="Select Aastha Gupta"></td>
+                  <td><span class="st-who"><span class="pp-av pp-av--sm h-gold" aria-hidden="true"><span class="sc-interp">AG</span></span><span style="min-width: 0px;"><b><span class="sc-interp">Aastha Gupta</span><span class="flag"><span class="sc-interp"></span></span></b><span class="id"><span class="sc-interp">DPPSW-2026-00081</span></span></span></span></td>
+                  <td><span class="" style="font-size: 13px;"><span class="sc-interp">5 classrooms</span></span></td>
+                  <td><span class="st-g"><span class="st-gav" aria-hidden="true"><span class="pp-av pp-av--sm h-blue"><span class="sc-interp">AG</span></span><span class="pp-av pp-av--sm h-orange"><span class="sc-interp">RG</span></span><span class="pp-av pp-av--sm h-teal"><span class="sc-interp">SG</span></span><span class="more"><span class="sc-interp">+1</span></span></span><span style="display: flex; flex-direction: column; min-width: 0px;"><span><span class="nm"><span class="sc-interp">Anil Gupta</span></span> <span class="rel"><span class="sc-interp">Father</span></span></span><span class="ph"><span class="sc-interp">[phone]</span></span></span></span></td>
+                  <td><span class="st-sib"><span class="sc-interp">2 siblings</span></span></td>
+                  <td><span class="st-meter"><span class="bar"><span class="" style="width: 100%;"></span></span><b><span class="sc-interp">100%</span></b></span></td>
+                  <td><span class="pp-badge ok"><span class="sc-interp">Active</span></span></td>
+                  <td style="text-align: right;"><a class="pp-icon-btn" href="QuickLook.html" aria-label="Quick look at Aastha Gupta" style="display: inline-grid;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></td>
+                </tr>
+              
+              <tr><td colspan="8" style="font-size: 13px; padding-left: 48px;"><a class="pp-link" href="#more"><span class="sc-interp">Show all 23 in Grade 7</span></a></td></tr>
+            </tbody>
+          
+        </table>
+      </div></div>
+    </div>
+  </div></div></div>
+
+
+
+</body></html>

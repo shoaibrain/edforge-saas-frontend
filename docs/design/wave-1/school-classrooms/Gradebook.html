@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Gradebook · classwork marks across classrooms (?tab=gradebook)" board from the School-wide Classrooms: list, Gradebook, Policies, Attendance design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Gradebook</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="school.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="Gradebook"><div class="pp">
+  <div class="pp-crumbs"><span>Home</span><span>›</span><span>Academics</span><span>›</span><span>Classrooms</span><span>›</span><b>Gradebook</b></div>
+  <div class="pp-pane">
+    <h1 class="sc-sr">Classrooms</h1>
+    <nav class="sc-tabs" aria-label="Classrooms">
+      <a href="Main.html">Classrooms <b>8</b></a>
+      <a class="on" href="Gradebook.html" aria-current="page">Gradebook</a>
+      <a href="Policies.html">Grading policies</a>
+      <a href="Attendance.html">Attendance</a>
+      <span class="end"><button type="button" class="pp-btn pp-btn--sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New classroom</button></span>
+    </nav>
+
+    <div class="pp-body">
+      <div class="pp-row" style="align-items: flex-start;">
+        <button type="button" class="sc-yrchip" style="height: 44px; align-self: center;" aria-haspopup="true" aria-label="Academic year 2083, current. Change">Academic year <b>2083</b><span class="pp-badge ok">Current</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+        <div role="group" aria-label="Term" class="sc-terms">
+          <button type="button" class="sc-term on" aria-pressed="true"><b>First term · now</b><span>Grades due 30 Poush · 57 days left</span></button>
+          <button type="button" class="sc-term" aria-pressed="false"><b>Second term</b><span>Magh to Chaitra</span></button>
+        </div>
+        <span class="pp-spacer"></span>
+        <a class="pp-badge neutral" href="Policies.html" style="text-decoration: none; height: 32px; padding: 0px 12px;">Standard grading policy · pass mark 35% · A+ to E</a>
+        <div role="group" aria-label="Gradebook view" class="pp-seg">
+          <button type="button" class="on" aria-pressed="true">Classrooms</button>
+          <a href="Insights.html" class="pp-btn pp-btn--ghost pp-btn--sm" style="height: 30px; padding: 0px 10px; font-weight: 500;">Insights</a>
+        </div>
+      </div>
+
+      <div class="sc-pulse" role="region" aria-label="First term so far">
+        <section aria-labelledby="g1-h">
+          <span class="lab" id="g1-h"><i style="background: var(--crayon-violet);"></i>Classwork marks</span>
+          <span class="big"><b>3 of 8</b><span>classrooms have marks</span></span>
+          <span class="sc-cover" role="img" aria-label="3 marking, 5 not started"><span class="part" style="flex: 3 1 0%;"></span><span style="flex: 5 1 0%;"></span></span>
+          <span class="cap"><span>5 not started · none ready to finalize yet</span></span>
+        </section>
+        <section aria-labelledby="g2-h">
+          <span class="lab" id="g2-h"><i style="background: var(--crayon-orange);"></i>To check</span>
+          <div class="sc-flags">
+            <button type="button" class="sc-flag orange on" aria-pressed="true"><b>13</b>blank marks</button>
+            <button type="button" class="sc-flag gold" aria-pressed="false"><b>6</b>zero on everything</button>
+          </div>
+          <span class="cap"><span>Blanks are left out of averages. A student with 0 on every assessment is usually an entry slip.</span></span>
+        </section>
+        <section aria-labelledby="g3-h">
+          <span class="lab" id="g3-h"><i style="background: var(--crayon-blue);"></i>Term exams</span>
+          <span class="big"><b>Not scheduled</b></span>
+          <span class="cap"><span>The term result comes from exams and result cards</span><a class="go" href="#exams">Open Exams →</a></span>
+        </section>
+      </div>
+
+      <div class="pp-toolbar">
+        <label class="pp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Search classroom or teacher" aria-label="Search classrooms"></label>
+        <div role="group" aria-label="Marking status" class="pp-chips">
+          <button type="button" class="pp-chip" aria-pressed="false">All <b>8</b></button>
+          <button type="button" class="pp-chip" aria-pressed="false">Not started <b>5</b></button>
+          <button type="button" class="pp-chip" aria-pressed="false">Marking <b>3</b></button>
+          <button type="button" class="pp-chip" aria-pressed="false">Ready to finalize <b>0</b></button>
+          <button type="button" class="pp-chip" aria-pressed="false">Finalized <b>0</b></button>
+        </div>
+        <span class="pp-spacer"></span>
+        <select class="pp-select" aria-label="Teacher" style="width: 170px;"><option>All teachers</option><option>Ramesh Adhikari</option><option>Sunita Thapa</option><option>Kishor KC</option></select>
+        <button type="button" class="pp-btn pp-btn--outline">Export</button>
+      </div>
+      <div class="pp-row" style="gap: 8px; margin-top: -8px;"><span class="pp-muted" style="font-size: 13px;">Showing 2 of 8 · classrooms with blank marks</span><button type="button" class="pp-btn pp-btn--ghost pp-btn--sm">Show all</button></div>
+
+      <div class="pp-split">
+        <div class="main">
+          <div class="sc-tablebox" style="overflow-x: auto;">
+            <table class="sc-table" aria-label="Classwork marks by classroom, First term">
+              <thead>
+                <tr>
+                  <th scope="col">Classroom</th>
+                  <th scope="col">Assessments</th>
+                  <th scope="col">Marks entered</th>
+                  <th scope="col">Classwork average</th>
+                  <th scope="col">Below pass</th>
+                  <th scope="col">Term exam</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px);">Open marks</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row sel">
+                  <td><span class="who"><span class="sc-sw cv-violet" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path></svg></span><span><b>World Around Us</b><span class="pp-faint" style="font-size: 12px;">UKG · Ramesh Adhikari</span></span></span></td>
+                  <td class="num">4</td>
+                  <td><span class="sc-prog"><span class="bar"><span style="width: 96%;"></span></span>65 of 68 · <b style="color: var(--state-warning-fg); font-weight: 600;">3 blank</b></span></td>
+                  <td class="num"><b>42.2%</b></td>
+                  <td><span class="pp-faint">Not judged · pre-primary</span></td>
+                  <td><span class="pp-badge neutral">Not scheduled</span></td>
+                  <td><span class="pp-badge orange">Marking</span></td>
+                  <td style="text-align: right;"><a class="pp-link" href="#progress" style="font-size: 13px;" aria-label="Open marks, World Around Us">Open marks</a></td>
+                </tr>
+                <tr class="row">
+                  <td><span class="who"><span class="sc-sw cv-orange" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"></path></svg></span><span><b>Social Studies 5B</b><span class="pp-faint" style="font-size: 12px;">Grade 5 · Ramesh Adhikari</span></span></span></td>
+                  <td class="num">1</td>
+                  <td><span class="sc-prog"><span class="bar"><span style="width: 33%;"></span></span>5 of 15 · <b style="color: var(--state-warning-fg); font-weight: 600;">10 blank</b></span></td>
+                  <td class="num"><b>88.2%</b></td>
+                  <td><span class="pp-mark plain">0</span></td>
+                  <td><span class="pp-badge neutral">Not scheduled</span></td>
+                  <td><span class="pp-badge orange">Marking</span></td>
+                  <td style="text-align: right;"><a class="pp-link" href="#progress" style="font-size: 13px;" aria-label="Open marks, Social Studies 5B">Open marks</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section aria-labelledby="all-h" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="pp-row"><h3 class="pp-h2" id="all-h" style="font-size: 15px;">The other 6, when “All” is picked</h3><span class="pp-spacer"></span><span class="pp-faint">Same columns; shown here in short</span></div>
+            <div class="sc-tablebox">
+              <table class="sc-table" aria-label="Other classrooms">
+                <tbody>
+                  <tr class="row"><td><b style="font-weight: 600;">Physical Health 10A</b> <span class="pp-faint">Grade 10 · Sunita Thapa</span></td><td class="num">1</td><td><span class="sc-prog"><span class="bar"><span style="width: 100%;"></span></span>3 of 3</span></td><td class="num"><b>85.0%</b></td><td><span class="pp-mark plain">0</span></td><td><span class="pp-badge orange">Marking</span> <span class="pp-faint">only Participation so far</span></td></tr>
+                  <tr class="row"><td><b style="font-weight: 600;">Grade 5 Section B</b> <span class="pp-faint">Math · Sunita Thapa</span></td><td class="num">0</td><td class="pp-faint">No assessments yet</td><td class="pp-faint">—</td><td class="pp-faint">—</td><td><span class="pp-badge neutral">Not started</span></td></tr>
+                  <tr class="row"><td><b style="font-weight: 600;">Opt. Math, Grades 9 and 10</b> <span class="pp-faint">Ramesh Adhikari</span></td><td class="num">0</td><td class="pp-faint">No assessments yet</td><td class="pp-faint">—</td><td class="pp-faint">—</td><td><span class="pp-badge neutral">Not started</span></td></tr>
+                  <tr class="row"><td><b style="font-weight: 600;">Social Studies 4B</b> <span class="pp-faint">Grade 4 · Kishor KC</span></td><td class="num">0</td><td class="pp-faint">No assessments yet</td><td class="pp-faint">—</td><td class="pp-faint">—</td><td><span class="pp-badge neutral">Not started</span></td></tr>
+                  <tr class="row"><td><b style="font-weight: 600;">Physical Health 9B</b> <span class="pp-faint">Grade 9 · Sunita Thapa</span></td><td class="num">0</td><td class="pp-faint">No assessments yet</td><td class="pp-faint">—</td><td class="pp-faint">—</td><td><span class="pp-badge neutral">Not started</span></td></tr>
+                  <tr class="row"><td><b style="font-weight: 600;">Environment, Population &amp; Health 6A</b> <span class="pp-faint">Ramesh Adhikari</span></td><td class="num">0</td><td class="pp-faint">No assessments yet</td><td class="pp-faint">—</td><td class="pp-faint">—</td><td><span class="pp-badge neutral">Not started</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <p class="pp-faint" style="margin: 0px;">Marks entered = marks recorded out of students × assessments. Status: Not started (no assessments), Marking, Ready to finalize (every weighted category has an assessment, every student is marked or excused, and the grades-due window is open), Finalized. Averages leave blanks out and use this term only. Pre-primary classrooms show marks without pass or fail.</p>
+        </div>
+
+        <aside class="side pp-panel" aria-labelledby="gp-h">
+          <div class="ph">
+            <span class="sc-sw cv-violet" aria-hidden="true" style="width: 48px; height: 48px; border-radius: 14px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg></span>
+            <div style="flex: 1 1 auto; min-width: 0px;">
+              <h2 class="pp-h2" id="gp-h">World Around Us</h2>
+              <div class="pp-faint" style="font-size: 13px;">First term · 17 students · Ramesh Adhikari</div>
+            </div>
+            <button type="button" class="pp-icon-btn" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+          </div>
+          <div class="pb">
+            <div class="pp-callout warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top: 2px; flex: 0 0 auto;" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg><span><b>6 students have 0 on every assessment.</b> Check whether these are entry slips, missing work or absences before the term closes.</span></div>
+          </div>
+          <div class="pb">
+            <div class="pp-row"><span class="pp-eyebrow">Letters so far</span><span class="pp-spacer"></span><span class="pp-faint">classwork average 42.2%</span></div>
+            <div class="sc-hbar"><b>A+</b><span class="bar"><span style="width: 50%;"></span></span><span class="n">4</span></div>
+            <div class="sc-hbar"><b>B+</b><span class="bar"><span style="width: 25%;"></span></span><span class="n">2</span></div>
+            <div class="sc-hbar"><b>B</b><span class="bar"><span style="width: 12.5%;"></span></span><span class="n">1</span></div>
+            <div class="sc-hbar"><b>C+</b><span class="bar"><span style="width: 12.5%;"></span></span><span class="n">1</span></div>
+            <div class="sc-hbar"><b>C</b><span class="bar"><span style="width: 12.5%;"></span></span><span class="n">1</span></div>
+            <div class="sc-hbar"><b>E</b><span class="bar"><span style="width: 100%;"></span></span><span class="n">8</span></div>
+            <span class="pp-faint">Pre-primary: letters are shown for reference, not as pass or fail.</span>
+          </div>
+          <div class="pb">
+            <span class="pp-eyebrow">Assessments</span>
+            <div class="pp-mini-row"><span class="grow">Chapter 1 Reading <span class="pp-faint">· Homework</span></span><span class="pp-faint">17 of 17</span></div>
+            <div class="pp-mini-row"><span class="grow">Chapter 5 Quiz <span class="pp-faint">· Quizzes</span></span><span style="color: var(--state-warning-fg); font-weight: 600; font-size: 12px;">16 of 17 · 1 blank</span></div>
+            <div class="pp-mini-row"><span class="grow">Chapter 3 Reading Response <span class="pp-faint">· Homework</span></span><span style="color: var(--state-warning-fg); font-weight: 600; font-size: 12px;">16 of 17 · 1 blank</span></div>
+            <div class="pp-mini-row"><span class="grow">First Term Test <span class="pp-faint">· Tests</span></span><span style="color: var(--state-warning-fg); font-weight: 600; font-size: 12px;">16 of 17 · 1 blank</span></div>
+            <span class="pp-faint">Participation and Projects have no assessment yet.</span>
+          </div>
+          <div class="pf">
+            <a class="pp-btn pp-btn--sm" href="#progress">Open marks</a>
+            <a class="pp-btn pp-btn--outline pp-btn--sm" href="#record">Record marks</a>
+            <span class="pp-spacer"></span>
+            <span class="pp-faint" style="font-size: 12px;">Finalize from the classroom</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div></div></div></div>
+
+
+
+</body></html>

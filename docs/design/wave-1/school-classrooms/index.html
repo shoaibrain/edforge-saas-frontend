@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School-wide Classrooms: list, Gradebook, Policies, Attendance · Wave 1 design export</title>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-violet-ink,#482e82)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);border-left:0;font-size:14px;line-height:21px;margin:0 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--crayon-teal-soft,#d9ece6);color:var(--crayon-teal-ink,#214946);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">← All Wave 1 designs</a>
+<h1>School-wide Classrooms: list, Gradebook, Policies, Attendance</h1>
+<p class="meta">The school-wide Classrooms module: one hero band per tab, classroom cards and a grouped list, a term Gradebook with insights, grading policies with Try a score and a full-page editor, daily attendance with patterns, and the monthly report.</p>
+<p class="meta"><b>Status:</b> Approved and shipped<br><b>Live canvas:</b> <a href="index.html">index.html</a><br><b>Implementation plan:</b> <a href="../specs/classrooms-module-implementation-plan.md">../specs/classrooms-module-implementation-plan.md</a><br><b>Shipped in:</b> #546 helpers and hero (C0), #547 Classrooms tab (C1), #549 Gradebook (C2), #550 Insights (C3), #551 Policies (C4), #552 Attendance (C5), #553 monthly report (C6), #554/#555 fixes<br><b>Routes:</b> /academics/classrooms?tab=classrooms|gradebook|policies|attendance, monthly attendance report page</p>
+<p class="meta">Classrooms: every class in the school, and what needs a look · Gradebook: marks across classrooms, and honest insights · Grading policies: the scale every classroom is graded on · Attendance: today across the school, and the monthly report</p>
+<h2>Boards</h2>
+<div class="boards">
+<a class="board" href="Main.html"><b>Classrooms · class view (/academics/classrooms)</b><span>Main.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="List.html"><b>Classrooms · list view, a selection and the quick look</b><span>List.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="Gradebook.html"><b>Gradebook · classwork marks across classrooms (?tab=gradebook)</b><span>Gradebook.html</span></a>
+<a class="board" href="Insights.html"><b>Gradebook · classwork insights (?tab=gradebook&amp;view=insights)</b><span>Insights.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="Policies.html"><b>Grading policies (?tab=policies)</b><span>Policies.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="PolicyEdit.html"><b>Grading policies · edit a policy (?tab=policies&amp;mode=edit)</b><span>PolicyEdit.html</span></a>
+<a class="board" href="Attendance.html"><b>Attendance · today across the school (?tab=attendance)</b><span>Attendance.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="Report.html"><b>Attendance · Export › monthly report, by school-calendar month (?tab=attendance&amp;mode=report)</b><span>Report.html<span class="tag">interactive on the canvas</span></span></a>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-why">The People model, one level up
+
+People answers: how is each student in this classroom doing? These pages answer the same question for the school: how is each classroom doing?
+
+• One band at the top of each page instead of two rows of cards: progress first (attendance today, marks this term), then a few flags that filter what is below. It replaces the Attention Corner pill and the KPI band; the page title stays in the breadcrumb, New classroom sits at the end of the tab row, and the academic year and term lead each page's hero.
+• Cards and a list with the same facts, chips with counts, the Class/List switch and a quick-look panel, as on People.
+• Every number says what it counts and over what window.
+• Doing things (taking attendance, recording marks, finalizing) happens in the classroom's own steps; these pages send you there.</div>
+<div class="note" id="note-moved">Where every old control went
+
+Attention Corner + KPI band → the ribbon and the glance line.
+Search, Status presets, Course, Teacher, Year → the toolbar; Year defaults to the current one.
+Grid/List toggle → Class/List, as on People.
+Export CSV → Export menu (the shown classrooms, or the selection).
+Selection bar, Send notification → selection bar; "Message their teachers" shows a toast until messaging exists.
+Gradebook launchpad cards → the Gradebook table.
+Section picker + grid + Record + Finalize → the classroom's Progress page.
+Grade Analytics → Insights.
+Policy modal → a full edit page with a live scale.
+Attendance command bar, coverage, sections to record → the date bar, ribbon and classroom tiles.
+Recording drawer → the classroom's Take attendance step.
+At-risk panel, patterns, trend → the right column.
+IEMIS export dialog → one Export menu; its monthly report page uses the school's own calendar months, and the platform picks the reporting format from the school's archetype. No reporting body is named in the UI.</div>
+<div class="note" id="note-fixes">Fixed on the way
+
+• "Today" is the school's day in its time zone; date steps no longer skip or stick in Nepal.
+• Every classroom loads, not the first 50.
+• Pass mark, letters and the watch line come from the school's policies, not 60, A–F, 70 or 90.
+• Blank marks are left out of averages; empty placeholders never count as graded.
+• A student is listed once, with all their classrooms.
+• Counts agree: the list, the ribbon and Attendance use the same classrooms (active, this year).
+• Present rates never pass 100%: late and remote are part of present, not added to it.
+• The weekday chart follows the school's week, not a fixed Sun–Fri.
+• Export puts the classroom name in the classroom column.
+• Row menus show only what you're allowed to do.
+• Charts: one scale each, bars from zero, reference lines for the pass mark and the 90% line; the old trend mixed two scales and the weekday bars started at 70%.</div>
+<div class="note" id="note-backend">Needs the backend (not filed)
+
+• Attendance overview: only this year's active classrooms; know holidays; rates from the school's attendance policy.
+• Grade overview: the policy's pass mark and letters; leave blanks out; one term at a time; page past 2,000 grades.
+• Policy names: the policy the platform creates for a new school is named "&lt;archetype&gt; Default Grading Policy", which shows the archetype in the UI; name it "Standard grading policy" instead.
+• Policy update: save the GPA scale; use one drop-lowest field; edit display names and terminal-fail letters (NG); accept NG beside E.
+• Monthly report: a month of the school's own calendar; school days from the calendar, not recorded days; the official template for the school's reporting body, chosen by its archetype.
+• Message teachers of selected classrooms.
+• Who took attendance and when, per classroom.
+• Which classrooms keep a daily register, and their meeting days, so "expected today" is real.
+• Read a classroom's grades in full (today one read stops at 500 school grade records, then filters).
+• Recalculate stored term grades when a policy changes.
+• Term-exam status per classroom on the Gradebook (exams and result cards already exist).
+• A reporting ID per student for the monthly report, and text messages to guardians of absent students.
+
+Until then, using one shows a short "Waiting on the backend" toast (List view shows it). The pages themselves carry no backend notes.</div>
+<div class="note" id="note-edfi">Ed-Fi on these pages
+
+• A classroom is a Section of a CourseOffering in a Session; teachers are StaffSectionAssociations; students are StudentSectionAssociations.
+• A term is a GradingPeriod; an assessment is a GradebookEntry (its category is the GradebookEntryType); a mark is a StudentGradebookEntry; the term result is a Grade, posted when finalized.
+• Classroom attendance is StudentSectionAttendanceEvent; the school day is StudentSchoolAttendanceEvent, derived by the attendance policy.
+• Categories map to AttendanceEventCategoryDescriptor: In Attendance (half day with an event duration of 0.5), Tardy, Early Departure, Excused Absence, Unexcused Absence. Tardy counts as attending.
+• An Ed-Fi Grade hangs off the StudentSectionAssociation; EdForge keys it by student, course and term, so a mid-term move between sections of one course needs care.
+• Chronic absence = missing 10% or more of enrolled school days (the policy's chronic threshold).</div>
+<div class="note" id="note-review">Changed after the independent review (K-12 and Ed-Fi)
+
+• Attendance counts students, not seats: tardy counts as present (59 of 61, 2 absent).
+• Only classrooms expected today count; "Doesn't meet today" and "Mark today closed" added.
+• Gradebook and Insights say classwork, not term result: term exams and result cards decide it; a Term exam column links to Exams.
+• Ready to finalize needs every weighted category, every student marked or excused, and the due window open.
+• Pre-primary (UKG) shows marks without pass or fail; a "zero on everything" check replaces the red count.
+• Denominators fixed: 25 of 99 students; 5 classrooms (83 seats) with no marks.
+• One time window per question: this school year for chronic absence; "recent" labelled; the trend covers the real 18 school days.
+• Report: grade names as reported, a reporting-ID check, honest day counting; Grade 5 fixed to 435 student-days.
+• Policy editor: NG is the terminal fail, Absent is separate; saved grades don't recalculate, said plainly.
+• Same filters on Class and List; Year shown; card actions name their classroom; realistic names.</div>
+<div class="note" id="note-questions">Open questions for the owner
+
+• Which grading scale does the pilot school use? The live policy (D+ 35, D 20, E 0) looks like the older NEB scale; the current one may be A+ to C, D 35–39.99, then NG below 35.
+• Should pre-primary (UKG, LKG, Nursery) be graded pass or fail at all, or descriptively?
+• Is the term result always the term exam's result card, with classwork as internal assessment? If so, the Gradebook should lead with exams.
+• Which classrooms keep the daily register: every classroom, or one per grade-section?</div>
+<div class="note" id="note-edges">Edge states each page handles
+
+• No grading periods: the year counts as one term, labelled so.
+• The date is a holiday or Saturday: a calm banner with the calendar's reason; nothing is expected.
+• No classrooms yet: an empty state with New classroom.
+• A teacher's view: their own classrooms only; New classroom hidden; totals say "your classrooms".
+• A classroom with no seat limit: no Full or under-40% flag for it.
+• No grading policy: percentages only, no letters or pass mark.</div>
+<p class="meta" style="margin-top:32px">Each board is a static snapshot of the canvas in its default state (no scripts). Open the live canvas for interactive states.</p>
+</main>
+</body>
+</html>

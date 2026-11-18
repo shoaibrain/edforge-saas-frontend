@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classrooms: create and edit as one guided page · Wave 1 design export</title>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-violet-ink,#482e82)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);border-left:0;font-size:14px;line-height:21px;margin:0 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--crayon-teal-soft,#d9ece6);color:var(--crayon-teal-ink,#214946);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">← All Wave 1 designs</a>
+<h1>Classrooms: create and edit as one guided page</h1>
+<p class="meta">A classroom (Ed-Fi Section) built the way a coordinator thinks: course and term, name and size, teachers with their load, and a weekly timetable that shows teacher and room clashes before saving.</p>
+<p class="meta"><b>Status:</b> Approved and shipped<br><b>Live canvas:</b> <a href="index.html">index.html</a><br><b>Implementation plan:</b> <a href="../specs/classroom-create-edit-implementation-plan.md">../specs/classroom-create-edit-implementation-plan.md</a><br><b>Shipped in:</b> #531 WeekGrid + LockedValue (C1), #532 rules and rail checks (C2), #533 Add classroom (C3), #534/#535 Edit classroom (C4)<br><b>Routes:</b> /academics/classrooms/create, /academics/classrooms/:sectionId/edit</p>
+<p class="meta">Classrooms: create and edit as one guided page</p>
+<h2>Boards</h2>
+<div class="boards">
+<a class="board" href="Main.html"><b>New classroom · /academics/classrooms/create</b><span>Main.html</span></a>
+<a class="board" href="Conflicts.html"><b>New classroom · clashes caught before save</b><span>Conflicts.html</span></a>
+<a class="board" href="Edit.html"><b>Edit classroom · /academics/classrooms/:id/edit</b><span>Edit.html</span></a>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-idea">The idea
+
+A classroom (Ed-Fi Section) is a course, in a term, taught by people, in a room, at times. Today's form asks for those as six unrelated dropdowns. This page builds the classroom the way a coordinator thinks about it, and shows clashes while they are being made:
+
+1. Course and term: pick the course; the page shows the classrooms it already runs and suggests the next identifier.
+2. Name and size: identifier, display name, capacity checked against the room.
+3. Teachers: teacher of record plus co-teachers with roles, each with their weekly load.
+4. Week: place the course's periods on a timetable that shows where the teacher and the room are already busy.
+
+The rail is a live classroom card, the checks, and the Ed-Fi Section record.</div>
+<div class="note" id="note-backend">Needs the backend (Platform Core)
+
+Today a section stores one classPeriodId, one location, a primary teacher and co-teacher ids. These screens also need:
+
+• several meetings a week (period × day), Ed-Fi ClassPeriods
+• teacher and room clash checks across classrooms
+• co-teacher roles (Ed-Fi ClassroomPositionDescriptor)
+• teacher change with an effective date (StaffSectionAssociation begin/end)
+• identifier free check + next suggestion
+• the course offering derived from course + term
+
+Frontend builds first and stubs these with the 'waiting on the backend' toast, as on Courses.</div>
+<p class="meta" style="margin-top:32px">Each board is a static snapshot of the canvas in its default state (no scripts). Open the live canvas for interactive states.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Add student · one guarded page" board from the Students: roster, families, enrollments, add student, import, reports design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Add a student</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="school.css">
+<link rel="stylesheet" href="students.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="AddStudent"><div class="pp">
+  <nav class="pp-crumbs" aria-label="Breadcrumb"><span>Home</span><span>›</span><span>Academics</span><span>›</span><span>Students</span><span>›</span><b>Add student</b></nav>
+  <div class="pp-pane">
+    <div class="pp-body" style="gap: 18px;">
+      <a class="pp-link" href="Main.html" style="font-size: 13px;">← Back to students</a>
+      <h1 class="sc-sr">Add a student</h1>
+      <nav class="st-steps2" aria-label="Sections">
+        <a class="violet done" href="#child"><i><span class="sc-interp">✓</span></i><span><b>The child</b><small>Name, birthday, parents</small></span></a>
+        <a class="teal " href="#family"><i><span class="sc-interp">2</span></i><span><b>Family</b><small>Who looks after them</small></span></a>
+        <a class="gold done" href="#start"><i><span class="sc-interp">✓</span></i><span><b>Grade and start</b><small>Where they begin</small></span></a>
+        <a class="plain" href="#docs"><i>4</i><span><b>Documents</b><small>Optional</small></span></a>
+        <a class="plain" href="#health"><i>5</i><span><b>Health</b><small>Optional</small></span></a>
+        <span class="live"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Checks run as you type</span>
+      </nav>
+
+      <div class="pp-split">
+        <div class="main st-form">
+          <section class="st-sec" id="child" aria-labelledby="s1h">
+            <header><span class="n done"><span class="sc-interp">✓</span></span><div><h2 id="s1h">The child</h2><p>Their legal name, as on the birth certificate.</p></div></header>
+            <div class="in">
+              <div class="st-f"><label for="fn">First name</label><input id="fn" required="" aria-required="true" value="Sujal"></div>
+              <div class="st-f"><label for="ln">Family name</label><input id="ln" required="" aria-required="true" value="Shrestha"></div>
+              <div class="st-f"><label for="on">Other names <i class="pp-faint" style="font-style: normal;">optional</i></label><input id="on" placeholder="Middle or preferred name"></div>
+              <fieldset class="st-f" style="padding: 0px; margin: 0px; border: 0px;"><legend style="font-weight: 600; margin-bottom: 6px;">Gender</legend><div class="st-seg"><label class=""><input class="st-sr" type="radio" name="gender"><span class="sc-interp">Girl</span></label><label class="on"><input class="st-sr" type="radio" name="gender" checked=""><span class="sc-interp">Boy</span></label><label class=""><input class="st-sr" type="radio" name="gender"><span class="sc-interp">Other</span></label></div></fieldset>
+              <div class="st-f"><label for="dob">Date of birth (BS)</label><div class="pp-row" style="gap: 8px;"><input id="dob" required="" aria-required="true" aria-describedby="dob-h" style="flex: 1 1 auto;" value="Poush 4, 2071"><button type="button" class="pp-icon-btn" aria-label="Open the BS calendar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></button></div><span class="ok" id="dob-h">Dec 19, 2014 · 11 years old</span></div>
+              <div class="st-f"><label for="rid">Reporting ID <i class="pp-faint" style="font-style: normal;">optional</i></label><input id="rid" placeholder="Add when it is issued" aria-describedby="rid-h"><span class="hint" id="rid-h">Issued by the reporting body, usually after the census.</span></div>
+              
+              
+              <div class="st-sub">For official returns <span>· required by your reporting body</span></div>
+              <div class="st-f"><label for="fa">Father’s name</label><input id="fa" value="Ram Shrestha"></div>
+              <div class="st-f"><label for="mo">Mother’s name</label><input id="mo" value="Sabina Shrestha"></div>
+              <div class="st-f"><label for="mt">Mother tongue</label><select id="mt"><option>Nepali</option><option>Newari</option><option>Maithili</option><option>Bhojpuri</option><option>Tharu</option><option>Other</option></select></div>
+              <div class="st-f"><label for="eth">Caste or ethnicity</label><select id="eth"><option>Choose</option></select></div>
+              <div class="st-f"><label for="dis">Disability</label><select id="dis"><option>None</option><option>Physical</option><option>Visual</option><option>Hearing</option><option>Intellectual</option><option>Other</option></select></div>
+            </div>
+          </section>
+
+          <section class="st-sec" id="family" aria-labelledby="s2h">
+            <header><span class="n "><span class="sc-interp">2</span></span><div><h2 id="s2h">Family</h2><p>Brothers or sisters here already? Join their family and the guardians, address and fees come with it.</p></div></header>
+            <div class="in">
+              <fieldset class="full" style="padding: 0px; margin: 0px; border: 0px;"><legend class="st-sr">Family</legend>
+                <div class="st-seg"><label class="on"><input class="st-sr" type="radio" name="fmode" checked="">Joins a family already here</label><label class=""><input class="st-sr" type="radio" name="fmode">First child from this family</label></div>
+              </fieldset>
+
+              
+                <div class="full st-famsearch">
+                  <label class="pp-search" style="width: 100%; box-sizing: border-box; height: 44px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" role="combobox" aria-expanded="true" aria-controls="fam-results" aria-label="Find the family" placeholder="Guardian name or phone, a brother or sister’s name, or a student ID" value="Rojina"></label>
+                  <div class="pp-row" style="gap: 6px; flex-wrap: wrap; font-size: 12px;"><span class="pp-faint">Try</span><button type="button" class="pp-chip" style="height: 26px; font-size: 12px;">a guardian phone</button><button type="button" class="pp-chip" style="height: 26px; font-size: 12px;">Rojina</button><button type="button" class="pp-chip" style="height: 26px; font-size: 12px;">a phone two families share</button></div>
+                  <div id="fam-results" role="listbox" aria-label="Families found" style="display: flex; flex-direction: column; gap: 8px;">
+                    
+                      <div role="option" aria-selected="false" class="st-famcard ">
+                        <span class="sc-sw cv-teal" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></span>
+                        <span class="body">
+                          <span class="top"><b><span class="sc-interp">Shrestha family</span></b><span class="why"><span class="sc-interp">Matched the sister’s name</span></span></span>
+                          <span class="kids"><span class="kid"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">RS</span></span><span class="sc-interp">Rojina Shrestha</span> <span class="pp-grade"><span class="sc-interp">Grade 3</span></span></span></span>
+                          <span class="pp-faint" style="font-size: 12px;"><span class="sc-interp">Ram Shrestha (Father) · Sabina Shrestha (Mother)</span></span>
+                        </span>
+                        <span class="acts">
+                          <button type="button" class="pp-btn pp-btn--sm pp-btn--ghost" aria-expanded="true" aria-controls="fam-peek"><span class="sc-interp">Hide</span></button>
+                          <button type="button" class="pp-btn pp-btn--sm pp-btn--outline"><span class="sc-interp">Join this family</span></button>
+                        </span>
+                      </div>
+                    
+                    
+                    
+                      <div id="fam-peek" class="st-peek" role="region" aria-label="Shrestha family, quick view">
+                        <div class="pp-row" style="gap: 10px;"><span class="sc-sw cv-teal" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></span><b style="font-size: 15px;"><span class="sc-interp">Shrestha family</span></b><span class="pp-faint" style="font-size: 12px;"><span class="sc-interp">Family since 2081</span></span><span class="pp-spacer"></span><button type="button" class="pp-icon-btn" aria-label="Close quick view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+                        <div class="st-peekgrid">
+                          <div class="col"><span class="lab">Children here</span>
+                            
+                              <div class="st-peekrow"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">RS</span></span><span class="t"><b><span class="sc-interp">Rojina Shrestha</span></b><small><span class="sc-interp">DPPSW-2026-00[n]</span> · <span class="sc-interp">8 years</span></small></span><span class="pp-grade"><span class="sc-interp">Grade 3</span></span><span class="pp-badge ok"><span class="sc-interp">Active</span></span></div>
+                            
+                          </div>
+                          <div class="col"><span class="lab">Guardians</span>
+                            
+                              <div class="st-peekrow"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">RS</span></span><span class="t"><b><span class="sc-interp">Ram Shrestha</span></b><small><span class="sc-interp">Father</span> · [phone]</small></span><span class="st-tags" style="margin: 0px;"><span class="pp-badge ok"><span class="sc-interp">Primary</span></span><span class="pp-badge neutral"><span class="sc-interp">Legal guardian</span></span><span class="pp-badge neutral"><span class="sc-interp">Pick-up</span></span></span></div>
+                            
+                              <div class="st-peekrow"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">SS</span></span><span class="t"><b><span class="sc-interp">Sabina Shrestha</span></b><small><span class="sc-interp">Mother</span> · [phone]</small></span><span class="st-tags" style="margin: 0px;"><span class="pp-badge neutral"><span class="sc-interp">Pick-up</span></span></span></div>
+                            
+                          </div>
+                        </div>
+                        <div class="pp-row" style="gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary);"><span><b style="color: var(--text-primary);">Home</b> <span class="sc-interp">Ward 4, [municipality], [district]</span></span><span><b style="color: var(--text-primary);">Fees</b> <span class="sc-interp">One account, nothing due</span></span></div>
+                        
+                        <div class="pp-row" style="gap: 8px;"><button type="button" class="pp-btn pp-btn--sm"><span class="sc-interp">Join this family</span></button><a class="pp-btn pp-btn--sm pp-btn--ghost" href="Families.html">Open family page</a></div>
+                      </div>
+                    
+                    
+                  </div>
+                </div>
+
+                
+              
+
+              
+              <span class="full pp-faint" style="font-size: 12px;">Starting from a sibling is quicker: “Add a brother or sister” on any student opens this page with the family chosen.</span>
+            </div>
+          </section>
+
+          <section class="st-sec" id="start" aria-labelledby="s3h">
+            <header><span class="n done"><span class="sc-interp">✓</span></span><div><h2 id="s3h">Grade and start</h2><p>The grade decides which classrooms the child can join.</p></div></header>
+            <div class="in">
+              <fieldset class="st-f full" style="padding: 0px; margin: 0px; border: 0px;"><legend style="font-weight: 600; margin-bottom: 6px;">Grade</legend>
+                <div class="st-gradepick">
+                  <label class=""><input class="st-sr" type="radio" name="grade" aria-label="ECD, 15 students now"><span class="sc-interp">ECD</span><span class="s" aria-hidden="true"><span class="sc-interp">15</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 1, 13 students now"><span class="sc-interp">1</span><span class="s" aria-hidden="true"><span class="sc-interp">13</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 2, 65 students now"><span class="sc-interp">2</span><span class="s" aria-hidden="true"><span class="sc-interp">65</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 3, 35 students now"><span class="sc-interp">3</span><span class="s" aria-hidden="true"><span class="sc-interp">35</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 4, 20 students now"><span class="sc-interp">4</span><span class="s" aria-hidden="true"><span class="sc-interp">20</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 5, 14 students now"><span class="sc-interp">5</span><span class="s" aria-hidden="true"><span class="sc-interp">14</span></span></label><label class="on"><input class="st-sr" type="radio" name="grade" aria-label="Grade 6, 17 students now" checked=""><span class="sc-interp">6</span><span class="s" aria-hidden="true"><span class="sc-interp">17</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 7, 23 students now"><span class="sc-interp">7</span><span class="s" aria-hidden="true"><span class="sc-interp">23</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 8, 18 students now"><span class="sc-interp">8</span><span class="s" aria-hidden="true"><span class="sc-interp">18</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 9, 15 students now"><span class="sc-interp">9</span><span class="s" aria-hidden="true"><span class="sc-interp">15</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 10, 17 students now"><span class="sc-interp">10</span><span class="s" aria-hidden="true"><span class="sc-interp">17</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 11, 1 students now"><span class="sc-interp">11</span><span class="s" aria-hidden="true"><span class="sc-interp">1</span></span></label><label class=""><input class="st-sr" type="radio" name="grade" aria-label="Grade 12, 8 students now"><span class="sc-interp">12</span><span class="s" aria-hidden="true"><span class="sc-interp">8</span></span></label>
+                </div>
+                <span class="ok" aria-live="polite"><span class="sc-interp">Most children in Grade 6 are 10–12; 11 fits</span></span>
+              </fieldset>
+              <div class="st-f"><label for="sd">Starts on (BS)</label><input id="sd" aria-describedby="sd-h" value="Mangsir 3, 2083"><span class="hint" id="sd-h">Nov 18, 2026 · today, inside the 2083 school year</span></div>
+              <fieldset class="st-f" style="padding: 0px; margin: 0px; border: 0px;"><legend style="font-weight: 600; margin-bottom: 6px;">Joining as</legend><div class="st-seg"><label class="on"><input class="st-sr" type="radio" name="way" checked=""><span class="sc-interp">New</span></label><label class=""><input class="st-sr" type="radio" name="way"><span class="sc-interp">Returning</span></label><label class=""><input class="st-sr" type="radio" name="way"><span class="sc-interp">Transfer in</span></label></div></fieldset>
+              <fieldset class="st-f" style="padding: 0px; margin: 0px; border: 0px;"><legend style="font-weight: 600; margin-bottom: 6px;">Stays as</legend><div class="st-seg"><label class="on"><input class="st-sr" type="radio" name="stay" checked="">Day scholar</label><label><input class="st-sr" type="radio" name="stay">Boarder</label></div></fieldset>
+              <div class="st-f"><label for="tr">School transport <i class="pp-faint" style="font-style: normal;">optional</i></label><select id="tr"><option>No transport</option><option>[route]</option></select></div>
+              
+              
+              <div class="full st-match" style="background: var(--crayon-teal-soft); color: var(--crayon-teal-ink);">
+                <span class="sc-sw cv-teal" aria-hidden="true" style="width: 32px; height: 32px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"></path></svg></span>
+                <span class="grow"><b><span class="sc-interp">Joins 4 Grade 6 classrooms.</span></b> <span class="sc-interp">Seats are free in each.</span></span>
+                <label style="display: inline-flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600;"><input type="checkbox" checked=""> Add now</label>
+              </div>
+            </div>
+          </section>
+
+          <section class="st-sec" id="docs" aria-labelledby="s4h">
+            <header><span class="n">4</span><div><h2 id="s4h">Photo and documents</h2></div><span class="opt">Optional · add any time</span></header>
+            <div class="st-docs"><button type="button" class="st-doc violet"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></i><span><b>Photo</b><small>For the ID card and registers</small></span><em>Add</em></button><button type="button" class="st-doc blue"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6zM14 2v6h6"></path></svg></i><span><b>Birth certificate</b><small>Number or a scan</small></span><em>Add</em></button><button type="button" class="st-doc gold off"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h13l-3-3M17 17H4l3 3"></path></svg></i><span><b>Transfer certificate</b><small><span class="sc-interp">Only for a transfer in</span></small></span><em><span class="sc-interp">Not needed</span></em></button><button type="button" class="st-doc teal"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></i><span><b>Home address</b><small>From the Shrestha family</small></span><em>✓ Filled</em></button></div>
+          </section>
+
+          <section class="st-sec" id="health" aria-labelledby="s5h">
+            <header><span class="n">5</span><div><h2 id="s5h">Health and needs</h2><p>Shown to the child’s teachers.</p></div><span class="opt">Optional · add any time</span></header>
+            <div class="st-docs"><button type="button" class="st-doc red"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></i><span><b>Allergies</b><small>Food, medicine, other</small></span><em>Add</em></button><button type="button" class="st-doc orange"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5-8-11a5 5 0 0 1 8-3 5 5 0 0 1 8 3c0 6-8 11-8 11z"></path></svg></i><span><b>Conditions</b><small>Asthma, epilepsy, other</small></span><em>Add</em></button><button type="button" class="st-doc teal"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 21a6 6 0 0 1-6-6V9a6 6 0 0 1 12 0v6M4 12h12"></path></svg></i><span><b>Medicines</b><small>Taken at school</small></span><em>Add</em></button><button type="button" class="st-doc blue"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"></path></svg></i><span><b>Blood group</b><small>A, B, AB, O · + or −</small></span><em>Add</em></button></div>
+          </section>
+        </div>
+
+        <aside class="side" style="display: flex; flex-direction: column; gap: 16px; max-width: 400px;">
+          <div class="st-idcard" aria-label="New student card">
+            <div class="band violet"><span class="face" aria-hidden="true"><span class="sc-interp">SS</span></span><span class="grade pp-grade" style="background: var(--background-secondary);"><span class="sc-interp">Grade 6</span></span></div>
+            <div class="body"><b><span class="sc-interp">Sujal Shrestha</span></b><span class="pp-faint" style="font-size: 13px;">Student ID given on admission</span></div>
+            <div class="facts">
+              <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><b>11 years</b> · born Poush 4, 2071</div>
+              <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg><b><span class="sc-interp">Family not chosen yet</span></b></div>
+              <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Starts <b>Mangsir 3, 2083</b> · <span class="sc-interp">new</span></div>
+            </div>
+            <div class="st-checks" id="checks" role="list" aria-label="Checks" aria-live="polite">
+              <span>Checks</span>
+              
+                <div class="st-check ok" role="listitem"><i aria-hidden="true"><span class="sc-interp">✓</span></i><span><span class="sc-interp">Name and birthday</span></span></div>
+              
+                <div class="st-check ok" role="listitem"><i aria-hidden="true"><span class="sc-interp">✓</span></i><span><span class="sc-interp">No other record with this name and birthday</span></span></div>
+              
+                <div class="st-check ok" role="listitem"><i aria-hidden="true"><span class="sc-interp">✓</span></i><span><span class="sc-interp">Age 11 fits Grade 6</span></span></div>
+              
+                <div class="st-check " role="listitem"><i aria-hidden="true"><span class="sc-interp">·</span></i><span><span class="sc-interp">Choose the family, or start a new one</span></span></div>
+              
+                <div class="st-check ok" role="listitem"><i aria-hidden="true"><span class="sc-interp">✓</span></i><span><span class="sc-interp">Father’s and mother’s names for official returns</span></span></div>
+              
+                <div class="st-check info" role="listitem"><i aria-hidden="true"><span class="sc-interp">i</span></i><span><span class="sc-interp">Reporting ID can wait until it is issued</span></span></div>
+              
+            </div>
+            <div style="padding: 0px 20px 20px; display: flex; flex-direction: column; gap: 10px;">
+              <span class="pp-faint" style="font-size: 13px;" aria-live="polite"><span class="sc-interp">Resolve the marked checks to admit</span></span>
+              <div class="st-meterbar" aria-hidden="true"><span style="width: 80%;"></span></div>
+              <button type="button" class="pp-btn" disabled="" aria-describedby="checks" style="width: 100%;">Admit <span class="sc-interp">Sujal</span></button>
+              
+              <button type="button" class="pp-btn st-pendbtn" aria-describedby="pend-h"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Save as pending</button>
+              <span id="pend-h" class="pp-faint" style="font-size: 12px; text-align: center;">Keeps what you entered under Enrollments · Pending; admit later</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div></div></div></div>
+
+
+
+</body></html>

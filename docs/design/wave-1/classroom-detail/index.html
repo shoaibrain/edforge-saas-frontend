@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom Progress, Classwork and Overview · Wave 1 design export</title>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-violet-ink,#482e82)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);border-left:0;font-size:14px;line-height:21px;margin:0 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--crayon-teal-soft,#d9ece6);color:var(--crayon-teal-ink,#214946);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">← All Wave 1 designs</a>
+<h1>Classroom Progress, Classwork and Overview</h1>
+<p class="meta">The rest of a classroom: Overview with today's to-dos, Classwork by topic with a side panel, and Progress as one page with Take attendance, Record marks and Finalize steps.</p>
+<p class="meta"><b>Status:</b> Approved and shipped<br><b>Live canvas:</b> <a href="index.html">index.html</a><br><b>Implementation plan:</b> <a href="../specs/classroom-progress-classwork-overview-implementation-plan.md">../specs/classroom-progress-classwork-overview-implementation-plan.md</a><br><b>Shipped in:</b> #544 Progress as one page (R1), #545 Progress steps (R2), #556 Classwork (R3), #557 Overview (R4)<br><b>Routes:</b> /academics/classrooms/:sectionId (Overview, Classwork, Progress tabs)</p>
+<p class="meta">Progress: attendance and marks on one page, no sub-tabs · Classwork: what the class is working on, and how it is marked · Overview: today, what needs a look, and the class at a glance</p>
+<h2>Boards</h2>
+<div class="boards">
+<a class="board" href="Main.html"><b>Progress · one page: attendance and marks (/classrooms/:id?tab=progress)</b><span>Main.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="TakeAttendance.html"><b>Progress · take or correct attendance for a day (?mode=attendance&amp;date=)</b><span>TakeAttendance.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="RecordMarks.html"><b>Progress · record marks for an assessment (?mode=marks)</b><span>RecordMarks.html</span></a>
+<a class="board" href="Finalize.html"><b>Progress · finalize a term (?mode=finalize)</b><span>Finalize.html</span></a>
+<a class="board" href="Classwork.html"><b>Classwork · stream, topics and the item panel (?tab=classwork)</b><span>Classwork.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="NewClasswork.html"><b>Classwork · new assignment, with an explicit Record marks choice (?mode=new)</b><span>NewClasswork.html</span></a>
+<a class="board" href="Overview.html"><b>Overview · today, what needs a look, and the class at a glance</b><span>Overview.html</span></a>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-backend">Needs the backend (request issue, not filed yet)
+
+• Teachers of the classroom can create and edit its classwork and marks (today classwork needs scheduling:create, which teachers lack)
+• Section attendance for a date range, for the register and the ten-day strip
+• Change an assessment's name, points or date after marks are saved (the date is accepted when it is created); delete an assessment; clear one mark
+• Reopen a finalized term
+• Classwork: schedule a publish time; attachments
+
+Until then: the register reads the last ten days one by one; the rest show the waiting-on-the-backend notice.</div>
+<div class="note" id="note-edfi">Ed-Fi on these pages
+
+• An assessment is a GradebookEntry on the Section, in a GradingPeriod; a mark is a StudentGradebookEntry; the term result is a Grade.
+• Classwork that is marked becomes a GradebookEntry with the same id, so one item, one column.
+• Attendance here is StudentSectionAttendanceEvent per school day; daily presence follows the school's policy.
+• Finalizing a term posts each student's Grade for the GradingPeriod.</div>
+<div class="note" id="note-fixes">Fixed on the way
+
+• Dates in the school's time zone (stepping no longer skips or sticks in Nepal; today is the school's today).
+• Letters, the pass mark and the at-risk line come from the school's policies, not 90/80/70/60 and 60.
+• The current term is preselected; the table never mixes terms.
+• Averages count each student once; blanks are left out, Missing counts zero, Excused is left out.
+• Presence locks from other classrooms show and hold for attending statuses; Tardy and Excused stay open.
+• Bulk marking applies only to the students shown.
+• A mark above the maximum is refused, and Save jumps to it.
+• Editing a scheduled item keeps it scheduled; a cleared description is sent.
+• Leaving a step with unsaved changes asks first.
+• Gradebook columns keyed by id, not name.</div>
+<div class="note" id="note-moved">Where every old control went
+
+Progress › Overview → the ribbon and the two cards.
+Gradebook term select → the term pills (current term first).
+Gradebook grid, inline edit, Tab/arrow keys → the Marks lens; each mark is a button you edit in place, same keys.
+Record, + add assignment → one Record marks step, starting from a classwork item or a new assessment (paste from a spreadsheet kept, with a preview).
+Finalize wizard → the Finalize step, with the policy's pass mark and a confirm box.
+Report card icon → the student panel footer.
+Attendance date picker → the ten-day strip and the step's date bar.
+Roll call, P/A/T/E/R keys, search, chips, notes and reasons → Take attendance.
+All present / All absent → "Mark the students shown" (Present, Absent, Clear).
+Past-date correction → Take attendance in correct mode for that day.
+Daily summary, coverage → the attendance card and the step's save bar.</div>
+<div class="note" id="note-review">Changed after the independent review
+
+• Attendance: the four-week calendar became a ten-day strip, labelled by source (at school vs this class) and window.
+• Presence locks: only attending statuses lock; Tardy and Excused stay open on a locked row.
+• Marks: Blank, Missing and Excused are separate choices; Finalize warns that blanks are left out.
+• Letters are neutral text; only below the pass mark is red, as on People.
+• Record marks starts from a classwork item, so its name and points are fixed there.
+• Take attendance: past-day correction, holiday state, bulk for the students shown, a reason that must be chosen, save state.
+• Finalize: danger button behind a confirm box, and a result with retry.
+• Keyboard, focus and screen-reader text on both lenses.
+• Overview: no repeated teacher card or week grid; one line of stats; recent classwork.
+• New classwork: one visibility choice; marks is an explicit checkbox.
+• Zero-count tiles hidden; numbers agree across boards.</div>
+<div class="note" id="note-why">Why one page
+
+Progress had three sub-tabs that repeated each other: its Overview copied the classroom Overview with different numbers, and Attendance and Gradebook each hid the other. A teacher asks one question here: how is each student doing? So the page answers it once.
+
+• One ribbon: today, blank marks, below the pass mark, under the attendance line. Each tile opens the right lens, filtered. Tiles with nothing to show are hidden.
+• Two cards: the last ten school days of attendance and the term's marks.
+• One student table with two lenses: Marks (the gradebook) and Register (the last ten school days).
+• Taking attendance, recording marks and finalizing are page steps, as on People. A student opens the same panel as on People.</div>
+<p class="meta" style="margin-top:32px">Each board is a static snapshot of the canvas in its default state (no scripts). Open the live canvas for interactive states.</p>
+</main>
+</body>
+</html>

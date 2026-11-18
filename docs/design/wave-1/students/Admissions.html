@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Admissions · pipeline and movements" board from the Students: roster, families, enrollments, add student, import, reports design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Enrollments</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="school.css">
+<link rel="stylesheet" href="students.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="Admissions"><div class="pp">
+  <nav class="pp-crumbs" aria-label="Breadcrumb"><span>Home</span><span>›</span><span>Academics</span><span>›</span><b>Students</b></nav>
+  <div class="pp-pane">
+    <h1 class="sc-sr">Enrollments</h1>
+    <nav class="sc-tabs" aria-label="Students">
+      <a href="Main.html">Students <b>261</b></a>
+      <a href="Families.html">Families <b>[n]</b></a>
+      <a class="on" href="Admissions.html" aria-current="page">Enrollments <b>6 pending</b></a>
+      <span class="end" style="display: flex; gap: 8px; align-items: center; padding-bottom: 6px;"><button type="button" class="st-act teal"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"></path></svg></i>Export</button><a class="st-act primary" href="AddStudent.html"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></i>Add student</a></span>
+    </nav>
+    <div class="pp-body">
+      <div class="pp-row" style="gap: 12px; flex-wrap: wrap;">
+        <span class="sc-yrchip" style="display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0px 12px; border-radius: 999px; background: var(--background-primary); font-size: 13px;">Academic year <b>2083</b> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span>
+        <span class="pp-faint" style="font-size: 13px;">Baisakh 24, 2083 to Chaitra 30, 2083 · school day 134 of 222</span>
+        <span class="pp-spacer"></span>
+        <span class="pp-faint" style="font-size: 13px;">Every movement in and out of the school this year</span>
+      </div>
+
+      <div class="st-pipe" role="group" aria-label="Enrollments by stage" style="grid-template-columns: repeat(5, minmax(0, 1fr));">
+        
+          <button type="button" class="on" aria-pressed="true">
+            <span class="lab"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Pending</span></span>
+            <b><span class="sc-interp">6</span></b>
+            <span><span class="sc-interp">started, not admitted</span></span>
+          </button>
+        
+          <button type="button" class="" aria-pressed="false">
+            <span class="lab"><i style="background: var(--crayon-teal);"></i><span class="sc-interp">Enrolled</span></span>
+            <b><span class="sc-interp">261</span></b>
+            <span><span class="sc-interp">this year, 1 since last week</span></span>
+          </button>
+        
+          <button type="button" class="" aria-pressed="false">
+            <span class="lab"><i style="background: var(--crayon-orange);"></i><span class="sc-interp">Left</span></span>
+            <b><span class="sc-interp">[n]</span></b>
+            <span><span class="sc-interp">withdrew or transferred out</span></span>
+          </button>
+        
+          <button type="button" class="" aria-pressed="false">
+            <span class="lab"><i style="background: var(--crayon-violet);"></i><span class="sc-interp">Finished</span></span>
+            <b><span class="sc-interp">[n]</span></b>
+            <span><span class="sc-interp">graduated or completed last year</span></span>
+          </button>
+        
+          <button type="button" class="" aria-pressed="false">
+            <span class="lab"><i style="background: var(--text-tertiary);"></i><span class="sc-interp">No-show</span></span>
+            <b><span class="sc-interp">[n]</span></b>
+            <span><span class="sc-interp">admitted, never came</span></span>
+          </button>
+        
+      </div>
+
+      
+        <div class="pp-callout orange" role="note"><span><b>Pending: the student record exists, the admission was never finished.</b> Finish opens the record with what is already filled in. A returning child is re-enrolled on their earlier record, never a new one.</span></div>
+      
+
+      <div class="pp-toolbar">
+        <label class="pp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Search student or ID" aria-label="Search enrollments"></label>
+        <select class="pp-select" aria-label="Grade" style="width: 150px;"><option>All grades</option></select>
+        <select class="pp-select" aria-label="How they came" style="width: 170px;"><option>Any way in</option><option>New</option><option>Returning</option><option>Transfer in</option></select>
+        <span class="pp-spacer"></span>
+        <span class="pp-muted" style="font-size: 13px;"><span class="sc-interp">Showing 6</span></span>
+      </div>
+
+      <div class="sc-tablebox" style="overflow-x: auto;">
+        <table class="st-list" aria-label="Admissions, pending">
+          <thead><tr><th scope="col">Student</th><th scope="col">Grade</th><th scope="col">What happened</th><th scope="col">Date</th><th scope="col">How they came</th><th scope="col"><span class="sc-sr">Next step</span></th></tr></thead>
+          <tbody>
+            
+              <tr>
+                <td><span class="st-who"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">MC</span></span><span><b><span class="sc-interp">Manisha Chaudhary</span></b><span class="id"><span class="sc-interp">DPPSW-2026-00265</span></span></span></span></td>
+                <td><span class="pp-grade"><span class="sc-interp">Grade 4</span></span></td>
+                <td><span class="st-move"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Record made, not admitted</span></span></td>
+                <td style="font-variant-numeric: tabular-nums;"><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Kartik 2, 2083</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Oct 19, 2026</span></span></span></td>
+                <td><span class="sc-interp">Returning · re-enroll DPPSW-2026-00253</span></td>
+                <td style="text-align: right;"><a class="pp-btn pp-btn--sm " href="AddStudent.html"><span class="sc-interp">Finish admission</span></a></td>
+              </tr>
+            
+              <tr>
+                <td><span class="st-who"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">AK</span></span><span><b><span class="sc-interp">Anushka Karki</span></b><span class="id"><span class="sc-interp">DPPSW-2026-00272</span></span></span></span></td>
+                <td><span class="pp-grade"><span class="sc-interp">Grade 8</span></span></td>
+                <td><span class="st-move"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Record made, not admitted</span></span></td>
+                <td style="font-variant-numeric: tabular-nums;"><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Kartik 9, 2083</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Oct 26, 2026</span></span></span></td>
+                <td><span class="sc-interp">Returning · re-enroll DPPSW-2026-00251</span></td>
+                <td style="text-align: right;"><a class="pp-btn pp-btn--sm " href="AddStudent.html"><span class="sc-interp">Finish admission</span></a></td>
+              </tr>
+            
+              <tr>
+                <td><span class="st-who"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">EJ</span></span><span><b><span class="sc-interp">Emily Marie Johnson</span></b><span class="id"><span class="sc-interp">DPPSW-2026-00294</span></span></span></span></td>
+                <td><span class="pp-grade"><span class="sc-interp">Grade 6</span></span></td>
+                <td><span class="st-move"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Record made, not admitted</span></span></td>
+                <td style="font-variant-numeric: tabular-nums;"><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Kartik 21, 2083</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Nov 7, 2026</span></span></span></td>
+                <td><span class="sc-interp">New</span></td>
+                <td style="text-align: right;"><a class="pp-btn pp-btn--sm " href="AddStudent.html"><span class="sc-interp">Finish admission</span></a></td>
+              </tr>
+            
+              <tr>
+                <td><span class="st-who"><span class="pp-av pp-av--sm h-gold" aria-hidden="true"><span class="sc-interp">LI</span></span><span><b><span class="sc-interp">Liam Import_49159</span></b><span class="id"><span class="sc-interp">DPPSW-2026-00297</span></span></span></span></td>
+                <td><span class="pp-grade"><span class="sc-interp">Grade 6</span></span></td>
+                <td><span class="st-move"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Imported, not admitted · looks like a test record</span></span></td>
+                <td style="font-variant-numeric: tabular-nums;"><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Kartik 23, 2083</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Nov 9, 2026</span></span></span></td>
+                <td><span class="sc-interp">New</span></td>
+                <td style="text-align: right;"><a class="pp-btn pp-btn--sm pp-btn--ghost" href="#"><span class="sc-interp">Remove record</span></a></td>
+              </tr>
+            
+              <tr>
+                <td><span class="st-who"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">ZI</span></span><span><b><span class="sc-interp">Zara Import_49159</span></b><span class="id"><span class="sc-interp">DPPSW-2026-00298</span></span></span></span></td>
+                <td><span class="pp-grade"><span class="sc-interp">Grade 5</span></span></td>
+                <td><span class="st-move"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Imported, not admitted · looks like a test record</span></span></td>
+                <td style="font-variant-numeric: tabular-nums;"><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Kartik 23, 2083</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Nov 9, 2026</span></span></span></td>
+                <td><span class="sc-interp">New</span></td>
+                <td style="text-align: right;"><a class="pp-btn pp-btn--sm pp-btn--ghost" href="#"><span class="sc-interp">Remove record</span></a></td>
+              </tr>
+            
+              <tr>
+                <td><span class="st-who"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">ZA</span></span><span><b><span class="sc-interp">Zz Costredesign Acceptance</span></b><span class="id"><span class="sc-interp">DPPSW-2026-00286</span></span></span></span></td>
+                <td><span class="pp-grade"><span class="sc-interp">Grade 1</span></span></td>
+                <td><span class="st-move"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Record made, not admitted · looks like a test record</span></span></td>
+                <td style="font-variant-numeric: tabular-nums;"><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Kartik 22, 2083</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Nov 8, 2026</span></span></span></td>
+                <td><span class="sc-interp">New</span></td>
+                <td style="text-align: right;"><a class="pp-btn pp-btn--sm pp-btn--ghost" href="#"><span class="sc-interp">Remove record</span></a></td>
+              </tr>
+            
+          </tbody>
+        </table>
+      </div></div>
+    </div>
+  </div></div></div>
+
+
+
+</body></html>

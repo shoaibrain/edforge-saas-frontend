@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Progress · take or correct attendance for a day (?mode=attendance&date=)" board from the Classroom Progress, Classwork and Overview design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Take attendance</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="classroom.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="TakeAttendance"><div class="pp">
+  <div class="pp-crumbs"><span>Home</span><span>›</span><span>Academics</span><span>›</span><span>Classrooms</span><span>›</span><span>World Around US</span><span>›</span><b><span class="sc-interp">Take attendance</span></b></div>
+  <div class="pp-pane">
+    <div class="pp-banner" style="height: 132px;">
+      <img class="cover" src="assets/5cf7178ac950df659cd446c43f1694c9.svg" alt="">
+      <div class="shade"></div>
+      <div class="top"><span class="pp-status"><i></i>Active</span></div>
+      <div class="inner">
+        <h1>World Around US</h1>
+        <div class="meta">ECD program (TOD001) · John Smith</div>
+      </div>
+    </div>
+    <nav class="pp-tabs" aria-label="Classroom">
+      <a class="pp-tab" href="Overview.html">Overview</a>
+      <a class="pp-tab" href="Classwork.html">Classwork</a>
+      <a class="pp-tab" href="#people">People</a>
+      <a class="pp-tab on" href="Main.html" aria-current="page">Progress</a>
+    </nav>
+
+    <div class="pp-body">
+      <div>
+        <a class="pp-link" href="Main.html" style="display: inline-flex; gap: 4px; align-items: center; font-size: 13px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Back to progress</a>
+      </div>
+      <div class="pp-row" style="gap: 14px; margin-top: -8px;">
+        <h2 class="pp-h2" style="font-size: 24px; line-height: 30px;"><span class="sc-interp">Take attendance</span></h2>
+        <span class="pp-spacer"></span>
+        <div class="pp-row" style="gap: 6px;">
+          <button type="button" class="pp-icon-btn" aria-label="Previous school day"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+          <button type="button" class="pp-btn pp-btn--outline" style="height: 48px; flex-direction: column; align-items: flex-start; gap: 0px; padding: 4px 14px;" aria-label="Date, Wednesday, 3 Mangsir 2083. Change date">
+            <span style="font-size: 15px; line-height: 20px;"><span class="sc-interp">Wednesday, 3 Mangsir 2083</span></span>
+            <span class="pp-faint" style="font-weight: 500;"><span class="sc-interp">November 18, 2026 · today</span></span>
+          </button>
+          <button type="button" class="pp-icon-btn" aria-label="Next school day" disabled=""><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+          
+        </div>
+      </div>
+
+      
+      
+      
+        <div class="pp-callout violet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top: 2px; flex: 0 0 auto;" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          <span><b>Bikash Gurung is already present in Science 7A today.</b> The school counts presence once a day, so here only Tardy or Excused can change.</span>
+        </div>
+      
+
+      <div class="pp-toolbar">
+        <label class="pp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Search by name or student ID" aria-label="Search students"></label>
+        <div class="pp-chips" role="group" aria-label="Show">
+          <button type="button" class="pp-chip on" aria-pressed="true">All <b>17</b></button>
+          <button type="button" class="pp-chip" aria-pressed="false">Not marked <b><span class="sc-interp">3</span></b></button>
+          <button type="button" class="pp-chip" aria-pressed="false">Absent or tardy <b><span class="sc-interp">2</span></b></button>
+          <button type="button" class="pp-chip" aria-pressed="false">With a note <b><span class="sc-interp">1</span></b></button>
+        </div>
+        <span class="pp-spacer"></span>
+        <select class="pp-select" aria-label="Sort students"><option>Name A–Z</option><option>Student ID</option><option>Status</option></select>
+        <div class="pp-seg" role="group" aria-label="View"><button type="button" class="on" aria-pressed="true">Class</button><button type="button" aria-pressed="false">List</button></div>
+      </div>
+      <div class="pp-row" style="gap: 10px; font-size: 12px; color: var(--text-secondary);">
+        
+          <span class="pp-row" style="gap: 6px;"><span>Mark the students shown:</span>
+            <span class="pp-menu-inline"><button type="button">Present</button><button type="button">Absent</button><button type="button">Clear</button></span>
+          </span>
+        
+        <span class="pp-spacer"></span>
+        <span>Keys:</span>
+        <span class="pp-kbd">P</span><span>present</span>
+        <span class="pp-kbd">A</span><span>absent</span>
+        <span class="pp-kbd">T</span><span>tardy</span>
+        <span class="pp-kbd">E</span><span>excused</span>
+        <span class="pp-kbd">R</span><span>remote</span>
+        <span class="pp-kbd">↑</span><span class="pp-kbd">↓</span><span>next student</span>
+        <span class="pp-kbd">←</span><span class="pp-kbd">→</span><span>change status</span>
+      </div>
+
+      <div class="pp-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));">
+        
+          <div class="pp-roll " role="group" aria-label="Aafrin Khatun, present">
+            <div class="head">
+              <span class="pp-av h-teal t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Aafrin Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00019</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aafrin Khatun" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aafrin Khatun">
+              
+                <label class="on p" title="Present"><input type="radio" name="st0" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st0" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st0" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st0" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st0" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Aaisha Khatun, present">
+            <div class="head">
+              <span class="pp-av h-violet t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Aaisha Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00012</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aaisha Khatun" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aaisha Khatun">
+              
+                <label class="on p" title="Present"><input type="radio" name="st1" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st1" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st1" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st1" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st1" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Aalok Kumar Thakur Barhi, present">
+            <div class="head">
+              <span class="pp-av h-blue t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Aalok Kumar Thakur Barhi</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00037</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aalok Kumar Thakur Barhi" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aalok Kumar Thakur Barhi">
+              
+                <label class="on p" title="Present"><input type="radio" name="st2" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st2" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st2" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st2" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st2" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll absent" role="group" aria-label="Aarav Gurung, absent">
+            <div class="head">
+              <span class="pp-av h-orange t-absent" aria-hidden="true"><span class="sc-interp">AG</span></span>
+              <span class="t"><b><span class="sc-interp">Aarav Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00237</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              <span class="pp-badge warn">Needs a reason</span>
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aarav Gurung" aria-expanded="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aarav Gurung">
+              
+                <label class="p" title="Present"><input type="radio" name="st3" aria-label="Present"><span class="sc-interp">P</span></label>
+              
+                <label class="on a" title="Absent"><input type="radio" name="st3" aria-label="Absent" checked=""><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st3" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st3" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st3" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+              <label class="pp-field">Reason
+                <select class="pp-select" style="height: 36px;"><option>Choose a reason</option><option>Medical</option><option>Family emergency</option><option>Religious</option><option>School activity</option><option>Weather</option><option>Transport</option><option>Other</option></select>
+              </label>
+              <label class="pp-field">Note<input class="pp-input" style="height: 36px;" placeholder="For the office, optional"></label>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Aashiya Khatun, present">
+            <div class="head">
+              <span class="pp-av h-gold t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Aashiya Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00088</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aashiya Khatun" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aashiya Khatun">
+              
+                <label class="on p" title="Present"><input type="radio" name="st4" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st4" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st4" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st4" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st4" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Aashiya Khatun, present">
+            <div class="head">
+              <span class="pp-av h-teal t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Aashiya Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00086</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aashiya Khatun" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aashiya Khatun">
+              
+                <label class="on p" title="Present"><input type="radio" name="st5" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st5" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st5" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st5" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st5" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Aashma Khatun, present">
+            <div class="head">
+              <span class="pp-av h-violet t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Aashma Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00084</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aashma Khatun" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aashma Khatun">
+              
+                <label class="on p" title="Present"><input type="radio" name="st6" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st6" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st6" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st6" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st6" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Aatif Ansari, present">
+            <div class="head">
+              <span class="pp-av h-blue t-present" aria-hidden="true"><span class="sc-interp">AA</span></span>
+              <span class="t"><b><span class="sc-interp">Aatif Ansari</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00098</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aatif Ansari" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aatif Ansari">
+              
+                <label class="on p" title="Present"><input type="radio" name="st7" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st7" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st7" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st7" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st7" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll late" role="group" aria-label="Abdul Karim, tardy">
+            <div class="head">
+              <span class="pp-av h-orange t-late" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Abdul Karim</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00113</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Abdul Karim" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Abdul Karim">
+              
+                <label class="p" title="Present"><input type="radio" name="st8" aria-label="Present"><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st8" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="on l" title="Tardy"><input type="radio" name="st8" aria-label="Tardy" checked=""><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st8" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st8" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Aditya Kapar, present">
+            <div class="head">
+              <span class="pp-av h-gold t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Aditya Kapar</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00122</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Aditya Kapar" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Aditya Kapar">
+              
+                <label class="on p" title="Present"><input type="radio" name="st9" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st9" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st9" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st9" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st9" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Ankrit Kumar Gupta, present">
+            <div class="head">
+              <span class="pp-av h-teal t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Ankrit Kumar Gupta</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00175</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Ankrit Kumar Gupta" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Ankrit Kumar Gupta">
+              
+                <label class="on p" title="Present"><input type="radio" name="st10" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st10" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st10" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st10" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st10" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Anu Joshi, remote">
+            <div class="head">
+              <span class="pp-av h-violet " aria-hidden="true"><span class="sc-interp">AJ</span></span>
+              <span class="t"><b><span class="sc-interp">Anu Joshi</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00194</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Anu Joshi" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Anu Joshi">
+              
+                <label class="p" title="Present"><input type="radio" name="st11" aria-label="Present"><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st11" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st11" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st11" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="on r" title="Remote"><input type="radio" name="st11" aria-label="Remote" checked=""><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Anu Kumari Khatbe, present">
+            <div class="head">
+              <span class="pp-av h-blue t-present" aria-hidden="true"><span class="sc-interp">AK</span></span>
+              <span class="t"><b><span class="sc-interp">Anu Kumari Khatbe</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00181</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Anu Kumari Khatbe" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Anu Kumari Khatbe">
+              
+                <label class="on p" title="Present"><input type="radio" name="st12" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st12" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st12" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st12" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st12" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Bikash Gurung, present, already present in Science 7A">
+            <div class="head">
+              <span class="pp-av h-orange t-present" aria-hidden="true"><span class="sc-interp">BG</span></span>
+              <span class="t"><b><span class="sc-interp">Bikash Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00226</span></span></span>
+              <span class="pp-spacer"></span>
+              <span class="pp-badge info">Locked</span>
+              
+              
+              
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Bikash Gurung">
+              
+                <label class="on p" title="Present"><input type="radio" name="st13" aria-label="Present" checked=""><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st13" disabled="" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st13" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st13" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st13" disabled="" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Chandan Gurung, not marked">
+            <div class="head">
+              <span class="pp-av h-gold " aria-hidden="true"><span class="sc-interp">CG</span></span>
+              <span class="t"><b><span class="sc-interp">Chandan Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00207</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Chandan Gurung" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Chandan Gurung">
+              
+                <label class="p" title="Present"><input type="radio" name="st14" aria-label="Present"><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st14" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st14" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st14" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st14" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Dipendra Gurung, not marked">
+            <div class="head">
+              <span class="pp-av h-teal " aria-hidden="true"><span class="sc-interp">DG</span></span>
+              <span class="t"><b><span class="sc-interp">Dipendra Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00221</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Dipendra Gurung" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Dipendra Gurung">
+              
+                <label class="p" title="Present"><input type="radio" name="st15" aria-label="Present"><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st15" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st15" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st15" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st15" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+          <div class="pp-roll " role="group" aria-label="Isha Gurung, not marked">
+            <div class="head">
+              <span class="pp-av h-violet " aria-hidden="true"><span class="sc-interp">IG</span></span>
+              <span class="t"><b><span class="sc-interp">Isha Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00224</span></span></span>
+              <span class="pp-spacer"></span>
+              
+              
+              
+              <button type="button" class="pp-icon-btn" aria-label="Reason and note for Isha Gurung" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
+            </div>
+            <div class="pp-stat" role="radiogroup" aria-label="Attendance for Isha Gurung">
+              
+                <label class="p" title="Present"><input type="radio" name="st16" aria-label="Present"><span class="sc-interp">P</span></label>
+              
+                <label class="a" title="Absent"><input type="radio" name="st16" aria-label="Absent"><span class="sc-interp">A</span></label>
+              
+                <label class="l" title="Tardy"><input type="radio" name="st16" aria-label="Tardy"><span class="sc-interp">T</span></label>
+              
+                <label class="e" title="Excused"><input type="radio" name="st16" aria-label="Excused"><span class="sc-interp">E</span></label>
+              
+                <label class="r" title="Remote"><input type="radio" name="st16" aria-label="Remote"><span class="sc-interp">R</span></label>
+              
+            </div>
+            
+          </div>
+        
+      </div>
+
+      <div class="pp-savebar">
+        <span class="pp-row" style="gap: 14px; font-size: 13px;">
+          <span><b style="font-variant-numeric: tabular-nums;"><span class="sc-interp">11</span></b> present</span>
+          <span><b style="font-variant-numeric: tabular-nums;"><span class="sc-interp">1</span></b> absent</span>
+          <span><b style="font-variant-numeric: tabular-nums;"><span class="sc-interp">1</span></b> tardy</span>
+          <span><b style="font-variant-numeric: tabular-nums;"><span class="sc-interp">0</span></b> excused</span>
+          <span><b style="font-variant-numeric: tabular-nums;"><span class="sc-interp">1</span></b> remote</span>
+        </span>
+        <span class="pp-spacer"></span>
+        <span class="pp-badge warn" style="font-size: 13px;"><span class="sc-interp">3 students aren’t marked and won’t be saved.</span></span>
+        <span class="pp-badge neutral"><span class="sc-interp">Not saved yet · kept on this device if offline</span></span>
+        <a class="pp-btn pp-btn--ghost" href="Main.html">Cancel</a>
+        <button type="button" class="pp-btn"><span class="sc-interp">Save attendance</span></button>
+      </div>
+    </div>
+  </div></div></div></div>
+
+
+
+</body></html>

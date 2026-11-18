@@ -1,0 +1,43 @@
+/* Curriculum boards: pieces the Classrooms canvas does not have. Tokens only. */
+.cu-subj { display: flex; flex-direction: column; gap: 10px; }
+.cu-subj > header { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.cu-subj > header .n { font-weight: 500; color: var(--text-tertiary); }
+.cu-subj > header .sw { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; }
+.cu-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.cu-tile { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--border-primary) 30%, transparent); background: var(--background-secondary); text-decoration: none; color: inherit; }
+.cu-tile:hover { border-color: var(--crayon-violet); box-shadow: 0 6px 18px rgba(72, 46, 130, .10); }
+.cu-tile.off { background: transparent; border-style: dashed; }
+.cu-tile .top { display: flex; align-items: flex-start; gap: 10px; }
+.cu-tile .top b { display: block; font-size: 15px; line-height: 20px; }
+.cu-tile .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-tertiary); }
+.cu-tile .grades { display: flex; flex-wrap: wrap; gap: 4px; }
+.cu-tile .grades span { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; background: var(--crayon-violet-soft); color: var(--crayon-violet-ink); font-size: 12px; font-weight: 600; }
+.cu-tile .grades span.bad { background: var(--state-warning-bg); color: var(--state-warning-fg); }
+.cu-tile .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--text-secondary); padding-top: 10px; border-top: 1px solid var(--border-secondary); }
+.cu-tile .meta b { color: var(--text-primary); font-weight: 600; }
+.cu-tile .warn { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--state-warning-fg); }
+
+.cu-map { border: 1px solid color-mix(in srgb, var(--border-primary) 30%, transparent); border-radius: 14px; overflow: hidden; background: var(--background-secondary); }
+.cu-map table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cu-map th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-tertiary); background: var(--background-primary); padding: 10px 10px; white-space: nowrap; }
+.cu-map th.subj { text-align: center; }
+.cu-map td { padding: 8px 10px; border-top: 1px solid var(--border-secondary); vertical-align: middle; }
+.cu-map tr.band td { background: color-mix(in srgb, var(--crayon-violet-soft) 30%, var(--background-secondary)); font-size: 12px; font-weight: 700; color: var(--text-secondary); padding: 6px 10px; }
+.cu-map td.cell { text-align: center; }
+.cu-dot { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 6px; border-radius: 7px; font-size: 12px; font-weight: 700; }
+.cu-dot.on { background: var(--crayon-teal-soft); color: var(--crayon-teal-ink); }
+.cu-dot.two { background: var(--crayon-blue-soft); color: var(--crayon-blue-ink); }
+.cu-dot.miss { background: var(--state-warning-bg); color: var(--state-warning-fg); }
+.cu-dot.none { color: var(--text-tertiary); font-weight: 500; }
+.cu-gl { display: flex; align-items: center; gap: 10px; }
+.cu-gl .code { display: inline-grid; place-items: center; min-width: 40px; height: 28px; padding: 0 6px; border-radius: 8px; background: var(--crayon-violet-soft); color: var(--crayon-violet-ink); font-weight: 700; font-size: 12px; }
+.cu-gl .rep { font-size: 11px; color: var(--text-tertiary); }
+
+.cu-tree { display: flex; flex-direction: column; }
+.cu-tree .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 150px 120px; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--border-secondary); font-size: 13px; }
+.cu-tree .row.strand { background: var(--background-primary); font-weight: 700; }
+.cu-tree .row .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-tertiary); }
+.cu-tree .row.lv2 > :nth-child(2) { padding-left: 18px; }
+.cu-align { display: flex; flex-wrap: wrap; gap: 4px; }
+.cu-align span { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--crayon-blue-soft); color: var(--crayon-blue-ink); }
+.cu-align span.gap { background: var(--state-warning-bg); color: var(--state-warning-fg); }

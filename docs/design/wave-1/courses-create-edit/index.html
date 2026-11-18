@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courses: catalog, detail, add and edit · Wave 1 design export</title>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-violet-ink,#482e82)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);border-left:0;font-size:14px;line-height:21px;margin:0 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--crayon-teal-soft,#d9ece6);color:var(--crayon-teal-ink,#214946);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">← All Wave 1 designs</a>
+<h1>Courses: catalog, detail, add and edit</h1>
+<p class="meta">The first page redesigned in Wave 1: the courses list in Daylight and Dusk, course detail with Overview and Sections tabs, and Add/Edit course as full guided pages with a live rail of checks instead of a drawer.</p>
+<p class="meta"><b>Status:</b> Approved and shipped (later superseded for the list by the Curriculum canvas; Add and Edit course pages are the shipped form)<br><b>Live canvas:</b> <a href="index.html">index.html</a><br><b>Implementation plan:</b> <a href="../specs/course-create-edit-implementation-plan.md">../specs/course-create-edit-implementation-plan.md</a><br><b>Shipped in:</b> #527 Add/Edit course as full pages (T4), #529 Courses list totals (T5)<br><b>Routes:</b> /academics/curriculum/create, /academics/curriculum/:courseId, /academics/curriculum/:courseId/edit</p>
+<p class="meta">Academics · Curriculum and Courses · Add and edit course: full pages, not a drawer</p>
+<h2>Boards</h2>
+<div class="boards">
+<a class="board" href="Main.html"><b>Curriculum · Courses</b><span>Main.html</span></a>
+<a class="board" href="MainDusk.html"><b>Curriculum · Dusk (dark)</b><span>MainDusk.html</span></a>
+<a class="board" href="CourseDetail.html"><b>Course details · Overview</b><span>CourseDetail.html</span></a>
+<a class="board" href="CourseSections.html"><b>Course details · Sections</b><span>CourseSections.html</span></a>
+<a class="board" href="CourseForm.html"><b>Add course · /academics/curriculum/create</b><span>CourseForm.html</span></a>
+<a class="board" href="CourseFormErrors.html"><b>Add course · validation errors</b><span>CourseFormErrors.html</span></a>
+<a class="board" href="CourseEdit.html"><b>Edit course · /academics/curriculum/:courseId/edit</b><span>CourseEdit.html</span></a>
+</div>
+
+<p class="meta" style="margin-top:32px">Each board is a static snapshot of the canvas in its default state (no scripts). Open the live canvas for interactive states.</p>
+</main>
+</body>
+</html>

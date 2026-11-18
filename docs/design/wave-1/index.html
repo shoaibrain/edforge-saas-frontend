@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EdForge Wave 1 Designs</title>
+<link rel="icon" href="design-system/assets/logos/edforge-favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design-system/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#e6f0e0;color:var(--text-primary,#1d3533);font-size:14px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap} header.top img{height:40px}
+h1{font-size:24px;margin:0} a{color:#214946}
+.lead{max-width:820px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-top:16px}
+.card{background:#fff;border:1px solid #c9d6cf;border-radius:16px;padding:16px 18px;min-width:0}
+.card h2{font-size:17px;margin:0 0 6px} .card h2 a{text-decoration:none}
+.card.ds{border-color:#2f7d84;background:#d9ece6}
+dl{margin:8px 0 0;display:grid;grid-template-columns:72px 1fr;gap:4px 10px} dt{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#4e6663;padding-top:2px} dd{margin:0;min-width:0;overflow-wrap:anywhere}
+dd ul{margin:0;padding-left:16px} code{font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px} .chip{background:#ecf5ec;border:1px solid #c9d6cf;border-radius:999px;padding:1px 10px;font-size:12px;text-decoration:none}
+</style></head>
+<body><div class="wrap">
+<header class="top"><img src="design-system/assets/logos/edforge-logo.svg" alt="EdForge"><h1>Wave 1 designs, approved and shipped</h1></header>
+<p class="lead">Static exports of every canvas the owner approved in Wave 1, with the plan and rules doc behind each one. Open a module, then a board. The boards are frozen HTML: what you see is what was approved; production is the source of truth for behaviour. Start with <a href="README.md">README.md</a> for the process and conventions Wave 2 follows.</p>
+<div class="grid">
+<article class="card ds"><h2><a href="design-system/index.html">EdForge design system: crayon palette, Daylight and Dusk</a></h2>
+<p>The rule for every page: keep the structure, change the colour. Tokens, the six crayon hues, area colours, states and every component in both themes.</p>
+<dl><dt>Read</dt><dd><a href="design-system/README.md">Rules</a> · <a href="design-system/tokens.md">Token reference</a> · <a href="design-system/tokens.css">tokens.css</a></dd>
+<dt>Specs</dt><dd><ul><li><a href="specs/palette-sprint-crayon-colours-in-edforge-theme.md">Palette sprint: crayon colours in @edforge/theme</a></li></ul></dd>
+<dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/526">#526</a> (the epic)</dd></dl></article>
+<article class="card">
+  <h2><a href="courses-create-edit/index.html">Courses: catalog, detail, add and edit</a></h2>
+  <p>The first page redesigned in Wave 1: the courses list in Daylight and Dusk, course detail with Overview and Sections tabs, and Add/Edit course as full guided pages with a live rail of checks instead of a drawer.</p>
+  <dl><dt>Status</dt><dd>Approved and shipped (later superseded for the list by the Curriculum canvas; Add and Edit course pages are the shipped form)</dd>
+  <dt>Routes</dt><dd><code>/academics/curriculum/create, /academics/curriculum/:courseId, /academics/curriculum/:courseId/edit</code></dd>
+  <dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/527">#527</a> Add/Edit course as full pages (T4), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/529">#529</a> Courses list totals (T5)</dd>
+  <dt>Boards</dt><dd class="chips"><a class="chip" href="courses-create-edit/Main.html">Main</a><a class="chip" href="courses-create-edit/MainDusk.html">MainDusk</a><a class="chip" href="courses-create-edit/CourseDetail.html">CourseDetail</a><a class="chip" href="courses-create-edit/CourseSections.html">CourseSections</a><a class="chip" href="courses-create-edit/CourseForm.html">CourseForm</a><a class="chip" href="courses-create-edit/CourseFormErrors.html">CourseFormErrors</a><a class="chip" href="courses-create-edit/CourseEdit.html">CourseEdit</a></dd>
+  <dt>Specs</dt><dd><ul><li><a href="specs/course-create-edit-rules-and-referential-integrity.md">Course create &amp; edit: rules and referential integrity</a></li><li><a href="specs/course-create-edit-implementation-plan.md">Course create &amp; edit: implementation plan</a></li></ul></dd></dl>
+</article>
+<article class="card">
+  <h2><a href="classrooms-create-edit/index.html">Classrooms: create and edit as one guided page</a></h2>
+  <p>A classroom (Ed-Fi Section) built the way a coordinator thinks: course and term, name and size, teachers with their load, and a weekly timetable that shows teacher and room clashes before saving.</p>
+  <dl><dt>Status</dt><dd>Approved and shipped</dd>
+  <dt>Routes</dt><dd><code>/academics/classrooms/create, /academics/classrooms/:sectionId/edit</code></dd>
+  <dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/531">#531</a> WeekGrid + LockedValue (C1), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/532">#532</a> rules and rail checks (C2), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/533">#533</a> Add classroom (C3), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/534">#534</a>/<a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/535">#535</a> Edit classroom (C4)</dd>
+  <dt>Boards</dt><dd class="chips"><a class="chip" href="classrooms-create-edit/Main.html">Main</a><a class="chip" href="classrooms-create-edit/Conflicts.html">Conflicts</a><a class="chip" href="classrooms-create-edit/Edit.html">Edit</a></dd>
+  <dt>Specs</dt><dd><ul><li><a href="specs/classroom-create-edit-rules-and-referential-integrity.md">Classroom create &amp; edit: rules and referential integrity</a></li><li><a href="specs/classroom-create-edit-implementation-plan.md">Classroom create &amp; edit: implementation plan</a></li></ul></dd></dl>
+</article>
+<article class="card">
+  <h2><a href="classroom-people/index.html">Classroom People</a></h2>
+  <p>Who is in the classroom, who needs a look, and who can join: class and list views, a student panel, Add students with reasons, a roster PDF on the school letterhead, and Close classroom instead of Deactivate.</p>
+  <dl><dt>Status</dt><dd>Approved and shipped</dd>
+  <dt>Routes</dt><dd><code>/academics/classrooms/:sectionId?tab=people</code></dd>
+  <dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/536">#536</a> People tab (P1), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/537">#537</a> student panel (P2), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/538">#538</a> Add students (P3), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/539">#539</a> Roster PDF + Close classroom (P4), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/540">#540</a>-<a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/542">#542</a> fixes</dd>
+  <dt>Boards</dt><dd class="chips"><a class="chip" href="classroom-people/Main.html">Main</a><a class="chip" href="classroom-people/List.html">List</a><a class="chip" href="classroom-people/Peek.html">Peek</a><a class="chip" href="classroom-people/AddStudents.html">AddStudents</a><a class="chip" href="classroom-people/Roster.html">Roster</a><a class="chip" href="classroom-people/Close.html">Close</a></dd>
+  <dt>Specs</dt><dd><ul><li><a href="specs/classroom-people-implementation-plan.md">Classroom People: implementation plan</a></li></ul></dd></dl>
+</article>
+<article class="card">
+  <h2><a href="classroom-detail/index.html">Classroom Progress, Classwork and Overview</a></h2>
+  <p>The rest of a classroom: Overview with today&#x27;s to-dos, Classwork by topic with a side panel, and Progress as one page with Take attendance, Record marks and Finalize steps.</p>
+  <dl><dt>Status</dt><dd>Approved and shipped</dd>
+  <dt>Routes</dt><dd><code>/academics/classrooms/:sectionId (Overview, Classwork, Progress tabs)</code></dd>
+  <dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/544">#544</a> Progress as one page (R1), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/545">#545</a> Progress steps (R2), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/556">#556</a> Classwork (R3), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/557">#557</a> Overview (R4)</dd>
+  <dt>Boards</dt><dd class="chips"><a class="chip" href="classroom-detail/Main.html">Main</a><a class="chip" href="classroom-detail/TakeAttendance.html">TakeAttendance</a><a class="chip" href="classroom-detail/RecordMarks.html">RecordMarks</a><a class="chip" href="classroom-detail/Finalize.html">Finalize</a><a class="chip" href="classroom-detail/Classwork.html">Classwork</a><a class="chip" href="classroom-detail/NewClasswork.html">NewClasswork</a><a class="chip" href="classroom-detail/Overview.html">Overview</a></dd>
+  <dt>Specs</dt><dd><ul><li><a href="specs/classroom-progress-classwork-overview-implementation-plan.md">Classroom Progress, Classwork, Overview: implementation plan</a></li></ul></dd></dl>
+</article>
+<article class="card">
+  <h2><a href="school-classrooms/index.html">School-wide Classrooms: list, Gradebook, Policies, Attendance</a></h2>
+  <p>The school-wide Classrooms module: one hero band per tab, classroom cards and a grouped list, a term Gradebook with insights, grading policies with Try a score and a full-page editor, daily attendance with patterns, and the monthly report.</p>
+  <dl><dt>Status</dt><dd>Approved and shipped</dd>
+  <dt>Routes</dt><dd><code>/academics/classrooms?tab=classrooms|gradebook|policies|attendance, monthly attendance report page</code></dd>
+  <dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/546">#546</a> helpers and hero (C0), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/547">#547</a> Classrooms tab (C1), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/549">#549</a> Gradebook (C2), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/550">#550</a> Insights (C3), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/551">#551</a> Policies (C4), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/552">#552</a> Attendance (C5), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/553">#553</a> monthly report (C6), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/554">#554</a>/<a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/555">#555</a> fixes</dd>
+  <dt>Boards</dt><dd class="chips"><a class="chip" href="school-classrooms/Main.html">Main</a><a class="chip" href="school-classrooms/List.html">List</a><a class="chip" href="school-classrooms/Gradebook.html">Gradebook</a><a class="chip" href="school-classrooms/Insights.html">Insights</a><a class="chip" href="school-classrooms/Policies.html">Policies</a><a class="chip" href="school-classrooms/PolicyEdit.html">PolicyEdit</a><a class="chip" href="school-classrooms/Attendance.html">Attendance</a><a class="chip" href="school-classrooms/Report.html">Report</a></dd>
+  <dt>Specs</dt><dd><ul><li><a href="specs/classrooms-module-implementation-plan.md">Classrooms module: implementation plan</a></li></ul></dd></dl>
+</article>
+<article class="card">
+  <h2><a href="curriculum/index.html">Curriculum: Courses, Grade levels, Standards</a></h2>
+  <p>The course catalog grouped by subject with checks, a list view with selection and quick look, a grade-by-subject map against the archetype&#x27;s compulsory subjects, and the Standards tab shell.</p>
+  <dl><dt>Status</dt><dd>Approved and shipped</dd>
+  <dt>Routes</dt><dd><code>/academics/curriculum?tab=courses|grade-levels|standards</code></dd>
+  <dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/558">#558</a> rules and data (K0), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/559">#559</a> Courses catalog (K1), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/560">#560</a> list + quick look (K2), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/561">#561</a> grade map (K3), <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/562">#562</a> Standards shell (K4)</dd>
+  <dt>Boards</dt><dd class="chips"><a class="chip" href="curriculum/Main.html">Main</a><a class="chip" href="curriculum/CoursesList.html">CoursesList</a><a class="chip" href="curriculum/GradeLevels.html">GradeLevels</a><a class="chip" href="curriculum/Standards.html">Standards</a></dd>
+  <dt>Specs</dt><dd><ul><li><a href="specs/curriculum-module-implementation-plan.md">Curriculum module: implementation plan</a></li></ul></dd></dl>
+</article>
+<article class="card">
+  <h2><a href="students/index.html">Students: roster, families, enrollments, add student, import, reports</a></h2>
+  <p>Students gets three tabs (Students, Families, Enrollments), a one-page guarded Add student with a Welcome screen, Import students with a row check, and Student reports with official returns and everyday lists. The &#x27;Admissions&#x27; board shipped as the Enrollments tab.</p>
+  <dl><dt>Status</dt><dd>Approved and built; stacked PRs merging into the epic</dd>
+  <dt>Routes</dt><dd><code>/academics/students?tab=families|enrollments, /academics/students/new, /academics/students/import, /academics/students/reports</code></dd>
+  <dt>PRs</dt><dd><a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/563">#563</a> S0 rules and data, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/564">#564</a> S1 Students tab, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/565">#565</a> S2 quick look, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/566">#566</a> S3 Enrollments, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/567">#567</a> S4 Add student, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/568">#568</a> S5 Families, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/569">#569</a> S6 Import, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/570">#570</a> S7 Reports, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/571">#571</a> S8 redirects and cleanup, <a href="https://github.com/shoaibrain/edforge-saas-frontend/pull/572">#572</a> preview fixes</dd>
+  <dt>Boards</dt><dd class="chips"><a class="chip" href="students/Main.html">Main</a><a class="chip" href="students/QuickLook.html">QuickLook</a><a class="chip" href="students/Families.html">Families</a><a class="chip" href="students/Admissions.html">Admissions</a><a class="chip" href="students/AddStudent.html">AddStudent</a><a class="chip" href="students/Welcome.html">Welcome</a><a class="chip" href="students/Import.html">Import</a><a class="chip" href="students/Reports.html">Reports</a></dd>
+  <dt>Specs</dt><dd><ul><li><a href="specs/students-module-implementation-plan.md">Students module: implementation plan</a></li></ul></dd></dl>
+</article>
+</div></div></body></html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom People · Wave 1 design export</title>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-violet-ink,#482e82)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);border-left:0;font-size:14px;line-height:21px;margin:0 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--crayon-teal-soft,#d9ece6);color:var(--crayon-teal-ink,#214946);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">← All Wave 1 designs</a>
+<h1>Classroom People</h1>
+<p class="meta">Who is in the classroom, who needs a look, and who can join: class and list views, a student panel, Add students with reasons, a roster PDF on the school letterhead, and Close classroom instead of Deactivate.</p>
+<p class="meta"><b>Status:</b> Approved and shipped<br><b>Live canvas:</b> <a href="index.html">index.html</a><br><b>Implementation plan:</b> <a href="../specs/classroom-people-implementation-plan.md">../specs/classroom-people-implementation-plan.md</a><br><b>Shipped in:</b> #536 People tab (P1), #537 student panel (P2), #538 Add students (P3), #539 Roster PDF + Close classroom (P4), #540-#542 fixes<br><b>Routes:</b> /academics/classrooms/:sectionId?tab=people</p>
+<p class="meta">Classroom People: who is in this classroom, who needs a look, and who can join</p>
+<h2>Boards</h2>
+<div class="boards">
+<a class="board" href="Main.html"><b>People · class view (/classrooms/:id?tab=people)</b><span>Main.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="List.html"><b>People · list view, two selected</b><span>List.html</span></a>
+<a class="board" href="Peek.html"><b>People · student panel and remove from classroom</b><span>Peek.html</span></a>
+<a class="board" href="AddStudents.html"><b>Add students · who can join, and why not</b><span>AddStudents.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="Roster.html"><b>Roster PDF · class list on the school letterhead</b><span>Roster.html</span></a>
+<a class="board" href="Close.html"><b>Close classroom · replaces Deactivate</b><span>Close.html</span></a>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-why">Why the class view
+
+A teacher opens People to recognise students and spot who needs help. The class view leads with each student's avatar (production draws an illustrated one; initials stand in here), today's status, attendance and marks, and puts what needs action in one calm ribbon. The list view stays for dense scanning; both views select, sort and filter the same way.
+
+Everything shown already exists: roster, per-student attendance trends, today's section attendance, the gradebook and grading policy, families and the student's other classrooms.</div>
+<div class="note" id="note-edfi">Ed-Fi rules on this page
+
+• Teachers are StaffSectionAssociation, with a position: Teacher of record or co-teacher.
+• A student here is a StudentSectionAssociation with a begin date. Removing ends it; attendance and marks stay.
+• A student joins only if their grade is one of the course's grades, takes the course once a session, and is free at the classroom's periods.
+• The real ECD classroom holds 13 students from Grades 1–10: one banner tells the school, and Review groups them.</div>
+<div class="note" id="note-backend">Needs the backend (request issue)
+
+• Enroll checks: course grades, same course twice, timetable clash; batch enroll with per-student results
+• Move between classrooms of the same course in one step
+• Drop with a reason and an end date
+• Roster PDF, class list, on the school letterhead
+• Close and reopen with a date; read-only when closed
+• Section update must refuse fields it ignores (Deactivate's false success)
+
+Until then: 'waiting on the backend' notices; the remove reason appears once the server stores it.</div>
+<div class="note" id="note-review">Changed after the independent review
+
+• Grade mismatch: one banner, not seven signals; out of sort and tiles
+• Thresholds from school policy; marks neutral unless below the pass mark
+• Calmer avatar colours; late status passes contrast
+• Real checkboxes and radio groups; full screen-reader names
+• Select works in both views
+• Panel: the real attendance trend, no invented daily marks
+• Remove: no default reason; leaving the school goes to withdrawal
+• Add students: Check first group, Move is a tickable row, seat-aware Select all
+• Roster: class list only, no phone numbers
+• Close: an outcome per group, today by default</div>
+<p class="meta" style="margin-top:32px">Each board is a static snapshot of the canvas in its default state (no scripts). Open the live canvas for interactive states.</p>
+</main>
+</body>
+</html>

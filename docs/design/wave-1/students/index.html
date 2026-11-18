@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Students: roster, families, enrollments, add student, import, reports · Wave 1 design export</title>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-violet-ink,#482e82)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);border-left:0;font-size:14px;line-height:21px;margin:0 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--crayon-teal-soft,#d9ece6);color:var(--crayon-teal-ink,#214946);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">← All Wave 1 designs</a>
+<h1>Students: roster, families, enrollments, add student, import, reports</h1>
+<p class="meta">Students gets three tabs (Students, Families, Enrollments), a one-page guarded Add student with a Welcome screen, Import students with a row check, and Student reports with official returns and everyday lists. The 'Admissions' board shipped as the Enrollments tab.</p>
+<p class="meta"><b>Status:</b> Approved and built; stacked PRs merging into the epic<br><b>Live canvas:</b> <a href="index.html">index.html</a><br><b>Implementation plan:</b> <a href="../specs/students-module-implementation-plan.md">../specs/students-module-implementation-plan.md</a><br><b>Shipped in:</b> #563 S0 rules and data, #564 S1 Students tab, #565 S2 quick look, #566 S3 Enrollments, #567 S4 Add student, #568 S5 Families, #569 S6 Import, #570 S7 Reports, #571 S8 redirects and cleanup, #572 preview fixes<br><b>Routes:</b> /academics/students?tab=families|enrollments, /academics/students/new, /academics/students/import, /academics/students/reports</p>
+<p class="meta">Students · the roster and the families behind it · Families and admissions · Adding a student · Bringing students in, and reporting on them</p>
+<h2>Boards</h2>
+<div class="boards">
+<a class="board" href="Main.html"><b>Students · roster</b><span>Main.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="QuickLook.html"><b>Students · quick look with family</b><span>QuickLook.html</span></a>
+<a class="board" href="Families.html"><b>Families · households and guardians</b><span>Families.html</span></a>
+<a class="board" href="Admissions.html"><b>Admissions · pipeline and movements</b><span>Admissions.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="AddStudent.html"><b>Add student · one guarded page</b><span>AddStudent.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="Welcome.html"><b>Add student · welcome and next steps</b><span>Welcome.html</span></a>
+<a class="board" href="Import.html"><b>Import students · check before import</b><span>Import.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="Reports.html"><b>Student reports · generate and track</b><span>Reports.html</span></a>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-why">WHAT CHANGES
+
+• Students gets three tabs: Students (the roster), Families (households and guardians) and Admissions (who joined, who is pending, who left). 'Enrollment records' becomes Admissions; the registration wizard becomes Add student.
+• One hero band replaces the four KPI cards and the attention drawer: enrolled by band, here today (honest: 61 of 63 marked, 198 not marked yet), and To check flags that filter the list.
+• The roster shows what an office needs per child: classrooms, primary guardian with phone, siblings, 30-day attendance, status. Search finds a child by a guardian's name or phone.
+• Quick look beside the list carries guardians (call, message), family, duplicates and this year, so the profile is for deep edits only.
+• Header actions say what they do: Import students, Reports, Add student. No 'IEMIS' or 'Govt.' in generic UI; the platform picks the official format by archetype.</div>
+<div class="note" id="note-found">FOUND IN THE APP (fixed by this design)
+
+• The list loads one page of 50; presets (Active, At-risk, Pending) filter only that page; 'of 50+' because the server sends no total.
+• At-risk is capped at 20 (alerts are sliced; the total is dropped), so 'critical/warning' are computed from 20.
+• 'Today's attendance 23.4%' divides 61 present by all 261; most were never marked.
+• Row 'Withdraw' is a soft delete (status inactive); no exit date, the enrolment stays open.
+• Export CSV on Students exports enrolments, not the filtered list.
+• Records tab: grades sort as text (1, 10, 11…); every row says Enrolled · New; '60%' bar is unlabeled year progress; header still says 'Enroll student / Cancel enrollment'; withdraw/transfer URLs don't match the backend.
+• Wizard: AD date input for a BS school; US 'Suffix'; 'Required for EdFi' sidebar; duplicate check runs once and can be dismissed; enrolment failure leaves a pending student behind; reporting ID never captured.
+• Row drawer shows an empty GPA and attendance and hides guardians.
+• Govt. Reports breadcrumb says 'Financial Reports' and highlights Overview.</div>
+<div class="note" id="note-backend">BACKEND WORK (filed: shoaibrain/edforge #1257 list, #1258 returning and duplicates, #1259 one-call admit, #1260 student fields, #1261 guardians and families, #1262 movements, #1263 import; reused #1251, #1207, #1005)
+Plan: ../specs/students-module-implementation-plan.md
+
+Students list
+• total on GET /academics/students (schema allows it); sort by name/grade; status filter incl. pending; search by guardian name/phone.
+• Per-student 30-day attendance rate on the list item (or a batch read for all ids), and alerts with totalAtRiskCount, not top 20.
+• Roster-wide duplicate candidates (name + DOB, same guardian phone).
+
+Students and admissions
+• Re-enroll a returning student on the same record (new school association, not a new student); duplicate check includes students who left.
+• Section and roll number per student; day scholar / boarder; transport route.
+• Official-return fields on the student: father's and mother's names, mother tongue, caste/ethnicity, disability (archetype field set).
+• Test-record flag, excluded from reports.
+• One atomic admit: student + enrolment + family link in one call, or roll back.
+• Withdraw/transfer/no-show use the per-year student routes (FE URL fix) with exit date and reason; transfer out issues a transfer certificate once dues are cleared (Finance).
+• Movements read: entries and exits between dates.
+
+Families
+• Guardian identity across siblings (a guardian record shared by children), or a family-level guardian list; search families by phone; sibling suggestions.
+• Guardian roles: legal guardian, local guardian, emergency contact; alternate phone.
+
+Import
+• Dry run for the generic import (the government-register import has one); match returning students on import.
+
+Reports
+• Preflight counts (missing reporting ID, pending admissions) shown before generating; everyday lists (class lists, guardian contacts, joined and left).</div>
+<div class="note" id="note-questions">QUESTIONS FOR THE OWNER
+
+• Delete the test records (Zz Costredesign, Import_49159) or archive them?
+• Is Families on for this school (the family feature is behind a flag)?
+• Who may Withdraw and Transfer out: office staff or principal only?
+• Should Add student take a photo and documents (birth certificate, transfer certificate) now, or on the profile later?
+• Fees: should admitting hand off to Finance (first invoice, family billing) on the Welcome screen?
+• Reporting ID: required before the census, or allowed missing with a warning (as drawn)?
+• Boarding: should a boarder require a local guardian before admitting?
+• Admission season: track enquiries, entrance tests and offers before admission, or keep EdForge to admitted students?</div>
+<div class="note" id="note-review">INDEPENDENT REVIEW (K-12 + Ed-Fi), APPLIED
+
+• Returning children re-enroll on their earlier record; the duplicate check covers students who left (most of the 13 look-alikes are re-admissions).
+• Claims the backend cannot keep were removed: no 'nothing half-saved', no shared guardian phone, no saved column matches, no background import list.
+• Siblings are only suggested, from a shared guardian phone; never auto-linked, never by surname.
+• Demo story fixed: a new child (Sujal) joins his sister's family; Priya's re-admission is shown in the quick look.
+• Add student: census fields (father's and mother's names, mother tongue, ethnicity, disability), BS date picker, guardian roles incl. local guardian, day scholar/boarder, transport, previous school and last grade, reason required to override a duplicate.
+• Admissions renamed Enrollments (movements, not an enquiry pipeline); Finished split from Left; Import is a source, not an entry type.
+• Reporting ID treated as expected-missing until after the census; test records flagged and left out of reports.
+• Accessibility: radio groups, required fields, real buttons, live check list, breadcrumb nav, row-group headers.
+
+Not changed: classrooms count stays in the roster until section and roll number exist (backend).</div>
+<p class="meta" style="margin-top:32px">Each board is a static snapshot of the canvas in its default state (no scripts). Open the live canvas for interactive states.</p>
+</main>
+</body>
+</html>

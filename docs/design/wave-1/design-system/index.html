@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EdForge Design System</title>
+<link rel="icon" href="assets/logos/edforge-favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#e6f0e0;color:#1d3533}
+.ds-wrap{max-width:1440px;margin:0 auto;padding:24px 16px 64px}
+.ds-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap} .ds-top img{height:36px}
+.ds-top h1{font-size:24px;margin:0} .ds-top a{color:#214946}
+.ds-nav{font-size:13px;line-height:1.9;margin:12px 0 8px} .ds-nav a{color:#214946}
+.ds-group{font-size:18px;margin:32px 0 8px}
+.ds-card{background:#fff;border:1px solid #c9d6cf;border-radius:16px;margin:12px 0;overflow:hidden}
+.ds-card header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #dfe8e2}
+.ds-card h3{margin:0;font-size:15px} .ds-card header a{font-size:13px;color:#214946}
+.ds-pair{display:grid;grid-template-columns:1fr 1fr} @media (max-width:900px){.ds-pair{grid-template-columns:1fr}}
+.ds-theme{background:var(--background-secondary,#fff);color:var(--text-primary);padding:12px;overflow:auto;position:relative;min-width:0}
+.ds-theme[data-theme="dark"]{background:var(--background-primary,#141d1b)}
+.ds-label{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);margin-bottom:6px}
+</style></head>
+<body><div class="ds-wrap">
+<div class="ds-top"><img src="assets/logos/edforge-logo.svg" alt="EdForge"><h1>Design system</h1>
+<a href="README.md">README (rules)</a><a href="tokens.md">Token reference</a><a href="tokens.css">tokens.css</a><a href="../index.html">All Wave 1 designs</a></div>
+<p>Every component as production renders it, in Daylight (light) and Dusk (dark). Values come from <code>tokens.css</code>; production stores the same names as <code>R G B</code> triplets in <code>packages/theme/src/base.css</code>.</p>
+<div class="ds-nav"><a href="#Cover">Cover</a> · <a href="#Button">Button</a> · <a href="#Checkbox">Checkbox</a> · <a href="#Input">Input</a> · <a href="#Switch">Switch</a> · <a href="#StatusBadge">StatusBadge</a> · <a href="#StatusPill">StatusPill</a> · <a href="#EmptyState">EmptyState</a> · <a href="#InlineAlert">InlineAlert</a> · <a href="#Skeleton">Skeleton</a> · <a href="#Tooltip">Tooltip</a> · <a href="#FilterTabs">FilterTabs</a> · <a href="#SidebarNav">SidebarNav</a> · <a href="#Tabs">Tabs</a> · <a href="#Card">Card</a> · <a href="#StatBand">StatBand</a></div>
+<h2 class="ds-group">Brand</h2>
+<section class="ds-card" id="Cover">
+  <header><h3>Cover</h3></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><style>
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; background: var(--background-primary); font-family: var(--font-sans); }
+  .cover svg { position: absolute; inset: 0; }
+  .teal { fill: var(--crayon-teal); }
+  .orange-soft { fill: var(--crayon-orange-soft); }
+  .violet-soft { fill: var(--crayon-violet-soft); }
+  .gold-soft { fill: var(--crayon-gold-soft); }
+  .s-teal { fill: var(--crayon-teal); }
+  .s-orange { fill: var(--crayon-orange); }
+  .s-violet { fill: var(--crayon-violet); }
+  .s-paper { fill: var(--background-secondary); }
+  .card { rx: var(--radius-panel); }
+  .stroke { rx: 12px; }
+  .cover__text { position: absolute; left: 40px; bottom: 40px; max-width: 440px; }
+  .cover__name { margin: 0; font-family: var(--font-brand); font-size: 104px; line-height: .95; font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary); }
+  .cover__tag { margin: 12px 0 0; font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+</style>
+<div class="cover">
+  <svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+    
+    <rect class="teal card" x="480" y="-16" width="176" height="320"/>
+    <rect class="orange-soft card" x="672" y="-24" width="312" height="200"/>
+    <rect class="violet-soft card" x="672" y="192" width="136" height="112"/>
+    <rect class="gold-soft card" x="824" y="192" width="160" height="112"/>
+    <rect class="s-paper stroke" x="512" y="72" width="104" height="24"/>
+    <rect class="s-paper stroke" x="544" y="132" width="72" height="24"/>
+    <rect class="s-paper stroke" x="544" y="192" width="72" height="24"/>
+    <rect class="s-teal stroke" x="712" y="44" width="200" height="24"/>
+    <rect class="s-orange stroke" x="760" y="92" width="152" height="24"/>
+    <rect class="s-violet stroke" x="760" y="140" width="152" height="24"/>
+  </svg>
+  <div class="cover__text">
+    <h1 class="cover__name">EdForge</h1>
+    <p class="cover__tag">Build the school day, one block at a time.</p>
+  </div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><style>
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; background: var(--background-primary); font-family: var(--font-sans); }
+  .cover svg { position: absolute; inset: 0; }
+  .teal { fill: var(--crayon-teal); }
+  .orange-soft { fill: var(--crayon-orange-soft); }
+  .violet-soft { fill: var(--crayon-violet-soft); }
+  .gold-soft { fill: var(--crayon-gold-soft); }
+  .s-teal { fill: var(--crayon-teal); }
+  .s-orange { fill: var(--crayon-orange); }
+  .s-violet { fill: var(--crayon-violet); }
+  .s-paper { fill: var(--background-secondary); }
+  .card { rx: var(--radius-panel); }
+  .stroke { rx: 12px; }
+  .cover__text { position: absolute; left: 40px; bottom: 40px; max-width: 440px; }
+  .cover__name { margin: 0; font-family: var(--font-brand); font-size: 104px; line-height: .95; font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary); }
+  .cover__tag { margin: 12px 0 0; font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+</style>
+<div class="cover">
+  <svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+    
+    <rect class="teal card" x="480" y="-16" width="176" height="320"/>
+    <rect class="orange-soft card" x="672" y="-24" width="312" height="200"/>
+    <rect class="violet-soft card" x="672" y="192" width="136" height="112"/>
+    <rect class="gold-soft card" x="824" y="192" width="160" height="112"/>
+    <rect class="s-paper stroke" x="512" y="72" width="104" height="24"/>
+    <rect class="s-paper stroke" x="544" y="132" width="72" height="24"/>
+    <rect class="s-paper stroke" x="544" y="192" width="72" height="24"/>
+    <rect class="s-teal stroke" x="712" y="44" width="200" height="24"/>
+    <rect class="s-orange stroke" x="760" y="92" width="152" height="24"/>
+    <rect class="s-violet stroke" x="760" y="140" width="152" height="24"/>
+  </svg>
+  <div class="cover__text">
+    <h1 class="cover__name">EdForge</h1>
+    <p class="cover__tag">Build the school day, one block at a time.</p>
+  </div>
+</div></div>
+  </div>
+</section>
+<h2 class="ds-group">Actions</h2>
+<section class="ds-card" id="Button">
+  <header><h3>Button</h3><a href="components/Button/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col">
+  <div class="ef-row">
+    <button class="ef-btn ef-btn--primary">Record Payment</button>
+    <button class="ef-btn ef-btn--secondary">Save draft</button>
+    <button class="ef-btn ef-btn--outline">Invoice PDF</button>
+    <button class="ef-btn ef-btn--ghost">Cancel</button>
+    <button class="ef-btn ef-btn--tonal">Preview invoice</button>
+    <button class="ef-btn ef-btn--danger">Void receipt</button>
+    <button class="ef-btn ef-btn--link">View history</button>
+  </div>
+  <div class="ef-row">
+    <button class="ef-btn ef-btn--primary ef-btn--sm">Small</button>
+    <button class="ef-btn ef-btn--primary">Medium</button>
+    <button class="ef-btn ef-btn--primary ef-btn--lg">Large</button>
+    <button class="ef-btn ef-btn--outline ef-btn--icon" aria-label="More actions" title="More actions"><i data-lucide="more-horizontal" style="width:18px;height:18px"></i></button>
+    <button class="ef-btn ef-btn--primary" disabled><svg class="ef-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"/><path fill="currentColor" opacity=".75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span>Loading...</span></button>
+  </div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col">
+  <div class="ef-row">
+    <button class="ef-btn ef-btn--primary">Record Payment</button>
+    <button class="ef-btn ef-btn--secondary">Save draft</button>
+    <button class="ef-btn ef-btn--outline">Invoice PDF</button>
+    <button class="ef-btn ef-btn--ghost">Cancel</button>
+    <button class="ef-btn ef-btn--tonal">Preview invoice</button>
+    <button class="ef-btn ef-btn--danger">Void receipt</button>
+    <button class="ef-btn ef-btn--link">View history</button>
+  </div>
+  <div class="ef-row">
+    <button class="ef-btn ef-btn--primary ef-btn--sm">Small</button>
+    <button class="ef-btn ef-btn--primary">Medium</button>
+    <button class="ef-btn ef-btn--primary ef-btn--lg">Large</button>
+    <button class="ef-btn ef-btn--outline ef-btn--icon" aria-label="More actions" title="More actions"><i data-lucide="more-horizontal" style="width:18px;height:18px"></i></button>
+    <button class="ef-btn ef-btn--primary" disabled><svg class="ef-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"/><path fill="currentColor" opacity=".75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span>Loading...</span></button>
+  </div>
+</div></div>
+  </div>
+</section>
+<h2 class="ds-group">Forms</h2>
+<section class="ds-card" id="Checkbox">
+  <header><h3>Checkbox</h3><a href="components/Checkbox/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col">
+  <div class="ef-check"><span class="ef-check__box ef-check__box--on"><i data-lucide="check"></i></span><span><span class="ef-check__label">Annual Tuition Fee - Class 1-10</span><span class="ef-check__desc">Annual · Billed at enrollment</span></span></div>
+  <div class="ef-check"><span class="ef-check__box"><i data-lucide="check"></i></span><span><span class="ef-check__label">Transportation Fee Route 1</span><span class="ef-check__desc">Monthly · bills one month</span></span></div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col">
+  <div class="ef-check"><span class="ef-check__box ef-check__box--on"><i data-lucide="check"></i></span><span><span class="ef-check__label">Annual Tuition Fee - Class 1-10</span><span class="ef-check__desc">Annual · Billed at enrollment</span></span></div>
+  <div class="ef-check"><span class="ef-check__box"><i data-lucide="check"></i></span><span><span class="ef-check__label">Transportation Fee Route 1</span><span class="ef-check__desc">Monthly · bills one month</span></span></div>
+</div></div>
+  </div>
+</section>
+<section class="ds-card" id="Input">
+  <header><h3>Input</h3><a href="components/Input/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col" style="gap:18px">
+  <div class="ef-field"><label class="ef-label" for="a">Email<span class="ef-req" aria-hidden="true">*</span></label><div class="ef-input"><input id="a" placeholder="you@school.edu"></div></div>
+  <div class="ef-field"><label class="ef-label" for="b">Amount received</label><div class="ef-input ef-input--invalid"><span class="ef-affix">NPR</span><input id="b" value="-500" aria-invalid="true"></div><p class="ef-error" role="alert">Amount must be greater than zero.</p></div>
+  <div class="ef-field"><label class="ef-label" for="c">Note<span class="ef-opt">optional</span></label><div class="ef-input"><input id="c" value="Cash payment received at school office"></div><p class="ef-help">Printed on the receipt.</p></div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col" style="gap:18px">
+  <div class="ef-field"><label class="ef-label" for="a">Email<span class="ef-req" aria-hidden="true">*</span></label><div class="ef-input"><input id="a" placeholder="you@school.edu"></div></div>
+  <div class="ef-field"><label class="ef-label" for="b">Amount received</label><div class="ef-input ef-input--invalid"><span class="ef-affix">NPR</span><input id="b" value="-500" aria-invalid="true"></div><p class="ef-error" role="alert">Amount must be greater than zero.</p></div>
+  <div class="ef-field"><label class="ef-label" for="c">Note<span class="ef-opt">optional</span></label><div class="ef-input"><input id="c" value="Cash payment received at school office"></div><p class="ef-help">Printed on the receipt.</p></div>
+</div></div>
+  </div>
+</section>
+<section class="ds-card" id="Switch">
+  <header><h3>Switch</h3><a href="components/Switch/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col">
+  <div class="ef-check"><button class="ef-switch" role="switch" aria-checked="true" aria-label="Balance brought forward"><span class="ef-switch__thumb"></span></button><span><span class="ef-check__label">Show the balance brought forward</span><span class="ef-check__desc">The invoice states it and a total due.</span></span></div>
+  <div class="ef-check"><button class="ef-switch" role="switch" aria-checked="false" aria-label="SMS"><span class="ef-switch__thumb"></span></button><span><span class="ef-check__label">SMS reminders</span></span></div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col">
+  <div class="ef-check"><button class="ef-switch" role="switch" aria-checked="true" aria-label="Balance brought forward"><span class="ef-switch__thumb"></span></button><span><span class="ef-check__label">Show the balance brought forward</span><span class="ef-check__desc">The invoice states it and a total due.</span></span></div>
+  <div class="ef-check"><button class="ef-switch" role="switch" aria-checked="false" aria-label="SMS"><span class="ef-switch__thumb"></span></button><span><span class="ef-check__label">SMS reminders</span></span></div>
+</div></div>
+  </div>
+</section>
+<h2 class="ds-group">Status</h2>
+<section class="ds-card" id="StatusBadge">
+  <header><h3>StatusBadge</h3><a href="components/StatusBadge/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col">
+  <div class="ef-row">
+    <span class="ef-badge">Draft</span>
+    <span class="ef-badge ef-badge--info">Issued</span>
+    <span class="ef-badge ef-badge--success">Paid</span>
+    <span class="ef-badge ef-badge--warning"><span class="ef-dot"></span>Partially Paid</span>
+    <span class="ef-badge ef-badge--danger">Overdue</span>
+    <span class="ef-badge"><span class="ef-dot"></span>Written Off</span>
+  </div>
+  <div class="ef-row">
+    <span class="ef-badge ef-badge--md ef-badge--success"><span class="ef-dot"></span>Completed</span>
+    <span class="ef-badge ef-badge--md ef-badge--warning"><span class="ef-dot"></span>Partially Refunded</span>
+  </div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col">
+  <div class="ef-row">
+    <span class="ef-badge">Draft</span>
+    <span class="ef-badge ef-badge--info">Issued</span>
+    <span class="ef-badge ef-badge--success">Paid</span>
+    <span class="ef-badge ef-badge--warning"><span class="ef-dot"></span>Partially Paid</span>
+    <span class="ef-badge ef-badge--danger">Overdue</span>
+    <span class="ef-badge"><span class="ef-dot"></span>Written Off</span>
+  </div>
+  <div class="ef-row">
+    <span class="ef-badge ef-badge--md ef-badge--success"><span class="ef-dot"></span>Completed</span>
+    <span class="ef-badge ef-badge--md ef-badge--warning"><span class="ef-dot"></span>Partially Refunded</span>
+  </div>
+</div></div>
+  </div>
+</section>
+<section class="ds-card" id="StatusPill">
+  <header><h3>StatusPill</h3><a href="components/StatusPill/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-row">
+  <span class="ef-pill ef-pill--success">Present</span>
+  <span class="ef-pill ef-pill--danger">Absent</span>
+  <span class="ef-pill ef-pill--warning">Late</span>
+  <span class="ef-pill ef-pill--info">Excused</span>
+  <span class="ef-pill ef-pill--neutral">Pending</span>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-row">
+  <span class="ef-pill ef-pill--success">Present</span>
+  <span class="ef-pill ef-pill--danger">Absent</span>
+  <span class="ef-pill ef-pill--warning">Late</span>
+  <span class="ef-pill ef-pill--info">Excused</span>
+  <span class="ef-pill ef-pill--neutral">Pending</span>
+</div></div>
+  </div>
+</section>
+<h2 class="ds-group">Feedback</h2>
+<section class="ds-card" id="EmptyState">
+  <header><h3>EmptyState</h3><a href="components/EmptyState/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad"><div class="ef-card"><div class="ef-empty ef-hue-gold">
+  <div class="ef-empty__icon"><i data-lucide="file-search"></i></div>
+  <h3 class="ef-heading-subsection">No invoices match these filters</h3>
+  <p class="ef-text-secondary">Try the full invoice number, or clear the status and grade filters.</p>
+  <div class="ef-empty__action"><button class="ef-btn ef-btn--outline">Clear filters</button></div>
+</div></div></div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad"><div class="ef-card"><div class="ef-empty ef-hue-gold">
+  <div class="ef-empty__icon"><i data-lucide="file-search"></i></div>
+  <h3 class="ef-heading-subsection">No invoices match these filters</h3>
+  <p class="ef-text-secondary">Try the full invoice number, or clear the status and grade filters.</p>
+  <div class="ef-empty__action"><button class="ef-btn ef-btn--outline">Clear filters</button></div>
+</div></div></div></div>
+  </div>
+</section>
+<section class="ds-card" id="InlineAlert">
+  <header><h3>InlineAlert</h3><a href="components/InlineAlert/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col" style="max-width:600px">
+  <div class="ef-alert ef-alert--info" role="status"><i data-lucide="info" class="ef-icon ef-alert__icon"></i><span>Fee structures with auto-apply on enrollment will automatically generate obligations when a student is enrolled.</span></div>
+  <div class="ef-alert ef-alert--success" role="status"><i data-lucide="check-circle-2" class="ef-icon ef-alert__icon"></i><span>Clears everything owed. Nothing left owing.</span></div>
+  <div class="ef-alert ef-alert--warning" role="status"><i data-lucide="alert-triangle" class="ef-icon ef-alert__icon"></i><span>NPR 5,000.00 of NPR 67,150.00 was refunded. NPR 62,150.00 is still held.</span></div>
+  <div class="ef-alert ef-alert--danger" role="alert"><i data-lucide="alert-circle" class="ef-icon ef-alert__icon"></i><span><span class="ef-alert__title">Payment could not be saved</span><span class="ef-alert__body">The invoice was changed by someone else. Reload and try again.</span></span></div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col" style="max-width:600px">
+  <div class="ef-alert ef-alert--info" role="status"><i data-lucide="info" class="ef-icon ef-alert__icon"></i><span>Fee structures with auto-apply on enrollment will automatically generate obligations when a student is enrolled.</span></div>
+  <div class="ef-alert ef-alert--success" role="status"><i data-lucide="check-circle-2" class="ef-icon ef-alert__icon"></i><span>Clears everything owed. Nothing left owing.</span></div>
+  <div class="ef-alert ef-alert--warning" role="status"><i data-lucide="alert-triangle" class="ef-icon ef-alert__icon"></i><span>NPR 5,000.00 of NPR 67,150.00 was refunded. NPR 62,150.00 is still held.</span></div>
+  <div class="ef-alert ef-alert--danger" role="alert"><i data-lucide="alert-circle" class="ef-icon ef-alert__icon"></i><span><span class="ef-alert__title">Payment could not be saved</span><span class="ef-alert__body">The invoice was changed by someone else. Reload and try again.</span></span></div>
+</div></div>
+  </div>
+</section>
+<section class="ds-card" id="Skeleton">
+  <header><h3>Skeleton</h3><a href="components/Skeleton/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad" style="max-width:480px"><div class="ef-card" role="status" aria-busy="true">
+  <div class="ef-card__header ef-row" style="justify-content:space-between"><div class="ef-col" style="gap:8px"><div class="ef-skel" style="height:20px;width:128px"></div><div class="ef-skel" style="height:12px;width:192px"></div></div><div class="ef-skel" style="height:36px;width:96px;border-radius:12px"></div></div>
+  <div class="ef-card__content ef-col" style="gap:8px"><div class="ef-skel" style="height:16px"></div><div class="ef-skel" style="height:16px"></div><div class="ef-skel" style="height:16px;width:75%"></div></div>
+</div></div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad" style="max-width:480px"><div class="ef-card" role="status" aria-busy="true">
+  <div class="ef-card__header ef-row" style="justify-content:space-between"><div class="ef-col" style="gap:8px"><div class="ef-skel" style="height:20px;width:128px"></div><div class="ef-skel" style="height:12px;width:192px"></div></div><div class="ef-skel" style="height:36px;width:96px;border-radius:12px"></div></div>
+  <div class="ef-card__content ef-col" style="gap:8px"><div class="ef-skel" style="height:16px"></div><div class="ef-skel" style="height:16px"></div><div class="ef-skel" style="height:16px;width:75%"></div></div>
+</div></div></div>
+  </div>
+</section>
+<section class="ds-card" id="Tooltip">
+  <header><h3>Tooltip</h3><a href="components/Tooltip/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-row"><button class="ef-btn ef-btn--ghost ef-btn--icon" aria-label="Download PDF"><i data-lucide="file-down" style="width:18px;height:18px"></i></button><span class="ef-tooltip">Download PDF</span></div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-row"><button class="ef-btn ef-btn--ghost ef-btn--icon" aria-label="Download PDF"><i data-lucide="file-down" style="width:18px;height:18px"></i></button><span class="ef-tooltip">Download PDF</span></div></div>
+  </div>
+</section>
+<h2 class="ds-group">Navigation</h2>
+<section class="ds-card" id="FilterTabs">
+  <header><h3>FilterTabs</h3><a href="components/FilterTabs/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad"><div class="ef-ftabs" role="tablist">
+  <button class="ef-ftab" role="tab" aria-selected="true">Outstanding <span class="ef-ftab__count">42</span></button>
+  <button class="ef-ftab" role="tab" aria-selected="false">Overdue <span class="ef-ftab__count">7</span></button>
+  <button class="ef-ftab" role="tab" aria-selected="false">Paid <span class="ef-ftab__count">311</span></button>
+  <button class="ef-ftab" role="tab" aria-selected="false">All</button>
+</div></div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad"><div class="ef-ftabs" role="tablist">
+  <button class="ef-ftab" role="tab" aria-selected="true">Outstanding <span class="ef-ftab__count">42</span></button>
+  <button class="ef-ftab" role="tab" aria-selected="false">Overdue <span class="ef-ftab__count">7</span></button>
+  <button class="ef-ftab" role="tab" aria-selected="false">Paid <span class="ef-ftab__count">311</span></button>
+  <button class="ef-ftab" role="tab" aria-selected="false">All</button>
+</div></div></div>
+  </div>
+</section>
+<section class="ds-card" id="SidebarNav">
+  <header><h3>SidebarNav</h3><a href="components/SidebarNav/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-row" style="align-items:flex-start;gap:24px;padding:16px">
+  <div class="ef-shell"><nav class="ef-nav" aria-label="Main">
+    <a class="ef-nav__item" href="#"><i data-lucide="house"></i>Home</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="graduation-cap"></i>Academics</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="users"></i>People</a>
+    <a class="ef-nav__item ef-hue-gold" href="#" aria-current="page"><i data-lucide="wallet"></i>Finance</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="settings"></i>Settings</a>
+  </nav></div>
+  <div class="ef-shell"><nav class="ef-nav" aria-label="Finance">
+    <a class="ef-nav__item" href="#"><i data-lucide="arrow-left"></i>Home</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="layout-grid"></i>Overview</a>
+    <div class="ef-nav__section">Billing</div>
+    <a class="ef-nav__item ef-hue-gold" href="#" aria-current="page"><i data-lucide="credit-card"></i>Invoices</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="users"></i>Student Accounts</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="banknote"></i>Payments</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="file-pen"></i>Agreements</a>
+    <div class="ef-nav__section">Configuration</div>
+    <a class="ef-nav__item" href="#"><i data-lucide="credit-card"></i>Fee Structures</a>
+  </nav></div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-row" style="align-items:flex-start;gap:24px;padding:16px">
+  <div class="ef-shell"><nav class="ef-nav" aria-label="Main">
+    <a class="ef-nav__item" href="#"><i data-lucide="house"></i>Home</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="graduation-cap"></i>Academics</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="users"></i>People</a>
+    <a class="ef-nav__item ef-hue-gold" href="#" aria-current="page"><i data-lucide="wallet"></i>Finance</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="settings"></i>Settings</a>
+  </nav></div>
+  <div class="ef-shell"><nav class="ef-nav" aria-label="Finance">
+    <a class="ef-nav__item" href="#"><i data-lucide="arrow-left"></i>Home</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="layout-grid"></i>Overview</a>
+    <div class="ef-nav__section">Billing</div>
+    <a class="ef-nav__item ef-hue-gold" href="#" aria-current="page"><i data-lucide="credit-card"></i>Invoices</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="users"></i>Student Accounts</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="banknote"></i>Payments</a>
+    <a class="ef-nav__item" href="#"><i data-lucide="file-pen"></i>Agreements</a>
+    <div class="ef-nav__section">Configuration</div>
+    <a class="ef-nav__item" href="#"><i data-lucide="credit-card"></i>Fee Structures</a>
+  </nav></div>
+</div></div>
+  </div>
+</section>
+<section class="ds-card" id="Tabs">
+  <header><h3>Tabs</h3><a href="components/Tabs/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col" style="gap:20px">
+  <div class="ef-tabs" role="tablist" aria-label="Account">
+    <button class="ef-tab" role="tab" aria-selected="true">Ledger</button>
+    <button class="ef-tab" role="tab" aria-selected="false">Invoices <span class="ef-count">19</span></button>
+  </div>
+  <div class="ef-segmented" role="group" aria-label="Range">
+    <button class="ef-tab" aria-pressed="true">This month</button>
+    <button class="ef-tab" aria-pressed="false">Last month</button>
+    <button class="ef-tab" aria-pressed="false">This academic year</button>
+    <button class="ef-tab" aria-pressed="false">All</button>
+  </div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col" style="gap:20px">
+  <div class="ef-tabs" role="tablist" aria-label="Account">
+    <button class="ef-tab" role="tab" aria-selected="true">Ledger</button>
+    <button class="ef-tab" role="tab" aria-selected="false">Invoices <span class="ef-count">19</span></button>
+  </div>
+  <div class="ef-segmented" role="group" aria-label="Range">
+    <button class="ef-tab" aria-pressed="true">This month</button>
+    <button class="ef-tab" aria-pressed="false">Last month</button>
+    <button class="ef-tab" aria-pressed="false">This academic year</button>
+    <button class="ef-tab" aria-pressed="false">All</button>
+  </div>
+</div></div>
+  </div>
+</section>
+<h2 class="ds-group">Layout</h2>
+<section class="ds-card" id="Card">
+  <header><h3>Card</h3><a href="components/Card/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad" style="max-width:540px">
+  <div class="ef-card">
+    <div class="ef-card__header ef-row" style="justify-content:space-between">
+      <div><h2 class="ef-heading-section">Payment History</h2><p class="ef-text-secondary">Every receipt issued against this invoice.</p></div>
+      <button class="ef-btn ef-btn--outline ef-btn--sm">Record Payment</button>
+    </div>
+    <div class="ef-card__content ef-row" style="justify-content:space-between">
+      <div><div class="ef-mono" style="font-size:13px;font-weight:600">RCP-420-2611-0355</div><p class="ef-text-caption">via Cash · 16/11/2026 (BS 2083/08/01)</p></div>
+      <b class="ef-mono" style="color:var(--state-success-fg)">+ NPR 67,150.00</b>
+    </div>
+    <div class="ef-card__footer"><p class="ef-text-caption">Annual tuition and admission charges for academic session 2082-2083</p></div>
+  </div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad" style="max-width:540px">
+  <div class="ef-card">
+    <div class="ef-card__header ef-row" style="justify-content:space-between">
+      <div><h2 class="ef-heading-section">Payment History</h2><p class="ef-text-secondary">Every receipt issued against this invoice.</p></div>
+      <button class="ef-btn ef-btn--outline ef-btn--sm">Record Payment</button>
+    </div>
+    <div class="ef-card__content ef-row" style="justify-content:space-between">
+      <div><div class="ef-mono" style="font-size:13px;font-weight:600">RCP-420-2611-0355</div><p class="ef-text-caption">via Cash · 16/11/2026 (BS 2083/08/01)</p></div>
+      <b class="ef-mono" style="color:var(--state-success-fg)">+ NPR 67,150.00</b>
+    </div>
+    <div class="ef-card__footer"><p class="ef-text-caption">Annual tuition and admission charges for academic session 2082-2083</p></div>
+  </div>
+</div></div>
+  </div>
+</section>
+<h2 class="ds-group">Data display</h2>
+<section class="ds-card" id="StatBand">
+  <header><h3>StatBand</h3><a href="components/StatBand/README.md">README</a></header>
+  <div class="ds-pair">
+    <div class="ds-theme" data-theme="light"><span class="ds-label">Daylight</span><div class="ef-pad ef-col" style="gap:20px">
+  <div class="ef-band" role="group" aria-label="Key metrics">
+    <div class="ef-seg ef-hue-gold" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="receipt"></i></span><span class="ef-seg__label">Total invoiced</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>77.2L</span></div><div class="ef-seg__sub">1843 invoices</div></div>
+    <div class="ef-seg ef-hue-teal" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="wallet"></i></span><span class="ef-seg__label">Collected</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>29.5L</span></div><div class="ef-seg__sub">5 payments</div></div>
+    <div class="ef-seg ef-hue-violet" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="history"></i></span><span class="ef-seg__label">Previous dues</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>88,240</span></div><div class="ef-seg__sub">Collected; not included in Collected</div></div>
+    <div class="ef-seg ef-hue-blue" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="file-text"></i></span><span class="ef-seg__label">Invoiced outstanding</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>47.7L</span></div><div class="ef-seg__sub">870 awaiting</div></div>
+    <div class="ef-seg ef-hue-orange" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="users"></i></span><span class="ef-seg__label">Account balance</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>49.1L</span></div><div class="ef-seg__sub">288 accounts with a balance</div></div>
+    <div class="ef-seg ef-seg--critical" role="status"><span class="ef-seg__tick"></span><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="alert-triangle"></i></span><span class="ef-seg__label">Overdue</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>43.9L</span><span class="ef-pill ef-pill--danger">752 invoices</span></div><div class="ef-seg__sub">61 in 90+ days</div></div>
+  </div>
+  <div class="ef-band" role="group" aria-label="Invoice summary">
+    <div class="ef-seg ef-hue-gold" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="receipt"></i></span><span class="ef-seg__label">Grand total</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>67,150.00</span></div><div class="ef-seg__sub">2 line items</div></div>
+    <div class="ef-seg ef-seg--good ef-seg--emph" role="status"><span class="ef-seg__tick"></span><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="wallet"></i></span><span class="ef-seg__label">Amount paid</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>62,150.00</span></div><div class="ef-seg__sub">via Cash</div></div>
+    <div class="ef-seg ef-seg--warn" role="status"><span class="ef-seg__tick"></span><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="file-text"></i></span><span class="ef-seg__label">Amount due</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>5,000.00</span></div><div class="ef-seg__sub">outstanding balance</div></div>
+    <div class="ef-seg ef-hue-blue" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="calendar"></i></span><span class="ef-seg__label">Due date</span></div><div class="ef-seg__row"><span class="ef-seg__value">16/12/2026</span></div><div class="ef-seg__sub">BS 2083/09/01</div></div>
+  </div>
+</div></div>
+    <div class="ds-theme" data-theme="dark"><span class="ds-label">Dusk</span><div class="ef-pad ef-col" style="gap:20px">
+  <div class="ef-band" role="group" aria-label="Key metrics">
+    <div class="ef-seg ef-hue-gold" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="receipt"></i></span><span class="ef-seg__label">Total invoiced</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>77.2L</span></div><div class="ef-seg__sub">1843 invoices</div></div>
+    <div class="ef-seg ef-hue-teal" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="wallet"></i></span><span class="ef-seg__label">Collected</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>29.5L</span></div><div class="ef-seg__sub">5 payments</div></div>
+    <div class="ef-seg ef-hue-violet" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="history"></i></span><span class="ef-seg__label">Previous dues</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>88,240</span></div><div class="ef-seg__sub">Collected; not included in Collected</div></div>
+    <div class="ef-seg ef-hue-blue" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="file-text"></i></span><span class="ef-seg__label">Invoiced outstanding</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>47.7L</span></div><div class="ef-seg__sub">870 awaiting</div></div>
+    <div class="ef-seg ef-hue-orange" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="users"></i></span><span class="ef-seg__label">Account balance</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>49.1L</span></div><div class="ef-seg__sub">288 accounts with a balance</div></div>
+    <div class="ef-seg ef-seg--critical" role="status"><span class="ef-seg__tick"></span><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="alert-triangle"></i></span><span class="ef-seg__label">Overdue</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>43.9L</span><span class="ef-pill ef-pill--danger">752 invoices</span></div><div class="ef-seg__sub">61 in 90+ days</div></div>
+  </div>
+  <div class="ef-band" role="group" aria-label="Invoice summary">
+    <div class="ef-seg ef-hue-gold" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="receipt"></i></span><span class="ef-seg__label">Grand total</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>67,150.00</span></div><div class="ef-seg__sub">2 line items</div></div>
+    <div class="ef-seg ef-seg--good ef-seg--emph" role="status"><span class="ef-seg__tick"></span><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="wallet"></i></span><span class="ef-seg__label">Amount paid</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>62,150.00</span></div><div class="ef-seg__sub">via Cash</div></div>
+    <div class="ef-seg ef-seg--warn" role="status"><span class="ef-seg__tick"></span><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="file-text"></i></span><span class="ef-seg__label">Amount due</span></div><div class="ef-seg__row"><span class="ef-seg__value"><span class="ef-seg__cur">NPR</span>5,000.00</span></div><div class="ef-seg__sub">outstanding balance</div></div>
+    <div class="ef-seg ef-hue-blue" role="status"><div class="ef-seg__head"><span class="ef-seg__chip"><i data-lucide="calendar"></i></span><span class="ef-seg__label">Due date</span></div><div class="ef-seg__row"><span class="ef-seg__value">16/12/2026</span></div><div class="ef-seg__sub">BS 2083/09/01</div></div>
+  </div>
+</div></div>
+  </div>
+</section>
+</div>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>window.lucide && lucide.createIcons();</script>
+</body></html>

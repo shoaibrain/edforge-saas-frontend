@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Progress · one page: attendance and marks (/classrooms/:id?tab=progress)" board from the Classroom Progress, Classwork and Overview design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Classroom progress</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="classroom.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="Main"><div class="pp">
+  <div class="pp-crumbs"><span>Home</span><span>›</span><span>Academics</span><span>›</span><span>Classrooms</span><span>›</span><b>World Around US</b></div>
+  <div class="pp-pane">
+
+    <div class="pp-banner">
+      <img class="cover" src="assets/5cf7178ac950df659cd446c43f1694c9.svg" alt="">
+      <div class="shade"></div>
+      <div class="top">
+        <span class="pp-status"><i></i>Active</span>
+        <a class="pp-icon-btn--light" href="#actions" aria-label="Classroom actions"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg></a>
+      </div>
+      <div class="inner">
+        <h1>World Around US</h1>
+        <div class="meta">ECD program (TOD001) · John Smith</div>
+        <div class="chips"><span class="chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>17/30 students (57%)</span></div>
+      </div>
+    </div>
+
+    <nav class="pp-tabs" aria-label="Classroom">
+      <a class="pp-tab" href="Overview.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>Overview</a>
+      <a class="pp-tab" href="Classwork.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg>Classwork</a>
+      <a class="pp-tab" href="#people"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>People</a>
+      <a class="pp-tab on" href="Main.html" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"></path><path d="M16 7h6v6"></path></svg>Progress</a>
+    </nav>
+
+    <div class="pp-body">
+
+      <div class="pp-row" style="gap: 14px;">
+        <h2 class="pp-h2">Progress</h2>
+        <span class="pp-spacer"></span>
+        <a class="pp-btn pp-btn--outline" href="RecordMarks.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>Record marks</a>
+        <a class="pp-btn" href="TakeAttendance.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Take attendance</a>
+      </div>
+
+      <div class="pp-insights" role="group" aria-label="Needs a look">
+        <a class="pp-insight blue" href="TakeAttendance.html">
+          <span class="tile" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg></span>
+          <span><span class="num" style="display: block; font-size: 18px;">Not taken yet</span><span class="lab" style="display: block;">Today in this classroom, 3 Mangsir</span><span class="act" style="display: block;">Take attendance</span></span>
+        </a>
+        <button type="button" class="pp-insight orange " aria-pressed="false">
+          <span class="tile" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></span>
+          <span><span class="num" style="display: block;">3</span><span class="lab" style="display: block;">Blank marks to fill in this term</span><span class="act" style="display: block;">Show them</span></span>
+        </button>
+        <button type="button" class="pp-insight red " aria-pressed="false">
+          <span class="tile" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M12 7v4M12 14h.01"></path></svg></span>
+          <span><span class="num" style="display: block;">8</span><span class="lab" style="display: block;">Below the 35% pass mark this term</span><span class="act" style="display: block;">Show them</span></span>
+        </button>
+        <button type="button" class="pp-insight gold " aria-pressed="false">
+          <span class="tile" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 17-8.5-8.5-5 5L2 7"></path><path d="M16 17h6v-6"></path></svg></span>
+          <span><span class="num" style="display: block;">2</span><span class="lab" style="display: block;">Under the school's 90% attendance line, at school, last 30 days</span><span class="act" style="display: block;">Show them</span></span>
+        </button>
+      </div>
+
+      <div class="pp-cols">
+        <section class="pp-sec" aria-labelledby="att-h">
+          <div class="sh">
+            <h3 class="pp-h3" id="att-h">Attendance in this classroom</h3>
+            <span class="pp-faint">Last ten school days</span>
+          </div>
+          <div class="sb">
+            <div class="pp-days">
+              <a class="ok" href="TakeAttendance.html"><span class="wk">Kar 19</span><span>100%</span><span class="pp-sr">19 Kartik</span></a>
+              <a class="ok" href="TakeAttendance.html"><span class="wk">Kar 20</span><span>94%</span></a>
+              <a class="ok" href="TakeAttendance.html"><span class="wk">Kar 21</span><span>100%</span></a>
+              <a class="ok" href="TakeAttendance.html"><span class="wk">Kar 23</span><span>94%</span></a>
+              <a class="ok" href="TakeAttendance.html"><span class="wk">Kar 27</span><span>100%</span></a>
+              <a class="low" href="TakeAttendance.html"><span class="wk">Kar 28</span><span>76%</span></a>
+              <a class="ok" href="TakeAttendance.html"><span class="wk">Kar 30</span><span>100%</span></a>
+              <a class="ok" href="TakeAttendance.html"><span class="wk">Man 1</span><span>94%</span></a>
+              <a class="gap" href="TakeAttendance.html"><span class="wk">Man 2</span><span>Not taken</span></a>
+              <a class="gap today" href="TakeAttendance.html"><span class="wk">Today</span><span>Take it</span></a>
+            </div>
+            <div class="pp-kv"><span>Holidays in this stretch</span><b>24–26 Kartik</b></div>
+            <div class="pp-kv"><span>At school, last 30 days</span><b>96% present</b></div>
+          </div>
+          <div class="sf"><span>Not taken on 1 of the last ten school days.</span><span class="pp-spacer"></span><span>Select a day to take or correct it.</span></div>
+        </section>
+
+        <section class="pp-sec" aria-labelledby="marks-h">
+          <div class="sh">
+            <h3 class="pp-h3" id="marks-h">Marks</h3>
+            <span class="pp-spacer"></span>
+            <div class="pp-terms" role="group" aria-label="Term">
+              <button type="button" class="on" aria-pressed="true">First term · current</button>
+              <button type="button" aria-pressed="false">Second term</button>
+              <button type="button" aria-pressed="false">Final term</button>
+            </div>
+          </div>
+          <div class="sb">
+            <div class="pp-row" style="gap: 10px; align-items: baseline;"><span class="pp-big" style="font-size: 26px;">42.2%</span><span class="pp-muted">class average · NEB letters · pass 35%</span></div>
+            <div class="pp-mix" aria-hidden="true"><span class="pass" style="flex: 9 1 0%;"></span><span class="below" style="flex: 8 1 0%;"></span></div>
+            <div class="pp-legend">
+              <span><i style="background: color-mix(in srgb, var(--text-primary) 22%, var(--background-tertiary));"></i>Pass 9</span>
+              <span><i style="background: var(--crayon-red);"></i>Below the pass mark 8</span>
+              <span class="pp-spacer"></span>
+              <span>A+ 4 · B+ 2 · B 1 · C+ 1 · C 1 · E 8</span>
+            </div>
+            <div class="pp-kv"><span>Assessments</span><b>4 · 2 from classwork</b></div>
+            <div class="pp-kv"><span>Marks entered</span><b>65 of 68 · 3 blank</b></div>
+            <div class="pp-kv"><span>Grades due</span><b>30 Poush 2083 <span class="pp-faint" style="font-weight: 400;">· Jan 14, 2027</span></b></div>
+          </div>
+          <div class="sf">
+            <span class="pp-badge neutral">Not finalized</span>
+            <span class="pp-spacer"></span>
+            <a class="pp-link" href="#policy" style="font-size: 13px;">Grading policy</a>
+            <a class="pp-btn pp-btn--outline pp-btn--sm" href="Finalize.html">Finalize First term</a>
+          </div>
+        </section>
+      </div>
+
+      <section aria-labelledby="students-h" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="pp-toolbar">
+          <h2 class="pp-h2" id="students-h">Students</h2>
+          <label class="pp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Search by name or student ID" aria-label="Search students"></label>
+          <span class="pp-spacer"></span>
+          <div class="pp-seg" role="group" aria-label="Show">
+            <button type="button" class="on" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path></svg>Marks</button>
+            <button type="button" class="" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>Register</button>
+          </div>
+        </div>
+        <div class="pp-row" style="gap: 8px; font-size: 13px; min-height: 28px;">
+          <span class="pp-muted" aria-live="polite"><span class="sc-interp">Showing all 17 students</span></span>
+          
+          <span class="pp-spacer"></span>
+          <span class="pp-faint"><span class="sc-interp">First term marks</span></span>
+        </div>
+
+        
+          <div class="pp-gb">
+            <table>
+              <thead>
+                <tr>
+                  <th class="stick" scope="col">Student</th>
+                  <th class="as" scope="col"><span class="cat" style="background: var(--text-tertiary);"></span>Chapter 1 Reading<span class="k">Homework · 20 pts · 2 Jestha</span></th>
+                  <th class="as" scope="col"><span class="cat" style="background: var(--crayon-violet);"></span><a href="Classwork.html" style="color: inherit;">Chapter 5 Quiz</a><span class="k">Quizzes · 20 pts · classwork</span></th>
+                  <th class="as" scope="col"><span class="cat" style="background: var(--crayon-violet);"></span><a href="Classwork.html" style="color: inherit;">Chapter 3 Reading Response</a><span class="k">Homework · 100 pts · classwork</span></th>
+                  <th class="as" scope="col"><span class="cat" style="background: var(--text-tertiary);"></span>First Term Exam<span class="k">Tests · 100 pts · 15 Shrawan</span></th>
+                  <th scope="col">Term</th>
+                  <th scope="col"><a class="addcol" href="RecordMarks.html">+ Assessment</a></th>
+                </tr>
+              </thead>
+              <tbody>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Aafrin Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00019</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">20 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">20 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">100 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">100 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">A+ · 100%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Aaisha Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00012</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell miss"><span class="sc-interp">—</span><span class="pp-sr"><span class="sc-interp">blank, not counted</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 0%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Aalok Kumar Thakur Barhi</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00037</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">18 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">19 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">90 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">88 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">A+ · 90%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">AG</span></span><span class="t"><b><span class="sc-interp">Aarav Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00237</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">20 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">20 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">96 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">98 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">A+ · 98%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-gold" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Aashiya Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00088</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">16 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">15 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">80 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">76 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">B+ · 78%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Aashiya Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00086</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">12 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">11 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">60 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">55 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">C+ · 57%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Aashma Khatun</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00084</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">20 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">20 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">98 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">99 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">A+ · 99%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">AA</span></span><span class="t"><b><span class="sc-interp">Aatif Ansari</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00098</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">16 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">16 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">78 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">78 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">B+ · 78%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Abdul Karim</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00113</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">14 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">13 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">66 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">68 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">B · 67%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-gold" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Aditya Kapar</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00122</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">1 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">3 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">3 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 3%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Ankrit Kumar Gupta</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00175</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell miss"><span class="sc-interp">—</span><span class="pp-sr"><span class="sc-interp">blank, not counted</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 0%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">AJ</span></span><span class="t"><b><span class="sc-interp">Anu Joshi</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00194</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">1 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">3 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">3 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 3%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-blue" aria-hidden="true"><span class="sc-interp">AK</span></span><span class="t"><b><span class="sc-interp">Anu Kumari Khatbe</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00181</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 0%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">BG</span></span><span class="t"><b><span class="sc-interp">Bikash Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00226</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell miss"><span class="sc-interp">—</span><span class="pp-sr"><span class="sc-interp">blank, not counted</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 0%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-gold" aria-hidden="true"><span class="sc-interp">CG</span></span><span class="t"><b><span class="sc-interp">Chandan Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00207</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 0%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">DG</span></span><span class="t"><b><span class="sc-interp">Dipendra Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00221</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 20</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                      <td><button type="button" class="cell low"><span class="sc-interp">0 / 100</span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></button></td>
+                    
+                    <td><span class="pp-mark low"><span class="sc-interp">E · 0%</span></span><span class="pp-sr"><span class="sc-interp">, below the pass mark</span></span></td>
+                    <td></td>
+                  </tr>
+                
+                  <tr>
+                    <th class="stick" scope="row"><a class="who" href="#panel" style="text-decoration: none; color: inherit;"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">IG</span></span><span class="t"><b><span class="sc-interp">Isha Gurung</span></b><span class="pp-mono"><span class="sc-interp">DPPSW-2026-00224</span></span></span></a></th>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">9 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">8 / 20</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">45 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                      <td><button type="button" class="cell "><span class="sc-interp">44 / 100</span><span class="pp-sr"><span class="sc-interp"></span></span></button></td>
+                    
+                    <td><span class="pp-mark plain"><span class="sc-interp">C · 45%</span></span><span class="pp-sr"><span class="sc-interp"></span></span></td>
+                    <td></td>
+                  </tr>
+                
+              </tbody>
+              <tfoot>
+                <tr><td class="stick">Class mean</td><td>15.1 / 20</td><td>12.4 / 20</td><td>48.0 / 100</td><td>39.5 / 100</td><td>42.2%</td><td></td></tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="pp-legend">
+            <span><span class="pp-badge" style="background: var(--crayon-violet-soft); color: var(--crayon-violet-ink); height: 20px;">classwork</span> from classwork, opens the item</span>
+            <span><span class="cell miss" style="display: inline-flex; min-width: 30px; height: 20px; border-radius: 6px; justify-content: center; background: var(--background-tertiary);">—</span> blank, not counted</span>
+            <span><span style="display: inline-flex; padding: 0px 6px; height: 20px; align-items: center; border-radius: 6px; background: var(--crayon-red-soft); color: var(--crayon-red-ink); font-weight: 600;">3 / 20</span> below the pass mark</span>
+            <span class="pp-spacer"></span>
+            <span>Select a mark to edit. Enter saves, Esc cancels, Tab and arrows move.</span>
+          </div>
+        
+
+        
+      </section>
+
+    </div>
+  </div></div></div></div>
+
+
+
+</body></html>

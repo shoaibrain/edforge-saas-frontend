@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Classrooms · class view (/academics/classrooms)" board from the School-wide Classrooms: list, Gradebook, Policies, Attendance design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Classrooms</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="school.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="Main"><div class="pp">
+  <div class="pp-crumbs"><span>Home</span><span>›</span><span>Academics</span><span>›</span><b>Classrooms</b></div>
+  <div class="pp-pane">
+    <h1 class="sc-sr">Classrooms</h1>
+    <nav class="sc-tabs" aria-label="Classrooms">
+      <a class="on" href="Main.html" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Classrooms <b>8</b></a>
+      <a href="Gradebook.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="m9 10 2 2 4-4"></path></svg>Gradebook</a>
+      <a href="Policies.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path></svg>Grading policies</a>
+      <a href="Attendance.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>Attendance</a>
+      <span class="end"><button type="button" class="pp-btn pp-btn--sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New classroom</button></span>
+    </nav>
+
+    <div class="pp-body">
+      <div class="sc-pulse" role="region" aria-label="Where the school stands">
+        <div class="hd"><button type="button" class="sc-yrchip" aria-haspopup="true" aria-label="Academic year 2083, current. Change">Academic year <b>2083</b><span class="pp-badge ok">Current</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><span>First term · grades due 30 Poush</span><span class="pp-spacer"></span><span>Wednesday, 3 Mangsir 2083 · Nov 18</span></div>
+        <section aria-labelledby="pa-h">
+          <span class="lab" id="pa-h"><i style="background: var(--crayon-blue);"></i>Attendance · today</span>
+          <span class="big"><b>3 of 7</b><span>classrooms expected today have taken it</span></span>
+          <span class="sc-cover" role="img" aria-label="3 taken, 1 in progress, 3 not taken"><span class="done" style="flex: 3 1 0%;"></span><span class="part" style="flex: 1 1 0%;"></span><span style="flex: 3 1 0%;"></span></span>
+          <span class="cap"><span>3 not taken · 1 in progress · 1 doesn't meet today</span><a class="go" href="Attendance.html">Open Attendance →</a></span>
+        </section>
+        <section aria-labelledby="pm-h">
+          <span class="lab" id="pm-h"><i style="background: var(--crayon-violet);"></i>Marks · First term</span>
+          <span class="big"><b>3 of 8</b><span>classrooms have classwork marks</span></span>
+          <span class="sc-cover" role="img" aria-label="3 marking, 5 not started"><span class="part" style="flex: 3 1 0%;"></span><span style="flex: 5 1 0%;"></span></span>
+          <span class="cap"><span>Grades due 30 Poush · 57 days left · term exams not scheduled</span><a class="go" href="Gradebook.html">Open Gradebook →</a></span>
+        </section>
+        <section aria-labelledby="ps-h">
+          <span class="lab" id="ps-h"><i style="background: var(--crayon-orange);"></i>Seats</span>
+          <span class="big"><b>49%</b><span>of 240 seats filled</span></span>
+          <div class="sc-flags" role="group" aria-label="Show classrooms by seats">
+            <button type="button" class="sc-flag orange " aria-pressed="false"><b>1</b>full</button>
+            <button type="button" class="sc-flag gold " aria-pressed="false"><b>3</b>under 40%</button>
+          </div>
+          <span class="cap"><span>Pick one to show those classrooms below</span></span>
+        </section>
+      </div>
+
+      <div class="pp-toolbar">
+        <label class="pp-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" placeholder="Search classroom, course or teacher" aria-label="Search classrooms"></label>
+        <select class="pp-select" aria-label="Teacher" style="width: 170px;"><option>All teachers</option><option>Ramesh Adhikari · 4</option><option>Sunita Thapa · 3</option><option>Kishor KC · 1</option></select>
+        <select class="pp-select" aria-label="Course" style="width: 170px;"><option>All courses</option><option>ECD program</option><option>Math Introductory</option><option>Opt. Mathematics</option><option>Social Studies</option></select>
+        <select class="pp-select" aria-label="Status" style="width: 120px;"><option>Active</option><option>Closed</option><option>All</option></select>
+        <select class="pp-select" aria-label="Academic year" style="width: 150px;"><option>2083 · current</option><option>2082</option></select>
+        <span class="pp-spacer"></span>
+        <select class="pp-select" aria-label="Sort classrooms" style="width: 190px;"><option>Grade, then name</option><option>Needs a look first</option><option>Fullest first</option><option>Emptiest first</option><option>Teacher</option></select>
+        <button type="button" class="pp-btn pp-btn--outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>Export</button>
+        <div role="group" aria-label="View" class="pp-seg">
+          <button type="button" class="on" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>Class</button>
+          <a href="List.html" class="pp-btn pp-btn--ghost pp-btn--sm" style="height: 30px; padding: 0px 10px; font-weight: 500;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>List</a>
+        </div>
+      </div>
+
+      <div class="pp-row" style="gap: 8px; margin-top: -6px;">
+        <div role="group" aria-label="Grade" class="pp-chips">
+          
+            <button type="button" class="pp-chip on" aria-pressed="true"><span class="sc-interp">All</span> <b><span class="sc-interp">8</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">UKG</span> <b><span class="sc-interp">1</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 4</span> <b><span class="sc-interp">1</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 5</span> <b><span class="sc-interp">2</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 6</span> <b><span class="sc-interp">1</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 9</span> <b><span class="sc-interp">2</span></b></button>
+          
+            <button type="button" class="pp-chip " aria-pressed="false"><span class="sc-interp">Grade 10</span> <b><span class="sc-interp">2</span></b></button>
+          
+        </div>
+        <span class="pp-spacer"></span>
+        <span class="pp-muted" aria-live="polite" style="font-size: 13px;"><span class="sc-interp">Showing all 8 classrooms</span></span>
+        
+      </div>
+
+      <div class="sc-legend" role="group" aria-label="Colour key">
+        <span class="grp"><span class="k">Today</span><span class="sc-today done">Taken</span><span class="sc-today part">In progress</span><span class="sc-today none">Not taken</span><span class="sc-today off">Doesn't meet today</span></span>
+        <span class="grp"><span class="k">Seats</span><span class="sw"><i class="bar" style="background: var(--crayon-violet);"></i>Filling</span><span class="sw"><i class="bar" style="background: var(--crayon-orange);"></i>Full</span><span class="sw"><i class="bar" style="background: var(--crayon-gold);"></i>Under 40%</span></span>
+        <span class="grp"><span class="k">First term</span><span style="font-weight: 600; color: var(--text-primary);">Average</span><span style="font-weight: 600; color: var(--state-warning-fg);">Blanks to fill</span><span style="font-weight: 500; color: var(--text-tertiary);">No marks yet</span></span>
+      </div>
+
+      <div class="sc-grid">
+        
+          <article class="sc-card">
+            <div class="cover cv cv-violet">
+              <span class="gl"><span class="sc-interp">UKG</span></span>
+              
+              <span class="glyph" aria-hidden="true">
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>
+                
+                
+                
+                
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">World Around Us</span></b><span><span class="sc-interp">ECD program · TOD001</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">RA</span></span><span><span class="sc-interp">Ramesh Adhikari</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="" style="width: 57%;"></span></span><span class="n"><span class="sc-interp">17 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today done"><span class="sc-interp">16 of 17 here</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v "><span class="sc-interp">42% · not pass/fail</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, World Around Us">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, World Around Us">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open World Around Us">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+          <article class="sc-card">
+            <div class="cover cv cv-orange">
+              <span class="gl"><span class="sc-interp">Grade 4</span></span>
+              
+              <span class="glyph" aria-hidden="true">
+                
+                
+                
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"></path><path d="M9 3v15M15 6v15"></path></svg>
+                
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">Social Studies 4B</span></b><span><span class="sc-interp">Social Studies · SOC045</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-orange" aria-hidden="true"><span class="sc-interp">KK</span></span><span><span class="sc-interp">Kishor KC</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="" style="width: 50%;"></span></span><span class="n"><span class="sc-interp">15 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today none"><span class="sc-interp">Not taken</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v dim"><span class="sc-interp">No marks yet</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, Social Studies 4B">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, Social Studies 4B">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open Social Studies 4B">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+          <article class="sc-card">
+            <div class="cover cv cv-blue">
+              <span class="gl"><span class="sc-interp">Grade 5</span></span>
+              <span class="pp-badge orange flag">Full</span>
+              <span class="glyph" aria-hidden="true">
+                
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M18 5H7l6 7-6 7h11"></path></svg>
+                
+                
+                
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">Grade 5 Section B</span></b><span><span class="sc-interp">Math Introductory · MATH100</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">ST</span></span><span><span class="sc-interp">Sunita Thapa</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="full" style="width: 100%;"></span></span><span class="n"><span class="sc-interp">30 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today part"><span class="sc-interp">12 of 30 marked</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v dim"><span class="sc-interp">No marks yet</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, Grade 5 Section B">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, Grade 5 Section B">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open Grade 5 Section B">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+          <article class="sc-card">
+            <div class="cover cv cv-orange">
+              <span class="gl"><span class="sc-interp">Grade 5</span></span>
+              
+              <span class="glyph" aria-hidden="true">
+                
+                
+                
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"></path><path d="M9 3v15M15 6v15"></path></svg>
+                
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">Social Studies 5B</span></b><span><span class="sc-interp">Middle School Social Studies · SCOC001</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">RA</span></span><span><span class="sc-interp">Ramesh Adhikari</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="" style="width: 50%;"></span></span><span class="n"><span class="sc-interp">15 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today none"><span class="sc-interp">Not taken</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v warn"><span class="sc-interp">88% · 10 blank</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, Social Studies 5B">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, Social Studies 5B">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open Social Studies 5B">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+          <article class="sc-card">
+            <div class="cover cv cv-teal">
+              <span class="gl"><span class="sc-interp">Grade 6</span></span>
+              
+              <span class="glyph" aria-hidden="true">
+                
+                
+                
+                
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"></path><path d="M2 21c0-3 1.9-5.4 5.1-6"></path></svg>
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">Environment, Population &amp; Health 6A</span></b><span><span class="sc-interp">NCF-EPH-G45</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">RA</span></span><span><span class="sc-interp">Ramesh Adhikari</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="low" style="width: 7%;"></span></span><span class="n"><span class="sc-interp">2 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today off"><span class="sc-interp">Doesn't meet today</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v dim"><span class="sc-interp">No marks yet</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, Environment, Population &amp; Health 6A">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, Environment, Population &amp; Health 6A">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open Environment, Population &amp; Health 6A">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+          <article class="sc-card">
+            <div class="cover cv cv-gold">
+              <span class="gl"><span class="sc-interp">Grade 9</span></span>
+              
+              <span class="glyph" aria-hidden="true">
+                
+                
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"></path></svg>
+                
+                
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">Physical Health 9B</span></b><span><span class="sc-interp">Health, Physical &amp; Creative Arts</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">ST</span></span><span><span class="sc-interp">Sunita Thapa</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="low" style="width: 23%;"></span></span><span class="n"><span class="sc-interp">7 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today none"><span class="sc-interp">Not taken</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v dim"><span class="sc-interp">No marks yet</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, Physical Health 9B">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, Physical Health 9B">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open Physical Health 9B">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+          <article class="sc-card">
+            <div class="cover cv cv-blue">
+              <span class="gl"><span class="sc-interp">Grades 9–10</span></span>
+              
+              <span class="glyph" aria-hidden="true">
+                
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M18 5H7l6 7-6 7h11"></path></svg>
+                
+                
+                
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">Opt. Math, Grades 9 and 10</span></b><span><span class="sc-interp">Opt. Mathematics · NCF-OPMATH-G910</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-teal" aria-hidden="true"><span class="sc-interp">RA</span></span><span><span class="sc-interp">Ramesh Adhikari</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="" style="width: 97%;"></span></span><span class="n"><span class="sc-interp">29 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today done"><span class="sc-interp">27 of 29 here</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v dim"><span class="sc-interp">No marks yet</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, Opt. Math, Grades 9 and 10">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, Opt. Math, Grades 9 and 10">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open Opt. Math, Grades 9 and 10">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+          <article class="sc-card">
+            <div class="cover cv cv-gold">
+              <span class="gl"><span class="sc-interp">Grade 10</span></span>
+              
+              <span class="glyph" aria-hidden="true">
+                
+                
+                <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"></path></svg>
+                
+                
+              </span>
+            </div>
+            <div class="body">
+              <a class="t" href="#classroom" style="text-decoration: none; color: inherit;"><b><span class="sc-interp">Physical Health 10A</span></b><span><span class="sc-interp">Health, Physical &amp; Creative Arts</span></span></a>
+              <div class="teach"><span class="pp-av pp-av--sm h-violet" aria-hidden="true"><span class="sc-interp">ST</span></span><span><span class="sc-interp">Sunita Thapa</span></span><span class="pp-spacer"></span><span class="pp-faint"><span class="sc-interp">Period and room not set</span></span></div>
+              <div class="facts">
+                <div class="fact"><span class="k">Seats</span><span class="sc-meter"><span class="bar"><span class="low" style="width: 10%;"></span></span><span class="n"><span class="sc-interp">3 / 30</span></span></span></div>
+                <div class="fact"><span class="k">Today</span><span><span class="sc-today done"><span class="sc-interp">3 of 3 here</span></span></span></div>
+                <div class="fact"><span class="k">First term</span><span class="v "><span class="sc-interp">85%</span></span></div>
+              </div>
+            </div>
+            <div class="acts">
+              <a href="#take" aria-label="Take attendance, Physical Health 10A">Take attendance</a>
+              <a href="#marks" aria-label="Record marks, Physical Health 10A">Record marks</a>
+              <a class="go" href="#classroom" aria-label="Open Physical Health 10A">Open<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+            </div>
+          </article>
+        
+      </div>
+      <div class="sc-notes" role="list" aria-label="About these classrooms">
+        <div class="pp-callout blue" role="listitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top: 2px; flex: 0 0 auto;" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span><b>Meeting days are set for 1 of 8 classrooms.</b> The other 7 count as expected every school day. <a href="#periods">Set periods</a></span></div>
+        <div class="pp-callout violet" role="listitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top: 2px; flex: 0 0 auto;" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M6 21v-1a6 6 0 0 1 12 0v1"></path></svg><span><b>UKG is pre-primary.</b> Its marks show for reference, without pass or fail.</span></div>
+        <div class="pp-callout teal" role="listitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top: 2px; flex: 0 0 auto;" aria-hidden="true"><path d="M17 1l4 4-4 4"></path><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"></path><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg><span><b>Opt. Mathematics teaches Grades 9 and 10,</b> so it shows under both grade chips.</span></div>
+      </div>
+    </div>
+  </div></div></div></div>
+
+
+
+</body></html>

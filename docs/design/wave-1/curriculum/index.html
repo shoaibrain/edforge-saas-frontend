@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curriculum: Courses, Grade levels, Standards · Wave 1 design export</title>
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-violet-ink,#482e82)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);border-left:0;font-size:14px;line-height:21px;margin:0 0 12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--crayon-teal-soft,#d9ece6);color:var(--crayon-teal-ink,#214946);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<a href="../index.html">← All Wave 1 designs</a>
+<h1>Curriculum: Courses, Grade levels, Standards</h1>
+<p class="meta">The course catalog grouped by subject with checks, a list view with selection and quick look, a grade-by-subject map against the archetype's compulsory subjects, and the Standards tab shell.</p>
+<p class="meta"><b>Status:</b> Approved and shipped<br><b>Live canvas:</b> <a href="index.html">index.html</a><br><b>Implementation plan:</b> <a href="../specs/curriculum-module-implementation-plan.md">../specs/curriculum-module-implementation-plan.md</a><br><b>Shipped in:</b> #558 rules and data (K0), #559 Courses catalog (K1), #560 list + quick look (K2), #561 grade map (K3), #562 Standards shell (K4)<br><b>Routes:</b> /academics/curriculum?tab=courses|grade-levels|standards</p>
+<p class="meta">Curriculum · courses and their grades · Grade levels and standards</p>
+<h2>Boards</h2>
+<div class="boards">
+<a class="board" href="Main.html"><b>Courses · catalog</b><span>Main.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="CoursesList.html"><b>Courses · list with quick look</b><span>CoursesList.html</span></a>
+<a class="board" href="GradeLevels.html"><b>Grade levels · grade map</b><span>GradeLevels.html<span class="tag">interactive on the canvas</span></span></a>
+<a class="board" href="Standards.html"><b>Standards · coming next</b><span>Standards.html</span></a>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-why">WHAT CHANGES
+
+• One hero band replaces the four KPI cards: catalog health, grade coverage, and what to check, each a filter.
+• Courses group by subject with the subject's colour and glyph, like Classrooms; each card says where the course is taught (classrooms, students), not just what it is.
+• Grade levels becomes a grade map: grades down, subjects across, so a missing subject or a grade with students but no courses shows at a glance.
+• Standards gets its real design now; it ships behind a toast until the backend exists.
+• Same toolbar, chips, list, quick look and colour key as Classrooms and People.</div>
+<div class="note" id="note-found">FOUND IN THE APP (fixed by this design)
+
+• The table holds only the first 50 courses: it never loads more pages.
+• Grade filter runs on the loaded page only (backend ignores gradeLevel).
+• Search is sent as `search`; the schema names it `searchTerm`.
+• Row menu shows Edit and Activate without permission; they do nothing.
+• Grade-level counts come from the filtered first page, so a Courses filter changes them.
+• Grade-level panel: Edit and Export are 'coming soon' toasts; enrolment says 'future release'.
+• Level shows raw enum text ('remedial').
+• Codes 06/07 (Algebra I) never match the school's Grades 6 and 7.
+• Smoke-test courses (GB2 smoke…) sit in the live catalog.</div>
+<div class="note" id="note-backend">BACKEND WORK (to file)
+
+Standards (new):
+• ContentStandard (framework, version, publisher) and LearningStandard (code, description, subject, grade, parent: competency → outcome).
+• Import a framework's standards (CSV/JSON), versioned.
+• Course ↔ standard alignment (course.standards[] exists; needs validation against the catalog).
+• Classwork ↔ standard (assignment.learningStandardIds exists, unused) and exam items ↔ standard.
+• course.standards[] should hold ids only, not copied code and name.
+• Coverage read: per course/grade, aligned vs assessed.
+
+Courses:
+• CourseOffering per session (plan a course for a year before a classroom exists).
+• Split courseType into requirement and level characteristic; curriculum-defined credit hours (none for pre-primary).
+• Archive flag for test courses.
+• Honour gradeLevel and searchTerm on GET /academics/courses.
+• Course usage read: classrooms, teachers, students per course (or a sectionCount on the course).
+• Duplicate-code/name check on create.
+
+Grade levels:
+• Compulsory subjects per band from the archetype (NCF 2076; streams for Grades 11–12); 'local subject replaced by…' per school.
+• Block enabling a reporting band (ECD, PPC) beside the labels that map to it.
+• Students per grade without a classroom; grade-level edit (enable/disable) from Curriculum.</div>
+<div class="note" id="note-edfi">ED-FI MAPPING (after review)
+
+• Course → CourseOffering (school + session) → Section. 'Offered this year' comes from CourseOfferings, so a course can be planned before any classroom exists; a classroom is a Section.
+• Subject: one tenant-namespaced AcademicSubjectDescriptor (CDC NCF subjects) with DescriptorMapping to the default set, not a second 'reported as' field. Grades likewise: school GradeLevelDescriptors mapped to CEHRD bands.
+• courseType splits in two: requirement (compulsory / optional / school-added, a programme attribute) and CourseLevelCharacteristic (honors, remedial…). curriculumRef → CourseDefinedBy + CourseIdentificationCode (assigned by CDC). Prerequisites need an extension.
+• Standards: ContentStandard (framework, version, publisher) on each LearningStandard; strands and competencies are parent LearningStandards; outcomes per grade. Course alignment = CourseLearningStandard by id only; classwork = GradebookEntryLearningStandard; formal exams = AssessmentItem. Crosswalks via LearningStandardEquivalenceAssociation.</div>
+<div class="note" id="note-questions">QUESTIONS FOR THE OWNER
+
+• Keep both ECD/PPC and Playgroup/Nursery/LKG/UKG enabled, or only the everyday codes? (Both risks double counting.)
+• First standards framework: CDC NCF 2076 competencies and grade outcomes?
+• Delete test/smoke courses, or archive them?
+• Requirement labels for PABSON: Compulsory / Optional I–II / School-added?
+• Pre-primary: one integrated ECD course, or subject courses per grade (English, Nepali, Maths, Rhymes, Art)? Does PK report as ECD or PPC?
+• 'Classroom' means a course class here; is that clear beside a homeroom 'Class 4, Section A'?
+• Grades 11–12: which streams does the school run?
+• Per-band compulsory subjects on the grade map follow NCF 2076 as reviewed; confirm HPCA in Grades 9–10.</div>
+<div class="note" id="note-review">INDEPENDENT REVIEW (K-12 + Ed-Fi), APPLIED
+
+• Compulsory subjects per NCF band: Grades 1–3 integrated (Our Surroundings), Local subject column, HPCA, Nepali and English for 11–12.
+• 'Unclassified' group for courses with no academic subject; test-course flag; duplicates = same name and grades.
+• Grade-band chips count a multi-band course in each band; grade filter counts fixed.
+• Optional vs school-added (Computer Science in Grades 6–8 is school-added).
+• No credits on pre-primary; Opt. Maths quick look made consistent (4 credit hours, 4 periods, needs Grade 8 Maths).
+• 'Offered this year' (CourseOffering) instead of 'taught in'; 'Course classes' on the grade map.
+• Standards: 'Aligned' not 'Taught'; outcomes per grade.
+
+Not changed (data, not design): MATH100 shows 30 students while Grade 12 has 8, and the ECD course 17 vs ECD 15 — enrolment records disagree.</div>
+<p class="meta" style="margin-top:32px">Each board is a static snapshot of the canvas in its default state (no scripts). Open the live canvas for interactive states.</p>
+</main>
+</body>
+</html>

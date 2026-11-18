@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><!-- Static export of the "Import students · check before import" board from the Students: roster, families, enrollments, add student, import, reports design canvas (index.html). Approved and implemented in Wave 1. --><head><style>.sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:2px;box-sizing:border-box;overflow:hidden}@keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}html.sc-dc-streaming .sc-placeholder,html.sc-dc-streaming .sc-interp.sc-missing{position:relative;background:color-mix(in srgb,currentColor 5%,transparent);border-color:transparent}html.sc-dc-streaming .sc-placeholder::before,html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);background-size:400% 100%;animation:sc-shine 1.4s ease infinite}html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;background:color-mix(in srgb,currentColor 8%,transparent)}.sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}.sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);border-radius:2px;box-sizing:border-box;color:transparent;user-select:none}.sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;color:color-mix(in srgb,currentColor 50%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;padding:0 3px}.sc-host.sc-has-error{position:relative}.sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;border-radius:4px;white-space:pre-wrap;pointer-events:none}@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}</style>
+<meta charset="utf-8">
+<title>Import students</title>
+
+<link rel="stylesheet" href="ds/edforge/tokens.css">
+<link rel="stylesheet" href="ds/edforge/components/bundle.css">
+<link rel="stylesheet" href="people.css">
+<link rel="stylesheet" href="school.css">
+<link rel="stylesheet" href="students.css">
+<style>x-dc{display:none!important}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"><style>
+body{margin:0}
+a{color:#482e82}a:hover{color:#2f1d57}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="Import"><div class="pp">
+  <nav class="pp-crumbs" aria-label="Breadcrumb"><span>Home</span><span>›</span><span>Academics</span><span>›</span><span>Students</span><span>›</span><b>Import students</b></nav>
+  <div class="pp-pane">
+    <div class="pp-body" style="gap: 18px;">
+      <a class="pp-link" href="Main.html" style="font-size: 13px;">← Back to students</a>
+      <div class="pp-row" style="gap: 16px; flex-wrap: wrap; align-items: flex-end;">
+        <div style="flex: 1 1 auto;"><h1 class="pp-h2" style="font-size: 26px; margin: 0px;">Import students</h1><p class="pp-faint" style="margin: 4px 0px 0px; font-size: 14px;">Bring in many students from a spreadsheet. Every row is checked before anything is saved.</p></div>
+        <ol class="st-steps" aria-label="Import steps" style="list-style: none; margin: 0px; padding: 0px;"><li style="display: contents;"><span class="done"><i>✓</i>Choose a file</span></li><li style="display: contents;"><span class="line" aria-hidden="true"></span><span class="done"><i>✓</i>Match columns</span></li><li style="display: contents;" aria-current="step"><span class="line" aria-hidden="true"></span><span class="on"><i>3</i>Check</span></li><li style="display: contents;"><span class="line" aria-hidden="true"></span><span><i>4</i>Import</span></li></ol>
+      </div>
+
+      <div class="st-sources" role="group" aria-label="Where the file came from">
+        <button type="button" class="st-source"><span class="sc-sw cv-violet" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 9h16M9 4v16"></path></svg></span><b>EdForge template</b><span>Our spreadsheet with one column per field and an example row. Download, fill, upload.</span></button>
+        <button type="button" class="st-source on" aria-pressed="true"><span class="sc-sw cv-teal" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 3 8l9 5 9-5zM5 10v6l7 4 7-4v-6"></path></svg></span><b>Government student register</b><span>The register your reporting body exports. Columns and dates are read as they are; BS dates are converted.</span></button>
+        <button type="button" class="st-source"><span class="sc-sw cv-blue" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"></path></svg></span><b>Another system</b><span>Any CSV or Excel list. You match its columns to ours.</span></button>
+      </div>
+
+      <div class="pp-row" style="gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--background-primary); font-size: 13px;">
+        <span class="sc-sw cv-teal" aria-hidden="true" style="width: 32px; height: 32px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6zM14 2v6h6"></path></svg></span>
+        <span style="flex: 1 1 auto;"><b>student-register-2083.xlsx</b> · 54 rows · 14 columns matched, 2 left out (Remarks, Photo)</span>
+        <a class="pp-link" href="#match">Change matches</a>
+        <button type="button" class="pp-btn pp-btn--ghost pp-btn--sm">Choose another file</button>
+      </div>
+
+      <div class="sc-pulse" role="region" aria-label="What the import will do" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+        
+          <section><span class="lab"><i style="background: var(--crayon-teal);"></i><span class="sc-interp">New student</span></span><span class="big"><b><span class="sc-interp">48</span></b><span><span class="sc-interp">will be added</span></span></span><span class="cap"><button type="button" class="pp-btn pp-btn--ghost pp-btn--sm" aria-pressed="false"><span class="sc-interp">Show these</span></button></span></section>
+        
+          <section><span class="lab"><i style="background: var(--crayon-blue);"></i><span class="sc-interp">Update existing</span></span><span class="big"><b><span class="sc-interp">3</span></b><span><span class="sc-interp">already here, details filled in</span></span></span><span class="cap"><button type="button" class="pp-btn pp-btn--ghost pp-btn--sm" aria-pressed="false"><span class="sc-interp">Show these</span></button></span></section>
+        
+          <section><span class="lab"><i style="background: var(--crayon-gold);"></i><span class="sc-interp">Needs a fix</span></span><span class="big"><b><span class="sc-interp">2</span></b><span><span class="sc-interp">held back until fixed</span></span></span><span class="cap"><button type="button" class="pp-btn pp-btn--ghost pp-btn--sm" aria-pressed="false"><span class="sc-interp">Show these</span></button></span></section>
+        
+          <section><span class="lab"><i style="background: var(--text-tertiary);"></i><span class="sc-interp">Skip</span></span><span class="big"><b><span class="sc-interp">1</span></b><span><span class="sc-interp">empty rows</span></span></span><span class="cap"><button type="button" class="pp-btn pp-btn--ghost pp-btn--sm" aria-pressed="false"><span class="sc-interp">Show these</span></button></span></section>
+        
+      </div>
+
+      <div class="sc-tablebox" style="overflow-x: auto;">
+        <table class="st-list" aria-label="Rows in the file">
+          <thead><tr><th scope="col">Row</th><th scope="col">Student</th><th scope="col">Born</th><th scope="col">Grade</th><th scope="col">Guardian</th><th scope="col">Will</th></tr></thead>
+          <tbody>
+            
+              <tr>
+                <td class="pp-faint" style="font-variant-numeric: tabular-nums;"><span class="sc-interp">2</span></td>
+                <td><span style="display: flex; flex-direction: column;"><b style="font-weight: 600;"><span class="sc-interp">Sujal Shrestha</span></b><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Reporting ID [id]</span></span></span></td>
+                <td><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Poush 4, 2071</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Dec 19, 2014</span></span></span></td>
+                <td><span class="pp-grade "><span class="sc-interp">Grade 6</span></span></td>
+                <td><span class="sc-interp">Ram Shrestha, Father</span></td>
+                <td><span style="display: flex; flex-direction: column; gap: 4px;"><span class="st-pill new"><span class="sc-interp">New student</span></span><span class="st-fixnote"><span class="sc-interp"></span></span></span></td>
+              </tr>
+            
+              <tr>
+                <td class="pp-faint" style="font-variant-numeric: tabular-nums;"><span class="sc-interp">3</span></td>
+                <td><span style="display: flex; flex-direction: column;"><b style="font-weight: 600;"><span class="sc-interp">Anjali Tamang</span></b><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Reporting ID [id]</span></span></span></td>
+                <td><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Magh 18, 2073</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Feb 1, 2017</span></span></span></td>
+                <td><span class="pp-grade "><span class="sc-interp">Grade 4</span></span></td>
+                <td><span class="sc-interp">Pemba Tamang, Father</span></td>
+                <td><span style="display: flex; flex-direction: column; gap: 4px;"><span class="st-pill new"><span class="sc-interp">New student</span></span><span class="st-fixnote"><span class="sc-interp"></span></span></span></td>
+              </tr>
+            
+              <tr>
+                <td class="pp-faint" style="font-variant-numeric: tabular-nums;"><span class="sc-interp">4</span></td>
+                <td><span style="display: flex; flex-direction: column;"><b style="font-weight: 600;"><span class="sc-interp">Priya Adhikari</span></b><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Reporting ID [id]</span></span></span></td>
+                <td><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Bhadra 12, 2072</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Aug 28, 2015</span></span></span></td>
+                <td><span class="pp-grade "><span class="sc-interp">Grade 6</span></span></td>
+                <td><span class="sc-interp">Mohan Adhikari, Father</span></td>
+                <td><span style="display: flex; flex-direction: column; gap: 4px;"><span class="st-pill match"><span class="sc-interp">Update existing</span></span><span class="st-fixnote"><span class="sc-interp">Already here as DPPSW-2026-00267; adds the reporting ID</span></span></span></td>
+              </tr>
+            
+              <tr>
+                <td class="pp-faint" style="font-variant-numeric: tabular-nums;"><span class="sc-interp">5</span></td>
+                <td><span style="display: flex; flex-direction: column;"><b style="font-weight: 600;"><span class="sc-interp">Ritesh Yadav</span></b><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Reporting ID [id]</span></span></span></td>
+                <td><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Asar 31, 2090</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">—</span></span></span></td>
+                <td><span class="pp-grade "><span class="sc-interp">Grade 2</span></span></td>
+                <td><span class="sc-interp">Sunil Yadav, Father</span></td>
+                <td><span style="display: flex; flex-direction: column; gap: 4px;"><span class="st-pill fix"><span class="sc-interp">Needs a fix</span></span><span class="st-fixnote"><span class="sc-interp">Birthday is in the future: check the year</span></span></span></td>
+              </tr>
+            
+              <tr>
+                <td class="pp-faint" style="font-variant-numeric: tabular-nums;"><span class="sc-interp">6</span></td>
+                <td><span style="display: flex; flex-direction: column;"><b style="font-weight: 600;"><span class="sc-interp">Kabita Rai</span></b><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">No reporting ID</span></span></span></td>
+                <td><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Shrawan 3, 2068</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Jul 19, 2011</span></span></span></td>
+                <td><span class="pp-grade off"><span class="sc-interp">Class 9</span></span></td>
+                <td><span class="sc-interp">Dil Rai, Mother</span></td>
+                <td><span style="display: flex; flex-direction: column; gap: 4px;"><span class="st-pill fix"><span class="sc-interp">Needs a fix</span></span><span class="st-fixnote"><span class="sc-interp">Class 9 is not one of your grades: pick Grade 9?</span></span></span></td>
+              </tr>
+            
+              <tr>
+                <td class="pp-faint" style="font-variant-numeric: tabular-nums;"><span class="sc-interp">7</span></td>
+                <td><span style="display: flex; flex-direction: column;"><b style="font-weight: 600;"><span class="sc-interp">Manisha Chaudhary</span></b><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">No reporting ID</span></span></span></td>
+                <td><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">Falgun 2, 2073</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">Feb 14, 2017</span></span></span></td>
+                <td><span class="pp-grade "><span class="sc-interp">Grade 4</span></span></td>
+                <td><span class="sc-interp">Hari Chaudhary, Father</span></td>
+                <td><span style="display: flex; flex-direction: column; gap: 4px;"><span class="st-pill match"><span class="sc-interp">Update existing</span></span><span class="st-fixnote"><span class="sc-interp">Left in 2082 as DPPSW-2026-00253; re-enrolls that record</span></span></span></td>
+              </tr>
+            
+              <tr>
+                <td class="pp-faint" style="font-variant-numeric: tabular-nums;"><span class="sc-interp">8</span></td>
+                <td><span style="display: flex; flex-direction: column;"><b style="font-weight: 600;"><span class="sc-interp">(blank row)</span></b><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp"></span></span></span></td>
+                <td><span style="display: flex; flex-direction: column;"><span><span class="sc-interp">—</span></span><span class="pp-faint" style="font-size: 11px;"><span class="sc-interp">—</span></span></span></td>
+                <td><span class="pp-grade "><span class="sc-interp">—</span></span></td>
+                <td><span class="sc-interp">—</span></td>
+                <td><span style="display: flex; flex-direction: column; gap: 4px;"><span class="st-pill skip"><span class="sc-interp">Skip</span></span><span class="st-fixnote"><span class="sc-interp">Empty row</span></span></span></td>
+              </tr>
+            
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pp-row" style="gap: 12px; flex-wrap: wrap; padding: 16px; border-radius: 14px; background: var(--background-secondary);">
+        <label style="display: inline-flex; gap: 8px; align-items: center; font-size: 13px;"><input type="checkbox" checked=""> Admit new students into <b>2083</b> in their grade from <b>Mangsir 3</b></label>
+        <label style="display: inline-flex; gap: 8px; align-items: center; font-size: 13px;"><input type="checkbox" checked=""> Suggest brothers and sisters who share a guardian phone (you review each under Families)</label>
+        <span class="pp-spacer"></span>
+        <button type="button" class="pp-btn pp-btn--outline">Download the 2 rows to fix</button>
+        <button type="button" class="pp-btn">Import 51 students</button>
+      </div>
+      <div class="pp-callout blue" role="note"><span><b>Returning children are matched, not duplicated.</b> A row with the same name, birthday and a guardian phone as a student who left is re-enrolled on that record.</span></div>
+    </div>
+  </div></div></div></div>
+
+
+
+</body></html>
