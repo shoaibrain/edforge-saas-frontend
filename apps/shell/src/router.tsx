@@ -156,7 +156,12 @@ function RootLayout() {
   return (
     <ShellProvider>
       <ThemeSync />
-      <Toaster position="bottom-right" richColors closeButton />
+      <Toaster
+        position="bottom-right"
+        richColors
+        closeButton
+        toastOptions={{ duration: 4000, className: 'font-sans' }}
+      />
       <Suspense fallback={<LoadingScreen />}>
         <Outlet />
       </Suspense>
