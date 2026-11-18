@@ -5,7 +5,7 @@
  * Tabs: Overview, Classwork, People, Progress (attendance and marks on one page)
  */
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -104,6 +104,23 @@ export function ClassroomDetailPage() {
   const closing = search.mode === 'close'
   const rawTab = search?.tab || 'overview'
   const activeTab: ClassroomDetailTab = VALID_TABS.has(rawTab) ? (rawTab as ClassroomDetailTab) : 'overview'
+
+  // Old Progress links (?view=, ?tab=grades|attendance) are mapped by
+  // parseClassroomSearch, but the router keeps the raw keys in the URL and
+  // would map them again on every navigation. Drop them once.
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search)
+    const legacyTab = raw.get('tab') === 'grades' || raw.get('tab') === 'attendance'
+    if (!raw.has('view') && !legacyTab) return
+    navigate({
+      search: ((prev: Record<string, unknown>) => {
+        const next: Record<string, unknown> = { ...prev, tab: 'progress' }
+        delete next.view
+        return next
+      }) as never,
+      replace: true,
+    })
+  }, [navigate])
 
   const setActiveTab = useCallback(
     (tab: ClassroomDetailTab) => {

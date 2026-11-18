@@ -2755,7 +2755,8 @@
         "legendBlank": "blank, not counted",
         "legendBelow": "below the pass mark",
         "legendLinked": "from classwork",
-        "keys": "Select a mark to edit. Enter saves, Esc cancels, Tab and arrows move."
+        "keys": "Select a mark to edit. Enter saves, Esc cancels, Tab and arrows move.",
+        "cellLabel": "{{name}}, {{item}}: {{mark}}"
       },
       "register": {
         "present": "Present",

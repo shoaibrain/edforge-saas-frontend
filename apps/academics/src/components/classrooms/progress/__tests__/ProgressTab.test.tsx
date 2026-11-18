@@ -45,6 +45,7 @@ vi.mock('../../people/StudentPanel', () => ({
 const TODAY = '2026-11-17'
 const DAYS = ['2026-11-16', TODAY]
 let todayTaken = false
+let final = false
 
 vi.mock('../useProgressData', () => ({
   REGISTER_DAYS: 10,
@@ -56,18 +57,18 @@ vi.mock('../useProgressData', () => ({
     ]
     const grades: ProgressGrade[] = [
       {
-        studentId: 's1', numericGrade: 95, letterGrade: 'A+', isFinal: false, updatedAt: '2026-06-01',
+        studentId: 's1', numericGrade: 95, letterGrade: 'A+', isFinal: final, updatedAt: '2026-06-01',
         assignments: [
           { assignmentId: 'q1', assignmentName: 'Quiz 1', possiblePoints: 20, earnedPoints: 19, dueDate: '2026-05-01' },
           { assignmentId: 'q2', assignmentName: 'Quiz 2', possiblePoints: 20, earnedPoints: 19, dueDate: '2026-05-10' },
         ],
       },
       {
-        studentId: 's2', numericGrade: 10, letterGrade: 'E', isFinal: false, updatedAt: '2026-06-01',
+        studentId: 's2', numericGrade: 10, letterGrade: 'E', isFinal: final, updatedAt: '2026-06-01',
         assignments: [{ assignmentId: 'q1', assignmentName: 'Quiz 1', possiblePoints: 20, earnedPoints: 2, dueDate: '2026-05-01' }],
       },
       {
-        studentId: 's3', numericGrade: 80, letterGrade: 'A', isFinal: false, updatedAt: '2026-06-01',
+        studentId: 's3', numericGrade: 80, letterGrade: 'A', isFinal: final, updatedAt: '2026-06-01',
         assignments: [
           { assignmentId: 'q1', assignmentName: 'Quiz 1', possiblePoints: 20, earnedPoints: 16, dueDate: '2026-05-01' },
           { assignmentId: 'q2', assignmentName: 'Quiz 2', possiblePoints: 20, earnedPoints: 16, dueDate: '2026-05-10' },
@@ -140,6 +141,7 @@ describe('ProgressTab', () => {
     vi.clearAllMocks()
     search = {}
     todayTaken = false
+    final = false
     recordGrade.mockResolvedValue(undefined)
   })
 
@@ -172,7 +174,7 @@ describe('ProgressTab', () => {
     const user = userEvent.setup()
     renderTab()
     const table = screen.getByRole('table', { name: /Marks for each student/ })
-    await user.click(within(table).getByRole('button', { name: 'Quiz 2: blank, not counted' }))
+    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
     const input = within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' })
     await user.type(input, '25{Enter}')
     expect(within(table).getByText('Higher than 20')).toBeInTheDocument()
@@ -188,6 +190,29 @@ describe('ProgressTab', () => {
       teacherId: 'staff-1',
       assignment: { assignmentId: 'q2', assignmentName: 'Quiz 2', possiblePoints: 20, earnedPoints: 15 },
     })
+  })
+
+  it('opens the next mark at once and shows the last one while it saves', async () => {
+    const user = userEvent.setup()
+    recordGrade.mockReturnValue(new Promise(() => {}))
+    renderTab()
+    const table = screen.getByRole('table', { name: /Marks for each student/ })
+    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
+    await user.type(within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' }), '15{Enter}')
+    expect(within(table).getByRole('textbox', { name: 'Mark for Chandan Gurung, Quiz 2, out of 20' })).toHaveValue('16')
+    expect(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: 15 / 20' })).toHaveAttribute('aria-busy', 'true')
+    expect(recordGrade).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads only on a finalized term', () => {
+    final = true
+    renderTab()
+    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Assessment' })).not.toBeInTheDocument()
+    expect(screen.queryByText('1 blank mark')).not.toBeInTheDocument()
+    expect(screen.getByText('Finalized')).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: /Marks for each student/ })
+    expect(within(table).queryAllByRole('button', { name: /, Quiz \d: / })).toHaveLength(0)
   })
 
   it('switches to the Register lens with the last school days', async () => {

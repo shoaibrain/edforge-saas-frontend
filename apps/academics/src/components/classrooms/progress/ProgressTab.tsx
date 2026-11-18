@@ -120,6 +120,8 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
         }
       : null
   const canEditMarks = gradePerms.edit && !!save
+  // A finalized term reads only: no new marks, no blanks to chase.
+  const canRecord = gradePerms.create && !!save && !marks.allFinal
   const policyCategories = data.categories.map((c) => ({ id: c.id, label: c.name }))
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
 
@@ -133,7 +135,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
   } else if (todayDay?.taken && absentToday > 0) {
     tiles.push({ key: 'today', tone: 'teal', icon: ClipboardCheck, big: String(absentToday), label: t('classrooms.progress.ribbon.absentToday'), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'today', onClick: () => setSearch({ focus: focus === 'today' ? undefined : 'today', lens: 'register' }) })
   }
-  if (marks.blanks > 0) {
+  if (marks.blanks > 0 && !marks.allFinal) {
     tiles.push({ key: 'blank', tone: 'orange', icon: PenLine, big: t('classrooms.progress.ribbon.blanks', { count: marks.blanks }), label: t('classrooms.progress.ribbon.blanksLabel', { count: marks.blankStudents }), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'blank', onClick: () => setSearch({ focus: focus === 'blank' ? undefined : 'blank', lens: undefined }) })
   }
   if (passMark !== null && marks.belowPass > 0) {
@@ -178,7 +180,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
             </div>
           )}
           <span className="flex-1" />
-          {gradePerms.create && save && (
+          {canRecord && (
             <Button variant="outline" onClick={() => setModal('record')}>
               <ClipboardList className="h-4 w-4" aria-hidden="true" />
               {t('classrooms.progress.recordMarks')}
@@ -295,7 +297,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-10 text-center">
                 <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.noAssessmentsTitle')}</p>
                 <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noAssessmentsBody')}</p>
-                {gradePerms.create && save && <Button onClick={() => setModal('assessment')}>{t('classrooms.progress.lens.addAssessment')}</Button>}
+                {canRecord && <Button onClick={() => setModal('assessment')}>{t('classrooms.progress.lens.addAssessment')}</Button>}
               </div>
             ) : (
               <MarksLens
@@ -304,9 +306,10 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
                 categories={data.categories}
                 canEdit={canEditMarks}
                 save={save}
+                passMark={passMark}
                 openStudentId={panelRow?.studentId ?? null}
                 onOpenStudent={openStudent}
-                onAddAssessment={gradePerms.create && save ? () => setModal('assessment') : undefined}
+                onAddAssessment={canRecord ? () => setModal('assessment') : undefined}
                 onOpenClasswork={() => navigate({ search: { tab: 'classwork' } as never })}
                 calendar={data.calendarSystem}
                 t={t}

@@ -100,6 +100,7 @@ export function MarksLens({
   categories,
   canEdit,
   save,
+  passMark,
   openStudentId,
   onOpenStudent,
   onAddAssessment,
@@ -112,6 +113,7 @@ export function MarksLens({
   categories: PolicyCategory[]
   canEdit: boolean
   save: SaveContext | null
+  passMark: number | null
   openStudentId: string | null
   onOpenStudent: (id: string) => void
   onAddAssessment?: () => void
@@ -121,17 +123,26 @@ export function MarksLens({
 }) {
   const queryClient = useQueryClient()
   const tableRef = useRef<HTMLTableElement>(null)
-  const cancelled = useRef(false)
+  // The cell being edited. A blur from any other input, such as the one
+  // leaving the page as the next cell opens, is ignored.
+  const editingKey = useRef<string | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
-  const [saving, setSaving] = useState<string | null>(null)
+  // Marks saved but not yet back from the server, shown in place meanwhile.
+  const [pending, setPending] = useState<Record<string, number>>({})
   const [announce, setAnnounce] = useState('')
   const catName = new Map(categories.map((c) => [c.id, c.name]))
   const current = rows.filter((r) => !r.left)
   const left = rows.filter((r) => r.left)
   const ordered = [...current, ...left]
+  const keyOf = (r: MarkRow, c: ProgressColumn) => `${r.studentId}:${c.id}`
+  const shown = (r: MarkRow, c: ProgressColumn): MarkCell => {
+    const value = pending[keyOf(r, c)]
+    if (value === undefined) return r.cells[c.id] ?? { kind: 'blank' }
+    return { kind: 'mark', earned: value, possible: c.possible, below: passMark !== null && c.possible > 0 && (value / c.possible) * 100 < passMark }
+  }
   const editable = (r: MarkRow, c: ProgressColumn) => {
-    const cell = r.cells[c.id]
-    return canEdit && !!save && !r.isFinal && !r.left && (cell?.kind === 'mark' || cell?.kind === 'blank')
+    const cell = shown(r, c)
+    return canEdit && !!save && !r.isFinal && !r.left && (cell.kind === 'mark' || cell.kind === 'blank')
   }
 
   const focusCell = (ri: number, ci: number) =>
@@ -139,30 +150,20 @@ export function MarksLens({
 
   const startEdit = (r: MarkRow, c: ProgressColumn, initial?: string) => {
     if (!editable(r, c)) return
-    cancelled.current = false
-    const cell = r.cells[c.id]
-    setEditing({ studentId: r.studentId, colId: c.id, value: initial ?? (cell?.kind === 'mark' ? String(cell.earned) : ''), error: null })
+    editingKey.current = keyOf(r, c)
+    const cell = shown(r, c)
+    setEditing({ studentId: r.studentId, colId: c.id, value: initial ?? (cell.kind === 'mark' ? String(cell.earned) : ''), error: null })
   }
 
-  const commit = async (r: MarkRow, c: ProgressColumn, value: string): Promise<boolean> => {
-    const parsed = parseMark(value, c.possible)
-    if (!parsed.ok) {
-      const error = parsed.reason === 'over' ? t('classrooms.progress.lens.over', { max: c.possible }) : t('classrooms.progress.lens.notNumber')
-      setEditing({ studentId: r.studentId, colId: c.id, value, error })
-      return false
-    }
+  const stopEdit = () => {
+    editingKey.current = null
     setEditing(null)
-    const cell = r.cells[c.id]
-    if (parsed.value === null) {
-      if (cell?.kind === 'mark') {
-        backendPending(t('classrooms.progress.lens.clearFeature'), ['DELETE /academics/grades · clear one mark'], { everyClick: true })
-      }
-      return true
-    }
-    if (cell?.kind === 'mark' && cell.earned === parsed.value) return true
-    if (!save) return true
-    const key = `${r.studentId}:${c.id}`
-    setSaving(key)
+  }
+
+  const persist = async (r: MarkRow, c: ProgressColumn, value: number) => {
+    if (!save) return
+    const key = keyOf(r, c)
+    setPending((p) => ({ ...p, [key]: value }))
     try {
       await recordGrade({
         studentId: r.studentId,
@@ -180,16 +181,40 @@ export function MarksLens({
           assignmentType: c.assignmentType || 'assignment',
           categoryId: c.categoryId ?? '',
           possiblePoints: c.possible,
-          earnedPoints: parsed.value,
+          earnedPoints: value,
         },
       })
       await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
-      setAnnounce(t('classrooms.progress.lens.saved', { name: r.name, mark: `${parsed.value} / ${c.possible}` }))
+      setAnnounce(t('classrooms.progress.lens.saved', { name: r.name, mark: `${value} / ${c.possible}` }))
     } catch (err) {
       toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: parseApiError(err).message }))
     } finally {
-      setSaving(null)
+      setPending((p) => {
+        const next = { ...p }
+        delete next[key]
+        return next
+      })
     }
+  }
+
+  /** Checks the typed mark now and saves it in the background; false keeps the cell open with the reason. */
+  const commit = (r: MarkRow, c: ProgressColumn, value: string): boolean => {
+    const parsed = parseMark(value, c.possible)
+    if (!parsed.ok) {
+      const error = parsed.reason === 'over' ? t('classrooms.progress.lens.over', { max: c.possible }) : t('classrooms.progress.lens.notNumber')
+      setEditing({ studentId: r.studentId, colId: c.id, value, error })
+      return false
+    }
+    const cell = shown(r, c)
+    stopEdit()
+    if (parsed.value === null) {
+      if (cell.kind === 'mark') {
+        backendPending(t('classrooms.progress.lens.clearFeature'), ['DELETE /academics/grades · clear one mark'], { everyClick: true })
+      }
+      return true
+    }
+    if (cell.kind === 'mark' && cell.earned === parsed.value) return true
+    void persist(r, c, parsed.value)
     return true
   }
 
@@ -202,13 +227,10 @@ export function MarksLens({
     return [r, c]
   }
 
-  const onInputKey = async (e: KeyboardEvent<HTMLInputElement>, ri: number, ci: number) => {
-    const r = ordered[ri]
-    const c = columns[ci]
+  const onInputKey = (e: KeyboardEvent<HTMLInputElement>, ri: number, ci: number) => {
     if (e.key === 'Escape') {
       e.preventDefault()
-      cancelled.current = true
-      setEditing(null)
+      stopEdit()
       focusCell(ri, ci)
       return
     }
@@ -216,10 +238,7 @@ export function MarksLens({
     const d = step[e.key]
     if (!d) return
     e.preventDefault()
-    cancelled.current = true
-    const ok = await commit(r, c, (e.target as HTMLInputElement).value)
-    cancelled.current = false
-    if (!ok) return
+    if (!commit(ordered[ri], columns[ci], (e.target as HTMLInputElement).value)) return
     const [nr, nc] = move(ri, ci, d[0], d[1])
     const next = ordered[nr]
     if (next && editable(next, columns[nc]) && !(nr === ri && nc === ci)) startEdit(next, columns[nc])
@@ -246,8 +265,9 @@ export function MarksLens({
     <tr key={r.studentId} className={cn('border-t border-[rgb(var(--border-secondary))]', openStudentId === r.studentId && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
       <StudentHead name={r.name} number={r.number} studentId={r.studentId} open={openStudentId === r.studentId} onOpen={() => onOpenStudent(r.studentId)} t={t} left={r.left} />
       {columns.map((c, ci) => {
-        const cell = r.cells[c.id] ?? { kind: 'blank' as const }
+        const cell = shown(r, c)
         const { text, sr } = cellText(cell, t)
+        const busy = pending[keyOf(r, c)] !== undefined
         const isEditing = editing?.studentId === r.studentId && editing.colId === c.id
         const tone = cell.kind === 'mark' && cell.below
           ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]'
@@ -264,10 +284,9 @@ export function MarksLens({
                   inputMode="decimal"
                   value={editing.value}
                   onChange={(e) => setEditing({ ...editing, value: e.target.value, error: null })}
-                  onKeyDown={(e) => void onInputKey(e, ri, ci)}
+                  onKeyDown={(e) => onInputKey(e, ri, ci)}
                   onBlur={(e) => {
-                    if (cancelled.current) return
-                    void commit(r, c, e.target.value)
+                    if (editingKey.current === keyOf(r, c)) commit(r, c, e.target.value)
                   }}
                   aria-label={t('classrooms.progress.lens.markFor', { name: r.name, item: c.name, max: c.possible })}
                   invalid={!!editing.error}
@@ -284,12 +303,12 @@ export function MarksLens({
                 data-cell={`${ri}:${ci}`}
                 onClick={() => startEdit(r, c)}
                 onKeyDown={(e) => onCellKey(e, ri, ci)}
-                aria-label={`${c.name}: ${sr}`}
-                aria-busy={saving === `${r.studentId}:${c.id}`}
+                aria-label={t('classrooms.progress.lens.cellLabel', { name: r.name, item: c.name, mark: sr })}
+                aria-busy={busy}
                 className={cn(
                   'inline-flex h-8 min-w-16 items-center justify-center rounded-md px-2 text-sm font-semibold tabular-nums hover:bg-[rgb(var(--background-tertiary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
                   tone,
-                  saving === `${r.studentId}:${c.id}` && 'opacity-60',
+                  busy && 'opacity-60',
                 )}
               >
                 {text}
