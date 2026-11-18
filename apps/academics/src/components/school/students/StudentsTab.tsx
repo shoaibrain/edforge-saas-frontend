@@ -361,7 +361,7 @@ export function StudentsTab() {
       ) : (
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          <table className="w-full min-w-max border-collapse text-sm" aria-label={t('school.students.listLabel')}>
+          <table className="w-full border-collapse text-sm" aria-label={t('school.students.listLabel')}>
             <thead>
               <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
                 <th scope="col" className="w-10 py-2.5 pl-4">
@@ -371,7 +371,7 @@ export function StudentsTab() {
                 {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.classrooms')}</th>}
                 <th scope="col" className="px-3 py-2.5">{t('school.students.col.guardian')}</th>
                 {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.family')}</th>}
-                <th scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</th>
+                {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</th>}
                 <th scope="col" className="px-3 py-2.5">{t('school.students.col.status')}</th>
                 <th scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.col.open')}</span></th>
               </tr>
@@ -379,7 +379,7 @@ export function StudentsTab() {
             {groups.map((g) => (
               <tbody key={g.key}>
                 <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)]">
-                  <th scope="rowgroup" colSpan={compact ? 6 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
+                  <th scope="rowgroup" colSpan={compact ? 5 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {g.kind === 'grade' ? gradeName(g.key, t) : g.label ?? t('school.students.notLinked')}{' '}
                     <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.students.studentCount', { count: g.students.length })}</span>
                   </th>
@@ -483,14 +483,14 @@ function Row({
         <Checkbox size="sm" checked={selected} onChange={onToggle} aria-label={t('school.students.select', { name })} />
       </td>
       <td className="px-3 py-2.5">
-        <span className="flex min-w-0 items-center gap-3">
+        <span className={cn('flex min-w-0 items-center gap-3', compact ? 'max-w-56' : 'max-w-xs')}>
           <UserAvatar userId={s.studentId} userName={name} role="student" size="sm" />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold text-[rgb(var(--text-primary))]">
-              {name}
-              {flag && <span className="ml-2 text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{t(`school.students.flag.${flag}`)}</span>}
+            <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
+            <span className="flex min-w-0 items-center gap-2 text-xs">
+              {s.studentNumber && <span className="truncate font-mono text-[rgb(var(--text-tertiary))]">{s.studentNumber}</span>}
+              {flag && <span className="whitespace-nowrap font-semibold text-[rgb(var(--state-warning-fg))]">{t(`school.students.flag.${flag}`)}</span>}
             </span>
-            {s.studentNumber && <span className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{s.studentNumber}</span>}
           </span>
         </span>
       </td>
@@ -511,14 +511,14 @@ function Row({
           </span>
         )}
       </td>}
-      <td className="px-3 py-2.5">
+      {!compact && <td className="px-3 py-2.5">
         <span className="flex min-w-28 items-center gap-2">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
             <span className={cn('block h-full rounded-full', BAND_FILL[band])} style={{ width: `${rate === undefined ? 0 : Math.min(100, rate)}%` }} />
           </span>
           <b className="w-10 text-right text-xs font-semibold tabular-nums text-[rgb(var(--text-secondary))]">{rate === undefined ? '—' : `${Math.round(rate)}%`}</b>
         </span>
-      </td>
+      </td>}
       <td className="px-3 py-2.5">
         <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_BADGE[group])}>{t(`school.students.status.${group}`)}</span>
       </td>

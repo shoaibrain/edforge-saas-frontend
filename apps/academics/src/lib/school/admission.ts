@@ -22,6 +22,8 @@ export interface GuardianDraft {
   isLegalGuardian?: boolean
   /** Carried over from a sibling's record. */
   fromFamily?: boolean
+  /** Carried over without a phone, so the page asks for one. */
+  askPhone?: boolean
   include: boolean
 }
 
@@ -177,7 +179,7 @@ export function admissionChecks(d: AdmissionDraft, ctx: CheckContext): Admission
   const inYear = !!d.startDate && (!ctx.yearStart || d.startDate >= ctx.yearStart) && (!ctx.yearEnd || d.startDate <= ctx.yearEnd)
   return [
     { key: 'name', state: named ? 'ok' : 'todo', blocking: !named },
-    { key: 'duplicate', state: unresolved ? 'warn' : 'ok', blocking: unresolved },
+    { key: 'duplicate', state: !named && !ctx.finishing ? 'todo' : unresolved ? 'warn' : 'ok', blocking: unresolved },
     { key: 'age', state: !d.gradeLevel ? 'todo' : fits === false ? 'warn' : 'ok', blocking: !d.gradeLevel, values: age === null ? {} : { age } },
     { key: 'guardian', state: guardianOk ? 'ok' : 'todo', blocking: !guardianOk },
     { key: 'parents', state: parents ? 'ok' : 'todo', blocking: false },
@@ -256,8 +258,18 @@ export function guardiansFromSibling(guardians: readonly (GuardianLike & { phone
     isPrimary: i === primaryIndex,
     canPickup: g.canPickup !== false,
     fromFamily: true,
+    askPhone: !g.phone,
     include: true,
   }))
+}
+
+/** Father's and mother's names from the family's guardians, for the official-return fields. */
+export function parentsFromGuardians(guardians: readonly GuardianLike[]): { fatherName: string; motherName: string } {
+  const name = (rel: string) => {
+    const g = guardians.find((x) => x.relationship === rel)
+    return g ? `${g.firstName} ${g.lastName}`.trim() : ''
+  }
+  return { fatherName: name('father'), motherName: name('mother') }
 }
 
 // ---------------------------------------------------------------------------

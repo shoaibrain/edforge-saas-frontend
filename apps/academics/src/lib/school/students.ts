@@ -326,8 +326,9 @@ export interface SiblingSuggestion {
 }
 
 /**
- * Students whose guardians share a phone, or (with no phones) a guardian of the
- * same full name and relationship, and who are not in one family already.
+ * Students whose guardians share a phone, or (with no phones) the same father
+ * and mother by name, and who are not in one family already. A shared name
+ * alone is weak evidence, so name matches need every listed parent to agree.
  * Duplicates (same child) are left out: those are merges, not siblings.
  */
 export function siblingSuggestions(
@@ -339,13 +340,17 @@ export function siblingSuggestions(
   const keyed = new Map<string, { reason: SiblingSuggestion['reason']; ids: Set<string> }>()
   for (const s of students) {
     if (statusGroup(s.status) === 'left') continue
-    for (const g of s.guardians ?? []) {
-      const d = digits(g.phone)
-      const key = d.length >= 7 ? `p:${d}` : `g:${normalizeName(`${g.firstName} ${g.lastName}`)}|${g.relationship}`
-      const e = keyed.get(key) ?? { reason: d.length >= 7 ? 'phone' : 'guardian', ids: new Set<string>() }
+    const parents = [...new Set((s.guardians ?? []).filter((g) => g.relationship === 'father' || g.relationship === 'mother').map((g) => `${g.relationship}:${normalizeName(`${g.firstName} ${g.lastName}`)}`))].sort()
+    const add = (key: string, reason: SiblingSuggestion['reason']) => {
+      const e = keyed.get(key) ?? { reason, ids: new Set<string>() }
       e.ids.add(s.studentId)
       keyed.set(key, e)
     }
+    for (const g of s.guardians ?? []) {
+      const d = digits(g.phone)
+      if (d.length >= 7) add(`p:${d}`, 'phone')
+    }
+    if (parents.length) add(`g:${parents.join('|')}`, 'guardian')
   }
   const seen = new Set<string>()
   const out: SiblingSuggestion[] = []

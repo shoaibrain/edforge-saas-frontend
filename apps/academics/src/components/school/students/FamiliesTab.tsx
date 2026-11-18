@@ -31,6 +31,7 @@ import { useStudentsData } from './useStudentsData'
 type Focus = 'suggest' | 'no_phone' | 'no_guardian' | null
 
 const SIZES: readonly FamilySize[] = ['all', 'multi', 'single']
+const SUGGESTIONS_SHOWN = 5
 
 const GRADE_CHIP = 'inline-flex h-5 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-1.5 text-2xs font-semibold text-[rgb(var(--crayon-violet-ink))]'
 
@@ -39,6 +40,30 @@ function seg(on: boolean): string {
     'inline-flex h-8 items-center rounded-lg px-2.5 text-sm',
     on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]',
   )
+}
+
+function relationshipLabel(r: string, t: (k: string) => string): string {
+  const label = t(`school.students.relationship.${r}`)
+  return label === `school.students.relationship.${r}` ? r : label
+}
+
+/** Each guardian once, with the relationship: the same person can be listed as father and as guardian. */
+function guardianList(s: StudentResponseDto, t: (k: string) => string): string {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const g of s.guardians ?? []) {
+    const name = `${g.firstName} ${g.lastName}`
+    const key = `${name.toLowerCase()}|${g.relationship}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(`${name} (${relationshipLabel(g.relationship, t)})`)
+  }
+  return out.join(' · ')
+}
+
+function parentNames(s: StudentResponseDto | undefined, t: (k: string, v?: Record<string, unknown>) => string): string {
+  const names = [...new Set((s?.guardians ?? []).filter((g) => g.relationship === 'father' || g.relationship === 'mother').map((g) => `${g.firstName} ${g.lastName}`))]
+  return names.join(t('school.students.families.and'))
 }
 
 function storageKey(schoolId: string): string {
@@ -72,6 +97,7 @@ export function FamiliesTab() {
   const [open, setOpen] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<Set<string>>(() => readDismissed(schoolId))
   const [linking, setLinking] = useState<string | null>(null)
+  const [allSuggestions, setAllSuggestions] = useState(false)
   const createFamily = useCreateFamily(schoolId)
   const addMember = useAddFamilyMember(schoolId)
 
@@ -174,7 +200,7 @@ export function FamiliesTab() {
       {focus !== 'no_phone' && focus !== 'no_guardian' && (
         <>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('school.students.families.searchPlaceholder')} aria-label={t('school.students.families.searchLabel')} prefix={<Search className="h-4 w-4" aria-hidden="true" />} className="w-80" />
+            <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('school.students.families.searchPlaceholder')} aria-label={t('school.students.families.searchLabel')} prefix={<Search className="h-4 w-4" aria-hidden="true" />} className="w-96" />
             <div role="group" aria-label={t('school.students.families.sizeLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
               {SIZES.map((v) => (
                 <button key={v} type="button" aria-pressed={size === v} onClick={() => setSize(v)} className={seg(size === v)}>
@@ -195,7 +221,7 @@ export function FamiliesTab() {
                 <h2 id="fam-sug-h" className="text-sm font-bold text-[rgb(var(--crayon-gold-ink))]">{t('school.students.families.suggestTitle')}</h2>
                 <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.families.suggestSub')}</span>
               </div>
-              {suggestions.map((sug) => {
+              {(allSuggestions ? suggestions : suggestions.slice(0, SUGGESTIONS_SHOWN)).map((sug) => {
                 const key = sug.studentIds.join(',')
                 const kids = sug.studentIds.map((id) => byId.get(id)).filter((s): s is StudentResponseDto => !!s)
                 const g = sharedGuardian(kids)
@@ -213,8 +239,8 @@ export function FamiliesTab() {
                       </span>
                       <span className="min-w-0 flex-1 text-sm text-[rgb(var(--text-primary))]">
                         {t(sug.reason === 'phone' ? 'school.students.families.sharePhone' : 'school.students.families.shareGuardian', {
-                          names: names.join(t('school.students.families.and')),
-                          guardian: g ? `${g.firstName} ${g.lastName}` : '',
+                          names: names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('school.students.families.and')}${names[names.length - 1]}` : names.join(''),
+                          guardian: sug.reason === 'phone' ? (g ? `${g.firstName} ${g.lastName}` : '') : parentNames(kids[0], t),
                         })}
                       </span>
                       <span className="flex gap-1.5">
@@ -236,7 +262,7 @@ export function FamiliesTab() {
                                 <span className={GRADE_CHIP}>{gradeName(k.currentGradeLevel, t)}</span>
                               </span>
                               <span className="text-xs text-[rgb(var(--text-tertiary))]">{k.studentNumber}{data.familyOf.get(k.studentId) ? ` · ${data.familyOf.get(k.studentId)?.name}` : ''}</span>
-                              <span className="text-xs text-[rgb(var(--text-secondary))]">{(k.guardians ?? []).map((x) => `${x.firstName} ${x.lastName}`).join(' · ') || t('school.students.ql.noGuardian')}</span>
+                              <span className="text-xs text-[rgb(var(--text-secondary))]">{guardianList(k, t) || t('school.students.ql.noGuardian')}</span>
                             </div>
                           ))}
                         </div>
@@ -256,6 +282,11 @@ export function FamiliesTab() {
                   </div>
                 )
               })}
+              {suggestions.length > SUGGESTIONS_SHOWN && (
+                <Button size="sm" variant="ghost" className="self-start" aria-expanded={allSuggestions} onClick={() => setAllSuggestions(!allSuggestions)}>
+                  {allSuggestions ? t('school.students.families.showFewer') : t('school.students.families.showAll', { count: suggestions.length })}
+                </Button>
+              )}
             </section>
           )}
 

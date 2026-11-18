@@ -35,6 +35,7 @@ import {
   enrollmentPayload,
   findFamilies,
   guardiansFromSibling,
+  parentsFromGuardians,
   openDuplicates,
   studentPayload,
   usualAges,
@@ -145,7 +146,15 @@ export function AddStudentPage() {
   const siblingData = sibling.data
   useEffect(() => {
     if (!siblingData) return
-    setDraft((d) => ({ ...d, familyMode: 'join', guardians: guardiansFromSibling(siblingData.guardians ?? []), lastName: d.lastName || siblingData.lastName }))
+    const parents = parentsFromGuardians(siblingData.guardians ?? [])
+    setDraft((d) => ({
+      ...d,
+      familyMode: 'join',
+      guardians: guardiansFromSibling(siblingData.guardians ?? []),
+      lastName: d.lastName || siblingData.lastName,
+      fatherName: d.fatherName || parents.fatherName,
+      motherName: d.motherName || parents.motherName,
+    }))
   }, [siblingData])
 
   // The server duplicate check, after name and birthday settle.
@@ -553,7 +562,7 @@ export function AddStudentPage() {
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
             <div className="relative h-16 bg-[rgb(var(--crayon-violet-soft))]">
               <span className="absolute -bottom-7 left-5 grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--crayon-violet))] text-xl font-extrabold text-[rgb(var(--action-primary-fg))] ring-4 ring-[rgb(var(--background-secondary))]" aria-hidden="true">
-                {draft.firstName || draft.lastName ? initials({ firstName: draft.firstName || '?', lastName: draft.lastName || '?' }) : <Users className="h-6 w-6" />}
+                {draft.firstName || draft.lastName ? `${draft.firstName.trim()[0] ?? ''}${draft.lastName.trim()[0] ?? ''}`.toUpperCase() : <Users className="h-6 w-6" />}
               </span>
               {draft.gradeLevel && <span className="absolute right-4 top-4 inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-secondary))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(draft.gradeLevel, t)}</span>}
             </div>
@@ -617,8 +626,11 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
             <span className="grid h-8 w-8 place-items-center rounded-full bg-[rgb(var(--crayon-blue-soft))] text-xs font-bold text-[rgb(var(--crayon-blue-ink))]" aria-hidden="true">{initials(g)}</span>
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</b>
-              <span className="text-xs text-[rgb(var(--text-secondary))]">{relationship(g.relationship, t)} · {g.phone || t('school.students.ql.noPhone')}</span>
+              <span className="text-xs text-[rgb(var(--text-secondary))]">{relationship(g.relationship, t)}{!g.askPhone && ` · ${g.phone}`}</span>
             </span>
+            {g.askPhone && g.include && (
+              <Input className="w-44" value={g.phone} inputMode="tel" onChange={(e) => onChange(i, { phone: e.target.value })} placeholder={t('school.students.add.addPhone')} aria-label={t('school.students.add.guardianPhoneFor', { name: `${g.firstName} ${g.lastName}` })} />
+            )}
 <GuardianToggles g={g} i={i} t={t} onChange={onChange} />
           </div>
         ) : (
