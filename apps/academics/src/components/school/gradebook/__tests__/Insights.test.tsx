@@ -9,7 +9,8 @@ import { Insights } from '../Insights'
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, params: _p, search: _s, ...rest }: { children: ReactNode; to: string; params?: unknown; search?: unknown }) => <a href={to} {...rest}>{children}</a>,
 }))
-vi.mock('../useStudentRates', () => ({ useStudentRates: () => ({ rates: new Map([['z', 96], ['a', 92]]), isLoading: false }) }))
+const useStudentRates = vi.fn((..._args: unknown[]) => ({ rates: new Map([['z', 96], ['a', 92]]), isLoading: false }))
+vi.mock('../useStudentRates', () => ({ useStudentRates: (...a: unknown[]) => useStudentRates(...a) }))
 
 const policy = { minimumPassingGrade: 35, letterGrades: [{ letter: 'A', minPercentage: 80, maxPercentage: 100, gpaPoints: 4 }, { letter: 'E', minPercentage: 0, maxPercentage: 34.99, gpaPoints: 0 }] }
 const grade = (studentId: string, pct: number, marks: Record<string, number>) => ({ studentId, numericGrade: pct, letterGrade: '', isFinal: false, updatedAt: '', assignments: Object.entries(marks).map(([id, earned]) => ({ assignmentId: id, assignmentName: id, possiblePoints: 10, earnedPoints: earned })) })
@@ -29,5 +30,11 @@ describe('Insights', () => {
   it('says so when no classroom has marks', () => {
     render(<Insights schoolId="s" rows={rows} books={new Map()} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)
     expect(screen.getByText('No classroom has marks in First term yet, so there is nothing to compare.')).toBeInTheDocument()
+  })
+
+  it('reads attendance only once every classroom has loaded', () => {
+    const second = { ...rows[0], id: 'g6', title: 'Grade 6' } as ClassroomRow
+    render(<Insights schoolId="s" rows={[...rows, second]} books={books} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)
+    expect(useStudentRates.mock.calls.at(-1)?.[4]).toBe(false)
   })
 })

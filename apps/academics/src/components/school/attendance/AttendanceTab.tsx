@@ -101,7 +101,9 @@ export function AttendanceTab() {
     return out
   }, [data.rows, data.rosters])
   const ids = useMemo(() => [...new Set(students.map((s) => s.studentId))], [students])
-  const { trends } = useStudentTrends(schoolId, ids, (year?.startDate ?? day).slice(0, 10), day)
+  // Wait for every roster, so the student list stops growing and earlier reads are not cancelled.
+  const rostersLoaded = data.rows.filter((r) => r.isActive).every((r) => data.rosters.has(r.id))
+  const { trends } = useStudentTrends(schoolId, ids, (year?.startDate ?? day).slice(0, 10), day, rostersLoaded)
   const watch = watchList(students, trends, policy)
   const byGrade = ratesByGrade(students, trends, sortGradeCodes)
   const week = schoolWeek(weekend, regional?.weekStartsOn)

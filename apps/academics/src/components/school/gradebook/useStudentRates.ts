@@ -6,7 +6,7 @@ import { getAttendanceStudentTrends, type StudentAttendanceTrend } from '../../.
 const CHUNK = 50
 
 /** Each student's attendance between two days (rate, school days, days absent), read 50 students at a time. */
-export function useStudentTrends(schoolId: string, studentIds: readonly string[], from: string, to: string): { trends: Map<string, StudentAttendanceTrend>; isLoading: boolean } {
+export function useStudentTrends(schoolId: string, studentIds: readonly string[], from: string, to: string, enabled = true): { trends: Map<string, StudentAttendanceTrend>; isLoading: boolean } {
   const chunks = useMemo(() => {
     const ids = [...new Set(studentIds)].sort()
     const out: string[][] = []
@@ -17,7 +17,7 @@ export function useStudentTrends(schoolId: string, studentIds: readonly string[]
     queries: chunks.map((chunk) => ({
       queryKey: ['attendance', 'studentTrends', schoolId, chunk.join(','), from, to],
       queryFn: ({ signal }: { signal: AbortSignal }) => getAttendanceStudentTrends(schoolId, chunk, from, to, signal),
-      enabled: !!schoolId && !!from && !!to,
+      enabled: enabled && !!schoolId && !!from && !!to,
       staleTime: 10 * 60 * 1000,
     })),
   })
@@ -32,8 +32,8 @@ export function useStudentTrends(schoolId: string, studentIds: readonly string[]
 }
 
 /** Each student's attendance rate between two days, capped at 100. */
-export function useStudentRates(schoolId: string, studentIds: readonly string[], from: string, to: string): { rates: Map<string, number>; isLoading: boolean } {
-  const { trends, isLoading } = useStudentTrends(schoolId, studentIds, from, to)
+export function useStudentRates(schoolId: string, studentIds: readonly string[], from: string, to: string, enabled = true): { rates: Map<string, number>; isLoading: boolean } {
+  const { trends, isLoading } = useStudentTrends(schoolId, studentIds, from, to, enabled)
   const rates = useMemo(() => new Map([...trends].map(([id, tr]) => [id, Math.min(100, tr.rate)])), [trends])
   return { rates, isLoading }
 }
