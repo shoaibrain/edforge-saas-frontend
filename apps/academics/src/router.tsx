@@ -211,6 +211,7 @@ const classroomDetailRoute = createRoute({
         roster: z.enum(['list']).optional().catch(undefined).parse(search.roster),
         focus: z.enum(['today', 'attendance', 'marks', 'grade']).optional().catch(undefined).parse(search.focus),
         grade: z.string().max(20).optional().catch(undefined).parse(search.grade),
+        student: z.string().uuid().optional().catch(undefined).parse(search.student),
     }),
 })
 
@@ -239,7 +240,7 @@ const schedulingDetailRedirectRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/scheduling/$sectionId',
     beforeLoad: ({ params }) => {
-        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: { tab: undefined, view: undefined, roster: undefined, focus: undefined, grade: undefined } })
+        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: { tab: undefined, view: undefined, roster: undefined, focus: undefined, grade: undefined, student: undefined } })
     },
     component: () => null,
 })

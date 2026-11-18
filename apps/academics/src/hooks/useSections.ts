@@ -22,6 +22,7 @@ import {
   updateSection,
   deleteSection,
   getSectionRoster,
+  getStudentSections,
   enrollStudentInSection,
   removeStudentFromSection,
   parseApiError,
@@ -29,6 +30,7 @@ import {
   type SectionResponseDto,
   type SectionListResponseDto,
   type SectionRosterResponseDto,
+  type StudentSectionResponseDto,
   type CreateSectionDto,
   type UpdateSectionDto,
 } from '../services/academics.service'
@@ -45,6 +47,7 @@ export const sectionKeys = {
   detail: (id: string) => [...sectionKeys.details(), id] as const,
   rosters: () => [...sectionKeys.all, 'roster'] as const,
   roster: (id: string) => [...sectionKeys.rosters(), id] as const,
+  forStudent: (studentId: string, academicYearId: string) => [...sectionKeys.all, 'student', studentId, academicYearId] as const,
 }
 
 // ============================================================================
@@ -172,6 +175,26 @@ export function useSectionRoster({
     queryKey: sectionKeys.roster(sectionId),
     queryFn: () => getSectionRoster(sectionId, schoolId),
     enabled: enabled && !!sectionId && !!schoolId,
+    staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** The classrooms a student is in this academic year. */
+export function useStudentSections({
+  studentId,
+  schoolId,
+  academicYearId,
+  enabled = true,
+}: {
+  studentId: string
+  schoolId: string
+  academicYearId: string
+  enabled?: boolean
+}) {
+  return useQuery<StudentSectionResponseDto[], Error>({
+    queryKey: sectionKeys.forStudent(studentId, academicYearId),
+    queryFn: () => getStudentSections(studentId, schoolId, academicYearId),
+    enabled: enabled && !!studentId && !!schoolId && !!academicYearId,
     staleTime: 2 * 60 * 1000,
   })
 }

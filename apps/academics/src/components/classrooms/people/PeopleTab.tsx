@@ -4,9 +4,9 @@
  * "Needs a look" ribbon and one banner for students outside the course's
  * grades. Everything shown comes from endpoints that exist today.
  *
- * Until their tickets land: Add students still opens the existing selector
- * (P3), a student opens their profile (P2 adds the panel), and Roster PDF
- * waits on the backend (P4).
+ * Opening a student shows the student panel beside the roster
+ * (?student=<id>). Until their tickets land: Add students still opens the
+ * existing selector (P3), and Roster PDF waits on the backend (P4).
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -25,8 +25,9 @@ import { StudentSelector } from '../../common/StudentSelector'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { usePeopleData } from './usePeopleData'
 import { LIST_COLUMNS, StudentRow, StudentTile, TeachersStrip, gradeLabel } from './PeopleViews'
+import { StudentPanel } from './StudentPanel'
 
-type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string }
+type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string }
 
 const FOCUS_VALUES: PeopleFocus[] = ['today', 'attendance', 'marks', 'grade']
 const SORTS: PeopleSort[] = ['needs', 'name', 'attendance', 'marks', 'newest']
@@ -74,7 +75,13 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
       else next.add(id)
       return next
     })
-  const openStudent = (id: string) => navigate({ to: `/students/${id}` })
+  const openStudent = (id: string) =>
+    navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, student: id })) as never, replace: true })
+  const closeStudent = (focusTarget: string) => {
+    navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, student: undefined })) as never, replace: true })
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(focusTarget)?.focus())
+  }
+  const panelRow = search.student ? rows.find((r) => r.studentId === search.student) ?? null : null
   const allShownSelected = shown.length > 0 && shown.every((r) => selected.has(r.studentId))
   const selectedRows = rows.filter((r) => selected.has(r.studentId))
 
@@ -98,6 +105,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
     setRemoving(false)
     setConfirmRemove(false)
     setSelected(new Set())
+    if (panelRow && selected.has(panelRow.studentId)) closeStudent('#people-students')
     if (failed.length === 0) toast.success(t('classrooms.people.removedCount', { count: done }))
     else toast.error(t('classrooms.people.removedSome', { count: done, names: failed.join(', ') }))
   }
@@ -139,227 +147,244 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
   const marks = insight('marks', 'red')
 
   return (
-    <div className="flex flex-col gap-6">
-      <TeachersStrip teachers={teachers} t={t} onAddCoTeacher={() => navigate({ to: `/classrooms/${section.sectionId}/edit` })} />
+    <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <TeachersStrip teachers={teachers} t={t} onAddCoTeacher={() => navigate({ to: `/classrooms/${section.sectionId}/edit` })} />
 
-      <section aria-labelledby="people-students" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 id="people-students" className="text-lg font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.people.students')}</h2>
-          <span className="inline-flex items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
-            <span className="h-2 w-40 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
-              <span className="block h-full rounded-full bg-[rgb(var(--crayon-violet))]" style={{ width: `${seatPct}%` }} />
+        <section aria-labelledby="people-students" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="people-students" tabIndex={-1} className="text-lg font-semibold text-[rgb(var(--text-primary))] focus:outline-none">{t('classrooms.people.students')}</h2>
+            <span className="inline-flex items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
+              <span className="h-2 w-40 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
+                <span className="block h-full rounded-full bg-[rgb(var(--crayon-violet))]" style={{ width: `${seatPct}%` }} />
+              </span>
+              {t('classrooms.people.seats', { count: summary.total, max: section.maxEnrollment })}
             </span>
-            {t('classrooms.people.seats', { count: summary.total, max: section.maxEnrollment })}
-          </span>
-          <span className="flex-1" />
-          <Button variant="outline" onClick={() => classroomBackendPending('roster')}>
-            <FileDown className="h-4 w-4" aria-hidden="true" />
-            {t('classrooms.people.rosterPdf')}
-          </Button>
-          <Button onClick={() => setShowSelector(true)}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            {t('classrooms.people.addStudents')}
-          </Button>
-        </div>
-
-        {summary.outsideGrades > 0 && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm text-[rgb(var(--state-warning-fg))]">
-            <AlertTriangle className="h-5 w-5 flex-none" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <b className="font-semibold">{t('classrooms.people.outsideTitle', { count: summary.outsideGrades, course: section.courseName ?? '' })}</b>{' '}
-              {t('classrooms.people.outsideBody')}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => setSearch({ focus: 'grade', roster: 'list' })}>
-              {t('classrooms.people.reviewOutside', { count: summary.outsideGrades })}
+            <span className="flex-1" />
+            <Button variant="outline" onClick={() => classroomBackendPending('roster')}>
+              <FileDown className="h-4 w-4" aria-hidden="true" />
+              {t('classrooms.people.rosterPdf')}
+            </Button>
+            <Button onClick={() => setShowSelector(true)}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              {t('classrooms.people.addStudents')}
             </Button>
           </div>
-        )}
 
-        {showRibbon && (
-          <div role="group" aria-label={t('classrooms.people.needsLook')} className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <button type="button" aria-pressed={today.pressed} className={today.className} onClick={summary.todayTaken ? today.onClick : () => navigate({ search: { tab: 'progress', view: 'attendance' } as never })}>
-              <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', today.tile)} aria-hidden="true"><ClipboardCheck className="h-4.5 w-4.5" /></span>
-              <span>
-                <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">
-                  {summary.todayTaken ? t('classrooms.people.presentOf', { present: summary.present, total: summary.total }) : t('classrooms.people.notTakenYet')}
-                </span>
-                <span className="block text-sm text-[rgb(var(--text-secondary))]">
-                  {summary.todayTaken ? t('classrooms.people.missingToday', { count: summary.missingToday }) : t('classrooms.people.todayNotTaken')}
-                </span>
-                <span className={cn('mt-0.5 block text-xs font-semibold', today.act)}>
-                  {summary.todayTaken ? t('classrooms.people.showMissing') : t('classrooms.people.takeAttendance')}
-                </span>
+          {summary.outsideGrades > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm text-[rgb(var(--state-warning-fg))]">
+              <AlertTriangle className="h-5 w-5 flex-none" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <b className="font-semibold">{t('classrooms.people.outsideTitle', { count: summary.outsideGrades, course: section.courseName ?? '' })}</b>{' '}
+                {t('classrooms.people.outsideBody')}
               </span>
-            </button>
-            <button type="button" aria-pressed={att.pressed} className={att.className} onClick={att.onClick}>
-              <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', att.tile)} aria-hidden="true"><TrendingDown className="h-4.5 w-4.5" /></span>
-              <span>
-                <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{summary.lowAttendance}</span>
-                <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.lowAttendance', { pct: thresholds.atRiskPct })}</span>
-                <span className={cn('mt-0.5 block text-xs font-semibold', att.act)}>{t('classrooms.people.showThem')}</span>
-              </span>
-            </button>
-            {thresholds.passMark !== null && (
-              <button type="button" aria-pressed={marks.pressed} className={marks.className} onClick={marks.onClick}>
-                <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', marks.tile)} aria-hidden="true"><BookAlert className="h-4.5 w-4.5" /></span>
+              <Button variant="outline" size="sm" onClick={() => setSearch({ focus: 'grade', roster: 'list' })}>
+                {t('classrooms.people.reviewOutside', { count: summary.outsideGrades })}
+              </Button>
+            </div>
+          )}
+
+          {showRibbon && (
+            <div role="group" aria-label={t('classrooms.people.needsLook')} className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <button type="button" aria-pressed={today.pressed} className={today.className} onClick={summary.todayTaken ? today.onClick : () => navigate({ search: { tab: 'progress', view: 'attendance' } as never })}>
+                <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', today.tile)} aria-hidden="true"><ClipboardCheck className="h-4.5 w-4.5" /></span>
                 <span>
-                  <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{summary.belowPass}</span>
-                  <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.belowPass', { mark: thresholds.passMark })}</span>
-                  <span className={cn('mt-0.5 block text-xs font-semibold', marks.act)}>{t('classrooms.people.showThem')}</span>
+                  <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">
+                    {summary.todayTaken ? t('classrooms.people.presentOf', { present: summary.present, total: summary.total }) : t('classrooms.people.notTakenYet')}
+                  </span>
+                  <span className="block text-sm text-[rgb(var(--text-secondary))]">
+                    {summary.todayTaken ? t('classrooms.people.missingToday', { count: summary.missingToday }) : t('classrooms.people.todayNotTaken')}
+                  </span>
+                  <span className={cn('mt-0.5 block text-xs font-semibold', today.act)}>
+                    {summary.todayTaken ? t('classrooms.people.showMissing') : t('classrooms.people.takeAttendance')}
+                  </span>
                 </span>
               </button>
+              <button type="button" aria-pressed={att.pressed} className={att.className} onClick={att.onClick}>
+                <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', att.tile)} aria-hidden="true"><TrendingDown className="h-4.5 w-4.5" /></span>
+                <span>
+                  <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{summary.lowAttendance}</span>
+                  <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.lowAttendance', { pct: thresholds.atRiskPct })}</span>
+                  <span className={cn('mt-0.5 block text-xs font-semibold', att.act)}>{t('classrooms.people.showThem')}</span>
+                </span>
+              </button>
+              {thresholds.passMark !== null && (
+                <button type="button" aria-pressed={marks.pressed} className={marks.className} onClick={marks.onClick}>
+                  <span className={cn('grid h-9 w-9 flex-none place-items-center rounded-lg', marks.tile)} aria-hidden="true"><BookAlert className="h-4.5 w-4.5" /></span>
+                  <span>
+                    <span className="block text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{summary.belowPass}</span>
+                    <span className="block text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.belowPass', { mark: thresholds.passMark })}</span>
+                    <span className={cn('mt-0.5 block text-xs font-semibold', marks.act)}>{t('classrooms.people.showThem')}</span>
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('classrooms.people.searchPlaceholder')}
+              aria-label={t('classrooms.people.searchLabel')}
+              prefix={<Search className="h-4 w-4" aria-hidden="true" />}
+              className="w-72"
+            />
+            {grades.length > 1 && (
+              <div role="group" aria-label={t('classrooms.people.gradeFilter')} className="flex flex-wrap gap-1.5">
+                <button type="button" aria-pressed={!grade} onClick={() => setSearch({ grade: undefined })} className={chip(!grade)}>
+                  {t('classrooms.people.allGrades')} <b className="font-semibold tabular-nums">{rows.length}</b>
+                </button>
+                {grades.map((g) => (
+                  <button key={g.grade} type="button" aria-pressed={grade === g.grade} onClick={() => setSearch({ grade: g.grade })} className={chip(grade === g.grade)}>
+                    {gradeLabel(g.grade, t)} <b className="font-semibold tabular-nums">{g.count}</b>
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className="flex-1" />
+            <Select
+              value={sort}
+              onChange={(v) => v && setSort(v as PeopleSort)}
+              options={SORTS.map((value) => ({ value, label: t(`classrooms.people.sort.${value}`) }))}
+              aria-label={t('classrooms.people.sortLabel')}
+              className="w-60"
+            />
+            {view === 'cards' && (
+              <Button variant="outline" aria-pressed={selectMode} onClick={() => { setSelectMode((v) => !v); setSelected(new Set()) }}>
+                {selectMode ? t('classrooms.people.doneSelecting') : t('classrooms.people.select')}
+              </Button>
+            )}
+            <div role="group" aria-label={t('classrooms.people.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
+              <button type="button" aria-pressed={view === 'cards'} onClick={() => setSearch({ roster: undefined })} className={seg(view === 'cards')}>
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.people.classView')}
+              </button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => setSearch({ roster: 'list' })} className={seg(view === 'list')}>
+                <List className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.people.listView')}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
+            <span className="text-[rgb(var(--text-secondary))]" aria-live="polite">
+              {filterOn
+                ? t('classrooms.people.showingSome', { shown: shown.length, total: rows.length }) + (focus ? ` · ${focusNote[focus]}` : '')
+                : t('classrooms.people.showingAll', { total: rows.length })}
+            </span>
+            {filterOn && (
+              <Button variant="ghost" size="sm" onClick={() => { setQuery(''); setSearch({ focus: undefined, grade: undefined }) }}>
+                {t('classrooms.people.showEveryone')}
+              </Button>
             )}
           </div>
-        )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('classrooms.people.searchPlaceholder')}
-            aria-label={t('classrooms.people.searchLabel')}
-            prefix={<Search className="h-4 w-4" aria-hidden="true" />}
-            className="w-72"
-          />
-          {grades.length > 1 && (
-            <div role="group" aria-label={t('classrooms.people.gradeFilter')} className="flex flex-wrap gap-1.5">
-              <button type="button" aria-pressed={!grade} onClick={() => setSearch({ grade: undefined })} className={chip(!grade)}>
-                {t('classrooms.people.allGrades')} <b className="font-semibold tabular-nums">{rows.length}</b>
-              </button>
-              {grades.map((g) => (
-                <button key={g.grade} type="button" aria-pressed={grade === g.grade} onClick={() => setSearch({ grade: g.grade })} className={chip(grade === g.grade)}>
-                  {gradeLabel(g.grade, t)} <b className="font-semibold tabular-nums">{g.count}</b>
-                </button>
+          {selected.size > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+              <span>{t('classrooms.people.selectedCount', { count: selected.size })}</span>
+              <span className="flex-1" />
+              <Button variant="outline" size="sm" onClick={() => classroomBackendPending('roster')}>{t('classrooms.people.rosterForThese')}</Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmRemove(true)}
+                className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))]"
+              >
+                {t('classrooms.people.removeFromClassroom')}
+              </Button>
+            </div>
+          )}
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="h-32 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" />
               ))}
             </div>
-          )}
-          <span className="flex-1" />
-          <Select
-            value={sort}
-            onChange={(v) => v && setSort(v as PeopleSort)}
-            options={SORTS.map((value) => ({ value, label: t(`classrooms.people.sort.${value}`) }))}
-            aria-label={t('classrooms.people.sortLabel')}
-            className="w-60"
-          />
-          {view === 'cards' && (
-            <Button variant="outline" aria-pressed={selectMode} onClick={() => { setSelectMode((v) => !v); setSelected(new Set()) }}>
-              {selectMode ? t('classrooms.people.doneSelecting') : t('classrooms.people.select')}
-            </Button>
-          )}
-          <div role="group" aria-label={t('classrooms.people.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
-            <button type="button" aria-pressed={view === 'cards'} onClick={() => setSearch({ roster: undefined })} className={seg(view === 'cards')}>
-              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.people.classView')}
-            </button>
-            <button type="button" aria-pressed={view === 'list'} onClick={() => setSearch({ roster: 'list' })} className={seg(view === 'list')}>
-              <List className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.people.listView')}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
-          <span className="text-[rgb(var(--text-secondary))]" aria-live="polite">
-            {filterOn
-              ? t('classrooms.people.showingSome', { shown: shown.length, total: rows.length }) + (focus ? ` · ${focusNote[focus]}` : '')
-              : t('classrooms.people.showingAll', { total: rows.length })}
-          </span>
-          {filterOn && (
-            <Button variant="ghost" size="sm" onClick={() => { setQuery(''); setSearch({ focus: undefined, grade: undefined }) }}>
-              {t('classrooms.people.showEveryone')}
-            </Button>
-          )}
-        </div>
-
-        {selected.size > 0 && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
-            <span>{t('classrooms.people.selectedCount', { count: selected.size })}</span>
-            <span className="flex-1" />
-            <Button variant="outline" size="sm" onClick={() => classroomBackendPending('roster')}>{t('classrooms.people.rosterForThese')}</Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmRemove(true)}
-              className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))]"
-            >
-              {t('classrooms.people.removeFromClassroom')}
-            </Button>
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-32 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" />
-            ))}
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true"><UserPlus className="h-6 w-6" /></span>
-            <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.people.emptyTitle')}</p>
-            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.emptyBody', { grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') || '—' })}</p>
-            <Button onClick={() => setShowSelector(true)}>{t('classrooms.people.addStudents')}</Button>
-          </div>
-        ) : shown.length === 0 ? (
-          <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.noMatch')}</p>
-        ) : view === 'cards' ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {shown.map((r) => (
-              <StudentTile
-                key={r.studentId}
-                row={r}
-                t={t}
-                selectMode={selectMode}
-                selected={selected.has(r.studentId)}
-                onActivate={() => (selectMode ? toggle(r.studentId) : openStudent(r.studentId))}
-              />
-            ))}
-          </div>
-        ) : (
-          <div role="grid" aria-label={t('classrooms.people.students')} className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)]">
-            <div role="row" className={cn(LIST_COLUMNS, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]')}>
-              <span role="columnheader">
-                <Checkbox
-                  size="sm"
-                  checked={allShownSelected}
-                  indeterminate={!allShownSelected && shown.some((r) => selected.has(r.studentId))}
-                  onChange={() => setSelected(allShownSelected ? new Set() : new Set(shown.map((r) => r.studentId)))}
-                  aria-label={t('classrooms.people.selectAllShown')}
-                />
-              </span>
-              <span role="columnheader">{t('classrooms.people.col.student')}</span>
-              <span role="columnheader">{t('classrooms.people.col.grade')}</span>
-              <span role="columnheader">{t('classrooms.people.col.attendance')}</span>
-              <span role="columnheader">{t('classrooms.people.col.today')}</span>
-              <span role="columnheader">{t('classrooms.people.col.marks')}</span>
-              <span role="columnheader"><span className="sr-only">{t('classrooms.people.col.open')}</span></span>
+          ) : rows.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true"><UserPlus className="h-6 w-6" /></span>
+              <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.people.emptyTitle')}</p>
+              <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.emptyBody', { grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') || '—' })}</p>
+              <Button onClick={() => setShowSelector(true)}>{t('classrooms.people.addStudents')}</Button>
             </div>
-            {(groupList ? [{ key: 'in', rows: inGrade }, { key: 'out', rows: outGrade }] : [{ key: 'all', rows: shown }]).map((g) =>
-              g.rows.length === 0 ? null : (
-                <div key={g.key} role="rowgroup">
-                  {groupList && (
-                    <div
-                      role="row"
-                      className={cn(
-                        'border-t border-[rgb(var(--border-secondary))] px-4 py-2 text-xs font-semibold',
-                        g.key === 'out' ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
-                      )}
-                    >
-                      <span role="columnheader">
-                        {g.key === 'out'
-                          ? t('classrooms.people.groupOut', { count: g.rows.length })
-                          : t('classrooms.people.groupIn', { count: g.rows.length })}
-                      </span>
-                    </div>
-                  )}
-                  {g.rows.map((r) => (
-                    <StudentRow key={r.studentId} row={r} t={t} selected={selected.has(r.studentId)} onToggle={() => toggle(r.studentId)} onOpen={() => openStudent(r.studentId)} />
-                  ))}
-                </div>
-              ),
-            )}
-          </div>
-        )}
-      </section>
+          ) : shown.length === 0 ? (
+            <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.noMatch')}</p>
+          ) : view === 'cards' ? (
+            <div className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', panelRow ? '2xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4')}>
+              {shown.map((r) => (
+                <StudentTile
+                  key={r.studentId}
+                  row={r}
+                  t={t}
+                  selectMode={selectMode}
+                  selected={selected.has(r.studentId)}
+                  open={panelRow?.studentId === r.studentId}
+                  onActivate={() => (selectMode ? toggle(r.studentId) : openStudent(r.studentId))}
+                />
+              ))}
+            </div>
+          ) : (
+            <div role="grid" aria-label={t('classrooms.people.students')} className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)]">
+              <div role="row" className={cn(LIST_COLUMNS, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]')}>
+                <span role="columnheader">
+                  <Checkbox
+                    size="sm"
+                    checked={allShownSelected}
+                    indeterminate={!allShownSelected && shown.some((r) => selected.has(r.studentId))}
+                    onChange={() => setSelected(allShownSelected ? new Set() : new Set(shown.map((r) => r.studentId)))}
+                    aria-label={t('classrooms.people.selectAllShown')}
+                  />
+                </span>
+                <span role="columnheader">{t('classrooms.people.col.student')}</span>
+                <span role="columnheader">{t('classrooms.people.col.grade')}</span>
+                <span role="columnheader">{t('classrooms.people.col.attendance')}</span>
+                <span role="columnheader">{t('classrooms.people.col.today')}</span>
+                <span role="columnheader">{t('classrooms.people.col.marks')}</span>
+                <span role="columnheader"><span className="sr-only">{t('classrooms.people.col.open')}</span></span>
+              </div>
+              {(groupList ? [{ key: 'in', rows: inGrade }, { key: 'out', rows: outGrade }] : [{ key: 'all', rows: shown }]).map((g) =>
+                g.rows.length === 0 ? null : (
+                  <div key={g.key} role="rowgroup">
+                    {groupList && (
+                      <div
+                        role="row"
+                        className={cn(
+                          'border-t border-[rgb(var(--border-secondary))] px-4 py-2 text-xs font-semibold',
+                          g.key === 'out' ? 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]' : 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
+                        )}
+                      >
+                        <span role="columnheader">
+                          {g.key === 'out'
+                            ? t('classrooms.people.groupOut', { count: g.rows.length })
+                            : t('classrooms.people.groupIn', { count: g.rows.length })}
+                        </span>
+                      </div>
+                    )}
+                    {g.rows.map((r) => (
+                      <StudentRow key={r.studentId} row={r} t={t} selected={selected.has(r.studentId)} open={panelRow?.studentId === r.studentId} onToggle={() => toggle(r.studentId)} onOpen={() => openStudent(r.studentId)} />
+                    ))}
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {panelRow && (
+        <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-100 xl:flex-none">
+          <StudentPanel
+            key={panelRow.studentId}
+            row={panelRow}
+            section={section}
+            schoolId={schoolId}
+            thresholds={thresholds}
+            onClose={() => closeStudent(`[data-student-open="${panelRow.studentId}"]`)}
+            onRemoved={() => closeStudent('#people-students')}
+          />
+        </div>
+      )}
 
       <StudentSelector
         open={showSelector}
