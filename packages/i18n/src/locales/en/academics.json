@@ -3757,5 +3757,24 @@
       "alreadyInFamily": "This student already belongs to another family.",
       "createdButLinkConflict": "The family was created, but this student already belongs to another family and couldn't be linked."
     }
+  },
+  "school": {
+    "year": {
+      "label": "Academic year",
+      "current": "Current",
+      "closed": "Closed",
+      "change": "Academic year {{year}}, {{state}}. Change year"
+    },
+    "today": {
+      "here": "{{present}} of {{total}} here",
+      "taken": "Taken",
+      "inProgress": "{{recorded}} of {{total}} marked",
+      "off": "No class today",
+      "notTaken": "Not taken"
+    },
+    "seats": {
+      "aria": "{{n}} of {{max}} seats filled",
+      "noLimit": "{{n}} students, no seat limit"
+    }
   }
 }
