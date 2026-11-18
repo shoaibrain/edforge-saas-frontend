@@ -4739,7 +4739,86 @@
       "noClassroom": "No classroom",
       "siblingCount": "{{count}} sibling",
       "siblingCount_other": "{{count}} siblings",
-      "openFor": "Open {{name}}"
+      "openFor": "Open {{name}}",
+      "selectedCount": "{{count}} selected",
+      "selectedCount_other": "{{count}} selected",
+      "messageGuardians": "Message guardians",
+      "putInClassroom": "Put in a classroom",
+      "exportThese": "Export these",
+      "clear": "Clear",
+      "selectAllShown": "Select all shown",
+      "select": "Select {{name}}",
+      "quickLookAt": "Quick look at {{name}}",
+      "gender": {
+        "male": "Boy",
+        "female": "Girl",
+        "other": "Other",
+        "prefer_not_to_say": "Not given"
+      },
+      "action": {
+        "change_grade": "Change grade",
+        "transfer_out": "Transfer out",
+        "withdraw": "Withdraw"
+      },
+      "ql": {
+        "age": "{{count}} year",
+        "age_other": "{{count}} years",
+        "close": "Close quick look",
+        "readmitted": "Re-admitted?",
+        "duplicate": "May be a duplicate.",
+        "matches": "Matches {{id}}",
+        "merge": "Merge",
+        "family": "Family",
+        "allGuardians": "All {{count}} guardians, open the Family tab",
+        "allGuardians_other": "All {{count}} guardians, open the Family tab",
+        "guardianCount": "{{count}} guardian",
+        "guardianCount_other": "{{count}} guardians",
+        "noPhone": "No phone on file",
+        "primaryEmergency": "Primary · emergency",
+        "pickup": "Can pick up",
+        "call": "Call {{name}}",
+        "message": "Message {{name}}",
+        "messageTitle": "Message a guardian",
+        "noGuardian": "No guardian on file",
+        "siblings": "With {{names}}",
+        "noSiblings": "No brothers or sisters linked",
+        "openFamily": "Open family",
+        "thisYear": "This year",
+        "enrolled": "Enrolled",
+        "reportingId": "Reporting ID",
+        "notIssued": "Not issued yet",
+        "openProfile": "Open profile",
+        "edit": "Edit",
+        "more": "More for {{name}}"
+      },
+      "leave": {
+        "title": {
+          "change_grade": "Change {{name}}’s grade",
+          "transfer_out": "Transfer {{name}} out",
+          "withdraw": "Withdraw {{name}}"
+        },
+        "body": "Ends this year’s enrollment on the date you give. The student’s record and history stay.",
+        "gradeBody": "Moves the student to another grade this year. Classrooms stay as they are until you change them.",
+        "grade": "Grade",
+        "date": "Last day",
+        "school": "New school",
+        "schoolPlaceholder": "School name and town",
+        "transferReason": "Transferred to {{school}}",
+        "why": "Why is the student leaving?",
+        "reason": {
+          "moved": "Moved away",
+          "stopped": "Stopped coming",
+          "expelled": "Expelled",
+          "other": "Other"
+        },
+        "notes": "Notes (optional)",
+        "cancel": "Cancel",
+        "confirm": {
+          "change_grade": "Change grade",
+          "transfer_out": "Transfer out",
+          "withdraw": "Withdraw"
+        }
+      }
     }
   }
 }

@@ -7,11 +7,16 @@
  * loaded one page of 50 and counted from it.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
-import { Button, Input, Select, cn } from '@edforge/ui'
+import { Button, Checkbox, Input, Select, cn } from '@edforge/ui'
+import { useResourcePermissions } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { backendPending } from '../../../lib/backend-pending'
+import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { isPrePrimary } from '../../../lib/school/policy'
 import { downloadCsv } from '../../../lib/school/classrooms'
@@ -36,6 +41,9 @@ import { GuardianCell } from '../../students/cells/GuardianCell'
 import { Flag, PulseBand, PulseSection, StackBar, type Tone } from '../Pulse'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
+import { StudentQuickLook, type StudentAction } from './StudentQuickLook'
+import { StudentActionDialog } from './StudentActionDialog'
+import { ICON_BUTTON } from '../classrooms/styles'
 
 const CHECK_TONE: Record<StudentCheck, Tone> = { low_attendance: 'red', no_classroom: 'orange', duplicate: 'gold', no_phone: 'gold', test: 'violet' }
 
@@ -79,6 +87,12 @@ export function StudentsTab() {
   const data = useStudentsData(schoolId)
   const { students, checksOf, rates, classrooms, familyOf } = data
   const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [dialog, setDialog] = useState<{ action: StudentAction; student: StudentResponseDto } | null>(null)
+  const perms = useResourcePermissions('students')
+  const schedPerms = useResourcePermissions('scheduling')
+  const enabledGrades = useSchoolEnabledGradeOptions(schoolId)
+  const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem ?? 'gregorian'
 
   const status: StatusFilter = search.status ?? 'active_pending'
   const setSearch = useCallback(
@@ -127,15 +141,42 @@ export function StudentsTab() {
     [students, familyOf],
   )
 
+  const siblingsList = (s: StudentResponseDto) => {
+    const f = familyOf.get(s.studentId)
+    if (!f) return []
+    return students.filter((o) => o.studentId !== s.studentId && familyOf.get(o.studentId)?.familyId === f.familyId && statusGroup(o.status) !== 'left')
+  }
+  const otherNumber = (s: StudentResponseDto) => {
+    const id = data.duplicates.get(s.studentId)?.otherIds.at(0)
+    return id ? students.find((o) => o.studentId === id)?.studentNumber ?? null : null
+  }
+
   const filterOn = !!(query || search.grade || search.check || search.status)
   const showAll = () => {
     setQuery('')
     setSearch({ grade: undefined, check: undefined, status: undefined })
   }
 
-  const exportShown = () =>
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const allShown = shown.length > 0 && shown.every((s) => selected.has(s.studentId))
+  const selectedRows = students.filter((s) => selected.has(s.studentId))
+  const open = search.sel ? students.find((s) => s.studentId === search.sel) ?? null : null
+  const closeQuickLook = () => {
+    const id = search.sel
+    setSearch({ sel: undefined })
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-student-open="${id}"]`)?.focus())
+  }
+  const compact = !!open
+
+  const exportRows = (rows: readonly StudentResponseDto[]) =>
     downloadCsv(
-      studentsToCsv(shown, rates, {
+      studentsToCsv(rows, rates, {
         headers: ['student', 'id', 'grade', 'status', 'guardian', 'relationship', 'attendance'].map((k) => t(`school.students.csv.${k}`)),
         status: (s) => t(`school.students.status.${statusGroup(s.status)}`),
         grade: (g) => gradeName(g, t),
@@ -237,7 +278,7 @@ export function StudentsTab() {
             {t('school.students.byFamily')}
           </button>
         </div>
-        <Button variant="outline" onClick={exportShown} disabled={shown.length === 0}>
+        <Button variant="outline" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
           <Download className="h-4 w-4" aria-hidden="true" />
           {t('school.students.export')}
         </Button>
@@ -269,6 +310,42 @@ export function StudentsTab() {
 
       {students.length > 0 && <ColourKey t={t} />}
 
+      {selected.size > 0 && (
+        <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+          <span>{t('school.students.selectedCount', { count: selected.size })}</span>
+          <span className="flex-1" />
+          <Button variant="outline" size="sm" onClick={() => backendPending(t('school.students.messageGuardians'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })}>
+            {t('school.students.messageGuardians')}
+          </Button>
+          {schedPerms.edit && data.sections.length > 0 && (
+            <Menu as="div" className="relative">
+              <MenuButton className="inline-flex h-8 items-center rounded-lg border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
+                {t('school.students.putInClassroom')}
+              </MenuButton>
+              <MenuItems anchor="bottom end" className="z-50 flex max-h-72 min-w-56 flex-col gap-0.5 overflow-y-auto rounded-xl bg-[rgb(var(--background-secondary))] p-1.5 shadow-lg ring-1 ring-[rgb(var(--border-primary)/0.3)] focus:outline-none">
+                {data.sections.map((c) => (
+                  <MenuItem key={c.sectionId}>
+                    <button
+                      type="button"
+                      onClick={() => navigate({ to: '/classrooms/$sectionId', params: { sectionId: c.sectionId }, search: { tab: 'people', mode: 'add' } as never })}
+                      className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]"
+                    >
+                      {c.title}
+                    </button>
+                  </MenuItem>
+                ))}
+              </MenuItems>
+            </Menu>
+          )}
+          <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
+            {t('school.students.exportThese')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+            {t('school.students.clear')}
+          </Button>
+        </div>
+      )}
+
       {data.loading.roster && students.length === 0 ? (
         <div className="h-96 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
       ) : students.length === 0 ? (
@@ -282,14 +359,18 @@ export function StudentsTab() {
       ) : shown.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.students.noMatch')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+        <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
           <table className="w-full min-w-max border-collapse text-sm" aria-label={t('school.students.listLabel')}>
             <thead>
               <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-                <th scope="col" className="px-4 py-2.5">{t('school.students.col.student')}</th>
-                <th scope="col" className="px-3 py-2.5">{t('school.students.col.classrooms')}</th>
+                <th scope="col" className="w-10 py-2.5 pl-4">
+                  <Checkbox size="sm" checked={allShown} indeterminate={!allShown && shown.some((s) => selected.has(s.studentId))} onChange={() => setSelected(allShown ? new Set() : new Set(shown.map((s) => s.studentId)))} aria-label={t('school.students.selectAllShown')} />
+                </th>
+                <th scope="col" className="px-3 py-2.5">{t('school.students.col.student')}</th>
+                {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.classrooms')}</th>}
                 <th scope="col" className="px-3 py-2.5">{t('school.students.col.guardian')}</th>
-                <th scope="col" className="px-3 py-2.5">{t('school.students.col.family')}</th>
+                {!compact && <th scope="col" className="px-3 py-2.5">{t('school.students.col.family')}</th>}
                 <th scope="col" className="px-3 py-2.5">{t('school.students.col.attendance')}</th>
                 <th scope="col" className="px-3 py-2.5">{t('school.students.col.status')}</th>
                 <th scope="col" className="px-3 py-2.5"><span className="sr-only">{t('school.students.col.open')}</span></th>
@@ -298,18 +379,66 @@ export function StudentsTab() {
             {groups.map((g) => (
               <tbody key={g.key}>
                 <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--crayon-violet-soft)/0.3)]">
-                  <th scope="rowgroup" colSpan={7} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
+                  <th scope="rowgroup" colSpan={compact ? 6 : 8} className="px-4 py-2 text-left text-sm font-semibold text-[rgb(var(--text-primary))]">
                     {g.kind === 'grade' ? gradeName(g.key, t) : g.label ?? t('school.students.notLinked')}{' '}
                     <span className="font-medium text-[rgb(var(--text-tertiary))]">· {t('school.students.studentCount', { count: g.students.length })}</span>
                   </th>
                 </tr>
                 {g.students.map((s) => (
-                  <Row key={s.studentId} s={s} t={t} checks={checksOf(s)} rate={rates.get(s.studentId)} rooms={classrooms ? classrooms.get(s.studentId) ?? 0 : null} siblings={siblingsOf(s)} readmitted={data.duplicates.get(s.studentId)?.readmitted ?? false} />
+                  <Row
+                    key={s.studentId}
+                    s={s}
+                    t={t}
+                    checks={checksOf(s)}
+                    rate={rates.get(s.studentId)}
+                    rooms={classrooms ? classrooms.get(s.studentId) ?? 0 : null}
+                    siblings={siblingsOf(s)}
+                    readmitted={data.duplicates.get(s.studentId)?.readmitted ?? false}
+                    compact={compact}
+                    selected={selected.has(s.studentId)}
+                    open={open?.studentId === s.studentId}
+                    onToggle={() => toggle(s.studentId)}
+                    onOpen={() => setSearch({ sel: search.sel === s.studentId ? undefined : s.studentId })}
+                  />
                 ))}
               </tbody>
             ))}
           </table>
         </div>
+        {open && (
+          <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-96 xl:flex-none">
+            <StudentQuickLook
+              key={open.studentId}
+              student={open}
+              t={t}
+              today={data.today}
+              calendarSystem={calendarSystem}
+              rate={rates.get(open.studentId)}
+              classrooms={classrooms ? data.classroomsOf.get(open.studentId) ?? [] : undefined}
+              duplicate={data.duplicates.get(open.studentId)}
+              siblings={siblingsList(open)}
+              otherNumber={otherNumber(open)}
+              canEdit={perms.edit && !!data.yearId}
+              onAction={(action) => setDialog({ action, student: open })}
+              onClose={closeQuickLook}
+            />
+          </div>
+        )}
+        </div>
+      )}
+
+      {dialog && data.yearId && (
+        <StudentActionDialog
+          action={dialog.action}
+          student={dialog.student}
+          schoolId={schoolId}
+          yearId={data.yearId}
+          today={data.today}
+          calendarSystem={calendarSystem}
+          grades={enabledGrades.options.map((o) => o.value)}
+          t={t}
+          onClose={() => setDialog(null)}
+        />
       )}
     </div>
   )
@@ -317,14 +446,43 @@ export function StudentsTab() {
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
-function Row({ s, t, checks, rate, rooms, siblings, readmitted }: { s: StudentResponseDto; t: Translate; checks: readonly StudentCheck[]; rate: number | undefined; rooms: number | null; siblings: number; readmitted: boolean }) {
+function Row({
+  s,
+  t,
+  checks,
+  rate,
+  rooms,
+  siblings,
+  readmitted,
+  compact,
+  selected,
+  open,
+  onToggle,
+  onOpen,
+}: {
+  s: StudentResponseDto
+  t: Translate
+  checks: readonly StudentCheck[]
+  rate: number | undefined
+  rooms: number | null
+  siblings: number
+  readmitted: boolean
+  compact: boolean
+  selected: boolean
+  open: boolean
+  onToggle: () => void
+  onOpen: () => void
+}) {
   const group = statusGroup(s.status)
   const band = attendanceBand(rate)
   const flag = checks.includes('duplicate') ? (readmitted ? 'readmitted' : 'duplicate') : checks.includes('test') ? 'test' : null
   const name = s.fullName || `${s.firstName} ${s.lastName}`
   return (
-    <tr className="border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]">
-      <td className="px-4 py-2.5">
+    <tr className={cn('border-t border-[rgb(var(--border-secondary))] hover:bg-[rgb(var(--background-primary))]', (open || selected) && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]')}>
+      <td className="w-10 py-2.5 pl-4">
+        <Checkbox size="sm" checked={selected} onChange={onToggle} aria-label={t('school.students.select', { name })} />
+      </td>
+      <td className="px-3 py-2.5">
         <span className="flex min-w-0 items-center gap-3">
           <UserAvatar userId={s.studentId} userName={name} role="student" size="sm" />
           <span className="flex min-w-0 flex-col">
@@ -336,7 +494,7 @@ function Row({ s, t, checks, rate, rooms, siblings, readmitted }: { s: StudentRe
           </span>
         </span>
       </td>
-      <td className="px-3 py-2.5">
+      {!compact && <td className="px-3 py-2.5">
         {rooms === null ? (
           <span className="text-[rgb(var(--text-tertiary))]">…</span>
         ) : rooms === 0 ? (
@@ -344,15 +502,15 @@ function Row({ s, t, checks, rate, rooms, siblings, readmitted }: { s: StudentRe
         ) : (
           <span className="text-[rgb(var(--text-primary))]">{t('school.students.classroomCount', { count: rooms })}</span>
         )}
-      </td>
+      </td>}
       <td className="px-3 py-2.5"><GuardianCell guardians={s.guardians} /></td>
-      <td className="px-3 py-2.5">
+      {!compact && <td className="px-3 py-2.5">
         {siblings > 0 && (
           <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--crayon-blue-soft))] px-2.5 text-xs font-bold text-[rgb(var(--crayon-blue-ink))]">
             {t('school.students.siblingCount', { count: siblings })}
           </span>
         )}
-      </td>
+      </td>}
       <td className="px-3 py-2.5">
         <span className="flex min-w-28 items-center gap-2">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
@@ -365,15 +523,17 @@ function Row({ s, t, checks, rate, rooms, siblings, readmitted }: { s: StudentRe
         <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_BADGE[group])}>{t(`school.students.status.${group}`)}</span>
       </td>
       <td className="px-3 py-2.5 text-right">
-        <Link
-          to="/students/$studentId"
-          params={{ studentId: s.studentId }}
-          search={{ tab: undefined }}
-          aria-label={t('school.students.openFor', { name })}
-          className="inline-grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+        <button
+          type="button"
+          onClick={onOpen}
+          data-student-open={s.studentId}
+          aria-expanded={open}
+          aria-controls={open ? 'student-quick-look' : undefined}
+          aria-label={t('school.students.quickLookAt', { name })}
+          className={ICON_BUTTON}
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        </button>
       </td>
     </tr>
   )

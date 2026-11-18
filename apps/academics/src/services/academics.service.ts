@@ -1345,7 +1345,7 @@ export async function getEnrollmentSummary(
 
 /**
  * Withdraw a student from enrollment
- * POST /academics/schools/:schoolId/years/:yearId/enrollments/:studentId/withdraw
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw
  */
 export async function withdrawStudent(
   schoolId: string,
@@ -1354,14 +1354,14 @@ export async function withdrawStudent(
   data: WithdrawStudentParams
 ): Promise<void> {
   return apiPost(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/${studentId}/withdraw`,
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/withdraw`,
     data
   )
 }
 
 /**
  * Transfer a student to another school
- * POST /academics/schools/:schoolId/years/:yearId/enrollments/:studentId/transfer
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/transfer
  */
 export async function transferStudent(
   schoolId: string,
@@ -1370,8 +1370,25 @@ export async function transferStudent(
   data: TransferStudentParams
 ): Promise<void> {
   return apiPost(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/${studentId}/transfer`,
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/transfer`,
     data
+  )
+}
+
+/**
+ * Change a student's enrollment this year (grade level, notes). The backend
+ * also updates the student's current grade.
+ * PATCH /academics/schools/:schoolId/years/:yearId/students/:studentId/enrollment
+ */
+export async function updateStudentEnrollment(
+  schoolId: string,
+  yearId: string,
+  studentId: string,
+  data: { gradeLevel?: string; notes?: string },
+): Promise<EnrollmentResponseDto> {
+  return apiPatch<EnrollmentResponseDto>(
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/enrollment`,
+    data,
   )
 }
 
