@@ -332,7 +332,7 @@ function GradePanel({
       id="grade-panel"
       aria-labelledby="grade-panel-name"
       onKeyDown={onKeyDown}
-      className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg"
+      className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg xl:max-h-[calc(100vh-var(--shell-topbar-h,4rem)-3rem)] xl:overflow-y-auto"
     >
       <div className="flex items-start gap-3.5 border-b border-[rgb(var(--border-secondary))] px-5 pb-4 pt-5">
         <span className="grid h-12 min-w-12 flex-none place-items-center rounded-2xl bg-[rgb(var(--crayon-violet-soft))] px-2 text-base font-bold text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">

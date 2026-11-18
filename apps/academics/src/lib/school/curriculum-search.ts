@@ -29,6 +29,7 @@ export function parseCurriculumSearch(search: Record<string, unknown>): Curricul
     sel: opt(z.string().min(1).max(64), search.sel),
     gfocus: opt(z.enum(['nocourse', 'gap', 'empty']), search.gfocus),
     who: opt(z.enum(['students']), search.who),
-    grade: opt(z.string().min(1).max(20), search.grade),
+    // A plain ?grade=4 reaches here as the number 4.
+    grade: opt(z.coerce.string().min(1).max(20), search.grade),
   }
 }
