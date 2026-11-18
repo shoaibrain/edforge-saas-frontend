@@ -31,6 +31,10 @@ export type PendingEndpoint =
   | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'
   | 'GET /academics/attendance/reports/monthly · school-calendar month'
   | 'POST /messages · classroom teachers, guardians of absent students'
+  | 'GET /academics/courses · gradeLevel, usage counts (edforge#1253)'
+  | 'PATCH /academics/courses/:id · isActive, requirement, archive (edforge#1254)'
+  | 'GET /academics/learning-standards (edforge#1255)'
+  | 'GET /academics/grade-level-rules · compulsory subjects per band (edforge#1256)'
 
 const announced = new Set<string>()
 const lastClick = new Map<string, string | number>()
