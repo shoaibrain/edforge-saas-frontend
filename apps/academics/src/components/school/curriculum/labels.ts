@@ -4,7 +4,7 @@
  */
 import type { LucideIcon } from 'lucide-react'
 import { BookOpen, FlaskConical, Globe2, HeartPulse, Landmark, Languages, Leaf, MapPin, Shapes, Sigma, Sparkles } from 'lucide-react'
-import type { CourseCheck, CourseFacts, Requirement, SubjectGroup } from '../../../lib/school/curriculum'
+import type { CourseCheck, CourseFacts, FactGroup, Requirement, SubjectGroup } from '../../../lib/school/curriculum'
 import type { SubjectTone } from '../../../lib/school/subject'
 import type { CourseUsage } from './useCurriculumData'
 
@@ -48,4 +48,11 @@ export function offeredText(usage: CourseUsage | undefined, t: Translate): strin
     classrooms: t('school.curriculum.classroomCount', { count: usage.classrooms }),
     students: t('school.curriculum.studentCount', { count: usage.students }),
   })
+}
+
+export function groupLabel(g: FactGroup<CourseFacts>, t: Translate): string | null {
+  if (g.kind === 'none') return null
+  if (g.kind === 'band') return g.value ? t(`school.curriculum.band.${g.value}`) : t('school.curriculum.noBand')
+  if (g.kind === 'requirement') return t(`school.curriculum.requirement.${g.value}`)
+  return t(`school.curriculum.group.${g.value}`)
 }

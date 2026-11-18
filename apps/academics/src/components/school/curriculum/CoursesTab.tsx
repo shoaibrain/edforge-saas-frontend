@@ -1,8 +1,9 @@
 /**
  * The Courses tab (/curriculum, ?tab=courses): one hero band (the catalog,
  * grade coverage, what to check), then every course in the school grouped by
- * subject. The band chip and the check flag live in the URL; search, subject,
- * grade, requirement, status and sort are page state.
+ * subject, as tiles or a grouped list with a quick look. The view, list group,
+ * band chip, check flag and open quick look live in the URL; search, subject,
+ * grade, requirement, status, sort and the selection are page state.
  *
  * Replaces the KPI band and the course table, which loaded only the first 50
  * courses and filtered grades on that page alone.
@@ -10,10 +11,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
-import { BookOpen, Download, Plus, Search } from 'lucide-react'
+import { BookOpen, Download, LayoutGrid, List, Plus, Search } from 'lucide-react'
 import { Button, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { backendPending } from '../../../lib/backend-pending'
 import {
   GRADE_BANDS,
   SUBJECT_GROUPS,
@@ -21,12 +23,14 @@ import {
   filterFacts,
   gradeCoverage,
   groupFacts,
+  groupFactsBy,
   sortFacts,
   type CourseCheck,
   type CourseFilter,
   type CourseSort,
   type CourseStatus,
   type GradeBand,
+  type ListGroup,
   type Requirement,
   type SubjectGroup,
 } from '../../../lib/school/curriculum'
@@ -34,14 +38,20 @@ import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { downloadCoursesCsv } from '../../curriculum/course-csv-export'
 import { Flag, PulseBand, PulseSection, StackBar, type Tone } from '../Pulse'
 import { CourseTile } from './CourseTile'
+import { CoursesList } from './CoursesList'
+import { CourseQuickLook } from './CourseQuickLook'
 import { CHECK_ORDER, GROUP_STYLE, REQUIREMENT_BADGE, gradeChipLabel } from './labels'
 import { useCurriculumData } from './useCurriculumData'
 
 export interface CoursesSearch {
   band?: GradeBand
   check?: CourseCheck
+  view?: 'list'
+  group?: Exclude<ListGroup, 'subject'>
+  sel?: string
 }
 
+const LIST_GROUPS: ListGroup[] = ['subject', 'band', 'requirement', 'none']
 const SORTS: CourseSort[] = ['subject', 'attention', 'taught', 'name']
 const STATUSES: CourseStatus[] = ['active', 'inactive', 'all']
 const REQUIREMENTS: Requirement[] = ['compulsory', 'optional', 'school_added']
@@ -56,6 +66,13 @@ function chip(on: boolean): string {
   )
 }
 
+function seg(on: boolean): string {
+  return cn(
+    'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm',
+    on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]',
+  )
+}
+
 const GO = 'text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function CoursesTab() {
@@ -64,6 +81,7 @@ export function CoursesTab() {
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as CoursesSearch
   const perms = useResourcePermissions('courses')
+  const schedPerms = useResourcePermissions('scheduling')
   const data = useCurriculumData(schoolId)
   const { facts, usage } = data
 
@@ -73,6 +91,9 @@ export function CoursesTab() {
   const [requirement, setRequirement] = useState<Requirement | null>(null)
   const [status, setStatus] = useState<CourseStatus>('active')
   const [sort, setSort] = useState<CourseSort>('subject')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const view = search.view === 'list' ? 'list' : 'catalog'
+  const listGroup: ListGroup = search.group ?? 'subject'
 
   const setSearch = useCallback(
     (patch: Partial<CoursesSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true }),
@@ -85,6 +106,7 @@ export function CoursesTab() {
   )
   const shown = useMemo(() => sortFacts(filterFacts(facts, filter), sort, usage), [facts, filter, sort, usage])
   const groups = useMemo(() => groupFacts(shown), [shown])
+  const listGroups = useMemo(() => groupFactsBy(shown, listGroup), [shown, listGroup])
   const inStatus = useMemo(() => filterFacts(facts, { status }), [facts, status])
   const anyBand = useMemo(() => filterFacts(facts, filter, 'band'), [facts, filter])
   const bandChips = GRADE_BANDS.map((b) => ({ band: b, count: anyBand.filter((x) => x.bands.includes(b)).length })).filter((b) => b.count > 0)
@@ -118,9 +140,9 @@ export function CoursesTab() {
     return counts
   }, [facts, filter])
 
-  const exportShown = () =>
+  const exportRows = (rows: typeof shown) =>
     downloadCoursesCsv(
-      shown.map((x) => x.course),
+      rows.map((x) => x.course),
       `courses-${data.year?.name ?? 'catalog'}.csv`,
       {
         headers: {
@@ -136,6 +158,24 @@ export function CoursesTab() {
         status: { active: t('common.active'), inactive: t('common.inactive') },
       },
     )
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const selectedRows = shown.filter((x) => selected.has(x.course.courseId))
+  const openFacts = search.sel ? facts.find((x) => x.course.courseId === search.sel) ?? null : null
+  const closeQuickLook = () => {
+    const id = search.sel
+    setSearch({ sel: undefined })
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-course-open="${id}"]`)?.focus())
+  }
+  const makeInactive = () =>
+    backendPending(t('school.curriculum.makeInactive'), ['PATCH /academics/courses/:id · isActive, requirement, archive (edforge#1254)'], { everyClick: true })
+  const courseNames = useMemo(() => new Map(facts.map((x) => [x.course.courseId, x.course.courseName])), [facts])
 
   const pickCheck = (k: CourseCheck) => {
     const on = search.check === k
@@ -270,10 +310,29 @@ export function CoursesTab() {
           options={SORTS.map((value) => ({ value, label: t(`school.curriculum.sort.${value}`) }))}
           className="w-52"
         />
-        <Button variant="outline" onClick={exportShown} disabled={shown.length === 0}>
+        {view === 'list' && (
+          <Select
+            value={listGroup}
+            onChange={(v) => v && setSearch({ group: v === 'subject' ? undefined : (v as CoursesSearch['group']) })}
+            aria-label={t('school.curriculum.groupLabel')}
+            options={LIST_GROUPS.map((value) => ({ value, label: t(`school.curriculum.groupBy.${value}`) }))}
+            className="w-48"
+          />
+        )}
+        <Button variant="outline" onClick={() => exportRows(shown)} disabled={shown.length === 0}>
           <Download className="h-4 w-4" aria-hidden="true" />
           {t('school.curriculum.export')}
         </Button>
+        <div role="group" aria-label={t('school.curriculum.viewLabel')} className="inline-flex gap-0.5 rounded-xl bg-[rgb(var(--background-tertiary))] p-1">
+          <button type="button" aria-pressed={view === 'catalog'} onClick={() => { setSelected(new Set()); setSearch({ view: undefined, sel: undefined }) }} className={seg(view === 'catalog')}>
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('school.curriculum.catalogView')}
+          </button>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setSearch({ view: 'list' })} className={seg(view === 'list')}>
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('school.curriculum.listView')}
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -302,6 +361,24 @@ export function CoursesTab() {
 
       {facts.length > 0 && <ColourKey t={t} />}
 
+      {view === 'list' && selected.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
+          <span>{t('school.curriculum.selectedCount', { count: selected.size })}</span>
+          <span className="flex-1" />
+          <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
+            {t('school.curriculum.exportThese')}
+          </Button>
+          {perms.edit && (
+            <Button variant="outline" size="sm" onClick={makeInactive}>
+              {t('school.curriculum.makeInactive')}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+            {t('school.curriculum.clear')}
+          </Button>
+        </div>
+      )}
+
       {data.isLoading ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -324,6 +401,39 @@ export function CoursesTab() {
         </div>
       ) : shown.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.noMatch')}</p>
+      ) : view === 'list' ? (
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+          <div className="min-w-0 flex-1">
+            <CoursesList
+              groups={listGroups}
+              shown={shown}
+              selected={selected}
+              openId={openFacts?.course.courseId ?? null}
+              usage={usage}
+              t={t}
+              onToggle={toggle}
+              onToggleAll={() => setSelected(shown.every((x) => selected.has(x.course.courseId)) ? new Set() : new Set(shown.map((x) => x.course.courseId)))}
+              onOpen={(id) => setSearch({ sel: search.sel === id ? undefined : id })}
+              compact={!!openFacts}
+            />
+          </div>
+          {openFacts && (
+            <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-96 xl:flex-none">
+              <CourseQuickLook
+                key={openFacts.course.courseId}
+                facts={openFacts}
+                classrooms={data.classroomsByCourse.get(openFacts.course.courseId) ?? []}
+                yearName={data.year?.name ?? null}
+                courseName={(id) => courseNames.get(id) ?? null}
+                canEdit={perms.edit}
+                canOpenClassroom={schedPerms.create}
+                onMakeInactive={makeInactive}
+                onClose={closeQuickLook}
+                t={t}
+              />
+            </div>
+          )}
+        </div>
       ) : (
         groups.map((g) => {
           const { tone, icon: Glyph } = GROUP_STYLE[g.group]

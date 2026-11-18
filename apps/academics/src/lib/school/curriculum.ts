@@ -377,3 +377,26 @@ export function gradeCoverage(schoolGrades: readonly string[], facts: readonly C
   const uncovered = schoolGrades.filter((g) => !taught.has(g))
   return { covered: schoolGrades.length - uncovered.length, total: schoolGrades.length, uncovered }
 }
+
+export type ListGroup = 'subject' | 'band' | 'requirement' | 'none'
+
+export interface FactGroup<F extends CourseFacts> {
+  key: string
+  kind: ListGroup
+  value: SubjectGroup | GradeBand | Requirement | null
+  facts: F[]
+}
+
+const REQUIREMENT_ORDER: readonly Requirement[] = ['compulsory', 'optional', 'school_added']
+
+/** The list's groups. By band, a course that spans bands sits under each; a course with no band goes last. */
+export function groupFactsBy<F extends CourseFacts>(facts: readonly F[], by: ListGroup): FactGroup<F>[] {
+  if (by === 'none') return facts.length ? [{ key: 'all', kind: 'none', value: null, facts: [...facts] }] : []
+  if (by === 'subject') return groupFacts(facts).map((g) => ({ key: g.group, kind: 'subject', value: g.group, facts: g.facts }))
+  if (by === 'requirement') {
+    return REQUIREMENT_ORDER.map((r) => ({ key: r, kind: 'requirement' as const, value: r, facts: facts.filter((x) => x.requirement === r) })).filter((g) => g.facts.length > 0)
+  }
+  const groups: FactGroup<F>[] = GRADE_BANDS.map((b) => ({ key: b, kind: 'band' as const, value: b, facts: facts.filter((x) => x.bands.includes(b)) }))
+  groups.push({ key: 'none', kind: 'band', value: null, facts: facts.filter((x) => x.bands.length === 0) })
+  return groups.filter((g) => g.facts.length > 0)
+}

@@ -12,6 +12,7 @@ import {
   gradeBand,
   gradeRows,
   groupFacts,
+  groupFactsBy,
   looksLikeTest,
   outsideGrades,
   requirement,
@@ -167,5 +168,30 @@ describe('courses tab', () => {
   })
   it('counts grades with an active course', () => {
     expect(gradeCoverage(['4', '5', '6', '11'], facts)).toEqual({ covered: 3, total: 4, uncovered: ['11'] })
+  })
+})
+
+describe('list groups', () => {
+  const facts = courseFacts(
+    [
+      course('m', 'Mathematics', ['4', '5'], { academicSubject: 'mathematics' }),
+      course('s', 'Middle School Social Studies', ['5', '6'], { academicSubject: 'social_studies' }),
+      course('o', 'Opt. Mathematics', ['9'], { academicSubject: 'optional_mathematics' }),
+      course('x', 'Odd', ['X1']),
+    ],
+    SCHOOL,
+  )
+  it('puts a multi-band course under each band and band-less courses last', () => {
+    expect(groupFactsBy(facts, 'band').map((g) => [g.key, g.facts.map((x) => x.course.courseId)])).toEqual([
+      ['primary', ['m', 's']],
+      ['lower', ['s']],
+      ['sec', ['o']],
+      ['none', ['x']],
+    ])
+  })
+  it('groups by requirement, subject, or not at all', () => {
+    expect(groupFactsBy(facts, 'requirement').map((g) => g.key)).toEqual(['compulsory', 'optional'])
+    expect(groupFactsBy(facts, 'subject').map((g) => g.key)).toEqual(['mathematics', 'social_studies', 'optional', 'unclassified'])
+    expect(groupFactsBy(facts, 'none')).toHaveLength(1)
   })
 })
