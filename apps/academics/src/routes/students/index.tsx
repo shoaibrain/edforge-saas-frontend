@@ -1,17 +1,22 @@
 /**
- * Students module (/students): the school's students and the families behind
- * them (components/school/students). The Families and Enrollments tabs join
- * this row as they ship; until then Add student, Import students and Reports
- * open the existing pages.
+ * Students module (/students): the school's students (the default tab) and
+ * every movement in and out this year (?tab=enrollments), in
+ * components/school/students. The Families tab joins this row when it ships;
+ * until S4, S6 and S7 Add student, Import students and Reports open the
+ * existing pages.
  */
 
-import { Link } from '@tanstack/react-router'
+import { useCallback } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { FileText, Plus, School, Upload } from 'lucide-react'
 import { Card, Tabs, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
+import { EnrollmentsTab } from '../../components/school/students/EnrollmentsTab'
+import type { StudentsModuleSearch } from '../../lib/school/students-search'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { useStudents, getTotalFromPages, flattenStudentPages } from '../../hooks'
 
@@ -44,22 +49,25 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const { t } = useAcademicsI18n()
   const perms = useResourcePermissions('students')
   const { data } = useStudents({ schoolId, limit: 200 })
-  const loaded = flattenStudentPages(data).filter((s) => s.status === 'active').length
+  const all = flattenStudentPages(data)
+  const loaded = all.filter((s) => s.status === 'active').length
+  const pending = all.filter((s) => s.status === 'pending').length
   const total = getTotalFromPages(data)
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as StudentsModuleSearch
+  const active = search.tab === 'enrollments' ? 'enrollments' : 'students'
+  const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
 
   const tabs = [
-    {
-      id: 'students',
-      label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>,
-      count: total ?? (loaded || undefined),
-    },
+    { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: total ?? (loaded || undefined) },
+    { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending || undefined },
   ]
 
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))]">
       <h1 className="sr-only">{t('school.students.title')}</h1>
       <div className="flex flex-wrap items-end gap-3 border-b border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] px-6 pt-3">
-        <Tabs className="min-w-0 flex-1" variant="line" value="students" onChange={() => undefined} tabs={tabs} aria-label={t('school.students.title')} />
+        <Tabs className="min-w-0 flex-1" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
         {perms.create && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Link to="/students/import/iemis" className={cn(ACTION, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')}>
@@ -77,10 +85,20 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
           </div>
         )}
       </div>
-      <div className="min-h-128 p-6" role="tabpanel" aria-label={t('school.students.tab')}>
-        <TabErrorBoundary tabName={t('school.students.tab')}>
-          <StudentsTab />
-        </TabErrorBoundary>
+      <div className="min-h-128 p-6" role="tabpanel" aria-label={active === 'enrollments' ? t('school.students.enrollments.tab') : t('school.students.tab')}>
+        <AnimatePresence mode="wait">
+          <motion.div key={active} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
+            {active === 'enrollments' ? (
+              <TabErrorBoundary tabName={t('school.students.enrollments.tab')}>
+                <EnrollmentsTab />
+              </TabErrorBoundary>
+            ) : (
+              <TabErrorBoundary tabName={t('school.students.tab')}>
+                <StudentsTab />
+              </TabErrorBoundary>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   )

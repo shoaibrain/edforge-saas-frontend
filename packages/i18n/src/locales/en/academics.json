@@ -4818,6 +4818,72 @@
           "transfer_out": "Transfer out",
           "withdraw": "Withdraw"
         }
+      },
+      "enrollments": {
+        "tab": "Enrollments",
+        "span": "{{from}} to {{to}}",
+        "day": "day {{day}} of {{total}}",
+        "stages": "Enrollments by stage",
+        "stage": {
+          "pending": "Pending",
+          "enrolled": "Enrolled",
+          "left": "Left",
+          "finished": "Finished",
+          "noshow": "No-show"
+        },
+        "stageCap": {
+          "pending": "started, not admitted",
+          "enrolled": "this year",
+          "left": "withdrew or transferred out",
+          "finished": "graduated or completed",
+          "noshow": "admitted, never came"
+        },
+        "pendingTitle": "Pending: the student record exists, the admission was never finished.",
+        "pendingBody": "Finish it to give the student a grade and a start date. A returning child is re-enrolled on their earlier record, never a new one.",
+        "searchPlaceholder": "Search student or ID",
+        "searchLabel": "Search enrollments",
+        "anyWay": "Any way in",
+        "joinedLabel": "How they joined",
+        "joined": {
+          "new": "New",
+          "returning": "Returning",
+          "transfer_in": "Transfer in"
+        },
+        "showing": "Showing {{shown}} of {{total}}",
+        "col": {
+          "what": "What happened",
+          "date": "Date",
+          "joined": "How they joined",
+          "next": "Next step"
+        },
+        "what": {
+          "pending": "Record made, not admitted",
+          "enrolled": "Enrolled",
+          "left": "Left",
+          "finished": "Finished the year",
+          "noshow": "Never came"
+        },
+        "reason": {
+          "moved": "Withdrew · moved away",
+          "transferred": "Transferred out",
+          "stopped": "Withdrew · stopped coming",
+          "expelled": "Expelled",
+          "graduated": "Graduated",
+          "deceased": "Died",
+          "other": "Withdrew · other reason"
+        },
+        "unknownStudent": "Student",
+        "empty": {
+          "pending": "No pending admissions.",
+          "enrolled": "No one is enrolled in this year yet.",
+          "left": "No one has left this year.",
+          "finished": "No one has finished this year.",
+          "noshow": "No no-shows this year."
+        },
+        "finish": "Finish admission",
+        "remove": "Remove record",
+        "removeTitle": "Remove {{name}}?",
+        "removeBody": "Use this for test or mistaken records. The record is marked inactive and leaves the roster and reports."
       }
     }
   }
