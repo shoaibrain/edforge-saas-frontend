@@ -1548,6 +1548,9 @@ export interface GradeRecord {
     assessmentCategory?: AssessmentCategory
     possiblePoints: number
     earnedPoints?: number
+    isMissing?: boolean
+    isExcused?: boolean
+    dueDate?: string
     gradedAt: string
   }>
   numericGrade: number
@@ -1801,6 +1804,23 @@ export async function getCalendarDate(
     if (error.response?.status === 404) return null
     throw error
   }
+}
+
+/**
+ * The school calendar's days in a range (inclusive)
+ * GET /schools/:schoolId/calendar-dates?startDate&endDate
+ */
+export async function getCalendarDays(
+  schoolId: string,
+  startDate: string,
+  endDate: string
+): Promise<CalendarDateInfo[]> {
+  const result = await apiGet<{ items: CalendarDateInfo[] }>(`/schools/${schoolId}/calendar-dates`, {
+    startDate,
+    endDate,
+    limit: 100,
+  })
+  return result.items ?? []
 }
 
 // ============================================================================

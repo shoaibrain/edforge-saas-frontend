@@ -108,7 +108,7 @@ export function AttendanceBySectionCard({
       navigate({
         to: '/academics/$',
         params: { _splat: `classrooms/${sectionId}` },
-        search: { tab: 'progress', view: 'attendance' },
+        search: { tab: 'progress', mode: 'attendance' },
       })
     },
     [navigate],

@@ -2,12 +2,10 @@
  * Classroom Detail Page
  *
  * Google Classroom-inspired detail view for a single class section.
- * Tabs: Overview, Classwork, People, Progress (Grades + Attendance merged)
- *
- * All tabs are fully functional.
+ * Tabs: Overview, Classwork, People, Progress (attendance and marks on one page)
  */
 
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -15,12 +13,8 @@ import {
   Users,
   MapPin,
   AlertCircle,
-  ClipboardCheck,
-  GraduationCap,
   LayoutDashboard,
   FileText,
-  Plus,
-  Lock,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
@@ -28,7 +22,7 @@ import { z } from 'zod'
 import { useResourcePermissions } from '@edforge/abac'
 import { Tabs, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useDeleteSection, useSection, useSectionRoster } from '../../hooks/useSections'
+import { useDeleteSection, useSection } from '../../hooks/useSections'
 import { useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { getCapacityPercent } from '../../schemas/section.form'
@@ -38,22 +32,9 @@ import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActio
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog'
 import { classroomTitle } from '../../lib/add-students'
-
-// --- Grades imports ---
-import { useSectionGrades, useGradingPolicies } from '../../hooks/useGrades'
-import { useCurrentAcademicYear, useGradingPeriods } from '../../hooks'
-import { GradebookGrid } from '../../components/grades/GradebookGrid'
-import { BulkGradeModal } from '../../components/grades/BulkGradeModal'
-import { FinalizationWizard } from '../../components/grades/FinalizationWizard'
-import { AssignmentEditor } from '../../components/grades/AssignmentEditor'
-
-// --- Shared ---
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
-import { NoCurrentAcademicYearEmptyState } from '../../components/common'
-
-// --- Section-scoped attendance ---
-import { SectionAttendanceWrapper } from '../../components/attendance/SectionAttendanceWrapper'
-import { useSectionAttendanceRecords } from '../../hooks/useSectionAttendance'
+import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
+import type { ClassroomSearch } from '../../lib/classroom-search'
 
 // --- Overview ---
 import { ClassroomOverview } from '../../components/classrooms/overview'
@@ -108,444 +89,6 @@ function SectionSkeleton() {
 }
 
 // ============================================================================
-// GRADES TAB (section-scoped)
-// ============================================================================
-
-function SectionGradesTab({ sectionId, section }: { sectionId: string; section: any }) {
-  const schoolId = useActiveSchoolId() || ''
-  const navigate = useNavigate()
-  const { t } = useAcademicsI18n()
-  const gradePerms = useResourcePermissions('grades')
-
-  const [selectedTermId, setSelectedTermId] = useState<string | null>(null)
-  const [showBulkModal, setShowBulkModal] = useState(false)
-  const [showFinalize, setShowFinalize] = useState(false)
-  const [showAssignmentEditor, setShowAssignmentEditor] = useState(false)
-
-  const { data: currentYear } = useCurrentAcademicYear(schoolId)
-  const { data: gradingPeriods } = useGradingPeriods(schoolId, currentYear?.yearId || '', !!currentYear?.yearId)
-  const hasGradingPeriods = !!gradingPeriods && gradingPeriods.length > 0
-
-  useEffect(() => {
-    if (!hasGradingPeriods && currentYear?.yearId && !selectedTermId) {
-      setSelectedTermId(currentYear.yearId)
-    }
-  }, [hasGradingPeriods, currentYear?.yearId, selectedTermId])
-
-  const effectiveTermId = selectedTermId || (hasGradingPeriods ? null : currentYear?.yearId) || null
-
-  const { data: gradebook, isLoading: gradesLoading } = useSectionGrades(
-    sectionId,
-    { schoolId, termId: effectiveTermId || undefined },
-    !!schoolId
-  )
-
-  const { data: roster } = useSectionRoster({ sectionId, schoolId, enabled: !!schoolId })
-
-  const { data: policies } = useGradingPolicies(schoolId)
-  const defaultPolicy = useMemo(() => policies?.find((p) => p.isDefault), [policies])
-  const policyCategories = useMemo(
-    () => defaultPolicy?.categoryWeights?.map((c) => ({ id: c.categoryId, label: c.categoryName })) ?? [],
-    [defaultPolicy]
-  )
-
-  const hasAllFinalized = useMemo(() => {
-    const grades = gradebook?.grades ?? []
-    return grades.length > 0 && grades.every((g) => g.isFinal)
-  }, [gradebook])
-
-  const handleViewReportCard = useCallback(
-    (studentId: string, studentName: string) => {
-      navigate({ to: '/classrooms/report-card', search: { studentId, studentName } })
-    },
-    [navigate]
-  )
-
-  if (!currentYear?.yearId) {
-    return (
-      <NoCurrentAcademicYearEmptyState
-        variant="subtle"
-        secondaryMessage={t('classrooms.gradebook.setAcademicYearBeforeGrades')}
-      />
-    )
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* Term selector + actions */}
-      <div className="flex items-center gap-3 flex-wrap">
-        {gradingPeriods && gradingPeriods.length > 0 && (
-          <select
-            value={selectedTermId ?? ''}
-            onChange={(e) => setSelectedTermId(e.target.value || null)}
-            className="px-3 py-2 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-          >
-            <option value="">{t('classrooms.gradebook.selectGradingPeriod')}</option>
-            {gradingPeriods.map((gp) => {
-              const id = gp.termId ?? gp.periodId ?? ''
-              return <option key={id} value={id}>{gp.name}</option>
-            })}
-          </select>
-        )}
-        {gradePerms.create && (
-          <button
-            type="button"
-            onClick={() => setShowBulkModal(true)}
-            disabled={!effectiveTermId}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] bg-[rgb(var(--action-primary-bg))] hover:bg-[rgb(var(--action-primary-bg-hover))] rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            {t('classrooms.actions.record')}
-          </button>
-        )}
-        {gradePerms.edit && (
-          <button
-            type="button"
-            onClick={() => setShowFinalize(true)}
-            disabled={!effectiveTermId}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-text-secondary border border-border-primary rounded-lg hover:bg-surface-tertiary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            {t('classrooms.actions.finalize')}
-          </button>
-        )}
-      </div>
-
-      <GradebookGrid
-        grades={gradebook?.grades ?? []}
-        roster={roster?.students ?? []}
-        isLoading={gradesLoading}
-        sectionId={sectionId}
-        courseId={section?.courseId}
-        courseName={section?.courseName}
-        schoolId={schoolId}
-        termId={effectiveTermId || ''}
-        academicYearId={currentYear.yearId}
-        teacherId={section?.primaryTeacherId}
-        disabled={hasAllFinalized || !effectiveTermId || !gradePerms.edit}
-        onAddAssignment={gradePerms.create && effectiveTermId ? () => setShowAssignmentEditor(true) : undefined}
-        onViewReportCard={handleViewReportCard}
-      />
-
-      {/* Modals */}
-      {showBulkModal && effectiveTermId && (
-        <BulkGradeModal
-          open={showBulkModal}
-          onClose={() => setShowBulkModal(false)}
-          students={roster?.students ?? []}
-          sectionId={sectionId}
-          courseId={section?.courseId}
-          courseName={section?.courseName}
-          schoolId={schoolId}
-          termId={effectiveTermId}
-          academicYearId={currentYear.yearId}
-          teacherId={section?.primaryTeacherId}
-          categories={policyCategories}
-        />
-      )}
-      {showAssignmentEditor && effectiveTermId && (
-        <AssignmentEditor
-          onClose={() => setShowAssignmentEditor(false)}
-          sectionId={sectionId}
-          courseId={section?.courseId}
-          schoolId={schoolId}
-          termId={effectiveTermId}
-          academicYearId={currentYear.yearId}
-          teacherId={section?.primaryTeacherId}
-          students={roster?.students ?? []}
-          categories={policyCategories}
-        />
-      )}
-      {showFinalize && effectiveTermId && (
-        <FinalizationWizard
-          open={showFinalize}
-          onClose={() => setShowFinalize(false)}
-          sectionId={sectionId}
-          schoolId={schoolId}
-          termId={effectiveTermId}
-        />
-      )}
-    </div>
-  )
-}
-
-// ============================================================================
-// PROGRESS SUB-VIEWS
-// ============================================================================
-
-type ProgressView = 'overview' | 'gradebook' | 'attendance'
-
-function ProgressOverview({
-  sectionId,
-  onNavigate,
-}: {
-  sectionId: string
-  onNavigate: (view: ProgressView) => void
-}) {
-  const { t, formatNumber } = useAcademicsI18n()
-  const schoolId = useActiveSchoolId() || ''
-  const today = useMemo(() => new Date().toISOString().split('T')[0], [])
-  const { data: roster } = useSectionRoster({ sectionId, schoolId, enabled: !!schoolId })
-  const { data: gradebook } = useSectionGrades(sectionId, { schoolId }, !!schoolId)
-  const { data: todayRecords } = useSectionAttendanceRecords({
-    sectionId,
-    schoolId,
-    date: today,
-    enabled: !!schoolId && !!sectionId,
-  })
-
-  const gradeStats = useMemo(() => {
-    const grades = gradebook?.grades ?? []
-    if (grades.length === 0) return null
-    const scored = grades.filter((g) => g.numericGrade != null)
-    const avg =
-      scored.length > 0 ? scored.reduce((s, g) => s + (g.numericGrade || 0), 0) / scored.length : 0
-    const distribution = { A: 0, B: 0, C: 0, D: 0, F: 0 }
-    scored.forEach((g) => {
-      const n = g.numericGrade || 0
-      if (n >= 90) distribution.A++
-      else if (n >= 80) distribution.B++
-      else if (n >= 70) distribution.C++
-      else if (n >= 60) distribution.D++
-      else distribution.F++
-    })
-    return { avg: Math.round(avg * 10) / 10, total: scored.length, distribution }
-  }, [gradebook])
-
-  const attendanceStats = useMemo(() => {
-    const total = roster?.students?.length ?? 0
-    if (total === 0) return null
-    const recorded = todayRecords?.length ?? 0
-    const present = todayRecords?.filter((r) => r.status === 'present').length ?? 0
-    const absent = todayRecords?.filter((r) => r.status === 'absent').length ?? 0
-    const late = todayRecords?.filter((r) => r.status === 'late').length ?? 0
-    const remote = todayRecords?.filter((r) => r.status === 'remote').length ?? 0
-    const rate = total > 0 ? ((present + late + remote) / total) * 100 : 0
-    return { total, recorded, present, absent, late, remote, rate }
-  }, [roster, todayRecords])
-
-  const distColors: Record<string, string> = {
-    A: 'bg-[rgb(var(--state-success-fg))]',
-    B: 'bg-[rgb(var(--state-info-fg))]',
-    C: 'bg-[rgb(var(--state-warning-fg))]',
-    D: 'bg-[rgb(var(--state-warning-fg))]',
-    F: 'bg-[rgb(var(--state-danger-fg))]',
-  }
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Grade Summary Card */}
-      <div className="bg-surface-primary rounded-xl border border-border-primary p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wide">
-            {t('classrooms.overviewPanels.grades')}
-          </h3>
-          <button
-            type="button"
-            onClick={() => onNavigate('gradebook')}
-            className="text-xs text-[rgb(var(--action-secondary-fg))] hover:text-[rgb(var(--action-secondary-fg))] font-medium"
-          >
-            {t('classrooms.actions.openGradebook')} &rarr;
-          </button>
-        </div>
-        {gradeStats ? (
-          <div className="space-y-3">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-text-primary">{formatNumber(gradeStats.avg)}%</span>
-              <span className="text-sm text-text-secondary">{t('classrooms.gradebook.classAverage')}</span>
-            </div>
-            <div className="flex gap-0.5 h-2.5 rounded-full overflow-hidden bg-surface-secondary">
-              {Object.entries(gradeStats.distribution).map(([letter, count]) => {
-                const pct =
-                  gradeStats.total > 0 ? (count / gradeStats.total) * 100 : 0
-                return pct > 0 ? (
-                  <div
-                    key={letter}
-                    className={`${distColors[letter]} transition-all`}
-                    style={{ width: `${pct}%` }}
-                    title={`${letter}: ${count}`}
-                  />
-                ) : null
-              })}
-            </div>
-            <div className="flex gap-4 text-xs">
-              {Object.entries(gradeStats.distribution).map(([letter, count]) => (
-                <div key={letter} className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${distColors[letter]}`} />
-                  <span className="text-text-secondary font-medium">{letter}</span>
-                  <span className="text-text-tertiary">{formatNumber(count)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <GraduationCap className="w-8 h-8 mx-auto text-text-tertiary mb-2" aria-hidden="true" />
-            <p className="text-sm text-text-secondary">{t('classrooms.empty.noGradesRecorded')}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Attendance Summary Card */}
-      <div className="bg-surface-primary rounded-xl border border-border-primary p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-text-primary uppercase tracking-wide">
-            {t('classrooms.overviewPanels.attendance')}
-          </h3>
-          <button
-            type="button"
-            onClick={() => onNavigate('attendance')}
-            className="text-xs text-[rgb(var(--action-secondary-fg))] hover:text-[rgb(var(--action-secondary-fg))] font-medium"
-          >
-            {t('classrooms.actions.openAttendance')} &rarr;
-          </button>
-        </div>
-        {attendanceStats && attendanceStats.recorded > 0 ? (
-          <div className="space-y-3">
-            <div className="flex items-baseline gap-2">
-              <span className={`text-3xl font-bold ${
-                attendanceStats.rate >= 95 ? 'text-[rgb(var(--state-success-fg))]' :
-                attendanceStats.rate >= 90 ? 'text-[rgb(var(--state-warning-fg))]' :
-                'text-[rgb(var(--state-danger-fg))]'
-              }`}>
-                {formatNumber(Number(attendanceStats.rate.toFixed(1)))}%
-              </span>
-              <span className="text-sm text-text-secondary">{t('classrooms.detail.todayRate')}</span>
-            </div>
-
-            <div className="flex gap-0.5 h-2.5 rounded-full overflow-hidden bg-surface-secondary">
-              {attendanceStats.present > 0 && (
-                <div className="bg-[rgb(var(--state-success-fg))] transition-all" style={{ width: `${(attendanceStats.present / attendanceStats.total) * 100}%` }} title={`Present: ${attendanceStats.present}`} />
-              )}
-              {attendanceStats.late > 0 && (
-                <div className="bg-[rgb(var(--state-warning-fg))] transition-all" style={{ width: `${(attendanceStats.late / attendanceStats.total) * 100}%` }} title={`Late: ${attendanceStats.late}`} />
-              )}
-              {attendanceStats.remote > 0 && (
-                <div className="bg-[rgb(var(--state-info-fg))] transition-all" style={{ width: `${(attendanceStats.remote / attendanceStats.total) * 100}%` }} title={`Remote: ${attendanceStats.remote}`} />
-              )}
-              {attendanceStats.absent > 0 && (
-                <div className="bg-[rgb(var(--state-danger-fg))] transition-all" style={{ width: `${(attendanceStats.absent / attendanceStats.total) * 100}%` }} title={`Absent: ${attendanceStats.absent}`} />
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-4 text-xs">
-              {[
-                { label: t('attendance.status.present.label'), value: attendanceStats.present, dot: 'bg-[rgb(var(--state-success-fg))]' },
-                { label: t('attendance.status.late.label'), value: attendanceStats.late, dot: 'bg-[rgb(var(--state-warning-fg))]' },
-                { label: t('attendance.status.remote.label'), value: attendanceStats.remote, dot: 'bg-[rgb(var(--state-info-fg))]' },
-                { label: t('attendance.status.absent.label'), value: attendanceStats.absent, dot: 'bg-[rgb(var(--state-danger-fg))]' },
-              ].filter(s => s.value > 0).map((s) => (
-                <div key={s.label} className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${s.dot}`} />
-                  <span className="text-text-secondary font-medium">{s.label}</span>
-                  <span className="text-text-tertiary">{formatNumber(s.value)}</span>
-                </div>
-              ))}
-            </div>
-
-            <p className="text-xs text-text-tertiary">
-              {t('classrooms.detail.studentsRecordedToday', {
-                recorded: formatNumber(attendanceStats.recorded),
-                total: formatNumber(attendanceStats.total),
-              })}
-            </p>
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <ClipboardCheck className="w-8 h-8 mx-auto text-text-tertiary mb-2" aria-hidden="true" />
-            {(roster?.students?.length ?? 0) > 0 ? (
-              <>
-                <p className="text-sm text-text-secondary">
-                  {t('classrooms.detail.studentsEnrolledCount', { count: roster?.students?.length ?? 0 })}
-                </p>
-                <p className="text-xs text-text-tertiary mt-1">
-                  {t('classrooms.empty.noAttendanceToday')}
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-text-secondary">{t('classrooms.empty.noStudentsEnrolled')}</p>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// PROGRESS TAB (merged Grades + Attendance)
-// ============================================================================
-
-function ProgressTab({
-  sectionId,
-  section,
-  activeView,
-  onViewChange,
-}: {
-  sectionId: string
-  section: any
-  activeView: ProgressView
-  onViewChange: (view: ProgressView) => void
-}) {
-  const { t } = useAcademicsI18n()
-  const views: { id: ProgressView; label: string }[] = [
-    { id: 'overview', label: t('classrooms.tabs.overview') },
-    { id: 'gradebook', label: t('classrooms.tabs.gradebook') },
-    { id: 'attendance', label: t('classrooms.tabs.attendance') },
-  ]
-
-  return (
-    <div className="space-y-6">
-      {/* Segmented control */}
-      <div className="flex items-center gap-1 p-1 bg-surface-secondary rounded-lg w-fit" role="tablist" aria-label={t('classrooms.aria.progressViews')}>
-        {views.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            role="tab"
-            id={`progress-tab-${v.id}`}
-            aria-selected={activeView === v.id}
-            aria-controls={`progress-panel-${v.id}`}
-            onClick={() => onViewChange(v.id)}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
-              activeView === v.id
-                ? 'bg-surface-primary text-text-primary shadow-sm'
-                : 'text-text-tertiary hover:text-text-secondary'
-            }`}
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Sub-view content */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeView}
-          role="tabpanel"
-          id={`progress-panel-${activeView}`}
-          aria-labelledby={`progress-tab-${activeView}`}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.12 }}
-        >
-          {activeView === 'overview' && (
-            <ProgressOverview sectionId={sectionId} onNavigate={onViewChange} />
-          )}
-          {activeView === 'gradebook' && (
-            <SectionGradesTab sectionId={sectionId} section={section} />
-          )}
-          {activeView === 'attendance' && (
-            <SectionAttendanceWrapper sectionId={sectionId} />
-          )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  )
-}
-
-// ============================================================================
 // SECTION DETAIL PAGE (main export)
 // ============================================================================
 
@@ -556,17 +99,28 @@ export function ClassroomDetailPage() {
   const schoolId = useActiveSchoolId() || ''
   const { t, formatNumber } = useAcademicsI18n()
 
-  // Tab state from URL (with redirects for old tab names)
-  const search = useSearch({ strict: false }) as { tab?: string; view?: string; mode?: string }
+  // Tab state from URL; old Progress links are mapped in parseClassroomSearch
+  const search = useSearch({ strict: false }) as ClassroomSearch
   const closing = search.mode === 'close'
   const rawTab = search?.tab || 'overview'
-  let resolvedTab = rawTab
-  if (resolvedTab === 'grades') resolvedTab = 'progress'
-  if (resolvedTab === 'attendance') resolvedTab = 'progress'
-  const activeTab: ClassroomDetailTab = VALID_TABS.has(resolvedTab) ? (resolvedTab as ClassroomDetailTab) : 'overview'
+  const activeTab: ClassroomDetailTab = VALID_TABS.has(rawTab) ? (rawTab as ClassroomDetailTab) : 'overview'
 
-  // Progress sub-view from URL
-  const progressView = search?.view || 'overview'
+  // Old Progress links (?view=, ?tab=grades|attendance) are mapped by
+  // parseClassroomSearch, but the router keeps the raw keys in the URL and
+  // would map them again on every navigation. Drop them once.
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search)
+    const legacyTab = raw.get('tab') === 'grades' || raw.get('tab') === 'attendance'
+    if (!raw.has('view') && !legacyTab) return
+    navigate({
+      search: ((prev: Record<string, unknown>) => {
+        const next: Record<string, unknown> = { ...prev, tab: 'progress' }
+        delete next.view
+        return next
+      }) as never,
+      replace: true,
+    })
+  }, [navigate])
 
   const setActiveTab = useCallback(
     (tab: ClassroomDetailTab) => {
@@ -747,9 +301,10 @@ export function ClassroomDetailPage() {
                     sectionId={sectionId}
                     section={section}
                     onNavigateTab={(tab) => {
-                      if (tab.startsWith('progress:')) {
-                        const view = tab.split(':')[1]
-                        navigate({ search: { tab: 'progress', view } as any, replace: true })
+                      if (tab === 'progress:attendance') {
+                        navigate({ search: { tab: 'progress', mode: 'attendance' } as never })
+                      } else if (tab.startsWith('progress:')) {
+                        navigate({ search: { tab: 'progress' } as never })
                       } else {
                         setActiveTab(tab as ClassroomDetailTab)
                       }
@@ -772,12 +327,7 @@ export function ClassroomDetailPage() {
 
               {activeTab === 'progress' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.progress')}>
-                  <ProgressTab
-                    sectionId={sectionId}
-                    section={section}
-                    activeView={progressView as ProgressView}
-                    onViewChange={(view) => navigate({ search: { tab: 'progress', view } as any, replace: true })}
-                  />
+                  <ProgressTab section={section} />
                 </TabErrorBoundary>
               )}
             </motion.div>

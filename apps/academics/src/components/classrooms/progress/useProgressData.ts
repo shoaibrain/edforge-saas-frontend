@@ -1,0 +1,150 @@
+import { useMemo } from 'react'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useSectionRoster } from '../../../hooks/useSections'
+import { useGradingPolicies, useSectionGrades } from '../../../hooks/useGrades'
+import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks'
+import { useClassworkItems } from '../../../hooks/useClasswork'
+import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
+import { getCalendarDays, getSectionAttendanceByDate } from '../../../services/academics.service'
+import {
+  addDays,
+  buildColumns,
+  buildMarkRows,
+  buildRegisterDays,
+  classRate,
+  fallbackWeekend,
+  lastSchoolDays,
+  periodId,
+  pickTerm,
+  registerCodes,
+  sortPeriods,
+  summarizeMarks,
+  type ProgressPeriod,
+  type RegisterRecord,
+} from '../../../lib/progress'
+import { schoolToday, usePeopleData } from '../people/usePeopleData'
+
+export const REGISTER_DAYS = 10
+
+export interface PolicyCategory {
+  id: string
+  name: string
+  weight: number | null
+}
+
+export function useProgressData(section: SectionResponseDto, schoolId: string, termParam: string | undefined) {
+  const regional = getSchoolContext().resolvedSettings
+  const today = schoolToday(regional?.timezone)
+  const calendarSystem = regional?.calendarSystem ?? 'gregorian'
+
+  const people = usePeopleData(section, schoolId)
+  const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
+  const year = useCurrentAcademicYear(schoolId)
+  const yearId = year.data?.yearId ?? ''
+  const periodsQuery = useGradingPeriods(schoolId, yearId, !!yearId)
+  const periods = useMemo(() => sortPeriods((periodsQuery.data ?? []) as ProgressPeriod[]), [periodsQuery.data])
+
+  const periodsReady = !yearId || periodsQuery.isFetched
+  const termId = useMemo(() => {
+    if (!periodsReady) return null
+    if (periods.length === 0) return yearId || null
+    if (termParam && periods.some((p) => periodId(p) === termParam)) return termParam
+    return pickTerm(periods, today)
+  }, [periodsReady, periods, termParam, today, yearId])
+  const term = periods.find((p) => periodId(p) === termId) ?? null
+
+  const gradebook = useSectionGrades(section.sectionId, { schoolId, termId: termId ?? undefined }, !!schoolId && !!termId)
+  const policies = useGradingPolicies(schoolId)
+  const classwork = useClassworkItems(section.sectionId, schoolId)
+
+  const policy = useMemo(() => policies.data?.find((p) => p.isDefault) ?? policies.data?.[0] ?? null, [policies.data])
+  const categories = useMemo<PolicyCategory[]>(
+    () =>
+      (policy?.categoryWeights ?? []).map((c) => ({
+        id: c.categoryId,
+        name: c.categoryName,
+        weight: typeof c.weight === 'number' ? c.weight : null,
+      })),
+    [policy],
+  )
+
+  const classworkIds = useMemo(() => new Set((classwork.data?.items ?? []).map((i) => i.itemId)), [classwork.data])
+  const grades = useMemo(() => gradebook.data?.grades ?? [], [gradebook.data])
+  const columns = useMemo(() => buildColumns(grades, classworkIds), [grades, classworkIds])
+  const students = useMemo(() => roster.data?.students ?? [], [roster.data])
+  const markRows = useMemo(
+    () => buildMarkRows({ roster: students, grades, columns, passMark: people.thresholds.passMark }),
+    [students, grades, columns, people.thresholds.passMark],
+  )
+  const marks = useMemo(() => summarizeMarks(markRows, columns), [markRows, columns])
+
+  const from = addDays(today, -30)
+  const calendar = useQuery({
+    queryKey: ['calendar-dates', schoolId, 'range', from, today],
+    queryFn: () => getCalendarDays(schoolId, from, today),
+    enabled: !!schoolId,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  })
+  const days = useMemo(
+    () => (calendar.isLoading ? [] : lastSchoolDays(today, calendar.data ?? null, REGISTER_DAYS, fallbackWeekend(calendarSystem))),
+    [calendar.isLoading, calendar.data, today, calendarSystem],
+  )
+  const dayQueries = useQueries({
+    queries: days.map((date) => ({
+      queryKey: sectionAttendanceKeys.records(section.sectionId, schoolId, date),
+      queryFn: async () => (await getSectionAttendanceByDate(section.sectionId, schoolId, date)).items,
+      enabled: !!schoolId,
+      staleTime: 30 * 1000,
+    })),
+  })
+  const daysLoaded = dayQueries.map((q) => q.dataUpdatedAt).join(',')
+  const recordsByDay = useMemo(() => {
+    const out: Record<string, RegisterRecord[] | undefined> = {}
+    days.forEach((d, i) => {
+      out[d] = dayQueries[i]?.data as RegisterRecord[] | undefined
+    })
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days, daysLoaded])
+  const registerDays = useMemo(
+    () => buildRegisterDays(days, recordsByDay, today, people.thresholds.atRiskPct),
+    [days, recordsByDay, today, people.thresholds.atRiskPct],
+  )
+  const codes = useMemo(
+    () => registerCodes(students.map((s) => s.studentId), days, recordsByDay),
+    [students, days, recordsByDay],
+  )
+
+  const rate30 = useMemo(
+    () => classRate(people.rows.filter((r) => r.attendance && r.attendance.totalDays > 0).map((r) => r.attendance!.rate)),
+    [people.rows],
+  )
+
+  return {
+    today,
+    calendarSystem,
+    people,
+    yearId,
+    hasYear: !!yearId,
+    yearLoading: year.isLoading,
+    periods,
+    term,
+    termId,
+    columns,
+    markRows,
+    marks,
+    categories,
+    gradesLoading: gradebook.isLoading || year.isLoading || !periodsReady,
+    registerDays,
+    codes,
+    daysLoading: calendar.isLoading || dayQueries.some((q) => q.isLoading),
+    calendarMissing: !calendar.isLoading && (calendar.data ?? []).length === 0,
+    rate30,
+    roster: students,
+  }
+}
+
+export type ProgressData = ReturnType<typeof useProgressData>
