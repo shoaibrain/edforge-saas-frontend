@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { GRADE_BANDS, type CourseCheck, type GradeBand, type ListGroup } from './curriculum'
+import { GRADE_BANDS, type CourseCheck, type GradeBand, type GradeFocus, type ListGroup } from './curriculum'
 
 /**
  * The Curriculum module's URL state (/curriculum?…). Courses is the default
@@ -12,6 +12,9 @@ export interface CurriculumModuleSearch {
   view?: 'list'
   group?: Exclude<ListGroup, 'subject'>
   sel?: string
+  gfocus?: GradeFocus
+  who?: 'students'
+  grade?: string
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
@@ -24,5 +27,8 @@ export function parseCurriculumSearch(search: Record<string, unknown>): Curricul
     view: opt(z.enum(['list']), search.view),
     group: opt(z.enum(['band', 'requirement', 'none']), search.group),
     sel: opt(z.string().min(1).max(64), search.sel),
+    gfocus: opt(z.enum(['nocourse', 'gap', 'empty']), search.gfocus),
+    who: opt(z.enum(['students']), search.who),
+    grade: opt(z.string().min(1).max(20), search.grade),
   }
 }

@@ -3,29 +3,25 @@
  *
  * - Courses: every course grouped by subject under one hero band
  *   (components/school/curriculum).
- * - Grade levels: grades with their courses and students.
+ * - Grade levels: the grade map, grades down and subjects across.
  * - Standards: empty until the school's framework can be imported.
  *
  * The `?tab=` URL is the source of truth.
  */
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { Button, Tabs } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { useCurrentAcademicYear } from '../../hooks/useSchool'
-import { useAcademicsOverview } from '../../hooks/useAcademicsOverview'
 import { useAllSchoolCourses } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
-import { CourseDrawer } from '../../components/curriculum/CourseDrawer'
-import { GradeLevelsTab } from '../../components/curriculum/GradeLevelsTab'
+import { GradeMapTab } from '../../components/school/curriculum/GradeMapTab'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { useAcademicsI18n } from '../../lib/i18n'
 import type { CurriculumModuleSearch } from '../../lib/school/curriculum-search'
-import type { CourseResponseDto } from '@aibrains/shared-types'
 
 type CurriculumTab = NonNullable<CurriculumModuleSearch['tab']>
 
@@ -63,11 +59,6 @@ export function CurriculumModule() {
 
   const { courses, isLoading } = useAllSchoolCourses(schoolId)
   const activeCount = useMemo(() => courses.filter((c) => c.isActive !== false).length, [courses])
-
-  const { data: currentYear, isLoading: yearLoading } = useCurrentAcademicYear(schoolId)
-  const overview = useAcademicsOverview(schoolId || null, currentYear?.yearId)
-
-  const [drawerCourse, setDrawerCourse] = useState<CourseResponseDto | null>(null)
 
   const tabItems = TABS.map((tab) => ({
     id: tab.id,
@@ -118,23 +109,13 @@ export function CurriculumModule() {
             )}
             {activeTab === 'grade-levels' && (
               <TabErrorBoundary tabName={t('curriculumModule.tabs.gradeLevels')}>
-                <GradeLevelsTab
-                  courses={courses}
-                  isLoading={isLoading}
-                  onViewCourse={setDrawerCourse}
-                  schoolId={schoolId}
-                  enrollmentByGradeLevel={overview.enrollmentByGradeLevel}
-                  enrollmentLoading={yearLoading || overview.isLoading}
-                  hasCurrentAY={!!currentYear?.yearId}
-                />
+                <GradeMapTab />
               </TabErrorBoundary>
             )}
             {activeTab === 'standards' && <StandardsContent />}
           </motion.div>
         </AnimatePresence>
       </div>
-
-      <CourseDrawer open={!!drawerCourse} onClose={() => setDrawerCourse(null)} course={drawerCourse} />
     </div>
   )
 }

@@ -6,15 +6,19 @@ import {
   courseBands,
   courseFacts,
   creditHours,
+  doubleCountsPrePrimary,
   duplicateIds,
   filterFacts,
   gradeCoverage,
   gradeBand,
+  gradeMapSummary,
   gradeRows,
   groupFacts,
   groupFactsBy,
   looksLikeTest,
+  matchesGradeFocus,
   outsideGrades,
+  reportingLine,
   requirement,
   sortFacts,
   subjectColumn,
@@ -193,5 +197,40 @@ describe('list groups', () => {
     expect(groupFactsBy(facts, 'requirement').map((g) => g.key)).toEqual(['compulsory', 'optional'])
     expect(groupFactsBy(facts, 'subject').map((g) => g.key)).toEqual(['mathematics', 'social_studies', 'optional', 'unclassified'])
     expect(groupFactsBy(facts, 'none')).toHaveLength(1)
+  })
+})
+
+describe('grade map summary', () => {
+  it('names how PABSON grades report, nothing for other archetypes', () => {
+    expect(reportingLine('ECD', 'PABSON')).toBe('reporting_band')
+    expect(reportingLine('NUR', 'PABSON')).toBe('as_ecd')
+    expect(reportingLine('K', 'PABSON')).toBe('as_ppc')
+    expect(reportingLine('8', 'PABSON')).toBe('basic')
+    expect(reportingLine('9', 'PABSON')).toBe('secondary')
+    expect(reportingLine('9', 'GENERIC')).toBeNull()
+  })
+  it('spots a reporting band enabled beside its everyday codes', () => {
+    expect(doubleCountsPrePrimary(['ECD', 'PG', '1'], 'PABSON')).toBe(true)
+    expect(doubleCountsPrePrimary(['PG', 'NUR', '1'], 'PABSON')).toBe(false)
+    expect(doubleCountsPrePrimary(['ECD', 'PG'], 'GENERIC')).toBe(false)
+  })
+  it('counts grades in use, core coverage and each focus', () => {
+    const rows = gradeRows(
+      ['ECD', '1', '4', '11', '12'],
+      [
+        course('e', 'ECD program', ['ECD']),
+        course('n', 'Nepali', ['1'], { academicSubject: 'nepali' }),
+        course('n12', 'Nepali', ['12'], { academicSubject: 'nepali' }),
+        course('e12', 'English', ['12'], { academicSubject: 'english' }),
+      ],
+      { ECD: 15, '1': 13, '11': 1, '12': 8 },
+      'PABSON',
+    )
+    const s = gradeMapSummary(rows, 'PABSON')
+    expect(s).toMatchObject({ withStudents: 4, total: 5, students: 37, withCourse: 3, coreCovered: { full: 1, of: 3 } })
+    expect(s.focus).toEqual({ nocourse: 1, gap: 1, empty: 1 })
+    expect(s.mostMissing).toEqual({ column: 'eng', grades: 2 })
+    expect(rows.filter((r) => matchesGradeFocus(r, 'nocourse')).map((r) => r.code)).toEqual(['11'])
+    expect(gradeMapSummary(rows, 'GENERIC').coreCovered).toBeNull()
   })
 })

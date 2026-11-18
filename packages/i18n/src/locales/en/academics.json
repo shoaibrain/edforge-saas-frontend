@@ -889,32 +889,6 @@
         "action": "Add Course"
       }
     },
-    "gradeLevels": {
-      "stats": {
-        "totalGradeLevels": "Total Grade Levels",
-        "courseAssignments": "Course Assignments",
-        "avgCoursesPerGrade": "Avg. Courses / Grade",
-        "gradesWithCourses": "Grades with Courses"
-      },
-      "columns": {
-        "gradeLevel": "Grade Level",
-        "courseCount": "Course Count",
-        "courses": "Courses",
-        "students": "Students"
-      },
-      "empty": {
-        "title": "No grade levels found",
-        "description": "Grade levels will appear once courses are configured."
-      },
-      "searchPlaceholder": "Search grade name or code…",
-      "presets": {
-        "label": "Show",
-        "all": "All",
-        "withCourses": "With courses",
-        "empty": "Empty"
-      },
-      "noCurrentYearTitle": "No active academic year — enrollment counts will appear once an academic year is set as current."
-    },
     "sections": {
       "columns": {
         "section": "Section",
@@ -1021,23 +995,6 @@
       "gradeLevels": "Grade levels",
       "standards": "Standards"
     },
-    "summary": {
-      "coursesAcross": "courses across",
-      "subjectAreasSuffix": "subject areas",
-      "elective": "{{value}} elective",
-      "specializedTypesSuffix": "specialized course types (Honors, AP, Dual Enrollment)",
-      "basedOnLoaded": "based on loaded courses",
-      "matchCount": "{{matched}} of {{total}} courses match"
-    },
-    "stats": {
-      "totalCourses": "Total Courses",
-      "activeTag": "{{value}} active",
-      "subjectAreas": "Subject Areas",
-      "subjectHint": "Math · Science · ELA · SS · Arts · Voc.",
-      "electives": "Electives",
-      "specializedTypes": "Specialized Types",
-      "specializedTag": "Honors · AP · Dual Enroll."
-    },
     "filters": {
       "all": "All",
       "search": "Search by course code or name...",
@@ -1106,32 +1063,6 @@
       },
       "removeObjective": "Remove objective: {{objective}}",
       "removeMaterial": "Remove material {{number}}"
-    },
-    "drawer": {
-      "subjectAreaRollup": "Subject Area (Ed-Fi rollup)",
-      "createCourse": "Create Course",
-      "addNewCourse": "Add New Course",
-      "courseDetails": "Course Details",
-      "editing": "Editing",
-      "closeDrawer": "Close drawer",
-      "noCourseData": "No course data available",
-      "viewDetails": "View Details"
-    },
-    "gradeDrawer": {
-      "title": "{{grade}} Details",
-      "editComingSoon": "Edit functionality coming soon",
-      "exportComingSoon": "Export functionality coming soon",
-      "assignedToLevel": "{{value}} course assigned to this level",
-      "assignedToLevel_other": "{{value}} courses assigned to this level",
-      "courses": "Courses",
-      "assignedCourses": "Assigned Courses",
-      "noCoursesAssigned": "No courses assigned to this grade level",
-      "noCoursesDescription": "Courses with this grade level will appear here.",
-      "activeGroup": "Active ({{count}})",
-      "inactiveGroup": "Inactive ({{count}})",
-      "studentEnrollment": "Student Enrollment",
-      "studentEnrollmentDescription": "Student enrollment data by grade level",
-      "futureRelease": "Coming in a future release"
     },
     "standards": {
       "title": "Standards alignment",
@@ -4585,6 +4516,78 @@
         "openCourse": "Open course",
         "edit": "Edit",
         "more": "More for {{name}}"
+      },
+      "gradeName": {
+        "ECD": "ECD",
+        "PPC": "PPC",
+        "PG": "Playgroup",
+        "NUR": "Nursery",
+        "LKG": "Lower KG",
+        "UKG": "Upper KG",
+        "PK": "Pre-K",
+        "K": "Kindergarten",
+        "KG": "Kindergarten"
+      },
+      "map": {
+        "heroLabel": "Where your grades stand",
+        "year": "Academic year {{year}}",
+        "rulesFrom": "Compulsory subjects per band from your curriculum",
+        "studentsToday": "Students as of today",
+        "inUse": "Grades in use",
+        "inUseUnit": "grades have students",
+        "gradesUnit": "grades in your school",
+        "withCourse": "{{count}} grade has a course",
+        "withCourse_other": "{{count}} grades have a course",
+        "inUseBar": "{{n}} grades with students, {{none}} without",
+        "core": "Core subjects covered",
+        "coreUnit": "grades with students have every compulsory subject",
+        "mostMissing": "{{subject}} is missing in {{count}} grade",
+        "mostMissing_other": "{{subject}} is missing in {{count}} grades",
+        "coreBar": "{{full}} fully covered, {{gap}} with a missing subject",
+        "flags": "Show grades to check",
+        "pickFlag": "Pick one to show those grades",
+        "focus": {
+          "nocourse": "students, no course",
+          "gap": "missing a subject",
+          "empty": "no students"
+        },
+        "bothTitle": "Reporting bands sit beside your everyday grades.",
+        "bothBody": "Playgroup and Nursery report as ECD; Lower KG, Upper KG, Pre-K and Kindergarten as PPC. Keep only the grades your school uses day to day; reports map them for you.",
+        "show": "Show",
+        "allGrades": "All grades",
+        "withStudents": "With students",
+        "showingAll": "Showing all {{count}} grade",
+        "showingAll_other": "Showing all {{count}} grades",
+        "showingSome": "Showing {{shown}} of {{total}} grades",
+        "keyCell": "Cell",
+        "keyOn": "courses for that subject",
+        "keyTwo": "more than one: check for overlap",
+        "keyMiss": "compulsory subject missing",
+        "keyNone": "none, not compulsory",
+        "noMatch": "No grade matches.",
+        "tableLabel": "Grades by subject",
+        "students": "Students",
+        "classes": "Course classes",
+        "classesThisYear": "Course classes this year",
+        "courses": "Courses",
+        "noCourses": "No active course teaches this grade.",
+        "cellCourses": "{{count}} course",
+        "cellCourses_other": "{{count}} courses",
+        "cellMissing": "compulsory, missing",
+        "cellNone": "none",
+        "line": {
+          "reporting_band": "Reporting band",
+          "as_ecd": "Reports as ECD",
+          "as_ppc": "Reports as PPC",
+          "basic": "Basic",
+          "secondary": "Secondary"
+        },
+        "footRules": "Compulsory subjects come from your school's curriculum: Grades 1–3 integrated with Our Surroundings; Grades 4–8 add Science, Social and HPCA; Grades 11–12 need Nepali and English plus a stream. A cell counts active courses for the grade; more than one in a subject is an overlap to check, not extra coverage.",
+        "footNoRules": "A cell counts active courses for the grade; more than one in a subject is an overlap to check, not extra coverage.",
+        "closePanel": "Close grade",
+        "noCourseFor": "{{grade}} has students and no course.",
+        "missingFor": "No {{subjects}} course for {{grade}}.",
+        "missingHint": "Add a course for it, or note why the grade does not take it."
       }
     }
   }

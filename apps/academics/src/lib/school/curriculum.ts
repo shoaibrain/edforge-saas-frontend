@@ -400,3 +400,74 @@ export function groupFactsBy<F extends CourseFacts>(facts: readonly F[], by: Lis
   groups.push({ key: 'none', kind: 'band', value: null, facts: facts.filter((x) => x.bands.length === 0) })
   return groups.filter((g) => g.facts.length > 0)
 }
+
+export type ReportingLine = 'reporting_band' | 'as_ecd' | 'as_ppc' | 'basic' | 'secondary'
+
+const REPORTS_AS: Record<string, ReportingLine> = {
+  ECD: 'reporting_band',
+  PPC: 'reporting_band',
+  PG: 'as_ecd',
+  NUR: 'as_ecd',
+  LKG: 'as_ppc',
+  UKG: 'as_ppc',
+  PK: 'as_ppc',
+  K: 'as_ppc',
+  KG: 'as_ppc',
+}
+
+/** How a PABSON grade reports to the reporting body; null for other archetypes. */
+export function reportingLine(code: string, archetype: string | null | undefined): ReportingLine | null {
+  if (archetype !== 'PABSON') return null
+  const key = code.trim().toUpperCase()
+  if (REPORTS_AS[key]) return REPORTS_AS[key]
+  const n = gradeNumber(key)
+  if (n === null) return null
+  return n <= 8 ? 'basic' : 'secondary'
+}
+
+/** True when the school runs a reporting band beside the everyday codes that report as it. */
+export function doubleCountsPrePrimary(schoolGrades: readonly string[], archetype: string | null | undefined): boolean {
+  const lines = new Set(schoolGrades.map((g) => reportingLine(g, archetype)))
+  return lines.has('reporting_band') && (lines.has('as_ecd') || lines.has('as_ppc'))
+}
+
+export type GradeFocus = 'nocourse' | 'gap' | 'empty'
+
+export interface GradeMapSummary {
+  withStudents: number
+  total: number
+  students: number
+  withCourse: number
+  /** Grades 1–12 with students that have every compulsory subject, and how many such grades there are; null with no rules. */
+  coreCovered: { full: number; of: number } | null
+  /** The compulsory subject missing in the most grades, and in how many. */
+  mostMissing: { column: SubjectColumn; grades: number } | null
+  focus: Record<GradeFocus, number>
+}
+
+export function gradeMapSummary(rows: readonly GradeRow[], archetype: string | null | undefined): GradeMapSummary {
+  const withRules = rows.filter((r) => r.students > 0 && r.band !== 'pre' && r.band !== null && compulsoryColumns(archetype, r.code).length > 0)
+  const misses = new Map<SubjectColumn, number>()
+  for (const r of rows) for (const m of r.missing) misses.set(m, (misses.get(m) ?? 0) + 1)
+  const top = [...misses.entries()].sort((a, b) => b[1] - a[1] || SUBJECT_COLUMNS.indexOf(a[0]) - SUBJECT_COLUMNS.indexOf(b[0]))[0]
+  return {
+    withStudents: rows.filter((r) => r.students > 0).length,
+    total: rows.length,
+    students: rows.reduce((n, r) => n + r.students, 0),
+    withCourse: rows.filter((r) => r.courses.length > 0).length,
+    coreCovered: withRules.length ? { full: withRules.filter((r) => r.missing.length === 0).length, of: withRules.length } : null,
+    mostMissing: top ? { column: top[0], grades: top[1] } : null,
+    focus: {
+      nocourse: rows.filter((r) => r.noCourse).length,
+      gap: rows.filter((r) => r.missing.length > 0 && !r.noCourse).length,
+      empty: rows.filter((r) => r.students === 0).length,
+    },
+  }
+}
+
+export function matchesGradeFocus(row: GradeRow, focus: GradeFocus | null | undefined): boolean {
+  if (focus === 'nocourse') return row.noCourse
+  if (focus === 'gap') return row.missing.length > 0 && !row.noCourse
+  if (focus === 'empty') return row.students === 0
+  return true
+}

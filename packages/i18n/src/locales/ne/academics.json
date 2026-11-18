@@ -889,32 +889,6 @@
         "action": "पाठ्यक्रम थप्नुहोस्"
       }
     },
-    "gradeLevels": {
-      "stats": {
-        "totalGradeLevels": "कुल ग्रेड स्तर",
-        "courseAssignments": "पाठ्यक्रम असाइनमेन्ट",
-        "avgCoursesPerGrade": "प्रति ग्रेड औसत पाठ्यक्रम",
-        "gradesWithCourses": "पाठ्यक्रम भएका ग्रेडहरू"
-      },
-      "columns": {
-        "gradeLevel": "ग्रेड स्तर",
-        "courseCount": "पाठ्यक्रम संख्या",
-        "courses": "पाठ्यक्रमहरू",
-        "students": "विद्यार्थीहरू"
-      },
-      "empty": {
-        "title": "कुनै ग्रेड स्तर भेटिएन",
-        "description": "पाठ्यक्रम कन्फिगर भएपछि ग्रेड स्तरहरू यहाँ देखिनेछन्।"
-      },
-      "searchPlaceholder": "ग्रेड नाम वा कोड खोज्नुहोस्…",
-      "presets": {
-        "label": "देखाउनुहोस्",
-        "all": "सबै",
-        "withCourses": "पाठ्यक्रम भएका",
-        "empty": "खाली"
-      },
-      "noCurrentYearTitle": "हाल सक्रिय शैक्षिक वर्ष छैन — शैक्षिक वर्ष हालको बनाइएपछि भर्ना संख्या देखिनेछ।"
-    },
     "sections": {
       "columns": {
         "section": "सेक्सन",
@@ -1021,23 +995,6 @@
       "gradeLevels": "ग्रेड स्तरहरू",
       "standards": "मापदण्डहरू"
     },
-    "summary": {
-      "coursesAcross": "course",
-      "subjectAreasSuffix": "subject area मा",
-      "elective": "{{value}} elective",
-      "specializedTypesSuffix": "specialized course type (Honors, AP, Dual Enrollment)",
-      "basedOnLoaded": "लोड भएका course को आधारमा",
-      "matchCount": "{{total}} मध्ये {{matched}} विषय मिल्छन्"
-    },
-    "stats": {
-      "totalCourses": "कुल Course",
-      "activeTag": "{{value}} active",
-      "subjectAreas": "Subject Areas",
-      "subjectHint": "Math · Science · ELA · SS · Arts · Voc.",
-      "electives": "Electives",
-      "specializedTypes": "Specialized Types",
-      "specializedTag": "Honors · AP · Dual Enroll."
-    },
     "filters": {
       "all": "सबै",
       "search": "Course code वा नामबाट खोज्नुहोस्...",
@@ -1106,32 +1063,6 @@
       },
       "removeObjective": "उद्देश्य हटाउनुहोस्: {{objective}}",
       "removeMaterial": "सामग्री {{number}} हटाउनुहोस्"
-    },
-    "drawer": {
-      "subjectAreaRollup": "Subject Area (Ed-Fi rollup)",
-      "createCourse": "Course सिर्जना गर्नुहोस्",
-      "addNewCourse": "नयाँ Course थप्नुहोस्",
-      "courseDetails": "Course Details",
-      "editing": "सम्पादन हुँदै",
-      "closeDrawer": "Drawer बन्द गर्नुहोस्",
-      "noCourseData": "Course data उपलब्ध छैन",
-      "viewDetails": "Details हेर्नुहोस्"
-    },
-    "gradeDrawer": {
-      "title": "{{grade}} Details",
-      "editComingSoon": "Edit functionality चाँडै आउँदैछ",
-      "exportComingSoon": "Export functionality चाँडै आउँदैछ",
-      "assignedToLevel": "{{value}} course यस level मा assigned",
-      "assignedToLevel_other": "{{value}} course यस level मा assigned",
-      "courses": "पाठ्यक्रमहरू",
-      "assignedCourses": "Assigned Courses",
-      "noCoursesAssigned": "यो grade level मा course assigned छैन",
-      "noCoursesDescription": "यो grade level भएका courses यहाँ देखिनेछन्।",
-      "activeGroup": "सक्रिय ({{count}})",
-      "inactiveGroup": "निष्क्रिय ({{count}})",
-      "studentEnrollment": "विद्यार्थी भर्ना",
-      "studentEnrollmentDescription": "Grade level अनुसार student enrollment data",
-      "futureRelease": "Future release मा आउनेछ"
     },
     "standards": {
       "title": "Standards alignment",
@@ -4585,6 +4516,78 @@
         "openCourse": "पाठ्यक्रम खोल्नुहोस्",
         "edit": "सम्पादन",
         "more": "{{name}} का थप विकल्प"
+      },
+      "gradeName": {
+        "ECD": "ECD",
+        "PPC": "PPC",
+        "PG": "प्लेग्रुप",
+        "NUR": "नर्सरी",
+        "LKG": "एलकेजी",
+        "UKG": "युकेजी",
+        "PK": "प्रि-के",
+        "K": "किन्डरगार्टेन",
+        "KG": "किन्डरगार्टेन"
+      },
+      "map": {
+        "heroLabel": "तपाईंका कक्षाहरूको अवस्था",
+        "year": "शैक्षिक वर्ष {{year}}",
+        "rulesFrom": "पाठ्यक्रम अनुसार तहगत अनिवार्य विषय",
+        "studentsToday": "आजसम्मका विद्यार्थी",
+        "inUse": "प्रयोगमा रहेका कक्षा",
+        "inUseUnit": "कक्षामा विद्यार्थी छन्",
+        "gradesUnit": "तपाईंको विद्यालयका कक्षा",
+        "withCourse": "{{count}} कक्षामा पाठ्यक्रम छ",
+        "withCourse_other": "{{count}} कक्षामा पाठ्यक्रम छ",
+        "inUseBar": "{{n}} कक्षामा विद्यार्थी, {{none}} मा छैनन्",
+        "core": "अनिवार्य विषय समेटिएका",
+        "coreUnit": "विद्यार्थी भएका कक्षामा सबै अनिवार्य विषय छन्",
+        "mostMissing": "{{subject}} {{count}} कक्षामा छैन",
+        "mostMissing_other": "{{subject}} {{count}} कक्षामा छैन",
+        "coreBar": "{{full}} पूर्ण, {{gap}} मा विषय छुटेको",
+        "flags": "जाँच्नुपर्ने कक्षा देखाउनुहोस्",
+        "pickFlag": "ती कक्षा देखाउन एउटा छान्नुहोस्",
+        "focus": {
+          "nocourse": "विद्यार्थी छन्, पाठ्यक्रम छैन",
+          "gap": "विषय छुटेको",
+          "empty": "विद्यार्थी छैनन्"
+        },
+        "bothTitle": "रिपोर्टिङ तहहरू दैनिक कक्षासँगै छन्।",
+        "bothBody": "प्लेग्रुप र नर्सरी ECD मा; एलकेजी, युकेजी, प्रि-के र किन्डरगार्टेन PPC मा रिपोर्ट हुन्छन्। विद्यालयले दैनिक प्रयोग गर्ने कक्षा मात्र राख्नुहोस्; रिपोर्टले मिलाउँछ।",
+        "show": "देखाउनुहोस्",
+        "allGrades": "सबै कक्षा",
+        "withStudents": "विद्यार्थी भएका",
+        "showingAll": "सबै {{count}} कक्षा देखाइँदै",
+        "showingAll_other": "सबै {{count}} कक्षा देखाइँदै",
+        "showingSome": "{{total}} मध्ये {{shown}} कक्षा देखाइँदै",
+        "keyCell": "कोठा",
+        "keyOn": "त्यस विषयका पाठ्यक्रम",
+        "keyTwo": "एकभन्दा बढी: दोहोरिएको जाँच्नुहोस्",
+        "keyMiss": "अनिवार्य विषय छुटेको",
+        "keyNone": "छैन, अनिवार्य होइन",
+        "noMatch": "कुनै कक्षा मेल खाँदैन।",
+        "tableLabel": "विषय अनुसार कक्षा",
+        "students": "विद्यार्थी",
+        "classes": "पाठ्यक्रम कक्षाकोठा",
+        "classesThisYear": "यो वर्षका पाठ्यक्रम कक्षाकोठा",
+        "courses": "पाठ्यक्रम",
+        "noCourses": "यो कक्षा कुनै सक्रिय पाठ्यक्रमले पढाउँदैन।",
+        "cellCourses": "{{count}} पाठ्यक्रम",
+        "cellCourses_other": "{{count}} पाठ्यक्रम",
+        "cellMissing": "अनिवार्य, छुटेको",
+        "cellNone": "छैन",
+        "line": {
+          "reporting_band": "रिपोर्टिङ तह",
+          "as_ecd": "ECD मा रिपोर्ट हुन्छ",
+          "as_ppc": "PPC मा रिपोर्ट हुन्छ",
+          "basic": "आधारभूत",
+          "secondary": "माध्यमिक"
+        },
+        "footRules": "अनिवार्य विषय विद्यालयको पाठ्यक्रमबाट आउँछन्: कक्षा १–३ हाम्रो सेरोफेरोसहित एकीकृत; कक्षा ४–८ मा विज्ञान, सामाजिक र स्वा.शा.सि.क. थपिन्छ; कक्षा ११–१२ मा नेपाली र अंग्रेजी तथा एक धार चाहिन्छ। कोठाले कक्षाका सक्रिय पाठ्यक्रम गन्छ; एउटै विषयमा एकभन्दा बढी भए दोहोरिएको जाँच्नुहोस्।",
+        "footNoRules": "कोठाले कक्षाका सक्रिय पाठ्यक्रम गन्छ; एउटै विषयमा एकभन्दा बढी भए दोहोरिएको जाँच्नुहोस्।",
+        "closePanel": "कक्षा बन्द गर्नुहोस्",
+        "noCourseFor": "{{grade}} मा विद्यार्थी छन्, पाठ्यक्रम छैन।",
+        "missingFor": "{{grade}} का लागि {{subjects}} पाठ्यक्रम छैन।",
+        "missingHint": "यसको पाठ्यक्रम थप्नुहोस्, वा कक्षाले किन लिँदैन लेख्नुहोस्।"
       }
     }
   }
