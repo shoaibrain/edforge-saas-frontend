@@ -7,7 +7,8 @@
  * school's attendance policy. Recording happens in each classroom: a tile
  * opens its Take attendance step for the chosen date.
  *
- * Replaces the attendance dashboard and its recording drawer.
+ * Replaces the attendance dashboard and its recording drawer. ?mode=report
+ * opens the monthly attendance report.
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -29,7 +30,7 @@ import { downloadCsv, gradesLabel, todaySummary } from '../../../lib/school/clas
 import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, watchList, type TileGroup } from '../../../lib/school/attendance-day'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
-import { IemisExportDialog } from '../../attendance/dashboard/IemisExportDialog'
+import { MonthlyReport } from './MonthlyReport'
 import { UserAvatar } from '../../common/UserAvatar'
 import { Flag, PulseBand, PulseSection, StackBar } from '../Pulse'
 import { DotRows, TrendLine } from '../Charts'
@@ -40,6 +41,8 @@ import { useStudentTrends } from '../gradebook/useStudentRates'
 
 interface AttendanceSearch {
   year?: string
+  mode?: 'report'
+  month?: string
   date?: string
   tgroup?: 'grade' | 'teacher'
 }
@@ -64,7 +67,6 @@ export function AttendanceTab() {
   const policyQuery = useAttendancePolicy(schoolId)
   const policy = policyQuery.data?.countingPolicy as CountingPolicy | undefined
   const weekend = fallbackWeekend(calendarSystem)
-  const [exportOpen, setExportOpen] = useState(false)
   const [showAbsent, setShowAbsent] = useState(false)
   const group: TileGroup = search.tgroup ?? 'status'
 
@@ -118,6 +120,20 @@ export function AttendanceTab() {
 
   if (!data.isLoading && !year) return <NoCurrentAcademicYearEmptyState />
 
+  if (search.mode === 'report' && year) {
+    return (
+      <MonthlyReport
+        schoolId={schoolId}
+        years={data.years}
+        year={year}
+        today={today}
+        calendarSystem={calendarSystem}
+        onYear={(id) => setSearch({ year: id })}
+        onBack={() => setSearch({ mode: undefined, month: undefined })}
+      />
+    )
+  }
+
   const exportToday = () => {
     const esc = (v: string | number) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
     const header = ['classroom', 'grades', 'teacher', 'recorded', 'students', 'status'].map((k) => t(`school.attendance.csv.${k}`))
@@ -167,7 +183,7 @@ export function AttendanceTab() {
               </button>
             </MenuItem>
             <MenuItem>
-              <button type="button" onClick={() => setExportOpen(true)} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
+              <button type="button" onClick={() => setSearch({ mode: 'report' })} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
                 {t('school.attendance.exportMonth')}
               </button>
             </MenuItem>
@@ -362,7 +378,6 @@ export function AttendanceTab() {
         </div>
       </div>
 
-      {exportOpen && year && <IemisExportDialog open={exportOpen} onClose={() => setExportOpen(false)} schoolId={schoolId} academicYearId={year.yearId} />}
     </div>
   )
 }

@@ -17,10 +17,12 @@ export interface ClassroomsModuleSearch {
   status?: 'not_started' | 'marking' | 'ready' | 'finalized'
   check?: 'blank' | 'zero'
   gview?: 'insights'
-  mode?: 'edit' | 'new'
+  mode?: 'edit' | 'new' | 'report'
   policy?: string
   date?: string
   tgroup?: 'grade' | 'teacher'
+  month?: string
+  rview?: 'students'
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
@@ -38,9 +40,11 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     status: opt(z.enum(['not_started', 'marking', 'ready', 'finalized']), search.status),
     check: opt(z.enum(['blank', 'zero']), search.check),
     gview: opt(z.enum(['insights']), search.gview),
-    mode: opt(z.enum(['edit', 'new']), search.mode),
+    mode: opt(z.enum(['edit', 'new', 'report']), search.mode),
     policy: opt(z.string().min(1).max(64), search.policy),
     date: opt(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), search.date),
     tgroup: opt(z.enum(['grade', 'teacher']), search.tgroup),
+    month: opt(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), search.month),
+    rview: opt(z.enum(['students']), search.rview),
   }
 }
