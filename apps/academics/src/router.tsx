@@ -39,6 +39,7 @@ import { CalendarModule } from './routes/calendar'
 import { SectionRosterPage } from './routes/sections/roster'
 import { BulkRosteringPage } from './routes/rostering'
 import { CurriculumModule } from './routes/curriculum'
+import { parseCurriculumSearch } from './lib/school/curriculum-search'
 import { ExamsModule } from './routes/exams'
 import { ExamDetailModule } from './routes/exams/$examId'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
@@ -341,13 +342,7 @@ const curriculumRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/curriculum',
     component: CurriculumModule,
-    validateSearch: (search: Record<string, unknown>) => ({
-        tab: z
-            .enum(['courses', 'grade-levels', 'standards'])
-            .optional()
-            .catch(undefined)
-            .parse(search.tab),
-    }),
+    validateSearch: parseCurriculumSearch,
 })
 
 // Course detail - individual course view

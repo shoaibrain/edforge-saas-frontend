@@ -12,6 +12,7 @@ import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { useAcademicYears } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { courseFacts, type CourseFacts } from '../../../lib/school/curriculum'
+import type { CourseResponseDto } from '@aibrains/shared-types'
 
 export interface CourseUsage {
   classrooms: number
@@ -25,7 +26,7 @@ export interface CurriculumYear {
 
 export interface CurriculumData {
   year: CurriculumYear | null
-  facts: CourseFacts[]
+  facts: CourseFacts<CourseResponseDto>[]
   usage: ReadonlyMap<string, CourseUsage>
   schoolGrades: string[]
   gradeLabels: ReadonlyMap<string, string>

@@ -167,8 +167,8 @@ export function creditHours(course: CurriculumCourse): number | null {
 
 export type CourseCheck = 'no_subject' | 'outside_grades' | 'duplicate' | 'test'
 
-export interface CourseFacts {
-  course: CurriculumCourse
+export interface CourseFacts<C extends CurriculumCourse = CurriculumCourse> {
+  course: C
   group: SubjectGroup
   requirement: Requirement
   bands: GradeBand[]
@@ -178,7 +178,7 @@ export interface CourseFacts {
 }
 
 /** Every course with its group, requirement, bands and catalog checks. */
-export function courseFacts(courses: readonly CurriculumCourse[], schoolGrades: readonly string[]): CourseFacts[] {
+export function courseFacts<C extends CurriculumCourse>(courses: readonly C[], schoolGrades: readonly string[]): CourseFacts<C>[] {
   const dup = duplicateIds(courses)
   return courses.map((course) => {
     const outside = schoolGrades.length > 0 ? outsideGrades(course, schoolGrades) : []
@@ -214,7 +214,7 @@ export function bandCounts(facts: readonly CourseFacts[]): Record<GradeBand, num
 }
 
 /** Facts grouped in catalog order, empty groups left out. */
-export function groupFacts(facts: readonly CourseFacts[]): { group: SubjectGroup; facts: CourseFacts[] }[] {
+export function groupFacts<F extends CourseFacts>(facts: readonly F[]): { group: SubjectGroup; facts: F[] }[] {
   return SUBJECT_GROUPS.map((group) => ({ group, facts: facts.filter((f) => f.group === group) })).filter((g) => g.facts.length > 0)
 }
 
@@ -312,4 +312,68 @@ export function gradeRows(
     const missing = students > 0 ? compulsoryColumns(archetype, code).filter((s) => cells[s] === 0) : []
     return { code, band: gradeBand(code), students, courses: teaching, cells, missing, noCourse: students > 0 && teaching.length === 0 }
   })
+}
+
+// ---------------------------------------------------------------------------
+// Courses tab
+// ---------------------------------------------------------------------------
+
+export type CourseStatus = 'active' | 'inactive' | 'all'
+export type CourseSort = 'subject' | 'attention' | 'taught' | 'name'
+
+export interface CourseFilter {
+  query?: string
+  group?: SubjectGroup | null
+  grade?: string | null
+  requirement?: Requirement | null
+  status?: CourseStatus
+  band?: GradeBand | null
+  check?: CourseCheck | null
+}
+
+/**
+ * Courses matching every filter. `skip` leaves one filter out, so the band
+ * chips can count what each band would show with the other filters applied.
+ */
+export function filterFacts<F extends CourseFacts>(facts: readonly F[], f: CourseFilter, skip?: keyof CourseFilter): F[] {
+  const q = skip === 'query' ? '' : (f.query ?? '').trim().toLowerCase()
+  const status = skip === 'status' ? 'all' : f.status ?? 'active'
+  return facts.filter((x) => {
+    const c = x.course
+    if (status === 'active' && c.isActive === false) return false
+    if (status === 'inactive' && c.isActive !== false) return false
+    if (q && ![c.courseName, c.courseCode ?? '', c.academicSubject ?? ''].some((s) => s.toLowerCase().replace(/_/g, ' ').includes(q))) return false
+    if (skip !== 'group' && f.group && x.group !== f.group) return false
+    if (skip !== 'grade' && f.grade && !(c.gradeLevels ?? []).includes(f.grade)) return false
+    if (skip !== 'requirement' && f.requirement && x.requirement !== f.requirement) return false
+    if (skip !== 'band' && f.band && !x.bands.includes(f.band)) return false
+    if (skip !== 'check' && f.check && !x.checks.includes(f.check)) return false
+    return true
+  })
+}
+
+function firstGradeRank(x: CourseFacts): number {
+  const ranks = (x.course.gradeLevels ?? []).map((g) => {
+    const band = gradeBand(g)
+    if (band === 'pre') return 0
+    return gradeNumber(g) ?? 99
+  })
+  return ranks.length ? Math.min(...ranks) : 99
+}
+
+export function sortFacts<F extends CourseFacts>(facts: readonly F[], sort: CourseSort, usage: ReadonlyMap<string, { students: number }>): F[] {
+  const byName = (a: CourseFacts, b: CourseFacts) => a.course.courseName.localeCompare(b.course.courseName)
+  const byGrade = (a: CourseFacts, b: CourseFacts) => firstGradeRank(a) - firstGradeRank(b) || byName(a, b)
+  const list = [...facts]
+  if (sort === 'name') return list.sort(byName)
+  if (sort === 'attention') return list.sort((a, b) => b.checks.length - a.checks.length || byGrade(a, b))
+  if (sort === 'taught') return list.sort((a, b) => (usage.get(b.course.courseId)?.students ?? 0) - (usage.get(a.course.courseId)?.students ?? 0) || byGrade(a, b))
+  return list.sort(byGrade)
+}
+
+/** Grades with at least one active course, out of the school's grades. */
+export function gradeCoverage(schoolGrades: readonly string[], facts: readonly CourseFacts[]): { covered: number; total: number; uncovered: string[] } {
+  const taught = new Set(facts.filter((x) => x.course.isActive !== false).flatMap((x) => x.course.gradeLevels ?? []))
+  const uncovered = schoolGrades.filter((g) => !taught.has(g))
+  return { covered: schoolGrades.length - uncovered.length, total: schoolGrades.length, uncovered }
 }
