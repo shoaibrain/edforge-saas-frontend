@@ -390,6 +390,6 @@ describe('ClassroomFormPage, edit', () => {
 
     render(<ClassroomFormPage mode="edit" section={{ ...stored, currentEnrollment: 0 }} />)
     await user.click(screen.getByRole('button', { name: 'Close classroom' }))
-    expect(backendPending).toHaveBeenCalledWith('Close classroom', ['POST /academics/sections/:id/close'])
+    expect(backendPending).toHaveBeenCalledWith('Close classroom', ['POST /academics/sections/:id/close'], { everyClick: true })
   })
 })

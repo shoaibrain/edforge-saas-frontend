@@ -236,7 +236,8 @@ export const CLASSROOM_PENDING = {
 
 export type ClassroomPendingFeature = keyof typeof CLASSROOM_PENDING
 
-export function classroomBackendPending(feature: ClassroomPendingFeature): void {
+export function classroomBackendPending(feature: ClassroomPendingFeature, opts?: { everyClick?: boolean }): void {
   const { label, endpoints } = CLASSROOM_PENDING[feature]
-  backendPending(label, endpoints)
+  if (opts) backendPending(label, endpoints, opts)
+  else backendPending(label, endpoints)
 }

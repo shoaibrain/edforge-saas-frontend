@@ -2498,6 +2498,7 @@
         "notInCourseGrades": "विषयका कक्षामा नपर्ने",
         "attendanceTitle": "विद्यालयमा हाजिरी · पछिल्ला ३० दिन",
         "absentDays": "{{total}} दिनमध्ये {{absent}} दिन अनुपस्थित",
+        "absentDays_other": "{{total}} दिनमध्ये {{absent}} दिन अनुपस्थित",
         "trendAria": "पछिल्ला ३० दिनको हाजिरी, {{from}}% बाट {{to}}% सम्म",
         "underLine": "विद्यालयको {{pct}}% हाजिरी रेखाभन्दा कम",
         "noAttendance": "पछिल्ला ३० दिनमा हाजिरी रेकर्ड छैन",

@@ -8,21 +8,23 @@ import { CloseClassroomPage } from '../CloseClassroomPage'
 const SCHOOL = '11111111-1111-1111-1111-111111111111'
 const backendPending = vi.fn()
 let students: Array<{ studentId: string; studentName: string; currentGradeLevel: string; enrolledAt: string }> = []
+let courseGrades = ['ECD']
+let otherClassrooms = true
 
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
 }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
-vi.mock('../../../../hooks/useCourses', () => ({ useCourse: () => ({ data: { gradeLevels: ['ECD'] }, isLoading: false }) }))
+vi.mock('../../../../hooks/useCourses', () => ({ useCourse: () => ({ data: { gradeLevels: courseGrades }, isLoading: false }) }))
 vi.mock('../../../../hooks/useSections', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useSections')),
   useSectionRoster: () => ({ data: { students }, isLoading: false }),
   useAllSchoolSections: () => ({
-    sections: [
+    sections: otherClassrooms ? [
       { sectionId: 'sec-1', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section A', primaryTeacherId: 't1', maxEnrollment: 30, currentEnrollment: 4 },
       { sectionId: 'sec-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Rai', maxEnrollment: 30, currentEnrollment: 12 },
       { sectionId: 'sec-d', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section D', sectionName: 'UKG Section D', primaryTeacherId: 't3', maxEnrollment: 20, currentEnrollment: 19 },
-    ],
+    ] : [],
     isLoading: false,
   }),
 }))
@@ -48,6 +50,8 @@ function renderClose(onDelete?: () => void) {
 describe('CloseClassroomPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    courseGrades = ['ECD']
+    otherClassrooms = true
     students = [
       { studentId: 'a', studentName: 'Aashiya Khatun', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
       { studentId: 'b', studentName: 'Aatif Ansari', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
@@ -72,12 +76,22 @@ describe('CloseClassroomPage', () => {
     renderClose()
     const select = screen.getByRole('button', { name: /Move them to/ })
     expect(select).toHaveTextContent('UKG Section B · Sita Rai')
+    expect(screen.queryByText(/optional/)).toBeNull()
     await user.click(select)
     expect(screen.getByRole('option', { name: /UKG Section B · Sita Rai/ })).toHaveTextContent('18 seats free')
     expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveTextContent('Not enough seats (1 free)')
     await user.click(screen.getByRole('option', { name: "Don't move: end their place here" }))
     expect(screen.getByRole('button', { name: /Move them to/ })).toHaveTextContent("Don't move: end their place here")
+  })
+
+  it('names the group by the grades its students are in, and skips the choice with nowhere to move', () => {
+    courseGrades = ['ECD', 'PPC', 'PK', 'K']
+    otherClassrooms = false
+    renderClose()
+    expect(screen.getByText('2 ECD students')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Move them to/ })).toBeNull()
+    expect(screen.getByText('There is no other classroom of this course this year, so their place here ends.')).toBeInTheDocument()
   })
 
   it('takes a reason from a real radio group and waits on the backend to close', async () => {
@@ -88,7 +102,7 @@ describe('CloseClassroomPage', () => {
     expect(screen.getByRole('radio', { name: 'Merged with another classroom' })).toBeChecked()
     expect(screen.getByText('Attendance, marks and classwork stay on each student\'s record and in reports.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Close classroom today' }))
-    expect(backendPending).toHaveBeenCalledWith('Close classroom', ['POST /academics/sections/:id/close'])
+    expect(backendPending).toHaveBeenCalledWith('Close classroom', ['POST /academics/sections/:id/close'], { everyClick: true })
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onCancel).toHaveBeenCalled()
   })

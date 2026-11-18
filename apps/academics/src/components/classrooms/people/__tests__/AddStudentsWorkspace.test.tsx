@@ -158,7 +158,7 @@ describe('AddStudentsWorkspace', () => {
     renderWorkspace()
     await user.click(screen.getByRole('button', { name: 'Move Sabina Tamang here' }))
     expect(screen.getByRole('button', { name: 'Move Sabina Tamang here' })).toHaveAccessibleDescription('Already in UKG Section B with Sita Rai. The course is taken once, so this is a move.')
-    expect(backendPending).toHaveBeenCalledWith('Move between classrooms', ['POST /academics/sections/:id/students/:studentId/move'])
+    expect(backendPending).toHaveBeenCalledWith('Move between classrooms', ['POST /academics/sections/:id/students/:studentId/move'], { everyClick: true })
   })
 
   it('searches every group, and goes back to people', async () => {

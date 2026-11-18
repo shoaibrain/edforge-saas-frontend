@@ -176,6 +176,18 @@ describe('classroomBackendPending', () => {
     info.mockRestore()
   })
 
+  it('answers every click for a button that does nothing yet', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    classroomBackendPending('roster', { everyClick: true })
+    classroomBackendPending('roster', { everyClick: true })
+    expect(toastInfo).toHaveBeenCalledTimes(2)
+    expect(toastInfo).toHaveBeenLastCalledWith('Roster PDF: waiting on the backend', {
+      id: 'backend-pending:Roster PDF',
+      description: 'GET /academics/sections/:id/roster.pdf',
+    })
+    info.mockRestore()
+  })
+
   it('covers every feature the plan stubs', () => {
     expect(Object.keys(CLASSROOM_PENDING).sort()).toEqual(
       ['availability', 'checks', 'close', 'effectiveDate', 'environment', 'impact', 'meetings', 'move', 'roster', 'staffRoles'].sort(),

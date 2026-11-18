@@ -87,6 +87,7 @@ describe('RosterWorkspace', () => {
 
   it('can only print the selected students when some are selected', () => {
     renderRoster()
+    expect(screen.queryByText(/optional/)).toBeNull()
     expect(screen.getByRole('radio', { name: /Only the 0 selected/ })).toBeDisabled()
     expect(screen.getByRole('radio', { name: /All 3/ })).toBeChecked()
   })
@@ -95,7 +96,7 @@ describe('RosterWorkspace', () => {
     const user = userEvent.setup()
     const { onDone } = renderRoster()
     await user.click(screen.getByRole('button', { name: 'Download PDF' }))
-    expect(backendPending).toHaveBeenCalledWith('Roster PDF', ['GET /academics/sections/:id/roster.pdf'])
+    expect(backendPending).toHaveBeenCalledWith('Roster PDF', ['GET /academics/sections/:id/roster.pdf'], { everyClick: true })
     await user.click(screen.getByRole('button', { name: 'Back to people' }))
     expect(onDone).toHaveBeenCalled()
   })
