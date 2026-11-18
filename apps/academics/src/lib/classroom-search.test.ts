@@ -27,6 +27,8 @@ describe('parseClassroomSearch', () => {
       lens: undefined,
       date: undefined,
       assessment: undefined,
+      item: undefined,
+      type: undefined,
     })
   })
 

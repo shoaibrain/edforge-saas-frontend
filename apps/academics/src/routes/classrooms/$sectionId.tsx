@@ -40,7 +40,7 @@ import type { ClassroomSearch } from '../../lib/classroom-search'
 import { ClassroomOverview } from '../../components/classrooms/overview'
 
 // --- Classwork ---
-import { ClassworkFeed } from '../../components/classrooms/classwork'
+import { ClassworkTab } from '../../components/classrooms/classwork/ClassworkTab'
 import { useAcademicsI18n } from '../../lib/i18n'
 
 // ============================================================================
@@ -315,7 +315,7 @@ export function ClassroomDetailPage() {
 
               {activeTab === 'classwork' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.classwork')}>
-                  <ClassworkFeed sectionId={sectionId} />
+                  <ClassworkTab section={section} />
                 </TabErrorBoundary>
               )}
 
