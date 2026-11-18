@@ -17,6 +17,8 @@ import {
   type PeopleSummary,
   type PeopleThresholds,
 } from '../../../lib/people-insights'
+import type { CountingPolicy } from '../../../lib/school/attendance'
+import { isPrePrimaryCourse, passMark as passMarkOf } from '../../../lib/school/policy'
 
 /** The student-trends endpoint reads at most 50 ids a call. */
 const TREND_CHUNK = 50
@@ -52,6 +54,7 @@ export interface PeopleData {
   thresholds: PeopleThresholds
   teachers: Teacher[]
   courseGrades: string[]
+  countingPolicy: CountingPolicy
   isLoading: boolean
 }
 
@@ -96,9 +99,10 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string): Pe
     return {
       ...DEFAULT_THRESHOLDS,
       atRiskPct: attendancePolicy.data?.countingPolicy?.atRiskThresholdPct ?? DEFAULT_THRESHOLDS.atRiskPct,
-      passMark: typeof policy?.minimumPassingGrade === 'number' ? policy.minimumPassingGrade : null,
+      // Pre-primary classrooms are shown with marks but never judged pass or fail.
+      passMark: isPrePrimaryCourse(course.data?.gradeLevels) ? null : passMarkOf(policy),
     }
-  }, [attendancePolicy.data, gradingPolicies.data])
+  }, [attendancePolicy.data, gradingPolicies.data, course.data])
 
   const courseGrades = useMemo(() => course.data?.gradeLevels ?? [], [course.data])
   const records = useMemo(() => todayRecords.data ?? [], [todayRecords.data])
@@ -130,6 +134,7 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string): Pe
     thresholds,
     teachers,
     courseGrades,
+    countingPolicy: attendancePolicy.data?.countingPolicy ?? {},
     isLoading: roster.isLoading,
   }
 }

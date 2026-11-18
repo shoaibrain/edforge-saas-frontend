@@ -234,7 +234,8 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
     })
 
   const title = correcting ? t('classrooms.progress.roll.correctTitle', { date: longDate(day, calendar) }) : t('classrooms.progress.takeAttendance')
-  const saveLabel = correcting
+  // A past day already on file is corrected; a day never taken is simply taken.
+  const saveLabel = correcting && server.size > 0 && changedIds.length > 0
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
     : t('classrooms.progress.roll.save')
   const lockedShown = shown.filter((s) => locked.has(s.studentId))

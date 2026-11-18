@@ -25,6 +25,7 @@ import { TakeAttendanceStep } from './steps/TakeAttendanceStep'
 import { RecordMarksStep } from './steps/RecordMarksStep'
 import { FinalizeStep } from './steps/FinalizeStep'
 import { classroomTitle } from '../../../lib/add-students'
+import type { PolicyLike } from '../../../lib/school/policy'
 
 type ProgressSearch = {
   term?: string
@@ -159,7 +160,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
         markRows={data.markRows}
         gradable={data.gradable}
         categories={data.categories}
-        letterScale={data.letterScale}
+        policy={data.policy as PolicyLike | null}
         passMark={passMark}
         today={data.today}
         calendar={data.calendarSystem}
@@ -177,6 +178,8 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
         termId={termId}
         termName={term?.name ?? t('classrooms.progress.marks.title')}
         gradesDue={term?.gradesDueDate ?? null}
+        termEnd={term?.endDate ?? null}
+        today={data.today}
         classroomName={classroomTitle(section)}
         markRows={data.markRows}
         passMark={passMark}

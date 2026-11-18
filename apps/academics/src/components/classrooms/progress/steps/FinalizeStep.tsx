@@ -15,6 +15,8 @@ import { bulkFinalizeGrades, parseApiError } from '../../../../services/academic
 import { longDate } from '../../../../lib/school-date'
 import type { MarkRow } from '../../../../lib/progress'
 import { finalizeSummary } from '../../../../lib/progress-steps'
+import { addDays } from '../../../../lib/progress'
+import { finalizeWindowOpen } from '../../../../lib/school/marks'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -26,6 +28,8 @@ export interface FinalizeStepProps {
   termId: string
   termName: string
   gradesDue: string | null
+  termEnd: string | null
+  today: string
   classroomName: string
   markRows: MarkRow[]
   passMark: number | null
@@ -40,9 +44,12 @@ interface Outcome {
   failed: Array<{ name: string; reason: string }>
 }
 
-export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue, classroomName, markRows, passMark, calendar, onRecordMarks, onDone, t }: FinalizeStepProps) {
+export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue, termEnd, today, classroomName, markRows, passMark, calendar, onRecordMarks, onDone, t }: FinalizeStepProps) {
   const queryClient = useQueryClient()
   const summary = finalizeSummary(markRows)
+  // The school-wide rule: three weeks before grades are due, else two before the term ends.
+  const windowOpen = finalizeWindowOpen({ gradesDueDate: gradesDue ?? undefined, endDate: termEnd ?? undefined }, today)
+  const opensOn = gradesDue ? addDays(gradesDue.slice(0, 10), -21) : termEnd ? addDays(termEnd.slice(0, 10), -14) : null
   const [confirmed, setConfirmed] = useState(false)
   const [all, setAll] = useState(false)
   const [running, setRunning] = useState(false)
@@ -131,6 +138,12 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
               </span>
             </div>
           )}
+          {!windowOpen && opensOn && (
+            <div className="flex items-start gap-2.5 rounded-xl bg-[rgb(var(--state-info-bg))] px-4 py-3 text-sm text-[rgb(var(--state-info-fg))]">
+              <Lock className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+              <span>{t('classrooms.progress.finalize.notOpen', { date: longDate(opensOn, calendar) })}</span>
+            </div>
+          )}
           {passMark !== null && summary.below > 0 && (
             <div className="flex items-start gap-2.5 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
               <CircleAlert className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
@@ -187,11 +200,11 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
           <Line ok text={t('classrooms.progress.finalize.what1', { term: termName })} />
           <Line ok text={t('classrooms.progress.finalize.what2')} />
           <Line text={t('classrooms.progress.finalize.what3')} />
-          <Checkbox checked={confirmed} onChange={() => setConfirmed((v) => !v)} label={t('classrooms.progress.finalize.confirm')} disabled={ready.length === 0} />
+          <Checkbox checked={confirmed} onChange={() => setConfirmed((v) => !v)} label={t('classrooms.progress.finalize.confirm')} disabled={ready.length === 0 || !windowOpen} />
         </div>
 
         <div className="flex flex-wrap items-center gap-3 bg-[rgb(var(--background-primary))] px-6 py-4">
-          <Button variant="danger" onClick={() => void run()} disabled={!confirmed || running || ready.length === 0} isLoading={running}>
+          <Button variant="danger" onClick={() => void run()} disabled={!confirmed || running || ready.length === 0 || !windowOpen} isLoading={running}>
             {t('classrooms.progress.finalize.go', { count: ready.length })}
           </Button>
           <Button variant="ghost" onClick={onDone} disabled={running}>{t('classrooms.actions.cancel')}</Button>
@@ -199,7 +212,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
           {error ? (
             <span role="alert" className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.finalize.error', { reason: error })}</span>
           ) : (
-            !confirmed && ready.length > 0 && <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.finalize.tick')}</span>
+            !confirmed && ready.length > 0 && windowOpen && <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.finalize.tick')}</span>
           )}
         </div>
       </section>

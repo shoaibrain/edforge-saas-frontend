@@ -257,19 +257,6 @@ export function marksStats(drafts: readonly MarkDraft[], max: number, passMark: 
   }
 }
 
-export interface LetterBand {
-  letter: string
-  minPercentage: number
-  maxPercentage: number
-}
-
-/** The policy's letter for a percent, or null without a scale. */
-export function letterFor(percent: number, scale: readonly LetterBand[] | undefined): string | null {
-  if (!scale || scale.length === 0) return null
-  const band = [...scale].sort((a, b) => b.minPercentage - a.minPercentage).find((b) => percent >= b.minPercentage)
-  return band?.letter ?? null
-}
-
 export interface PastePreview {
   matched: Array<{ studentId: string; name: string; value: number }>
   over: Array<{ name: string; value: number }>

@@ -2720,7 +2720,8 @@
         "done_other": "Finalized {{term}} for {{count}} students",
         "failed": "{{count}} couldn't be finalized:",
         "failed_other": "{{count}} couldn't be finalized:",
-        "tryAgain": "Try again"
+        "tryAgain": "Try again",
+        "notOpen": "Finalizing opens on {{date}}, three weeks before grades are due (or two before the term ends)."
       }
     }
   },

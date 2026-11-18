@@ -25,6 +25,7 @@ import {
   type RegisterRecord,
 } from '../../../lib/progress'
 import { schoolToday, usePeopleData } from '../people/usePeopleData'
+import type { CountingPolicy } from '../../../lib/school/attendance'
 
 export const REGISTER_DAYS = 10
 
@@ -136,8 +137,8 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days, daysLoaded])
   const registerDays = useMemo(
-    () => buildRegisterDays(days, recordsByDay, today, people.thresholds.atRiskPct),
-    [days, recordsByDay, today, people.thresholds.atRiskPct],
+    () => buildRegisterDays(days, recordsByDay, today, people.thresholds.atRiskPct, people.countingPolicy as CountingPolicy),
+    [days, recordsByDay, today, people.thresholds.atRiskPct, people.countingPolicy],
   )
   const codes = useMemo(
     () => registerCodes(students.map((s) => s.studentId), days, recordsByDay),
@@ -164,7 +165,7 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
     marks,
     categories,
     gradable,
-    letterScale: policy?.letterGrades ?? [],
+    policy,
     gradesLoading: gradebook.isLoading || year.isLoading || !periodsReady,
     registerDays,
     codes,

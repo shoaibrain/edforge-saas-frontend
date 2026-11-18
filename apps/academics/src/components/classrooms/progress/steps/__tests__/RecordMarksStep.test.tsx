@@ -43,7 +43,7 @@ function Harness({ assessment }: { assessment?: string }) {
       markRows={markRows}
       gradable={[{ itemId: 'cw-9', title: 'Reading Response', possible: 10, categoryId: 'homework', dueDate: '2026-11-10' }]}
       categories={[{ id: 'homework', name: 'Homework', weight: 20, purpose: 'formative' }]}
-      letterScale={[{ letter: 'A+', minPercentage: 90, maxPercentage: 100 }, { letter: 'C', minPercentage: 35, maxPercentage: 89.99 }, { letter: 'E', minPercentage: 0, maxPercentage: 34.99 }]}
+      policy={{ minimumPassingGrade: 35, letterGrades: [{ letter: 'A+', minPercentage: 90, maxPercentage: 100, gpaPoints: 4 }, { letter: 'C', minPercentage: 35, maxPercentage: 89.99, gpaPoints: 2 }, { letter: 'E', minPercentage: 0, maxPercentage: 34.99, gpaPoints: 0 }] }}
       passMark={35}
       today="2026-11-18"
       calendar="gregorian"

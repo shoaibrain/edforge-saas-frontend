@@ -112,7 +112,7 @@ vi.mock('../useProgressData', () => ({
       marks: summarizeMarks(markRows, columns),
       categories: [],
       gradable: [],
-      letterScale: [],
+      policy: null,
       gradesLoading: false,
       registerDays: buildRegisterDays(DAYS, records, TODAY, 90),
       codes: registerCodes(roster.map((s) => s.studentId), DAYS, records),

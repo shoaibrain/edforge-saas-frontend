@@ -11,7 +11,6 @@ import {
   entryChanged,
   filterRoll,
   finalizeSummary,
-  letterFor,
   marksStats,
   needsReason,
   parsePaste,
@@ -88,14 +87,6 @@ describe('marks draft', () => {
   it('counts Missing as zero and leaves Blank and Excused out of the stats', () => {
     const s = marksStats([typeMark('20'), typeMark('10'), { value: '', status: 'missing' }, typeMark(''), { value: '', status: 'excused' }, typeMark('25')], 20, 35)
     expect(s).toEqual({ counted: 3, average: 10, median: 10, high: 20, low: 0, below: 1 })
-  })
-
-  it('looks up the policy letter', () => {
-    const scale = [{ letter: 'A+', minPercentage: 90, maxPercentage: 100 }, { letter: 'B', minPercentage: 60, maxPercentage: 89.99 }, { letter: 'E', minPercentage: 0, maxPercentage: 59.99 }]
-    expect(letterFor(95, scale)).toBe('A+')
-    expect(letterFor(60, scale)).toBe('B')
-    expect(letterFor(10, scale)).toBe('E')
-    expect(letterFor(50, [])).toBeNull()
   })
 
   it('previews a paste by student ID, then exact name', () => {

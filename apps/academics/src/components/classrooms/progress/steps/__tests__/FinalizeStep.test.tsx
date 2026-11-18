@@ -22,16 +22,16 @@ const rows = [
   row('s3', 'Bikash Gurung', { term: null }),
 ]
 
-function Harness() {
+function Harness({ today = '2026-12-30' }: { today?: string }) {
   const { t } = useAcademicsI18n()
   return (
-    <FinalizeStep sectionId="sec-1" schoolId="sch" termId="t3" termName="Term 3" gradesDue="2027-01-14" classroomName="World Around US" markRows={rows} passMark={35} calendar="gregorian" onRecordMarks={onRecordMarks} onDone={vi.fn()} t={t} />
+    <FinalizeStep sectionId="sec-1" schoolId="sch" termId="t3" termName="Term 3" gradesDue="2027-01-14" termEnd={null} today={today} classroomName="World Around US" markRows={rows} passMark={35} calendar="gregorian" onRecordMarks={onRecordMarks} onDone={vi.fn()} t={t} />
   )
 }
 
-function renderStep() {
+function renderStep(today?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><Harness today={today} /></QueryClientProvider>)
 }
 
 describe('FinalizeStep', () => {
@@ -61,5 +61,12 @@ describe('FinalizeStep', () => {
     expect(await screen.findByRole('heading', { name: 'Finalized Term 3 for 1 student' })).toBeInTheDocument()
     expect(screen.getByText('Aaisha Khatun: Conflict')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('stays closed until three weeks before grades are due', () => {
+    renderStep('2026-12-01')
+    expect(screen.getByText(/Finalizing opens on December 24, 2026/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: "I understand this can't be undone yet" })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Finalize for 2 students' })).toBeDisabled()
   })
 })

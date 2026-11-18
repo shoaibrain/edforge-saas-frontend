@@ -23,17 +23,16 @@ import {
   draftError,
   draftFromCell,
   draftPoints,
-  letterFor,
   marksStats,
   parsePaste,
   typeMark,
-  type LetterBand,
   type MarkDraft,
   type MarkStatus,
   type PastePreview,
   type RollStudent,
 } from '../../../../lib/progress-steps'
 import type { GradableItem, PolicyCategory } from '../useProgressData'
+import { letterFor, type PolicyLike } from '../../../../lib/school/policy'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 type Purpose = 'formative' | 'summative' | 'none'
@@ -49,7 +48,7 @@ export interface RecordMarksStepProps {
   markRows: MarkRow[]
   gradable: GradableItem[]
   categories: PolicyCategory[]
-  letterScale: readonly LetterBand[]
+  policy: PolicyLike | null
   passMark: number | null
   today: string
   calendar: string
@@ -71,7 +70,7 @@ interface Choice {
 }
 
 export function RecordMarksStep(props: RecordMarksStepProps) {
-  const { section, schoolId, termId, yearId, termName, assessment, columns, markRows, gradable, categories, letterScale, passMark, today, calendar, onAssessment, onDone, t } = props
+  const { section, schoolId, termId, yearId, termName, assessment, columns, markRows, gradable, categories, policy, passMark, today, calendar, onAssessment, onDone, t } = props
   const queryClient = useQueryClient()
   const columnIds = useMemo(() => new Set(columns.map((c) => c.id)), [columns])
   const freshItems = gradable.filter((g) => !columnIds.has(g.itemId))
@@ -330,7 +329,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
                     {err && <span id={`mark-err-${s.studentId}`} className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{err === 'over' ? t('classrooms.progress.lens.over', { max }) : t('classrooms.progress.lens.notNumber')}</span>}
                   </span>
                   <span className={cn('text-sm tabular-nums', below ? 'font-semibold text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-secondary))]')}>{pct === null ? '—' : `${pct}%`}</span>
-                  <span className={cn('text-sm font-semibold', below ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{pct === null ? '—' : letterFor(pct, letterScale) ?? '—'}</span>
+                  <span className={cn('text-sm font-semibold', below ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{pct === null ? '—' : letterFor(pct, policy)?.letter ?? '—'}</span>
                   <Select
                     value={d.status}
                     onChange={(v) => v && setDraft(s.studentId, v === 'marked' ? { value: d.value, status: 'marked' } : { value: '', status: v as MarkStatus })}
@@ -350,6 +349,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
           <section aria-labelledby="as-h" className="flex flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
             <h3 id="as-h" className="text-base font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.marksStep.assessment')}</h3>
             <Select
+              required
               label={t('classrooms.progress.marksStep.choose')}
               value={choice.key}
               onChange={(v) => {
@@ -374,10 +374,10 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
               </div>
             ) : (
               <div className="flex gap-3">
-                <Field label={t('classrooms.progress.marksStep.name')} error={nameError ?? undefined} className="min-w-0 flex-1">
+                <Field required label={t('classrooms.progress.marksStep.name')} error={nameError ?? undefined} className="min-w-0 flex-1">
                   <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={255} />
                 </Field>
-                <Field label={t('classrooms.progress.marksStep.outOf')} error={maxError ?? undefined} className="w-24">
+                <Field required label={t('classrooms.progress.marksStep.outOf')} error={maxError ?? undefined} className="w-24">
                   <Input value={possible} onChange={(e) => setPossible(e.target.value)} inputMode="decimal" />
                 </Field>
               </div>
@@ -393,6 +393,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
             ) : (
               <>
             <Select
+              required
               label={t('classrooms.progress.marksStep.category')}
               value={categoryId || null}
               onChange={(v) => {

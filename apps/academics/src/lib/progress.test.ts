@@ -180,6 +180,11 @@ describe('register', () => {
     ])
   })
 
+  it('counts a half day as half, by the school rule', () => {
+    const days = buildRegisterDays(['2026-11-16'], { '2026-11-16': [{ studentId: 'a', status: 'half_day' }, { studentId: 'b', status: 'present' }] }, '2026-11-17', 90)
+    expect(days[0].rate).toBe(75)
+  })
+
   it('codes each student per day, tardy as T', () => {
     const codes = registerCodes(['a', 'b', 'c'], days, { ...records, '2026-11-17': [{ studentId: 'a', status: 'late' }] })
     expect(codes).toEqual({ a: ['P', 'T'], b: ['A', 'none'], c: ['none', 'none'] })
