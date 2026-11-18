@@ -35,7 +35,6 @@ export default defineConfig({
           filename: 'remoteEntry.js',
           exposes: {
             './StudentsModule': './src/routes/students/index.tsx',
-            './AttendanceModule': './src/routes/attendance/index.tsx',
             './EnrollmentModule': './src/routes/enrollment/index.tsx',
             './AcademicsModule': './src/bootstrap.tsx',
           },

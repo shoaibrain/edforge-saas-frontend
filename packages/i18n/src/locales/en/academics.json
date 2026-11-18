@@ -589,9 +589,6 @@
     },
     "policy": {
       "modeLabel": "Attendance mode:",
-      "dailyPresence": "Daily presence",
-      "perSection": "Per-section",
-      "dailyPresenceDescription": "A student present in any section counts present for the day; later sections show them locked.",
       "perSectionDescription": "Each section is recorded independently.",
       "dismiss": "Got it",
       "dismissAria": "Got it, dismiss attendance mode notice"
@@ -710,8 +707,6 @@
         "halfDay": "Half Day",
         "remote": "Remote"
       },
-      "dowTitle": "Day-of-Week Pattern",
-      "dowSubtitle": "Average attendance rate by weekday",
       "dowInsight": "{{minDay}} has the lowest avg attendance ({{minRate}}%). {{maxDay}} is highest.",
       "daysShort": {
         "Sunday": "Sun",
@@ -722,9 +717,7 @@
         "Friday": "Fri",
         "Saturday": "Sat"
       },
-      "trendTitle": "30-Day Attendance Rate",
       "trendEmptySubtitle": "No trend data available",
-      "trendEmpty": "No trend data available for the selected period.",
       "trendSubtitle": "Daily recorded attendance rate trend — {{start}} to {{end}}",
       "sectionCompletionTitle": "Section Completion",
       "sectionCompletionSubtitle": "Today's recording status per section",
@@ -756,122 +749,12 @@
       "showingAtRisk": "Showing {{shown}} of {{total}} at-risk student",
       "showingAtRisk_other": "Showing {{shown}} of {{total}} at-risk students",
       "noBelowThreshold": "No students below the attendance threshold",
-      "columns": {
-        "student": "Student",
-        "rate": "Rate",
-        "absent": "Absent",
-        "total": "Total",
-        "trend": "Trend"
-      },
       "trends": {
         "improving": "↑ Improving",
         "declining": "↓ Declining",
         "stable": "— Stable"
       },
-      "scopeSections": "Showing data for your sections ({{value}} students)",
-      "loadFailed": "Failed to load attendance overview",
-      "loadFailedDescription": "Please try refreshing the page. If the issue persists, contact support.",
-      "commandBar": {
-        "policyTooltip": "{{attending}} count as attending · {{excused}}",
-        "excusedAbsent": "excused counts as absent for the rate",
-        "excusedPresent": "excused counts as present for the rate",
-        "atRiskShort": "at-risk <{{pct}}%",
-        "scopeTooltip": "Attendance data is scoped to your role",
-        "scopeSchool": "School-wide",
-        "scopeMine": "My sections",
-        "export": "Export"
-      },
-      "reframe": {
-        "headline": "The {{pct}}% “school average” is a recording-coverage artifact — not real absence.",
-        "body": "Attendance is entered for only a fraction of section-days, so the blended average collapses. Among sessions actually recorded, attendance runs ~{{rate}}%. Track coverage and the recorded rate as separate signals.",
-        "record": "Record a section",
-        "ack": "Got it",
-        "ackAria": "Acknowledge and dismiss this notice"
-      },
-      "sections": {
-        "title": "Sections to record",
-        "complete": "{{done}}/{{total}} complete",
-        "coveredToday": "covered today",
-        "pickToRecord": "{{parts}} — pick one to record",
-        "allRecorded": "all sections recorded today",
-        "notStartedCount": "{{count}} not started",
-        "inProgressCount": "{{count}} in progress",
-        "trackerAria": "Coverage tracker: {{full}} fully recorded, {{partial}} partial, {{none}} not started",
-        "legendFull": "{{count}} fully",
-        "legendPartial": "{{count}} partial",
-        "legendNone": "{{count}} not started",
-        "studentsCovered": "students covered",
-        "rateAmongRecorded": "rate among recorded",
-        "statusRecorded": "fully recorded",
-        "statusPartial": "partial {{pct}}%",
-        "statusNotRecorded": "not recorded",
-        "enrolledCount": "{{count}} students",
-        "recordedBadge": "Recorded",
-        "viewEdit": "View / edit",
-        "partialCounts": "{{done}}/{{total}} marked · {{left}} left",
-        "partialBadge": "{{pct}}% done",
-        "continue": "Continue",
-        "notStartedBadge": "Not started",
-        "record": "Record",
-        "emptyScope": "No sections in your scope for this day."
-      },
-      "insight": {
-        "chronicLabel": "Chronic absence",
-        "chronicSub": "below 70% · act now",
-        "atRiskLabel": "At-risk",
-        "atRiskSub": "70–90% attendance",
-        "decliningLabel": "Declining",
-        "decliningSub": "flagged & trending down",
-        "lowestLabel": "Lowest cohort",
-        "lowestSub": "Grade {{grade}}"
-      },
-      "atRisk": {
-        "title": "At-Risk & Chronic Absence",
-        "subtitle": "Below the 90% threshold · worst first, with 30-day trend",
-        "export": "Export",
-        "filterAll": "All",
-        "filterChronic": "Chronic",
-        "filterAtRisk": "At-risk",
-        "filterAria": "Filter at-risk students by band",
-        "empty": "No students in this band."
-      },
-      "drawer": {
-        "section": "Section",
-        "subRecorded": "{{date}} · {{count}} recorded",
-        "subPartial": "{{date}} · {{done}}/{{total}} marked so far",
-        "subNew": "{{date}} · {{count}} students",
-        "editNote": "Editing a saved record — changes are logged with your name and time."
-      },
-      "gradeLevel": "Grade level",
-      "dowInsightShort": "{{day}} is the lowest weekday",
-      "gradeCompareTitle": "Grade-level comparison",
-      "gradeCompareSubtitle": "Recorded rate by grade level · worst first",
-      "gradeCompareEmpty": "No grade-level data yet.",
-      "gradeLabel": "Grade {{grade}}",
-      "trendRateNote": "Among sections that recorded · a rate, not coverage",
-      "trendAvgTarget": "avg {{avg}}% · target {{target}}%",
-      "trendAria": "30-day recorded attendance rate, averaging {{avg}} percent",
-      "updating": "Updating…",
-      "staleWarning": "Couldn’t refresh for {{date}} — showing the last loaded data.",
-      "retry": "Retry"
-    },
-    "modal": {
-      "trendTitle": "Trend over the window (recent vs earlier)",
-      "trends": {
-        "improving": "Improving",
-        "declining": "Declining",
-        "stable": "Stable"
-      },
-      "last30Days": "Last 30 Days",
-      "noRecord": "No record",
-      "total": "Total",
-      "rate": "Rate",
-      "recentRecords": "Recent Records",
-      "noRecords": "No attendance records found.",
-      "date": "Date",
-      "status": "Status",
-      "notes": "Notes",
-      "close": "Close"
+      "scopeSections": "Showing data for your sections ({{value}} students)"
     }
   },
   "common": {
@@ -4068,6 +3951,81 @@
       "leave": "Leave",
       "keepEditing": "Keep editing",
       "ngAdd": "Use NG"
+    },
+    "attendance": {
+      "weekday": {
+        "Sunday": "Sunday",
+        "Monday": "Monday",
+        "Tuesday": "Tuesday",
+        "Wednesday": "Wednesday",
+        "Thursday": "Thursday",
+        "Friday": "Friday",
+        "Saturday": "Saturday"
+      },
+      "csv": {
+        "classroom": "Classroom",
+        "grades": "Grades",
+        "teacher": "Teacher",
+        "recorded": "Students marked",
+        "students": "Students",
+        "status": "Today"
+      },
+      "prevDay": "Previous school day",
+      "nextDay": "Next school day",
+      "today": "today",
+      "dailyPresence": "Daily presence: present in any classroom counts the day",
+      "backToToday": "Back to today",
+      "markClosed": "Mark a day closed",
+      "exportDay": "This day's classrooms (CSV)",
+      "exportMonth": "Monthly attendance report",
+      "heroLabel": "Where the school's attendance stands",
+      "policyExcusedPresent": "Counts follow the attendance policy: tardy is present, excused is present",
+      "policyExcusedAbsent": "Counts follow the attendance policy: tardy is present, excused is absent",
+      "taken": "Taken today",
+      "expected": "classrooms expected today",
+      "notTakenFirst": "Not taken first ↓",
+      "atSchool": "At school so far",
+      "marked": "{{marked}} of {{total}} students marked",
+      "absentNoReason": "{{count}} absent, no reason yet",
+      "absentNoReason_other": "{{count}} absent, no reason yet",
+      "tardyPresent": "{{count}} tardy, counted present",
+      "tardyPresent_other": "{{count}} tardy, counted present",
+      "seeWho": "See who →",
+      "thisYear": "This school year",
+      "sinceJoined": "Since each student joined · {{count}} too new to judge",
+      "sinceJoined_other": "Since each student joined · {{count}} too new to judge",
+      "missing": "missing {{pct}}% or more",
+      "absentList": "Absent today, no reason yet",
+      "classroomsToday": "Classrooms today",
+      "groupLabel": "Group classrooms",
+      "by": {
+        "status": "By status",
+        "grade": "By grade",
+        "teacher": "By teacher"
+      },
+      "status": {
+        "not_taken": "Not taken",
+        "in_progress": "In progress",
+        "taken": "Taken",
+        "off": "No class"
+      },
+      "tileAria": "{{name}}: {{state}}. Open Take attendance",
+      "tilesNote": "A tile opens that classroom's Take attendance step for this date. Until meeting days are set, every open classroom is expected each school day.",
+      "recent": "Recent: last {{count}} school days",
+      "recentSub": "Share of students at school each day.",
+      "noRecent": "No school days recorded yet this year.",
+      "recentAria": "Share at school over the last {{count}} school days",
+      "line90": "90% line",
+      "watchSub": "This school year, since each student joined · worst first",
+      "noneMissing": "No student has missed that much so far.",
+      "watchLine": "{{classroom}} · missed {{missed}} of {{days}} days",
+      "tooNew": "{{count}} student with fewer than 10 school days since joining is not judged yet.",
+      "tooNew_other": "{{count}} students with fewer than 10 school days since joining are not judged yet.",
+      "textGuardians": "Text guardians of today's absentees",
+      "byWeekday": "By weekday",
+      "byWeekdaySub": "This school year · the school's week, {{first}} to {{last}}",
+      "byGrade": "By grade, this school year",
+      "byGradeSub": "Share of school days at school, each student's own grade"
     }
   }
 }

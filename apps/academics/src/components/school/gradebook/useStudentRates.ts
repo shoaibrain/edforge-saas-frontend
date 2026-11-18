@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import { getAttendanceStudentTrends } from '../../../services/academics.service'
+import { getAttendanceStudentTrends, type StudentAttendanceTrend } from '../../../services/academics.service'
 
 /** The student-trends endpoint reads at most 50 ids a call. */
 const CHUNK = 50
 
-/** Each student's attendance rate between two days, read 50 students at a time. */
-export function useStudentRates(schoolId: string, studentIds: readonly string[], from: string, to: string): { rates: Map<string, number>; isLoading: boolean } {
+/** Each student's attendance between two days (rate, school days, days absent), read 50 students at a time. */
+export function useStudentTrends(schoolId: string, studentIds: readonly string[], from: string, to: string): { trends: Map<string, StudentAttendanceTrend>; isLoading: boolean } {
   const chunks = useMemo(() => {
     const ids = [...new Set(studentIds)].sort()
     const out: string[][] = []
@@ -22,11 +22,18 @@ export function useStudentRates(schoolId: string, studentIds: readonly string[],
     })),
   })
   const stamp = queries.map((q) => q.dataUpdatedAt).join(',')
-  const rates = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const q of queries) for (const [id, trend] of Object.entries(q.data ?? {})) map.set(id, Math.min(100, trend.rate))
+  const trends = useMemo(() => {
+    const map = new Map<string, StudentAttendanceTrend>()
+    for (const q of queries) for (const [id, trend] of Object.entries(q.data ?? {})) map.set(id, trend)
     return map
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stamp])
-  return { rates, isLoading: queries.some((q) => q.isLoading) }
+  return { trends, isLoading: queries.some((q) => q.isLoading) }
+}
+
+/** Each student's attendance rate between two days, capped at 100. */
+export function useStudentRates(schoolId: string, studentIds: readonly string[], from: string, to: string): { rates: Map<string, number>; isLoading: boolean } {
+  const { trends, isLoading } = useStudentTrends(schoolId, studentIds, from, to)
+  const rates = useMemo(() => new Map([...trends].map(([id, tr]) => [id, Math.min(100, tr.rate)])), [trends])
+  return { rates, isLoading }
 }

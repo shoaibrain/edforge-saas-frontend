@@ -7,7 +7,8 @@
  *   (components/school/gradebook).
  * - Grading policies: the default policy, others, Try a score and the
  *   full-page editor (components/school/policies).
- * - Attendance: daily attendance and analytics.
+ * - Attendance: the school's day, classrooms today and patterns
+ *   (components/school/attendance).
  *
  * The `?tab=` URL is the source of truth; old `?tab=overview` links land on
  * Classrooms.
@@ -25,6 +26,7 @@ import { useCurrentAcademicYear } from '../../hooks'
 import { PoliciesTab } from '../../components/school/policies/PoliciesTab'
 import { ClassroomsTab } from '../../components/school/classrooms/ClassroomsTab'
 import { GradebookTab } from '../../components/school/gradebook/GradebookTab'
+import { AttendanceTab } from '../../components/school/attendance/AttendanceTab'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useAcademicsI18n } from '../../lib/i18n'
@@ -47,11 +49,6 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
   attendance: 'attendance',
 }
 
-// ============================================================================
-// ATTENDANCE BOARD TAB — direct import (React.lazy conflicts with Module Federation)
-// ============================================================================
-
-import { AttendanceModule } from '../attendance/index'
 
 // ============================================================================
 // CLASSROOMS MODULE (main export)
@@ -151,7 +148,7 @@ export function ClassroomsModule() {
 
             {activeTab === 'attendance' && (
               <TabErrorBoundary tabName={t('classrooms.tabs.attendanceBoard')}>
-                <AttendanceModule />
+                <AttendanceTab />
               </TabErrorBoundary>
             )}
           </motion.div>

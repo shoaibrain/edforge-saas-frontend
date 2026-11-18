@@ -158,3 +158,85 @@ export function ScatterPlot({ points, xLine, yLine, label, xLabel, yLabel }: { p
     </figure>
   )
 }
+
+export interface TrendPoint {
+  key: string
+  label: string
+  value: number | null
+}
+
+/** A line over recent days on a zoomed percent scale, with a reference line; each point reads out on hover or focus. */
+export function TrendLine({ points, line, min, label, lineLabel }: { points: readonly TrendPoint[]; line: number; min: number; label: string; lineLabel: string }) {
+  const [active, setActive] = useState<TrendPoint | null>(null)
+  const W = 520
+  const H = 160
+  const P = 24
+  const sx = (i: number) => P + (points.length <= 1 ? 0 : (i / (points.length - 1)) * (W - P * 2))
+  const sy = (v: number) => H - P - ((Math.max(min, v) - min) / (100 - min)) * (H - P * 2)
+  const valued = points.map((p, i) => ({ ...p, i })).filter((p) => p.value !== null) as (TrendPoint & { i: number; value: number })[]
+  const path = valued.map((p, j) => `${j === 0 ? 'M' : 'L'}${sx(p.i)},${sy(p.value)}`).join(' ')
+  return (
+    <figure aria-label={label} className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label={label}>
+        {[min, line, 100].map((v) => (
+          <g key={v} className="text-[rgb(var(--text-tertiary))]">
+            <line x1={P} x2={W - P} y1={sy(v)} y2={sy(v)} stroke={v === line ? 'rgb(var(--crayon-gold-ink))' : 'rgb(var(--border-secondary))'} strokeDasharray={v === line ? '4 3' : undefined} />
+            <text x={P - 4} y={sy(v) + 3} textAnchor="end" fontSize="9" fill="currentColor">{v}</text>
+          </g>
+        ))}
+        <text x={W - P} y={sy(line) - 4} textAnchor="end" fontSize="9" fill="rgb(var(--crayon-gold-ink))">{lineLabel}</text>
+        <path d={path} fill="none" stroke="rgb(var(--crayon-blue))" strokeWidth={2} />
+        {valued.map((p) => (
+          <circle
+            key={p.key}
+            cx={sx(p.i)}
+            cy={sy(p.value)}
+            r={4}
+            tabIndex={0}
+            role="img"
+            aria-label={`${p.label}: ${p.value}%`}
+            fill={p.value < line ? 'rgb(var(--crayon-red))' : 'rgb(var(--crayon-blue))'}
+            stroke="rgb(var(--background-secondary))"
+            strokeWidth={2}
+            onMouseEnter={() => setActive(p)}
+            onMouseLeave={() => setActive(null)}
+            onFocus={() => setActive(p)}
+            onBlur={() => setActive(null)}
+          />
+        ))}
+      </svg>
+      {active && (
+        <span role="status" className="pointer-events-none absolute right-2 top-2 rounded-lg bg-[rgb(var(--background-primary))] px-2.5 py-1.5 text-xs font-semibold text-[rgb(var(--text-primary))] shadow-md">
+          {active.label}: {active.value}%
+        </span>
+      )}
+    </figure>
+  )
+}
+
+/** One dot per row on a zoomed percent scale (a dot plot, so it need not start at zero), with a reference line. */
+export function DotRows({ items, min, line, label, lineLabel }: { items: readonly { key: string; label: string; value: number; note?: string }[]; min: number; line: number; label: string; lineLabel: string }) {
+  const pos = (v: number) => `${((Math.max(min, Math.min(100, v)) - min) / (100 - min)) * 100}%`
+  return (
+    <figure aria-label={label} className="flex flex-col gap-1.5">
+      <div className="relative ml-24 mr-14 h-4 text-2xs text-[rgb(var(--text-tertiary))]" aria-hidden="true">
+        {[min, line, 100].map((v) => (
+          <span key={v} className={cn('absolute -translate-x-1/2', v === line && 'font-semibold text-[rgb(var(--crayon-gold-ink))]')} style={{ left: pos(v) }}>{v === line ? lineLabel : `${v}%`}</span>
+        ))}
+      </div>
+      <ul className="flex flex-col gap-1.5">
+        {items.map((it) => (
+          <li key={it.key} className="flex items-center gap-3 text-sm" title={`${it.label}: ${it.value}%${it.note ? ` · ${it.note}` : ''}`}>
+            <span className="w-21 flex-none truncate text-right text-[rgb(var(--text-secondary))]">{it.label}</span>
+            <span className="relative h-5 flex-1">
+              <span className="absolute inset-x-0 top-1/2 h-px bg-[rgb(var(--border-secondary))]" aria-hidden="true" />
+              <span className="absolute inset-y-0 border-l border-dashed border-[rgb(var(--crayon-gold-ink))]" style={{ left: pos(line) }} aria-hidden="true" />
+              <span className={cn('absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[rgb(var(--background-secondary))]', it.value < line ? 'bg-[rgb(var(--crayon-red))]' : 'bg-[rgb(var(--crayon-blue))]')} style={{ left: pos(it.value) }} />
+            </span>
+            <b className="w-11 flex-none text-right font-semibold tabular-nums text-[rgb(var(--text-primary))]">{it.value}%</b>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  )
+}
