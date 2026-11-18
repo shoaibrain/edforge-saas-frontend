@@ -196,7 +196,7 @@ function PolicyCard({
               {bands.map((b) => (
                 <li key={b.letter} className={cn('flex flex-col items-center gap-0.5 rounded-lg px-2 py-2 text-center', b.passing ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]')}>
                   <b className="text-base font-bold">{b.letter}</b>
-                  <span className="text-2xs tabular-nums">{b.min}–{Math.round(b.max)}</span>
+                  <span className="text-2xs tabular-nums">{b.min}–{b.max}</span>
                   <span className="text-2xs tabular-nums">{t('school.policies.gpa', { gpa: b.gpa })}</span>
                   <span className="text-2xs font-semibold">{b.passing ? t('school.policies.pass') : t('school.policies.fail')}</span>
                 </li>

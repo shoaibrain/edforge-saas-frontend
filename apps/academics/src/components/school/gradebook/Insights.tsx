@@ -69,11 +69,13 @@ export function Insights({
   const [band, setBand] = useState<'upper' | 'pre'>('upper')
   const data = useMemo(() => buildInsights({ rows, books, policy, passMark, courseId, gradeOrder: sortGradeCodes }), [rows, books, policy, passMark, courseId])
   const ids = useMemo(() => data.students.map((s) => s.studentId), [data.students])
-  const { rates } = useStudentRates(schoolId, ids, yearStart, today)
+  // Wait for every classroom's grades, so the student list stops growing and earlier reads are not cancelled.
+  const allLoaded = rows.filter((r) => r.isActive).every((r) => books.has(r.id))
+  const { rates } = useStudentRates(schoolId, ids, yearStart, today, allLoaded)
   const grade = (g: string) => gradesLabel([g], t)
 
   const upper = data.students.length - data.prePrimaryCount
-  const letters = data.letters.map((l) => ({ letter: l.letter, range: `${l.min}–${Math.round(l.max)}`, count: band === 'upper' ? l.upper : l.pre, passing: l.passing }))
+  const letters = data.letters.map((l) => ({ letter: l.letter, range: `${l.min}–${l.max}`, count: band === 'upper' ? l.upper : l.pre, passing: l.passing }))
   const points = data.students
     .filter((s) => rates.has(s.studentId))
     .map((s) => ({
