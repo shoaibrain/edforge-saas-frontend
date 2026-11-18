@@ -67,8 +67,6 @@ beforeEach(() => {
   downloadCsv.mockClear()
 })
 
-const names = () => screen.getAllByRole('row').slice(1).map((r) => r.querySelector('td span span span')?.childNodes[0]?.textContent).filter(Boolean)
-
 describe('StudentsTab hero', () => {
   it('counts enrolled, today and each check from the whole roster', () => {
     render(<StudentsTab />)
