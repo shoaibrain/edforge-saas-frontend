@@ -11,8 +11,6 @@ import {
   MoreVertical,
   Eye,
   Pencil,
-  ToggleLeft,
-  ToggleRight,
   Users,
 } from 'lucide-react'
 import type { OnChangeFn, RowSelectionState } from '@tanstack/react-table'
@@ -43,7 +41,6 @@ interface SectionTableProps {
   isLoading?: boolean
   onViewSection?: (section: SectionResponseDto) => void
   onEditSection?: (section: SectionResponseDto) => void
-  onToggleActive?: (section: SectionResponseDto) => void
   onViewRoster?: (section: SectionResponseDto) => void
   /** ⑨ Selection Context Bar node — the page renders the bar in its own
    *  toolbar and passes the same node here for the table view. */
@@ -69,14 +66,12 @@ interface SectionTableProps {
 // ============================================================================
 
 interface RowActionsProps {
-  section: SectionResponseDto
   onView: () => void
   onEdit: () => void
-  onToggleActive: () => void
   onViewRoster: () => void
 }
 
-function RowActions({ section, onView, onEdit, onToggleActive, onViewRoster }: RowActionsProps) {
+function RowActions({ onView, onEdit, onViewRoster }: RowActionsProps) {
   const [isOpen, setIsOpen] = useState(false)
   const { t } = useAcademicsI18n()
 
@@ -140,28 +135,6 @@ function RowActions({ section, onView, onEdit, onToggleActive, onViewRoster }: R
               <Pencil className="w-4 h-4" />
               {t('tables.sections.actions.editSection')}
             </button>
-            <div className="border-t border-border-secondary my-1" />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                setIsOpen(false)
-                onToggleActive()
-              }}
-              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors"
-            >
-              {section.isActive ? (
-                <>
-                  <ToggleLeft className="w-4 h-4" />
-                  {t('tables.sections.actions.deactivate')}
-                </>
-              ) : (
-                <>
-                  <ToggleRight className="w-4 h-4" />
-                  {t('tables.sections.actions.activate')}
-                </>
-              )}
-            </button>
           </div>
         </>
       )}
@@ -203,7 +176,6 @@ export function SectionTable({
   isLoading,
   onViewSection,
   onEditSection,
-  onToggleActive,
   onViewRoster,
   selectionBar,
   rowSelection,
@@ -315,16 +287,14 @@ export function SectionTable({
       createActionsColumn<SectionResponseDto>({
         cell: ({ row }) => (
           <RowActions
-            section={row.original}
             onView={() => onViewSection?.(row.original)}
             onEdit={() => onEditSection?.(row.original)}
-            onToggleActive={() => onToggleActive?.(row.original)}
             onViewRoster={() => onViewRoster?.(row.original)}
           />
         ),
       }),
     ],
-    [onViewSection, onEditSection, onToggleActive, onViewRoster, t]
+    [onViewSection, onEditSection, onViewRoster, t]
   )
 
   const courseOptions = useMemo(() => {

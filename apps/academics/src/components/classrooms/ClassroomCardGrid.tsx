@@ -18,7 +18,6 @@ interface ClassroomCardGridProps {
   onLoadMore?: () => void
   onNavigate: (sectionId: string) => void
   onEdit?: (sectionId: string) => void
-  onToggleActive?: (section: SectionResponseDto) => void
 }
 
 export function ClassroomCardGrid({
@@ -30,7 +29,6 @@ export function ClassroomCardGrid({
   onLoadMore,
   onNavigate,
   onEdit,
-  onToggleActive,
 }: ClassroomCardGridProps) {
   const { t } = useAcademicsI18n()
 
@@ -66,7 +64,6 @@ export function ClassroomCardGrid({
             subjectAreaOverride={section.courseId ? subjectAreaMap?.get(section.courseId) : undefined}
             onNavigate={onNavigate}
             onEdit={onEdit}
-            onToggleActive={onToggleActive}
           />
         ))}
       </div>

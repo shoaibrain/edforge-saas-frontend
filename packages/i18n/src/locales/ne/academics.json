@@ -1047,8 +1047,6 @@
         "viewDetails": "विवरण हेर्नुहोस्",
         "viewRoster": "रोस्टर हेर्नुहोस्",
         "editSection": "सेक्सन सम्पादन गर्नुहोस्",
-        "activate": "सक्रिय गर्नुहोस्",
-        "deactivate": "निष्क्रिय गर्नुहोस्",
         "sendNotification": "सूचना पठाउनुहोस्",
         "notify": "सूचना पठाउनुहोस्"
       },
@@ -1967,8 +1965,6 @@
       "progress": "प्रगति"
     },
     "actions": {
-      "activate": "सक्रिय गर्नुहोस्",
-      "deactivate": "निष्क्रिय गर्नुहोस्",
       "sendNotification": "सूचना पठाउनुहोस्",
       "newClassroom": "नयाँ कक्षा",
       "newSection": "नयाँ सेक्सन",
@@ -2200,8 +2196,6 @@
       "reviewSections": "सेक्सनहरू समीक्षा गर्नुहोस्"
     },
     "selection": {
-      "noInactive": "चयनमा निष्क्रिय सेक्सन छैन",
-      "noActive": "चयनमा सक्रिय सेक्सन छैन",
       "peekSeats": "{{enrolled}}/{{cap}} सिटमा"
     },
     "page": {

@@ -1047,8 +1047,6 @@
         "viewDetails": "View Details",
         "viewRoster": "View Roster",
         "editSection": "Edit Section",
-        "activate": "Activate",
-        "deactivate": "Deactivate",
         "sendNotification": "Send notification",
         "notify": "Notify"
       },
@@ -1967,8 +1965,6 @@
       "progress": "Progress"
     },
     "actions": {
-      "activate": "Activate",
-      "deactivate": "Deactivate",
       "sendNotification": "Send notification",
       "newClassroom": "New classroom",
       "newSection": "New Section",
@@ -2200,8 +2196,6 @@
       "reviewSections": "Review sections"
     },
     "selection": {
-      "noInactive": "No inactive sections in the selection",
-      "noActive": "No active sections in the selection",
       "peekSeats": "{{enrolled}}/{{cap}} seated"
     },
     "page": {

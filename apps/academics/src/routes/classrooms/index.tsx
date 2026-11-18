@@ -37,8 +37,6 @@ import {
   LayoutGrid,
   List,
   Send,
-  ToggleLeft,
-  ToggleRight,
   Building2,
   Gauge,
 } from 'lucide-react'
@@ -70,14 +68,12 @@ import {
   useSections,
   flattenSectionPages,
   getSectionTotalFromPages,
-  useUpdateSection,
   useSectionRoster,
 } from '../../hooks/useSections'
 import { useCourses, flattenCoursePages } from '../../hooks/useCourses'
 import { useSchoolStaff, flattenStaffData, getStaffDisplayName } from '../../hooks/useStaff'
 import { useAcademicYears } from '../../hooks/useSchool'
 import { SectionTable } from '../../components/scheduling/SectionTable'
-import { BulkSectionStatusModal } from '../../components/scheduling/BulkSectionStatusModal'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { ClassroomCardGrid } from '../../components/classrooms/ClassroomCardGrid'
 
@@ -166,7 +162,6 @@ function OverviewTab() {
   const sections = flattenSectionPages(sectionsData)
   const allSections = search.search ? flattenSectionPages(unsearchedData) : sections
   const total = getSectionTotalFromPages(sectionsData)
-  const updateMutation = useUpdateSection()
 
   // Facet option sources (Course · Teacher · Year) — reused by the unified toolbar.
   const { data: coursesData } = useCourses({ schoolId, filters: { isActive: true }, limit: 100, enabled: !!schoolId })
@@ -227,57 +222,17 @@ function OverviewTab() {
     },
   ]
 
-  const handleToggleActive = async (section: SectionResponseDto) => {
-    await updateMutation.mutateAsync({
-      sectionId: section.sectionId,
-      schoolId,
-      data: { isActive: !section.isActive } as any,
-    })
-  }
-
-  // Bulk activate / deactivate — lift selection so the modal can clear it.
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const [bulkStatusTarget, setBulkStatusTarget] = useState<{
-    rows: SectionResponseDto[]
-    targetActive: boolean
-  } | null>(null)
 
-  // ⑨ Selection Context Bar — state-aware matrix (retires the floating pill).
-  // Activate applies only to selected INACTIVE sections, Deactivate only to
-  // ACTIVE ones (subset chips + confirm-on-subset); both lock visibly without
-  // scheduling:edit. Notify stays a coming-soon toast.
+  // No Activate / Deactivate: the update endpoint ignores isActive and still
+  // reports success. Classrooms close from their own page.
   const selectedSections = useMemo(() => {
     const ids = new Set(Object.keys(rowSelection))
     return sections.filter((s) => ids.has(s.sectionId))
   }, [rowSelection, sections])
 
-  const selectionActions = useMemo<SelectionAction[]>(() => {
-    const byId = new Map(selectedSections.map((s) => [s.sectionId, s]))
-    const rowsFor = (ids: string[]) =>
-      ids.map((id) => byId.get(id)).filter((s): s is SectionResponseDto => !!s)
-    const inactiveIds = selectedSections.filter((s) => !s.isActive).map((s) => s.sectionId)
-    const activeIds = selectedSections.filter((s) => s.isActive).map((s) => s.sectionId)
-    return [
-      {
-        id: 'activate',
-        label: t('classrooms.actions.activate'),
-        icon: <ToggleRight className="h-3.5 w-3.5" />,
-        applicableIds: inactiveIds,
-        locked: !schedPerms.edit,
-        lockedReason: t('studentsModule.bulk.requiresAdmin'),
-        disabledReason: t('classrooms.selection.noInactive'),
-        onAction: (ids) => setBulkStatusTarget({ rows: rowsFor(ids), targetActive: true }),
-      },
-      {
-        id: 'deactivate',
-        label: t('classrooms.actions.deactivate'),
-        icon: <ToggleLeft className="h-3.5 w-3.5" />,
-        applicableIds: activeIds,
-        locked: !schedPerms.edit,
-        lockedReason: t('studentsModule.bulk.requiresAdmin'),
-        disabledReason: t('classrooms.selection.noActive'),
-        onAction: (ids) => setBulkStatusTarget({ rows: rowsFor(ids), targetActive: false }),
-      },
+  const selectionActions = useMemo<SelectionAction[]>(
+    () => [
       {
         id: 'notify',
         label: t('classrooms.actions.sendNotification'),
@@ -285,8 +240,9 @@ function OverviewTab() {
         applicableIds: selectedSections.map((s) => s.sectionId),
         onAction: (ids) => toast.info(t('classrooms.toast.notifyComingSoon', { count: ids.length })),
       },
-    ]
-  }, [selectedSections, schedPerms.edit, t])
+    ],
+    [selectedSections, t],
+  )
 
   const singleSection = selectedSections.length === 1 ? selectedSections[0] : null
   const selectionBar = (
@@ -487,7 +443,6 @@ function OverviewTab() {
               onLoadMore={() => fetchNextPage()}
               onNavigate={(id) => navigate({ to: `/classrooms/${id}` })}
               onEdit={schedPerms.edit ? (id) => navigate({ to: `/classrooms/${id}/edit` }) : undefined}
-              onToggleActive={schedPerms.edit ? handleToggleActive : undefined}
             />
           </div>
         ) : (
@@ -507,7 +462,6 @@ function OverviewTab() {
             className="!rounded-t-none !border-t-0"
             onViewSection={handleNavigateToDetail}
             onEditSection={schedPerms.edit ? handleNavigateToEdit : undefined}
-            onToggleActive={schedPerms.edit ? handleToggleActive : undefined}
             onViewRoster={handleNavigateToDetail}
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
@@ -515,15 +469,6 @@ function OverviewTab() {
         )}
       </div>
 
-      {/* Bulk activate / deactivate modal (#224) */}
-      <BulkSectionStatusModal
-        open={!!bulkStatusTarget}
-        sections={bulkStatusTarget?.rows ?? []}
-        targetActive={bulkStatusTarget?.targetActive ?? true}
-        schoolId={schoolId}
-        onClose={() => setBulkStatusTarget(null)}
-        onComplete={() => setRowSelection({})}
-      />
     </div>
   )
 }
