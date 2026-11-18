@@ -936,7 +936,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   type="button"
                   variant="outline"
                   disabled={enrolled > 0}
-                  onClick={() => classroomBackendPending('close')}
+                  onClick={() => classroomBackendPending('close', { everyClick: true })}
                   className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))] disabled:border-[rgb(var(--border-primary))] disabled:text-[rgb(var(--text-tertiary))]"
                 >
                   {tp('close.action')}

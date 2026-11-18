@@ -118,6 +118,11 @@ describe('StudentPanel', () => {
     expect(screen.getByText(/2083/)).toHaveTextContent('May 16, 2026')
   })
 
+  it('says day for a single recorded day', () => {
+    renderPanel({ row: { ...row, attendance: { rate: 100, series: [100], trend: 'stable', totalDays: 1, absentDays: 0 }, lowAttendance: false } })
+    expect(screen.getByText('Absent 0 of 1 day')).toBeInTheDocument()
+  })
+
   it('lists the newest five graded items and says how many more', () => {
     renderPanel()
     expect(screen.getByText('E · 30% · below pass')).toBeInTheDocument()
@@ -162,6 +167,7 @@ describe('StudentPanel', () => {
     const { onRemoved, onClose } = renderPanel()
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
     const confirm = screen.getByRole('group', { name: 'Remove Aashiya from this classroom?' })
+    expect(screen.getByText('Remove Aashiya from this classroom?')).toHaveFocus()
     expect(within(confirm).getByText(/Aashiya's attendance and marks stay on the record\. The place here ends today, .+2083, and the seat frees up\./)).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).toBeNull()
 
@@ -171,6 +177,7 @@ describe('StudentPanel', () => {
     await user.keyboard('{Escape}')
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.queryByRole('group', { name: /Remove Aashiya/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Remove from classroom' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))

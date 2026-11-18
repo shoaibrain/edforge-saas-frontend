@@ -94,7 +94,7 @@ export function RosterWorkspace({
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           {t('classrooms.people.add.back')}
         </button>
-        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-[rgb(var(--text-primary))] focus:outline-none">
+        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-[rgb(var(--text-primary))] !outline-none">
           {t('classrooms.people.roster.title')}
         </h2>
         <p className="text-sm text-[rgb(var(--text-secondary))]">
@@ -132,6 +132,7 @@ export function RosterWorkspace({
 
           <Select
             label={t('classrooms.people.roster.order')}
+            optionalText={null}
             value={order}
             onChange={(v) => v && setOrder(v as RosterOrder)}
             options={ORDERS.map((o) => ({ value: o, label: t(`classrooms.people.roster.orders.${o}`) }))}
@@ -140,7 +141,7 @@ export function RosterWorkspace({
           <div className="flex flex-col gap-2">
             <PdfAction
               label={t('classrooms.people.roster.download')}
-              onClick={() => classroomBackendPending('roster')}
+              onClick={() => classroomBackendPending('roster', { everyClick: true })}
               disabled={rows.length === 0}
               disabledReason={rows.length === 0 ? t('classrooms.people.roster.nobody') : undefined}
               className="w-fit"

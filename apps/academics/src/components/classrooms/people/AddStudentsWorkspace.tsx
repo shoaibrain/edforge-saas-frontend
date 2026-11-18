@@ -155,7 +155,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           {t('classrooms.people.add.back')}
         </button>
-        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-[rgb(var(--text-primary))] focus:outline-none">
+        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold text-[rgb(var(--text-primary))] !outline-none">
           {t('classrooms.people.add.title')}
         </h2>
         <p className="text-sm text-[rgb(var(--text-secondary))]">
@@ -267,7 +267,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => classroomBackendPending('move')}
+                            onClick={() => classroomBackendPending('move', { everyClick: true })}
                             aria-label={t('classrooms.people.add.moveHereFor', { name: c.name })}
                             aria-describedby={`add-why-${c.studentId}`}
                           >

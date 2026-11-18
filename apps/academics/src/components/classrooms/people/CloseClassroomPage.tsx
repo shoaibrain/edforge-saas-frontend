@@ -78,7 +78,9 @@ export function CloseClassroomPage({
   const students = roster.data?.students ?? []
   const inGrade = students.filter((s) => courseGrades.length === 0 || (s.currentGradeLevel && isGradeInList(s.currentGradeLevel, courseGrades)))
   const otherGrades = students.filter((s) => !inGrade.includes(s))
-  const otherGradeList = gradeCounts(otherGrades.map((s) => ({ grade: s.currentGradeLevel ?? '' }))).map((g) => gradeLabel(g.grade, t))
+  const gradesOf = (list: typeof students) => gradeCounts(list.map((s) => ({ grade: s.currentGradeLevel ?? '' }))).map((g) => gradeLabel(g.grade, t))
+  const inGradeList = gradesOf(inGrade)
+  const otherGradeList = gradesOf(otherGrades)
   const names = (list: typeof students) => {
     const first = list.slice(0, NAMES_SHOWN).map((s) => firstName(s.studentName ?? s.studentNumber ?? ''))
     return list.length > NAMES_SHOWN ? `${first.join(', ')} +${list.length - NAMES_SHOWN}` : first.join(', ')
@@ -113,7 +115,7 @@ export function CloseClassroomPage({
           <Archive className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-[rgb(var(--text-primary))] focus:outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-[rgb(var(--text-primary))] !outline-none">
             {t('classrooms.close.title', { name: title })}
           </h2>
           <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.close.subtitle')}</p>
@@ -133,20 +135,24 @@ export function CloseClassroomPage({
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <p className="text-sm">
                     <b className="font-semibold text-[rgb(var(--text-primary))]">
-                      {courseGrades.length > 0
-                        ? t('classrooms.close.inGradeGroup', { count: inGrade.length, grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') })
+                      {courseGrades.length > 0 && inGradeList.length > 0
+                        ? t('classrooms.close.inGradeGroup', { count: inGrade.length, grades: inGradeList.join(', ') })
                         : t('classrooms.close.allGroup', { count: inGrade.length })}
                     </b>{' '}
                     <span className="text-[rgb(var(--text-tertiary))]">· {names(inGrade)}</span>
                   </p>
-                  <Select
-                    label={t('classrooms.close.moveTo')}
-                    value={moveChoice}
-                    onChange={(v) => v && setMoveTo(v)}
-                    options={[...targets, { value: END_HERE, label: t('classrooms.close.endHere') }]}
-                    className="max-w-md"
-                  />
-                  {targets.length === 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.close.noTargets')}</p>}
+                  {targets.length > 0 ? (
+                    <Select
+                      label={t('classrooms.close.moveTo')}
+                      optionalText={null}
+                      value={moveChoice}
+                      onChange={(v) => v && setMoveTo(v)}
+                      options={[...targets, { value: END_HERE, label: t('classrooms.close.endHere') }]}
+                      className="max-w-md"
+                    />
+                  ) : (
+                    <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.close.noTargets')}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -203,7 +209,7 @@ export function CloseClassroomPage({
       </Step>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] px-6 py-4">
-        <Button variant="danger" onClick={() => classroomBackendPending('close')}>
+        <Button variant="danger" onClick={() => classroomBackendPending('close', { everyClick: true })}>
           {isToday ? t('classrooms.close.closeToday') : t('classrooms.close.closeOn', { date: longDate(closesOn, calendar) })}
         </Button>
         <Button variant="ghost" onClick={onCancel}>

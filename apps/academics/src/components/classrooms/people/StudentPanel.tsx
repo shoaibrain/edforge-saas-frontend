@@ -50,8 +50,8 @@ function Block({ title, children, className }: { title?: string; children: React
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-[rgb(var(--text-secondary))]">{label}</span>
-      {children}
+      <span className="shrink-0 whitespace-nowrap text-[rgb(var(--text-secondary))]">{label}</span>
+      <span className="min-w-0 text-right">{children}</span>
     </div>
   )
 }
@@ -69,7 +69,7 @@ function AttendanceBlock({ row, thresholds, t }: { row: PeopleRow; thresholds: P
       <div className="flex items-end gap-4">
         <div>
           <div className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{a.rate}%</div>
-          <div className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.panel.absentDays', { absent: a.absentDays, total: a.totalDays })}</div>
+          <div className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.panel.absentDays', { absent: a.absentDays, total: a.totalDays, count: a.totalDays })}</div>
         </div>
         {series.length > 1 && (
           <svg
@@ -203,7 +203,11 @@ export function StudentPanel({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const confirmRef = useRef<HTMLParagraphElement>(null)
+  const footerRef = useRef<HTMLDivElement>(null)
+  const removeRef = useRef<HTMLButtonElement>(null)
   const [removing, setRemoving] = useState(false)
+  const opened = useRef(false)
   const [busy, setBusy] = useState(false)
   const regional = getSchoolContext().resolvedSettings
   const calendar = regional?.calendarSystem ?? 'gregorian'
@@ -213,6 +217,18 @@ export function StudentPanel({
   useEffect(() => {
     headingRef.current?.focus()
   }, [])
+
+  // The confirm step opens at the bottom of a panel that scrolls on its own:
+  // bring its buttons into view and read its question; Keep returns to Remove.
+  useEffect(() => {
+    if (removing) {
+      opened.current = true
+      confirmRef.current?.focus({ preventScroll: true })
+      footerRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+    } else if (opened.current) {
+      removeRef.current?.focus()
+    }
+  }, [removing])
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || busy) return
@@ -251,7 +267,7 @@ export function StudentPanel({
       <div className="flex items-start gap-3.5 border-b border-[rgb(var(--border-secondary))] px-5 pb-4 pt-5">
         <Face row={row} size="xl" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 id="student-panel-name" ref={headingRef} tabIndex={-1} className="text-lg font-bold text-[rgb(var(--text-primary))] focus:outline-none">
+          <h3 id="student-panel-name" ref={headingRef} tabIndex={-1} className="text-lg font-bold text-[rgb(var(--text-primary))] !outline-none">
             {row.name}
           </h3>
           <span className="font-mono text-xs text-[rgb(var(--text-tertiary))]">{row.number}</span>
@@ -301,7 +317,7 @@ export function StudentPanel({
       {removing ? (
         <>
           <div role="group" aria-labelledby="student-panel-remove" className="flex flex-col gap-2.5 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--state-danger-bg)/0.35)] px-5 py-4">
-            <p id="student-panel-remove" className="font-semibold text-[rgb(var(--text-primary))]">
+            <p id="student-panel-remove" ref={confirmRef} tabIndex={-1} className="font-semibold text-[rgb(var(--text-primary))] !outline-none">
               {t('classrooms.people.panel.removeTitle', { name: first })}
             </p>
             <p className="text-sm text-[rgb(var(--text-secondary))]">
@@ -316,7 +332,7 @@ export function StudentPanel({
               <span>{t('classrooms.people.panel.whatStays', { name: first, date: longDate(today, calendar) })}</span>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 bg-[rgb(var(--background-primary))] px-5 py-4">
+          <div ref={footerRef} className="flex flex-wrap items-center gap-2 bg-[rgb(var(--background-primary))] px-5 py-4">
             <Button variant="danger" onClick={remove} disabled={busy} isLoading={busy}>
               {t('classrooms.people.panel.remove')}
             </Button>
@@ -332,6 +348,7 @@ export function StudentPanel({
           </Button>
           <span className="flex-1" />
           <Button
+            ref={removeRef}
             variant="outline"
             size="sm"
             onClick={() => setRemoving(true)}

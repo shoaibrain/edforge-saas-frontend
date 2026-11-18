@@ -163,7 +163,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
 
         <section aria-labelledby="people-students" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 id="people-students" tabIndex={-1} className="text-lg font-semibold text-[rgb(var(--text-primary))] focus:outline-none">{t('classrooms.people.students')}</h2>
+            <h2 id="people-students" tabIndex={-1} className="text-lg font-semibold text-[rgb(var(--text-primary))] !outline-none">{t('classrooms.people.students')}</h2>
             <span className="inline-flex items-center gap-2.5 text-sm text-[rgb(var(--text-secondary))]">
               <span className="h-2 w-40 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                 <span className="block h-full rounded-full bg-[rgb(var(--crayon-violet))]" style={{ width: `${seatPct}%` }} />
