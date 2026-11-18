@@ -6,7 +6,7 @@
  */
 
 import { useState } from 'react'
-import { MoreHorizontal, Pencil, ToggleLeft, ToggleRight } from 'lucide-react'
+import { MoreHorizontal, Pencil } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getCapacityPercent } from '../../schemas/section.form'
 import { getColorForSubjectArea } from '../../lib/classroom-colors'
@@ -20,10 +20,9 @@ interface ClassroomCardProps {
   subjectAreaOverride?: string
   onNavigate: (sectionId: string) => void
   onEdit?: (sectionId: string) => void
-  onToggleActive?: (section: SectionResponseDto) => void
 }
 
-export function ClassroomCard({ section, subjectAreaOverride, onNavigate, onEdit, onToggleActive }: ClassroomCardProps) {
+export function ClassroomCard({ section, subjectAreaOverride, onNavigate, onEdit }: ClassroomCardProps) {
   const { t, formatNumber } = useAcademicsI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const subjectArea = section.subjectArea ?? subjectAreaOverride
@@ -75,7 +74,7 @@ export function ClassroomCard({ section, subjectAreaOverride, onNavigate, onEdit
           </div>
 
           {/* Actions menu (three-dot) */}
-          {(onEdit || onToggleActive) && (
+          {onEdit && (
             <div className="relative flex-shrink-0">
               <button
                 type="button"
@@ -91,27 +90,15 @@ export function ClassroomCard({ section, subjectAreaOverride, onNavigate, onEdit
                 <>
                   <div className="fixed inset-0 z-10" onClick={(e) => { e.stopPropagation(); setMenuOpen(false) }} aria-hidden="true" />
                   <div className="absolute right-0 z-20 mt-1 w-44 rounded-lg bg-surface-primary border border-border-primary shadow-lg py-1" role="menu" aria-label={t('classrooms.aria.sectionActions')}>
-                    {onEdit && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onEdit(section.sectionId) }}
-                        className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors"
-                      >
-                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                        {t('classrooms.actions.edit')}
-                      </button>
-                    )}
-                    {onToggleActive && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onToggleActive(section) }}
-                        className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors"
-                      >
-                        {section.isActive ? <><ToggleLeft className="w-3.5 h-3.5" aria-hidden="true" />{t('classrooms.actions.deactivate')}</> : <><ToggleRight className="w-3.5 h-3.5" aria-hidden="true" />{t('classrooms.actions.activate')}</>}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={(e) => { e.stopPropagation(); setMenuOpen(false); onEdit(section.sectionId) }}
+                      className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      {t('classrooms.actions.edit')}
+                    </button>
                   </div>
                 </>
               )}

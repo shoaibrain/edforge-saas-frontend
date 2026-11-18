@@ -18,6 +18,7 @@ export type PendingEndpoint =
   | 'GET /academics/sections/:id/impact'
   | 'POST /academics/sections/:id/close'
   | 'GET /academics/sections/:id/roster.pdf'
+  | 'POST /academics/sections/:id/students/:studentId/move'
   | 'POST|PATCH /academics/sections · meetings[]'
   | 'POST|PATCH /academics/sections · staff[] with positions'
   | 'POST|PATCH /academics/sections · educationalEnvironment, instructionLanguage'

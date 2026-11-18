@@ -12,7 +12,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Info, Phone, UserMinus, X } from 'lucide-react'
-import { formatSchoolDate, type SectionResponseDto } from '@aibrains/shared-types'
+import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Button, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -20,21 +20,12 @@ import { sectionKeys, useStudentSections } from '../../../hooks/useSections'
 import { useStudent } from '../../../hooks/useStudents'
 import { parseApiError, removeStudentFromSection } from '../../../services/academics.service'
 import { classroomName, firstName, primaryGuardian, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
+import { adDate, longDate } from '../../../lib/school-date'
 import { UserAvatar } from '../../common/UserAvatar'
 import { Face, GradeChip, Mark, TODAY_BADGE, type Translate } from './PeopleViews'
 import { schoolToday } from './usePeopleData'
 
 const ITEMS_SHOWN = 5
-
-/** "16 May 2026"-style AD date for a calendar day, read in UTC so it never shifts a day. */
-function adDate(day: string): string {
-  const d = new Date(`${day}T00:00:00Z`)
-  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
-}
-
-function longDate(day: string, calendar: string): string {
-  return calendar === 'bikram_sambat' ? formatSchoolDate(day, calendar, 'long') : adDate(day)
-}
 
 function SchoolDay({ iso, calendar }: { iso: string; calendar: string }) {
   const day = iso.slice(0, 10)

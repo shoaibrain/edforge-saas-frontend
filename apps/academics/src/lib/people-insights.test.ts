@@ -7,6 +7,7 @@ import {
   filterPeople,
   firstName,
   gradeCounts,
+  latestByStudent,
   primaryGuardian,
   sortPeople,
   sparkPoints,
@@ -160,5 +161,16 @@ describe('student panel helpers', () => {
     expect(primaryGuardian([{ id: 1, isPrimary: false }, { id: 2, isPrimary: false }])).toEqual({ id: 1, isPrimary: false })
     expect(primaryGuardian(undefined)).toBeNull()
     expect(firstName('Aashiya Khatun')).toBe('Aashiya')
+  })
+})
+
+describe('latestByStudent', () => {
+  it('keeps one record per student, the most recent', () => {
+    const latest = latestByStudent([
+      { studentId: 'a', updatedAt: '2026-05-01', n: 1 },
+      { studentId: 'a', updatedAt: '2026-06-01', n: 2 },
+      { studentId: 'b', updatedAt: '2026-04-01', n: 3 },
+    ])
+    expect([...latest.values()].map((g) => g.n)).toEqual([2, 3])
   })
 })

@@ -178,7 +178,7 @@ describe('classroomBackendPending', () => {
 
   it('covers every feature the plan stubs', () => {
     expect(Object.keys(CLASSROOM_PENDING).sort()).toEqual(
-      ['availability', 'checks', 'close', 'effectiveDate', 'environment', 'impact', 'meetings', 'roster', 'staffRoles'].sort(),
+      ['availability', 'checks', 'close', 'effectiveDate', 'environment', 'impact', 'meetings', 'move', 'roster', 'staffRoles'].sort(),
     )
   })
 })
