@@ -4537,6 +4537,54 @@
         "label": "About these courses",
         "offered": "A course is what is taught; a classroom is who teaches it, to whom, this year. Offered counts this year's classrooms.",
         "gradeNames": "Your school's grade names stay as they are. Reports use the reporting body's grade bands; that mapping happens when a report is made."
+      },
+      "listLabel": "Courses",
+      "selectAllShown": "Select all shown",
+      "col": {
+        "course": "Course",
+        "grades": "Grades",
+        "credits": "Credit hours",
+        "open": "Open"
+      },
+      "select": "Select {{name}}",
+      "quickLookAt": "Quick look at {{name}}",
+      "toCheckCount": "{{count}} to check",
+      "toCheckCount_other": "{{count}} to check",
+      "noBand": "No grade band",
+      "groupLabel": "Group by",
+      "groupBy": {
+        "subject": "Group by subject",
+        "band": "Group by grade band",
+        "requirement": "Group by requirement",
+        "none": "No groups"
+      },
+      "viewLabel": "View",
+      "catalogView": "Catalog",
+      "listView": "List",
+      "selectedCount": "{{count}} selected",
+      "selectedCount_other": "{{count}} selected",
+      "exportThese": "Export these",
+      "makeInactive": "Make inactive",
+      "clear": "Clear",
+      "closeQuickLook": "Close quick look",
+      "soon": "Soon",
+      "ql": {
+        "offered": "Offered this year",
+        "openClassroom": "Open a classroom for this course",
+        "classification": "Classification",
+        "subject": "Academic subject",
+        "curriculum": "Curriculum",
+        "runs": "Runs for",
+        "periods": "{{count}} period a week",
+        "periods_other": "{{count}} periods a week",
+        "needs": "Needs first",
+        "notSet": "Not set",
+        "standards": "Standards",
+        "standardsBody": "Learning outcomes this course covers, from the school's curriculum framework.",
+        "description": "Description",
+        "openCourse": "Open course",
+        "edit": "Edit",
+        "more": "More for {{name}}"
       }
     }
   }

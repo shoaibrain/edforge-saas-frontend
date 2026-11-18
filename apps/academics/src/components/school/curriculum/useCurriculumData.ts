@@ -19,6 +19,15 @@ export interface CourseUsage {
   students: number
 }
 
+export interface CourseClassroom {
+  sectionId: string
+  title: string
+  teacherName: string | null
+  enrolled: number
+  max: number | null
+  period: string | null
+}
+
 export interface CurriculumYear {
   yearId: string
   name: string
@@ -28,6 +37,7 @@ export interface CurriculumData {
   year: CurriculumYear | null
   facts: CourseFacts<CourseResponseDto>[]
   usage: ReadonlyMap<string, CourseUsage>
+  classroomsByCourse: ReadonlyMap<string, CourseClassroom[]>
   schoolGrades: string[]
   gradeLabels: ReadonlyMap<string, string>
   studentsByGrade: Readonly<Record<string, number>> | null
@@ -64,8 +74,27 @@ export function useCurriculumData(schoolId: string): CurriculumData {
     return map
   }, [sections])
 
+  const classroomsByCourse = useMemo(() => {
+    const map = new Map<string, CourseClassroom[]>()
+    for (const s of sections) {
+      if (!s.courseId) continue
+      const list = map.get(s.courseId) ?? []
+      list.push({
+        sectionId: s.sectionId,
+        title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber ?? ''}`.trim(),
+        teacherName: s.primaryTeacherName || null,
+        enrolled: s.currentEnrollment ?? 0,
+        max: s.maxEnrollment ?? null,
+        period: s.periodName ?? null,
+      })
+      map.set(s.courseId, list)
+    }
+    return map
+  }, [sections])
+
   return {
     year,
+    classroomsByCourse,
     facts,
     usage,
     schoolGrades,

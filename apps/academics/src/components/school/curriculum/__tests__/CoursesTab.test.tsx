@@ -7,6 +7,8 @@ import { courseFacts, type CurriculumCourse } from '../../../../lib/school/curri
 import { CoursesTab } from '../CoursesTab'
 
 let search: Record<string, unknown> = {}
+const backendPending = vi.fn()
+const perms = { edit: true }
 const navigate = vi.fn((opts: { to?: string; search?: unknown }) => {
   if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
 })
@@ -20,7 +22,8 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: false }) }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: perms.edit }) }))
+vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 
 function c(id: string, name: string, grades: string[], extra: Partial<CurriculumCourse> = {}): CurriculumCourse {
@@ -43,6 +46,7 @@ vi.mock('../useCurriculumData', () => ({
     year: { yearId: 'y83', name: '2083' },
     facts: courseFacts(courses, SCHOOL),
     usage: new Map([['opt910', { classrooms: 1, students: 29 }]]),
+    classroomsByCourse: new Map([['opt910', [{ sectionId: 's1', title: 'Opt. Math, Grade 9/10 Split', teacherName: 'John Smith', enrolled: 29, max: 30, period: 'Period 3' }]]]),
     schoolGrades: SCHOOL,
     gradeLabels: new Map(),
     studentsByGrade: { '4': 20, '11': 1 },
@@ -54,6 +58,8 @@ vi.mock('../useCurriculumData', () => ({
 beforeEach(() => {
   search = {}
   navigate.mockClear()
+  backendPending.mockClear()
+  perms.edit = true
 })
 
 const tiles = () => screen.getAllByRole('link').map((a) => a.getAttribute('href'))
@@ -115,5 +121,55 @@ describe('CoursesTab catalog', () => {
     render(<CoursesTab />)
     await userEvent.click(screen.getByRole('button', { name: 'Show them' }))
     expect(tiles()).toEqual(['/curriculum/smoke'])
+  })
+})
+
+describe('CoursesTab list', () => {
+  it('groups rows by grade band through the URL, a multi-band course under each', () => {
+    search = { view: 'list', group: 'band' }
+    render(<CoursesTab />)
+    const grid = screen.getByRole('grid', { name: 'Courses' })
+    const heads = within(grid).getAllByRole('row').map((r) => r.textContent).filter((x) => x?.includes('·'))
+    expect(heads.slice(0, 4)).toEqual(['Pre-primary · 1', 'Basic · Grades 4–5 · 2', 'Basic · Grades 6–8 · 3', 'Secondary · Grades 9–10 · 1'])
+  })
+
+  it('selection offers Export these and Make inactive, which waits on the backend', async () => {
+    search = { view: 'list' }
+    render(<CoursesTab />)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Algebra I ALG1' }))
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Make inactive' }))
+    expect(backendPending).toHaveBeenCalledWith('Make inactive', ['PATCH /academics/courses/:id · isActive, requirement, archive (edforge#1254)'], { everyClick: true })
+  })
+
+  it('hides Make inactive without edit permission', async () => {
+    perms.edit = false
+    search = { view: 'list' }
+    render(<CoursesTab />)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Algebra I ALG1' }))
+    expect(screen.queryByRole('button', { name: 'Make inactive' })).not.toBeInTheDocument()
+  })
+
+  it('the chevron opens the quick look with this year\'s classrooms and classification', async () => {
+    search = { view: 'list' }
+    const view = render(<CoursesTab />)
+    await userEvent.click(screen.getByRole('button', { name: 'Quick look at Opt. Mathematics OPT910' }))
+    expect(search.sel).toBe('opt910')
+    view.rerender(<CoursesTab />)
+    const ql = screen.getByRole('complementary', { name: 'Opt. Mathematics' })
+    expect(within(ql).getByText('Opt. Math, Grade 9/10 Split')).toBeInTheDocument()
+    expect(within(ql).getByText('John Smith · Period 3')).toBeInTheDocument()
+    expect(within(ql).getByText('29 / 30')).toBeInTheDocument()
+    expect(within(ql).getByText('Optional Mathematics')).toBeInTheDocument()
+    expect(within(ql).getByText('4 credit hours')).toBeInTheDocument()
+  })
+
+  it('the quick look lists what to check', () => {
+    search = { view: 'list', sel: 'alg1' }
+    render(<CoursesTab />)
+    const ql = screen.getByRole('complementary', { name: 'Algebra I' })
+    expect(within(ql).getByText('No academic subject: reports file it under a rollup')).toBeInTheDocument()
+    expect(within(ql).getByText('Same name and grades as another course')).toBeInTheDocument()
+    expect(within(ql).getByText('Not offered this year')).toBeInTheDocument()
   })
 })
