@@ -49,7 +49,7 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
       { termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2027-01-14', sequence: 1, isCurrent: true, gradesDueDate: '2027-01-14' },
       { termId: 't2', name: 'Second term', startDate: '2027-01-15', endDate: '2027-04-13', sequence: 2, isCurrent: false },
     ],
-    policy: { name: 'Standard grading', minimumPassingGrade: 35, letterGrades: [{ letter: 'A+', minPercentage: 90, maxPercentage: 100, gpaPoints: 4 }, { letter: 'E', minPercentage: 0, maxPercentage: 34.99, gpaPoints: 0 }] },
+    policy: { policyName: 'Standard grading', minimumPassingGrade: 35, letterGrades: [{ letter: 'A+', minPercentage: 90, maxPercentage: 100, gpaPoints: 4 }, { letter: 'E', minPercentage: 0, maxPercentage: 34.99, gpaPoints: 0 }] },
     years: [{ yearId: 'y', name: '2083', isCurrent: true }],
     year: { yearId: 'y', name: '2083', isCurrent: true },
     term: { termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2027-01-14', sequence: 1, isCurrent: true, gradesDueDate: '2027-01-14' },

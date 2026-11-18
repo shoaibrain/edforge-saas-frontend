@@ -108,7 +108,7 @@ export function GradebookTab() {
   const bands = letterBands(policy)
   const policyLine = policy
     ? [
-        policy.name,
+        policy.policyName,
         pass !== null ? t('school.gradebook.passMark', { mark: pass }) : null,
         bands.length ? `${bands[0].letter} – ${bands[bands.length - 1].letter}` : null,
       ]
