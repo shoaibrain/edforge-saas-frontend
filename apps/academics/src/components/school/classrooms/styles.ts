@@ -1,0 +1,15 @@
+import type { MarksTone } from '../../../lib/school/classrooms'
+
+export const MARK_TONE: Record<MarksTone, string> = {
+  plain: 'font-semibold text-[rgb(var(--text-primary))]',
+  warn: 'font-semibold text-[rgb(var(--state-warning-fg))]',
+  dim: 'font-medium text-[rgb(var(--text-tertiary))]',
+}
+
+export const CARD_ACTION =
+  'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+
+export const ICON_BUTTON =
+  'grid h-8 w-8 flex-none place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+
+export const LIST_COLUMNS = 'grid grid-cols-[28px_minmax(220px,2fr)_110px_minmax(140px,1fr)_140px_150px_36px] items-center gap-3'

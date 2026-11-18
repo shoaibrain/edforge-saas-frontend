@@ -48,6 +48,7 @@ import { ReportCardPage } from './routes/grades/report-card'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { ClassroomsModule } from './routes/classrooms'
+import { parseClassroomsSearch } from './lib/school/classrooms-search'
 import { ClassroomDetailPage } from './routes/classrooms/$sectionId'
 import { parseClassroomSearch } from './lib/classroom-search'
 import { SectionCreatePage } from './routes/classrooms/create'
@@ -164,19 +165,7 @@ const classroomsIndexRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/',
     component: ClassroomsModule,
-    validateSearch: (search: Record<string, unknown>) => {
-        // Backward compat: map removed tab IDs to their replacements
-        let tab = search.tab
-        if (tab === 'my-classes') tab = 'overview'
-
-        return {
-            tab: z
-                .enum(['overview', 'gradebook', 'policies', 'attendance'])
-                .optional()
-                .catch(undefined)
-                .parse(tab),
-        }
-    },
+    validateSearch: parseClassroomsSearch,
 })
 
 // Create: /classrooms/create

@@ -1942,22 +1942,9 @@
   },
   "classrooms": {
     "pageTitle": "Classrooms",
-    "toolbar": {
-      "searchPlaceholder": "Search sections…",
-      "all": "All",
-      "statusPresets": "Status presets",
-      "course": "Course",
-      "teacher": "Teacher",
-      "year": "Year",
-      "viewToggle": "View",
-      "cards": "Cards",
-      "table": "Table",
-      "export": "Export"
-    },
     "tabs": {
       "overview": "Overview",
       "gradebook": "Gradebook",
-      "policies": "Grading Policies",
       "attendance": "Attendance",
       "attendanceBoard": "Attendance Board",
       "classwork": "Classwork",
@@ -1965,14 +1952,10 @@
       "progress": "Progress"
     },
     "actions": {
-      "sendNotification": "Send notification",
-      "newClassroom": "New classroom",
       "newSection": "New Section",
       "record": "Record",
       "finalize": "Finalize",
       "gradeAnalytics": "Grade Analytics",
-      "gridView": "Grid view",
-      "listView": "List view",
       "edit": "Edit",
       "editSection": "Edit classroom",
       "printRoster": "Roster PDF",
@@ -2003,7 +1986,6 @@
       "classroomTabs": "Classroom tabs",
       "progressViews": "Progress views",
       "createMenu": "Create menu",
-      "cardActions": "Card actions",
       "sectionActions": "Classroom actions",
       "createClasswork": "Create classwork",
       "createClassworkOptions": "Create classwork options",
@@ -2015,18 +1997,6 @@
       "newTopicName": "New topic name",
       "addTopic": "Add topic",
       "attachments": "Attachments:"
-    },
-    "stats": {
-      "region": "Key metrics",
-      "totalSections": "Total Sections",
-      "totalStudents": "Total Students",
-      "avgUtilization": "Avg Utilization",
-      "activeTeachers": "Active Teachers",
-      "activeClassrooms": "active classrooms",
-      "acrossAllSections": "across all sections",
-      "ofSeatCapacity": "of seat capacity",
-      "assignedSections": "assigned sections",
-      "failedToLoad": "Failed to load statistics"
     },
     "empty": {
       "noClassesTitle": "No classes yet",
@@ -2107,11 +2077,7 @@
       "flaggedBelowAttendance": "flagged below 90% attendance"
     },
     "card": {
-      "noCourse": "No course",
-      "noTeacherAssigned": "No teacher assigned",
-      "students": "students",
-      "enrollmentSummary": "{{current}}/{{max}} students",
-      "articleLabel": "{{sectionName}} - {{courseName}}, {{teacherName}}, {{current}} of {{max}} students"
+      "noTeacherAssigned": "No teacher assigned"
     },
     "detail": {
       "createSectionTitle": "Create Class Section",
@@ -2181,22 +2147,6 @@
       "failedLoadGrades": "Failed to load grades",
       "failedLoadAttendance": "Failed to load attendance",
       "failedLoadClasswork": "Failed to load classwork"
-    },
-    "toast": {
-      "notifyComingSoon": "Notify {{count}} section - coming soon",
-      "notifyComingSoon_other": "Notify {{count}} sections - coming soon"
-    },
-    "signals": {
-      "atCapacityTitle": "{{count}} sections are at seat capacity",
-      "atCapacitySub": "Incoming placements have no seat — consider rebalancing",
-      "lowUtilTitle": "{{count}} sections are below 40% seat utilization",
-      "lowUtilSub": "Consider merging under-filled sections",
-      "unrecordedTitle": "{{count}} sections haven’t recorded attendance today",
-      "unrecordedSub": "{{done}} of {{total}} recorded so far",
-      "reviewSections": "Review sections"
-    },
-    "selection": {
-      "peekSeats": "{{enrolled}}/{{cap}} seated"
     },
     "page": {
       "backToClassrooms": "Back to classrooms",
@@ -3775,6 +3725,195 @@
     "seats": {
       "aria": "{{n}} of {{max}} seats filled",
       "noLimit": "{{n}} students, no seat limit"
+    },
+    "tabs": {
+      "classrooms": "Classrooms",
+      "policies": "Grading policies"
+    },
+    "grade": {
+      "one": "Grade {{grade}}",
+      "many": "Grades {{grades}}"
+    },
+    "marks": {
+      "none": "No marks yet",
+      "withBlanks": "{{avg}} · {{count}} blank",
+      "withBlanks_other": "{{avg}} · {{count}} blank",
+      "blanksOnly": "{{count}} blank",
+      "blanksOnly_other": "{{count}} blank",
+      "notJudged": "{{avg}} · not pass/fail"
+    },
+    "key": {
+      "label": "Colour key",
+      "today": "Today",
+      "taken": "Taken",
+      "inProgressKey": "In progress",
+      "notTaken": "Not taken",
+      "off": "No class today",
+      "seats": "Seats",
+      "filling": "Filling",
+      "full": "Full",
+      "low": "Under 40%",
+      "average": "Average",
+      "blanks": "Blanks to fill",
+      "noMarks": "No marks yet"
+    },
+    "classrooms": {
+      "closed": "Closed",
+      "active": "Active",
+      "full": "Full",
+      "col": {
+        "seats": "Seats",
+        "today": "Today",
+        "classroom": "Classroom",
+        "grade": "Grade",
+        "open": "Open"
+      },
+      "take": "Take attendance",
+      "takeFor": "Take attendance for {{name}}",
+      "record": "Record marks",
+      "recordFor": "Record marks for {{name}}",
+      "open": "Open",
+      "openFor": "Open {{name}}",
+      "listLabel": "Classrooms",
+      "selectAllShown": "Select all shown classrooms",
+      "select": "Select {{name}}",
+      "quickLookAt": "Quick look at {{name}}",
+      "closeQuickLook": "Close quick look",
+      "groupHead": "{{name}} · {{count}}",
+      "groupSeats": "· {{count}} seat filled",
+      "groupSeats_other": "· {{count}} seats filled",
+      "ql": {
+        "teachers": "Teachers",
+        "lead": "Teacher of record",
+        "co": "Co-teacher",
+        "open": "{{count}} open",
+        "open_other": "{{count}} open",
+        "today": "Today · {{date}}",
+        "marks": "{{term}} marks",
+        "due": "due {{date}}",
+        "assessments": "Assessments",
+        "marked": "Marked",
+        "markedValue": "{{graded}} of {{total}} students",
+        "blank": "{{count}} blank",
+        "blank_other": "{{count}} blank",
+        "average": "Class average",
+        "averageValue": "{{avg}}% · blanks left out",
+        "belowPass": "Below the {{mark}}% pass mark",
+        "belowPassNoMark": "Below the pass mark",
+        "notJudged": "Not judged (pre-primary)",
+        "meets": "Meets",
+        "meetsNotSet": "Period and room not set",
+        "edit": "Edit classroom",
+        "openClassroom": "Open classroom",
+        "people": "People",
+        "more": "More for {{name}}",
+        "rosterPdf": "Roster PDF",
+        "closeClassroom": "Close classroom"
+      },
+      "noCourse": "No course",
+      "thisTerm": "This term",
+      "csv": {
+        "classroom": "Classroom",
+        "course": "Course",
+        "code": "Course code",
+        "grades": "Grades",
+        "teacher": "Teacher",
+        "students": "Students",
+        "seatLimit": "Seat limit",
+        "status": "Status",
+        "today": "Today"
+      },
+      "heroLabel": "Where the school's classrooms stand",
+      "termDue": "{{term}} · grades due {{date}}",
+      "hero": {
+        "attendance": "Attendance · today",
+        "ofExpected": "{{taken}} of {{expected}}",
+        "attendanceUnit": "classrooms expected today have taken it",
+        "notTaken": "{{count}} not taken",
+        "notTaken_other": "{{count}} not taken",
+        "inProgress": "{{count}} in progress",
+        "inProgress_other": "{{count}} in progress",
+        "off": "{{count}} doesn't meet today",
+        "off_other": "{{count}} don't meet today",
+        "openAttendance": "Open Attendance →",
+        "attendanceBar": "{{taken}} taken, {{part}} in progress, {{none}} not taken",
+        "noSchool": "No school today",
+        "noSchoolCaption": "A weekend or holiday on the school calendar.",
+        "classrooms": "Classrooms",
+        "classroomsUnit": "classrooms in {{year}}",
+        "yearClosed": "This year has ended. Attendance shows for the current year only.",
+        "marks": "Marks · {{term}}",
+        "ofClassrooms": "{{n}} of {{total}}",
+        "marksUnit": "classrooms have marks",
+        "dueIn": "Grades due {{date}} · {{count}} day left",
+        "dueIn_other": "Grades due {{date}} · {{count}} days left",
+        "duePassed": "Grades were due {{date}}",
+        "openGradebook": "Open Gradebook →",
+        "marksBar": "{{marking}} with marks, {{none}} not started",
+        "seats": "Seats",
+        "seatsUnit": "of {{count}} seat filled",
+        "seatsUnit_other": "of {{count}} seats filled",
+        "noLimits": "No seat limits set",
+        "pickFlag": "Pick one to show those classrooms below",
+        "noFlags": "No classroom is full or under 40%",
+        "seatFlags": "Show classrooms by seats",
+        "full": "full",
+        "low": "under 40%"
+      },
+      "searchPlaceholder": "Search classroom, course or teacher",
+      "searchLabel": "Search classrooms",
+      "allTeachers": "All teachers",
+      "teacher": "Teacher",
+      "allCourses": "All courses",
+      "course": "Course",
+      "status": "Status",
+      "statusOption": {
+        "active": "Active",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "sortLabel": "Sort classrooms",
+      "sort": {
+        "grade": "Grade, then name",
+        "attention": "Needs a look first",
+        "fullest": "Fullest first",
+        "emptiest": "Emptiest first",
+        "teacher": "Teacher"
+      },
+      "groupLabel": "Group classrooms",
+      "group": {
+        "teacher": "Group by teacher",
+        "grade": "Group by grade",
+        "course": "Group by course",
+        "none": "No groups"
+      },
+      "export": "Export",
+      "viewLabel": "View",
+      "classView": "Class",
+      "listView": "List",
+      "gradeFilter": "Grade",
+      "allGrades": "All",
+      "showingSome": "Showing {{shown}} of {{total}} classrooms",
+      "showingAll": "Showing {{count}} classroom",
+      "showingAll_other": "Showing all {{count}} classrooms",
+      "showAll": "Show all",
+      "selectedCount": "{{count}} selected",
+      "selectedCount_other": "{{count}} selected",
+      "rosterPdfs": "Roster PDFs",
+      "exportThese": "Export these",
+      "messageTeachers": "Message their teachers",
+      "clear": "Clear",
+      "emptyTitle": "No classrooms in {{year}} yet",
+      "emptyBody": "Create a classroom for a course, pick its teacher and seats, then add students.",
+      "newClassroom": "New classroom",
+      "noMatch": "No classroom matches these filters.",
+      "notes": {
+        "label": "About these classrooms",
+        "meetings": "Meeting days aren't set for classrooms yet, so every open classroom counts as expected each school day.",
+        "prePrimary": "{{grades}} is pre-primary. Its marks show for reference, without pass or fail.",
+        "prePrimary_other": "{{grades}} are pre-primary. Their marks show for reference, without pass or fail.",
+        "multiGrade": "A classroom that teaches more than one grade shows under each of its grade chips."
+      }
     }
   }
 }

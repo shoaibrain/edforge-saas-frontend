@@ -1,0 +1,183 @@
+/**
+ * Everything the Classrooms tab shows, from endpoints that exist today:
+ * every classroom of the chosen year (all pages, open and closed), course
+ * grade levels and subjects, teacher names, today's attendance per classroom,
+ * and each open classroom's marks for the current term. The grade and roster
+ * reads share their cache keys with the classroom page.
+ */
+import { useEffect, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { flattenSectionPages, useBulkSectionRosters, useSections } from '../../../hooks/useSections'
+import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
+import { flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
+import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
+import { useAttendanceOverview } from '../../../hooks/useAttendance'
+import { useBulkSectionGrades, useGradingPolicies } from '../../../hooks/useGrades'
+import { getCalendarDays } from '../../../services/academics.service'
+import { sortGradeCodes } from '../../../schemas/course.form'
+import { fallbackWeekend, periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
+import { classroomToday } from '../../../lib/school/attendance'
+import { classroomMarks, finalizeWindowOpen } from '../../../lib/school/marks'
+import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school/policy'
+import type { ClassroomRow } from '../../../lib/school/classrooms'
+import { schoolToday } from '../../classrooms/people/usePeopleData'
+
+export type TodayKind = 'school' | 'no_school' | 'past_year'
+
+export interface YearInfo {
+  yearId: string
+  name: string
+  isCurrent: boolean
+  startDate?: string
+  endDate?: string
+}
+
+export interface ClassroomsData {
+  rows: ClassroomRow[]
+  years: YearInfo[]
+  year: YearInfo | null
+  term: ProgressPeriod | null
+  today: string
+  todayKind: TodayKind
+  calendarSystem: string
+  passMark: number | null
+  teachers: { staffId: string; name: string }[]
+  courses: { courseId: string; name: string }[]
+  staffName: (staffId: string) => string
+  isLoading: boolean
+}
+
+function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }>(query: T): T {
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  return query
+}
+
+export function useClassroomsData(schoolId: string, yearParam: string | undefined): ClassroomsData {
+  const regional = getSchoolContext().resolvedSettings
+  const today = schoolToday(regional?.timezone)
+  const calendarSystem = regional?.calendarSystem ?? 'gregorian'
+
+  const yearsQuery = useAcademicYears(schoolId)
+  const years = useMemo<YearInfo[]>(
+    () =>
+      (yearsQuery.data ?? [])
+        .map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: !!y.isCurrent, startDate: y.startDate, endDate: y.endDate }))
+        .sort((a, b) => (b.startDate ?? '').localeCompare(a.startDate ?? '')),
+    [yearsQuery.data],
+  )
+  const year = years.find((y) => y.yearId === yearParam) ?? years.find((y) => y.isCurrent) ?? years[0] ?? null
+  const yearId = year?.yearId ?? ''
+  const isCurrentYear = !!year?.isCurrent
+
+  const sectionsQuery = useAllPages(useSections({ schoolId, filters: { academicYearId: yearId }, limit: 200, enabled: !!yearId }))
+  const sections = useMemo(() => flattenSectionPages(sectionsQuery.data), [sectionsQuery.data])
+  const coursesQuery = useAllPages(useCourses({ schoolId, limit: 100 }))
+  const courseById = useMemo(() => new Map(flattenCoursePages(coursesQuery.data).map((c) => [c.courseId, c])), [coursesQuery.data])
+  const staffQuery = useSchoolStaff(schoolId)
+  const staffById = useMemo(() => new Map(flattenStaffData(staffQuery.data).map((s) => [s.staffId, getStaffDisplayName(s)])), [staffQuery.data])
+
+  const calendar = useQuery({
+    queryKey: ['calendar-dates', schoolId, 'range', today, today],
+    queryFn: () => getCalendarDays(schoolId, today, today),
+    enabled: !!schoolId && isCurrentYear,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  })
+  const calendarDay = calendar.data?.find((d) => d.date.slice(0, 10) === today)
+  const isSchoolDay = calendarDay
+    ? calendarDay.isInstructionalDay
+    : !fallbackWeekend(calendarSystem).includes(new Date(`${today}T00:00:00Z`).getUTCDay())
+  const todayKind: TodayKind = !isCurrentYear ? 'past_year' : isSchoolDay ? 'school' : 'no_school'
+
+  const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId && todayKind === 'school' })
+  const countsBySection = useMemo(
+    () => new Map((overview.data?.sectionCompletion?.sections ?? []).map((s) => [s.sectionId, s])),
+    [overview.data],
+  )
+
+  const policies = useGradingPolicies(schoolId)
+  const policy = defaultPolicy(policies.data)
+  const pass = passMark(policy)
+  const weightedCategoryIds = useMemo(
+    () => (policy?.categoryWeights ?? []).filter((c) => typeof c.weight === 'number' && c.weight > 0).map((c) => c.categoryId),
+    [policy],
+  )
+
+  const periodsQuery = useGradingPeriods(schoolId, yearId, !!yearId)
+  const periods = useMemo(() => sortPeriods((periodsQuery.data ?? []) as ProgressPeriod[]), [periodsQuery.data])
+  const termId = periodsQuery.isFetched ? (periods.length ? pickTerm(periods, today) : yearId || null) : null
+  const term = periods.find((p) => periodId(p) === termId) ?? null
+
+  const openIds = useMemo(() => sections.filter((s) => s.isActive).map((s) => s.sectionId), [sections])
+  const rosters = useBulkSectionRosters(openIds, schoolId)
+  const grades = useBulkSectionGrades(openIds, { schoolId, termId: termId ?? undefined }, !!termId)
+  const windowOpen = finalizeWindowOpen(term, today)
+
+  const rows = useMemo<ClassroomRow[]>(() => {
+    const at = new Map(openIds.map((id, i) => [id, i]))
+    return sections.map((s) => {
+      const course = s.courseId ? courseById.get(s.courseId) : undefined
+      const gradeLevels = sortGradeCodes(course?.gradeLevels ?? [])
+      const prePrimary = isPrePrimaryCourse(gradeLevels)
+      const i = at.get(s.sectionId)
+      const roster = i === undefined ? undefined : rosters[i]?.data
+      const book = i === undefined ? undefined : grades[i]?.data
+      const marks =
+        s.isActive && roster && book
+          ? classroomMarks({ roster: roster.students ?? [], grades: book.grades ?? [], passMark: pass, prePrimary, weightedCategoryIds, windowOpen })
+          : null
+      const todayState = todayKind === 'school' ? classroomToday(countsBySection.get(s.sectionId)) : { state: 'off' as const, recorded: 0, total: s.currentEnrollment }
+      return {
+        id: s.sectionId,
+        title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
+        courseId: s.courseId ?? null,
+        courseName: s.courseName ?? course?.courseName ?? '',
+        courseCode: s.courseCode ?? course?.courseCode ?? '',
+        subjectArea: s.subjectArea ?? course?.subjectArea,
+        grades: gradeLevels,
+        teacherId: s.primaryTeacherId,
+        teacherName: s.primaryTeacherName || staffById.get(s.primaryTeacherId) || '—',
+        coTeacherIds: s.coTeacherIds ?? [],
+        enrolled: s.currentEnrollment,
+        max: s.maxEnrollment,
+        isActive: s.isActive,
+        period: s.periodName ?? null,
+        room: s.roomNumber ?? s.locationRoomNumber ?? null,
+        today: todayState,
+        marks,
+        prePrimary,
+      }
+    })
+  }, [sections, openIds, courseById, rosters, grades, pass, weightedCategoryIds, windowOpen, todayKind, countsBySection, staffById])
+
+  const teachers = useMemo(() => {
+    const ids = new Set(rows.flatMap((r) => [r.teacherId, ...r.coTeacherIds]))
+    return [...ids]
+      .map((staffId) => ({ staffId, name: rows.find((r) => r.teacherId === staffId)?.teacherName ?? staffById.get(staffId) ?? '—' }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [rows, staffById])
+  const courses = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const r of rows) if (r.courseId && !seen.has(r.courseId)) seen.set(r.courseId, r.courseName || r.courseCode)
+    return [...seen].map(([courseId, name]) => ({ courseId, name })).sort((a, b) => a.name.localeCompare(b.name))
+  }, [rows])
+
+  return {
+    rows,
+    years,
+    year,
+    term,
+    today,
+    todayKind,
+    calendarSystem,
+    passMark: pass,
+    teachers,
+    courses,
+    staffName: (staffId) => staffById.get(staffId) ?? '—',
+    isLoading: yearsQuery.isLoading || (!!yearId && (sectionsQuery.isLoading || !!sectionsQuery.hasNextPage)),
+  }
+}
