@@ -13,6 +13,10 @@ export interface ClassroomsModuleSearch {
   focus?: 'full' | 'low'
   sel?: string
   year?: string
+  term?: string
+  status?: 'not_started' | 'marking' | 'ready' | 'finalized'
+  check?: 'blank' | 'zero'
+  gview?: 'insights'
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
@@ -26,5 +30,9 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     focus: opt(z.enum(['full', 'low']), search.focus),
     sel: opt(z.string().uuid(), search.sel),
     year: opt(z.string().min(1).max(64), search.year),
+    term: opt(z.string().min(1).max(64), search.term),
+    status: opt(z.enum(['not_started', 'marking', 'ready', 'finalized']), search.status),
+    check: opt(z.enum(['blank', 'zero']), search.check),
+    gview: opt(z.enum(['insights']), search.gview),
   }
 }
