@@ -16,7 +16,7 @@ describe('parseClassroomSearch', () => {
   it('keeps the Progress state and drops anything invalid', () => {
     const s = parseClassroomSearch({ tab: 'progress', lens: 'register', focus: 'blank', term: 'abc', date: '2026-11-17', mode: 'attendance' })
     expect(s).toMatchObject({ tab: 'progress', lens: 'register', focus: 'blank', term: 'abc', date: '2026-11-17', mode: 'attendance' })
-    expect(parseClassroomSearch({ tab: 'nope', lens: 'x', date: '17/11/2026', mode: 'finalize', student: 'not-a-uuid' })).toEqual({
+    expect(parseClassroomSearch({ tab: 'nope', lens: 'x', date: '17/11/2026', mode: 'publish', student: 'not-a-uuid' })).toEqual({
       tab: undefined,
       roster: undefined,
       focus: undefined,
@@ -26,7 +26,13 @@ describe('parseClassroomSearch', () => {
       term: undefined,
       lens: undefined,
       date: undefined,
+      assessment: undefined,
     })
+  })
+
+  it('keeps the marks and finalize steps', () => {
+    expect(parseClassroomSearch({ tab: 'progress', mode: 'marks', assessment: 'cw:abc' })).toMatchObject({ mode: 'marks', assessment: 'cw:abc' })
+    expect(parseClassroomSearch({ tab: 'progress', mode: 'finalize' })).toMatchObject({ mode: 'finalize' })
   })
 
   it('does not turn a People step into attendance', () => {

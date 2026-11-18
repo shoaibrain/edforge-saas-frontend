@@ -11,10 +11,11 @@ export interface ClassroomSearch {
   focus?: 'today' | 'attendance' | 'marks' | 'grade' | 'blank'
   grade?: string
   student?: string
-  mode?: 'add' | 'roster' | 'close' | 'attendance'
+  mode?: 'add' | 'roster' | 'close' | 'attendance' | 'marks' | 'finalize'
   term?: string
   lens?: 'register'
   date?: string
+  assessment?: string
 }
 
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
@@ -22,7 +23,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 export function parseClassroomSearch(search: Record<string, unknown>): ClassroomSearch {
   const rawTab = opt(z.enum(['classwork', 'people', 'progress', 'grades', 'attendance']), search.tab)
   const view = opt(z.enum(['overview', 'gradebook', 'attendance']), search.view)
-  let mode = opt(z.enum(['add', 'roster', 'close', 'attendance']), search.mode)
+  let mode = opt(z.enum(['add', 'roster', 'close', 'attendance', 'marks', 'finalize']), search.mode)
   let lens = opt(z.enum(['marks', 'register']), search.lens)
   const legacy = rawTab === 'grades' || rawTab === 'attendance'
   const tab = legacy ? 'progress' : rawTab
@@ -38,5 +39,6 @@ export function parseClassroomSearch(search: Record<string, unknown>): Classroom
     term: opt(z.string().max(64), search.term),
     lens: lens === 'register' ? 'register' : undefined,
     date: opt(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), search.date),
+    assessment: opt(z.string().max(80), search.assessment),
   }
 }

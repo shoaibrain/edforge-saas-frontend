@@ -1,0 +1,363 @@
+/**
+ * Rules for the Progress page steps: the roll call (Take attendance), the
+ * marks draft (Record marks) and the term check (Finalize). Pure, so the
+ * steps and the tests share one implementation.
+ */
+import type { MarkCell, MarkRow } from './progress'
+
+// ---------------------------------------------------------------------------
+// Roll call
+// ---------------------------------------------------------------------------
+
+export type RollStatus = 'present' | 'absent' | 'late' | 'excused' | 'remote' | 'half_day' | 'early_departure'
+
+export interface RollEntry {
+  status: RollStatus | null
+  reason: string
+  note: string
+}
+
+export interface RollServerRecord {
+  studentId: string
+  status: string
+  excuseReason?: string
+  notes?: string
+  updatedAt?: string
+}
+
+export interface RollStudent {
+  studentId: string
+  name: string
+  number: string
+}
+
+/** Statuses a row locked by another classroom's daily presence can still take. */
+export const LOCK_ALLOWED: readonly RollStatus[] = ['late', 'excused']
+const NEEDS_REASON: readonly RollStatus[] = ['absent', 'excused']
+
+export function emptyEntry(): RollEntry {
+  return { status: null, reason: '', note: '' }
+}
+
+export function entryFromServer(r: RollServerRecord | undefined): RollEntry {
+  if (!r) return emptyEntry()
+  return { status: r.status as RollStatus, reason: r.excuseReason ?? '', note: r.notes ?? '' }
+}
+
+export function entryChanged(entry: RollEntry, server: RollServerRecord | undefined): boolean {
+  const base = entryFromServer(server)
+  return entry.status !== base.status || entry.reason !== base.reason || entry.note.trim() !== base.note.trim()
+}
+
+export function needsReason(entry: RollEntry): boolean {
+  return !!entry.status && NEEDS_REASON.includes(entry.status) && !entry.reason
+}
+
+export interface RollCounts {
+  present: number
+  absent: number
+  tardy: number
+  excused: number
+  other: number
+  unmarked: number
+  needReason: number
+}
+
+export function rollCounts(ids: readonly string[], entries: Readonly<Record<string, RollEntry>>): RollCounts {
+  const c: RollCounts = { present: 0, absent: 0, tardy: 0, excused: 0, other: 0, unmarked: 0, needReason: 0 }
+  for (const id of ids) {
+    const e = entries[id] ?? emptyEntry()
+    if (needsReason(e)) c.needReason += 1
+    switch (e.status) {
+      case null:
+        c.unmarked += 1
+        break
+      case 'present':
+        c.present += 1
+        break
+      case 'absent':
+        c.absent += 1
+        break
+      case 'late':
+        c.tardy += 1
+        break
+      case 'excused':
+        c.excused += 1
+        break
+      default:
+        c.other += 1
+    }
+  }
+  return c
+}
+
+export type RollChip = 'all' | 'unmarked' | 'absentTardy' | 'note'
+export type RollSort = 'name' | 'number' | 'unmarked'
+
+export function filterRoll(
+  students: readonly RollStudent[],
+  entries: Readonly<Record<string, RollEntry>>,
+  opts: { search?: string; chip?: RollChip },
+): RollStudent[] {
+  const q = opts.search?.trim().toLowerCase() ?? ''
+  return students.filter((s) => {
+    if (q && !s.name.toLowerCase().includes(q) && !s.number.toLowerCase().includes(q)) return false
+    const e = entries[s.studentId] ?? emptyEntry()
+    switch (opts.chip) {
+      case 'unmarked':
+        return e.status === null
+      case 'absentTardy':
+        return e.status === 'absent' || e.status === 'late'
+      case 'note':
+        return !!e.note.trim() || !!e.reason
+      default:
+        return true
+    }
+  })
+}
+
+export function sortRoll(students: readonly RollStudent[], entries: Readonly<Record<string, RollEntry>>, sort: RollSort): RollStudent[] {
+  const byName = (a: RollStudent, b: RollStudent) => a.name.localeCompare(b.name)
+  const list = [...students]
+  if (sort === 'number') return list.sort((a, b) => a.number.localeCompare(b.number) || byName(a, b))
+  if (sort === 'unmarked') {
+    const rank = (s: RollStudent) => ((entries[s.studentId]?.status ?? null) === null ? 0 : 1)
+    return list.sort((a, b) => rank(a) - rank(b) || byName(a, b))
+  }
+  return list.sort(byName)
+}
+
+/** Sets (or clears) the status of the students shown. Locked rows take only the statuses a lock allows. */
+export function applyBulk(
+  entries: Readonly<Record<string, RollEntry>>,
+  ids: readonly string[],
+  status: RollStatus | null,
+  locked: ReadonlySet<string>,
+): Record<string, RollEntry> {
+  const next = { ...entries }
+  for (const id of ids) {
+    if (locked.has(id) && status !== null && !LOCK_ALLOWED.includes(status)) continue
+    const prev = next[id] ?? emptyEntry()
+    next[id] = status === null ? emptyEntry() : { ...prev, status, reason: NEEDS_REASON.includes(status) ? prev.reason : '' }
+  }
+  return next
+}
+
+export function setStatus(entry: RollEntry, status: RollStatus | null): RollEntry {
+  if (status === null) return emptyEntry()
+  return { ...entry, status, reason: NEEDS_REASON.includes(status) ? entry.reason : '' }
+}
+
+/** The records to send: every marked row that differs from what the server holds. */
+export function changedRecords(
+  ids: readonly string[],
+  entries: Readonly<Record<string, RollEntry>>,
+  server: ReadonlyMap<string, RollServerRecord>,
+): Array<{ studentId: string; status: RollStatus; notes?: string; excuseReason?: string }> {
+  const out: Array<{ studentId: string; status: RollStatus; notes?: string; excuseReason?: string }> = []
+  for (const id of ids) {
+    const e = entries[id]
+    if (!e?.status || !entryChanged(e, server.get(id))) continue
+    out.push({ studentId: id, status: e.status, notes: e.note.trim() || undefined, excuseReason: e.reason || undefined })
+  }
+  return out
+}
+
+/** Rows cleared here that the server still holds; the backend has no delete. */
+export function clearedOnServer(ids: readonly string[], entries: Readonly<Record<string, RollEntry>>, server: ReadonlyMap<string, RollServerRecord>): string[] {
+  return ids.filter((id) => server.has(id) && (entries[id]?.status ?? null) === null)
+}
+
+function signature(r: RollServerRecord | undefined): string {
+  return r ? `${r.status}|${r.excuseReason ?? ''}|${r.notes ?? ''}` : ''
+}
+
+/** Students someone else saved since this day was opened, among those changed here. */
+export function rollConflicts(
+  loaded: ReadonlyMap<string, RollServerRecord>,
+  latest: ReadonlyMap<string, RollServerRecord>,
+  changedIds: readonly string[],
+): string[] {
+  return changedIds.filter((id) => signature(loaded.get(id)) !== signature(latest.get(id)))
+}
+
+// ---------------------------------------------------------------------------
+// Record marks
+// ---------------------------------------------------------------------------
+
+export type MarkStatus = 'marked' | 'blank' | 'missing' | 'excused'
+
+export interface MarkDraft {
+  value: string
+  status: MarkStatus
+}
+
+export function draftFromCell(cell: MarkCell | undefined): MarkDraft {
+  switch (cell?.kind) {
+    case 'mark':
+      return { value: String(cell.earned), status: 'marked' }
+    case 'missing':
+      return { value: '', status: 'missing' }
+    case 'excused':
+      return { value: '', status: 'excused' }
+    default:
+      return { value: '', status: 'blank' }
+  }
+}
+
+/** A typed value decides the status: a number is Marked, an empty box is Blank. */
+export function typeMark(value: string): MarkDraft {
+  return { value, status: value.trim() === '' ? 'blank' : 'marked' }
+}
+
+export function draftError(draft: MarkDraft, max: number): 'over' | 'nan' | 'negative' | null {
+  if (draft.status !== 'marked' || draft.value.trim() === '') return null
+  const n = Number(draft.value)
+  if (!Number.isFinite(n)) return 'nan'
+  if (n < 0) return 'negative'
+  if (max > 0 && n > max) return 'over'
+  return null
+}
+
+export function draftChanged(draft: MarkDraft, cell: MarkCell | undefined): boolean {
+  const base = draftFromCell(cell)
+  if (draft.status !== base.status) return true
+  return draft.status === 'marked' && Number(draft.value) !== Number(base.value)
+}
+
+/** The points a draft counts for: its mark, zero when Missing, nothing when Blank or Excused. */
+export function draftPoints(draft: MarkDraft, max: number): number | null {
+  if (draft.status === 'missing') return 0
+  if (draft.status !== 'marked' || draftError(draft, max)) return null
+  const n = Number(draft.value)
+  return draft.value.trim() === '' ? null : n
+}
+
+export interface MarksStats {
+  counted: number
+  average: number | null
+  median: number | null
+  high: number | null
+  low: number | null
+  below: number
+}
+
+export function marksStats(drafts: readonly MarkDraft[], max: number, passMark: number | null): MarksStats {
+  const pts = drafts.map((d) => draftPoints(d, max)).filter((n): n is number => n !== null).sort((a, b) => a - b)
+  if (pts.length === 0) return { counted: 0, average: null, median: null, high: null, low: null, below: 0 }
+  const mid = Math.floor(pts.length / 2)
+  const median = pts.length % 2 ? pts[mid] : (pts[mid - 1] + pts[mid]) / 2
+  return {
+    counted: pts.length,
+    average: Math.round((pts.reduce((n, p) => n + p, 0) / pts.length) * 10) / 10,
+    median,
+    high: pts[pts.length - 1],
+    low: pts[0],
+    below: passMark === null || max <= 0 ? 0 : pts.filter((p) => (p / max) * 100 < passMark).length,
+  }
+}
+
+export interface LetterBand {
+  letter: string
+  minPercentage: number
+  maxPercentage: number
+}
+
+/** The policy's letter for a percent, or null without a scale. */
+export function letterFor(percent: number, scale: readonly LetterBand[] | undefined): string | null {
+  if (!scale || scale.length === 0) return null
+  const band = [...scale].sort((a, b) => b.minPercentage - a.minPercentage).find((b) => percent >= b.minPercentage)
+  return band?.letter ?? null
+}
+
+export interface PastePreview {
+  matched: Array<{ studentId: string; name: string; value: number }>
+  over: Array<{ name: string; value: number }>
+  unmatched: string[]
+}
+
+/**
+ * Two columns pasted from a spreadsheet: who (student ID, else the exact
+ * name) and the mark. Header lines and empty lines are skipped.
+ */
+export function parsePaste(text: string, roster: readonly RollStudent[], max: number): PastePreview {
+  const byNumber = new Map(roster.filter((s) => s.number).map((s) => [s.number.toLowerCase(), s]))
+  const byName = new Map<string, RollStudent | null>()
+  for (const s of roster) {
+    const k = s.name.toLowerCase()
+    byName.set(k, byName.has(k) ? null : s)
+  }
+  const out: PastePreview = { matched: [], over: [], unmatched: [] }
+  for (const line of text.split(/\r?\n/)) {
+    const cells = line.split(/\t|,/).map((c) => c.trim()).filter(Boolean)
+    if (cells.length < 2) continue
+    const value = Number(cells[cells.length - 1])
+    if (!Number.isFinite(value)) continue
+    const who = cells.slice(0, -1).join(' ')
+    const s = byNumber.get(cells[0].toLowerCase()) ?? byName.get(who.toLowerCase()) ?? null
+    if (!s) {
+      out.unmatched.push(who)
+      continue
+    }
+    if (value < 0 || (max > 0 && value > max)) out.over.push({ name: s.name, value })
+    else out.matched.push({ studentId: s.studentId, name: s.name, value })
+  }
+  return out
+}
+
+export interface BulkGradeLine {
+  studentId: string
+  studentName?: string
+  earnedPoints?: number
+  isMissing?: boolean
+  isExcused?: boolean
+}
+
+/**
+ * The lines to save: every changed row. A Blank line replaces the student's
+ * entry with one without points, which clears a mark. A new assessment with
+ * no marks yet is saved as a blank line for everyone, so its column exists.
+ */
+export function bulkLines(
+  roster: readonly RollStudent[],
+  drafts: Readonly<Record<string, MarkDraft>>,
+  original: Readonly<Record<string, MarkCell | undefined>>,
+  isNew: boolean,
+): BulkGradeLine[] {
+  const lines: BulkGradeLine[] = []
+  for (const s of roster) {
+    const d = drafts[s.studentId]
+    if (!d || !draftChanged(d, original[s.studentId])) continue
+    const line: BulkGradeLine = { studentId: s.studentId, studentName: s.name }
+    if (d.status === 'marked' && d.value.trim() !== '') line.earnedPoints = Number(d.value)
+    if (d.status === 'missing') line.isMissing = true
+    if (d.status === 'excused') line.isExcused = true
+    lines.push(line)
+  }
+  if (lines.length === 0 && isNew) return roster.map((s) => ({ studentId: s.studentId, studentName: s.name }))
+  return lines
+}
+
+// ---------------------------------------------------------------------------
+// Finalize
+// ---------------------------------------------------------------------------
+
+export interface FinalizeSummary {
+  ready: MarkRow[]
+  noMarks: MarkRow[]
+  alreadyFinal: MarkRow[]
+  withBlanks: MarkRow[]
+  below: number
+}
+
+export function finalizeSummary(rows: readonly MarkRow[]): FinalizeSummary {
+  const current = rows.filter((r) => !r.left)
+  const ready = current.filter((r) => r.term && !r.isFinal)
+  return {
+    ready,
+    noMarks: current.filter((r) => !r.term && !r.isFinal),
+    alreadyFinal: current.filter((r) => r.isFinal),
+    withBlanks: ready.filter((r) => r.blanks > 0),
+    below: ready.filter((r) => r.belowPass).length,
+  }
+}

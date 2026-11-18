@@ -32,6 +32,17 @@ export interface PolicyCategory {
   id: string
   name: string
   weight: number | null
+  /** The purpose new assessments in this category take by default. */
+  purpose: 'formative' | 'summative' | null
+}
+
+export interface GradableItem {
+  itemId: string
+  title: string
+  possible: number
+  categoryId?: string
+  purpose?: 'formative' | 'summative'
+  dueDate?: string
 }
 
 export function useProgressData(section: SectionResponseDto, schoolId: string, termParam: string | undefined) {
@@ -66,11 +77,26 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
         id: c.categoryId,
         name: c.categoryName,
         weight: typeof c.weight === 'number' ? c.weight : null,
+        purpose: c.defaultAssessmentCategory ?? null,
       })),
     [policy],
   )
 
   const classworkIds = useMemo(() => new Set((classwork.data?.items ?? []).map((i) => i.itemId)), [classwork.data])
+  const gradable = useMemo<GradableItem[]>(
+    () =>
+      (classwork.data?.items ?? [])
+        .filter((i) => (i.type === 'assignment' || i.type === 'quiz') && (i.possiblePoints ?? 0) > 0)
+        .map((i) => ({
+          itemId: i.itemId,
+          title: i.title,
+          possible: i.possiblePoints ?? 0,
+          categoryId: i.categoryId,
+          purpose: i.assessmentCategory === 'formative' || i.assessmentCategory === 'summative' ? i.assessmentCategory : undefined,
+          dueDate: i.dueDate,
+        })),
+    [classwork.data],
+  )
   const grades = useMemo(() => gradebook.data?.grades ?? [], [gradebook.data])
   const columns = useMemo(() => buildColumns(grades, classworkIds), [grades, classworkIds])
   const students = useMemo(() => roster.data?.students ?? [], [roster.data])
@@ -137,6 +163,8 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
     markRows,
     marks,
     categories,
+    gradable,
+    letterScale: policy?.letterGrades ?? [],
     gradesLoading: gradebook.isLoading || year.isLoading || !periodsReady,
     registerDays,
     codes,

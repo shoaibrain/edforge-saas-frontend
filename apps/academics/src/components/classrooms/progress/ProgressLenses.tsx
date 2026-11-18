@@ -12,7 +12,6 @@ import { Input, cn } from '@edforge/ui'
 import { UserAvatar } from '../../common/UserAvatar'
 import { gradeKeys } from '../../../hooks/useGrades'
 import { parseApiError, recordGrade } from '../../../services/academics.service'
-import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
 import { dayLabel, parseMark, type MarkCell, type MarkRow, type ProgressColumn, type RegisterCode, type RegisterDay } from '../../../lib/progress'
 import type { PeopleRow } from '../../../lib/people-insights'
@@ -128,7 +127,7 @@ export function MarksLens({
   const editingKey = useRef<string | null>(null)
   const [editing, setEditing] = useState<Editing | null>(null)
   // Marks saved but not yet back from the server, shown in place meanwhile.
-  const [pending, setPending] = useState<Record<string, number>>({})
+  const [pending, setPending] = useState<Record<string, number | null>>({})
   const [announce, setAnnounce] = useState('')
   const catName = new Map(categories.map((c) => [c.id, c.name]))
   const current = rows.filter((r) => !r.left)
@@ -138,6 +137,7 @@ export function MarksLens({
   const shown = (r: MarkRow, c: ProgressColumn): MarkCell => {
     const value = pending[keyOf(r, c)]
     if (value === undefined) return r.cells[c.id] ?? { kind: 'blank' }
+    if (value === null) return { kind: 'blank' }
     return { kind: 'mark', earned: value, possible: c.possible, below: passMark !== null && c.possible > 0 && (value / c.possible) * 100 < passMark }
   }
   const editable = (r: MarkRow, c: ProgressColumn) => {
@@ -160,7 +160,8 @@ export function MarksLens({
     setEditing(null)
   }
 
-  const persist = async (r: MarkRow, c: ProgressColumn, value: number) => {
+  /** Saves a mark; null saves the entry without points, which clears it. */
+  const persist = async (r: MarkRow, c: ProgressColumn, value: number | null) => {
     if (!save) return
     const key = keyOf(r, c)
     setPending((p) => ({ ...p, [key]: value }))
@@ -181,11 +182,11 @@ export function MarksLens({
           assignmentType: c.assignmentType || 'assignment',
           categoryId: c.categoryId ?? '',
           possiblePoints: c.possible,
-          earnedPoints: value,
+          earnedPoints: value ?? undefined,
         },
       })
       await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
-      setAnnounce(t('classrooms.progress.lens.saved', { name: r.name, mark: `${value} / ${c.possible}` }))
+      setAnnounce(value === null ? t('classrooms.progress.lens.cleared', { name: r.name }) : t('classrooms.progress.lens.saved', { name: r.name, mark: `${value} / ${c.possible}` }))
     } catch (err) {
       toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: parseApiError(err).message }))
     } finally {
@@ -208,9 +209,7 @@ export function MarksLens({
     const cell = shown(r, c)
     stopEdit()
     if (parsed.value === null) {
-      if (cell.kind === 'mark') {
-        backendPending(t('classrooms.progress.lens.clearFeature'), ['DELETE /academics/grades · clear one mark'], { everyClick: true })
-      }
+      if (cell.kind === 'mark') void persist(r, c, null)
       return true
     }
     if (cell.kind === 'mark' && cell.earned === parsed.value) return true
@@ -267,7 +266,7 @@ export function MarksLens({
       {columns.map((c, ci) => {
         const cell = shown(r, c)
         const { text, sr } = cellText(cell, t)
-        const busy = pending[keyOf(r, c)] !== undefined
+        const busy = keyOf(r, c) in pending
         const isEditing = editing?.studentId === r.studentId && editing.colId === c.id
         const tone = cell.kind === 'mark' && cell.below
           ? 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]'

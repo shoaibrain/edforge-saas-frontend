@@ -29,15 +29,22 @@ vi.mock('@edforge/abac', () => ({
   usePermission: () => true,
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('../../../../stores/attendance.store', () => ({ useAttendanceDateActions: () => ({ setSelectedDate: vi.fn() }) }))
 vi.mock('../../../../services/academics.service', async () => ({
   ...(await vi.importActual<object>('../../../../services/academics.service')),
   recordGrade: (...a: unknown[]) => recordGrade(...a),
 }))
-vi.mock('../../../attendance/SectionAttendanceWrapper', () => ({ SectionAttendanceWrapper: () => <div>Roll call</div> }))
-vi.mock('../../../grades/BulkGradeModal', () => ({ BulkGradeModal: () => <div>Bulk modal</div> }))
-vi.mock('../../../grades/AssignmentEditor', () => ({ AssignmentEditor: () => <div>Assignment editor</div> }))
-vi.mock('../../../grades/FinalizationWizard', () => ({ FinalizationWizard: () => <div>Finalize wizard</div> }))
+vi.mock('../steps/TakeAttendanceStep', () => ({
+  TakeAttendanceStep: ({ day, onBack }: { day: string; onBack: () => void }) => (
+    <div>
+      <p>Roll call for {day}</p>
+      <button type="button" onClick={onBack}>Back to progress</button>
+    </div>
+  ),
+}))
+vi.mock('../steps/RecordMarksStep', () => ({
+  RecordMarksStep: ({ assessment }: { assessment?: string }) => <p>Record marks step: {assessment ?? 'choose'}</p>,
+}))
+vi.mock('../steps/FinalizeStep', () => ({ FinalizeStep: ({ termName }: { termName: string }) => <p>Finalize step: {termName}</p> }))
 vi.mock('../../people/StudentPanel', () => ({
   StudentPanel: ({ row }: { row: { name: string } }) => <aside aria-label={`Panel for ${row.name}`} />,
 }))
@@ -104,6 +111,8 @@ vi.mock('../useProgressData', () => ({
       markRows,
       marks: summarizeMarks(markRows, columns),
       categories: [],
+      gradable: [],
+      letterScale: [],
       gradesLoading: false,
       registerDays: buildRegisterDays(DAYS, records, TODAY, 90),
       codes: registerCodes(roster.map((s) => s.studentId), DAYS, records),
@@ -227,13 +236,31 @@ describe('ProgressTab', () => {
     expect(within(bikash).getByText(/^80%/)).toBeInTheDocument()
   })
 
+  it('opens Record marks and Finalize as page steps', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Record marks' }))
+    again()
+    expect(search).toMatchObject({ mode: 'marks' })
+    expect(screen.getByText('Record marks step: choose')).toBeInTheDocument()
+    search = { mode: 'marks', assessment: 'new' }
+    again()
+    expect(screen.getByText('Record marks step: new')).toBeInTheDocument()
+    search = {}
+    again()
+    await user.click(screen.getByRole('button', { name: 'Finalize' }))
+    again()
+    expect(search).toMatchObject({ mode: 'finalize' })
+    expect(screen.getByText('Finalize step: First term')).toBeInTheDocument()
+  })
+
   it('opens Take attendance as a page step', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()
     await user.click(screen.getAllByRole('button', { name: 'Take attendance' })[0])
     again()
     expect(search).toMatchObject({ mode: 'attendance' })
-    expect(screen.getByText('Roll call')).toBeInTheDocument()
+    expect(screen.getByText('Roll call for 2026-11-17')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Back to progress' }))
     expect(search.mode).toBeUndefined()
   })
