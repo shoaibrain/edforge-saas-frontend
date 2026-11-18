@@ -11,6 +11,7 @@
  */
 import { gregorianToBs } from '@aibrains/shared-types'
 import { latestByStudent } from './people-insights'
+import { atSchool, type CountingPolicy } from './school/attendance'
 
 export interface ProgressPeriod {
   termId: string
@@ -284,12 +285,11 @@ const CODE: Record<string, RegisterCode> = {
   early_departure: 'H',
 }
 
-const ATTENDING = new Set(['present', 'late', 'remote', 'half_day', 'early_departure'])
 
 export interface RegisterDay {
   date: string
   taken: boolean
-  /** Attending records over all records that day, percent. */
+  /** Students at school that day, percent, by the school's counting policy. */
   rate: number | null
   /** Under the attendance line (the at-risk percent). */
   under: boolean
@@ -307,11 +307,12 @@ export function buildRegisterDays(
   recordsByDay: Readonly<Record<string, readonly RegisterRecord[] | undefined>>,
   today: string,
   linePct: number,
+  policy: CountingPolicy = {},
 ): RegisterDay[] {
   return days.map((date) => {
     const records = recordsByDay[date] ?? []
     const taken = records.length > 0
-    const rate = taken ? Math.round((records.filter((r) => ATTENDING.has(r.status)).length / records.length) * 1000) / 10 : null
+    const rate = taken ? atSchool(records, policy).rate : null
     return { date, taken, rate, under: rate !== null && rate < linePct, isToday: date === today }
   })
 }

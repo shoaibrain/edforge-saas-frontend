@@ -25,7 +25,7 @@ export type PendingEndpoint =
   | 'POST|PATCH /academics/sections · staff[] with positions'
   | 'POST|PATCH /academics/sections · educationalEnvironment, instructionLanguage'
   | 'PATCH /academics/sections/:id · effectiveDate'
-  | 'DELETE /academics/grades · clear one mark'
+  | 'DELETE /academics/section-attendance · clear a saved mark'
   | 'GET /academics/attendance/overview · academicYearId, meetsToday, policy rates'
   | 'GET /academics/grades/summary · policy pass mark, termId'
   | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'

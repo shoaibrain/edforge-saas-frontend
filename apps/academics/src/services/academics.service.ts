@@ -1499,6 +1499,7 @@ export interface AssignmentInfo {
   assessmentCategory?: AssessmentCategory
   possiblePoints: number
   earnedPoints?: number
+  dueDate?: string
 }
 
 export interface RecordGradeParams {
@@ -1518,6 +1519,8 @@ export interface BulkGradeRecord {
   studentId: string
   studentName?: string
   earnedPoints?: number
+  isMissing?: boolean
+  isExcused?: boolean
 }
 
 export interface RecordBulkGradesParams {

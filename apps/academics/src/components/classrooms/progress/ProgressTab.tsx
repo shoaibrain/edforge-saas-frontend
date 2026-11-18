@@ -7,27 +7,25 @@
  * same panel as on People (?student=). Taking attendance is a page step
  * (?mode=attendance&date=).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
+import { BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
 import { useResourcePermissions, usePermission } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Button, Input, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
-import { useAttendanceDateActions } from '../../../stores/attendance.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { gradeKeys } from '../../../hooks/useGrades'
 import { periodId, type MarkRow, type ProgressFocus } from '../../../lib/progress'
-import { BulkGradeModal } from '../../grades/BulkGradeModal'
-import { AssignmentEditor } from '../../grades/AssignmentEditor'
-import { FinalizationWizard } from '../../grades/FinalizationWizard'
-import { SectionAttendanceWrapper } from '../../attendance/SectionAttendanceWrapper'
 import { StudentPanel } from '../people/StudentPanel'
 import { useProgressData } from './useProgressData'
 import { AttendanceCard, MarksCard } from './ProgressCards'
 import { MarksLens, RegisterLens, type SaveContext } from './ProgressLenses'
+import { TakeAttendanceStep } from './steps/TakeAttendanceStep'
+import { RecordMarksStep } from './steps/RecordMarksStep'
+import { FinalizeStep } from './steps/FinalizeStep'
+import { classroomTitle } from '../../../lib/add-students'
+import type { PolicyLike } from '../../../lib/school/policy'
 
 type ProgressSearch = {
   term?: string
@@ -36,6 +34,7 @@ type ProgressSearch = {
   student?: string
   mode?: string
   date?: string
+  assessment?: string
 }
 
 const FOCUS: ProgressFocus[] = ['today', 'blank', 'marks', 'attendance']
@@ -53,7 +52,6 @@ const TONE: Record<Tone, { tile: string; act: string }> = {
 export function ProgressTab({ section }: { section: SectionResponseDto }) {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const schoolId = useActiveSchoolId() || section.schoolId
   const search = useSearch({ strict: false }) as ProgressSearch
   const locale = getSchoolContext().resolvedSettings?.locale ?? 'en-US'
@@ -65,7 +63,6 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
   const lens = search.lens === 'register' || !data.hasYear ? 'register' : 'marks'
   const focus = search.focus && (FOCUS as string[]).includes(search.focus) ? (search.focus as ProgressFocus) : null
   const [query, setQuery] = useState('')
-  const [modal, setModal] = useState<'record' | 'assessment' | 'finalize' | null>(null)
 
   const setSearch = useCallback(
     (patch: Partial<ProgressSearch>) =>
@@ -73,6 +70,8 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
     [navigate],
   )
   const openDay = (date?: string) => setSearch({ mode: 'attendance', date, student: undefined })
+  const openMarks = (assessment?: string) => setSearch({ mode: 'marks', assessment, student: undefined })
+  const closeStep = () => setSearch({ mode: undefined, date: undefined, assessment: undefined })
   const openStudent = (id: string) => setSearch({ student: id })
   const closeStudent = (target: string) => {
     setSearch({ student: undefined })
@@ -122,11 +121,74 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
   const canEditMarks = gradePerms.edit && !!save
   // A finalized term reads only: no new marks, no blanks to chase.
   const canRecord = gradePerms.create && !!save && !marks.allFinal
-  const policyCategories = data.categories.map((c) => ({ id: c.id, label: c.name }))
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
 
   if (search.mode === 'attendance') {
-    return <AttendanceStep sectionId={section.sectionId} date={search.date} today={data.today} onBack={() => setSearch({ mode: undefined, date: undefined })} t={t} />
+    const day = search.date && search.date <= data.today ? search.date : data.today
+    return (
+      <TakeAttendanceStep
+        key={day}
+        section={section}
+        schoolId={schoolId}
+        day={day}
+        today={data.today}
+        calendar={data.calendarSystem}
+        canTake={canTakeAttendance}
+        onBack={closeStep}
+        onDay={(d) => setSearch({ date: d === data.today ? undefined : d })}
+        t={t}
+      />
+    )
+  }
+  if ((search.mode === 'marks' || search.mode === 'finalize') && (data.gradesLoading || people.isLoading)) {
+    return (
+      <div className="flex flex-col gap-3" aria-busy="true">
+        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+      </div>
+    )
+  }
+  if (search.mode === 'marks' && save && canRecord) {
+    return (
+      <RecordMarksStep
+        section={section}
+        schoolId={schoolId}
+        termId={save.termId}
+        yearId={save.academicYearId}
+        termName={term?.name ?? null}
+        assessment={search.assessment}
+        columns={data.columns}
+        markRows={data.markRows}
+        gradable={data.gradable}
+        categories={data.categories}
+        policy={data.policy as PolicyLike | null}
+        passMark={passMark}
+        today={data.today}
+        calendar={data.calendarSystem}
+        onAssessment={(id) => setSearch({ assessment: id })}
+        onDone={closeStep}
+        t={t}
+      />
+    )
+  }
+  if (search.mode === 'finalize' && termId && gradePerms.edit) {
+    return (
+      <FinalizeStep
+        sectionId={section.sectionId}
+        schoolId={schoolId}
+        termId={termId}
+        termName={term?.name ?? t('classrooms.progress.marks.title')}
+        gradesDue={term?.gradesDueDate ?? null}
+        termEnd={term?.endDate ?? null}
+        today={data.today}
+        classroomName={classroomTitle(section)}
+        markRows={data.markRows}
+        passMark={passMark}
+        calendar={data.calendarSystem}
+        onRecordMarks={() => openMarks(undefined)}
+        onDone={closeStep}
+        t={t}
+      />
+    )
   }
 
   const tiles: Array<{ key: string; tone: Tone; icon: typeof ClipboardCheck; big: string; label: string; act: string; pressed: boolean; onClick: () => void }> = []
@@ -181,7 +243,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
           )}
           <span className="flex-1" />
           {canRecord && (
-            <Button variant="outline" onClick={() => setModal('record')}>
+            <Button variant="outline" onClick={() => openMarks(undefined)}>
               <ClipboardList className="h-4 w-4" aria-hidden="true" />
               {t('classrooms.progress.recordMarks')}
             </Button>
@@ -241,7 +303,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
             calendar={data.calendarSystem}
             hasYear={data.hasYear}
             hasTerms={data.periods.length > 0}
-            onFinalize={gradePerms.edit && termId ? () => setModal('finalize') : undefined}
+            onFinalize={gradePerms.edit && termId ? () => setSearch({ mode: 'finalize', student: undefined }) : undefined}
             t={t}
           />
         </div>
@@ -297,7 +359,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-10 text-center">
                 <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.noAssessmentsTitle')}</p>
                 <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noAssessmentsBody')}</p>
-                {canRecord && <Button onClick={() => setModal('assessment')}>{t('classrooms.progress.lens.addAssessment')}</Button>}
+                {canRecord && <Button onClick={() => openMarks('new')}>{t('classrooms.progress.lens.addAssessment')}</Button>}
               </div>
             ) : (
               <MarksLens
@@ -309,7 +371,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
                 passMark={passMark}
                 openStudentId={panelRow?.studentId ?? null}
                 onOpenStudent={openStudent}
-                onAddAssessment={canRecord ? () => setModal('assessment') : undefined}
+                onAddAssessment={canRecord ? () => openMarks('new') : undefined}
                 onOpenClasswork={() => navigate({ search: { tab: 'classwork' } as never })}
                 calendar={data.calendarSystem}
                 t={t}
@@ -346,68 +408,6 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
         </div>
       )}
 
-      {modal === 'record' && save && (
-        <BulkGradeModal
-          open
-          onClose={() => setModal(null)}
-          students={data.roster}
-          sectionId={section.sectionId}
-          courseId={save.courseId}
-          courseName={section.courseName}
-          schoolId={schoolId}
-          termId={save.termId}
-          academicYearId={save.academicYearId}
-          teacherId={save.teacherId}
-          categories={policyCategories}
-        />
-      )}
-      {modal === 'assessment' && save && (
-        <AssignmentEditor
-          onClose={() => setModal(null)}
-          sectionId={section.sectionId}
-          courseId={save.courseId}
-          schoolId={schoolId}
-          termId={save.termId}
-          academicYearId={save.academicYearId}
-          teacherId={save.teacherId}
-          students={data.roster}
-          categories={policyCategories}
-        />
-      )}
-      {modal === 'finalize' && termId && (
-        <FinalizationWizard
-          open
-          onClose={() => {
-            setModal(null)
-            void queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
-          }}
-          sectionId={section.sectionId}
-          schoolId={schoolId}
-          termId={termId}
-        />
-      )}
-    </div>
-  )
-}
-
-function AttendanceStep({ sectionId, date, today, onBack, t }: { sectionId: string; date?: string; today: string; onBack: () => void; t: (key: string, values?: Record<string, unknown>) => string }) {
-  const { setSelectedDate } = useAttendanceDateActions()
-  useEffect(() => {
-    const valid = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today ? date : today
-    setSelectedDate(valid)
-  }, [date, today, setSelectedDate])
-  // The attendance board shares this date; leave it on today.
-  useEffect(() => () => setSelectedDate(today), [today, setSelectedDate])
-  return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-semibold text-[rgb(var(--action-secondary-fg))] hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t('classrooms.progress.backToProgress')}
-        </button>
-      </div>
-      <h2 className="text-2xl font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.takeAttendance')}</h2>
-      <SectionAttendanceWrapper sectionId={sectionId} />
     </div>
   )
 }
