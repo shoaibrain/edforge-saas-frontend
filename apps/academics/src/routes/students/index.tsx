@@ -78,7 +78,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
               <span className={cn(TILE, 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><FileText className="h-4 w-4" /></span>
               {t('school.students.reports')}
             </Link>
-            <Link to="/students/enrollment" search={{ tab: 'registration' } as never} className={cn(ACTION, 'bg-[rgb(var(--crayon-violet))] text-[rgb(var(--action-primary-fg))]')}>
+            <Link to="/students/new" search={{} as never} className={cn(ACTION, 'bg-[rgb(var(--crayon-violet))] text-[rgb(var(--action-primary-fg))]')}>
               <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.2)]')} aria-hidden="true"><Plus className="h-4 w-4" strokeWidth={2.4} /></span>
               {t('school.students.addStudent')}
             </Link>

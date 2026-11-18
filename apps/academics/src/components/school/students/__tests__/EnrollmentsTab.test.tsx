@@ -78,7 +78,7 @@ describe('EnrollmentsTab', () => {
   it('pending rows offer Finish admission, and Remove record for test records', async () => {
     render(<EnrollmentsTab />)
     const manisha = screen.getAllByRole('row').find((r) => r.textContent?.includes('Manisha')) as HTMLElement
-    expect(within(manisha).getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/p1?tab=enrollment')
+    expect(within(manisha).getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/new?finish=p1')
     expect(within(manisha).queryByRole('button', { name: 'Remove record' })).not.toBeInTheDocument()
     const liam = screen.getAllByRole('row').find((r) => r.textContent?.includes('Liam')) as HTMLElement
     await userEvent.click(within(liam).getByRole('button', { name: 'Remove record' }))
