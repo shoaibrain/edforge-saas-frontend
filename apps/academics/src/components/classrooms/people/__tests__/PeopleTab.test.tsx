@@ -25,6 +25,13 @@ vi.mock('../../../../services/academics.service', async () => ({
   removeStudentFromSection: (...a: unknown[]) => removeStudent(...a),
 }))
 vi.mock('../../../common/StudentSelector', () => ({ StudentSelector: ({ open }: { open: boolean }) => (open ? <div>Student selector</div> : null) }))
+vi.mock('../StudentPanel', () => ({
+  StudentPanel: ({ row, onClose }: { row: { name: string }; onClose: () => void }) => (
+    <aside aria-label={`Panel for ${row.name}`}>
+      <button type="button" onClick={onClose}>Close panel</button>
+    </aside>
+  ),
+}))
 
 let taken = true
 vi.mock('../usePeopleData', () => ({
@@ -130,12 +137,44 @@ describe('PeopleTab', () => {
     expect(screen.getByText('Take attendance')).toBeInTheDocument()
   })
 
-  it('names each tile with the student ID and today, and opens the profile', async () => {
+  it('names each tile with the student ID and today, and opens the student panel', async () => {
     const user = userEvent.setup()
-    renderTab()
+    const { again } = renderTab()
     const tile = screen.getByRole('button', { name: /^Aashiya Khatun, DPPSW-2026-00088, ECD, Absent, attendance 84 percent, under the line, E · 30% · below pass$/ })
+    expect(tile).toHaveAttribute('aria-expanded', 'false')
     await user.click(tile)
-    expect(navigate).toHaveBeenCalledWith({ to: '/students/s2' })
+    again()
+    expect(search).toMatchObject({ student: 's2' })
+    expect(screen.getByRole('complementary', { name: 'Panel for Aashiya Khatun' })).toBeInTheDocument()
+    expect(tile).toHaveAttribute('aria-expanded', 'true')
+    expect(tile).toHaveAttribute('aria-controls', 'student-panel')
+  })
+
+  it('closes the panel back to the student who opened it', async () => {
+    search = { student: 's2' }
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Close panel' }))
+    again()
+    expect(search.student).toBeUndefined()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Aashiya Khatun/ })).toHaveFocus())
+  })
+
+  it('opens the panel from the list view too', async () => {
+    search = { roster: 'list' }
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Open Aatif Ansari, DPPSW-2026-00098' }))
+    again()
+    expect(search).toMatchObject({ roster: 'list', student: 's3' })
+    expect(screen.getByRole('button', { name: 'Open Aatif Ansari, DPPSW-2026-00098' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('ignores a student in the URL who is not on the roster', () => {
+    search = { student: 'gone' }
+    renderTab()
+    expect(screen.queryByRole('complementary')).toBeNull()
   })
 
   it('selects students in the class view and removes them together', async () => {
@@ -146,7 +185,7 @@ describe('PeopleTab', () => {
     await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
     await user.click(screen.getByRole('button', { name: /^Bikash Gurung/ }))
     expect(screen.getByText('Selected: 2')).toBeInTheDocument()
-    expect(navigate).not.toHaveBeenCalledWith({ to: '/students/s1' })
+    expect(search.student).toBeUndefined()
 
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
     expect(await screen.findByText('Remove the selected students (2)?')).toBeInTheDocument()

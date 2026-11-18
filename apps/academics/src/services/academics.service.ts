@@ -107,6 +107,7 @@ import type {
   CreateSectionDto,
   UpdateSectionDto,
   SectionRosterResponseDto,
+  StudentSectionResponseDto,
   CourseOfferingResponseDto,
   CourseOfferingListResponseDto,
   CourseOfferingFilterDto,
@@ -860,6 +861,18 @@ export async function removeStudentFromSection(
   return apiDelete(
     `/academics/sections/${sectionId}/students/${studentId}?schoolId=${schoolId}`
   )
+}
+
+/**
+ * The classrooms a student is in for one academic year. The year is required:
+ * the server matches enrollments by a key that starts with it.
+ */
+export async function getStudentSections(
+  studentId: string,
+  schoolId: string,
+  academicYearId: string
+): Promise<StudentSectionResponseDto[]> {
+  return apiGet<StudentSectionResponseDto[]>(`/academics/students/${studentId}/sections`, { schoolId, academicYearId })
 }
 
 // ============================================================================

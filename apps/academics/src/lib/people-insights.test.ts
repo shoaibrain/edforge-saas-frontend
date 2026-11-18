@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   asPercentSeries,
   buildPeopleRows,
+  classroomName,
   DEFAULT_THRESHOLDS,
   filterPeople,
+  firstName,
   gradeCounts,
+  primaryGuardian,
   sortPeople,
   sparkPoints,
   summarizePeople,
@@ -115,5 +118,47 @@ describe('helpers', () => {
     expect(asPercentSeries([50, 100])).toEqual([50, 100])
     expect(sparkPoints([])).toBe('')
     expect(sparkPoints([100, 50])).toBe('2.0,2.0 54.0,16.0')
+  })
+})
+
+describe('student panel helpers', () => {
+  it('lists graded items from the latest record, newest first, skipping ungraded ones', () => {
+    const [row] = buildPeopleRows({
+      roster: [roster[0]],
+      trends: {},
+      today: [],
+      grades: [
+        { studentId: 'a', numericGrade: 60, letterGrade: 'C', updatedAt: '2026-05-01', assignments: [{ assignmentId: 'old', assignmentName: 'Old quiz', possiblePoints: 10, earnedPoints: 6, gradedAt: '2026-05-01' }] },
+        {
+          studentId: 'a',
+          numericGrade: 74,
+          letterGrade: 'B+',
+          updatedAt: '2026-06-01',
+          assignments: [
+            { assignmentId: 'q5', assignmentName: 'Chapter 5 Quiz', possiblePoints: 20, earnedPoints: 15, gradedAt: '2026-05-20' },
+            { assignmentId: 'hw', assignmentName: 'Homework 3', possiblePoints: 10, gradedAt: '2026-05-25' },
+            { assignmentId: 'ex', assignmentName: 'First Term Exam', possiblePoints: 100, earnedPoints: 70, gradedAt: '2026-05-30' },
+          ],
+        },
+      ],
+      courseGrades: [],
+      thresholds,
+    })
+    expect(row.markItems.map((i) => i.name)).toEqual(['First Term Exam', 'Chapter 5 Quiz'])
+    expect(row.markItems[0]).toMatchObject({ earned: 70, possible: 100 })
+  })
+
+  it('names other classrooms without the "Section " prefix or a doubled course', () => {
+    expect(classroomName('English', 'Section Grade 6 English A')).toBe('Grade 6 English A')
+    expect(classroomName('Science 7', 'Section 7A')).toBe('Science 7 7A')
+    expect(classroomName('Nepali', 'Grade 2 Section A')).toBe('Nepali Grade 2 Section A')
+    expect(classroomName(undefined, 'Section B')).toBe('B')
+  })
+
+  it('picks the primary guardian, else the first, and a first name', () => {
+    expect(primaryGuardian([{ id: 1 }, { id: 2, isPrimary: true }])).toEqual({ id: 2, isPrimary: true })
+    expect(primaryGuardian([{ id: 1, isPrimary: false }, { id: 2, isPrimary: false }])).toEqual({ id: 1, isPrimary: false })
+    expect(primaryGuardian(undefined)).toBeNull()
+    expect(firstName('Aashiya Khatun')).toBe('Aashiya')
   })
 })

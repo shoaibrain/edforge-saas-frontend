@@ -92,7 +92,7 @@ function Attendance({ row, width, t }: { row: PeopleRow; width: number; t: Trans
   )
 }
 
-function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
+export function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
   return (
     <span
       className={cn(
@@ -109,7 +109,7 @@ function Mark({ row, t }: { row: PeopleRow; t: Translate }) {
   )
 }
 
-function GradeChip({ grade, t }: { grade: string; t: Translate }) {
+export function GradeChip({ grade, t }: { grade: string; t: Translate }) {
   return (
     <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
       {gradeLabel(grade, t)}
@@ -117,7 +117,7 @@ function GradeChip({ grade, t }: { grade: string; t: Translate }) {
   )
 }
 
-function Face({ row, size }: { row: PeopleRow; size: 'lg' | 'xl' }) {
+export function Face({ row, size }: { row: PeopleRow; size: 'lg' | 'xl' }) {
   const dot = DOT[row.today]
   return (
     <span className={cn('relative inline-flex flex-none rounded-full', RING[row.today])} aria-hidden="true">
@@ -141,25 +141,31 @@ export function StudentTile({
   t,
   selectMode,
   selected,
+  open = false,
   onActivate,
 }: {
   row: PeopleRow
   t: Translate
   selectMode: boolean
   selected: boolean
+  /** This student is showing in the panel. */
+  open?: boolean
   onActivate: () => void
 }) {
   return (
     <button
       type="button"
       onClick={onActivate}
+      data-student-open={row.studentId}
       aria-label={studentAria(row, t)}
       aria-pressed={selectMode ? selected : undefined}
+      aria-expanded={selectMode ? undefined : open}
+      aria-controls={!selectMode && open ? 'student-panel' : undefined}
       className={cn(
         'relative flex flex-col gap-3 rounded-2xl border bg-[rgb(var(--background-secondary))] p-4 text-left transition-[border-color,box-shadow]',
         'border-[rgb(var(--border-primary)/0.3)] hover:border-[rgb(var(--crayon-violet))] hover:shadow-md',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] focus-visible:ring-offset-2',
-        selectMode && selected && 'border-[rgb(var(--crayon-violet))] shadow-[inset_0_0_0_1px_rgb(var(--crayon-violet))]',
+        ((selectMode && selected) || (!selectMode && open)) && 'border-[rgb(var(--crayon-violet))] shadow-[inset_0_0_0_1px_rgb(var(--crayon-violet))]',
       )}
     >
       {selectMode && (
@@ -198,17 +204,26 @@ export function StudentRow({
   row,
   t,
   selected,
+  open = false,
   onToggle,
   onOpen,
 }: {
   row: PeopleRow
   t: Translate
   selected: boolean
+  open?: boolean
   onToggle: () => void
   onOpen: () => void
 }) {
   return (
-    <div role="row" className={cn(LIST_COLUMNS, 'border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]')}>
+    <div
+      role="row"
+      className={cn(
+        LIST_COLUMNS,
+        'border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 hover:bg-[rgb(var(--background-primary))]',
+        open && 'bg-[rgb(var(--crayon-violet-soft)/0.5)]',
+      )}
+    >
       <span role="gridcell">
         <Checkbox
           size="sm"
@@ -236,6 +251,9 @@ export function StudentRow({
         <button
           type="button"
           onClick={onOpen}
+          data-student-open={row.studentId}
+          aria-expanded={open}
+          aria-controls={open ? 'student-panel' : undefined}
           aria-label={t('classrooms.people.openStudent', { name: row.name, number: row.number })}
           className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]"
         >

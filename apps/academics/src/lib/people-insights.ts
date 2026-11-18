@@ -36,6 +36,22 @@ export interface PeopleGradeRecord {
   numericGrade: number
   letterGrade: string
   updatedAt: string
+  assignments?: ReadonlyArray<{
+    assignmentId: string
+    assignmentName: string
+    possiblePoints: number
+    earnedPoints?: number
+    gradedAt: string
+  }>
+}
+
+/** One graded item behind a student's mark here. */
+export interface MarkItem {
+  id: string
+  name: string
+  earned: number
+  possible: number
+  gradedAt: string
 }
 
 export type TodayStatus = 'present' | 'absent' | 'late' | 'excused' | 'partial' | 'none'
@@ -63,6 +79,8 @@ export interface PeopleRow {
   lowAttendance: boolean
   today: TodayStatus
   mark: { percent: number; letter: string } | null
+  /** Graded items in the latest grade record, newest first. */
+  markItems: MarkItem[]
   belowPass: boolean
   /** How many of the action flags apply: low attendance, below pass, absent today. */
   needs: number
@@ -120,6 +138,10 @@ export function buildPeopleRows(input: {
       lowAttendance,
       today: todayStatus,
       mark,
+      markItems: (g?.assignments ?? [])
+        .filter((a) => typeof a.earnedPoints === 'number')
+        .map((a) => ({ id: a.assignmentId, name: a.assignmentName, earned: a.earnedPoints as number, possible: a.possiblePoints, gradedAt: a.gradedAt }))
+        .sort((a, b) => b.gradedAt.localeCompare(a.gradedAt)),
       belowPass,
       needs: (lowAttendance ? 1 : 0) + (belowPass ? 1 : 0) + (todayStatus === 'absent' ? 1 : 0),
     }
@@ -218,4 +240,26 @@ export function sparkPoints(series: readonly number[], w = 56, h = 18, floor = 5
       return `${(2 + i * step).toFixed(1)},${y.toFixed(1)}`
     })
     .join(' ')
+}
+
+/**
+ * A classroom's name as people say it: "Grade 6 English A", or the course and
+ * identifier together. The student-sections read prefixes "Section " onto the
+ * identifier when no display name was set, so that prefix is dropped.
+ */
+export function classroomName(courseName: string | undefined, name: string | undefined): string {
+  const id = (name ?? '').trim().replace(/^Section\s+/i, '')
+  const course = courseName?.trim()
+  if (course && id.toLowerCase().includes(course.toLowerCase())) return id
+  return [course, id].filter(Boolean).join(' ')
+}
+
+/** The guardian to call first: the primary one, else the first listed. */
+export function primaryGuardian<G extends { isPrimary?: boolean }>(guardians: readonly G[] | undefined): G | null {
+  if (!guardians || guardians.length === 0) return null
+  return guardians.find((g) => g.isPrimary) ?? guardians[0]
+}
+
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || name
 }
