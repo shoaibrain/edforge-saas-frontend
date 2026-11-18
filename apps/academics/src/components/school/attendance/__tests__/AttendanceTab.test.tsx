@@ -25,7 +25,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', weekStartsOn: 'sunday' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
-vi.mock('../../../attendance/dashboard/IemisExportDialog', () => ({ IemisExportDialog: () => <p>Monthly export dialog</p> }))
+vi.mock('../MonthlyReport', () => ({ MonthlyReport: () => <p>Monthly report page</p> }))
 vi.mock('../../../../services/academics.service', async () => ({ ...(await vi.importActual<object>('../../../../services/academics.service')), getCalendarDays: async () => [] }))
 vi.mock('../../../../hooks/useAttendance', () => ({
   useAttendancePolicy: () => ({ data: { countingPolicy: { chronicThresholdPct: 10, excusedTreatment: 'absent_for_rate' } } }),
@@ -114,5 +114,15 @@ describe('AttendanceTab', () => {
     wrap()
     await userEvent.click(screen.getByRole('button', { name: "Text guardians of today's absentees" }))
     expect(backendPending).toHaveBeenCalled()
+  })
+
+  it('the Export menu opens the monthly report page', async () => {
+    const view = wrap()
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Monthly attendance report' }))
+    expect(search.mode).toBe('report')
+    view.unmount()
+    wrap()
+    expect(screen.getByText('Monthly report page')).toBeInTheDocument()
   })
 })
