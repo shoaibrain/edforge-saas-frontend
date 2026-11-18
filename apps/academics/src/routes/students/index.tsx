@@ -1,8 +1,8 @@
 /**
  * Students module (/students): the school's students (the default tab), its
  * families (?tab=families) and every movement in and out this year
- * (?tab=enrollments), in components/school/students. Until S6 and S7, Import
- * students and Reports open the existing pages.
+ * (?tab=enrollments), in components/school/students. Until S7, Reports opens the
+ * existing page.
  */
 
 import { useCallback } from 'react'
@@ -73,7 +73,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
         <Tabs className="min-w-0 flex-1" variant="line" value={active} onChange={setTab} tabs={tabs} aria-label={t('school.students.title')} />
         {perms.create && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Link to="/students/import/iemis" className={cn(ACTION, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')}>
+            <Link to="/students/import" className={cn(ACTION, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')}>
               <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue))] text-[rgb(var(--action-primary-fg))]')} aria-hidden="true"><Upload className="h-4 w-4" /></span>
               {t('school.students.importStudents')}
             </Link>
