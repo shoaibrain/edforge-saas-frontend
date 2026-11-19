@@ -29,6 +29,7 @@ import { z } from 'zod'
 import { AcademicsLayout } from './layouts/AcademicsLayout'
 import { Overview } from './routes/overview'
 import { StudentsModule } from './routes/students'
+import { parseStudentsSearch } from './lib/school/students-search'
 import { StudentProfilePage } from './routes/students/$studentId'
 import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
@@ -83,6 +84,7 @@ const studentsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students',
     component: StudentsModule,
+    validateSearch: parseStudentsSearch,
 })
 
 const studentEnrollmentRoute = createRoute({
