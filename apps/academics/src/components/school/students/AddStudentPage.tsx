@@ -582,7 +582,7 @@ export function AddStudentPage() {
                   <i aria-hidden="true" className={cn('mt-0.5 grid h-4.5 w-4.5 flex-none place-items-center rounded-full text-2xs font-bold not-italic', c.state === 'ok' ? 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]' : c.state === 'warn' ? 'bg-[rgb(var(--crayon-gold))] text-[rgb(var(--text-primary))]' : c.state === 'info' ? 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]')}>
                     {c.state === 'ok' ? '✓' : c.state === 'warn' ? '!' : c.state === 'info' ? 'i' : '·'}
                   </i>
-                  {t(`school.students.add.check.${c.key}.${c.state}`, { age: String(c.values?.age ?? ''), grade: draft.gradeLevel ? gradeName(draft.gradeLevel, t) : '' })}
+                  {t(`school.students.add.check.${c.key}.${c.label ?? c.state}`, { age: String(c.values?.age ?? ''), grade: draft.gradeLevel ? gradeName(draft.gradeLevel, t) : '' })}
                 </span>
               ))}
             </div>

@@ -4311,7 +4311,9 @@
           },
           "parents": {
             "ok": "Father's and mother's names",
-            "todo": "Father's and mother's names are missing"
+            "todo": "Father's and mother's names are missing",
+            "todoFather": "Father's name is missing",
+            "todoMother": "Mother's name is missing"
           },
           "start": {
             "ok": "Starts within this school year",

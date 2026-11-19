@@ -57,6 +57,12 @@ describe('checks', () => {
     ])
     expect(canAdmit(checks)).toBe(true)
   })
+  it('names the missing parent, and says both when both are missing', () => {
+    const label = (over: Parameters<typeof draft>[0]) => admissionChecks(draft(over), ctx).find((c) => c.key === 'parents')
+    expect(label({ motherName: '' })).toMatchObject({ state: 'todo', label: 'todoMother', blocking: false })
+    expect(label({ fatherName: '' })).toMatchObject({ state: 'todo', label: 'todoFather' })
+    expect(label({ fatherName: '', motherName: '' })).toMatchObject({ state: 'todo', label: undefined })
+  })
   it('blocks without a guardian phone or a single primary, and warns on an unusual age without blocking', () => {
     const noPhone = admissionChecks(draft({ guardians: [{ ...draft().guardians[0], phone: '' }] }), ctx)
     expect(canAdmit(noPhone)).toBe(false)
