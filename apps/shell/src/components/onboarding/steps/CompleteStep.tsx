@@ -11,7 +11,7 @@ import type { OnboardingStepProps } from '../onboarding.types'
 
 const COMPLETED_KEY_PREFIX = 'edforge-onboarding-completed-'
 
-const CONFETTI_COLORS = ['#1D9E75', '#378ADD', '#22d3ee', '#14b8a6', '#6366f1', '#f59e0b']
+const CONFETTI_COLORS = ['teal', 'orange', 'violet', 'gold', 'blue', 'red'].map((h) => `rgb(var(--crayon-${h}))`)
 
 function Confetti() {
   return (

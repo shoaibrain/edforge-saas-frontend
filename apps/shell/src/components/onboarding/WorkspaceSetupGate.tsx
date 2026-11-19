@@ -78,7 +78,7 @@ export function WorkspaceSetupGate({ onComplete }: WorkspaceSetupGateProps) {
 
   return (
     <div className="w-full h-full flex items-center justify-center p-8">
-      <div className="max-w-lg w-full p-8 rounded-xl border bg-[rgb(var(--background-primary))] border-[rgb(var(--border-primary))] shadow-[0_4px_24px_rgba(0,0,0,0.08)]">
+      <div className="max-w-lg w-full p-8 rounded-xl border bg-[rgb(var(--background-primary))] border-[rgb(var(--border-primary))] shadow-overlay">
         <h2 className="m-0 mb-1 text-2xl font-semibold text-[rgb(var(--text-primary))]">
           Welcome{tenantName ? `, ${tenantName}` : ''}
         </h2>

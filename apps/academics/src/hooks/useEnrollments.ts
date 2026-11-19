@@ -18,6 +18,7 @@ import {
   withdrawStudent,
   transferStudent,
   markNoShow,
+  updateStudentEnrollment,
   closeAcademicYearEnrollments,
   parseApiError,
   type EnrollmentListResponse,
@@ -132,6 +133,7 @@ export function useWithdrawStudent() {
       queryClient.invalidateQueries({
         queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
       })
+      queryClient.invalidateQueries({ queryKey: ['students'] })
       toast.success('Student withdrawn successfully')
     },
     onError: (error) => {
@@ -165,6 +167,29 @@ export function useTransferStudent() {
     onError: (error) => {
       const parsed = parseApiError(error)
       toast.error(parsed.message)
+    },
+  })
+}
+
+// ============================================================================
+// CHANGE GRADE
+// ============================================================================
+
+export function useUpdateStudentEnrollment() {
+  const queryClient = useQueryClient()
+  return useMutation<
+    EnrollmentResponseDto,
+    Error,
+    { schoolId: string; yearId: string; studentId: string; data: { gradeLevel?: string; notes?: string } }
+  >({
+    mutationFn: ({ schoolId, yearId, studentId, data }) => updateStudentEnrollment(schoolId, yearId, studentId, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId) })
+      queryClient.invalidateQueries({ queryKey: ['students'] })
+    },
+    onError: (error) => {
+      toast.error(parseApiError(error).message)
     },
   })
 }

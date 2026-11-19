@@ -23,11 +23,9 @@ import {
   getCalendarDate,
   getAttendanceTrend,
   getAttendanceAlerts,
-  getAttendanceStudentTrends,
   getAttendanceOverview,
   getAttendancePolicy,
   getPresenceLocks,
-  exportIemisAttendance,
   parseApiError,
   type CreateAttendanceParams,
   type BulkAttendanceParams,
@@ -39,12 +37,10 @@ import {
   type CalendarDateInfo,
   type AttendanceAlert,
   type AttendanceOverviewResponse,
-  type StudentAttendanceTrend,
 } from '../services/academics.service'
 import type {
   AttendancePolicyResponseDto,
   PresenceLockResponseDto,
-  IemisAttendanceExportResponseDto,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -351,33 +347,6 @@ export function useAttendanceTrend({
   })
 }
 
-/**
- * Hook to fetch batch per-student attendance trends for the roster sparkline.
- * `studentIds` is sorted for a stable query key (caller passes the visible page,
- * ≤50). Returns a studentId → trend map.
- */
-export function useAttendanceStudentTrends({
-  schoolId,
-  studentIds,
-  startDate,
-  endDate,
-  enabled = true,
-}: {
-  schoolId: string
-  studentIds: string[]
-  startDate: string
-  endDate: string
-  enabled?: boolean
-}) {
-  const sortedIds = [...studentIds].sort()
-  return useQuery<Record<string, StudentAttendanceTrend>, Error>({
-    queryKey: attendanceKeys.studentTrends(schoolId, sortedIds.join(','), startDate, endDate),
-    queryFn: ({ signal }) => getAttendanceStudentTrends(schoolId, sortedIds, startDate, endDate, signal),
-    enabled: enabled && !!schoolId && sortedIds.length > 0 && !!startDate && !!endDate,
-    staleTime: 10 * 60 * 1000,
-  })
-}
-
 // ============================================================================
 // ATTENDANCE ALERTS
 // ============================================================================
@@ -478,22 +447,3 @@ export function usePresenceLocks(schoolId?: string, date?: string) {
 // IEMiS MONTHLY ATTENDANCE EXPORT (Layer 4)
 // ============================================================================
 
-/**
- * Trigger the IEMiS monthly attendance export. Mutation (not a query) because the
- * POST recomputes + persists the monthly aggregate server-side, then returns the
- * IEMiS Flash II rows. No refetchInterval / cache — the panel renders the result
- * directly and offers a client-side CSV download.
- */
-export function useExportIemisAttendance() {
-  return useMutation<
-    IemisAttendanceExportResponseDto,
-    Error,
-    { schoolId: string; yearMonth: string; academicYearId: string }
-  >({
-    mutationFn: ({ schoolId, yearMonth, academicYearId }) =>
-      exportIemisAttendance(schoolId, yearMonth, academicYearId),
-    onError: (error) => {
-      toast.error(parseApiError(error).message)
-    },
-  })
-}

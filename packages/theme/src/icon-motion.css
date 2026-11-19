@@ -17,16 +17,20 @@
   --ease-out:    cubic-bezier(.22, .61, .36, 1);
   --ease-soft:   cubic-bezier(.4, 0, .2, 1);
 
-  /* module accents — one chroma family, hue varies (theme-agnostic oklch) */
-  --a-emerald: oklch(0.72 0.15 160);
-  --a-violet:  oklch(0.67 0.17 295);
-  --a-amber:   oklch(0.77 0.14 70);
-  --a-sky:     oklch(0.70 0.14 232);
-  --a-blue:    oklch(0.66 0.18 260);
-  --a-teal:    oklch(0.73 0.12 195);
-  --a-rose:    oklch(0.68 0.18 18);
-  --a-indigo:  oklch(0.64 0.18 280);
-  --a-slate:   oklch(0.62 0.03 250);
+  /* module accents, drawn from the crayon box (base.css). Each hue has a crayon
+     (glow, marks), a soft fill (active pill) and an ink (active label + icon, AA).
+     Theme-aware: the crayon triplets change under .dark. The amber slot renders
+     crayon orange (People); gold is Finance; slate is the neutral Settings ink. */
+  --a-emerald: rgb(var(--crayon-teal));   --a-emerald-soft: rgb(var(--crayon-teal-soft));   --a-emerald-ink: rgb(var(--crayon-teal-ink));
+  --a-teal:    rgb(var(--crayon-teal));   --a-teal-soft:    rgb(var(--crayon-teal-soft));   --a-teal-ink:    rgb(var(--crayon-teal-ink));
+  --a-violet:  rgb(var(--crayon-violet)); --a-violet-soft:  rgb(var(--crayon-violet-soft)); --a-violet-ink:  rgb(var(--crayon-violet-ink));
+  --a-indigo:  rgb(var(--crayon-violet)); --a-indigo-soft:  rgb(var(--crayon-violet-soft)); --a-indigo-ink:  rgb(var(--crayon-violet-ink));
+  --a-amber:   rgb(var(--crayon-orange)); --a-amber-soft:   rgb(var(--crayon-orange-soft)); --a-amber-ink:   rgb(var(--crayon-orange-ink));
+  --a-gold:    rgb(var(--crayon-gold));   --a-gold-soft:    rgb(var(--crayon-gold-soft));   --a-gold-ink:    rgb(var(--crayon-gold-ink));
+  --a-sky:     rgb(var(--crayon-blue));   --a-sky-soft:     rgb(var(--crayon-blue-soft));   --a-sky-ink:     rgb(var(--crayon-blue-ink));
+  --a-blue:    rgb(var(--crayon-blue));   --a-blue-soft:    rgb(var(--crayon-blue-soft));   --a-blue-ink:    rgb(var(--crayon-blue-ink));
+  --a-rose:    rgb(var(--crayon-red));    --a-rose-soft:    rgb(var(--crayon-red-soft));    --a-rose-ink:    rgb(var(--crayon-red-ink));
+  --a-slate:   rgb(var(--area-settings-ink)); --a-slate-soft: rgb(var(--area-settings-soft)); --a-slate-ink: rgb(var(--area-settings-ink));
 }
 
 /* ---- icon holder + glyph -------------------------------------------------- */
@@ -45,7 +49,7 @@
 /* icon adopts the item accent on hover / focus-visible / active */
 :where(.ef-motion, [role="tab"]):is(:hover, :focus-visible) .nav-ico,
 :where(.ef-motion.is-active, [role="tab"][aria-selected="true"]) .nav-ico {
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 
 /* faint accent glow that blooms behind the icon */

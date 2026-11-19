@@ -241,6 +241,7 @@ export {
   type StatMetric,
   type StatBandState,
   type StatBandPillTone,
+  type StatBandHue,
   type IconName,
 } from './components/StatBand'
 export { Ring, type RingProps } from './components/Ring'
@@ -260,6 +261,45 @@ export {
   type TimetableClassBlock,
 } from './components/WeekTimetable'
 export { FilterTabs, type FilterTabsProps, type FilterTab } from './components/FilterTabs'
+export {
+  GuidedFormLayout,
+  FormStep,
+  CheckList,
+  ErrorSummary,
+  focusFieldById,
+  OptionCardGroup,
+  ChipMultiSelect,
+  SummaryRail,
+  SummaryRecord,
+  ChangeDiff,
+  GUIDED_ACCENT,
+  type GuidedAccent,
+  type GuidedFormLayoutProps,
+  type FormStepProps,
+  type FormStepState,
+  type CheckListProps,
+  type CheckItem,
+  type CheckStatus,
+  type ErrorSummaryProps,
+  type ErrorSummaryItem,
+  type OptionCardGroupProps,
+  type OptionCard,
+  type ChipMultiSelectProps,
+  type ChipOption,
+  type SummaryRailProps,
+  type SummaryRecordProps,
+  type ChangeDiffProps,
+  type ChangeRow,
+  LockedValue,
+  type LockedValueProps,
+  WeekGrid,
+  type WeekGridProps,
+  type WeekGridLabels,
+  type WeekGridDay,
+  type WeekGridPeriod,
+  type WeekCell,
+  type WeekBusyCell,
+} from './components/guided-form'
 
 // V2 Components
 export { StatCard, type StatCardProps } from './components/StatCard'

@@ -8,16 +8,8 @@ import { formatInvoiceStatus, formatRelativeDate } from "@edforge/types";
 import { useCurrency } from "@edforge/types/use-currency";
 import { useTranslation } from "@edforge/i18n";
 import { useFinanceSettings } from "../../layouts/FinanceLayout";
+import { INVOICE_STATUS_TONE, NEUTRAL_TONE } from "./tones";
 
-const STATUS_COLORS: Record<string, string> = {
-  overdue: "#E24B4A",
-  draft: "#888780",
-  paid: "#1D9E75",
-  partially_paid: "#EF9F27",
-  issued: "#378ADD",
-  cancelled: "#5F5E5A",
-  written_off: "#5F5E5A",
-};
 
 interface RecentInvoice {
   id: string;
@@ -77,7 +69,7 @@ export function RecentInvoicesCard({
       ) : (
         <div className="space-y-1">
           {top5.map((invoice) => {
-            const statusColor = STATUS_COLORS[invoice.status] || "#888780";
+            const tone = INVOICE_STATUS_TONE[invoice.status] ?? NEUTRAL_TONE;
             return (
               <div
                 key={invoice.id}
@@ -88,7 +80,7 @@ export function RecentInvoicesCard({
                 <div
                   // allow-presentation-style: per-invoice-status color bar
                   className="w-1 h-7 rounded-sm flex-shrink-0"
-                  style={{ background: statusColor }}
+                  style={{ background: tone.mark }}
                 />
 
                 {/* Details */}
@@ -101,14 +93,14 @@ export function RecentInvoicesCard({
                       // allow-presentation-style: per-invoice-status chip tint + color
                       className="text-xs font-medium px-1.5 py-0.5 rounded-full flex-shrink-0"
                       style={{
-                        background: `${statusColor}18`,
-                        color: statusColor,
+                        background: tone.soft,
+                        color: tone.ink,
                       }}
                     >
                       {statusLabel(invoice.status)}
                     </span>
                   </div>
-                  <div className="text-xs truncate text-[rgb(var(--text-disabled))]">
+                  <div className="text-xs truncate text-[rgb(var(--text-tertiary))]">
                     {invoice.studentName || t("overview.recent.unknown")} ·{" "}
                     {formatRelativeDate(invoice.createdAt, {
                       locale: i18n.language,

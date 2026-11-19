@@ -1,0 +1,267 @@
+/// <reference types="@testing-library/jest-dom" />
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { buildPeopleRows, summarizePeople } from '../../../../lib/people-insights'
+import {
+  buildColumns,
+  buildMarkRows,
+  buildRegisterDays,
+  registerCodes,
+  summarizeMarks,
+  type ProgressGrade,
+} from '../../../../lib/progress'
+import { ProgressTab } from '../ProgressTab'
+
+const SCHOOL = '11111111-1111-1111-1111-111111111111'
+let search: Record<string, unknown> = {}
+const navigate = vi.fn((opts: { to?: string; search?: unknown }) => {
+  if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
+})
+const recordGrade = vi.fn()
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
+vi.mock('@edforge/abac', () => ({
+  useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: false }),
+  usePermission: () => true,
+}))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
+vi.mock('../../../../services/academics.service', async () => ({
+  ...(await vi.importActual<object>('../../../../services/academics.service')),
+  recordGrade: (...a: unknown[]) => recordGrade(...a),
+}))
+vi.mock('../steps/TakeAttendanceStep', () => ({
+  TakeAttendanceStep: ({ day, onBack }: { day: string; onBack: () => void }) => (
+    <div>
+      <p>Roll call for {day}</p>
+      <button type="button" onClick={onBack}>Back to progress</button>
+    </div>
+  ),
+}))
+vi.mock('../steps/RecordMarksStep', () => ({
+  RecordMarksStep: ({ assessment }: { assessment?: string }) => <p>Record marks step: {assessment ?? 'choose'}</p>,
+}))
+vi.mock('../steps/FinalizeStep', () => ({ FinalizeStep: ({ termName }: { termName: string }) => <p>Finalize step: {termName}</p> }))
+vi.mock('../../people/StudentPanel', () => ({
+  StudentPanel: ({ row }: { row: { name: string } }) => <aside aria-label={`Panel for ${row.name}`} />,
+}))
+
+const TODAY = '2026-11-17'
+const DAYS = ['2026-11-16', TODAY]
+let todayTaken = false
+let final = false
+
+vi.mock('../useProgressData', () => ({
+  REGISTER_DAYS: 10,
+  useProgressData: () => {
+    const roster = [
+      { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'DPPSW-2026-00019', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'DPPSW-2026-00226', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+      { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'DPPSW-2026-00207', currentGradeLevel: 'ECD', enrolledAt: '2026-05-17' },
+    ]
+    const grades: ProgressGrade[] = [
+      {
+        studentId: 's1', numericGrade: 95, letterGrade: 'A+', isFinal: final, updatedAt: '2026-06-01',
+        assignments: [
+          { assignmentId: 'q1', assignmentName: 'Quiz 1', possiblePoints: 20, earnedPoints: 19, dueDate: '2026-05-01' },
+          { assignmentId: 'q2', assignmentName: 'Quiz 2', possiblePoints: 20, earnedPoints: 19, dueDate: '2026-05-10' },
+        ],
+      },
+      {
+        studentId: 's2', numericGrade: 10, letterGrade: 'E', isFinal: final, updatedAt: '2026-06-01',
+        assignments: [{ assignmentId: 'q1', assignmentName: 'Quiz 1', possiblePoints: 20, earnedPoints: 2, dueDate: '2026-05-01' }],
+      },
+      {
+        studentId: 's3', numericGrade: 80, letterGrade: 'A', isFinal: final, updatedAt: '2026-06-01',
+        assignments: [
+          { assignmentId: 'q1', assignmentName: 'Quiz 1', possiblePoints: 20, earnedPoints: 16, dueDate: '2026-05-01' },
+          { assignmentId: 'q2', assignmentName: 'Quiz 2', possiblePoints: 20, earnedPoints: 16, dueDate: '2026-05-10' },
+        ],
+      },
+    ]
+    const thresholds = { atRiskPct: 90, passMark: 35, minDays: 5 }
+    const rows = buildPeopleRows({
+      roster,
+      trends: {
+        s1: { rate: 100, series: [100], trend: 'stable', totalDays: 22, absentDays: 0 },
+        s2: { rate: 80, series: [80], trend: 'declining', totalDays: 22, absentDays: 4 },
+      },
+      today: todayTaken ? [{ studentId: 's1', status: 'present' }] : [],
+      grades: [],
+      courseGrades: [],
+      thresholds,
+    })
+    const columns = buildColumns(grades, new Set(['q2']))
+    const markRows = buildMarkRows({ roster, grades, columns, passMark: 35 })
+    const records = { '2026-11-16': [{ studentId: 's1', status: 'present' }, { studentId: 's2', status: 'late' }], [TODAY]: todayTaken ? [{ studentId: 's1', status: 'present' }] : [] }
+    return {
+      today: TODAY,
+      calendarSystem: 'gregorian',
+      people: { rows, summary: summarizePeople(rows, todayTaken), thresholds, teachers: [], courseGrades: [], isLoading: false },
+      yearId: 'y1',
+      hasYear: true,
+      yearLoading: false,
+      periods: [{ termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2026-12-31', sequence: 1, isCurrent: true, gradesDueDate: '2027-01-14' }],
+      term: { termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2026-12-31', sequence: 1, isCurrent: true, gradesDueDate: '2027-01-14' },
+      termId: 't1',
+      columns,
+      markRows,
+      marks: summarizeMarks(markRows, columns),
+      categories: [],
+      gradable: [],
+      policy: null,
+      gradesLoading: false,
+      registerDays: buildRegisterDays(DAYS, records, TODAY, 90),
+      codes: registerCodes(roster.map((s) => s.studentId), DAYS, records),
+      daysLoading: false,
+      calendarMissing: false,
+      rate30: 90,
+      roster,
+    }
+  },
+}))
+
+const section = {
+  sectionId: 'sec-1',
+  schoolId: SCHOOL,
+  courseId: 'c-ecd',
+  courseName: 'ECD program',
+  primaryTeacherId: 'staff-1',
+  maxEnrollment: 30,
+  currentEnrollment: 3,
+} as SectionResponseDto
+
+function renderTab() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const ui = () => (
+    <QueryClientProvider client={client}>
+      <ProgressTab section={section} />
+    </QueryClientProvider>
+  )
+  const view = render(ui())
+  return { ...view, again: () => view.rerender(ui()) }
+}
+
+describe('ProgressTab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    search = {}
+    todayTaken = false
+    final = false
+    recordGrade.mockResolvedValue(undefined)
+  })
+
+  it('shows only the ribbon tiles with something to show, and filters on click', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    const ribbon = screen.getByRole('group', { name: 'Needs a look' })
+    expect(within(ribbon).getByText('Not taken yet')).toBeInTheDocument()
+    expect(within(ribbon).getByText('1 blank mark')).toBeInTheDocument()
+    expect(within(ribbon).getByText('Below the 35% pass mark this term')).toBeInTheDocument()
+    expect(within(ribbon).getByText('Under the 90% attendance line, at school, 30 days')).toBeInTheDocument()
+
+    await user.click(within(ribbon).getByRole('button', { name: /blank mark/ }))
+    again()
+    expect(search).toMatchObject({ focus: 'blank' })
+    expect(screen.getByText('Showing 1 of 3 · with a blank mark')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Open Bikash Gurung/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Open Aafrin Khatun/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the term, the marks card and the policy pass mark', () => {
+    renderTab()
+    expect(screen.getByRole('button', { name: /First term/, pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Marks · First term' })).toBeInTheDocument()
+    expect(screen.getByText('2 pass · 1 below the 35% pass mark')).toBeInTheDocument()
+    expect(screen.getByText('5 of 6 · 1 blank')).toBeInTheDocument()
+  })
+
+  it('edits a mark in place: refuses one above the maximum, then saves by id', async () => {
+    const user = userEvent.setup()
+    renderTab()
+    const table = screen.getByRole('table', { name: /Marks for each student/ })
+    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
+    const input = within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' })
+    await user.type(input, '25{Enter}')
+    expect(within(table).getByText('Higher than 20')).toBeInTheDocument()
+    expect(recordGrade).not.toHaveBeenCalled()
+
+    await user.clear(input)
+    await user.type(input, '15{Enter}')
+    await waitFor(() => expect(recordGrade).toHaveBeenCalledTimes(1))
+    expect(recordGrade.mock.calls[0][0]).toMatchObject({
+      studentId: 's2',
+      termId: 't1',
+      academicYearId: 'y1',
+      teacherId: 'staff-1',
+      assignment: { assignmentId: 'q2', assignmentName: 'Quiz 2', possiblePoints: 20, earnedPoints: 15 },
+    })
+  })
+
+  it('opens the next mark at once and shows the last one while it saves', async () => {
+    const user = userEvent.setup()
+    recordGrade.mockReturnValue(new Promise(() => {}))
+    renderTab()
+    const table = screen.getByRole('table', { name: /Marks for each student/ })
+    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
+    await user.type(within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' }), '15{Enter}')
+    expect(within(table).getByRole('textbox', { name: 'Mark for Chandan Gurung, Quiz 2, out of 20' })).toHaveValue('16')
+    expect(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: 15 / 20' })).toHaveAttribute('aria-busy', 'true')
+    expect(recordGrade).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads only on a finalized term', () => {
+    final = true
+    renderTab()
+    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Assessment' })).not.toBeInTheDocument()
+    expect(screen.queryByText('1 blank mark')).not.toBeInTheDocument()
+    expect(screen.getByText('Finalized')).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: /Marks for each student/ })
+    expect(within(table).queryAllByRole('button', { name: /, Quiz \d: / })).toHaveLength(0)
+  })
+
+  it('switches to the Register lens with the last school days', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    again()
+    expect(search).toMatchObject({ lens: 'register' })
+    const table = screen.getByRole('table', { name: /Attendance in this classroom/ })
+    const bikash = within(table).getByRole('row', { name: /Bikash Gurung/ })
+    expect(within(bikash).getByText('Tardy')).toBeInTheDocument()
+    expect(within(bikash).getByText(/^80%/)).toBeInTheDocument()
+  })
+
+  it('opens Record marks and Finalize as page steps', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Record marks' }))
+    again()
+    expect(search).toMatchObject({ mode: 'marks' })
+    expect(screen.getByText('Record marks step: choose')).toBeInTheDocument()
+    search = { mode: 'marks', assessment: 'new' }
+    again()
+    expect(screen.getByText('Record marks step: new')).toBeInTheDocument()
+    search = {}
+    again()
+    await user.click(screen.getByRole('button', { name: 'Finalize' }))
+    again()
+    expect(search).toMatchObject({ mode: 'finalize' })
+    expect(screen.getByText('Finalize step: First term')).toBeInTheDocument()
+  })
+
+  it('opens Take attendance as a page step', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getAllByRole('button', { name: 'Take attendance' })[0])
+    again()
+    expect(search).toMatchObject({ mode: 'attendance' })
+    expect(screen.getByText('Roll call for 2026-11-17')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to progress' }))
+    expect(search.mode).toBeUndefined()
+  })
+})

@@ -18,6 +18,7 @@ import { EntityIdDisplay } from "@edforge/archetype";
 import { useTranslation } from "@edforge/i18n";
 import { useFinanceSettings } from "../../layouts/FinanceLayout";
 import { paymentStudentLine } from "../../lib/payment-targets";
+import { GATEWAY_TONE, NEUTRAL_TONE } from "./tones";
 
 const GATEWAY_ICONS: Record<string, LucideIcon> = {
   cash: Banknote,
@@ -30,16 +31,6 @@ const GATEWAY_ICONS: Record<string, LucideIcon> = {
   stripe: CreditCard,
 };
 
-const GATEWAY_ICON_COLORS: Record<string, string> = {
-  cash: "#1D9E75",
-  cheque: "#7F77DD",
-  bank_transfer: "#378ADD",
-  esewa: "#60C06E",
-  khalti: "#5C2D91",
-  fonepay: "#2196F3",
-  connectips: "#00BCD4",
-  stripe: "#6772E5",
-};
 
 interface RecentPayment {
   id: string;
@@ -103,7 +94,7 @@ export function RecentPaymentsCard({
       ) : (
         <div className="space-y-1">
           {top5.map((payment) => {
-            const color = GATEWAY_ICON_COLORS[payment.gateway] || "#888780";
+            const tone = GATEWAY_TONE[payment.gateway] ?? NEUTRAL_TONE;
             const dateStr = payment.paidAt || payment.createdAt;
             return (
               <div
@@ -118,7 +109,7 @@ export function RecentPaymentsCard({
                     <div
                       // allow-presentation-style: per-gateway icon tint + color
                       className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0"
-                      style={{ background: `${color}18`, color }}
+                      style={{ background: tone.soft, color: tone.ink }}
                     >
                       {Icon ? (
                         <Icon className="w-3.5 h-3.5" />
@@ -150,7 +141,7 @@ export function RecentPaymentsCard({
                       </div>
                     ) : null;
                   })()}
-                  <div className="text-xs text-[rgb(var(--text-disabled))]">
+                  <div className="text-xs text-[rgb(var(--text-tertiary))]">
                     {gatewayLabel(payment.gateway)} ·{" "}
                     {formatRelativeDate(dateStr, {
                       locale: i18n.language,
@@ -165,7 +156,7 @@ export function RecentPaymentsCard({
                 </div>
 
                 {/* Amount */}
-                <span className="text-xs font-semibold flex-shrink-0 text-[rgb(var(--accent-enrollment-text))]">
+                <span className="text-xs font-semibold flex-shrink-0 text-[rgb(var(--crayon-teal-ink))]">
                   {format(payment.amount, { decimals: 0 })}
                 </span>
               </div>

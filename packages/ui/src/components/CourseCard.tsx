@@ -9,20 +9,8 @@ import { forwardRef, type HTMLAttributes } from 'react'
 import { cn } from '../utils'
 import { CategoryBar } from './CategoryBar'
 import { DashedDivider } from './DashedDivider'
+import { courseHue } from './course-hue'
 
-// Deterministic color from course name
-const COURSE_COLORS = [
-  '#1D9E75', '#378ADD', '#7F77DD', '#D85A30',
-  '#EF9F27', '#E24B4A', '#0a9396', '#ca6702',
-]
-
-function courseColor(name: string): string {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) {
-    hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0
-  }
-  return COURSE_COLORS[Math.abs(hash) % COURSE_COLORS.length]
-}
 
 function gradeTokenColor(letter?: string | null): string {
   if (!letter) return 'rgb(var(--text-tertiary))'
@@ -66,7 +54,7 @@ export const CourseCard = forwardRef<HTMLDivElement, CourseCardProps>(
     },
     ref
   ) => {
-    const color = courseColor(courseName)
+    const color = courseHue(courseName).mark
     const hasGrade = letterGrade != null
 
     return (
@@ -141,7 +129,7 @@ export const CourseCard = forwardRef<HTMLDivElement, CourseCardProps>(
                 className="text-xs px-1.5 py-0.5 rounded-full"
                 style={{
                   background: isFinal ? 'rgb(var(--state-success-bg))' : 'rgb(var(--state-info-bg))',
-                  color: isFinal ? '#1D9E75' : 'rgb(var(--state-info-fg))',
+                  color: isFinal ? 'rgb(var(--state-success-fg))' : 'rgb(var(--state-info-fg))',
                 }}
               >
                 {isFinal ? 'Final' : 'In Progress'}

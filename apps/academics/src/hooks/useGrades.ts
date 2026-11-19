@@ -32,8 +32,6 @@ import {
   type StudentGradesResponse,
   type BulkFinalizeParams,
   type BulkFinalizeResponse,
-  getGradeOverview,
-  type GradeOverviewResponse,
 } from '../services/academics.service'
 
 // ============================================================================
@@ -75,23 +73,6 @@ export function useGradingPolicy(policyId: string, schoolId: string, enabled = t
     queryFn: () => getGradingPolicy(policyId, schoolId),
     enabled: enabled && !!policyId && !!schoolId,
     staleTime: 5 * 60 * 1000,
-  })
-}
-
-// ============================================================================
-// GRADE OVERVIEW
-// ============================================================================
-
-export function useGradeOverview(
-  schoolId: string,
-  academicYearId: string,
-  enabled = true
-) {
-  return useQuery<GradeOverviewResponse, Error>({
-    queryKey: gradeKeys.overview(schoolId, academicYearId),
-    queryFn: () => getGradeOverview({ schoolId, academicYearId }),
-    enabled: enabled && !!schoolId && !!academicYearId,
-    staleTime: 60 * 1000,
   })
 }
 

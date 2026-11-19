@@ -12,8 +12,8 @@ import { formatFeeType } from "@edforge/types";
 import { useCurrency } from "@edforge/types/use-currency";
 import { useTranslation } from "@edforge/i18n";
 import { useFinanceSettings } from "../../layouts/FinanceLayout";
+import { FEE_TONES } from "./tones";
 
-const FEE_COLORS = ["#1D9E75", "#378ADD", "#7F77DD", "#EF9F27", "#D85A30"];
 const MAX_VISIBLE_FEE_TYPES = 5;
 
 interface CollectionPerformanceCardProps {
@@ -103,13 +103,13 @@ export function CollectionPerformanceCard({
               <span className="text-xs text-[rgb(var(--text-tertiary))]">
                 {t("overview.collection.collected")}
               </span>
-              <span className="text-xs font-medium text-[rgb(var(--accent-enrollment-text))]">
+              <span className="text-xs font-medium text-[rgb(var(--crayon-teal-ink))]">
                 {formatShort(totalCollected)}
               </span>
             </div>
             <AnimatedProgressBar
               percentage={collectedPct}
-              color="#1D9E75"
+              color="rgb(var(--crayon-teal))"
               label={`${t("overview.collection.collected")}: ${formatShort(totalCollected)}`}
             />
           </div>
@@ -162,7 +162,7 @@ export function CollectionPerformanceCard({
                 <span className="text-xs font-medium text-[rgb(var(--text-secondary))]">
                   {t("overview.collection.byFeeType")}
                 </span>
-                <span className="text-xs tabular-nums text-[rgb(var(--text-disabled))]">
+                <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
                   {t("overview.collection.typeCount", { count: byFeeType.length })}
                 </span>
               </div>
@@ -177,7 +177,7 @@ export function CollectionPerformanceCard({
                           100,
                         )
                       : 0;
-                  const color = FEE_COLORS[idx % FEE_COLORS.length];
+                  const tone = FEE_TONES[idx % FEE_TONES.length];
                   return (
                     <div key={fee.feeType}>
                       <div className="flex items-center justify-between mb-1">
@@ -185,7 +185,7 @@ export function CollectionPerformanceCard({
                           <div
                             // allow-presentation-style: per-fee-type legend dot color
                             className="w-2 h-2 rounded-full flex-shrink-0"
-                            style={{ background: color }}
+                            style={{ background: tone.mark }}
                           />
                           <span
                             className="text-xs font-medium truncate text-[rgb(var(--text-secondary))]"
@@ -198,24 +198,24 @@ export function CollectionPerformanceCard({
                           <span
                             // allow-presentation-style: per-fee-type collected amount color
                             className="text-xs tabular-nums"
-                            style={{ color }}
+                            style={{ color: tone.ink }}
                           >
                             {formatShort(fee.collectedAmount)}
                           </span>
-                          <span className="text-xs text-[rgb(var(--text-disabled))]">
+                          <span className="text-xs text-[rgb(var(--text-tertiary))]">
                             /
                           </span>
-                          <span className="text-xs tabular-nums text-[rgb(var(--text-disabled))]">
+                          <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
                             {formatShort(fee.totalAmount)}
                           </span>
-                          <span className="text-xs tabular-nums text-[rgb(var(--text-disabled))]">
+                          <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
                             ({fee.invoiceCount})
                           </span>
                         </div>
                       </div>
                       <AnimatedProgressBar
                         percentage={pct}
-                        color={color}
+                        color={tone.mark}
                         label={`${feeTypeLabel(fee.feeType)}: ${t("overview.collection.percentCollected", { rate: pct.toFixed(0) })}`}
                         height={4}
                       />
@@ -228,7 +228,7 @@ export function CollectionPerformanceCard({
               {hasOverflow && (
                 <button
                   onClick={() => setShowAll(!showAll)}
-                  className="inline-flex items-center gap-1 text-xs font-medium transition-colors hover:opacity-80 self-start text-[rgb(var(--accent-enrollment-text))]"
+                  className="inline-flex items-center gap-1 text-xs font-medium transition-colors hover:opacity-80 self-start text-[rgb(var(--crayon-teal-ink))]"
                 >
                   {showAll ? (
                     <>
@@ -250,7 +250,7 @@ export function CollectionPerformanceCard({
 
           {/* Total invoiced */}
           <div className="flex items-baseline justify-between pt-1">
-            <span className="text-xs text-[rgb(var(--text-disabled))]">
+            <span className="text-xs text-[rgb(var(--text-tertiary))]">
               {t("overview.collection.totalInvoicedThisYear")}
             </span>
             <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">
@@ -273,7 +273,7 @@ export function CollectionPerformanceCard({
         <h3 className="text-sm font-medium text-[rgb(var(--text-secondary))]">
           {t("overview.collection.title")}
         </h3>
-        <span className="text-xs text-[rgb(var(--text-disabled))]">
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">
           {t("overview.collection.percentCollected", {
             rate: collectionRate.toFixed(1),
           })}

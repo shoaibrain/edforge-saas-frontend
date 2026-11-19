@@ -34,7 +34,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         // allow-presentation-style: decorative one-off radial-gradient backdrop (no token equivalent)
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: 'radial-gradient(circle at 50% 20%, rgba(10, 147, 150, 0.06) 0%, transparent 60%)',
+          background: 'radial-gradient(circle at 50% 20%, rgb(var(--crayon-teal) / 0.08) 0%, transparent 60%)',
         }}
       />
 

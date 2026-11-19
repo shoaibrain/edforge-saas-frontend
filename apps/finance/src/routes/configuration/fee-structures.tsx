@@ -394,7 +394,6 @@ export default function FeeStructuresPage() {
         ]}
         value={activeFilter}
         onChange={(v) => setActiveFilter(v as "" | "active" | "inactive")}
-        accentColor="#7F77DD"
       />
 
       {/* List */}

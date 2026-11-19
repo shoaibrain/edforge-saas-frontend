@@ -143,7 +143,7 @@ function QuickDrawerRoot({
         }}
       >
         <div
-          className="absolute inset-0 bg-[rgba(0,0,0,0.18)]"
+          className="absolute inset-0 bg-[rgb(var(--background-overlay)/0.18)]"
           style={{
             backdropFilter: 'blur(0.3px)',
             WebkitBackdropFilter: 'blur(0.3px)',
@@ -179,7 +179,7 @@ function QuickDrawerRoot({
           borderTop: mode === 'sheet' ? '1px solid rgb(var(--border-primary) / 0.35)' : 'none',
           borderRadius: mode === 'sheet' ? '14px 14px 0 0' : undefined,
           boxShadow: isOpen
-            ? (mode === 'side' ? '-14px 0 44px rgba(0,0,0,0.5)' : '0 -12px 40px rgba(0,0,0,0.4)')
+            ? (mode === 'side' ? '-14px 0 44px rgb(var(--background-overlay) / 0.32)' : '0 -12px 40px rgb(var(--background-overlay) / 0.28)')
             : 'none',
           ...style,
         }}

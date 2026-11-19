@@ -71,7 +71,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(
           onClick={() => onChange?.(!checked)}
           className={cn(
             'relative inline-flex shrink-0 rounded-full border-2 border-transparent transition-colors duration-fast ease-standard',
-            checked ? 'bg-[rgb(var(--action-primary-bg))]' : 'bg-[rgb(var(--background-tertiary))]',
+            checked ? 'bg-[rgb(var(--action-primary-bg))]' : 'bg-[rgb(var(--border-primary))]',
             'disabled:cursor-not-allowed disabled:opacity-60',
             focusRing,
             sizes.track

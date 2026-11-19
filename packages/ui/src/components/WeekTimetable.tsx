@@ -15,6 +15,7 @@
 
 import { forwardRef, useMemo, type HTMLAttributes } from 'react'
 import { cn } from '../utils'
+import { courseHue } from './course-hue'
 
 // ============================================================================
 // TYPES
@@ -56,18 +57,6 @@ export interface WeekTimetableProps extends HTMLAttributes<HTMLDivElement> {
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const
 
-const COURSE_COLORS = [
-  '#1D9E75', '#378ADD', '#7F77DD', '#D85A30',
-  '#EF9F27', '#E24B4A', '#0a9396', '#ca6702',
-]
-
-function courseColor(name: string): string {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) {
-    hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0
-  }
-  return COURSE_COLORS[Math.abs(hash) % COURSE_COLORS.length]
-}
 
 /** Get the ISO day-of-week (1=Mon, 7=Sun) for today */
 function todayDow(): number {
@@ -123,20 +112,20 @@ export const WeekTimetable = forwardRef<HTMLDivElement, WeekTimetableProps>(
                   className="text-center py-2 rounded-lg"
                   style={{
                     background: isToday
-                      ? 'color-mix(in srgb, #1D9E75 10%, transparent)'
+                      ? 'rgb(var(--crayon-teal-soft))'
                       : 'transparent',
                   }}
                 >
                   <div className="flex items-center justify-center gap-1">
                     {isToday && (
-                      <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#1D9E75]" />
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[rgb(var(--crayon-teal))]" />
                     )}
-                    <p className={`text-xs font-medium ${isToday ? 'text-[#1D9E75]' : 'text-[rgb(var(--text-tertiary))]'}`}>
+                    <p className={`text-xs font-medium ${isToday ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
                       {label}
                     </p>
                   </div>
                   {weekStartDate && (
-                    <p className={`text-xs ${isToday ? 'text-[#1D9E75]' : 'text-[rgb(var(--text-tertiary))]'}`}>
+                    <p className={`text-xs ${isToday ? 'text-[rgb(var(--crayon-teal-ink))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
                       {dayDate(weekStartDate, i)}
                     </p>
                   )}
@@ -167,21 +156,21 @@ export const WeekTimetable = forwardRef<HTMLDivElement, WeekTimetableProps>(
                 const block = blockMap.get(`${period.periodNumber}-${dow}`)
 
                 if (block) {
-                  const color = courseColor(block.courseName)
+                  const hue = courseHue(block.courseName)
                   return (
                     <div
                       key={dow}
                       // allow-presentation-style: cell tint is the deterministic per-course hue
                       className="rounded-lg p-2 min-h-14 border transition-colors"
                       style={{
-                        background: `color-mix(in srgb, ${color} 10%, transparent)`,
-                        borderColor: `color-mix(in srgb, ${color} 20%, transparent)`,
+                        background: hue.soft,
+                        borderColor: `color-mix(in srgb, ${hue.mark} 35%, transparent)`,
                       }}
                     >
                       <p
                         // allow-presentation-style: course title color is the per-course hue
                         className="text-xs font-semibold truncate leading-tight"
-                        style={{ color }}
+                        style={{ color: hue.ink }}
                       >
                         {block.courseName}
                       </p>

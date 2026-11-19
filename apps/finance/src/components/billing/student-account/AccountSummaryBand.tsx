@@ -69,12 +69,14 @@ export function AccountSummaryBand({
       label: t('studentAccount.band.totalPaid'),
       value: format(account.totalPaid),
       icon: <Receipt className="h-4 w-4" />,
+      hue: 'gold',
       sub: t('studentAccount.band.totalPaidSub'),
     },
     {
       label: t('studentAccount.band.lastPayment'),
       value: account.lastPaymentDate ? formatDate(account.lastPaymentDate, settings) : t('studentAccount.never'),
       icon: <Calendar className="h-4 w-4" />,
+      hue: 'blue',
       sub: lastPaidBs ? `BS ${lastPaidBs}` : undefined,
     },
   ]

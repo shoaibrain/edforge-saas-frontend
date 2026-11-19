@@ -1,0 +1,49 @@
+/// <reference types="@testing-library/jest-dom" />
+import { describe, expect, it, vi } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { useStudentsData } from '../useStudentsData'
+
+const fetchNextPage = vi.fn()
+const students = [
+  { studentId: 'a', firstName: 'Chandan', lastName: 'Gurung', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-01-01', guardians: [{ firstName: 'Hari', lastName: 'Gurung', relationship: 'father' }] },
+  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansari', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansari', relationship: 'father' }] },
+  { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [] },
+]
+
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
+vi.mock('../../../../hooks/useStudents', () => ({
+  useStudents: () => ({ data: { pages: [{ items: students }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage }),
+  flattenStudentPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
+}))
+vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083' } }) }))
+vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => ({ todayAttendanceSummary: { present: 61, absent: 1, late: 1, excused: 0, halfDay: 0, totalStudents: 261 } }) }))
+vi.mock('../../../../hooks/useSections', () => ({
+  useAllSchoolSections: () => ({ sections: [{ sectionId: 's1' }], isLoading: false }),
+  useBulkSectionRosters: () => [{ data: { students: [{ studentId: 'a' }] }, isLoading: false, dataUpdatedAt: 1 }],
+}))
+vi.mock('../../../../hooks/useFamily', () => ({
+  familyKeys: { members: (s: string, f: string) => ['families', s, f] },
+  useFamilies: () => ({ data: { items: [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }] }, isError: false }),
+}))
+vi.mock('../../gradebook/useStudentRates', () => ({ useStudentRates: () => ({ rates: new Map([['a', 67], ['b', 100]]), isLoading: false }) }))
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: () => ({ data: { alerts: [], total: 9 } }),
+  useQueries: () => [{ data: { items: [{ studentId: 'a' }] }, dataUpdatedAt: 1 }],
+}))
+
+describe('useStudentsData', () => {
+  it('combines the roster with attendance, classrooms, families and today', () => {
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    const d = result.current
+    expect(d.students).toHaveLength(3)
+    expect(d.yearName).toBe('2083')
+    expect(d.lowAttendanceTotal).toBe(9)
+    expect(d.todayMarks).toEqual({ present: 61, absentOrLate: 2, marked: 63, total: 261 })
+    expect(d.classrooms?.get('a')).toBe(1)
+    expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
+    expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
+    expect(d.checksOf(students[0] as never)).toEqual(['low_attendance'])
+    expect(d.checksOf(students[1] as never)).toEqual(['no_classroom'])
+    expect(d.checksOf(students[2] as never)).toEqual(['no_phone', 'test'])
+  })
+})

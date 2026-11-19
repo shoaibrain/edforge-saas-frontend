@@ -22,7 +22,6 @@ import { useV2ChartColors } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { GradeLevelDistribution } from '../../hooks/useAcademicsOverview'
 
-const BAR_PALETTE = ['#1D9E75', '#378ADD', '#7F77DD', '#EF9F27', '#D85A30']
 
 interface EnrollmentByGradeChartProps {
   data: GradeLevelDistribution[]
@@ -32,7 +31,7 @@ interface EnrollmentByGradeChartProps {
   bare?: boolean
 }
 
-/** Reusable footer link → the students/enrollment view (also usable as a WidgetCard footer). */
+/** Reusable footer link → the Students page (also usable as a WidgetCard footer). */
 export function EnrollmentByGradeChartFooter() {
   const { t } = useTranslation('academics')
   return (
@@ -151,7 +150,7 @@ export function EnrollmentByGradeChart({
                 {data.map((_, index) => (
                   <Cell
                     key={index}
-                    fill={BAR_PALETTE[index % BAR_PALETTE.length]}
+                    fill={colors.series[index % colors.series.length]}
                   />
                 ))}
               </Bar>

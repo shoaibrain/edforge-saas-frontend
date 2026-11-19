@@ -21,6 +21,7 @@ export type { IconName, EFIconProps } from './icons';
 export {
   ICON_ACCENT,
   resolveAccent,
+  resolveAccentTone,
   nameForLucide,
   registerSignature,
 } from './signatures';

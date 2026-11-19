@@ -19,7 +19,7 @@ type Step = 'request-code' | 'confirm-reset'
 
 // Shared input chrome — operator semantic tokens, green keyboard focus ring.
 const AUTH_INPUT =
-  'w-full px-3.5 py-2.5 text-sm rounded-xl outline-none transition-colors bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-primary))] focus:border-[rgb(var(--border-focus))] focus:ring-2 focus:ring-[#1D9E75]/20'
+  'w-full px-3.5 py-2.5 text-sm rounded-xl outline-none transition-colors bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-primary))] focus:border-[rgb(var(--border-focus))] focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.2)]'
 
 const PASSWORD_RULES = [
   { key: 'len', label: 'At least 8 characters', test: (p: string) => p.length >= 8 },

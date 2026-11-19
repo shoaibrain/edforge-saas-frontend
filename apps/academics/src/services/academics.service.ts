@@ -107,6 +107,7 @@ import type {
   CreateSectionDto,
   UpdateSectionDto,
   SectionRosterResponseDto,
+  StudentSectionResponseDto,
   CourseOfferingResponseDto,
   CourseOfferingListResponseDto,
   CourseOfferingFilterDto,
@@ -862,6 +863,18 @@ export async function removeStudentFromSection(
   )
 }
 
+/**
+ * The classrooms a student is in for one academic year. The year is required:
+ * the server matches enrollments by a key that starts with it.
+ */
+export async function getStudentSections(
+  studentId: string,
+  schoolId: string,
+  academicYearId: string
+): Promise<StudentSectionResponseDto[]> {
+  return apiGet<StudentSectionResponseDto[]>(`/academics/students/${studentId}/sections`, { schoolId, academicYearId })
+}
+
 // ============================================================================
 // ATTENDANCE OPERATIONS
 // ============================================================================
@@ -1332,7 +1345,7 @@ export async function getEnrollmentSummary(
 
 /**
  * Withdraw a student from enrollment
- * POST /academics/schools/:schoolId/years/:yearId/enrollments/:studentId/withdraw
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw
  */
 export async function withdrawStudent(
   schoolId: string,
@@ -1341,14 +1354,14 @@ export async function withdrawStudent(
   data: WithdrawStudentParams
 ): Promise<void> {
   return apiPost(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/${studentId}/withdraw`,
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/withdraw`,
     data
   )
 }
 
 /**
  * Transfer a student to another school
- * POST /academics/schools/:schoolId/years/:yearId/enrollments/:studentId/transfer
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/transfer
  */
 export async function transferStudent(
   schoolId: string,
@@ -1357,8 +1370,25 @@ export async function transferStudent(
   data: TransferStudentParams
 ): Promise<void> {
   return apiPost(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/${studentId}/transfer`,
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/transfer`,
     data
+  )
+}
+
+/**
+ * Change a student's enrollment this year (grade level, notes). The backend
+ * also updates the student's current grade.
+ * PATCH /academics/schools/:schoolId/years/:yearId/students/:studentId/enrollment
+ */
+export async function updateStudentEnrollment(
+  schoolId: string,
+  yearId: string,
+  studentId: string,
+  data: { gradeLevel?: string; notes?: string },
+): Promise<EnrollmentResponseDto> {
+  return apiPatch<EnrollmentResponseDto>(
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/enrollment`,
+    data,
   )
 }
 
@@ -1486,6 +1516,7 @@ export interface AssignmentInfo {
   assessmentCategory?: AssessmentCategory
   possiblePoints: number
   earnedPoints?: number
+  dueDate?: string
 }
 
 export interface RecordGradeParams {
@@ -1505,6 +1536,8 @@ export interface BulkGradeRecord {
   studentId: string
   studentName?: string
   earnedPoints?: number
+  isMissing?: boolean
+  isExcused?: boolean
 }
 
 export interface RecordBulkGradesParams {
@@ -1535,6 +1568,9 @@ export interface GradeRecord {
     assessmentCategory?: AssessmentCategory
     possiblePoints: number
     earnedPoints?: number
+    isMissing?: boolean
+    isExcused?: boolean
+    dueDate?: string
     gradedAt: string
   }>
   numericGrade: number
@@ -1790,6 +1826,23 @@ export async function getCalendarDate(
   }
 }
 
+/**
+ * The school calendar's days in a range (inclusive)
+ * GET /schools/:schoolId/calendar-dates?startDate&endDate
+ */
+export async function getCalendarDays(
+  schoolId: string,
+  startDate: string,
+  endDate: string
+): Promise<CalendarDateInfo[]> {
+  const result = await apiGet<{ items: CalendarDateInfo[] }>(`/schools/${schoolId}/calendar-dates`, {
+    startDate,
+    endDate,
+    limit: 100,
+  })
+  return result.items ?? []
+}
+
 // ============================================================================
 // ATTENDANCE TREND (Sprint 5)
 // ============================================================================
@@ -1875,6 +1928,25 @@ export async function getAttendanceAlerts(
   )
   // Backend returns { alerts, totalAtRiskCount } — unwrap to array
   return Array.isArray(res) ? res : res.alerts
+}
+
+/**
+ * The alerts read with its total. The alert list is capped server-side (top 20),
+ * so counts use `totalAtRiskCount` (shoaibrain/edforge#1257).
+ */
+export async function getAttendanceAlertSummary(
+  schoolId: string,
+  academicYearId: string,
+  threshold: number,
+  startDate: string,
+  endDate: string,
+): Promise<{ alerts: AttendanceAlert[]; total: number }> {
+  const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount: number } | AttendanceAlert[]>(
+    '/academics/attendance/alerts',
+    { schoolId, academicYearId, threshold, startDate, endDate },
+  )
+  if (Array.isArray(res)) return { alerts: res, total: res.length }
+  return { alerts: res.alerts ?? [], total: res.totalAtRiskCount ?? res.alerts?.length ?? 0 }
 }
 
 export interface StudentAttendanceTrend {

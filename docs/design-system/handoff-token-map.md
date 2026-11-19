@@ -45,9 +45,12 @@ The current Students KPI cards color each tile by an always-on signature
 (`--accent-enrollment` green, `--accent-finance` red, `--accent-attendance` amber,
 `--accent-academics` blue). The handoff StatBand is **calm by default** — color appears *only* when a
 metric's `state` needs attention. These conflict. **Decision:**
-- **StatBand drops the per-metric signature accents.** A `normal`/`structure` metric renders neutral
-  (value `--text-primary`, label `--text-tertiary`, icon chip `--background-tertiary`/`--text-tertiary`).
-  Semantic color (`state.*` / mint) appears only for `good | warn | critical | info | live | muted`.
+- **Superseded by the crayon palette (2026-11): colour at rest on the icon chip only.** A `normal`
+  metric keeps a neutral value (`--text-primary`) and label (`--text-tertiary`) and no top tick, but its
+  icon chip takes a crayon (`--crayon-<hue>-soft` fill, `--crayon-<hue>-ink` icon). The hue comes from the
+  metric's `hue` prop, else from its `iconSignature` (`ICON_ACCENT`, with red left out so a quiet chip never
+  reads as an alarm), else the chip stays neutral. Semantic color (`state.*` / mint) still owns the chip,
+  tick and value for `good | warn | critical | info | live | muted`.
 - The `--accent-*` family stays in `base.css` (still used by module cards / `ContextBarYear` pip); it
   is simply **not consumed by StatBand**.
 - Interactive focus rings drop the old `focus:ring-[rgb(var(--accent-enrollment)/0.4)]` in favor of the

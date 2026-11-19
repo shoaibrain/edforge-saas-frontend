@@ -18,38 +18,7 @@ import {
   getLocalizedAgingInsight,
   localizeAgingBucketLabel,
 } from "./aging-i18n";
-
-// ─── Colors ──────────────────────────────────────────────────────────────────
-
-const STATUS_COLORS: Record<string, string> = {
-  overdue: "#E24B4A",
-  draft: "#888780",
-  paid: "#1D9E75",
-  partially_paid: "#EF9F27",
-  issued: "#378ADD",
-  cancelled: "#5F5E5A",
-  written_off: "#5F5E5A",
-};
-
-const GATEWAY_COLORS: Record<string, string> = {
-  cash: "#1D9E75",
-  cheque: "#7F77DD",
-  bank_transfer: "#378ADD",
-  esewa: "#60C06E",
-  khalti: "#5C2D91",
-  fonepay: "#2196F3",
-  connectips: "#00BCD4",
-  stripe: "#6772E5",
-};
-
-// Aging heat spectrum — color intensity increases with age
-const AGING_COLORS = [
-  "#1D9E75", // Current — healthy green
-  "#EF9F27", // 1-30 days — amber
-  "#E8762B", // 31-60 days — orange
-  "#E24B4A", // 61-90 days — red
-  "#9B2C2C", // 90+ days — dark red
-];
+import { AGING_TONES, GATEWAY_TONE, INVOICE_STATUS_TONE, NEUTRAL_TONE } from "./tones";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -212,7 +181,7 @@ export function BillingHealthCard({
       sortedStatuses.map(([status, count]) => ({
         name: statusLabel(status),
         value: count,
-        color: STATUS_COLORS[status] || "#888780",
+        color: (INVOICE_STATUS_TONE[status] ?? NEUTRAL_TONE).mark,
         pct:
           totalInvoiceCount > 0
             ? Math.round((count / totalInvoiceCount) * 100)
@@ -274,7 +243,11 @@ export function BillingHealthCard({
                     stroke="none"
                   >
                     {donutData.map((entry, index) => (
-                      <Cell key={index} fill={entry.color} />
+                      <Cell
+                        key={index}
+                        // allow-presentation-style: SVG fill takes a CSS variable only through style
+                        style={{ fill: entry.color }}
+                      />
                     ))}
                   </Pie>
                   <Tooltip content={<DonutTooltip />} />
@@ -308,7 +281,7 @@ export function BillingHealthCard({
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs tabular-nums text-[rgb(var(--text-disabled))]">
+                    <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
                       {item.pct}%
                     </span>
                     <span className="text-xs font-medium tabular-nums text-[rgb(var(--text-secondary))]">
@@ -330,7 +303,7 @@ export function BillingHealthCard({
                 {t("overview.billingHealth.agingOverview")}
               </span>
               {hasAnyOverdue && (
-                <span className="text-xs tabular-nums text-[rgb(var(--text-disabled))]">
+                <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
                   {t("overview.billingHealth.overdueCount", {
                     count: totalCount,
                   })}
@@ -370,9 +343,9 @@ export function BillingHealthCard({
                     const width = isActive
                       ? Math.max(proportionalWidth, 12)
                       : minWidth;
-                    const color =
-                      AGING_COLORS[idx] ||
-                      AGING_COLORS[AGING_COLORS.length - 1];
+                    const tone =
+                      AGING_TONES[idx] ||
+                      AGING_TONES[AGING_TONES.length - 1];
 
                     return (
                       <div
@@ -382,8 +355,11 @@ export function BillingHealthCard({
                         style={{
                           width: `${width}%`,
                           background: isActive
-                            ? color
+                            ? tone.soft
                             : "rgb(var(--background-tertiary))",
+                          boxShadow: isActive
+                            ? `inset 0 -3px 0 ${tone.mark}`
+                            : undefined,
                           opacity: isActive ? 1 : 0.4,
                           borderRight:
                             idx < buckets.length - 1
@@ -397,7 +373,11 @@ export function BillingHealthCard({
                         })}
                       >
                         {isActive && bucket.count > 0 && (
-                          <span className="text-xs font-bold text-[rgb(var(--action-primary-fg))] drop-shadow-sm">
+                          <span
+                            // allow-presentation-style: bucket count in its heat ink
+                            className="text-xs font-bold"
+                            style={{ color: tone.ink }}
+                          >
                             {bucket.count}
                           </span>
                         )}
@@ -416,9 +396,9 @@ export function BillingHealthCard({
                     const width = isActive
                       ? Math.max(proportionalWidth, 12)
                       : minWidth;
-                    const color =
-                      AGING_COLORS[idx] ||
-                      AGING_COLORS[AGING_COLORS.length - 1];
+                    const tone =
+                      AGING_TONES[idx] ||
+                      AGING_TONES[AGING_TONES.length - 1];
 
                     return (
                       <div
@@ -431,8 +411,8 @@ export function BillingHealthCard({
                           className="text-xs font-medium truncate"
                           style={{
                             color: isActive
-                              ? color
-                              : "rgb(var(--text-disabled))",
+                              ? tone.ink
+                              : "rgb(var(--text-tertiary))",
                           }}
                         >
                           {localizeAgingBucketLabel(bucket, t)}
@@ -470,7 +450,7 @@ export function BillingHealthCard({
                     totalPaymentCount > 0
                       ? (count / totalPaymentCount) * 100
                       : 0;
-                  const color = GATEWAY_COLORS[gateway] || "#888780";
+                  const color = (GATEWAY_TONE[gateway] ?? NEUTRAL_TONE).mark;
                   return (
                     <div key={gateway} className="space-y-1">
                       <div className="flex items-center justify-between">
@@ -485,7 +465,7 @@ export function BillingHealthCard({
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs tabular-nums text-[rgb(var(--text-disabled))]">
+                          <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
                             {pct.toFixed(0)}%
                           </span>
                           <span className="text-xs font-medium tabular-nums text-[rgb(var(--text-secondary))]">

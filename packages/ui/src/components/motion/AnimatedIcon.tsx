@@ -26,6 +26,7 @@ import { EFIcon, type IconName } from './icons';
 import {
   nameForLucide,
   resolveAccent,
+  resolveAccentTone,
   type AccentHue,
   type AccentMode,
 } from './signatures';
@@ -90,8 +91,13 @@ export const AnimatedIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
       mono: monoAccent,
       accent,
     });
+    const accentInk = resolveAccentTone(resolved, 'ink', {
+      mode: accentMode,
+      mono: monoAccent,
+      accent,
+    });
     const style = applyAccent
-      ? ({ '--accent': accentValue } as CSSProperties)
+      ? ({ '--accent': accentValue, '--accent-ink': accentInk } as CSSProperties)
       : undefined;
     const holderClass = ['nav-ico', className].filter(Boolean).join(' ');
 

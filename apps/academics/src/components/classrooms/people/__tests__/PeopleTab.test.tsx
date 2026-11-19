@@ -1,0 +1,255 @@
+/// <reference types="@testing-library/jest-dom" />
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { buildPeopleRows, summarizePeople, type PeopleRow } from '../../../../lib/people-insights'
+import { PeopleTab } from '../PeopleTab'
+
+const SCHOOL = '11111111-1111-1111-1111-111111111111'
+let search: Record<string, unknown> = {}
+const navigate = vi.fn((opts: { to?: string; search?: unknown }) => {
+  if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
+})
+const removeStudent = vi.fn()
+const toastSuccess = vi.fn()
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
+vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn(), info: vi.fn() } }))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
+vi.mock('../../../../services/academics.service', async () => ({
+  ...(await vi.importActual<object>('../../../../services/academics.service')),
+  removeStudentFromSection: (...a: unknown[]) => removeStudent(...a),
+}))
+vi.mock('../RosterWorkspace', () => ({
+  RosterWorkspace: ({ selectedIds, onDone }: { selectedIds: string[]; onDone: () => void }) => (
+    <div>
+      <h2>Roster page</h2>
+      <p>Selected for the roster: {selectedIds.join(',') || 'none'}</p>
+      <button type="button" onClick={onDone}>Done with roster</button>
+    </div>
+  ),
+}))
+vi.mock('../AddStudentsWorkspace', () => ({
+  AddStudentsWorkspace: ({ onDone }: { onDone: () => void }) => (
+    <div>
+      <h2>Add students workspace</h2>
+      <button type="button" onClick={onDone}>Done adding</button>
+    </div>
+  ),
+}))
+vi.mock('../StudentPanel', () => ({
+  StudentPanel: ({ row, onClose }: { row: { name: string }; onClose: () => void }) => (
+    <aside aria-label={`Panel for ${row.name}`}>
+      <button type="button" onClick={onClose}>Close panel</button>
+    </aside>
+  ),
+}))
+
+let taken = true
+vi.mock('../usePeopleData', () => ({
+  usePeopleData: () => {
+    const rows: PeopleRow[] = buildPeopleRows({
+      roster: [
+        { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'DPPSW-2026-00019', currentGradeLevel: '1', enrolledAt: '2026-05-17' },
+        { studentId: 's2', studentName: 'Aashiya Khatun', studentNumber: 'DPPSW-2026-00088', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's3', studentName: 'Aatif Ansari', studentNumber: 'DPPSW-2026-00098', currentGradeLevel: 'ECD', enrolledAt: '2026-05-12' },
+        { studentId: 's4', studentName: 'Bikash Gurung', studentNumber: 'DPPSW-2026-00226', currentGradeLevel: '7', enrolledAt: '2026-05-17' },
+      ],
+      trends: {
+        s1: { rate: 97, series: [96, 98], trend: 'stable', totalDays: 22, absentDays: 1 },
+        s2: { rate: 84, series: [80, 88], trend: 'declining', totalDays: 22, absentDays: 4 },
+        s3: { rate: 100, series: [100, 100], trend: 'stable', totalDays: 22, absentDays: 0 },
+      },
+      today: taken ? [
+        { studentId: 's1', status: 'present' },
+        { studentId: 's2', status: 'absent' },
+        { studentId: 's3', status: 'present' },
+        { studentId: 's4', status: 'late' },
+      ] : [],
+      grades: [
+        { studentId: 's1', numericGrade: 74, letterGrade: 'B+', updatedAt: '2026-06-01' },
+        { studentId: 's2', numericGrade: 30, letterGrade: 'E', updatedAt: '2026-06-01' },
+      ],
+      courseGrades: ['ECD'],
+      thresholds: { atRiskPct: 90, passMark: 40, minDays: 5 },
+    })
+    return {
+      rows,
+      summary: summarizePeople(rows, taken),
+      thresholds: { atRiskPct: 90, passMark: 40, minDays: 5 },
+      teachers: [{ staffId: 't1', name: 'John Smith', role: 'lead' }],
+      courseGrades: ['ECD'],
+      isLoading: false,
+    }
+  },
+}))
+
+const section = {
+  sectionId: 'sec-1',
+  schoolId: SCHOOL,
+  courseId: 'c-ecd',
+  courseName: 'ECD program',
+  maxEnrollment: 30,
+  currentEnrollment: 4,
+} as SectionResponseDto
+
+function renderTab() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const ui = () => (
+    <QueryClientProvider client={client}>
+      <PeopleTab section={section} />
+    </QueryClientProvider>
+  )
+  const view = render(ui())
+  return { ...view, again: () => view.rerender(ui()) }
+}
+
+describe('PeopleTab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    search = {}
+    taken = true
+  })
+
+  it('shows teachers, seats and one banner for students outside the course grades', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    expect(screen.getByText('John Smith')).toBeInTheDocument()
+    expect(screen.getByText('Teacher of record')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a co-teacher' })).toBeInTheDocument()
+    expect(screen.getByText('4 of 30 seats')).toBeInTheDocument()
+    expect(screen.getByText("Students not in ECD program's grades: 2.")).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Review them (2)' }))
+    again()
+    expect(search).toMatchObject({ focus: 'grade', roster: 'list' })
+    expect(screen.getByText("Not in the course's grades · 2 · move them to a classroom for their grade")).toBeInTheDocument()
+    expect(screen.getByText('Showing 2 of 4 · not in the course\'s grades')).toBeInTheDocument()
+  })
+
+  it('counts who needs a look from school policy, and filters on click', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    const ribbon = screen.getByRole('group', { name: 'Needs a look' })
+    expect(within(ribbon).getByText('2 of 4 here')).toBeInTheDocument()
+    expect(within(ribbon).getByText("Under the school's 90% attendance line, last 30 days")).toBeInTheDocument()
+    expect(within(ribbon).getByText('Below the 40% pass mark here')).toBeInTheDocument()
+
+    await user.click(within(ribbon).getByRole('button', { name: /pass mark/ }))
+    again()
+    expect(search).toMatchObject({ focus: 'marks' })
+    expect(screen.getAllByRole('button', { name: /^Aashiya Khatun/ })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Aafrin Khatun/ })).toBeNull()
+  })
+
+  it('offers Take attendance when today is not taken yet', () => {
+    taken = false
+    renderTab()
+    expect(screen.getByText('Not taken yet')).toBeInTheDocument()
+    expect(screen.getByText('Take attendance')).toBeInTheDocument()
+  })
+
+  it('names each tile with the student ID and today, and opens the student panel', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    const tile = screen.getByRole('button', { name: /^Aashiya Khatun, DPPSW-2026-00088, ECD, Absent, attendance 84 percent, under the line, E · 30% · below pass$/ })
+    expect(tile).toHaveAttribute('aria-expanded', 'false')
+    await user.click(tile)
+    again()
+    expect(search).toMatchObject({ student: 's2' })
+    expect(screen.getByRole('complementary', { name: 'Panel for Aashiya Khatun' })).toBeInTheDocument()
+    expect(tile).toHaveAttribute('aria-expanded', 'true')
+    expect(tile).toHaveAttribute('aria-controls', 'student-panel')
+  })
+
+  it('closes the panel back to the student who opened it', async () => {
+    search = { student: 's2' }
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Close panel' }))
+    again()
+    expect(search.student).toBeUndefined()
+    expect(screen.queryByRole('complementary')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Aashiya Khatun/ })).toHaveFocus())
+  })
+
+  it('opens the panel from the list view too', async () => {
+    search = { roster: 'list' }
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Open Aatif Ansari, DPPSW-2026-00098' }))
+    again()
+    expect(search).toMatchObject({ roster: 'list', student: 's3' })
+    expect(screen.getByRole('button', { name: 'Open Aatif Ansari, DPPSW-2026-00098' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('ignores a student in the URL who is not on the roster', () => {
+    search = { student: 'gone' }
+    renderTab()
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+
+  it('selects students in the class view and removes them together', async () => {
+    removeStudent.mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderTab()
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
+    await user.click(screen.getByRole('button', { name: /^Bikash Gurung/ }))
+    expect(screen.getByText('Selected: 2')).toBeInTheDocument()
+    expect(search.student).toBeUndefined()
+
+    await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
+    expect(await screen.findByText('Remove the selected students (2)?')).toBeInTheDocument()
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Remove from classroom' }))
+    await waitFor(() => expect(removeStudent).toHaveBeenCalledTimes(2))
+    expect(removeStudent).toHaveBeenCalledWith('sec-1', SCHOOL, 's1')
+    expect(removeStudent).toHaveBeenCalledWith('sec-1', SCHOOL, 's4')
+    expect(toastSuccess).toHaveBeenCalledWith('Removed from this classroom: 2')
+  })
+
+  it('filters by grade and search, and says how many are shown', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: /^ECD 2$/ }))
+    again()
+    expect(screen.getByText('Showing 2 of 4')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'Search students' }), '00098')
+    expect(screen.getByText('Showing 1 of 4')).toBeInTheDocument()
+  })
+
+  it('opens the add workspace in place of the roster, and comes back', async () => {
+    search = { student: 's2' }
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Add students' }))
+    again()
+    expect(search).toMatchObject({ mode: 'add', student: undefined })
+    expect(screen.getByRole('heading', { name: 'Add students workspace' })).toBeInTheDocument()
+    expect(screen.queryByText('John Smith')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Done adding' }))
+    again()
+    expect(search.mode).toBeUndefined()
+    expect(screen.getByText('John Smith')).toBeInTheDocument()
+  })
+
+  it('opens the roster page, carrying the selected students', async () => {
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
+    await user.click(screen.getByRole('button', { name: 'Roster PDF for these' }))
+    again()
+    expect(search).toMatchObject({ mode: 'roster' })
+    expect(screen.getByText('Selected for the roster: s1')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Done with roster' }))
+    again()
+    expect(search.mode).toBeUndefined()
+    await user.click(screen.getByRole('button', { name: 'Roster PDF' }))
+    again()
+    expect(screen.getByRole('heading', { name: 'Roster page' })).toBeInTheDocument()
+  })
+})

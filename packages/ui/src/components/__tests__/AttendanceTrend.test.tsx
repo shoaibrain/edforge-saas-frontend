@@ -31,17 +31,16 @@ describe('AttendanceTrend', () => {
   })
 
   it('applies the 90%-at-risk threshold colors (not the 60/80 dashboard scheme)', () => {
-    // jsdom serializes hex inline styles to rgb(). 85% must be WARNING
-    // (#EF9F27 = rgb(239,159,39)), proving the 80/90 model — under 60/80 it
+    // 85% must be WARNING (gold), proving the 80/90 model — under 60/80 it
     // would be GOOD.
     const warn = render(<AttendanceTrend rate={85} />)
-    expect(warn.container.innerHTML).toContain('rgb(239, 159, 39)')
+    expect(warn.container.innerHTML).toContain('--crayon-gold')
     cleanup()
     const danger = render(<AttendanceTrend rate={79.9} />)
-    expect(danger.container.innerHTML).toContain('rgb(226, 75, 74)')
+    expect(danger.container.innerHTML).toContain('--crayon-red')
     cleanup()
     const good = render(<AttendanceTrend rate={90} />)
-    expect(good.container.innerHTML).toContain('rgb(29, 158, 117)')
+    expect(good.container.innerHTML).toContain('--crayon-teal')
   })
 
   it('exposes a descriptive aria-label including the trend direction', () => {

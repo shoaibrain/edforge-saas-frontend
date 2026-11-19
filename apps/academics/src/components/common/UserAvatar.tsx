@@ -13,13 +13,13 @@ interface UserAvatarProps {
   userId: string
   userName: string
   role?: 'student' | 'staff'
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
   /** Explicit avatar id (a UUID). Overrides `userId`. Never a name. */
   seed?: string
 }
 
-const SIZES = { sm: 24, md: 32, lg: 40 }
+const SIZES = { sm: 24, md: 32, lg: 40, xl: 56 }
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/)
