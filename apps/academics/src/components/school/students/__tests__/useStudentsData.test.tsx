@@ -23,7 +23,7 @@ vi.mock('../../../../hooks/useSections', () => ({
 }))
 vi.mock('../../../../hooks/useFamily', () => ({
   familyKeys: { members: (s: string, f: string) => ['families', s, f] },
-  useFamilies: () => ({ data: { items: [{ id: 'f1', name: 'Gurung family' }] }, isError: false }),
+  useFamilies: () => ({ data: { items: [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' } }] }, isError: false }),
 }))
 vi.mock('../../gradebook/useStudentRates', () => ({ useStudentRates: () => ({ rates: new Map([['a', 67], ['b', 100]]), isLoading: false }) }))
 vi.mock('@tanstack/react-query', () => ({
@@ -41,6 +41,7 @@ describe('useStudentsData', () => {
     expect(d.todayMarks).toEqual({ present: 61, absentOrLate: 2, marked: 63, total: 261 })
     expect(d.classrooms?.get('a')).toBe(1)
     expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
+    expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
     expect(d.checksOf(students[0] as never)).toEqual(['low_attendance'])
     expect(d.checksOf(students[1] as never)).toEqual(['no_classroom'])
     expect(d.checksOf(students[2] as never)).toEqual(['no_phone', 'test'])

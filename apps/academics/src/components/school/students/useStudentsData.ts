@@ -37,6 +37,13 @@ export interface ClassroomRef {
   title: string
 }
 
+export interface FamilyEntry {
+  familyId: string
+  name: string
+  contact: { name: string; phone?: string }
+  studentIds: string[]
+}
+
 export interface StudentsData {
   students: StudentResponseDto[]
   today: string
@@ -49,12 +56,14 @@ export interface StudentsData {
   sections: ClassroomRef[]
   duplicates: ReadonlyMap<string, DuplicateMatch>
   familyOf: ReadonlyMap<string, FamilyRef>
+  /** Linked families with their primary contact and member student IDs (empty when families are off). */
+  families: FamilyEntry[]
   familiesOn: boolean
   checksOf: (s: StudentResponseDto) => StudentCheck[]
   /** Students under the threshold over 30 days, from the server's total (alerts list is capped). */
   lowAttendanceTotal: number | null
   todayMarks: TodayMarks | null
-  loading: { roster: boolean; rates: boolean; classrooms: boolean }
+  loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean }
 }
 
 export function useStudentsData(schoolId: string): StudentsData {
@@ -130,14 +139,22 @@ export function useStudentsData(schoolId: string): StudentsData {
     })),
   })
   const membersStamp = members.map((m) => m.dataUpdatedAt).join(',')
+  const familyEntries = useMemo<FamilyEntry[]>(
+    () =>
+      familyList.map((f, i) => ({
+        familyId: f.id,
+        name: f.name,
+        contact: { name: f.primaryContact.name, phone: f.primaryContact.phone },
+        studentIds: (members.at(i)?.data?.items ?? []).map((m) => m.studentId),
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [families.data, membersStamp],
+  )
   const familyOf = useMemo(() => {
     const map = new Map<string, FamilyRef>()
-    familyList.forEach((f, i) => {
-      for (const m of members.at(i)?.data?.items ?? []) map.set(m.studentId, { familyId: f.id, name: f.name })
-    })
+    for (const f of familyEntries) for (const id of f.studentIds) map.set(id, { familyId: f.familyId, name: f.name })
     return map
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [families.data, membersStamp])
+  }, [familyEntries])
 
   const duplicates = useMemo(() => duplicateMatches(students), [students])
   const checksOf = useMemo(() => {
@@ -163,10 +180,11 @@ export function useStudentsData(schoolId: string): StudentsData {
     sections: sectionRefs,
     duplicates,
     familyOf,
+    families: familyEntries,
     familiesOn,
     checksOf,
     lowAttendanceTotal: alerts.data?.total ?? null,
     todayMarks,
-    loading: { roster: rosterLoading, rates: ratesLoading, classrooms: classrooms === null && !!yearId },
+    loading: { roster: rosterLoading, rates: ratesLoading, classrooms: classrooms === null && !!yearId, families: families.isLoading || members.some((m) => m.isLoading) },
   }
 }
