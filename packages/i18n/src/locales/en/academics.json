@@ -284,47 +284,15 @@
       "atRiskStudents_other": "{{value}} at-risk students",
       "noAtRiskStudents": "no at-risk students"
     },
-    "empty": {
-      "noStudentsFound": "No students found",
-      "adjustFilters": "Try adjusting your filters or search term"
-    },
     "noSchool": {
       "title": "Select a school",
       "description": "Choose a school from the sidebar to view the student directory."
     },
-    "error": {
-      "title": "Failed to Load Students",
-      "description": "Something went wrong while loading the student directory."
-    },
     "bulk": {
-      "message": "Message",
-      "moveSection": "Move section",
-      "archive": "Archive",
       "requiresAdmin": "Requires an administrator role"
     },
     "filters": {
-      "modes": {
-        "all": "All",
-        "active": "Active",
-        "atRisk": "At-risk",
-        "pending": "Pending"
-      },
-      "or": "or",
-      "searchPlaceholder": "Search by name or student ID...",
-      "gradeAria": "Grade",
-      "allGrades": "All Grades",
-      "statusAria": "Status",
-      "allStatus": "All Status",
-      "clear": "Clear"
-    },
-    "actions": {
-      "importIemis": "Import IEMIS",
-      "importIemisAria": "Import from IEMIS",
-      "governmentReports": "Govt. Reports",
-      "governmentReportsAria": "Government reports",
-      "enrollStudent": "Enroll student",
-      "enrollStudentAria": "Enroll student",
-      "exportCsvAria": "Export students as CSV"
+      "or": "or"
     },
     "widgets": {
       "enrollmentLoadFailed": "Unable to load enrollment data",
@@ -333,129 +301,12 @@
       "gradeLoadFailed": "Unable to load grade data"
     },
     "stats": {
-      "totalEnrolled": "Total Enrolled",
       "recentEnrollments": "+{{value}} recent",
-      "acrossGrades": "across {{value}} grades",
-      "thisAcademicYear": "this academic year",
-      "atRiskStudents": "At-Risk Students",
-      "criticalCount": "{{value}} critical",
-      "riskBreakdown": "{{critical}} critical · {{warning}} warning",
-      "belowThreshold": "below 90% threshold",
-      "todayAttendance": "Today's Attendance",
-      "partialData": "Partial data",
-      "attendanceBreakdown": "{{present}} present · {{absent}} absent · {{late}} late",
-      "today": "today",
-      "gradeLevels": "Grade Levels",
-      "coveredThisYear": "covered this year"
-    },
-    "withdraw": {
-      "title": "Withdraw Student",
-      "description": "Are you sure you want to withdraw {{student}}? This action can be reversed by a school administrator.",
-      "confirm": "Withdraw"
+      "partialData": "Partial data"
     },
     "profiles": {
       "title": "Student Profiles",
       "description": "Detailed student profiles and records - to be populated with migrated content from the monolith."
-    },
-    "quickProfile": {
-      "close": "Close",
-      "atRiskBanner": "At-risk · {{rate}}% attendance (30-day)",
-      "grade": "Grade",
-      "gpa": "GPA",
-      "attendance": "Attendance",
-      "enrollment": "Enrollment",
-      "gradeLevel": "Grade Level",
-      "enrolled": "Enrolled",
-      "academicYear": "Academic Year",
-      "gradeValue": "Grade {{grade}}",
-      "privacyNote": "Demographics, contact info, and guardian details are on the full profile page.",
-      "viewFullProfile": "View Full Profile",
-      "viewFullProfileAria": "View full profile for {{student}}",
-      "bsPrefix": "BS {{date}}"
-    },
-    "csvImport": {
-      "title": "Import Students",
-      "subtitle": {
-        "upload": "Upload a CSV file to bulk import students",
-        "preview": "{{valid}} valid, {{invalid}} with errors",
-        "importing": "Importing students...",
-        "results": "Import complete"
-      },
-      "actions": {
-        "close": "Close import dialog",
-        "download": "Download",
-        "remove": "Remove",
-        "uploadDifferent": "Upload different file",
-        "goToPending": "Go to Pending",
-        "cancel": "Cancel",
-        "importAsPending": "Import as Pending ({{count}})"
-      },
-      "dropzone": {
-        "title": "Drag and drop a CSV file",
-        "or": "or",
-        "browse": "click to browse"
-      },
-      "template": {
-        "title": "CSV Template",
-        "description": "Download with required columns"
-      },
-      "columns": {
-        "required": "Required",
-        "optional": "Optional"
-      },
-      "errors": {
-        "unsupportedFile": "Only .csv files are supported.",
-        "fileTooLarge": "File size exceeds 2MB limit ({{size}}MB). Please reduce the file.",
-        "rowLimit": "Maximum {{max}} students per import. Your file has {{rows}} rows. Please split into smaller files."
-      },
-      "rowErrors": {
-        "missingFirstName": "Missing first name",
-        "missingLastName": "Missing last name",
-        "missingBirthDate": "Missing birth date",
-        "missingGender": "Missing gender",
-        "missingGradeLevel": "Missing grade level"
-      },
-      "preview": {
-        "rows": "{{value}} row",
-        "rows_other": "{{value}} rows",
-        "invalidRows": "{{value}} row with errors (will be skipped)",
-        "invalidRows_other": "{{value}} rows with errors (will be skipped)",
-        "rowError": "Row {{row}}: {{errors}}",
-        "andMore": "...and {{value}} more",
-        "andMore_other": "...and {{value}} more",
-        "status": "Status",
-        "error": "Error",
-        "valid": "Valid"
-      },
-      "importing": {
-        "title": "Importing {{value}} student...",
-        "title_other": "Importing {{value}} students...",
-        "keepOpen": "Please do not close this window."
-      },
-      "results": {
-        "imported": "Imported",
-        "skipped": "Skipped",
-        "errors": "Errors",
-        "pendingNoticeStart": "{{value}} student imported as",
-        "pendingNoticeStart_other": "{{value}} students imported as",
-        "pendingNoticeEnd": ". Visit the Pending tab to review and enroll them.",
-        "duplicatesTitle": "Duplicate matches found",
-        "duplicateRow": "Row {{row}}: matched {{matches}} ({{confidence}} confidence)",
-        "unknownConfidence": "unknown",
-        "errorsTitle": "Import errors",
-        "errorRow": "Row {{row}}: {{field}} - {{message}}"
-      },
-      "footer": {
-        "constraints": ".csv only · Max {{maxRows}} rows · Max 2MB",
-        "pendingStart": "Imports create",
-        "pendingEnd": "enrollments"
-      }
-    },
-    "signals": {
-      "showAtRisk": "Show at-risk"
-    },
-    "selection": {
-      "peekAttendance": "{{rate}}% attendance"
     },
     "previousDues": {
       "title": "Previous dues",
@@ -775,8 +626,7 @@
     "sections_other": "{{count}} sections",
     "staff": "{{count}} staff",
     "staff_other": "{{count}} staff",
-    "more": "+{{count}} more",
-    "comingSoon": "{{action}} for {{countLabel}} — coming soon"
+    "more": "+{{count}} more"
   },
   "enums": {
     "employmentStatus": {
@@ -800,19 +650,7 @@
   },
   "tables": {
     "students": {
-      "columns": {
-        "student": "Student",
-        "grade": "Grade",
-        "attendance": "Attendance",
-        "guardian": "Guardian",
-        "location": "Location",
-        "status": "Status",
-        "enrolled": "Enrolled"
-      },
       "actions": {
-        "studentActions": "Student actions",
-        "viewProfile": "View Profile",
-        "withdraw": "Withdraw",
         "message": "Message",
         "moveSection": "Move section",
         "archive": "Archive"
@@ -821,43 +659,14 @@
         "message": "Message",
         "move": "Move",
         "archive": "Archive"
-      },
-      "empty": {
-        "title": "No students found",
-        "description": "Get started by adding your first student to the directory.",
-        "action": "Add Student"
       }
     },
     "enrollment": {
-      "columns": {
-        "student": "Student",
-        "gradeLevel": "Grade Level",
-        "status": "Status",
-        "entryDate": "Entry Date",
-        "exitDate": "Exit Date",
-        "type": "Type"
-      },
-      "actions": {
-        "withdraw": "Withdraw",
-        "transfer": "Transfer",
-        "markNoShow": "Mark No-Show"
-      },
-      "filters": {
-        "loadingGrades": "Loading grades...",
-        "allGrades": "All Grades",
-        "allStatus": "All Status",
-        "clear": "Clear"
-      },
       "types": {
         "new": "New",
         "re_enrollment": "Re-enrollment",
         "transfer": "Transfer"
-      },
-      "empty": {
-        "title": "No enrollments found",
-        "description": "Try adjusting your filters or search term."
-      },
-      "search": "Search students..."
+      }
     },
     "courses": {
       "columns": {
@@ -1007,8 +816,7 @@
       "gradeLevel": "Grade level",
       "allGrades": "All Grades",
       "clear": "Clear ({{value}})",
-      "exportAria": "Export courses as CSV",
-      "exportCsv": "Export CSV"
+      "exportAria": "Export courses as CSV"
     },
     "form": {
       "incompleteTitle": "Incomplete course data",
@@ -1782,8 +1590,6 @@
       "saving": "Saving...",
       "creating": "Creating...",
       "createSection": "Create Section",
-      "discard": "Discard",
-      "keepEditing": "Keep Editing",
       "closeClassroom": "Close classroom…",
       "deleteClassroom": "Delete",
       "deleteOnlyEmpty": "Only a classroom with no students"
@@ -2813,442 +2619,6 @@
       "allClasswork": "All classwork"
     }
   },
-  "enrollmentModule": {
-    "tabs": {
-      "registration": "Registration",
-      "records": "Enrollment records"
-    },
-    "actions": {
-      "cancelEnrollment": "Cancel enrollment",
-      "export": "Export",
-      "exportCsv": "Export enrollments as CSV",
-      "closeYear": "Close Year",
-      "closing": "Closing...",
-      "back": "Back",
-      "skip": "Skip",
-      "continue": "Continue",
-      "createStudent": "Create Student"
-    },
-    "header": {
-      "title": "Enroll student",
-      "registering": "Registering a new student",
-      "academicYear": "Academic year {{year}}",
-      "studentsCurrentlyEnrolled": "{{value}} students currently enrolled",
-      "tabsAria": "Enrollment tabs"
-    },
-    "summary": {
-      "enrolled": "enrolled",
-      "active": "active",
-      "gradeLevels": "grade levels",
-      "progressPercent": "{{percent}}%"
-    },
-    "confirm": {
-      "markNoShow": "Mark {{studentName}} as no-show? This will withdraw the enrollment.",
-      "thisStudent": "this student",
-      "closeYear": "Close all open enrollments for {{yearName}}? This will mark all enrolled students as graduated for this year. This action cannot be undone.",
-      "discardTitle": "Discard changes?",
-      "discardDescription": "You have unsaved student information. Are you sure you want to leave? All entered data will be lost."
-    },
-    "export": {
-      "failedTitle": "Export Failed",
-      "failedDescription": "Could not download the file."
-    },
-    "wizard": {
-      "progressAria": "Registration progress",
-      "stepAnnouncement": "Step {{current}} of {{total}}: {{title}}",
-      "steps": {
-        "personal": {
-          "title": "Personal Info",
-          "description": "Enter the student's basic personal details."
-        },
-        "contact": {
-          "title": "Contact",
-          "description": "Provide contact details and address information."
-        },
-        "guardians": {
-          "title": "Guardians",
-          "description": "Add the student's parents or legal guardians."
-        },
-        "medical": {
-          "title": "Medical",
-          "description": "Provide health information and demographic details."
-        },
-        "enrollment": {
-          "title": "Enrollment",
-          "description": "Set the enrollment type, academic year, and Ed-Fi details."
-        },
-        "review": {
-          "title": "Review",
-          "description": "Review all information before creating the student record."
-        }
-      },
-      "sidebar": {
-        "context": "Enrollment Context",
-        "academicYear": "Academic Year",
-        "enrolled": "Enrolled",
-        "gradeLevels": "Grade Levels",
-        "requiredForEdFi": "Required for EdFi",
-        "progress": "Progress",
-        "filled": "Filled",
-        "required": "Required",
-        "step": "Step {{step}}",
-        "done": "Done",
-        "current": "Current",
-        "fields": {
-          "firstName": "First name",
-          "lastName": "Last name",
-          "dateOfBirth": "Date of birth",
-          "gender": "Gender",
-          "gradeLevel": "Grade level",
-          "entryDate": "Entry date"
-        }
-      },
-      "toast": {
-        "registeredAndEnrolled": "{{studentName}} has been registered and enrolled!",
-        "enrollmentConflict": "Student created. Enrollment conflict: {{message}}. The student may already be enrolled.",
-        "enrollmentFailed": "Student created, but enrollment failed: {{message}}. You can add enrollment from the student profile.",
-        "registered": "{{studentName}} has been registered!"
-      }
-    },
-    "duplicate": {
-      "checking": "Checking for existing student records...",
-      "possibleDuplicate": "Possible Duplicate Found",
-      "similarRecords": "Similar Records Found",
-      "singleMatch": "A student with similar information already exists.",
-      "multipleMatches": "{{value}} students with similar information were found.",
-      "continueNew": "You can continue if this is a new student.",
-      "dismiss": "Dismiss warning",
-      "dob": "DOB: {{date}}",
-      "grade": "Grade {{grade}}",
-      "match": "Match: {{reasons}}",
-      "viewStudent": "View {{name}}",
-      "confidence": {
-        "high": "High",
-        "medium": "Medium",
-        "low": "Low"
-      }
-    },
-    "step": {
-      "type": {
-        "title": "Enrollment Type",
-        "description": "How the student is enrolling",
-        "labels": {
-          "new": "New Student",
-          "transfer": "Transfer",
-          "returning": "Returning Student",
-          "re_enrollment": "Re-enrollment"
-        },
-        "newDescription": "First-time enrollment in this school",
-        "transferDescription": "Transferring from another school",
-        "returningDescription": "Previously enrolled and returning",
-        "reenrollmentDescription": "Re-enrolling after a break in enrollment"
-      },
-      "details": {
-        "title": "Enrollment Details",
-        "description": "Academic year and enrollment date",
-        "academicYear": "Academic Year",
-        "loadingYears": "Loading academic years...",
-        "failedYears": "Failed to load academic years. Please refresh.",
-        "selectAcademicYear": "Select academic year",
-        "currentSuffix": "Current",
-        "enrollmentDate": "Enrollment Date",
-        "dateRange": "Must be within {{start}} - {{end}}",
-        "activeYear": "Active academic year - enrollment will be immediately active",
-        "noActiveYearTitle": "No active academic year available",
-        "noActiveYearDescription": "Please configure and activate an academic year in School Settings before enrolling students."
-      },
-      "entry": {
-        "title": "Entry Details",
-        "description": "Ed-Fi descriptor fields for state reporting",
-        "entryType": "Entry Type",
-        "selectEntryType": "Select entry type",
-        "entryTypeHelp": "How the student is entering this school",
-        "residencyStatus": "Residency Status",
-        "selectResidencyStatus": "Select residency status",
-        "residencyHelp": "Student's residency relative to the school",
-        "entryTypes": {
-          "nextYearSchool": "Next Year School",
-          "transferSameDistrict": "Transfer (Same District)",
-          "transferDifferentDistrict": "Transfer (Different District)",
-          "transferPrivateSchool": "Transfer (Private School)",
-          "reentrySameSchool": "Re-entry (Same School)",
-          "originalEntry": "Original Entry",
-          "transferInternational": "Transfer (International)"
-        },
-        "residencyStatuses": {
-          "adminUnitAndSchoolArea": "Resident — Admin Unit & School Area",
-          "adminUnitOnly": "Resident — Admin Unit Only",
-          "stateOnly": "Resident — State Only",
-          "notResident": "Not a Resident"
-        }
-      },
-      "settings": {
-        "title": "Enrollment Settings",
-        "description": "Defaults are pre-configured - adjust only if needed",
-        "primarySchool": "Primary School",
-        "primarySchoolHelp": "Is this the student's primary school of enrollment?",
-        "fte": "Full-Time Equivalency (FTE)",
-        "fteHelp": "1.0 = full-time, 0.5 = half-time",
-        "repeatGrade": "Repeat Grade",
-        "repeatGradeHelp": "Check if the student is repeating the current grade level"
-      },
-      "transfer": {
-        "title": "Transfer Information",
-        "description": "Details about the previous school",
-        "previousSchool": "Previous School",
-        "previousSchoolPlaceholder": "Name of previous school",
-        "previousAddress": "Previous School Address",
-        "previousAddressPlaceholder": "City, State",
-        "reason": "Reason for Transfer",
-        "reasonPlaceholder": "Briefly describe the reason for transfer"
-      },
-      "notes": {
-        "title": "Additional Notes",
-        "description": "Optional notes about this enrollment",
-        "label": "Notes",
-        "placeholder": "Any additional notes about this enrollment..."
-      },
-      "auto": {
-        "label": "Auto-populated:",
-        "description": "School, grade level, and entry grade level descriptor are automatically set based on your school context and Step 1 selections."
-      },
-      "personal": {
-        "studentName": "Student Name",
-        "studentNameDescription": "Legal name as it appears on official documents",
-        "firstNamePlaceholder": "Enter first name",
-        "lastNamePlaceholder": "Enter last name",
-        "middleNamePlaceholder": "Enter middle name",
-        "preferredName": "Preferred Name",
-        "preferredNamePlaceholder": "Nickname or preferred name",
-        "suffix": "Suffix",
-        "suffixPlaceholder": "Jr., III, etc.",
-        "basicDetails": "Basic Details",
-        "basicDetailsDescription": "Date of birth, gender, and grade level",
-        "ageHelp": "Student must be between 3 and 22 years old",
-        "selectGender": "Select gender",
-        "selectGradeLevel": "Select grade level"
-      },
-      "contact": {
-        "details": "Contact Details",
-        "detailsDescription": "Email and phone information",
-        "emailAddress": "Email Address",
-        "emailHelp": "Optional for students",
-        "phoneNumber": "Phone Number",
-        "phoneType": "Phone Type",
-        "selectType": "Select type",
-        "phoneTypes": {
-          "mobile": "Mobile",
-          "home": "Home",
-          "work": "Work"
-        },
-        "physicalAddress": "Physical Address",
-        "physicalAddressDescription": "Student's primary residential address",
-        "mailingAddress": "Mailing Address",
-        "mailingAddressDescription": "Only if different from physical address",
-        "differentMailingAddress": "Use a different mailing address",
-        "differentMailingAddressDescription": "Enable this if the mailing address is different from the physical address above"
-      },
-      "guardians": {
-        "guardianNumber": "Guardian {{number}}",
-        "remove": "Remove guardian",
-        "relationship": "Relationship",
-        "select": "Select",
-        "employer": "Employer",
-        "employerPlaceholder": "Employer name",
-        "occupationPlaceholder": "Occupation",
-        "permissions": "Permissions",
-        "primaryGuardian": "Primary Guardian",
-        "primaryGuardianDescription": "Main point of contact",
-        "portalAccess": "Portal Access",
-        "portalAccessDescription": "Can view student records",
-        "pickup": "Authorized for Pickup",
-        "pickupDescription": "Can pick up the student",
-        "emptyTitle": "No guardians added yet",
-        "emptyDescription": "Guardian information is optional but recommended.",
-        "addGuardian": "Add Guardian",
-        "maxReached": "Maximum of 10 guardians reached."
-      },
-      "medical": {
-        "optionalInfo": "All fields on this page are optional. You can skip this step and add information later.",
-        "health": "Health Information",
-        "healthDescription": "Allergies, medications, conditions, dietary restrictions",
-        "allergyPlaceholder": "Type an allergy and press Enter",
-        "allergyHelp": "e.g. Peanuts, Latex, Penicillin",
-        "currentMedications": "Current Medications",
-        "medicationPlaceholder": "Type a medication and press Enter",
-        "medicalConditions": "Medical Conditions",
-        "conditionPlaceholder": "Type a condition and press Enter",
-        "conditionHelp": "e.g. Asthma, Diabetes, Epilepsy",
-        "dietaryPlaceholder": "Type a dietary restriction and press Enter",
-        "physicianInsurance": "Physician & Insurance",
-        "physicianInsuranceDescription": "Primary care physician and insurance details",
-        "physicianName": "Physician Name",
-        "physicianPlaceholder": "Dr. Jane Smith",
-        "insuranceProvider": "Insurance Provider",
-        "insurancePlaceholder": "Insurance company name",
-        "policyNumber": "Policy Number",
-        "policyPlaceholder": "Policy or ID number",
-        "demographics": "Demographics",
-        "demographicsDescription": "Ethnicity, language, and country of birth",
-        "selectEthnicity": "Select ethnicity",
-        "selectLanguage": "Select language",
-        "countryOfBirthPlaceholder": "Country of birth",
-        "ethnicityOptions": {
-          "americanIndian": "American Indian / Alaska Native",
-          "asian": "Asian",
-          "black": "Black / African American",
-          "hispanic": "Hispanic / Latino",
-          "nativeHawaiian": "Native Hawaiian / Pacific Islander",
-          "white": "White",
-          "twoOrMore": "Two or More Races",
-          "preferNotToSay": "Prefer Not to Say"
-        },
-        "languageOptions": {
-          "english": "English",
-          "spanish": "Spanish",
-          "mandarin": "Mandarin Chinese",
-          "french": "French",
-          "arabic": "Arabic",
-          "hindi": "Hindi",
-          "portuguese": "Portuguese",
-          "vietnamese": "Vietnamese",
-          "korean": "Korean",
-          "tagalog": "Tagalog",
-          "other": "Other"
-        }
-      },
-      "review": {
-        "edit": "Edit",
-        "creating": "Creating student record and enrollment...",
-        "whatWillHappen": "What will happen when you click \"Create Student\"",
-        "studentRecordCreated": "A student record will be created for {{studentName}}",
-        "enrolledIn": "Enrolled in {{academicYear}} as {{gradeLevel}}",
-        "enrollmentTypeDate": "Enrollment type: {{type}} - Date: {{date}}",
-        "noEnrollment": "No enrollment data - student will be created without enrollment",
-        "noGuardiansWarning": "No guardians added - consider adding at least one guardian",
-        "personalInfo": "Personal Information",
-        "contactInfo": "Contact Information",
-        "medicalDemographics": "Medical & Demographics",
-        "noGuardians": "No guardians added",
-        "primary": "Primary",
-        "emailValue": "Email: {{email}}",
-        "phoneValue": "Phone: {{phone}}",
-        "authorizedPickup": "Authorized for pickup",
-        "portalAccess": "Portal access",
-        "allergies": "Allergies",
-        "medications": "Medications",
-        "conditions": "Conditions",
-        "physician": "Physician",
-        "fullTimeEquivalency": "Full-Time Equivalency",
-        "transferReason": "Transfer Reason"
-      }
-    }
-  },
-  "iemisImport": {
-    "backToStudents": "Back to students",
-    "title": "IEMIS Bulk Student Import",
-    "subtitle": "Upload a Nepal IEMIS xlsx export to enroll students into {{schoolName}}.",
-    "thisSchool": "this school",
-    "states": {
-      "parsingTitle": "Parsing the xlsx file",
-      "parsingDescription": "Reading columns and building row dictionaries. This usually takes under 2 seconds.",
-      "dryRunTitle": "Validating against IEMIS rules",
-      "dryRunDescription": "Checking {{value}} rows for errors, warnings, and duplicates. No data is saved yet.",
-      "dryRunDescriptionPending": "Checking rows for errors, warnings, and duplicates. No data is saved yet.",
-      "parseErrorTitle": "Unable to parse the file",
-      "unknownParseError": "Unknown parse error.",
-      "submittingTitle": "Submitting import",
-      "submittingDescription": "Queuing the import job.",
-      "importFailedTitle": "Import failed",
-      "unknownError": "Unknown error.",
-      "rerunDryRun": "Re-run dry-run",
-      "checkingEligibilityTitle": "Checking school eligibility",
-      "checkingEligibilityDescription": "Confirming the active school has an IEMIS code configured.",
-      "noSchoolTitle": "No active school selected",
-      "noSchoolMessage": "Select a school from the switcher in the header, then reload this page."
-    },
-    "gate": {
-      "missingCodeTitle": "{{schoolName}} has no IEMIS school code",
-      "missingCodeDescription": "IEMIS imports require the school to have its Nepal government-issued {{code}} set. That value is immutable after school creation, so it must be entered on the school itself. Ask the tenant admin to create a new school through the School Wizard with the IEMIS code, or contact support to update this school's metadata."
-    },
-    "chooser": {
-      "dropTitle": "Drop the IEMIS xlsx here",
-      "dropDescription": "or click below to browse. Up to {{maxRows}} rows per file.",
-      "browse": "Browse files",
-      "expectedColumns": "Expected columns",
-      "expectedDescription": "This tool reads the standard IEMIS xlsx export directly. Required columns: Student Id, FullName, Gender, CurrentClass, DOB. Additional columns like Father Name, Guardian Name, and addresses are captured when present.",
-      "dateDescription": "Dates are read as Bikram Sambat and converted to Gregorian on the server."
-    },
-    "summary": {
-      "fileSummary": "{{rows}} row · {{mapped}} of 20 IEMIS columns mapped",
-      "fileSummary_other": "{{rows}} rows · {{mapped}} of 20 IEMIS columns mapped",
-      "extraColumns": "{{count}} extra column ignored",
-      "extraColumns_other": "{{count}} extra columns ignored",
-      "willImport": "Will import",
-      "blocked": "Blocked by errors",
-      "duplicates": "Duplicates (skip)",
-      "warnings": "Warnings",
-      "created": "Created",
-      "enrolled": "Enrolled",
-      "skipped": "Skipped (duplicate)",
-      "failed": "Failed"
-    },
-    "enrollOption": {
-      "title": "Enroll all imported students into this year",
-      "current": "current",
-      "noYear": "No active academic year on this school. Imported students will be created without an enrollment record. Set up an academic year first to enable this option.",
-      "description": "When enabled, every successfully created student also gets a SchoolEnrollment for the year and is moved to active status. When disabled, students are created in pending status and you'll need to enroll each one individually from the student detail page."
-    },
-    "actions": {
-      "downloadFindings": "Download findings CSV",
-      "cancel": "Cancel",
-      "importStudents": "Import {{count}} student",
-      "importStudents_other": "Import {{count}} students",
-      "noRows": "No rows to import",
-      "importAnother": "Import another file",
-      "viewStudents": "View students",
-      "backToPreview": "Back to preview",
-      "importNow": "Import {{value}} now"
-    },
-    "duplicates": {
-      "title": "{{count}} duplicate will be skipped",
-      "title_other": "{{count}} duplicates will be skipped",
-      "description": "These rows have an emisStudentId that already exists in this tenant. They will not be re-created; existing records are untouched.",
-      "row": "Row {{row}} - emisStudentId {{emisStudentId}} already at student id {{studentId}}",
-      "andMore": "...and {{value}} more"
-    },
-    "confirm": {
-      "title": "Confirm IEMIS import",
-      "description": "You are about to commit the dry-run. This cannot be undone.",
-      "summary": "{{count}} student record will be created in {{schoolName}}.",
-      "summary_other": "{{count}} student records will be created in {{schoolName}}.",
-      "andEnrolled": "and enrolled in {{yearName}}",
-      "skipped": "{{count}} duplicate will be skipped.",
-      "skipped_other": "{{count}} duplicates will be skipped.",
-      "failed": "{{count}} row blocked by errors will not import.",
-      "failed_other": "{{count}} rows blocked by errors will not import.",
-      "ack": "I have reviewed the dry-run findings and confirm the destination school is correct."
-    },
-    "progress": {
-      "queuedTitle": "Import queued",
-      "runningTitle": "Importing students...",
-      "queuedDescription": "Job is queued. Processing {{value}} rows.",
-      "runningDescription": "Importing {{value}} rows.",
-      "runningDescriptionWithYear": "Importing {{value}} rows and enrolling into {{yearName}}.",
-      "keepOpen": "You can keep this tab open. The import runs server-side; closing the tab won't cancel the job, but you'll lose the live status view."
-    },
-    "results": {
-      "complete": "Import complete",
-      "issues": "Import finished with issues",
-      "summary": "{{created}} students created, {{skipped}} skipped (duplicates), {{failed}} failed out of {{total}} total rows.",
-      "summaryWithEnrollment": "{{created}} students created, {{enrolled}} enrolled{{year}}, {{skipped}} skipped (duplicates), {{failed}} failed out of {{total}} total rows.",
-      "inYear": " in {{yearName}}",
-      "duration": "Took {{seconds}}s.",
-      "truncated": "The first 500 findings are shown. Re-run a dry-run to download the full findings CSV.",
-      "findings": "{{count}} finding from import",
-      "findings_other": "{{count}} findings from import"
-    }
-  },
   "calendarModule": {
     "description": "Manage academic years, terms, and grading periods",
     "current": "Current",
@@ -3476,95 +2846,6 @@
           "letter": "Letter"
         }
       }
-    }
-  },
-  "governmentReports": {
-    "title": "Government Reports",
-    "descriptionPrefix": "Generate, download, and track CEHRD IEMIS Flash I / Flash II submissions for",
-    "iemisCode": "IEMIS {{code}}",
-    "noSchool": "Select a school to generate government reports.",
-    "noIemisCode": {
-      "title": "This school has no IEMIS code yet",
-      "beforeCode": "CEHRD Flash I/II exports require the school's government-issued IEMIS code (the",
-      "afterCode": "column). Add it under School Settings, then return here to generate reports."
-    },
-    "fields": {
-      "report": "Report",
-      "academicYearBs": "Academic year (BS)",
-      "academicYearAria": "Academic year in Bikram Sambat"
-    },
-    "year": {
-      "currentOption": "{{yearName}} · current",
-      "bs": "BS {{year}}"
-    },
-    "templates": {
-      "IEMIS_NPL_CEHRD_FLASH_I": "Flash I — Enrollment census",
-      "IEMIS_NPL_CEHRD_FLASH_II": "Flash II — Outcomes & attendance"
-    },
-    "status": {
-      "generating": "Generating",
-      "generated": "Ready",
-      "submitted": "Submitted",
-      "verified": "Verified",
-      "failed": "Failed"
-    },
-    "actions": {
-      "back": "Back",
-      "validate": "Validate",
-      "generate": "Generate report",
-      "downloadCsv": "Download CSV",
-      "csv": "CSV",
-      "retry": "Retry",
-      "retryGeneration": "Retry generation",
-      "markSubmitted": "Mark submitted",
-      "markVerified": "Mark verified",
-      "refresh": "Refresh",
-      "dismiss": "Dismiss"
-    },
-    "validation": {
-      "invalidBsYear": "Enter a 4-digit BS year, e.g. 2083."
-    },
-    "flashIi": {
-      "beforeExam": "Flash II's",
-      "examMarks": "exam marks",
-      "and": "and",
-      "gpa": "GPA",
-      "afterGpa": "columns are entered manually in this version; all other columns (enrollment, attendance, demographics) are generated automatically."
-    },
-    "existingReport": "A {{template}} for BS {{year}} already exists ({{status}}). Generating creates a new version.",
-    "history": {
-      "title": "Report history",
-      "filterAria": "Filter by report",
-      "filters": {
-        "all": "All",
-        "flashI": "Flash I",
-        "flashII": "Flash II"
-      },
-      "empty": "No reports generated yet for this school.",
-      "emptyFilter": "No reports match this filter.",
-      "rowsPrefix": "{{value}} rows · ",
-      "generated": "generated {{dateTime}}",
-      "created": "created {{dateTime}}",
-      "dryRunSuffix": " · dry-run"
-    },
-    "guidance": {
-      "beforeLink": "After downloading, upload the CSV to the IEMIS portal (",
-      "afterLink": "), then mark the report",
-      "and": "and",
-      "afterVerified": "once CEHRD confirms acceptance."
-    },
-    "preflight": {
-      "passed": "Validation passed",
-      "blocked": "Validation blocked",
-      "description": "Validation confirms the school and academic year exist. Per-student field issues are reported on the report row during generation."
-    },
-    "active": {
-      "generating": "Generating report...",
-      "stalled": "Taking longer than expected",
-      "ready": "Report ready",
-      "failed": "Generation failed",
-      "stalledDescription": "This is unusual for a single school; it may have failed. Refresh to check the latest status.",
-      "emptyReport": "This report has 0 students. Double-check the academic year before submitting."
     }
   },
   "family": {
@@ -4671,15 +3952,6 @@
         "relationship": "Relationship",
         "attendance": "Attendance, 30 days"
       },
-      "pending": {
-        "list": "Student list",
-        "readmit": "Re-enroll and merge",
-        "admit": "Admit in one step",
-        "fields": "Section, roll and documents",
-        "guardians": "Guardian roles and family search",
-        "movements": "Exit reasons and movements",
-        "import": "Check before import"
-      },
       "title": "Students",
       "tab": "Students",
       "importStudents": "Import students",
@@ -4739,7 +4011,6 @@
       "noClassroom": "No classroom",
       "siblingCount": "{{count}} sibling",
       "siblingCount_other": "{{count}} siblings",
-      "openFor": "Open {{name}}",
       "selectedCount": "{{count}} selected",
       "selectedCount_other": "{{count}} selected",
       "messageGuardians": "Message guardians",

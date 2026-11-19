@@ -284,47 +284,15 @@
       "atRiskStudents_other": "{{value}} at-risk विद्यार्थी",
       "noAtRiskStudents": "at-risk विद्यार्थी छैन"
     },
-    "empty": {
-      "noStudentsFound": "विद्यार्थी भेटिएन",
-      "adjustFilters": "Filters वा search term समायोजन गर्नुहोस्"
-    },
     "noSchool": {
       "title": "School छान्नुहोस्",
       "description": "Student directory हेर्न sidebar बाट school छान्नुहोस्।"
     },
-    "error": {
-      "title": "Students लोड गर्न असफल",
-      "description": "Student directory लोड गर्दा समस्या भयो।"
-    },
     "bulk": {
-      "message": "Message",
-      "moveSection": "Section सार्नुहोस्",
-      "archive": "Archive",
       "requiresAdmin": "प्रशासक भूमिका आवश्यक छ"
     },
     "filters": {
-      "modes": {
-        "all": "सबै",
-        "active": "सक्रिय",
-        "atRisk": "जोखिममा",
-        "pending": "विचाराधीन"
-      },
-      "or": "वा",
-      "searchPlaceholder": "नाम वा विद्यार्थी ID बाट खोज्नुहोस्...",
-      "gradeAria": "ग्रेड",
-      "allGrades": "सबै ग्रेड",
-      "statusAria": "स्थिति",
-      "allStatus": "सबै स्थिति",
-      "clear": "हटाउनुहोस्"
-    },
-    "actions": {
-      "importIemis": "IEMIS Import",
-      "importIemisAria": "IEMIS बाट import",
-      "governmentReports": "Govt. Reports",
-      "governmentReportsAria": "Government reports",
-      "enrollStudent": "विद्यार्थी enroll",
-      "enrollStudentAria": "विद्यार्थी enroll गर्नुहोस्",
-      "exportCsvAria": "विद्यार्थी CSV export"
+      "or": "वा"
     },
     "widgets": {
       "enrollmentLoadFailed": "Enrollment data लोड गर्न सकिएन",
@@ -333,129 +301,12 @@
       "gradeLoadFailed": "Grade data लोड गर्न सकिएन"
     },
     "stats": {
-      "totalEnrolled": "कुल Enrolled",
       "recentEnrollments": "+{{value}} recent",
-      "acrossGrades": "{{value}} grades मा",
-      "thisAcademicYear": "यो academic year",
-      "atRiskStudents": "At-Risk Students",
-      "criticalCount": "{{value}} critical",
-      "riskBreakdown": "{{critical}} critical · {{warning}} warning",
-      "belowThreshold": "90% threshold भन्दा तल",
-      "todayAttendance": "आजको Attendance",
-      "partialData": "Partial data",
-      "attendanceBreakdown": "{{present}} present · {{absent}} absent · {{late}} late",
-      "today": "आज",
-      "gradeLevels": "Grade Levels",
-      "coveredThisYear": "यस वर्ष covered"
-    },
-    "withdraw": {
-      "title": "विद्यार्थी withdraw",
-      "description": "{{student}} लाई withdraw गर्ने हो? यो action school administrator ले reverse गर्न सक्छ।",
-      "confirm": "Withdraw"
+      "partialData": "Partial data"
     },
     "profiles": {
       "title": "Student Profiles",
       "description": "Detailed student profiles and records - monolith बाट migrated content राखिनेछ।"
-    },
-    "quickProfile": {
-      "close": "बन्द गर्नुहोस्",
-      "atRiskBanner": "जोखिममा · {{rate}}% उपस्थिति (३०-दिन)",
-      "grade": "ग्रेड",
-      "gpa": "GPA",
-      "attendance": "उपस्थिति",
-      "enrollment": "भर्ना",
-      "gradeLevel": "ग्रेड स्तर",
-      "enrolled": "भर्ना मिति",
-      "academicYear": "शैक्षिक वर्ष",
-      "gradeValue": "ग्रेड {{grade}}",
-      "privacyNote": "जनसांख्यिकी, सम्पर्क जानकारी र अभिभावक विवरण पूरा प्रोफाइल पृष्ठमा छन्।",
-      "viewFullProfile": "पूरा प्रोफाइल हेर्नुहोस्",
-      "viewFullProfileAria": "{{student}} को पूरा प्रोफाइल हेर्नुहोस्",
-      "bsPrefix": "वि.सं. {{date}}"
-    },
-    "csvImport": {
-      "title": "विद्यार्थी आयात गर्नुहोस्",
-      "subtitle": {
-        "upload": "धेरै विद्यार्थी आयात गर्न CSV फाइल अपलोड गर्नुहोस्",
-        "preview": "{{valid}} मान्य, {{invalid}} त्रुटिसहित",
-        "importing": "विद्यार्थी आयात हुँदै...",
-        "results": "आयात पूरा भयो"
-      },
-      "actions": {
-        "close": "आयात संवाद बन्द गर्नुहोस्",
-        "download": "डाउनलोड",
-        "remove": "हटाउनुहोस्",
-        "uploadDifferent": "अर्को फाइल अपलोड गर्नुहोस्",
-        "goToPending": "विचाराधीनमा जानुहोस्",
-        "cancel": "रद्द गर्नुहोस्",
-        "importAsPending": "विचाराधीन रूपमा आयात गर्नुहोस् ({{count}})"
-      },
-      "dropzone": {
-        "title": "CSV फाइल तानेर यहाँ छोड्नुहोस्",
-        "or": "वा",
-        "browse": "ब्राउज गर्न क्लिक गर्नुहोस्"
-      },
-      "template": {
-        "title": "CSV टेम्प्लेट",
-        "description": "आवश्यक स्तम्भहरूसहित डाउनलोड गर्नुहोस्"
-      },
-      "columns": {
-        "required": "आवश्यक",
-        "optional": "वैकल्पिक"
-      },
-      "errors": {
-        "unsupportedFile": ".csv फाइल मात्र समर्थित छ।",
-        "fileTooLarge": "फाइल साइज 2MB सीमा नाघ्यो ({{size}}MB)। कृपया फाइल सानो बनाउनुहोस्।",
-        "rowLimit": "प्रति आयात अधिकतम {{max}} विद्यार्थी। तपाईंको फाइलमा {{rows}} पङ्क्ति छन्। कृपया साना फाइलमा विभाजन गर्नुहोस्।"
-      },
-      "rowErrors": {
-        "missingFirstName": "पहिलो नाम छुटेको छ",
-        "missingLastName": "थर छुटेको छ",
-        "missingBirthDate": "जन्म मिति छुटेको छ",
-        "missingGender": "लिङ्ग छुटेको छ",
-        "missingGradeLevel": "ग्रेड स्तर छुटेको छ"
-      },
-      "preview": {
-        "rows": "{{value}} पङ्क्ति",
-        "rows_other": "{{value}} पङ्क्ति",
-        "invalidRows": "{{value}} पङ्क्तिमा त्रुटि छ (छोडिनेछ)",
-        "invalidRows_other": "{{value}} पङ्क्तिमा त्रुटि छ (छोडिनेछ)",
-        "rowError": "पङ्क्ति {{row}}: {{errors}}",
-        "andMore": "...र {{value}} थप",
-        "andMore_other": "...र {{value}} थप",
-        "status": "स्थिति",
-        "error": "त्रुटि",
-        "valid": "मान्य"
-      },
-      "importing": {
-        "title": "{{value}} विद्यार्थी आयात हुँदै...",
-        "title_other": "{{value}} विद्यार्थी आयात हुँदै...",
-        "keepOpen": "कृपया यो विन्डो बन्द नगर्नुहोस्।"
-      },
-      "results": {
-        "imported": "आयात भयो",
-        "skipped": "छोडियो",
-        "errors": "त्रुटिहरू",
-        "pendingNoticeStart": "{{value}} विद्यार्थी",
-        "pendingNoticeStart_other": "{{value}} विद्यार्थी",
-        "pendingNoticeEnd": " रूपमा आयात भयो। समीक्षा गरी भर्ना गर्न Pending tab मा जानुहोस्।",
-        "duplicatesTitle": "डुप्लिकेट मिलान भेटियो",
-        "duplicateRow": "पङ्क्ति {{row}}: {{matches}} सँग मिल्यो ({{confidence}} confidence)",
-        "unknownConfidence": "अज्ञात",
-        "errorsTitle": "आयात त्रुटिहरू",
-        "errorRow": "पङ्क्ति {{row}}: {{field}} - {{message}}"
-      },
-      "footer": {
-        "constraints": ".csv मात्र · अधिकतम {{maxRows}} पङ्क्ति · अधिकतम 2MB",
-        "pendingStart": "आयातले",
-        "pendingEnd": "भर्नाहरू सिर्जना गर्छ"
-      }
-    },
-    "signals": {
-      "showAtRisk": "जोखिममा रहेका देखाउनुहोस्"
-    },
-    "selection": {
-      "peekAttendance": "{{rate}}% उपस्थिति"
     },
     "previousDues": {
       "title": "अघिल्लो बक्यौता",
@@ -775,8 +626,7 @@
     "sections_other": "{{count}} सेक्सन",
     "staff": "{{count}} कर्मचारी",
     "staff_other": "{{count}} कर्मचारी",
-    "more": "+{{count}} थप",
-    "comingSoon": "{{countLabel}} का लागि {{action}} — चाँडै आउँदैछ"
+    "more": "+{{count}} थप"
   },
   "enums": {
     "employmentStatus": {
@@ -800,19 +650,7 @@
   },
   "tables": {
     "students": {
-      "columns": {
-        "student": "विद्यार्थी",
-        "grade": "ग्रेड",
-        "attendance": "उपस्थिति",
-        "guardian": "अभिभावक",
-        "location": "स्थान",
-        "status": "स्थिति",
-        "enrolled": "भर्ना मिति"
-      },
       "actions": {
-        "studentActions": "विद्यार्थी कार्यहरू",
-        "viewProfile": "प्रोफाइल हेर्नुहोस्",
-        "withdraw": "निकाल्नुहोस्",
         "message": "सन्देश",
         "moveSection": "सेक्सन सार्नुहोस्",
         "archive": "अभिलेख गर्नुहोस्"
@@ -821,43 +659,14 @@
         "message": "सन्देश",
         "move": "सार्नुहोस्",
         "archive": "अभिलेख"
-      },
-      "empty": {
-        "title": "कुनै विद्यार्थी भेटिएन",
-        "description": "डाइरेक्टरीमा पहिलो विद्यार्थी थपेर सुरु गर्नुहोस्।",
-        "action": "विद्यार्थी थप्नुहोस्"
       }
     },
     "enrollment": {
-      "columns": {
-        "student": "विद्यार्थी",
-        "gradeLevel": "ग्रेड स्तर",
-        "status": "स्थिति",
-        "entryDate": "प्रवेश मिति",
-        "exitDate": "निकास मिति",
-        "type": "प्रकार"
-      },
-      "actions": {
-        "withdraw": "निकाल्नुहोस्",
-        "transfer": "स्थानान्तरण",
-        "markNoShow": "उपस्थित नभएको चिन्ह लगाउनुहोस्"
-      },
-      "filters": {
-        "loadingGrades": "ग्रेडहरू लोड हुँदै...",
-        "allGrades": "सबै ग्रेड",
-        "allStatus": "सबै स्थिति",
-        "clear": "हटाउनुहोस्"
-      },
       "types": {
         "new": "नयाँ",
         "re_enrollment": "पुन: भर्ना",
         "transfer": "स्थानान्तरण"
-      },
-      "empty": {
-        "title": "कुनै भर्ना भेटिएन",
-        "description": "फिल्टर वा खोज शब्द समायोजन गर्नुहोस्।"
-      },
-      "search": "विद्यार्थी खोज्नुहोस्..."
+      }
     },
     "courses": {
       "columns": {
@@ -1007,8 +816,7 @@
       "gradeLevel": "Grade level",
       "allGrades": "सबै Grade",
       "clear": "Clear ({{value}})",
-      "exportAria": "Course CSV export गर्नुहोस्",
-      "exportCsv": "CSV Export"
+      "exportAria": "Course CSV export गर्नुहोस्"
     },
     "form": {
       "incompleteTitle": "Course data अपूर्ण छ",
@@ -1782,8 +1590,6 @@
       "saving": "सुरक्षित गर्दै...",
       "creating": "सिर्जना गर्दै...",
       "createSection": "सेक्सन सिर्जना गर्नुहोस्",
-      "discard": "त्याग्नुहोस्",
-      "keepEditing": "सम्पादन जारी राख्नुहोस्",
       "closeClassroom": "कक्षाकोठा बन्द गर्नुहोस्…",
       "deleteClassroom": "मेटाउनुहोस्",
       "deleteOnlyEmpty": "विद्यार्थी नभएको कक्षाकोठा मात्र"
@@ -2813,442 +2619,6 @@
       "allClasswork": "सबै कक्षाकार्य"
     }
   },
-  "enrollmentModule": {
-    "tabs": {
-      "registration": "दर्ता",
-      "records": "भर्ना रेकर्डहरू"
-    },
-    "actions": {
-      "cancelEnrollment": "भर्ना रद्द गर्नुहोस्",
-      "export": "निर्यात",
-      "exportCsv": "भर्नाहरू CSV रूपमा निर्यात गर्नुहोस्",
-      "closeYear": "वर्ष बन्द गर्नुहोस्",
-      "closing": "बन्द गर्दै...",
-      "back": "पछाडि",
-      "skip": "छोड्नुहोस्",
-      "continue": "जारी राख्नुहोस्",
-      "createStudent": "विद्यार्थी सिर्जना गर्नुहोस्"
-    },
-    "header": {
-      "title": "विद्यार्थी भर्ना गर्नुहोस्",
-      "registering": "नयाँ विद्यार्थी दर्ता गर्दै",
-      "academicYear": "शैक्षिक वर्ष {{year}}",
-      "studentsCurrentlyEnrolled": "{{value}} विद्यार्थी हाल भर्ना",
-      "tabsAria": "भर्ना ट्याबहरू"
-    },
-    "summary": {
-      "enrolled": "भर्ना",
-      "active": "सक्रिय",
-      "gradeLevels": "ग्रेड स्तरहरू",
-      "progressPercent": "{{percent}}%"
-    },
-    "confirm": {
-      "markNoShow": "{{studentName}} लाई नआएको रूपमा चिन्ह लगाउने? यसले भर्ना फिर्ता गर्नेछ।",
-      "thisStudent": "यो विद्यार्थी",
-      "closeYear": "{{yearName}} का सबै खुला भर्नाहरू बन्द गर्ने? यसले यस वर्षका सबै भर्ना विद्यार्थीहरूलाई स्नातकको रूपमा चिन्ह लगाउनेछ। यो कार्य उल्ट्याउन सकिँदैन।",
-      "discardTitle": "परिवर्तनहरू त्याग्ने?",
-      "discardDescription": "तपाईंसँग सुरक्षित नगरिएको विद्यार्थी जानकारी छ। छोड्न निश्चित हुनुहुन्छ? सबै प्रविष्ट डाटा हराउनेछ।"
-    },
-    "export": {
-      "failedTitle": "निर्यात असफल",
-      "failedDescription": "फाइल डाउनलोड गर्न सकिएन।"
-    },
-    "wizard": {
-      "progressAria": "दर्ता प्रगति",
-      "stepAnnouncement": "चरण {{current}} / {{total}}: {{title}}",
-      "steps": {
-        "personal": {
-          "title": "व्यक्तिगत जानकारी",
-          "description": "विद्यार्थीको आधारभूत व्यक्तिगत विवरण प्रविष्ट गर्नुहोस्।"
-        },
-        "contact": {
-          "title": "सम्पर्क",
-          "description": "सम्पर्क विवरण र ठेगाना जानकारी दिनुहोस्।"
-        },
-        "guardians": {
-          "title": "अभिभावकहरू",
-          "description": "विद्यार्थीका अभिभावक वा कानुनी संरक्षक थप्नुहोस्।"
-        },
-        "medical": {
-          "title": "स्वास्थ्य",
-          "description": "स्वास्थ्य जानकारी र जनसांख्यिक विवरण दिनुहोस्।"
-        },
-        "enrollment": {
-          "title": "भर्ना",
-          "description": "भर्ना प्रकार, शैक्षिक वर्ष र Ed-Fi विवरण सेट गर्नुहोस्।"
-        },
-        "review": {
-          "title": "समीक्षा",
-          "description": "विद्यार्थी रेकर्ड सिर्जना गर्नु अघि सबै जानकारी समीक्षा गर्नुहोस्।"
-        }
-      },
-      "sidebar": {
-        "context": "भर्ना सन्दर्भ",
-        "academicYear": "शैक्षिक वर्ष",
-        "enrolled": "भर्ना",
-        "gradeLevels": "ग्रेड स्तरहरू",
-        "requiredForEdFi": "EdFi का लागि आवश्यक",
-        "progress": "प्रगति",
-        "filled": "भरिएको",
-        "required": "आवश्यक",
-        "step": "चरण {{step}}",
-        "done": "पूरा",
-        "current": "हाल",
-        "fields": {
-          "firstName": "पहिलो नाम",
-          "lastName": "थर",
-          "dateOfBirth": "जन्म मिति",
-          "gender": "लिङ्ग",
-          "gradeLevel": "ग्रेड स्तर",
-          "entryDate": "प्रवेश मिति"
-        }
-      },
-      "toast": {
-        "registeredAndEnrolled": "{{studentName}} दर्ता र भर्ना भयो!",
-        "enrollmentConflict": "विद्यार्थी सिर्जना भयो। भर्ना द्वन्द्व: {{message}}। विद्यार्थी पहिले नै भर्ना भएको हुन सक्छ।",
-        "enrollmentFailed": "विद्यार्थी सिर्जना भयो, तर भर्ना असफल: {{message}}। विद्यार्थी प्रोफाइलबाट भर्ना थप्न सक्नुहुन्छ।",
-        "registered": "{{studentName}} दर्ता भयो!"
-      }
-    },
-    "duplicate": {
-      "checking": "अवस्थित विद्यार्थी रेकर्डहरू जाँच गर्दै...",
-      "possibleDuplicate": "सम्भावित डुप्लिकेट भेटियो",
-      "similarRecords": "मिल्दोजुल्दो रेकर्डहरू भेटिए",
-      "singleMatch": "मिल्दोजुल्दो जानकारी भएको विद्यार्थी पहिले नै छ।",
-      "multipleMatches": "{{value}} मिल्दोजुल्दो विद्यार्थी भेटिए।",
-      "continueNew": "यो नयाँ विद्यार्थी हो भने जारी राख्न सक्नुहुन्छ।",
-      "dismiss": "चेतावनी हटाउनुहोस्",
-      "dob": "जन्म मिति: {{date}}",
-      "grade": "ग्रेड {{grade}}",
-      "match": "मिल्दो: {{reasons}}",
-      "viewStudent": "{{name}} हेर्नुहोस्",
-      "confidence": {
-        "high": "उच्च",
-        "medium": "मध्यम",
-        "low": "कम"
-      }
-    },
-    "step": {
-      "type": {
-        "title": "भर्ना प्रकार",
-        "description": "विद्यार्थी कसरी भर्ना हुँदैछ",
-        "labels": {
-          "new": "नयाँ विद्यार्थी",
-          "transfer": "स्थानान्तरण",
-          "returning": "फर्किएको विद्यार्थी",
-          "re_enrollment": "पुन: भर्ना"
-        },
-        "newDescription": "यस विद्यालयमा पहिलो पटक भर्ना",
-        "transferDescription": "अर्को विद्यालयबाट स्थानान्तरण",
-        "returningDescription": "पहिले भर्ना भएको र फर्किएको",
-        "reenrollmentDescription": "भर्नामा विरामपछि पुन: भर्ना"
-      },
-      "details": {
-        "title": "भर्ना विवरण",
-        "description": "शैक्षिक वर्ष र भर्ना मिति",
-        "academicYear": "शैक्षिक वर्ष",
-        "loadingYears": "शैक्षिक वर्षहरू लोड हुँदै...",
-        "failedYears": "शैक्षिक वर्षहरू लोड गर्न असफल। कृपया रिफ्रेस गर्नुहोस्।",
-        "selectAcademicYear": "शैक्षिक वर्ष छान्नुहोस्",
-        "currentSuffix": "हालको",
-        "enrollmentDate": "भर्ना मिति",
-        "dateRange": "{{start}} - {{end}} भित्र हुनुपर्छ",
-        "activeYear": "सक्रिय शैक्षिक वर्ष - भर्ना तुरुन्तै सक्रिय हुनेछ",
-        "noActiveYearTitle": "कुनै सक्रिय शैक्षिक वर्ष उपलब्ध छैन",
-        "noActiveYearDescription": "विद्यार्थी भर्ना गर्नु अघि विद्यालय सेटिङमा शैक्षिक वर्ष कन्फिगर र सक्रिय गर्नुहोस्।"
-      },
-      "entry": {
-        "title": "प्रवेश विवरण",
-        "description": "राज्य रिपोर्टिङका लागि Ed-Fi descriptor फिल्डहरू",
-        "entryType": "प्रवेश प्रकार",
-        "selectEntryType": "प्रवेश प्रकार छान्नुहोस्",
-        "entryTypeHelp": "विद्यार्थी यस विद्यालयमा कसरी प्रवेश गर्दैछ",
-        "residencyStatus": "बसोबास स्थिति",
-        "selectResidencyStatus": "बसोबास स्थिति छान्नुहोस्",
-        "residencyHelp": "विद्यालयसँग सम्बन्धित विद्यार्थीको बसोबास स्थिति",
-        "entryTypes": {
-          "nextYearSchool": "अर्को वर्षको विद्यालय",
-          "transferSameDistrict": "स्थानान्तरण (उही जिल्ला)",
-          "transferDifferentDistrict": "स्थानान्तरण (फरक जिल्ला)",
-          "transferPrivateSchool": "स्थानान्तरण (निजी विद्यालय)",
-          "reentrySameSchool": "पुन: प्रवेश (उही विद्यालय)",
-          "originalEntry": "पहिलो प्रवेश",
-          "transferInternational": "स्थानान्तरण (अन्तर्राष्ट्रिय)"
-        },
-        "residencyStatuses": {
-          "adminUnitAndSchoolArea": "प्रशासनिक इकाइ र विद्यालय क्षेत्रको बासिन्दा",
-          "adminUnitOnly": "प्रशासनिक इकाइको मात्र बासिन्दा",
-          "stateOnly": "प्रदेशको मात्र बासिन्दा",
-          "notResident": "बासिन्दा होइन"
-        }
-      },
-      "settings": {
-        "title": "भर्ना सेटिङहरू",
-        "description": "पूर्वनिर्धारित सेट छ - आवश्यक भए मात्र समायोजन गर्नुहोस्",
-        "primarySchool": "प्राथमिक विद्यालय",
-        "primarySchoolHelp": "के यो विद्यार्थीको प्राथमिक भर्ना विद्यालय हो?",
-        "fte": "पूर्ण-समय समतुल्यता (FTE)",
-        "fteHelp": "1.0 = पूर्ण-समय, 0.5 = आधा-समय",
-        "repeatGrade": "ग्रेड दोहोर्याउने",
-        "repeatGradeHelp": "विद्यार्थीले हालको ग्रेड स्तर दोहोर्याइरहेको छ भने टिक गर्नुहोस्"
-      },
-      "transfer": {
-        "title": "स्थानान्तरण जानकारी",
-        "description": "अघिल्लो विद्यालयबारे विवरण",
-        "previousSchool": "अघिल्लो विद्यालय",
-        "previousSchoolPlaceholder": "अघिल्लो विद्यालयको नाम",
-        "previousAddress": "अघिल्लो विद्यालय ठेगाना",
-        "previousAddressPlaceholder": "शहर, प्रदेश",
-        "reason": "स्थानान्तरणको कारण",
-        "reasonPlaceholder": "स्थानान्तरणको कारण छोटकरीमा लेख्नुहोस्"
-      },
-      "notes": {
-        "title": "थप टिप्पणीहरू",
-        "description": "यस भर्नाबारे वैकल्पिक टिप्पणीहरू",
-        "label": "टिप्पणीहरू",
-        "placeholder": "यस भर्नाबारे थप टिप्पणीहरू..."
-      },
-      "auto": {
-        "label": "स्वतः भरिएको:",
-        "description": "विद्यालय, ग्रेड स्तर र प्रवेश ग्रेड स्तर descriptor तपाईंको विद्यालय सन्दर्भ र चरण 1 छनोटहरूका आधारमा स्वतः सेट हुन्छन्।"
-      },
-      "personal": {
-        "studentName": "विद्यार्थी नाम",
-        "studentNameDescription": "आधिकारिक कागजातमा देखिने कानुनी नाम",
-        "firstNamePlaceholder": "पहिलो नाम प्रविष्ट गर्नुहोस्",
-        "lastNamePlaceholder": "थर प्रविष्ट गर्नुहोस्",
-        "middleNamePlaceholder": "बीचको नाम प्रविष्ट गर्नुहोस्",
-        "preferredName": "रुचाइएको नाम",
-        "preferredNamePlaceholder": "बोलाउने वा रुचाइएको नाम",
-        "suffix": "नाम पछाडिको उपाधि",
-        "suffixPlaceholder": "Jr., III, आदि",
-        "basicDetails": "आधारभूत विवरण",
-        "basicDetailsDescription": "जन्म मिति, लिङ्ग र ग्रेड स्तर",
-        "ageHelp": "विद्यार्थी 3 देखि 22 वर्षको बीचमा हुनुपर्छ",
-        "selectGender": "लिङ्ग छान्नुहोस्",
-        "selectGradeLevel": "ग्रेड स्तर छान्नुहोस्"
-      },
-      "contact": {
-        "details": "सम्पर्क विवरण",
-        "detailsDescription": "इमेल र फोन जानकारी",
-        "emailAddress": "इमेल ठेगाना",
-        "emailHelp": "विद्यार्थीका लागि वैकल्पिक",
-        "phoneNumber": "फोन नम्बर",
-        "phoneType": "फोन प्रकार",
-        "selectType": "प्रकार छान्नुहोस्",
-        "phoneTypes": {
-          "mobile": "मोबाइल",
-          "home": "घर",
-          "work": "कार्यालय"
-        },
-        "physicalAddress": "भौतिक ठेगाना",
-        "physicalAddressDescription": "विद्यार्थीको प्राथमिक बसोबास ठेगाना",
-        "mailingAddress": "पत्राचार ठेगाना",
-        "mailingAddressDescription": "भौतिक ठेगानाभन्दा फरक भए मात्र",
-        "differentMailingAddress": "फरक पत्राचार ठेगाना प्रयोग गर्नुहोस्",
-        "differentMailingAddressDescription": "पत्राचार ठेगाना माथिको भौतिक ठेगानाभन्दा फरक छ भने सक्षम गर्नुहोस्"
-      },
-      "guardians": {
-        "guardianNumber": "अभिभावक {{number}}",
-        "remove": "अभिभावक हटाउनुहोस्",
-        "relationship": "सम्बन्ध",
-        "select": "छान्नुहोस्",
-        "employer": "रोजगारदाता",
-        "employerPlaceholder": "रोजगारदाता नाम",
-        "occupationPlaceholder": "पेशा",
-        "permissions": "अनुमतिहरू",
-        "primaryGuardian": "प्राथमिक अभिभावक",
-        "primaryGuardianDescription": "मुख्य सम्पर्क व्यक्ति",
-        "portalAccess": "पोर्टल पहुँच",
-        "portalAccessDescription": "विद्यार्थी रेकर्ड हेर्न सक्छ",
-        "pickup": "लिन अधिकृत",
-        "pickupDescription": "विद्यार्थी लिन सक्छ",
-        "emptyTitle": "अहिलेसम्म कुनै अभिभावक थपिएको छैन",
-        "emptyDescription": "अभिभावक जानकारी वैकल्पिक हो तर सिफारिस गरिएको छ।",
-        "addGuardian": "अभिभावक थप्नुहोस्",
-        "maxReached": "अधिकतम 10 अभिभावक पुगेको छ।"
-      },
-      "medical": {
-        "optionalInfo": "यस पृष्ठका सबै फिल्डहरू वैकल्पिक छन्। यो चरण छोडेर पछि जानकारी थप्न सक्नुहुन्छ।",
-        "health": "स्वास्थ्य जानकारी",
-        "healthDescription": "एलर्जी, औषधि, अवस्था, आहार प्रतिबन्धहरू",
-        "allergyPlaceholder": "एलर्जी टाइप गरेर Enter थिच्नुहोस्",
-        "allergyHelp": "जस्तै बदाम, लेटेक्स, पेनिसिलिन",
-        "currentMedications": "हालका औषधिहरू",
-        "medicationPlaceholder": "औषधि टाइप गरेर Enter थिच्नुहोस्",
-        "medicalConditions": "चिकित्सा अवस्थाहरू",
-        "conditionPlaceholder": "अवस्था टाइप गरेर Enter थिच्नुहोस्",
-        "conditionHelp": "जस्तै दम, मधुमेह, मिर्गी",
-        "dietaryPlaceholder": "आहार प्रतिबन्ध टाइप गरेर Enter थिच्नुहोस्",
-        "physicianInsurance": "चिकित्सक र बीमा",
-        "physicianInsuranceDescription": "प्राथमिक चिकित्सक र बीमा विवरण",
-        "physicianName": "चिकित्सक नाम",
-        "physicianPlaceholder": "Dr. Jane Smith",
-        "insuranceProvider": "बीमा प्रदायक",
-        "insurancePlaceholder": "बीमा कम्पनी नाम",
-        "policyNumber": "नीति नम्बर",
-        "policyPlaceholder": "नीति वा ID नम्बर",
-        "demographics": "जनसांख्यिकी",
-        "demographicsDescription": "जातीयता, भाषा र जन्म देश",
-        "selectEthnicity": "जातीयता छान्नुहोस्",
-        "selectLanguage": "भाषा छान्नुहोस्",
-        "countryOfBirthPlaceholder": "जन्म देश",
-        "ethnicityOptions": {
-          "americanIndian": "American Indian / Alaska Native",
-          "asian": "Asian",
-          "black": "Black / African American",
-          "hispanic": "Hispanic / Latino",
-          "nativeHawaiian": "Native Hawaiian / Pacific Islander",
-          "white": "White",
-          "twoOrMore": "Two or More Races",
-          "preferNotToSay": "भन्न चाहन्न"
-        },
-        "languageOptions": {
-          "english": "English",
-          "spanish": "Spanish",
-          "mandarin": "Mandarin Chinese",
-          "french": "French",
-          "arabic": "Arabic",
-          "hindi": "Hindi",
-          "portuguese": "Portuguese",
-          "vietnamese": "Vietnamese",
-          "korean": "Korean",
-          "tagalog": "Tagalog",
-          "other": "अन्य"
-        }
-      },
-      "review": {
-        "edit": "सम्पादन गर्नुहोस्",
-        "creating": "विद्यार्थी रेकर्ड र भर्ना सिर्जना गर्दै...",
-        "whatWillHappen": "\"विद्यार्थी सिर्जना गर्नुहोस्\" क्लिक गर्दा के हुनेछ",
-        "studentRecordCreated": "{{studentName}} का लागि विद्यार्थी रेकर्ड सिर्जना हुनेछ",
-        "enrolledIn": "{{academicYear}} मा {{gradeLevel}} रूपमा भर्ना",
-        "enrollmentTypeDate": "भर्ना प्रकार: {{type}} - मिति: {{date}}",
-        "noEnrollment": "भर्ना डाटा छैन - विद्यार्थी भर्ना बिना सिर्जना हुनेछ",
-        "noGuardiansWarning": "अभिभावक थपिएको छैन - कम्तीमा एक अभिभावक थप्न विचार गर्नुहोस्",
-        "personalInfo": "व्यक्तिगत जानकारी",
-        "contactInfo": "सम्पर्क जानकारी",
-        "medicalDemographics": "स्वास्थ्य र जनसांख्यिकी",
-        "noGuardians": "अभिभावक थपिएको छैन",
-        "primary": "प्राथमिक",
-        "emailValue": "इमेल: {{email}}",
-        "phoneValue": "फोन: {{phone}}",
-        "authorizedPickup": "लिन अधिकृत",
-        "portalAccess": "पोर्टल पहुँच",
-        "allergies": "एलर्जीहरू",
-        "medications": "औषधिहरू",
-        "conditions": "अवस्थाहरू",
-        "physician": "चिकित्सक",
-        "fullTimeEquivalency": "पूर्ण-समय समतुल्यता",
-        "transferReason": "स्थानान्तरण कारण"
-      }
-    }
-  },
-  "iemisImport": {
-    "backToStudents": "विद्यार्थीहरूमा फर्कनुहोस्",
-    "title": "IEMIS बल्क विद्यार्थी आयात",
-    "subtitle": "{{schoolName}} मा विद्यार्थी भर्ना गर्न नेपाल IEMIS xlsx निर्यात अपलोड गर्नुहोस्।",
-    "thisSchool": "यो विद्यालय",
-    "states": {
-      "parsingTitle": "xlsx फाइल पार्स गर्दै",
-      "parsingDescription": "स्तम्भहरू पढ्दै र पङ्क्ति डिक्सनरी बनाउँदै। सामान्यतया 2 सेकेन्डभन्दा कम लाग्छ।",
-      "dryRunTitle": "IEMIS नियमहरूसँग जाँच गर्दै",
-      "dryRunDescription": "{{value}} पङ्क्तिमा त्रुटि, चेतावनी र डुप्लिकेट जाँच गर्दै। डाटा अझै सुरक्षित गरिएको छैन।",
-      "dryRunDescriptionPending": "पङ्क्तिमा त्रुटि, चेतावनी र डुप्लिकेट जाँच गर्दै। डाटा अझै सुरक्षित गरिएको छैन।",
-      "parseErrorTitle": "फाइल पार्स गर्न सकिएन",
-      "unknownParseError": "अज्ञात पार्स त्रुटि।",
-      "submittingTitle": "आयात पेश गर्दै",
-      "submittingDescription": "आयात job queue गर्दै।",
-      "importFailedTitle": "आयात असफल",
-      "unknownError": "अज्ञात त्रुटि।",
-      "rerunDryRun": "dry-run फेरि चलाउनुहोस्",
-      "checkingEligibilityTitle": "विद्यालय योग्यता जाँच गर्दै",
-      "checkingEligibilityDescription": "सक्रिय विद्यालयमा IEMIS कोड कन्फिगर भएको छ कि छैन पुष्टि गर्दै।",
-      "noSchoolTitle": "सक्रिय विद्यालय चयन गरिएको छैन",
-      "noSchoolMessage": "हेडरको switcher बाट विद्यालय चयन गर्नुहोस्, त्यसपछि यो पृष्ठ reload गर्नुहोस्।"
-    },
-    "gate": {
-      "missingCodeTitle": "{{schoolName}} मा IEMIS विद्यालय कोड छैन",
-      "missingCodeDescription": "IEMIS आयातका लागि विद्यालयमा नेपाल सरकारद्वारा जारी {{code}} सेट हुनुपर्छ। विद्यालय सिर्जना भएपछि यो मान immutable हुन्छ, त्यसैले विद्यालयमै प्रविष्ट हुनुपर्छ। IEMIS कोडसहित School Wizard बाट नयाँ विद्यालय सिर्जना गर्न tenant admin लाई भन्नुहोस्, वा यस विद्यालयको metadata अद्यावधिक गर्न support लाई सम्पर्क गर्नुहोस्।"
-    },
-    "chooser": {
-      "dropTitle": "IEMIS xlsx यहाँ छोड्नुहोस्",
-      "dropDescription": "वा फाइल खोज्न तल क्लिक गर्नुहोस्। प्रति फाइल {{maxRows}} पङ्क्तिसम्म।",
-      "browse": "फाइल ब्राउज गर्नुहोस्",
-      "expectedColumns": "अपेक्षित स्तम्भहरू",
-      "expectedDescription": "यो tool ले standard IEMIS xlsx निर्यात सीधै पढ्छ। आवश्यक स्तम्भहरू: Student Id, FullName, Gender, CurrentClass, DOB। Father Name, Guardian Name र ठेगाना जस्ता थप स्तम्भहरू उपलब्ध हुँदा समावेश हुन्छन्।",
-      "dateDescription": "मितिहरू Bikram Sambat रूपमा पढिन्छन् र server मा Gregorian मा रूपान्तरण हुन्छन्।"
-    },
-    "summary": {
-      "fileSummary": "{{rows}} पङ्क्ति · 20 मध्ये {{mapped}} IEMIS स्तम्भ mapped",
-      "fileSummary_other": "{{rows}} पङ्क्ति · 20 मध्ये {{mapped}} IEMIS स्तम्भ mapped",
-      "extraColumns": "{{count}} अतिरिक्त स्तम्भ बेवास्ता गरियो",
-      "extraColumns_other": "{{count}} अतिरिक्त स्तम्भहरू बेवास्ता गरियो",
-      "willImport": "आयात हुने",
-      "blocked": "त्रुटिका कारण रोकिएको",
-      "duplicates": "डुप्लिकेट (छोडिने)",
-      "warnings": "चेतावनीहरू",
-      "created": "सिर्जना",
-      "enrolled": "भर्ना",
-      "skipped": "छोडिएको (डुप्लिकेट)",
-      "failed": "असफल"
-    },
-    "enrollOption": {
-      "title": "सबै आयातित विद्यार्थीलाई यस वर्षमा भर्ना गर्नुहोस्",
-      "current": "हालको",
-      "noYear": "यस विद्यालयमा सक्रिय शैक्षिक वर्ष छैन। आयातित विद्यार्थी भर्ना रेकर्ड बिना सिर्जना हुनेछन्। यो विकल्प सक्षम गर्न पहिले शैक्षिक वर्ष सेटअप गर्नुहोस्।",
-      "description": "सक्षम हुँदा, सफलतापूर्वक सिर्जना भएका प्रत्येक विद्यार्थीलाई यस वर्षको SchoolEnrollment पनि दिइन्छ र active अवस्थामा सारिन्छ। असक्षम हुँदा, विद्यार्थीहरू pending अवस्थामा सिर्जना हुन्छन् र प्रत्येकलाई विद्यार्थी विवरण पृष्ठबाट अलग-अलग भर्ना गर्नुपर्छ।"
-    },
-    "actions": {
-      "downloadFindings": "findings CSV डाउनलोड गर्नुहोस्",
-      "cancel": "रद्द गर्नुहोस्",
-      "importStudents": "{{count}} विद्यार्थी आयात गर्नुहोस्",
-      "importStudents_other": "{{count}} विद्यार्थी आयात गर्नुहोस्",
-      "noRows": "आयात गर्न पङ्क्ति छैन",
-      "importAnother": "अर्को फाइल आयात गर्नुहोस्",
-      "viewStudents": "विद्यार्थीहरू हेर्नुहोस्",
-      "backToPreview": "preview मा फर्कनुहोस्",
-      "importNow": "{{value}} अहिले आयात गर्नुहोस्"
-    },
-    "duplicates": {
-      "title": "{{count}} डुप्लिकेट छोडिनेछ",
-      "title_other": "{{count}} डुप्लिकेटहरू छोडिनेछन्",
-      "description": "यी पङ्क्तिहरूमा यस tenant मा पहिले नै भएको emisStudentId छ। तिनीहरू फेरि सिर्जना हुने छैनन्; विद्यमान रेकर्डहरू परिवर्तन हुँदैनन्।",
-      "row": "पङ्क्ति {{row}} - emisStudentId {{emisStudentId}} पहिले नै student id {{studentId}} मा छ",
-      "andMore": "...र थप {{value}}"
-    },
-    "confirm": {
-      "title": "IEMIS आयात पुष्टि गर्नुहोस्",
-      "description": "तपाईं dry-run commit गर्न लाग्नुभएको छ। यो उल्ट्याउन सकिँदैन।",
-      "summary": "{{schoolName}} मा {{count}} विद्यार्थी रेकर्ड सिर्जना हुनेछ।",
-      "summary_other": "{{schoolName}} मा {{count}} विद्यार्थी रेकर्डहरू सिर्जना हुनेछन्।",
-      "andEnrolled": "र {{yearName}} मा भर्ना हुनेछ",
-      "skipped": "{{count}} डुप्लिकेट छोडिनेछ।",
-      "skipped_other": "{{count}} डुप्लिकेटहरू छोडिनेछन्।",
-      "failed": "त्रुटिका कारण {{count}} पङ्क्ति आयात हुने छैन।",
-      "failed_other": "त्रुटिका कारण {{count}} पङ्क्तिहरू आयात हुने छैनन्।",
-      "ack": "मैले dry-run findings समीक्षा गरेको छु र गन्तव्य विद्यालय सही छ भनेर पुष्टि गर्छु।"
-    },
-    "progress": {
-      "queuedTitle": "आयात queued",
-      "runningTitle": "विद्यार्थी आयात गर्दै...",
-      "queuedDescription": "Job queued छ। {{value}} पङ्क्ति प्रक्रिया गर्दै।",
-      "runningDescription": "{{value}} पङ्क्ति आयात गर्दै।",
-      "runningDescriptionWithYear": "{{value}} पङ्क्ति आयात गर्दै र {{yearName}} मा भर्ना गर्दै।",
-      "keepOpen": "यो tab खुला राख्न सक्नुहुन्छ। आयात server-side चल्छ; tab बन्द गर्दा job रद्द हुँदैन, तर live status view हराउनेछ।"
-    },
-    "results": {
-      "complete": "आयात पूरा भयो",
-      "issues": "आयात समस्या सहित सकियो",
-      "summary": "{{created}} विद्यार्थी सिर्जना, {{skipped}} छोडियो (डुप्लिकेट), {{failed}} असफल, कुल {{total}} पङ्क्तिमध्ये।",
-      "summaryWithEnrollment": "{{created}} विद्यार्थी सिर्जना, {{enrolled}} भर्ना{{year}}, {{skipped}} छोडियो (डुप्लिकेट), {{failed}} असफल, कुल {{total}} पङ्क्तिमध्ये।",
-      "inYear": " {{yearName}} मा",
-      "duration": "{{seconds}}s लाग्यो।",
-      "truncated": "पहिलो 500 findings देखाइएको छ। पूर्ण findings CSV डाउनलोड गर्न dry-run फेरि चलाउनुहोस्।",
-      "findings": "आयातबाट {{count}} finding",
-      "findings_other": "आयातबाट {{count}} findings"
-    }
-  },
   "calendarModule": {
     "description": "शैक्षिक वर्ष, सत्र र ग्रेडिङ अवधि व्यवस्थापन गर्नुहोस्",
     "current": "हालको",
@@ -3476,95 +2846,6 @@
           "letter": "अक्षर"
         }
       }
-    }
-  },
-  "governmentReports": {
-    "title": "सरकारी रिपोर्टहरू",
-    "descriptionPrefix": "CEHRD IEMIS Flash I / Flash II submissions बनाउन, डाउनलोड गर्न र track गर्न",
-    "iemisCode": "IEMIS {{code}}",
-    "noSchool": "सरकारी रिपोर्ट बनाउन विद्यालय चयन गर्नुहोस्।",
-    "noIemisCode": {
-      "title": "यस विद्यालयमा IEMIS code अझै छैन",
-      "beforeCode": "CEHRD Flash I/II निर्यातका लागि विद्यालयको सरकारी IEMIS code आवश्यक हुन्छ (",
-      "afterCode": "स्तम्भ)। School Settings मा थपेर फेरि यहाँ रिपोर्ट बनाउन आउनुहोस्।"
-    },
-    "fields": {
-      "report": "रिपोर्ट",
-      "academicYearBs": "शैक्षिक वर्ष (वि.सं.)",
-      "academicYearAria": "बिक्रम सम्बतमा शैक्षिक वर्ष"
-    },
-    "year": {
-      "currentOption": "{{yearName}} · हालको",
-      "bs": "वि.सं. {{year}}"
-    },
-    "templates": {
-      "IEMIS_NPL_CEHRD_FLASH_I": "Flash I — भर्ना census",
-      "IEMIS_NPL_CEHRD_FLASH_II": "Flash II — नतिजा र उपस्थिति"
-    },
-    "status": {
-      "generating": "बनाउँदै",
-      "generated": "तयार",
-      "submitted": "पेश गरिएको",
-      "verified": "प्रमाणित",
-      "failed": "असफल"
-    },
-    "actions": {
-      "back": "पछाडि",
-      "validate": "Validate गर्नुहोस्",
-      "generate": "रिपोर्ट बनाउनुहोस्",
-      "downloadCsv": "CSV डाउनलोड गर्नुहोस्",
-      "csv": "CSV",
-      "retry": "पुन: प्रयास",
-      "retryGeneration": "फेरि बनाउन प्रयास गर्नुहोस्",
-      "markSubmitted": "पेश गरिएको चिन्ह लगाउनुहोस्",
-      "markVerified": "प्रमाणित चिन्ह लगाउनुहोस्",
-      "refresh": "Refresh गर्नुहोस्",
-      "dismiss": "हटाउनुहोस्"
-    },
-    "validation": {
-      "invalidBsYear": "४ अंकको वि.सं. वर्ष प्रविष्ट गर्नुहोस्, जस्तै 2083।"
-    },
-    "flashIi": {
-      "beforeExam": "Flash II का",
-      "examMarks": "exam marks",
-      "and": "र",
-      "gpa": "GPA",
-      "afterGpa": "स्तम्भहरू यो संस्करणमा manual रूपमा भरिन्छन्; बाँकी स्तम्भहरू (भर्ना, उपस्थिति, demographics) स्वचालित रूपमा तयार हुन्छन्।"
-    },
-    "existingReport": "वि.सं. {{year}} का लागि {{template}} पहिले नै छ ({{status}})। फेरि बनाउँदा नयाँ version सिर्जना हुन्छ।",
-    "history": {
-      "title": "रिपोर्ट इतिहास",
-      "filterAria": "रिपोर्ट अनुसार filter गर्नुहोस्",
-      "filters": {
-        "all": "सबै",
-        "flashI": "Flash I",
-        "flashII": "Flash II"
-      },
-      "empty": "यस विद्यालयका लागि अहिलेसम्म रिपोर्ट बनाइएको छैन।",
-      "emptyFilter": "यो filter सँग मिल्ने रिपोर्ट छैन।",
-      "rowsPrefix": "{{value}} rows · ",
-      "generated": "{{dateTime}} मा बनाइएको",
-      "created": "{{dateTime}} मा सिर्जना",
-      "dryRunSuffix": " · dry-run"
-    },
-    "guidance": {
-      "beforeLink": "डाउनलोड गरेपछि CSV लाई IEMIS portal मा upload गर्नुहोस् (",
-      "afterLink": "), त्यसपछि रिपोर्टलाई",
-      "and": "र",
-      "afterVerified": "CEHRD ले स्वीकार गरेपछि चिन्ह लगाउनुहोस्।"
-    },
-    "preflight": {
-      "passed": "Validation पास भयो",
-      "blocked": "Validation रोकियो",
-      "description": "Validation ले विद्यालय र शैक्षिक वर्ष उपलब्ध छन् भनेर पुष्टि गर्छ। प्रति-विद्यार्थी field समस्याहरू generation को समयमा report row मा देखाइन्छ।"
-    },
-    "active": {
-      "generating": "रिपोर्ट बनाउँदै...",
-      "stalled": "अपेक्षाभन्दा लामो समय लाग्दैछ",
-      "ready": "रिपोर्ट तयार छ",
-      "failed": "रिपोर्ट बनाउन असफल",
-      "stalledDescription": "एउटा विद्यालयका लागि यो असामान्य हो; असफल भएको हुन सक्छ। पछिल्लो स्थिति जाँच गर्न refresh गर्नुहोस्।",
-      "emptyReport": "यस रिपोर्टमा 0 विद्यार्थी छन्। पेश गर्नुअघि शैक्षिक वर्ष फेरि जाँच गर्नुहोस्।"
     }
   },
   "family": {
@@ -4671,15 +3952,6 @@
         "relationship": "नाता",
         "attendance": "हाजिरी, ३० दिन"
       },
-      "pending": {
-        "list": "विद्यार्थी सूची",
-        "readmit": "पुनः भर्ना र मिलान",
-        "admit": "एकै चरणमा भर्ना",
-        "fields": "सेक्सन, रोल र कागजात",
-        "guardians": "अभिभावक भूमिका र परिवार खोज",
-        "movements": "छोड्ने कारण र आवागमन",
-        "import": "आयात अघि जाँच"
-      },
       "title": "विद्यार्थीहरू",
       "tab": "विद्यार्थीहरू",
       "importStudents": "विद्यार्थी आयात",
@@ -4739,7 +4011,6 @@
       "noClassroom": "कक्षाकोठा छैन",
       "siblingCount": "{{count}} दाजुभाइ/दिदीबहिनी",
       "siblingCount_other": "{{count}} दाजुभाइ/दिदीबहिनी",
-      "openFor": "{{name}} खोल्नुहोस्",
       "selectedCount": "{{count}} छानिएको",
       "selectedCount_other": "{{count}} छानिएका",
       "messageGuardians": "अभिभावकलाई सन्देश",

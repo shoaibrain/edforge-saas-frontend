@@ -33,35 +33,6 @@ export const RESIDENCY_STATUS_OPTIONS = [
 ]
 
 // ============================================================================
-// EXIT / WITHDRAW TYPE DESCRIPTOR
-// ============================================================================
-
-export const EXIT_WITHDRAW_TYPE_OPTIONS = [
-  { value: 'Transferred to a public school in the same local education agency', label: 'Transferred (Same District)' },
-  { value: 'Transferred to a public school in a different local education agency in the same state', label: 'Transferred (Different District)' },
-  { value: 'Transferred to a private, non-religiously-affiliated school in the same state', label: 'Transferred (Private School)' },
-  { value: 'Transferred to a school outside of the country', label: 'Transferred (International)' },
-  { value: 'Graduated with regular, advanced, International Baccalaureate, or other type of diploma', label: 'Graduated' },
-  { value: 'Died or is permanently incapacitated', label: 'Deceased / Incapacitated' },
-  { value: 'Withdrawn due to illness', label: 'Illness' },
-  { value: 'Expelled or involuntarily withdrawn', label: 'Expelled' },
-  { value: 'Reached maximum age for services', label: 'Aged Out' },
-  { value: 'Moved out of state', label: 'Moved Out of State' },
-  { value: 'Other', label: 'Other' },
-]
-
-// ============================================================================
-// ENROLLMENT TYPE DESCRIPTOR (Ed-Fi enrollmentTypeDescriptor)
-// ============================================================================
-
-export const ENROLLMENT_TYPE_DESCRIPTOR_MAP: Record<string, string> = {
-  new: 'Current',
-  transfer: 'Current',
-  returning: 'Current',
-  re_enrollment: 'Current',
-}
-
-// ============================================================================
 // GRADE LEVEL DESCRIPTOR MAPPING
 // internal grade value -> Ed-Fi human-readable descriptor
 // ============================================================================

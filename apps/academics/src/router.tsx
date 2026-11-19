@@ -37,7 +37,6 @@ import { StudentReportsPage } from './components/school/students/StudentReportsP
 import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
 import { StudentProfilesModule } from './routes/students/profiles'
-import { IemisImport } from './components/students/iemis/IemisImport'
 import { CalendarModule } from './routes/calendar'
 import { SectionRosterPage } from './routes/sections/roster'
 import { BulkRosteringPage } from './routes/rostering'
@@ -115,15 +114,6 @@ const studentEnrollmentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/enrollment',
     component: EnrollmentModule,
-    validateSearch: (search: Record<string, unknown>) => {
-        // Backward compat: legacy deep links use ?tab=new | ?tab=records
-        let tab = search.tab
-        if (tab === 'new') tab = 'registration'
-        if (tab === 'records') tab = 'dashboard'
-        return {
-            tab: z.enum(['registration', 'dashboard']).optional().catch(undefined).parse(tab),
-        }
-    },
 })
 
 const studentProfileRoute = createRoute({
@@ -145,13 +135,13 @@ const studentProfilesRoute = createRoute({
     component: StudentProfilesModule,
 })
 
-// Phase 3.1 — IEMIS bulk import flow (PABSON pilot / Saraswati day-1).
-// Full-page route instead of a modal because import findings can span
-// 100+ rows and operators often side-by-side with the source xlsx.
+// The old register import moved into Import students.
 const studentIemisImportRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/import/iemis',
-    component: IemisImport,
+    beforeLoad: () => {
+        throw redirect({ to: '/students/import' })
+    },
 })
 
 // The old official-returns page moved into Students › Reports.

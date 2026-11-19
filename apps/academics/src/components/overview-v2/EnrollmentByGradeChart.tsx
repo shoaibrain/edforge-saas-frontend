@@ -31,7 +31,7 @@ interface EnrollmentByGradeChartProps {
   bare?: boolean
 }
 
-/** Reusable footer link → the students/enrollment view (also usable as a WidgetCard footer). */
+/** Reusable footer link → the Students page (also usable as a WidgetCard footer). */
 export function EnrollmentByGradeChartFooter() {
   const { t } = useTranslation('academics')
   return (
