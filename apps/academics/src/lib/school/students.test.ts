@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ageOn,
+  attendanceBand,
+  checkCounts,
+  duplicateMatches,
+  filterStudents,
+  groupByFamily,
+  groupByGrade,
+  guardianStack,
+  looksLikeTest,
+  matchesQuery,
+  matchesStatus,
+  noGuardianPhone,
+  primaryGuardian,
+  siblingSuggestions,
+  statusGroup,
+  studentChecks,
+  studentsToCsv,
+  type GuardianLike,
+  type StudentLike,
+} from './students'
+
+function g(first: string, last: string, rel = 'father', extra: Partial<GuardianLike> = {}): GuardianLike {
+  return { firstName: first, lastName: last, relationship: rel, ...extra }
+}
+
+function s(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
+  return { studentId: id, firstName: first, lastName: last, currentGradeLevel: grade, status: 'active', studentNumber: `DPPSW-2026-${id}`, dateOfBirth: '2015-08-28', ...extra }
+}
+
+describe('status', () => {
+  it('groups statuses and defaults to active and pending', () => {
+    expect(statusGroup('withdrawn')).toBe('left')
+    expect(statusGroup('inactive')).toBe('left')
+    expect(statusGroup('pending')).toBe('pending')
+    expect(matchesStatus('pending', 'active_pending')).toBe(true)
+    expect(matchesStatus('suspended', 'active_pending')).toBe(false)
+    expect(matchesStatus('graduated', 'left')).toBe(true)
+  })
+})
+
+describe('people', () => {
+  it('works out age on a day, birthday not yet reached', () => {
+    expect(ageOn('2015-08-28', '2026-11-18')).toBe(11)
+    expect(ageOn('2015-12-01', '2026-11-18')).toBe(10)
+    expect(ageOn(undefined, '2026-11-18')).toBeNull()
+  })
+  it('puts the primary guardian first in the stack and counts the rest', () => {
+    const st = s('1', 'Aastha', 'Gupta', '7', { guardians: [g('Rita', 'Gupta', 'mother'), g('Anil', 'Gupta', 'father', { isPrimary: true }), g('Shyam', 'Gupta', 'uncle'), g('Kamala', 'Gupta', 'grandparent')] })
+    expect(primaryGuardian(st)?.firstName).toBe('Anil')
+    const stack = guardianStack(st)
+    expect(stack.shown.map((x) => x.firstName)).toEqual(['Anil', 'Rita', 'Shyam'])
+    expect(stack.more).toBe(1)
+  })
+  it('says no guardian phone only when it knows', () => {
+    expect(noGuardianPhone(s('1', 'A', 'B', '2', { guardians: [] }))).toBe(true)
+    expect(noGuardianPhone(s('2', 'A', 'B', '2', { guardians: [g('X', 'B')] }))).toBeNull()
+    expect(noGuardianPhone(s('3', 'A', 'B', '2', { guardians: [g('X', 'B', 'father', { hasPhone: false })] }))).toBe(true)
+    expect(noGuardianPhone(s('4', 'A', 'B', '2', { guardians: [g('X', 'B', 'father', { phone: '' }), g('Y', 'B', 'mother', { phone: '+977 980-1234567' })] }))).toBe(false)
+  })
+})
+
+describe('attendance band', () => {
+  it('maps rates, and no records is none', () => {
+    expect(attendanceBand(95)).toBe('good')
+    expect(attendanceBand(85)).toBe('low')
+    expect(attendanceBand(67)).toBe('bad')
+    expect(attendanceBand(undefined)).toBe('none')
+  })
+})
+
+describe('duplicates and test records', () => {
+  it('matches same name and birthday, and marks a re-admission when one record left', () => {
+    const list = [
+      s('267', 'Priya', 'Adhikari', '6', { guardians: [g('Mohan', 'Adhikari')] }),
+      s('257', 'Priya', ' adhikari', '6', { status: 'inactive', guardians: [g('Mohan', 'Adhikari')] }),
+      s('300', 'Priya', 'Adhikari', '6', { dateOfBirth: '2016-01-01', guardians: [g('Ram', 'Adhikari')] }),
+    ]
+    const d = duplicateMatches(list)
+    expect(d.get('267')).toEqual({ otherIds: ['257'], reason: 'name_birthday', readmitted: true })
+    expect(d.get('257')?.readmitted).toBe(false)
+    expect(d.has('300')).toBe(false)
+  })
+  it('matches same name and primary guardian with different birthdays', () => {
+    const d = duplicateMatches([
+      s('104', 'Abdul', 'Karim', '2', { dateOfBirth: '2018-01-01', guardians: [g('Rahim', 'Karim')] }),
+      s('109', 'Abdul', 'Karim', '2', { dateOfBirth: '2018-02-02', guardians: [g('Rahim', 'Karim')] }),
+    ])
+    expect(d.get('104')).toMatchObject({ otherIds: ['109'], reason: 'name_guardian', readmitted: false })
+  })
+  it('spots test records by words and the live import patterns', () => {
+    expect(looksLikeTest(s('1', 'Zz Costredesign', 'Acceptance', '1'))).toBe(true)
+    expect(looksLikeTest(s('2', 'Liam', 'Import_49159', '6'))).toBe(true)
+    expect(looksLikeTest(s('3', 'Contessa', 'Rai', '6'))).toBe(false)
+  })
+})
+
+describe('checks and filters', () => {
+  const list = [
+    s('a', 'Chandan', 'Gurung', '6', { guardians: [g('Hari', 'Gurung')] }),
+    s('b', 'Aahil', 'Ansari', '3', { guardians: [g('Aliman', 'Ansari', 'father', { phone: '9801112223' })] }),
+    s('c', 'Liam', 'Import_49159', '6', { status: 'pending', guardians: [] }),
+    s('d', 'Old', 'Record', '6', { status: 'withdrawn' }),
+  ]
+  const ctx = { rates: new Map([['a', 67], ['b', 100]]), classrooms: new Map([['a', 4]]), duplicates: new Map() }
+  const checksOf = (x: StudentLike) => studentChecks(x, ctx)
+  it('works out each check, only for active students where it matters', () => {
+    expect(checksOf(list[0])).toEqual(['low_attendance'])
+    expect(checksOf(list[1])).toEqual(['no_classroom'])
+    expect(checksOf(list[2])).toEqual(['no_phone', 'test'])
+    expect(checkCounts(list, checksOf)).toEqual({ low_attendance: 1, no_classroom: 1, duplicate: 0, no_phone: 2, test: 1 })
+  })
+  it('filters by status, grade, check and search; skip leaves one out', () => {
+    expect(filterStudents(list, {}, checksOf).map((x) => x.studentId)).toEqual(['a', 'b', 'c'])
+    expect(filterStudents(list, { status: 'left' }, checksOf).map((x) => x.studentId)).toEqual(['d'])
+    expect(filterStudents(list, { grade: '6', check: 'test' }, checksOf).map((x) => x.studentId)).toEqual(['c'])
+    expect(filterStudents(list, { grade: '6', check: 'test' }, checksOf, 'grade').map((x) => x.studentId)).toEqual(['c'])
+    expect(filterStudents(list, { grade: '3' }, checksOf, 'grade')).toHaveLength(3)
+  })
+  it('finds a student by guardian name or phone digits', () => {
+    expect(matchesQuery(list[0], 'hari gur')).toBe(true)
+    expect(matchesQuery(list[1], '980-111')).toBe(true)
+    expect(matchesQuery(list[1], 'DPPSW-2026-b')).toBe(true)
+    expect(matchesQuery(list[0], '980')).toBe(false)
+  })
+})
+
+describe('grouping', () => {
+  const list = [
+    s('1', 'Aastha', 'Gupta', '7'),
+    s('2', 'Aman', 'Gupta', '5'),
+    s('3', 'Aatif', 'Ansari', 'ECD'),
+    s('4', 'Bindu', 'Adhikari', '7'),
+  ]
+  it('groups by grade in school order, by family name inside', () => {
+    const groups = groupByGrade(list)
+    expect(groups.map((x) => x.key)).toEqual(['ECD', '5', '7'])
+    expect(groups[2].students.map((x) => x.firstName)).toEqual(['Bindu', 'Aastha'])
+  })
+  it('groups by linked family, never by surname; unlinked last', () => {
+    const fam = new Map([['1', { familyId: 'f1', name: 'Gupta family' }], ['2', { familyId: 'f1', name: 'Gupta family' }]])
+    const groups = groupByFamily(list, fam)
+    expect(groups.map((x) => [x.label, x.students.map((y) => y.studentId)])).toEqual([
+      ['Gupta family', ['1', '2']],
+      [null, ['4', '3']],
+    ])
+  })
+})
+
+describe('sibling suggestions', () => {
+  it('suggests students sharing a guardian phone or guardian, not already one family, not duplicates', () => {
+    const list = [
+      s('1', 'Aman', 'Gupta', '5', { guardians: [g('Anil', 'Gupta', 'father', { phone: '9800000007' })] }),
+      s('2', 'Aman Kumar', 'Gupta', '9', { guardians: [g('A.', 'Gupta', 'father', { phone: '980-000-0007' })] }),
+      s('3', 'Rojina', 'Shrestha', '3', { guardians: [g('Ram', 'Shrestha')] }),
+      s('4', 'Sujal', 'Shrestha', '6', { guardians: [g('Ram', 'Shrestha')] }),
+      s('5', 'Priya', 'Adhikari', '6', { guardians: [g('Mohan', 'Adhikari')] }),
+      s('6', 'Bindu', 'Adhikari', '7', { guardians: [g('Sita', 'Adhikari', 'mother')] }),
+    ]
+    const out = siblingSuggestions(list, new Map(), new Map())
+    expect(out).toEqual([
+      { studentIds: ['1', '2'], reason: 'phone' },
+      { studentIds: ['3', '4'], reason: 'guardian' },
+    ])
+    expect(siblingSuggestions(list, new Map([['3', { familyId: 'f', name: 'Shrestha' }], ['4', { familyId: 'f', name: 'Shrestha' }]]), new Map())).toHaveLength(1)
+    expect(siblingSuggestions(list, new Map(), new Map(), new Set(['1,2']))).toHaveLength(1)
+  })
+})
+
+describe('csv', () => {
+  it('writes one row per student and quotes commas', () => {
+    const csv = studentsToCsv([s('1', 'Aastha', 'Gupta, Jr', '7', { guardians: [g('Anil', 'Gupta', 'father', { isPrimary: true })] })], new Map([['1', 92.4]]), {
+      headers: ['Student', 'ID', 'Grade', 'Status', 'Guardian', 'Relationship', 'Attendance'],
+      status: () => 'Active',
+      grade: (c) => `Grade ${c}`,
+      relationship: (r) => (r === 'father' ? 'Father' : r),
+    })
+    expect(csv.split('\n')[1]).toBe('"Aastha Gupta, Jr",DPPSW-2026-1,Grade 7,Active,Anil Gupta,Father,92%')
+  })
+})
