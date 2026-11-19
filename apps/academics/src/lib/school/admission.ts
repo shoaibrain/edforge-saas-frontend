@@ -22,6 +22,8 @@ export interface GuardianDraft {
   isLegalGuardian?: boolean
   /** Carried over from a sibling's record. */
   fromFamily?: boolean
+  /** Carried over without a phone, so the page asks for one. */
+  askPhone?: boolean
   include: boolean
 }
 
@@ -147,6 +149,8 @@ export interface AdmissionCheck {
   state: CheckState
   blocking: boolean
   values?: Record<string, string | number>
+  /** Text key when one state has several wordings; defaults to the state. */
+  label?: string
 }
 
 export interface CheckContext {
@@ -173,14 +177,15 @@ export function admissionChecks(d: AdmissionDraft, ctx: CheckContext): Admission
   const age = ageOn(d.dateOfBirth || undefined, ctx.today)
   const fits = d.gradeLevel ? ageFits(age, d.gradeLevel) : null
   const guardianOk = hasGuardianWithPhone(d) && primaryChosen(d)
-  const parents = !!d.fatherName.trim() && !!d.motherName.trim()
+  const father = !!d.fatherName.trim()
+  const mother = !!d.motherName.trim()
   const inYear = !!d.startDate && (!ctx.yearStart || d.startDate >= ctx.yearStart) && (!ctx.yearEnd || d.startDate <= ctx.yearEnd)
   return [
     { key: 'name', state: named ? 'ok' : 'todo', blocking: !named },
-    { key: 'duplicate', state: unresolved ? 'warn' : 'ok', blocking: unresolved },
+    { key: 'duplicate', state: !named && !ctx.finishing ? 'todo' : unresolved ? 'warn' : 'ok', blocking: unresolved },
     { key: 'age', state: !d.gradeLevel ? 'todo' : fits === false ? 'warn' : 'ok', blocking: !d.gradeLevel, values: age === null ? {} : { age } },
     { key: 'guardian', state: guardianOk ? 'ok' : 'todo', blocking: !guardianOk },
-    { key: 'parents', state: parents ? 'ok' : 'todo', blocking: false },
+    { key: 'parents', state: father && mother ? 'ok' : 'todo', blocking: false, label: father === mother ? undefined : father ? 'todoMother' : 'todoFather' },
     { key: 'start', state: inYear ? 'ok' : 'warn', blocking: !inYear },
     { key: 'reporting', state: d.reportingId.trim() ? 'ok' : 'info', blocking: false },
   ]
@@ -256,8 +261,18 @@ export function guardiansFromSibling(guardians: readonly (GuardianLike & { phone
     isPrimary: i === primaryIndex,
     canPickup: g.canPickup !== false,
     fromFamily: true,
+    askPhone: !g.phone,
     include: true,
   }))
+}
+
+/** Father's and mother's names from the family's guardians, for the official-return fields. */
+export function parentsFromGuardians(guardians: readonly GuardianLike[]): { fatherName: string; motherName: string } {
+  const name = (rel: string) => {
+    const g = guardians.find((x) => x.relationship === rel)
+    return g ? `${g.firstName} ${g.lastName}`.trim() : ''
+  }
+  return { fatherName: name('father'), motherName: name('mother') }
 }
 
 // ---------------------------------------------------------------------------

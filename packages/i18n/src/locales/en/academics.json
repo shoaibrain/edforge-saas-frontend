@@ -4060,7 +4060,8 @@
         "notIssued": "Not issued yet",
         "openProfile": "Open profile",
         "edit": "Edit",
-        "more": "More for {{name}}"
+        "more": "More for {{name}}",
+        "phoneVia": "{{phone}} · {{name}}, {{relationship}}"
       },
       "leave": {
         "title": {
@@ -4296,7 +4297,8 @@
           },
           "duplicate": {
             "ok": "No other record matches",
-            "warn": "Matches a record we have: choose what to do"
+            "warn": "Matches a record we have: choose what to do",
+            "todo": "Checked once name and birthday are in"
           },
           "age": {
             "ok": "Right age for {{grade}}",
@@ -4309,7 +4311,9 @@
           },
           "parents": {
             "ok": "Father's and mother's names",
-            "todo": "Father's and mother's names are missing"
+            "todo": "Father's and mother's names are missing",
+            "todoFather": "Father's name is missing",
+            "todoMother": "Mother's name is missing"
           },
           "start": {
             "ok": "Starts within this school year",
@@ -4327,7 +4331,9 @@
         "savePending": "Save as pending",
         "pendingHint": "Keeps the record without a place this year. Finish it from Enrollments.",
         "failedTitle": "The student was saved but not enrolled.",
-        "failedBody": "{{message}} Finish the admission to give them a place this year."
+        "failedBody": "{{message}} Finish the admission to give them a place this year.",
+        "addPhone": "Add a phone",
+        "guardianPhoneFor": "Phone for {{name}}"
       },
       "welcome": {
         "title": "Welcome, {{name}}!",
@@ -4386,7 +4392,7 @@
         "suggestTitle": "May be the same family",
         "suggestSub": "Suggestions never link by themselves; one phone can serve two households.",
         "sharePhone": "{{names}} share a guardian phone ({{guardian}}). Brothers and sisters?",
-        "shareGuardian": "{{names}} list the same guardian, {{guardian}}. Brothers and sisters?",
+        "shareGuardian": "{{names}} have the same parents, {{guardian}}. Brothers and sisters?",
         "and": " and ",
         "review": "Review",
         "notFamily": "Not a family",
@@ -4406,7 +4412,9 @@
         "primaryContact": "Primary contact",
         "childrenOf": "Children in the {{family}}",
         "backToFamilies": "Back to families",
-        "addGuardian": "Add a guardian"
+        "addGuardian": "Add a guardian",
+        "showAll": "Show all {{count}} suggestions",
+        "showFewer": "Show fewer"
       },
       "import": {
         "subtitle": "Bring in many students from a spreadsheet. Every row is checked before anything is saved.",

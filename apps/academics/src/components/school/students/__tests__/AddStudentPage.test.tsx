@@ -151,4 +151,17 @@ describe('AddStudentPage', () => {
     expect(alert.closest('[role="alert"]')).toHaveTextContent('Grade is full')
     expect(screen.getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/new?finish=new-1')
   })
+
+  it('asks for a phone when the joined family has none, fills the parents, and then unlocks Admit', async () => {
+    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: undefined as unknown as string, isPrimary: true }]
+    search = { sibling: 'sib' }
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    expect(screen.getByLabelText("Father's name")).toHaveValue('Hari Sharma')
+    expect(admit()).toBeDisabled()
+    await user.type(screen.getByLabelText('Phone for Hari Sharma'), '9841222222')
+    await waitFor(() => expect(admit()).toBeEnabled())
+    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+  })
 })

@@ -9,6 +9,7 @@ import {
   findFamilies,
   guardiansFromSibling,
   openDuplicates,
+  parentsFromGuardians,
   studentPayload,
   usualAges,
   type AdmissionDraft,
@@ -46,12 +47,21 @@ describe('ages', () => {
 })
 
 describe('checks', () => {
+  it('waits to say there is no matching record until the name and birthday are in', () => {
+    expect(admissionChecks(draft({ firstName: '' }), ctx).find((c) => c.key === 'duplicate')).toMatchObject({ state: 'todo', blocking: false })
+  })
   it('passes a complete draft, with the reporting ID as information only', () => {
     const checks = admissionChecks(draft(), ctx)
     expect(checks.map((c) => [c.key, c.state])).toEqual([
       ['name', 'ok'], ['duplicate', 'ok'], ['age', 'ok'], ['guardian', 'ok'], ['parents', 'ok'], ['start', 'ok'], ['reporting', 'info'],
     ])
     expect(canAdmit(checks)).toBe(true)
+  })
+  it('names the missing parent, and says both when both are missing', () => {
+    const label = (over: Parameters<typeof draft>[0]) => admissionChecks(draft(over), ctx).find((c) => c.key === 'parents')
+    expect(label({ motherName: '' })).toMatchObject({ state: 'todo', label: 'todoMother', blocking: false })
+    expect(label({ fatherName: '' })).toMatchObject({ state: 'todo', label: 'todoFather' })
+    expect(label({ fatherName: '', motherName: '' })).toMatchObject({ state: 'todo', label: undefined })
   })
   it('blocks without a guardian phone or a single primary, and warns on an unusual age without blocking', () => {
     const noPhone = admissionChecks(draft({ guardians: [{ ...draft().guardians[0], phone: '' }] }), ctx)
@@ -110,5 +120,16 @@ describe('payloads', () => {
     expect(enrollmentPayload(draft({ joinedAs: 'transfer_in', previousSchool: 'Bal Batika', lastGradePassed: '5' }), 'stu', 'sch', 'y83', 'Sixth grade')).toMatchObject({
       studentId: 'stu', academicYearId: 'y83', gradeLevel: '6', enrollmentType: 'transfer', enrollmentDate: TODAY, previousSchoolName: 'Bal Batika', notes: 'Last grade passed: 5', entryGradeLevelDescriptor: 'Sixth grade',
     })
+  })
+})
+
+describe('carried family', () => {
+  it('asks for a phone for guardians carried over without one, and reads the parents from them', () => {
+    const carried = guardiansFromSibling([
+      { firstName: 'Aliman', lastName: 'Ansari', relationship: 'father', isPrimary: true },
+      { firstName: 'Aasna', lastName: 'Khatun', relationship: 'mother', phone: '9841000000' },
+    ])
+    expect(carried.map((g) => [g.firstName, g.askPhone, g.isPrimary])).toEqual([['Aliman', true, true], ['Aasna', false, false]])
+    expect(parentsFromGuardians(carried)).toEqual({ fatherName: 'Aliman Ansari', motherName: 'Aasna Khatun' })
   })
 })

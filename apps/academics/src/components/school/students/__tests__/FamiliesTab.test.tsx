@@ -66,7 +66,7 @@ describe('FamiliesTab', () => {
     const user = userEvent.setup()
     render(<FamiliesTab />)
     const sug = screen.getByRole('region', { name: 'May be the same family' })
-    expect(sug).toHaveTextContent('Abdul Ansari (Grade 2) and Ramesh Ansari (Grade 4) list the same guardian, Ojir Ansari.')
+    expect(sug).toHaveTextContent('Abdul Ansari (Grade 2) and Ramesh Ansari (Grade 4) have the same parents, Ojir Ansari.')
     expect(createFamily).not.toHaveBeenCalled()
     await user.click(within(sug).getByRole('button', { name: 'Review' }))
     await user.click(within(sug).getByRole('button', { name: 'Link as one family' }))

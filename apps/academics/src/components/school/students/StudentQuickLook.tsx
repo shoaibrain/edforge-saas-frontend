@@ -95,7 +95,10 @@ export function StudentQuickLook({
   const primary = primaryGuardian(person)
   const stack = guardianStack(person)
   const total = (person.guardians ?? []).length
-  const phone = (primary as { phone?: string } | null)?.phone
+  const own = (primary as { phone?: string } | null)?.phone
+  const backup = own ? null : (person.guardians ?? []).find((g) => g !== primary && (g as { phone?: string }).phone) ?? null
+  const phone = own || (backup as { phone?: string } | null)?.phone
+  const caller = backup ?? primary
   const name = student.fullName || `${student.firstName} ${student.lastName}`
   const age = ageOn(student.dateOfBirth, today)
   const group = statusGroup(student.status)
@@ -177,7 +180,7 @@ export function StudentQuickLook({
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">{relationship(primary.relationship, t)}</span>
               </span>
               <span className={cn('text-sm tabular-nums', phone ? 'text-[rgb(var(--text-secondary))]' : 'text-xs font-semibold text-[rgb(var(--state-warning-fg))]')}>
-                {full.isLoading ? '…' : phone || t('school.students.ql.noPhone')}
+                {full.isLoading ? '…' : backup && phone ? t('school.students.ql.phoneVia', { phone, name: `${backup.firstName} ${backup.lastName}`, relationship: relationship(backup.relationship, t) }) : phone || t('school.students.ql.noPhone')}
               </span>
               <span className="mt-1 flex flex-wrap gap-1.5">
                 <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-teal-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.students.ql.primaryEmergency')}</span>
@@ -186,7 +189,7 @@ export function StudentQuickLook({
             </div>
             <div className="flex gap-1">
               {phone && (
-                <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} aria-label={t('school.students.ql.call', { name: `${primary.firstName} ${primary.lastName}` })} className={ICON_BUTTON}>
+                <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} aria-label={t('school.students.ql.call', { name: `${caller?.firstName ?? ''} ${caller?.lastName ?? ''}` })} className={ICON_BUTTON}>
                   <Phone className="h-4 w-4" aria-hidden="true" />
                 </a>
               )}

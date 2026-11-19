@@ -149,7 +149,7 @@ describe('grouping', () => {
 })
 
 describe('sibling suggestions', () => {
-  it('suggests students sharing a guardian phone or guardian, not already one family, not duplicates', () => {
+  it('suggests students sharing a guardian phone or the same parents, not already one family, not duplicates', () => {
     const list = [
       s('1', 'Aman', 'Gupta', '5', { guardians: [g('Anil', 'Gupta', 'father', { phone: '9800000007' })] }),
       s('2', 'Aman Kumar', 'Gupta', '9', { guardians: [g('A.', 'Gupta', 'father', { phone: '980-000-0007' })] }),
@@ -157,6 +157,8 @@ describe('sibling suggestions', () => {
       s('4', 'Sujal', 'Shrestha', '6', { guardians: [g('Ram', 'Shrestha')] }),
       s('5', 'Priya', 'Adhikari', '6', { guardians: [g('Mohan', 'Adhikari')] }),
       s('6', 'Bindu', 'Adhikari', '7', { guardians: [g('Sita', 'Adhikari', 'mother')] }),
+      s('7', 'Bikash', 'Gurung', '7', { guardians: [g('Hari', 'Gurung'), g('Gita', 'Gurung', 'mother')] }),
+      s('8', 'Laxmi', 'Gurung', '7', { guardians: [g('Shiva', 'Gurung'), g('Gita', 'Gurung', 'mother')] }),
     ]
     const out = siblingSuggestions(list, new Map(), new Map())
     expect(out).toEqual([

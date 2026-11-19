@@ -203,7 +203,7 @@ export function EnrollmentsTab() {
         <p className="rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.enrollments.empty.${stage}`)}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          <table className="w-full min-w-max border-collapse text-sm" aria-label={t(`school.students.enrollments.stage.${stage}`)}>
+          <table className="w-full border-collapse text-sm" aria-label={t(`school.students.enrollments.stage.${stage}`)}>
             <thead>
               <tr className="bg-[rgb(var(--background-primary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
                 <th scope="col" className="px-4 py-2.5">{t('school.students.col.student')}</th>
@@ -230,7 +230,7 @@ export function EnrollmentsTab() {
                     <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(r.grade, t)}</span>
                   </td>
                   <td className="px-3 py-2.5">
-                    <span className="inline-flex items-center gap-2 text-[rgb(var(--text-primary))]">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[rgb(var(--text-primary))]">
                       <i className={cn('block h-2 w-2 rounded-full', DOT[r.stage])} aria-hidden="true" />
                       {r.what}
                       {r.test && <span className="text-xs font-semibold text-[rgb(var(--state-warning-fg))]">· {t('school.students.flag.test')}</span>}
@@ -283,7 +283,7 @@ const ACTION = 'inline-flex h-8 items-center rounded-lg px-3 text-sm font-semibo
 function NextStep({ row, t, canEdit, canRemove, onRemove }: { row: Row; t: Translate; canEdit: boolean; canRemove: boolean; onRemove: () => void }) {
   if (row.stage === 'pending') {
     return (
-      <span className="inline-flex gap-1.5">
+      <span className="flex flex-wrap justify-end gap-1.5">
         {row.test && canRemove && (
           <Button variant="ghost" size="sm" onClick={onRemove}>{t('school.students.enrollments.remove')}</Button>
         )}
