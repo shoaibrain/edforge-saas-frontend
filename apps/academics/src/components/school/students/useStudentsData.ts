@@ -32,6 +32,11 @@ export interface TodayMarks {
   total: number
 }
 
+export interface ClassroomRef {
+  sectionId: string
+  title: string
+}
+
 export interface StudentsData {
   students: StudentResponseDto[]
   today: string
@@ -39,6 +44,9 @@ export interface StudentsData {
   yearName: string | null
   rates: ReadonlyMap<string, number>
   classrooms: ReadonlyMap<string, number> | null
+  /** This year's classrooms by student, and every classroom of the year, by title. */
+  classroomsOf: ReadonlyMap<string, ClassroomRef[]>
+  sections: ClassroomRef[]
   duplicates: ReadonlyMap<string, DuplicateMatch>
   familyOf: ReadonlyMap<string, FamilyRef>
   familiesOn: boolean
@@ -89,13 +97,27 @@ export function useStudentsData(schoolId: string): StudentsData {
   const rosters = useBulkSectionRosters(sectionIds, schoolId)
   const rostersStamp = rosters.map((r) => r.dataUpdatedAt).join(',')
   const rostersLoading = rosters.some((r) => r.isLoading)
-  const classrooms = useMemo(() => {
-    if (!yearId || sectionsLoading || rostersLoading) return null
-    const map = new Map<string, number>()
-    for (const r of rosters) for (const st of r.data?.students ?? []) map.set(st.studentId, (map.get(st.studentId) ?? 0) + 1)
+  const sectionRefs = useMemo<ClassroomRef[]>(
+    () =>
+      sections
+        .map((x) => ({ sectionId: x.sectionId, title: x.sectionName || `${x.courseName || x.courseCode || ''} ${x.sectionNumber ?? ''}`.trim() }))
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [sections],
+  )
+  const classroomsOf = useMemo(() => {
+    const map = new Map<string, ClassroomRef[]>()
+    rosters.forEach((r, i) => {
+      const ref = sectionRefs.find((x) => x.sectionId === sectionIds.at(i))
+      if (!ref) return
+      for (const st of r.data?.students ?? []) map.set(st.studentId, [...(map.get(st.studentId) ?? []), ref])
+    })
     return map
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yearId, sectionsLoading, rostersLoading, rostersStamp])
+  }, [sectionRefs, rostersStamp])
+  const classrooms = useMemo(() => {
+    if (!yearId || sectionsLoading || rostersLoading) return null
+    return new Map([...classroomsOf].map(([id, list]) => [id, list.length]))
+  }, [yearId, sectionsLoading, rostersLoading, classroomsOf])
 
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
   const familiesOn = !families.isError
@@ -137,6 +159,8 @@ export function useStudentsData(schoolId: string): StudentsData {
     yearName: year?.name ?? null,
     rates,
     classrooms,
+    classroomsOf,
+    sections: sectionRefs,
     duplicates,
     familyOf,
     familiesOn,

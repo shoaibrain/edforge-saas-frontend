@@ -4739,7 +4739,86 @@
       "noClassroom": "कक्षाकोठा छैन",
       "siblingCount": "{{count}} दाजुभाइ/दिदीबहिनी",
       "siblingCount_other": "{{count}} दाजुभाइ/दिदीबहिनी",
-      "openFor": "{{name}} खोल्नुहोस्"
+      "openFor": "{{name}} खोल्नुहोस्",
+      "selectedCount": "{{count}} छानिएको",
+      "selectedCount_other": "{{count}} छानिएका",
+      "messageGuardians": "अभिभावकलाई सन्देश",
+      "putInClassroom": "कक्षाकोठामा राख्नुहोस्",
+      "exportThese": "यिनलाई निर्यात",
+      "clear": "हटाउनुहोस्",
+      "selectAllShown": "देखाइएका सबै छान्नुहोस्",
+      "select": "{{name}} छान्नुहोस्",
+      "quickLookAt": "{{name}} छिटो हेर्नुहोस्",
+      "gender": {
+        "male": "छात्र",
+        "female": "छात्रा",
+        "other": "अन्य",
+        "prefer_not_to_say": "उल्लेख छैन"
+      },
+      "action": {
+        "change_grade": "कक्षा बदल्नुहोस्",
+        "transfer_out": "अर्को विद्यालयमा सरुवा",
+        "withdraw": "नाम कटाउनुहोस्"
+      },
+      "ql": {
+        "age": "{{count}} वर्ष",
+        "age_other": "{{count}} वर्ष",
+        "close": "छिटो हेराइ बन्द गर्नुहोस्",
+        "readmitted": "पुनः भर्ना?",
+        "duplicate": "दोहोरिएको हुन सक्छ।",
+        "matches": "{{id}} सँग मेल खान्छ",
+        "merge": "मिलाउनुहोस्",
+        "family": "परिवार",
+        "allGuardians": "सबै {{count}} अभिभावक, परिवार ट्याब खोल्नुहोस्",
+        "allGuardians_other": "सबै {{count}} अभिभावक, परिवार ट्याब खोल्नुहोस्",
+        "guardianCount": "{{count}} अभिभावक",
+        "guardianCount_other": "{{count}} अभिभावक",
+        "noPhone": "फोन छैन",
+        "primaryEmergency": "मुख्य · आपतकालीन",
+        "pickup": "लिन आउन मिल्छ",
+        "call": "{{name}} लाई फोन",
+        "message": "{{name}} लाई सन्देश",
+        "messageTitle": "अभिभावकलाई सन्देश",
+        "noGuardian": "अभिभावक छैन",
+        "siblings": "{{names}} सँग",
+        "noSiblings": "दाजुभाइ/दिदीबहिनी जोडिएका छैनन्",
+        "openFamily": "परिवार खोल्नुहोस्",
+        "thisYear": "यो वर्ष",
+        "enrolled": "भर्ना",
+        "reportingId": "रिपोर्टिङ आईडी",
+        "notIssued": "अहिलेसम्म जारी भएको छैन",
+        "openProfile": "प्रोफाइल खोल्नुहोस्",
+        "edit": "सम्पादन",
+        "more": "{{name}} का थप विकल्प"
+      },
+      "leave": {
+        "title": {
+          "change_grade": "{{name}} को कक्षा बदल्नुहोस्",
+          "transfer_out": "{{name}} लाई अर्को विद्यालयमा सरुवा",
+          "withdraw": "{{name}} को नाम कटाउनुहोस्"
+        },
+        "body": "तपाईंले दिएको मितिमा यो वर्षको भर्ना अन्त्य हुन्छ। विद्यार्थीको रेकर्ड र इतिहास रहन्छ।",
+        "gradeBody": "यो वर्ष विद्यार्थीलाई अर्को कक्षामा सार्छ। कक्षाकोठा तपाईंले नबदलेसम्म उस्तै रहन्छन्।",
+        "grade": "कक्षा",
+        "date": "अन्तिम दिन",
+        "school": "नयाँ विद्यालय",
+        "schoolPlaceholder": "विद्यालयको नाम र ठाउँ",
+        "transferReason": "{{school}} मा सरुवा",
+        "why": "विद्यार्थी किन छोड्दैछ?",
+        "reason": {
+          "moved": "बसाइँ सरेको",
+          "stopped": "आउन छोडेको",
+          "expelled": "निष्कासित",
+          "other": "अन्य"
+        },
+        "notes": "टिप्पणी (ऐच्छिक)",
+        "cancel": "रद्द",
+        "confirm": {
+          "change_grade": "कक्षा बदल्नुहोस्",
+          "transfer_out": "सरुवा गर्नुहोस्",
+          "withdraw": "नाम कटाउनुहोस्"
+        }
+      }
     }
   }
 }
