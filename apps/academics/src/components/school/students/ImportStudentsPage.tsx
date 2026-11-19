@@ -1,0 +1,531 @@
+/**
+ * Import students (/students/import): Choose a file → Match columns → Check →
+ * Import. Three sources: the EdForge template, the government student
+ * register (for archetypes whose reporting body exports one; it uses the
+ * server's dry run and import job), and any other CSV or Excel list matched
+ * column by column.
+ *
+ * Nothing is saved before Import. The template and other files are checked
+ * in the browser until the generic import has a dry run
+ * (shoaibrain/edforge#1263); students already here by name and birthday are
+ * left as they are, as the server does.
+ */
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import * as XLSX from 'xlsx'
+import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
+import { Button, Checkbox, Select, cn } from '@edforge/ui'
+import { useTenantContext } from '@edforge/forms'
+import { useResourcePermissions } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { backendPending } from '../../../lib/backend-pending'
+import { downloadCsv } from '../../../lib/school/classrooms'
+import { longDate } from '../../../lib/school-date'
+import { useCurrentAcademicYear, useSchoolProfile } from '../../../hooks/useSchool'
+import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { studentKeys, useIemisImportJob, usePreviewIemisImport, useStartIemisImport } from '../../../hooks/useStudents'
+import { importStudentsCsv, parseApiError } from '../../../services/academics.service'
+import { parseIemisXlsx } from '../../students/iemis/iemis-parser'
+import type { IemisParseResult } from '../../students/iemis/iemis-import.types'
+import {
+  IMPORT_FIELDS,
+  ROW_KINDS,
+  TEMPLATE_FIELDS,
+  checkRows,
+  chunks,
+  guessMatches,
+  importPayload,
+  kindCounts,
+  missingRequired,
+  readRows,
+  registerRows,
+  rowsToFixCsv,
+  templateCsv,
+  type CheckedRow,
+  type ImportField,
+  type Matches,
+  type ReadRow,
+  type RowKind,
+} from '../../../lib/school/import'
+import { gradeName } from '../curriculum/labels'
+import { useStudentsData } from './useStudentsData'
+
+type Source = 'template' | 'register' | 'other'
+type Step = 'choose' | 'match' | 'check' | 'import'
+
+interface Sheet {
+  name: string
+  headers: string[]
+  cells: unknown[][]
+}
+
+interface GenericResult {
+  imported: number
+  skipped: number
+  errors: { row: number; message: string }[]
+}
+
+const MAX_ROWS = 1000
+
+const KIND_DOT: Record<RowKind, string> = {
+  new: 'bg-[rgb(var(--crayon-teal))]',
+  match: 'bg-[rgb(var(--crayon-blue))]',
+  fix: 'bg-[rgb(var(--crayon-gold))]',
+  skip: 'bg-[rgb(var(--text-tertiary))]',
+}
+
+const KIND_PILL: Record<RowKind, string> = {
+  new: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  match: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  fix: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  skip: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+}
+
+const SOURCE_HUE: Record<Source, [string, string]> = {
+  template: ['bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]', 'bg-[rgb(var(--crayon-violet))]'],
+  register: ['bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', 'bg-[rgb(var(--crayon-teal))]'],
+  other: ['bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', 'bg-[rgb(var(--crayon-blue))]'],
+}
+
+async function readSheet(file: File): Promise<Sheet> {
+  const book = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: false, cellDates: false })
+  const sheet = book.Sheets[book.SheetNames[0] ?? '']
+  if (!sheet) throw new Error('empty')
+  const all = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', blankrows: true, raw: true })
+  const [head, ...cells] = all
+  if (!head || cells.length === 0) throw new Error('empty')
+  while (cells.length && (cells[cells.length - 1] as unknown[]).every((c) => String(c ?? '').trim() === '')) cells.pop()
+  return { name: file.name, headers: head.map((h) => String(h ?? '').trim()), cells }
+}
+
+function StepStrip({ step, t }: { step: Step; t: (k: string) => string }) {
+  const steps: Step[] = ['choose', 'match', 'check', 'import']
+  const at = steps.indexOf(step)
+  return (
+    <ol className="flex flex-wrap items-center gap-2" aria-label={t('school.students.import.steps')}>
+      {steps.map((s, i) => (
+        <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('inline-flex h-8 items-center gap-2 rounded-full pl-1 pr-3 text-sm font-semibold', i < at ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : i === at ? 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]')}>
+          <span className={cn('grid h-6 w-6 place-items-center rounded-full text-xs font-bold', i < at ? 'bg-[rgb(var(--crayon-teal))] text-[rgb(var(--action-primary-fg))]' : 'bg-[rgb(var(--background-primary))]')}>
+            {i < at ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
+          </span>
+          {t(`school.students.import.step.${s}`)}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export function ImportStudentsPage() {
+  const { t } = useAcademicsI18n()
+  const schoolId = useActiveSchoolId() || ''
+  const archetype = useTenantContext().archetype ?? null
+  const perms = useResourcePermissions('students')
+  const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem ?? 'gregorian'
+  const queryClient = useQueryClient()
+  const data = useStudentsData(schoolId)
+  const { data: profile } = useSchoolProfile(schoolId)
+  const { data: year } = useCurrentAcademicYear(schoolId)
+  const grades = useSchoolEnabledGradeOptions(schoolId).options.map((o) => o.value)
+  const preview = usePreviewIemisImport()
+  const start = useStartIemisImport()
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const [source, setSource] = useState<Source | null>(null)
+  const [step, setStep] = useState<Step>('choose')
+  const [reading, setReading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<Sheet | null>(null)
+  const [matches, setMatches] = useState<Matches | null>(null)
+  const [register, setRegister] = useState<IemisParseResult | null>(null)
+  const [registerChecked, setRegisterChecked] = useState<CheckedRow[] | null>(null)
+  const [filter, setFilter] = useState<RowKind | null>(null)
+  const [admit, setAdmit] = useState(false)
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [result, setResult] = useState<GenericResult | null>(null)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const job = useIemisImportJob(jobId)
+
+  const offersRegister = archetype === 'PABSON'
+  const registerReady = !!profile?.emisSchoolCode
+  const fieldLabels = useMemo(() => Object.fromEntries(IMPORT_FIELDS.map((f) => [f, t(`school.students.import.field.${f}`)])) as Record<ImportField, string>, [t])
+
+  const read: ReadRow[] = useMemo(() => (sheet && matches ? readRows(sheet.cells, matches, grades) : []), [sheet, matches, grades])
+  const checked: CheckedRow[] = useMemo(() => {
+    if (source === 'register') return registerChecked ?? []
+    return read.length ? checkRows(read, { today: data.today, roster: data.students }) : []
+  }, [source, registerChecked, read, data.today, data.students])
+  const counts = kindCounts(checked)
+  const shown = filter ? checked.filter((r) => r.kind === filter) : checked
+  const missing = matches ? missingRequired(matches) : []
+
+  const noteText = (r: CheckedRow) => {
+    if (!r.note) return ''
+    if (r.note.key === 'server') return String(r.note.values?.message ?? '')
+    return t(`school.students.import.note.${r.note.key}`, r.note.values)
+  }
+
+  const reset = () => {
+    setSheet(null)
+    setMatches(null)
+    setRegister(null)
+    setRegisterChecked(null)
+    setFilter(null)
+    setError(null)
+    setStep('choose')
+  }
+
+  const choose = (s: Source) => {
+    reset()
+    setSource(s)
+  }
+
+  const onFile = async (file: File | undefined) => {
+    if (!file || !source) return
+    setReading(true)
+    setError(null)
+    try {
+      if (source === 'register') {
+        const parsed = await parseIemisXlsx(file)
+        if (parsed.rowCount > MAX_ROWS) throw new Error(t('school.students.import.tooMany', { max: MAX_ROWS }))
+        setRegister(parsed)
+        if (parsed.missingRequired.length) {
+          setStep('match')
+          return
+        }
+        const dry = await preview.mutateAsync({ students: parsed.rows, schoolId })
+        setRegisterChecked(registerRows(parsed.rows, dry, grades))
+        setStep('check')
+      } else {
+        const s = await readSheet(file)
+        if (s.cells.length > MAX_ROWS) throw new Error(t('school.students.import.tooMany', { max: MAX_ROWS }))
+        const m = guessMatches(s.headers, fieldLabels)
+        setSheet(s)
+        setMatches(m)
+        setStep(source === 'template' && missingRequired(m).length === 0 ? 'check' : 'match')
+      }
+    } catch (err) {
+      setError(err instanceof Error && err.message !== 'empty' ? err.message : t('school.students.import.unreadable'))
+    } finally {
+      setReading(false)
+      if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  const downloadTemplate = () =>
+    downloadCsv(
+      templateCsv(
+        TEMPLATE_FIELDS.map((f) => fieldLabels[f]),
+        ['Asha', 'Sharma', calendarSystem === 'bikram_sambat' ? '2073-01-02' : '2016-04-14', 'F', grades[0] ?? '1', '', 'Sita Sharma', '9841000000', ''],
+      ),
+      'students-template.csv',
+    )
+
+  const downloadFixes = () =>
+    downloadCsv(rowsToFixCsv(checked, [t('school.students.import.col.row'), t('school.students.import.col.student'), t('school.students.import.col.fix')], noteText), 'rows-to-fix.csv')
+
+  const toggleAdmit = (on: boolean) => {
+    if (source !== 'register') {
+      backendPending(t('school.students.import.admit', { year: year?.name ?? '' }), ['POST /academics/students/import · dry run, returning match, saved mappings (edforge#1263)'], { everyClick: true })
+      return
+    }
+    setAdmit(on)
+  }
+
+  const runImport = async () => {
+    setStep('import')
+    if (source === 'register' && register) {
+      try {
+        const ack = await start.mutateAsync({ students: register.rows, schoolId, enrollInAcademicYearId: admit && year?.yearId ? year.yearId : undefined })
+        setJobId(ack.jobId)
+      } catch {
+        setStep('check')
+      }
+      return
+    }
+    backendPending(t('school.students.import.serverCheck'), ['POST /academics/students/import · dry run, returning match, saved mappings (edforge#1263)'])
+    const byRow = new Map(read.map((r) => [r.row, r]))
+    const rows = checked.filter((r) => r.kind === 'new').map((r) => byRow.get(r.row)).filter((r): r is ReadRow => !!r)
+    const parts = chunks(rows, 200)
+    const out: GenericResult = { imported: 0, skipped: 0, errors: [] }
+    setProgress({ done: 0, total: rows.length })
+    for (const part of parts) {
+      try {
+        const res = await importStudentsCsv({ students: part.map(importPayload), schoolId })
+        out.imported += res.imported
+        out.skipped += res.skipped
+        for (const e of res.errors) out.errors.push({ row: part[e.row - 1]?.row ?? e.row, message: e.message })
+      } catch (err) {
+        const message = parseApiError(err).message
+        for (const r of part) out.errors.push({ row: r.row, message })
+      }
+      setProgress((p) => (p ? { ...p, done: p.done + part.length } : p))
+    }
+    await queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+    setResult(out)
+  }
+
+  const jobDone = job.data?.status === 'succeeded' || job.data?.status === 'failed'
+  const finished = (source === 'register' && jobDone) || (source !== 'register' && !!result)
+
+  return (
+    <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-5">
+      <Link to="/students" search={{} as never} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {t('school.students.add.back')}
+      </Link>
+      <div className="mt-3 flex flex-wrap items-end gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-extrabold text-[rgb(var(--text-primary))]">{t('school.students.importStudents')}</h1>
+          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.import.subtitle')}</p>
+        </div>
+        <StepStrip step={step} t={t} />
+      </div>
+
+      {step === 'choose' && (
+        <div className="mt-5 flex flex-col gap-4">
+          <div role="radiogroup" aria-label={t('school.students.import.sourceLabel')} className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {(['template', ...(offersRegister ? ['register' as const] : []), 'other'] as Source[]).map((s) => {
+              const off = s === 'register' && !registerReady
+              const Icon = s === 'template' ? FileSpreadsheet : s === 'register' ? Landmark : Table2
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={source === s}
+                  disabled={off}
+                  onClick={() => choose(s)}
+                  className={cn('flex flex-col gap-2 rounded-2xl border-2 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:cursor-not-allowed disabled:opacity-60', source === s ? 'border-[rgb(var(--crayon-violet))] bg-[rgb(var(--background-secondary))]' : 'border-transparent bg-[rgb(var(--background-secondary))] hover:border-[rgb(var(--border-primary)/0.5)]')}
+                >
+                  <span className={cn('grid h-9 w-9 place-items-center rounded-xl text-[rgb(var(--action-primary-fg))]', SOURCE_HUE[s][1])} aria-hidden="true"><Icon className="h-5 w-5" /></span>
+                  <b className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.import.source.${s}`)}</b>
+                  <span className="text-sm text-[rgb(var(--text-secondary))]">{off ? t('school.students.import.source.registerNeedsCode') : t(`school.students.import.source.${s}Body`)}</span>
+                </button>
+              )
+            })}
+          </div>
+          {source && (
+            <div className={cn('flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3', SOURCE_HUE[source][0])}>
+              <span className="min-w-0 flex-1 text-sm font-semibold">{t(`school.students.import.pick.${source}`)}</span>
+              {source === 'template' && (
+                <Button variant="outline" onClick={downloadTemplate}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  {t('school.students.import.downloadTemplate')}
+                </Button>
+              )}
+              <input ref={fileInput} type="file" hidden accept=".csv,.xlsx,.xls" onChange={(e) => onFile(e.target.files?.[0])} aria-label={t('school.students.import.chooseFile')} data-testid="import-file" />
+              <Button onClick={() => fileInput.current?.click()} disabled={reading}>
+                {reading ? t('school.students.import.reading') : t('school.students.import.chooseFile')}
+              </Button>
+            </div>
+          )}
+          {error && <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">{error}</p>}
+        </div>
+      )}
+
+      {(step === 'match' || step === 'check') && (
+        <FileBar
+          t={t}
+          name={sheet?.name ?? register?.fileName ?? ''}
+          rows={sheet?.cells.length ?? register?.rowCount ?? 0}
+          matched={matches ? IMPORT_FIELDS.filter((f) => matches[f] !== null).length : register?.mappedColumns.length ?? 0}
+          left={sheet && matches ? sheet.headers.filter((h, i) => h && !IMPORT_FIELDS.some((f) => matches[f] === i)) : register?.extraColumns ?? []}
+          onChange={matches && step === 'check' ? () => setStep('match') : undefined}
+          onAnother={reset}
+        />
+      )}
+
+      {step === 'match' && source === 'register' && register && (
+        <p role="alert" className="mt-4 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
+          {t('school.students.import.registerMissing', { columns: register.missingRequired.join(', ') })}
+        </p>
+      )}
+
+      {step === 'match' && sheet && matches && (
+        <section aria-labelledby="imp-match-h" className="mt-4 rounded-2xl bg-[rgb(var(--background-secondary))] p-5">
+          <h2 id="imp-match-h" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.students.import.matchTitle')}</h2>
+          <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.import.matchBody')}</p>
+          <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+            {IMPORT_FIELDS.map((f) => {
+              const needed = missing.includes(f)
+              return (
+                <div key={f} className="flex items-center gap-3">
+                  <span className="w-40 flex-none text-sm font-semibold text-[rgb(var(--text-primary))]">
+                    {fieldLabels[f]}
+                    {needed && <span className="ml-1.5 text-xs font-bold text-[rgb(var(--state-danger-fg))]">{t('school.students.import.needed')}</span>}
+                  </span>
+                  <Select
+                    className="min-w-0 flex-1"
+                    value={matches[f] === null ? 'none' : String(matches[f])}
+                    onChange={(v) => setMatches({ ...matches, [f]: v === null || v === 'none' ? null : Number(v) })}
+                    aria-label={t('school.students.import.columnFor', { field: fieldLabels[f] })}
+                    options={[{ value: 'none', label: t('school.students.import.notInFile') }, ...sheet.headers.map((h, i) => ({ value: String(i), label: h || t('school.students.import.unnamed', { n: i + 1 }) }))]}
+                  />
+                </div>
+              )
+            })}
+          </div>
+          <div className="mt-5 flex items-center gap-3">
+            <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{missing.length ? t('school.students.import.stillNeeded', { fields: missing.map((f) => fieldLabels[f]).join(', ') }) : t('school.students.import.allMatched')}</span>
+            <Button disabled={missing.length > 0} onClick={() => setStep('check')}>{t('school.students.import.checkRows')}</Button>
+          </div>
+        </section>
+      )}
+
+      {step === 'check' && (
+        <div className="mt-4 flex flex-col gap-4">
+          <div role="group" aria-label={t('school.students.import.summary')} className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            {ROW_KINDS.map((k) => (
+              <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(filter === k ? null : k)} className={cn('flex flex-col gap-1 rounded-2xl border-2 bg-[rgb(var(--background-secondary))] px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', filter === k ? 'border-[rgb(var(--crayon-violet))]' : 'border-transparent')}>
+                <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                  <i className={cn('block h-2 w-2 rounded-full', KIND_DOT[k])} aria-hidden="true" />
+                  {t(`school.students.import.kind.${k}`)}
+                </span>
+                <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{counts[k]}</b>
+                <span className="text-xs text-[rgb(var(--text-secondary))]">{t(`school.students.import.kindCap.${k}`)}</span>
+                <span className="text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{filter === k ? t('school.students.import.showAll') : t('school.students.import.showThese')}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl bg-[rgb(var(--background-secondary))]">
+            <table className="w-full text-sm" aria-label={filter ? t('school.students.import.rowsOf', { kind: t(`school.students.import.kind.${filter}`) }) : t('school.students.import.rowsAll')}>
+              <thead>
+                <tr className="border-b border-[rgb(var(--border-secondary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                  {(['row', 'student', 'born', 'grade', 'guardian', 'will'] as const).map((c) => (
+                    <th key={c} scope="col" className="px-4 py-2.5">{t(`school.students.import.col.${c}`)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.row} className="border-b border-[rgb(var(--border-secondary))] last:border-0">
+                    <td className="px-4 py-2.5 tabular-nums text-[rgb(var(--text-tertiary))]">{r.row}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="flex flex-col">
+                        <b className="font-semibold text-[rgb(var(--text-primary))]">{r.name || t('school.students.import.blankRow')}</b>
+                        {r.kind !== 'skip' && <span className="text-xs text-[rgb(var(--text-tertiary))]">{r.reportingId ? t('school.students.import.reportingId', { id: r.reportingId }) : t('school.students.import.noReportingId')}</span>}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {r.dateOfBirth ? (
+                        <span className="flex flex-col">
+                          <span className="text-[rgb(var(--text-primary))]">{longDate(r.dateOfBirth, calendarSystem)}</span>
+                          {calendarSystem === 'bikram_sambat' && <span className="text-xs text-[rgb(var(--text-tertiary))]">{longDate(r.dateOfBirth, 'gregorian')}</span>}
+                        </span>
+                      ) : (
+                        <span className="text-[rgb(var(--text-tertiary))]">{r.dateRaw || '—'}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5">{r.gradeLevel ? gradeName(r.gradeLevel, t) : <span className="text-[rgb(var(--state-danger-fg))]">{r.gradeRaw || '—'}</span>}</td>
+                    <td className="px-4 py-2.5 text-[rgb(var(--text-secondary))]">{r.guardian || '—'}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="flex flex-col gap-1">
+                        <span className={cn('inline-flex h-6 w-fit items-center rounded-full px-2.5 text-xs font-bold', KIND_PILL[r.kind])}>{t(`school.students.import.kind.${r.kind}`)}</span>
+                        {r.note && r.kind !== 'skip' && <span className="text-xs text-[rgb(var(--text-secondary))]">{noteText(r)}</span>}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3">
+            {year && (
+              <Checkbox checked={admit} onChange={(e) => toggleAdmit(e.target.checked)} label={t('school.students.import.admit', { year: year.name })} />
+            )}
+            <span className="flex-1" />
+            {counts.fix > 0 && (
+              <Button variant="outline" onClick={downloadFixes}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {t('school.students.import.downloadFixes', { count: counts.fix })}
+              </Button>
+            )}
+            <Button disabled={counts.new === 0 || !perms.create} onClick={runImport}>
+              {t('school.students.import.importN', { count: counts.new })}
+            </Button>
+          </div>
+          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.import.returningNote')}</p>
+        </div>
+      )}
+
+      {step === 'import' && (
+        <section aria-labelledby="imp-run-h" className="mt-5 flex flex-col gap-4 rounded-2xl bg-[rgb(var(--background-secondary))] p-5" aria-live="polite">
+          <h2 id="imp-run-h" className="text-base font-bold text-[rgb(var(--text-primary))]">{finished ? t('school.students.import.doneTitle') : t('school.students.import.running')}</h2>
+          {!finished && (
+            <Progress
+              done={source === 'register' ? (job.data?.studentsCreated ?? 0) + (job.data?.failed ?? 0) + (job.data?.skipped ?? 0) : progress?.done ?? 0}
+              total={source === 'register' ? job.data?.totalRows ?? register?.rowCount ?? 0 : progress?.total ?? 0}
+              label={t('school.students.import.progress')}
+            />
+          )}
+          {finished && source === 'register' && job.data && (
+            <Results t={t}>
+              {job.data.status === 'failed' && <li className="text-[rgb(var(--state-danger-fg))]">{t('school.students.import.jobFailed', { error: job.data.error ?? '' })}</li>}
+              <li>{t('school.students.import.added', { count: job.data.studentsCreated })}</li>
+              {job.data.studentsEnrolled > 0 && <li>{t('school.students.import.enrolled', { count: job.data.studentsEnrolled, year: year?.name ?? '' })}</li>}
+              {job.data.skipped > 0 && <li>{t('school.students.import.leftAlone', { count: job.data.skipped })}</li>}
+              {job.data.failed > 0 && <li>{t('school.students.import.failed', { count: job.data.failed })}</li>}
+            </Results>
+          )}
+          {finished && source !== 'register' && result && (
+            <Results t={t}>
+              <li>{t('school.students.import.added', { count: result.imported })}</li>
+              {result.skipped > 0 && <li>{t('school.students.import.leftAlone', { count: result.skipped })}</li>}
+              {result.errors.length > 0 && <li>{t('school.students.import.failed', { count: result.errors.length })}</li>}
+              {result.errors.slice(0, 10).map((e) => (
+                <li key={`${e.row}-${e.message}`} className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.import.rowError', { row: e.row, message: e.message })}</li>
+              ))}
+            </Results>
+          )}
+          {finished && (
+            <div className="flex flex-wrap gap-2">
+              <Link to="/students" search={{} as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--crayon-violet))] px-4 text-sm font-semibold text-[rgb(var(--action-primary-fg))]">{t('school.students.import.viewStudents')}</Link>
+              <Link to="/students" search={{ tab: 'families' } as never} className="inline-flex h-10 items-center rounded-xl bg-[rgb(var(--crayon-gold-soft))] px-4 text-sm font-semibold text-[rgb(var(--crayon-gold-ink))]">{t('school.students.import.reviewSiblings')}</Link>
+              <Button variant="outline" onClick={() => { reset(); setSource(null); setResult(null); setJobId(null); setProgress(null); setAdmit(false) }}>{t('school.students.import.another')}</Button>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}
+
+function FileBar({ t, name, rows, matched, left, onChange, onAnother }: { t: (k: string, v?: Record<string, unknown>) => string; name: string; rows: number; matched: number; left: readonly string[]; onChange?: () => void; onAnother: () => void }) {
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3 text-sm">
+      <FileSpreadsheet className="h-5 w-5 text-[rgb(var(--crayon-teal-ink))]" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <b className="text-[rgb(var(--text-primary))]">{name}</b>
+        <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.import.fileRows', { count: rows })} · {t('school.students.import.fileMatched', { count: matched })}</span>
+        {left.length > 0 && <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.import.fileLeft', { count: left.length, columns: left.join(', ') })}</span>}
+      </span>
+      {onChange && <Button size="sm" variant="ghost" onClick={onChange}>{t('school.students.import.changeMatches')}</Button>}
+      <Button size="sm" variant="outline" onClick={onAnother}>{t('school.students.import.chooseAnother')}</Button>
+    </div>
+  )
+}
+
+function Progress({ done, total, label }: { done: number; total: number; label: string }) {
+  const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} className="h-2.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+        <span className="block h-full rounded-full bg-[rgb(var(--crayon-teal))] transition-all" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-sm tabular-nums text-[rgb(var(--text-secondary))]">{done} / {total}</span>
+    </div>
+  )
+}
+
+function Results({ t, children }: { t: (k: string) => string; children: ReactNode }) {
+  return (
+    <ul className="flex flex-col gap-1.5 text-sm text-[rgb(var(--text-primary))]" aria-label={t('school.students.import.doneTitle')}>
+      {children}
+    </ul>
+  )
+}

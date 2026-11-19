@@ -32,6 +32,7 @@ import { StudentsModule } from './routes/students'
 import { parseStudentsSearch } from './lib/school/students-search'
 import { StudentProfilePage } from './routes/students/$studentId'
 import { AddStudentPage } from './components/school/students/AddStudentPage'
+import { ImportStudentsPage } from './components/school/students/ImportStudentsPage'
 import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
 import { StudentProfilesModule } from './routes/students/profiles'
@@ -96,6 +97,12 @@ const studentNewRoute = createRoute({
         finish: z.string().uuid().optional().catch(undefined).parse(search.finish),
         sibling: z.string().uuid().optional().catch(undefined).parse(search.sibling),
     }),
+})
+
+const studentImportRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/import',
+    component: ImportStudentsPage,
 })
 
 const studentEnrollmentRoute = createRoute({
@@ -394,6 +401,7 @@ const routeTree = rootRoute.addChildren([
     indexRoute,
     studentsRoute,
     studentNewRoute,
+    studentImportRoute,
     studentEnrollmentRoute,
     studentProfileRoute,
     studentProfilesRoute,
