@@ -130,6 +130,7 @@
 
   "breadcrumb": {
     "details": "Details",
+    "reports": "Reports",
     "studentDetails": "Student Details",
     "teacherDetails": "Teacher Details",
     "staffDetails": "Staff Details",

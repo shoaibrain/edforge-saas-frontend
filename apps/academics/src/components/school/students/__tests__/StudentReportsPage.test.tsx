@@ -1,0 +1,120 @@
+/// <reference types="@testing-library/jest-dom" />
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { StudentReportsPage } from '../StudentReportsPage'
+
+let archetype = 'PABSON'
+let snapshots: unknown[] = []
+const create = vi.fn()
+const preflight = vi.fn()
+const getDownload = vi.fn()
+const transition = vi.fn()
+const download = vi.fn()
+const pending = vi.fn()
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, search: s, ...rest }: { children: ReactNode; to: string; search?: Record<string, string> }) => (
+    <a href={`${to}${s && Object.keys(s).length ? `?${new URLSearchParams(s)}` : ''}`} {...rest}>{children}</a>
+  ),
+}))
+vi.mock('@edforge/ui', async (importOriginal) => {
+  const ui = await importOriginal<Record<string, unknown>>()
+  return { ...ui, DateInput: ({ label, value }: { label: string; value: string }) => <span>{label} {value}</span> }
+})
+vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => pending(...a) }))
+vi.mock('../../../../lib/school/classrooms', () => ({ downloadCsv: (...a: unknown[]) => download(...a) }))
+vi.mock('../../YearChip', () => ({ YearChip: () => <span>year chip</span> }))
+vi.mock('../../../reports/government-reports.helpers', () => ({ triggerBrowserDownload: vi.fn() }))
+vi.mock('../../../../hooks/useSchool', () => ({
+  useSchoolProfile: () => ({ data: { emisSchoolCode: '123456789' } }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y83', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
+}))
+vi.mock('../../../../hooks/useEnrollments', () => ({
+  useEnrollments: () => ({ data: undefined, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
+  flattenEnrollmentPages: () => [],
+}))
+vi.mock('../../../../hooks/useReportingSnapshots', () => ({
+  useReportingSnapshots: () => ({ data: { snapshots } }),
+  useReportingSnapshotPoll: () => ({}),
+  usePreflightReportingSnapshot: () => ({ mutateAsync: preflight, isPending: false }),
+  useCreateReportingSnapshot: () => ({ mutateAsync: create, isPending: false }),
+  useReportingSnapshotDownload: () => ({ mutateAsync: getDownload, isPending: false }),
+  useTransitionReportingSnapshot: () => ({ mutate: transition, isPending: false }),
+}))
+vi.mock('../useStudentsData', () => ({
+  useStudentsData: () => ({
+    today: '2026-11-18',
+    students: [
+      { studentId: '1', firstName: 'Asha', lastName: 'Rai', currentGradeLevel: '10', status: 'active', studentNumber: 'S-1', gender: 'female', guardians: [{ firstName: 'Dil', lastName: 'Rai', relationship: 'mother' }] },
+      { studentId: '2', firstName: 'Zz', lastName: 'Costredesign', currentGradeLevel: '2', status: 'active', studentNumber: 'S-2' },
+      { studentId: '3', firstName: 'Kiran', lastName: 'Lama', currentGradeLevel: '5', status: 'pending' },
+    ],
+    families: [],
+    classroomsOf: new Map(),
+    loading: { roster: false },
+  }),
+}))
+
+beforeEach(() => {
+  archetype = 'PABSON'
+  snapshots = []
+  for (const m of [create, preflight, getDownload, transition, download, pending]) m.mockReset()
+  create.mockResolvedValue({ snapshotId: 'new' })
+})
+
+const card = (name: RegExp) => screen.getByRole('article', { name })
+
+describe('StudentReportsPage', () => {
+  it('holds the census back while test records would be counted, until removed or ticked', async () => {
+    const user = userEvent.setup()
+    render(<StudentReportsPage />)
+    const census = card(/Enrollment census, 2083/)
+    expect(census).toHaveTextContent('1 pending admission is left out (not enrolled yet).')
+    expect(census).toHaveTextContent('1 record looks like a test and is enrolled, so it would be counted (Zz Costredesign).')
+    expect(within(census).getByRole('link', { name: 'Remove them in Enrollments' })).toHaveAttribute('href', '/students?tab=enrollments&stage=enrolled')
+    expect(within(census).getByRole('button', { name: 'Make it' })).toBeDisabled()
+    await user.click(within(census).getByLabelText('Count the 1 anyway'))
+    await user.click(within(census).getByRole('button', { name: 'Make it' }))
+    expect(create).toHaveBeenCalledWith({ templateId: 'IEMIS_NPL_CEHRD_FLASH_I', academicYearBs: '2083', schoolId: 'school-1' })
+    expect(within(card(/Outcomes and attendance, 2083/)).getByRole('button', { name: 'Make it' })).toBeEnabled()
+  })
+
+  it('shows the latest version with its status, actions and the submissions list', async () => {
+    snapshots = [
+      { snapshotId: 'a', templateId: 'IEMIS_NPL_CEHRD_FLASH_I', academicYearBs: '2083', status: 'submitted', createdAt: '2026-06-07', rowCount: 250 },
+      { snapshotId: 'b', templateId: 'IEMIS_NPL_CEHRD_FLASH_I', academicYearBs: '2083', status: 'generated', createdAt: '2026-07-31', generatedAt: '2026-07-31', rowCount: 255 },
+      { snapshotId: 'c', templateId: 'IEMIS_NPL_CEHRD_FLASH_I', academicYearBs: '2083', status: 'generated', createdAt: '2026-08-01', dryRun: true },
+    ]
+    const user = userEvent.setup()
+    render(<StudentReportsPage />)
+    const census = card(/Enrollment census, 2083/)
+    expect(census).toHaveTextContent('Last made July 31, 2026 · 255 students · Made')
+    await user.click(within(census).getByRole('button', { name: 'Mark submitted' }))
+    expect(transition).toHaveBeenCalledWith({ snapshotId: 'b', schoolId: 'school-1', nextStatus: 'submitted' })
+    expect(within(census).getByRole('button', { name: /Make a new version/ })).toBeInTheDocument()
+    const subs = screen.getByRole('region', { name: 'Submissions for 2083' })
+    expect(within(subs).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Enrollment census, 2083 · 255 students · made July 31, 2026Made',
+      'Enrollment census, 2083 (earlier version) · 250 students · made June 7, 2026Submitted',
+    ])
+  })
+
+  it('shows only the everyday lists outside archetypes with official returns, and builds a class list', async () => {
+    archetype = 'GENERIC'
+    const user = userEvent.setup()
+    render(<StudentReportsPage />)
+    expect(screen.queryByRole('heading', { name: 'Official returns' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Make lists' }))
+    await user.click(within(screen.getByRole('region', { name: 'Class lists' })).getByRole('button', { name: 'Download' }))
+    expect(download.mock.calls[0][0].split('\n')).toEqual(['Grade,Student,Student ID,Gender,Grade', 'Grade 2,Zz Costredesign,S-2,,Grade 2', 'Grade 10,Asha Rai,S-1,Girl,Grade 10'])
+    await user.click(screen.getByRole('button', { name: 'Make list' }))
+    await user.click(within(screen.getByRole('region', { name: 'Guardian contacts' })).getByRole('button', { name: 'Download' }))
+    expect(pending).toHaveBeenCalledWith('Guardian contacts', ['GET /academics/students · total, sort, guardian phone and search (edforge#1257)'])
+  })
+})

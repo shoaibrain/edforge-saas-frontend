@@ -5260,6 +5260,100 @@
         "viewStudents": "View students",
         "reviewSiblings": "Review sibling suggestions",
         "another": "Import another file"
+      },
+      "report": {
+        "title": "Student reports",
+        "subtitle": "Official returns in your reporting body's format, and the everyday lists the office prints.",
+        "subtitleLists": "The everyday lists the office prints.",
+        "official": "Official returns",
+        "lists": "Everyday lists",
+        "needsCode": "Add the school's reporting code in school settings to make official returns.",
+        "noYearNumber": "“{{year}}” has no year number, so official returns can't be named for it.",
+        "census": {
+          "title": "Enrollment census, {{year}}",
+          "body": "Who is enrolled, by grade, gender and age, at the start of the year. Built in your reporting body's format."
+        },
+        "outcomes": {
+          "title": "Outcomes and attendance, {{year}}",
+          "body": "Results, promotion and days attended for every student, at the end of the year."
+        },
+        "status": {
+          "none": "Not made",
+          "generating": "Being made",
+          "generated": "Made",
+          "submitted": "Submitted",
+          "verified": "Verified",
+          "failed": "Failed"
+        },
+        "before": "Before you generate:",
+        "pendingOut": "{{count}} pending admission is left out (not enrolled yet).",
+        "pendingOut_other": "{{count}} pending admissions are left out (not enrolled yet).",
+        "testsIn": "{{count}} record looks like a test and is enrolled, so it would be counted ({{names}}).",
+        "testsIn_other": "{{count}} records look like tests and are enrolled, so they would be counted ({{names}}).",
+        "noTests": "No test records are enrolled.",
+        "removeTests": "Remove them in Enrollments",
+        "countTests": "Count the {{count}} anyway",
+        "countTests_other": "Count the {{count}} anyway",
+        "checkFirst": "Check first",
+        "checkOk": "Ready: {{count}} student row",
+        "checkOk_other": "Ready: {{count}} student rows",
+        "checkBad": "{{count}} problem to fix first",
+        "checkBad_other": "{{count}} problems to fix first",
+        "warnings": "{{count}} note",
+        "warnings_other": "{{count}} notes",
+        "making": "Being made… this usually takes a few seconds.",
+        "failedLine": "The last try failed. {{error}}",
+        "lastMade": "Last made {{date}} · {{count}} students · {{status}}",
+        "make": "Make it",
+        "tryAgain": "Try again",
+        "newVersion": "Make a new version",
+        "download": "Download",
+        "markSubmitted": "Mark submitted",
+        "markVerified": "Mark verified",
+        "newVersionNote": "A new version becomes the one to download; earlier versions stay in the list below.",
+        "submissions": "Submissions for {{year}}",
+        "earlier": "(earlier version)",
+        "rows": "{{count}} student",
+        "rows_other": "{{count}} students",
+        "madeOn": "made {{date}}",
+        "flow": "Made → submitted on the reporting body's portal → verified by them. Test runs are kept out of this list.",
+        "class": {
+          "title": "Class lists",
+          "body": "Students by grade or classroom. A spreadsheet for teachers and notice boards.",
+          "action": "Make lists",
+          "count": "{{count}} current student",
+          "count_other": "{{count}} current students"
+        },
+        "contacts": {
+          "title": "Guardian contacts",
+          "body": "Every student's guardians and phones, by grade. For phone trees and emergencies.",
+          "action": "Make list",
+          "note": "One row per guardian, primary contact marked."
+        },
+        "moves": {
+          "title": "Joined and left",
+          "body": "Admissions, withdrawals and transfers between two dates, with reasons.",
+          "action": "Choose dates",
+          "count": "{{joined}} joined · {{left}} left"
+        },
+        "groupBy": "Group by",
+        "byGrade": "By grade",
+        "byClassroom": "By classroom",
+        "classroom": "Classroom",
+        "noClassroom": "No classroom",
+        "studentId": "Student ID",
+        "relationship": "Relationship",
+        "yes": "Yes",
+        "from": "From",
+        "to": "To",
+        "date": "Date",
+        "movement": "Movement",
+        "how": "How or why",
+        "moveKind": {
+          "joined": "Joined",
+          "left": "Left"
+        },
+        "downloadList": "Download"
       }
     }
   }
