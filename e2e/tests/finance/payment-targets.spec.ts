@@ -20,7 +20,7 @@ test.describe('Payment targets on the Payments list', () => {
     await mockFinanceApi(page, {
       payments: [s.previousOnly, s.mixed, s.family, s.voided, s.refunded, s.plain],
     })
-    await page.goto('/finance/payments')
+    await page.goto('/finance/payments?month=all')
 
     await expect(row(page, 'RCT-2082-0002')).toContainText('Sita Sharma')
     await expect(row(page, 'RCT-2082-0002')).toContainText(/Previous balance · as of .*2026/)
@@ -48,7 +48,7 @@ test.describe('Payment targets on the Payments list', () => {
   test('an older API without targets renders as before', async ({ page }) => {
     const s = paymentShapes({ legacy: true })
     await mockFinanceApi(page, { payments: [s.previousOnly, s.family, s.plain] })
-    await page.goto('/finance/payments')
+    await page.goto('/finance/payments?month=all')
 
     await expect(row(page, 'RCT-2082-0001')).toContainText('Aarav Sharma')
     await expect(row(page, 'RCT-2082-0001')).toContainText('INV-2082-0001')

@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ResolvedSettings } from "@edforge/config/resolved-settings";
-import { normalizeCurrencyLocale, useCurrency } from "./use-currency";
+import { hasFraction, normalizeCurrencyLocale, useCurrency } from "./use-currency";
 
 const baseSettings: ResolvedSettings = {
   currency: "NPR",
@@ -82,5 +82,31 @@ describe("compact grouping is currency-driven (USD-flash symptom lock)", () => {
     const { result } = renderHook(() => useCurrency(baseSettings));
     expect(result.current.formatCompact(1260000)).toBe("NPR 12.6L");
     expect(result.current.formatCompact(251800)).toBe("NPR 2.5L");
+  });
+});
+
+describe("formatWhole", () => {
+  it("drops decimals for whole amounts and keeps lakh grouping", () => {
+    const { result } = renderHook(() => useCurrency(baseSettings));
+    expect(result.current.formatWhole(150000)).toBe("NPR 1,50,000");
+  });
+
+  it("keeps paisa when there are any", () => {
+    const { result } = renderHook(() => useCurrency(baseSettings));
+    expect(result.current.formatWhole(1500.5)).toBe("NPR 1,500.50");
+  });
+
+  it("follows the tenant currency, not a fixed one", () => {
+    const { result } = renderHook(() => useCurrency({ ...baseSettings, currency: "USD", numberFormat: "international" }));
+    expect(result.current.formatWhole(150000)).not.toContain("NPR");
+  });
+});
+
+describe("hasFraction", () => {
+  it("is false for whole amounts and float noise, true for paisa", () => {
+    expect(hasFraction(1500)).toBe(false);
+    expect(hasFraction(0.1 + 0.2 - 0.3 + 12)).toBe(false);
+    expect(hasFraction(1500.05)).toBe(true);
+    expect(hasFraction(-20.5)).toBe(true);
   });
 });

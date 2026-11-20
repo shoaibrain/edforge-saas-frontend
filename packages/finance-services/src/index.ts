@@ -145,6 +145,7 @@ export type {
 export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
 export {
   useStudentPayables,
+  useStudentsPayables,
   loadStudentPayables,
   PAYABLE_INVOICE_STATUSES,
   type StudentPayables,
@@ -242,6 +243,7 @@ export {
   bulkSendStatements,
   bulkAdjustBalances,
   getAsyncBulkJob,
+  getInvoiceGenerateJob,
 } from './services/async-bulk-jobs.service'
 export type { AsyncJobDomain } from './services/async-bulk-jobs.service'
 export type {
@@ -310,3 +312,7 @@ export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
 export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
 export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
+
+// Whole-list reads and school calendar data for the redesigned Finance pages
+export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
+export { financeYearKeys, useYearInvoices, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'

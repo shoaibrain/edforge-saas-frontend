@@ -1,83 +1,41 @@
 /**
- * KPI money values must never paint in the fallback currency: while the
- * finance settings are unresolved the band shows placeholders, and once
- * ready it formats with the tenant currency (NPR lakh) — a dollar sign
- * must never appear on a PABSON tenant (the 2026-07-09 USD-flash bug).
+ * Money must never paint in the fallback currency: while the finance
+ * settings are unresolved the band and list show placeholders, and once
+ * ready they format in the tenant currency with no decimals unless there
+ * are paisa (the 2026-07-09 USD-flash bug).
  */
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
+import { state, reset, invoice, navigate } from './invoices-page-harness'
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
     ...actual,
-    useInvoicesInfinite: () => ({
-      items: [],
-      isLoading: false,
-      hasMore: false,
-      loadMore: vi.fn(),
-      isFetchingNextPage: false,
-      totalLoaded: 0,
-      error: null,
-      refetch: vi.fn(),
-    }),
-    useDashboardSummary: () => ({
-      data: {
-        totalInvoiced: 1260000,
-        totalCollected: 251800,
-        outstanding: 1008200,
-        overdue: 0,
-        collectionRate: 20,
-        invoicesByStatus: {},
-        paymentsByGateway: {},
-        byFeeType: [],
-        agingReport: [],
-      },
-      isLoading: false,
-    }),
-    useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useBulkIssueInvoices: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useDownloadInvoicePdf: () => ({ mutate: vi.fn(), isPending: false }),
-    useFeeStructures: () => ({ data: [] }),
-    useAcademicYears: () => ({ data: [] }),
+    useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
+    useYearInvoices: () => ({ data: state.yearError ? undefined : state.invoices, isLoading: false, isError: state.yearError, refetch: vi.fn() }),
+    useInvoicesInfinite: (_s: string, filters: unknown) => {
+      state.agreementFilters = filters
+      return { items: state.agreementItems, isLoading: false, hasMore: false, loadMore: vi.fn() }
+    },
+    useGradingPeriods: () => ({ data: [] }),
+    useExportInvoicesCsv: () => ({ mutate: vi.fn(), isPending: false }),
   }
 })
-
-vi.mock('../../../../stores/app.store', () => ({
-  useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) =>
-    sel({ activeSchoolId: 'school-1' }),
-}))
-
-let settingsReady = true
+vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
+vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-20', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
+vi.mock('../../../../hooks/useSchoolGradeOptions', () => ({ useSchoolGradeOptions: () => ({ options: [{ value: '', label: 'All' }] }) }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
-  useFinanceSettings: () => ({
-    currency: 'NPR',
-    timezone: 'Asia/Kathmandu',
-    dateFormat: 'YYYY-MM-DD',
-    timeFormat: '12h',
-    calendarSystem: 'gregorian',
-    enableDualDateDisplay: false,
-    numberFormat: 'south_asian',
-    locale: 'ne-NP',
-    weekStartsOn: 'sunday',
-  }),
-  useFinanceSettingsReady: () => settingsReady,
+  useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', timeFormat: '12h', calendarSystem: 'bikram_sambat', enableDualDateDisplay: true, numberFormat: 'south_asian', locale: 'ne-NP', weekStartsOn: 'sunday' }),
+  useFinanceSettingsReady: () => state.settingsReady,
 }))
-
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => vi.fn(),
-  useSearch: () => ({}),
-}))
-
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => state.search }))
 vi.mock('@edforge/i18n', () => ({
-  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
+  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
   normalizePlatformLanguage: (l: string) => l,
 }))
-
-// Real useCurrency — the assertion is about actual formatting output.
 
 import InvoicesPage from '../index'
 
@@ -90,22 +48,31 @@ function renderPage() {
   )
 }
 
-describe('InvoicesPage KPI settings gating', () => {
-  it('renders placeholders — never a formatted amount — while settings are unresolved', () => {
-    settingsReady = false
-    renderPage()
+beforeEach(() => {
+  reset()
+  state.invoices = [invoice({ grandTotal: 150000, amountDue: 150000 })]
+})
 
-    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4)
-    expect(screen.queryByText(/\$\s?\d/)).toBeNull()
-    expect(screen.queryByText(/NPR\s?\d/)).toBeNull()
+describe('Invoices page money gating', () => {
+  it('shows placeholders, never an amount, while settings are unresolved', () => {
+    state.settingsReady = false
+    const { container } = renderPage()
+    expect(container.textContent).not.toMatch(/\$|USD/)
+    expect(container.textContent).not.toContain('1,50,000')
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
   })
 
-  it('formats KPI amounts in the tenant currency once settings are ready', () => {
-    settingsReady = true
-    renderPage()
+  it('formats in the tenant currency, whole rupees, once ready', () => {
+    const { container } = renderPage()
+    expect(container.textContent).toContain('NPR 1,50,000')
+    expect(container.textContent).not.toContain('1,50,000.00')
+    expect(container.textContent).not.toMatch(/\$/)
+  })
 
-    expect(screen.getByText('NPR 12.6L')).toBeInTheDocument()
-    expect(screen.getByText('NPR 2.5L')).toBeInTheDocument()
-    expect(screen.queryByText(/\$\s?\d/)).toBeNull()
+  it('shows an error with Retry instead of short totals when the year fails to load', () => {
+    state.yearError = true
+    renderPage()
+    expect(screen.getByRole('alert').textContent).toContain('invoicesMonth.error.title')
+    expect(screen.getByRole('button', { name: 'invoicesMonth.error.retry' })).toBeTruthy()
   })
 })

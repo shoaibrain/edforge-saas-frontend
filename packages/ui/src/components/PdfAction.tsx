@@ -20,6 +20,8 @@ import { Tooltip } from './Tooltip'
 
 export type FileMarkKind = 'pdf' | 'print'
 export type FileMarkState = 'rest' | 'busy' | 'done'
+/** `quiet` rests grey beside a page's main action; `pdf` rests red-tinted and fills red, for pages where getting the file is a main task. */
+export type PdfActionTone = 'quiet' | 'pdf'
 
 const DONE_MS = 1200
 
@@ -38,12 +40,15 @@ export interface FileMarkProps {
   state?: FileMarkState
   /** No hover colour: the control it sits in is unavailable. */
   inert?: boolean
+  /** `pdf`: the tile rests red and turns white when its control fills red. */
+  tone?: PdfActionTone
   className?: string
 }
 
 /** The tile. Its hover colour follows the nearest `group/file` ancestor. */
-export function FileMark({ kind = 'pdf', state = 'rest', inert = false, className }: FileMarkProps) {
+export function FileMark({ kind = 'pdf', state = 'rest', inert = false, tone = 'quiet', className }: FileMarkProps) {
   const live = state === 'rest' && !inert
+  const red = tone === 'pdf' && kind === 'pdf' && state === 'rest'
   return (
     <span
       aria-hidden="true"
@@ -53,8 +58,14 @@ export function FileMark({ kind = 'pdf', state = 'rest', inert = false, classNam
         'grid h-5 w-5 shrink-0 place-items-center rounded-md transition-colors duration-150',
         state === 'done'
           ? 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]'
-          : 'bg-[rgb(var(--file-tile))] text-[rgb(var(--file-tile-fg))]',
+          : red
+            ? 'bg-[rgb(var(--file-pdf))] text-[rgb(var(--file-pdf-fg))]'
+            : 'bg-[rgb(var(--file-tile))] text-[rgb(var(--file-tile-fg))]',
         live &&
+          red &&
+          'group-hover/file:bg-[rgb(var(--file-pdf-fg))] group-hover/file:text-[rgb(var(--file-pdf))] group-focus-visible/file:bg-[rgb(var(--file-pdf-fg))] group-focus-visible/file:text-[rgb(var(--file-pdf))]',
+        live &&
+          !red &&
           kind === 'pdf' &&
           'group-hover/file:bg-[rgb(var(--file-pdf))] group-hover/file:text-[rgb(var(--file-pdf-fg))] group-focus-visible/file:bg-[rgb(var(--file-pdf))] group-focus-visible/file:text-[rgb(var(--file-pdf-fg))]',
         live &&
@@ -96,7 +107,11 @@ export interface PdfActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElem
   tooltip?: string
   /** `button` at the small button height (32px) instead of the default 40px. */
   compact?: boolean
+  tone?: PdfActionTone
 }
+
+const PDF_TONE =
+  'border border-[rgb(var(--file-pdf)/0.45)] bg-[rgb(var(--crayon-red-soft)/0.35)] text-[rgb(var(--crayon-red-ink))] hover:border-transparent hover:bg-[rgb(var(--file-pdf))] hover:text-[rgb(var(--file-pdf-fg))] focus-visible:border-transparent focus-visible:bg-[rgb(var(--file-pdf))] focus-visible:text-[rgb(var(--file-pdf-fg))]'
 
 const SIZE = {
   button:
@@ -119,6 +134,7 @@ export const PdfAction = forwardRef<HTMLButtonElement, PdfActionProps>(function 
     disabledReason,
     tooltip,
     compact = false,
+    tone = 'quiet',
     className,
     onClick,
     title,
@@ -166,12 +182,14 @@ export const PdfAction = forwardRef<HTMLButtonElement, PdfActionProps>(function 
         focusRing,
         SIZE[size],
         size === 'button' && compact && 'h-8 pl-1.5 pr-3',
+        tone === 'pdf' && !disabled && PDF_TONE,
+        tone === 'pdf' && size === 'icon' && 'h-10 w-10',
         disabled && 'cursor-not-allowed opacity-50 hover:bg-transparent',
         disabled && size === 'button' && 'hover:border-[rgb(var(--border-primary)/0.45)] hover:bg-[rgb(var(--background-secondary))]',
         className,
       )}
     >
-      <FileMark kind={kind} state={state} inert={disabled} />
+      <FileMark kind={kind} state={state} inert={disabled} tone={tone} />
       {size !== 'icon' && text && <span>{text}</span>}
       {size !== 'icon' && caret && <ChevronDown className="h-3.5 w-3.5 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />}
       {disabled && disabledReason && <span className="sr-only">{disabledReason}</span>}
