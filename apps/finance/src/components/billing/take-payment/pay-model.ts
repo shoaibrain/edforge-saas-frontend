@@ -7,6 +7,7 @@
 import type { Invoice } from '@edforge/types'
 import { daysPastDue, planRequests, repeatedFees, spreadOldestFirst, tender, type PaymentEntry, type PaymentMethod, type PaymentRequest } from '../../../lib/finance'
 import { roundMoney } from '../../../utils/amount'
+import { discountItems, discountPayload, type DiscountItem, type Discounts } from './counter-discount'
 
 export interface Child {
   studentId: string
@@ -29,6 +30,12 @@ export interface OwedLine {
   /** Repeats a fee the child already carries on an older invoice. */
   duplicate: boolean
   partPaid: boolean
+  /** Fee lines a counter discount can go on; invoices only. */
+  items?: DiscountItem[]
+  /** Owed before a counter discount, when one is given. */
+  gross?: number
+  /** Counter discount taken off `owed`. */
+  discount?: number
 }
 
 const openingKey = (studentId: string) => `opening:${studentId}`
@@ -55,6 +62,7 @@ export function owedLines(children: readonly Child[], onceFees: ReadonlySet<stri
         daysLate: Math.max(0, daysPastDue(inv.dueDate, schoolToday)),
         duplicate: extras.has(inv.id),
         partPaid: inv.amountPaid > 0,
+        items: discountItems(inv),
       })
     }
   }
@@ -98,12 +106,38 @@ export function allocate(lines: readonly OwedLine[], included: ReadonlySet<strin
   return { paying, applied: t.applied, change: t.change, overpaid: t.overpaid, toCollect, leftAfter: roundMoney(toCollect - t.applied), cleared, partPaid: part, byChild }
 }
 
-/** What Record sends: one request for up to 20 entries, more in chunks of 20. */
-export function requestsFor(lines: readonly OwedLine[], paying: ReadonlyMap<string, number>): PaymentRequest[] {
+/**
+ * What Record sends: one request for up to 20 entries, more in chunks of 20.
+ * An invoice with a counter discount goes with its request even when no money
+ * is applied to it (the discount clears it), and carries its discount lines.
+ */
+export function requestsFor(lines: readonly OwedLine[], paying: ReadonlyMap<string, number>, discounts: Discounts = new Map()): PaymentRequest[] {
+  const discounted = (l: OwedLine) => !!l.invoiceId && !!discountPayload(discounts.get(l.invoiceId))
   const entries: PaymentEntry[] = lines
-    .filter((l) => (paying.get(l.key) ?? 0) > 0)
-    .map((l) => (l.kind === 'invoice' ? { kind: 'invoice', invoiceId: l.invoiceId!, amount: paying.get(l.key)! } : { kind: 'opening_balance', studentId: l.studentId, amount: paying.get(l.key)! }))
-  return planRequests(entries).flatMap((req) => splitForeignBalances(req, lines))
+    .filter((l) => (paying.get(l.key) ?? 0) > 0 || discounted(l))
+    .map((l) =>
+      l.kind === 'invoice'
+        ? { kind: 'invoice', invoiceId: l.invoiceId!, amount: paying.get(l.key) ?? 0, ...(discounted(l) ? { keep: true } : {}) }
+        : { kind: 'opening_balance', studentId: l.studentId, amount: paying.get(l.key)! },
+    )
+  return planRequests(entries)
+    .flatMap((req) => splitForeignBalances(req, lines))
+    .map((req) => withDiscountLines(req, discounts))
+}
+
+function withDiscountLines(req: PaymentRequest, discounts: Discounts): PaymentRequest {
+  if ('invoiceId' in req) {
+    const d = discountPayload(discounts.get(req.invoiceId))
+    return d ? { ...req, ...d } : req
+  }
+  return {
+    ...req,
+    applications: req.applications.map((a) => {
+      if (!('invoiceId' in a)) return a
+      const d = discountPayload(discounts.get(a.invoiceId))
+      return d ? { ...a, ...d } : a
+    }),
+  }
 }
 
 /**

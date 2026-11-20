@@ -9,6 +9,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import { useDownloadReceiptPdf, useSchoolFamilies } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
+import { useIsConcessionApprover } from '@edforge/abac'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { backendPending } from '../../../lib/backend-pending'
@@ -35,6 +36,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const families = useSchoolFamilies(schoolId)
   const download = useDownloadReceiptPdf()
   const p = useTakePayment(schoolId, search)
+  // A counter discount is a concession: the same people who may adjust a charge.
+  const discountApprover = useIsConcessionApprover(schoolId)
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
   const sendPending = () => backendPending(k('pending.send'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
   const included = p.children.filter((c) => !p.left.has(c.studentId))
@@ -117,6 +120,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
                   lang={lang}
                   money={money}
                   onReviewDuplicates={(studentId) => void navigate({ to: '/accounts/$studentId', params: { studentId }, search: { tab: 'invoices' } as never })}
+                  {...(discountApprover ? { discounts: p.discounts, onDiscount: p.setDiscount } : {})}
                 />
               )}
             </div>

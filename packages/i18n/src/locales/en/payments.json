@@ -2682,7 +2682,10 @@
       "children_other": "{{count}} children",
       "clearsOnly": "clears {{cleared}} of {{total}}",
       "titleOne": "What {{who}} owes · {{count}} to collect",
-      "title": "What they owe · {{count}} to collect"
+      "title": "What they owe · {{count}} to collect",
+      "discount": "Discount",
+      "discounted": "Discount −{{amount}} · edit",
+      "toCollectAfter": "after {{amount}} discount"
     },
     "money": {
       "label": "Money in",
@@ -2728,7 +2731,8 @@
       "overpaid": "A {{method}} can't pay more than is owed",
       "cheque": "Type the cheque number",
       "reference": "Type the bank reference",
-      "date": "Pick the day it was received, today or before"
+      "date": "Pick the day it was received, today or before",
+      "discount": "Fix the discount first."
     },
     "paid": {
       "title_one": "{{amount}} recorded · {{count}} receipt",
@@ -2740,6 +2744,24 @@
       "open": "Open receipt"
     },
     "drawerOut": "paid out today, more than came in",
-    "findPlaceholder": "Search a student or a family"
+    "findPlaceholder": "Search a student or a family",
+    "discount": {
+      "title": "Discount on {{invoice}}",
+      "charges": "charges {{amount}}",
+      "off": "Off",
+      "offAria": "Discount on {{fee}}",
+      "reason": "Reason, printed on the receipt",
+      "reasonPlaceholder": "e.g. Sibling concession agreed with the principal",
+      "total": "{{amount}} off · {{left}} left to pay on this invoice",
+      "none": "Type the amount off a fee.",
+      "remove": "Remove discount",
+      "done": "Done",
+      "problem": {
+        "item": "At most {{max}} off this fee.",
+        "owed": "At most {{max}} off: that is what is still owed.",
+        "reason": "Add the reason."
+      },
+      "pending": "Taking a payment with a discount is waiting on the backend. Nothing was recorded."
+    }
   }
 }

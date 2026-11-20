@@ -52,13 +52,20 @@ export function tender(received: number, owed: number, method: PaymentMethod): T
 }
 
 export type PaymentEntry =
-  | { kind: 'invoice'; invoiceId: string; amount: number }
+  /** `keep`: send it even with nothing paid (a counter discount clears it). */
+  | { kind: 'invoice'; invoiceId: string; amount: number; keep?: boolean }
   | { kind: 'opening_balance'; studentId: string; amount: number }
 
+/** Counter discount on one invoice: amounts off its fee lines, and why. */
+export interface DiscountFields {
+  discounts?: Array<{ lineItemId: string; amount: number }>
+  discountReason?: string
+}
+
 export type PaymentRequest =
-  | { invoiceId: string; amount: number }
+  | ({ invoiceId: string; amount: number } & DiscountFields)
   | {
-      applications: Array<{ invoiceId: string; amount: number } | { targetType: 'opening_balance'; studentId: string; amount: number }>
+      applications: Array<({ invoiceId: string; amount: number } & DiscountFields) | { targetType: 'opening_balance'; studentId: string; amount: number }>
       amount: number
     }
 
@@ -74,7 +81,7 @@ export const MAX_ENTRIES_PER_REQUEST = 20
  */
 export function planRequests(entries: readonly PaymentEntry[]): PaymentRequest[] {
   // The server settles invoice debt before earlier balances: every invoice entry comes first.
-  const positive = entries.filter((e) => roundMoney(e.amount) > 0)
+  const positive = entries.filter((e) => roundMoney(e.amount) > 0 || (e.kind === 'invoice' && e.keep))
   const paid = [...positive.filter((e) => e.kind === 'invoice'), ...positive.filter((e) => e.kind !== 'invoice')]
   const chunks: PaymentEntry[][] = []
   for (let i = 0; i < paid.length; i += MAX_ENTRIES_PER_REQUEST) chunks.push(paid.slice(i, i + MAX_ENTRIES_PER_REQUEST))
