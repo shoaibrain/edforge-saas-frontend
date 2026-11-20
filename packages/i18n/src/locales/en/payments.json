@@ -2378,7 +2378,8 @@
         "student": "Student",
         "family": "Family",
         "grade": "Grade"
-      }
+      },
+      "none": "No student, family or grade matches \"{{query}}\"."
     },
     "account": {
       "label": "{{name}}'s account",

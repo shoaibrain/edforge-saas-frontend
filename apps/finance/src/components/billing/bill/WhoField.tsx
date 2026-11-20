@@ -41,7 +41,9 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
   const q = query.trim().toLowerCase()
-  const students = useSearchStudents(schoolId, q.length >= 2 ? q : '')
+  // The server matches one word, so it is asked for the first and the full name narrows what comes back.
+  const words = q.split(/\s+/).filter(Boolean)
+  const students = useSearchStudents(schoolId, q.length >= 2 ? (words[0] ?? '') : '')
   const picked = new Set(tokens.map(tokenKey))
 
   const options = useMemo<{ token: WhoToken; label: string; sub: string }[]>(() => {
@@ -53,7 +55,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
       .filter((f) => f.name.toLowerCase().includes(q))
       .slice(0, 5)
       .map((f) => ({ token: { kind: 'family', familyId: f.id, name: f.name } as WhoToken, label: f.name, sub: k('family') }))
-    const studentOptions = (students.data ?? []).slice(0, 8).map((s) => ({
+    const studentOptions = (students.data ?? []).filter((s) => words.every((w) => s.fullName.toLowerCase().includes(w) || (s.studentNumber ?? '').toLowerCase().includes(w))).slice(0, 8).map((s) => ({
       token: { kind: 'student', studentId: s.studentId, name: s.fullName, grade: s.currentGradeLevel, studentNumber: s.studentNumber } as WhoToken,
       label: s.fullName,
       sub: [gradeLabel(s.currentGradeLevel), s.studentNumber].filter(Boolean).join(' · '),
@@ -94,6 +96,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const tokenText = (token: WhoToken) => (token.kind === 'student' ? token.name : token.kind === 'family' ? token.name : gradeLabel(token.grade))
   const tokenSub = (token: WhoToken) => (token.kind === 'student' ? (token.grade ? gradeLabel(token.grade) : '') : token.kind === 'grade' ? String(token.count) : k('family'))
   const showList = open && options.length > 0
+  const showNone = open && q.length >= 2 && options.length === 0 && !students.isFetching
 
   return (
     <div className="flex flex-col gap-2">
@@ -157,6 +160,11 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
           </ul>
         )}
       </div>
+      {showNone && (
+        <p role="status" className="px-1 text-sm text-[rgb(var(--text-tertiary))]">
+          {k('none', { query: query.trim() })}
+        </p>
+      )}
       {quick.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
           <span>{k('quick')}</span>
