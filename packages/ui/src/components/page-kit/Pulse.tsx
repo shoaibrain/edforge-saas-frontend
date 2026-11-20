@@ -5,11 +5,11 @@
  * cards, which said the same things twice.
  */
 import type { ReactNode } from 'react'
-import { cn } from '@edforge/ui'
+import { cn } from '../../utils'
 
-export type Tone = 'blue' | 'violet' | 'orange' | 'teal' | 'gold' | 'red'
+export type PulseTone = 'blue' | 'violet' | 'orange' | 'teal' | 'gold' | 'red'
 
-const DOT: Record<Tone, string> = {
+const DOT: Record<PulseTone, string> = {
   blue: 'bg-[rgb(var(--crayon-blue))]',
   violet: 'bg-[rgb(var(--crayon-violet))]',
   orange: 'bg-[rgb(var(--crayon-orange))]',
@@ -18,7 +18,7 @@ const DOT: Record<Tone, string> = {
   red: 'bg-[rgb(var(--crayon-red))]',
 }
 
-const FLAG: Record<Tone, string> = {
+const FLAG: Record<PulseTone, string> = {
   blue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
   violet: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
   orange: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
@@ -49,7 +49,7 @@ export function PulseSection({
   caption,
   action,
 }: {
-  tone: Tone
+  tone: PulseTone
   label: string
   value?: ReactNode
   unit?: ReactNode
@@ -106,7 +106,7 @@ export function StackBar({ parts, label }: { parts: readonly StackPart[]; label:
 }
 
 /** A colour-coded filter: a count and a word, pressed while it filters what is below. */
-export function Flag({ tone, count, label, pressed, onClick, href }: { tone: Tone; count: number; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
+export function Flag({ tone, count, label, pressed, onClick, href }: { tone: PulseTone; count: number; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
   const cls = cn(
     'inline-flex h-9 items-center gap-2 rounded-lg border border-transparent px-3 text-sm font-semibold',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',

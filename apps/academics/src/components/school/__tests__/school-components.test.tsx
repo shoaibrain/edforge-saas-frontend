@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { Flag, PulseBand, PulseSection, StackBar } from '../Pulse'
+import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { SeatMeter, TodayChip } from '../Chips'
 import { seatState } from '../../../lib/school/seats'
 

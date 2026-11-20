@@ -1,0 +1,208 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+
+const toastInfo = vi.fn((..._args: unknown[]) => 'toast-id')
+const toastDismiss = vi.fn()
+vi.mock('sonner', () => ({ toast: { info: (...a: unknown[]) => toastInfo(...a), dismiss: (...a: unknown[]) => toastDismiss(...a) } }))
+
+import {
+  MonthStrip,
+  monthBarHeight,
+  PillSelect,
+  SearchPill,
+  QuickLookPanel,
+  QuickLookBlock,
+  QuickLookLine,
+  YearChip,
+  createBackendPending,
+  type MonthStripMonth,
+} from '../page-kit'
+import { PdfAction } from '../PdfAction'
+
+afterEach(() => {
+  cleanup()
+  toastInfo.mockClear()
+  toastDismiss.mockClear()
+})
+
+const MONTHS: MonthStripMonth[] = ['Baishakh', 'Jestha', 'Ashadh'].map((label, i) => ({
+  key: String(i),
+  label,
+  series: [
+    { tone: 'gold', value: (i + 1) * 100 },
+    { tone: 'teal', value: (i + 1) * 50 },
+  ],
+  value: `${(i + 1) * 100}`,
+  sub: `${50}%`,
+  now: i === 1,
+  later: i === 2,
+  ariaLabel: `${label}: ${(i + 1) * 100}`,
+}))
+
+function Strip({ initial = '1' }: { initial?: string | null }) {
+  const [value, setValue] = useState<string | null>(initial)
+  return (
+    <MonthStrip
+      months={MONTHS}
+      value={value}
+      onChange={setValue}
+      label="Month"
+      nowLabel="Now"
+      all={{ label: 'All year', value: '600', sub: '50%', ariaLabel: 'All year: 600' }}
+    />
+  )
+}
+
+describe('MonthStrip', () => {
+  it('is a radio group with the picked month checked and the current month marked', () => {
+    render(<Strip />)
+    expect(screen.getByRole('radiogroup', { name: 'Month' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Jestha: 200' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Baishakh: 100' }).getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('keeps one tab stop and moves with the arrow keys, Home and End', () => {
+    render(<Strip />)
+    const radios = screen.getAllByRole('radio')
+    expect(radios.filter((r) => r.getAttribute('tabindex') === '0')).toHaveLength(1)
+    const jestha = screen.getByRole('radio', { name: 'Jestha: 200' })
+    jestha.focus()
+    fireEvent.keyDown(jestha, { key: 'ArrowRight' })
+    expect(screen.getByRole('radio', { name: 'Ashadh: 300' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Ashadh: 300' }), { key: 'End' })
+    expect(screen.getByRole('radio', { name: 'All year: 600' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'All year: 600' }), { key: 'Home' })
+    expect(screen.getByRole('radio', { name: 'Baishakh: 100' }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('picks the whole year with null', async () => {
+    render(<Strip />)
+    await userEvent.click(screen.getByRole('radio', { name: 'All year: 600' }))
+    expect(screen.getByRole('radio', { name: 'All year: 600' }).getAttribute('aria-checked')).toBe('true')
+  })
+})
+
+describe('monthBarHeight', () => {
+  it('scales to the tallest and never draws less than a baseline', () => {
+    expect(monthBarHeight(100, 100)).toBe(56)
+    expect(monthBarHeight(50, 100)).toBe(28)
+    expect(monthBarHeight(0, 100)).toBe(2)
+    expect(monthBarHeight(1, 100000)).toBe(2)
+    expect(monthBarHeight(10, 0)).toBe(2)
+  })
+})
+
+describe('PillSelect', () => {
+  it('names itself with its filter and value, and changes on pick', async () => {
+    const onChange = vi.fn()
+    render(<PillSelect label="Grade" value="all" options={[{ value: 'all', label: 'All' }, { value: '9', label: 'Grade 9' }]} onChange={onChange} />)
+    const button = screen.getByRole('button', { name: 'Grade: All' })
+    await userEvent.click(button)
+    await userEvent.click(await screen.findByRole('option', { name: 'Grade 9' }))
+    expect(onChange).toHaveBeenCalledWith('9')
+  })
+})
+
+describe('SearchPill', () => {
+  it('reports typing and clears', async () => {
+    function Box() {
+      const [q, setQ] = useState('')
+      return <SearchPill value={q} onChange={setQ} placeholder="Invoice, student or guardian" />
+    }
+    render(<Box />)
+    const input = screen.getByRole('searchbox', { name: 'Invoice, student or guardian' })
+    await userEvent.type(input, 'Aarohi')
+    expect((input as HTMLInputElement).value).toBe('Aarohi')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect((input as HTMLInputElement).value).toBe('')
+  })
+})
+
+describe('QuickLookPanel', () => {
+  it('closes on Esc and hands focus back', () => {
+    const onClose = vi.fn()
+    const returnFocus = vi.fn()
+    render(
+      <QuickLookPanel label="Invoice quick look" title="INV-1" onClose={onClose} closeLabel="Close quick look" returnFocus={returnFocus}>
+        <QuickLookBlock title="On this invoice">
+          <QuickLookLine label="Transport" sub="INV-1" value="900" />
+        </QuickLookBlock>
+      </QuickLookPanel>,
+    )
+    const panel = screen.getByRole('complementary', { name: 'Invoice quick look' })
+    fireEvent.keyDown(panel, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(returnFocus).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { name: 'On this invoice' })).toBeTruthy()
+  })
+
+  it('closes from its button', async () => {
+    const onClose = vi.fn()
+    render(<QuickLookPanel label="Receipt quick look" title="RCP-1" onClose={onClose} closeLabel="Close quick look" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Close quick look' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('YearChip', () => {
+  it('uses the words it is given', () => {
+    render(
+      <YearChip
+        years={[{ yearId: 'y1', name: '2083', isCurrent: true }]}
+        value="y1"
+        onChange={() => {}}
+        hue="gold"
+        labels={{ label: 'Year', current: 'Current', closed: 'Closed', change: (y, s) => `Academic year ${y}, ${s}. Change year` }}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Academic year 2083, Current. Change year' })).toBeTruthy()
+  })
+})
+
+describe('createBackendPending', () => {
+  let info: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    info = vi.spyOn(console, 'info').mockImplementation(() => {})
+  })
+  afterEach(() => info.mockRestore())
+
+  it('logs every endpoint and toasts once per feature', () => {
+    const { backendPending, resetBackendPendingForTest } = createBackendPending<'GET /a' | 'GET /b'>()
+    backendPending('Month report', ['GET /a', 'GET /b'])
+    backendPending('Month report', ['GET /a'])
+    expect(info).toHaveBeenCalledTimes(3)
+    expect(toastInfo).toHaveBeenCalledTimes(1)
+    resetBackendPendingForTest()
+    backendPending('Month report', ['GET /a'])
+    expect(toastInfo).toHaveBeenCalledTimes(2)
+  })
+
+  it('answers every click when asked, replacing the last toast', () => {
+    const { backendPending } = createBackendPending<'POST /send'>()
+    backendPending('Send', ['POST /send'], { everyClick: true })
+    backendPending('Send', ['POST /send'], { everyClick: true })
+    expect(toastInfo).toHaveBeenCalledTimes(2)
+    expect(toastDismiss).toHaveBeenCalledWith('toast-id')
+  })
+
+  it('keeps instances apart', () => {
+    const a = createBackendPending<'X'>()
+    const b = createBackendPending<'X'>()
+    a.backendPending('Same', ['X'])
+    b.backendPending('Same', ['X'])
+    expect(toastInfo).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('PdfAction pdf tone', () => {
+  it('rests with a red tile and keeps the quiet tone as the default', () => {
+    const { rerender } = render(<PdfAction label="Receipt PDF" />)
+    const quiet = screen.getByRole('button', { name: 'Receipt PDF' }).querySelector('[data-file-mark]') as HTMLElement
+    expect(quiet.className).toContain('--file-tile')
+    rerender(<PdfAction label="Receipt PDF" tone="pdf" />)
+    const red = screen.getByRole('button', { name: 'Receipt PDF' }).querySelector('[data-file-mark]') as HTMLElement
+    expect(red.className).toContain('bg-[rgb(var(--file-pdf))]')
+  })
+})

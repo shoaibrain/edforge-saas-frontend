@@ -30,7 +30,7 @@ import {
 } from '../../../lib/school/curriculum'
 import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { ICON_BUTTON } from '../classrooms/styles'
-import { Flag, PulseBand, PulseSection, StackBar } from '../Pulse'
+import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { GROUP_STYLE, gradeName, type Translate } from './labels'
 import { useCurriculumData } from './useCurriculumData'
 
