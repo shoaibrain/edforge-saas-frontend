@@ -2326,7 +2326,8 @@
       "refund": "Refund",
       "void": "Void payment",
       "twice": "{{receipt}} and {{other}} paid the same amount on the same invoice within minutes. Void one if the family paid once.",
-      "refundedLine": "Refunded"
+      "refundedLine": "Refunded",
+      "voidedLine": "Voided · nothing kept"
     },
     "selection": {
       "region": "Selected payments",

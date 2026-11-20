@@ -134,7 +134,7 @@ export function PaymentsList(p: PaymentsListProps) {
                     <b className="font-semibold text-[rgb(var(--text-primary))]">{title}</b>
                     {title !== dayLabel(d.day, p.calendar, p.lang) && <span className="text-[rgb(var(--text-secondary))]">{dayLabel(d.day, p.calendar, p.lang)}</span>}
                     <span className="ml-auto text-xs text-[rgb(var(--text-tertiary))]">
-                      {k('table.daySum', { count: d.totals.count, kept: p.money(d.totals.kept), cash: p.money(d.totals.cash) })}
+                      {k('table.daySum', { count: d.payments.length, kept: p.money(d.totals.kept), cash: p.money(d.totals.cash) })}
                     </span>
                   </span>
                 </th>

@@ -128,7 +128,7 @@ export function PaymentsBand(p: PaymentsBandProps) {
               <MonthStripKey tone="orange">{k('strip.cash')}</MonthStripKey>
               <MonthStripKey tone="blue">{k('strip.bank')}</MonthStripKey>
               <MonthStripKey tone="violet">{k('strip.cheque')}</MonthStripKey>
-              <MonthStripKey tone="teal">{k('strip.online')}</MonthStripKey>
+              {view.year.online > 0 && <MonthStripKey tone="teal">{k('strip.online')}</MonthStripKey>}
               <span>{k('strip.count')}</span>
             </>
           }
