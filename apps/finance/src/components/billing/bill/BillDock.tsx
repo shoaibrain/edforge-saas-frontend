@@ -53,7 +53,7 @@ export function BillDock(p: BillDockProps) {
         </div>
         <Switch checked={p.showEarlier} onChange={p.onShowEarlier} label={k('earlier')} size="sm" />
       </div>
-      <div className="flex min-w-0 flex-none items-center gap-3">
+      <div className="ml-auto flex min-w-0 flex-none items-center gap-3">
         <div className="min-w-0 max-w-sm text-right text-sm">
           <p className="font-bold tabular-nums text-[rgb(var(--text-primary))]">{p.total}</p>
           <p className={cn('truncate', p.blocked ? 'text-[rgb(var(--state-warning-fg))]' : 'text-[rgb(var(--text-secondary))]')} title={p.blocked ?? p.sub}>
