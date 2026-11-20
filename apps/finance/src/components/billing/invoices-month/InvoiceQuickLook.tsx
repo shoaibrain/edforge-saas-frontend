@@ -42,7 +42,11 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
   const days = daysPastDue(inv.dueDate, p.schoolToday)
   const pct = inv.grandTotal > 0 ? Math.min(100, Math.round((inv.amountPaid / inv.grandTotal) * 100)) : 0
   const due = `${dayLabel(inv.dueDate, p.calendar, p.lang)}${p.calendar === 'bs' ? ` · ${adShort(inv.dueDate, p.lang)}` : ''}`
-  const history = [...(inv.statusHistory ?? [])].sort((a, b) => (a.changedAt < b.changedAt ? 1 : -1))
+  // Newest first, one line per change of status: repeated entries for the same status are merged.
+  const history = [...(inv.statusHistory ?? [])]
+    .sort((a, b) => (a.changedAt < b.changedAt ? -1 : 1))
+    .filter((h, i, all) => i === 0 || all[i - 1]?.to !== h.to)
+    .reverse()
 
   return (
     <QuickLookPanel

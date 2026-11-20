@@ -244,6 +244,7 @@ export default function InvoicesPage() {
                 gradeLabel={gradeLabel}
                 money={money}
                 onOpen={openQuickLook}
+                compact={!!quick}
                 selected={picked}
                 onToggle={toggle}
                 onToggleAll={toggleAll}
@@ -279,7 +280,7 @@ export default function InvoicesPage() {
               )}
               </div>
               {picked.size > 0 && (
-                <div className="sticky bottom-4 z-10">
+                <div className="sticky bottom-4 z-10 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-elevated))] p-1 shadow-lg">
                   <SelectionContextBar
                     selectedCount={picked.size}
                     totalCount={view.rows.length}

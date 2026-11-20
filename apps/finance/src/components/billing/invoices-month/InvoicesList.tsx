@@ -29,6 +29,8 @@ export interface InvoicesListProps {
   selected: ReadonlySet<string>
   onToggle: (id: string) => void
   onToggleAll: (ids: string[], on: boolean) => void
+  /** A quick look is open beside the list: drop the Paid column, which the panel shows. */
+  compact?: boolean
 }
 
 const STATUS_TONE: Record<string, string> = {
@@ -44,7 +46,7 @@ const STATUS_TONE: Record<string, string> = {
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
-export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, pageSize = 50, selected, onToggle, onToggleAll }: InvoicesListProps) {
+export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, pageSize = 50, selected, onToggle, onToggleAll, compact = false }: InvoicesListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const [limit, setLimit] = useState(pageSize)
@@ -99,19 +101,21 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
             </span>
           </span>
         </td>
+        {!compact && (
         <td className={TD}>
-          {draft ? (
-            <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
-          ) : (
-            <span className="flex items-center gap-2">
-              <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
-                <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+            {draft ? (
+              <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
+                  <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+                </span>
+                <span className="whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { paid: money(inv.amountPaid), total: money(inv.grandTotal) })}</span>
               </span>
-              <span className="whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { paid: money(inv.amountPaid), total: money(inv.grandTotal) })}</span>
-            </span>
-          )}
-        </td>
-        <td className={cn(TD, 'text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
+            )}
+          </td>
+        )}
+        <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
         <td className={TD}>
           <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dayLabel(inv.dueDate, calendar, lang)}</span>
           {bs && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(inv.dueDate, lang)}</span>}
@@ -146,12 +150,12 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
       <table className="w-full table-fixed">
         <colgroup>
           <col className="w-10" />
-          <col className="w-[17%]" />
-          <col className="w-[25%]" />
-          <col className="w-[21%]" />
-          <col className="w-[11%]" />
-          <col className="w-[14%]" />
-          <col className="w-[12%]" />
+          <col className={compact ? 'w-[22%]' : 'w-[17%]'} />
+          <col className={compact ? 'w-[30%]' : 'w-[25%]'} />
+          {!compact && <col className="w-[21%]" />}
+          <col className={compact ? 'w-[15%]' : 'w-[11%]'} />
+          <col className={compact ? 'w-[18%]' : 'w-[14%]'} />
+          <col className={compact ? 'w-[15%]' : 'w-[12%]'} />
         </colgroup>
         <thead className="bg-[rgb(var(--background-primary))]">
           <tr>
@@ -166,7 +170,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
             </th>
             <th scope="col" className={TH}>{k('table.invoice')}</th>
             <th scope="col" className={TH}>{k('table.student')}</th>
-            <th scope="col" className={TH}>{k('table.paid')}</th>
+            {!compact && <th scope="col" className={TH}>{k('table.paid')}</th>}
             <th scope="col" className={cn(TH, 'text-right')}>{k('table.owed')}</th>
             <th scope="col" className={TH}>{k('table.due')}</th>
             <th scope="col" className={TH}>{k('table.status')}</th>
@@ -176,7 +180,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
           groupByStudent(shown).map((g) => (
             <tbody key={g.studentId}>
               <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.6)]">
-                <th scope="rowgroup" colSpan={7} className="px-3 py-2 text-left text-sm font-normal">
+                <th scope="rowgroup" colSpan={compact ? 6 : 7} className="px-3 py-2 text-left text-sm font-normal">
                   <b className="font-semibold text-[rgb(var(--text-primary))]">{g.studentName}</b>
                   {g.grade && <span className="ml-2 text-[rgb(var(--text-secondary))]">{gradeLabel(g.grade)}</span>}
                   <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{k('table.groupSum', { count: g.invoices.length, owed: money(g.owed) })}</span>
