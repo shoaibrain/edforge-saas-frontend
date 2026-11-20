@@ -97,7 +97,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex items-baseline justify-between text-xs">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
-                  {k('owed.title', { who: included.length === 1 ? included[0]!.name.split(' ')[0] : k('owed.they'), count: p.included.size })}
+                  {included.length === 1 ? k('owed.titleOne', { who: included[0]!.name.split(' ')[0], count: p.included.size }) : k('owed.title', { count: p.included.size })}
                 </h2>
                 <span className="text-[rgb(var(--text-secondary))]">{k('owed.oldestFirst')}</span>
               </div>

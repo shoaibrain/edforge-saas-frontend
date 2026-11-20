@@ -118,7 +118,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
             {p.amount <= 0
               ? k('nothing')
               : a.overpaid
-                ? k('overpaid', { method: methodWord, amount: p.money(a.toCollect) })
+                ? k('overpaid', { method: methodWord.toLowerCase(), amount: p.money(a.toCollect) })
                 : [a.partPaid > 0 ? k('clears', { cleared: a.cleared, total: p.ticked, part: a.partPaid }) : k('clearsOnly', { cleared: a.cleared, total: p.ticked }), a.leftAfter > 0 ? k('stillOwed', { amount: p.money(a.leftAfter) }) : '', a.change > 0 ? k('change', { amount: p.money(a.change) }) : ''].filter(Boolean).join(' ')}
           </p>
         </div>
@@ -188,7 +188,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
           </button>
         )}
 
-        <Button size="lg" onClick={p.onRecord} disabled={p.busy} aria-describedby={p.blocked ? 'take-payment-blocked' : undefined}>
+        <Button size="lg" variant={p.blocked ? 'secondary' : 'primary'} onClick={p.onRecord} disabled={p.busy} aria-describedby={p.blocked ? 'take-payment-blocked' : undefined}>
           {p.blocked ?? k('record', { amount: p.money(a.applied), method: methodWord.toLowerCase() })}
         </Button>
         {p.blocked && <span id="take-payment-blocked" className="sr-only">{p.blocked}</span>}

@@ -2535,7 +2535,9 @@
       "already_other": "{{count}} already billed",
       "unavailable_one": "{{count}} student could not be priced and is left out.",
       "unavailable_other": "{{count}} students could not be priced and are left out.",
-      "perMonth": "{{count}} months picked: each student gets one invoice per month."
+      "perMonth": "{{count}} months picked: each student gets one invoice per month.",
+      "eachSome": "{{count}} at {{amount}}",
+      "byAgreement": "{{count}} by agreement"
     },
     "dock": {
       "due": "Due",
@@ -2619,8 +2621,6 @@
       "addPlaceholder": "Search a student"
     },
     "owed": {
-      "title_one": "What {{who}} owes · {{count}} to collect",
-      "title_other": "What {{who}} owe · {{count}} to collect",
       "they": "they",
       "oldestFirst": "The oldest due is paid first. Untick a row to leave it.",
       "fee": "Fee",
@@ -2656,7 +2656,9 @@
       "review": "Review and cancel",
       "children_one": "{{count}} child",
       "children_other": "{{count}} children",
-      "clearsOnly": "clears {{cleared}} of {{total}}"
+      "clearsOnly": "clears {{cleared}} of {{total}}",
+      "titleOne": "What {{who}} owes · {{count}} to collect",
+      "title": "What they owe · {{count}} to collect"
     },
     "money": {
       "label": "Money in",

@@ -2535,7 +2535,9 @@
       "already_other": "{{count}} बिल भइसकेका",
       "unavailable_one": "{{count}} विद्यार्थीको मूल्य निकाल्न सकिएन, छुटाइयो।",
       "unavailable_other": "{{count}} विद्यार्थीको मूल्य निकाल्न सकिएन, छुटाइए।",
-      "perMonth": "{{count}} महिना छानिए: हरेक विद्यार्थीलाई महिनैपिच्छे एक बिल।"
+      "perMonth": "{{count}} महिना छानिए: हरेक विद्यार्थीलाई महिनैपिच्छे एक बिल।",
+      "eachSome": "{{count}} जना {{amount}} मा",
+      "byAgreement": "{{count}} सम्झौताबाट"
     },
     "dock": {
       "due": "बुझाउने",
@@ -2619,8 +2621,6 @@
       "addPlaceholder": "विद्यार्थी खोज्नुहोस्"
     },
     "owed": {
-      "title_one": "{{who}} को बाँकी · {{count}} उठाउन",
-      "title_other": "{{who}} को बाँकी · {{count}} उठाउन",
       "they": "उनीहरू",
       "oldestFirst": "सबैभन्दा पुरानो पहिले तिरिन्छ। छोड्न पङ्क्ति हटाउनुहोस्।",
       "fee": "शुल्क",
@@ -2656,7 +2656,9 @@
       "review": "हेरेर रद्द गर्नुहोस्",
       "children_one": "{{count}} बच्चा",
       "children_other": "{{count}} बच्चा",
-      "clearsOnly": "{{total}} मध्ये {{cleared}} चुक्ता"
+      "clearsOnly": "{{total}} मध्ये {{cleared}} चुक्ता",
+      "titleOne": "{{who}} को बाँकी · {{count}} उठाउन",
+      "title": "उनीहरूको बाँकी · {{count}} उठाउन"
     },
     "money": {
       "label": "आएको रकम",

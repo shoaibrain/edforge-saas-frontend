@@ -145,7 +145,7 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
           : amount <= 0
             ? t('takePayment.blocked.amount')
             : allocation.overpaid
-              ? t('takePayment.blocked.overpaid', { method: t(`paymentsMonth.methods.${method}`) })
+              ? t('takePayment.blocked.overpaid', { method: t(`paymentsMonth.methods.${method}`).toLowerCase() })
               : referenceMissing
                 ? t(method === 'cheque' ? 'takePayment.blocked.cheque' : 'takePayment.blocked.reference')
                 : isFuturePaidDate(paidDate, today) || !paidDate

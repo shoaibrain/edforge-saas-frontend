@@ -244,7 +244,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
               head={k('preview.stackHead', { count: studentsBilled })}
               sub={k('preview.stackSub', { label: p.labels.join(', ') })}
               total={p.manySide.total}
-              grades={p.manySide.grades.map((g) => ({ grade: g.grade, name: gradeLabel(g.grade), sub: [k('preview.gradeNew', { count: g.invoices }), g.eachAmount !== undefined ? k('preview.each', { amount: money(g.eachAmount) }) : '', g.duplicates > 0 ? k('preview.already', { count: g.duplicates }) : ''].filter(Boolean).join(' · '), total: g.total }))}
+              grades={p.manySide.grades.map((g) => ({ grade: g.grade, name: gradeLabel(g.grade), sub: [k('preview.gradeNew', { count: g.invoices }), g.eachAmount !== undefined ? (g.agreementPriced > 0 ? k('preview.eachSome', { count: g.invoices - g.agreementPriced, amount: money(g.eachAmount) }) : k('preview.each', { amount: money(g.eachAmount) })) : '', g.agreementPriced > 0 ? k('preview.byAgreement', { count: g.agreementPriced }) : '', g.duplicates > 0 ? k('preview.already', { count: g.duplicates }) : ''].filter(Boolean).join(' · '), total: g.total }))}
               warnings={[...(p.manySide.unavailable > 0 ? [k('preview.unavailable', { count: p.manySide.unavailable })] : []), ...(p.labels.length > 1 ? [k('preview.perMonth', { count: p.labels.length })] : [])]}
               checking={p.manySide.checking}
               money={money}
