@@ -2219,7 +2219,9 @@
       "bank": "Bank transfer",
       "cheque": "Cheque",
       "online": "Online",
-      "count": "payments"
+      "count": "payments",
+      "aria_one": "{{month}}: {{kept}} collected on {{count}} payment",
+      "allAria_one": "All year: {{kept}} collected on {{count}} payment"
     },
     "collected": {
       "label": "Collected in {{month}}",
