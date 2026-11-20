@@ -7,14 +7,17 @@
 import { useMemo, useRef } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { getAsyncBulkJob, useBulkGenerateInvoices, useBulkPreviewByGrade, type GradePreviewRequest } from '@edforge/finance-services'
-import { bulkReach, cycleOf, type PeriodKind, type ResolvedWho } from '../../../lib/finance'
+import { bulkReach, chunkIds, cycleOf, type PeriodKind, type ResolvedWho } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import type { CatalogFee } from '../generate-invoice/catalog'
 import { feeApplies, resolveCustomLineItems } from '../generate-invoice/compute'
 import { buildBatchDto, serverGradeCheck, type GradeCheck } from '../generate-invoice/generate-dto'
 import type { CustomLine, InvoiceSettings } from '../generate-invoice/types'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
-import { waitForJob } from './bill-run'
+import { PartialRunError, waitForJob } from './bill-run'
+
+/** The server answers a run of up to 25 students at once; more go to a background job. */
+export const SYNC_GROUP = 25
 import type { BillChoices, BillSide, SideRow } from './bill-side'
 
 export function useBillMany(args: {
@@ -81,9 +84,9 @@ export function useBillMany(args: {
   })
 
   const keys = useRef(new Map<string, string>())
-  const make = async (label: string) => {
-    if (!who.target) throw new Error('nobody')
-    const dto = buildBatchDto({ target: who.target, feeStructureIds: ticked.map((r) => r.fee.id), customLines: choices.oneOffs as CustomLine[], settings: { ...settings, billingPeriod: label }, fallbackName })
+  /** One group of students: answered at once by the server (25 or fewer never go to the background). */
+  const makeGroup = async (label: string, studentIds: string[]) => {
+    const dto = buildBatchDto({ target: { kind: 'students', studentIds }, feeStructureIds: ticked.map((r) => r.fee.id), customLines: choices.oneOffs as CustomLine[], settings: { ...settings, billingPeriod: label }, fallbackName })
     const signature = JSON.stringify(dto)
     if (!keys.current.has(signature)) keys.current.set(signature, crypto.randomUUID())
     try {
@@ -93,13 +96,42 @@ export function useBillMany(args: {
         const failed = Array.isArray(result.errors) ? result.errors.length : 0
         return { created: result.generated, skipped: result.skipped, failed, invoiceIds: result.invoiceIds ?? [] }
       }
-      const job = await waitForJob(() => getAsyncBulkJob(schoolId, 'invoices', result.jobId))
-      if (job.status === 'failed') throw new Error(job.error ?? t('bill.done.jobFailed'))
+      let job: Awaited<ReturnType<typeof getAsyncBulkJob>>
+      try {
+        job = await waitForJob(() => getAsyncBulkJob(schoolId, 'invoices', result.jobId), undefined, 2000, 60)
+      } catch {
+        // The run was accepted and goes on on the server; only its progress could not be read.
+        throw new Error(t('bill.done.backgroundUnknown', { label }))
+      }
+      if (job.status !== 'succeeded') throw new Error(job.error ?? t('bill.done.backgroundUnknown', { label }))
       return { created: job.succeeded, skipped: job.skipped, failed: job.failed, invoiceIds: job.invoiceIds ?? [] }
     } catch (err) {
       if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
       throw err
     }
+  }
+
+  /**
+   * A label for everyone picked, in groups of SYNC_GROUP students. The server
+   * moves a larger run to a background job, and those jobs don't start on
+   * the current backend, so the page never asks for one. A failed group
+   * keeps what the groups before it made.
+   */
+  const make = async (label: string) => {
+    if (who.studentIds.length === 0) throw new Error(t('bill.done.noStudents'))
+    const made = { created: 0, skipped: 0, failed: 0, invoiceIds: [] as string[] }
+    for (const group of chunkIds(who.studentIds, SYNC_GROUP)) {
+      try {
+        const r = await makeGroup(label, group)
+        made.created += r.created
+        made.skipped += r.skipped
+        made.failed += r.failed
+        made.invoiceIds.push(...r.invoiceIds)
+      } catch (err) {
+        throw new PartialRunError(made, err)
+      }
+    }
+    return made
   }
 
   const unavailable = reach.unavailable.length

@@ -15,6 +15,17 @@ const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): T | undefin
   const s = str(v)
   return s && (allowed as readonly string[]).includes(s) ? (s as T) : undefined
 }
+export const PAGE_SIZES = [25, 50, 100] as const
+export type PageSize = (typeof PAGE_SIZES)[number]
+/** A 1-based page number; page 1 is the default and is left out of the URL. */
+const pageNo = (v: unknown): number | undefined => {
+  const n = Number(str(v))
+  return Number.isInteger(n) && n > 1 ? n : undefined
+}
+const pageSize = (v: unknown): PageSize | undefined => {
+  const n = Number(str(v))
+  return (PAGE_SIZES as readonly number[]).includes(n) ? (n as PageSize) : undefined
+}
 const flag = (v: unknown): true | undefined => (v === true || v === 'true' || v === '1' || v === 1 ? true : undefined)
 /** `month` is a month key ("2083-08") or "all" for the whole year. */
 const month = (v: unknown): string | undefined => {
@@ -40,6 +51,8 @@ export interface InvoicesSearch {
   flag?: (typeof INVOICE_FLAGS)[number]
   q?: string
   sel?: string
+  page?: number
+  size?: PageSize
   /** Existing links from batch results and dashboards. */
   status?: (typeof INVOICE_LEGACY_STATUSES)[number]
   /** Existing links from agreement pages. */
@@ -61,6 +74,8 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
     flag: oneOf(raw.flag, INVOICE_FLAGS),
     q: str(raw.q),
     sel: str(raw.sel),
+    page: pageNo(raw.page),
+    size: pageSize(raw.size),
     status: oneOf(raw.status, INVOICE_LEGACY_STATUSES),
     agreementChainId: str(raw.agreementChainId),
     agreementTitle: str(raw.agreementTitle),
@@ -80,6 +95,8 @@ export interface PaymentsSearch {
   flag?: (typeof PAYMENT_FLAGS)[number]
   q?: string
   sel?: string
+  page?: number
+  size?: PageSize
 }
 
 export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
@@ -93,7 +110,38 @@ export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
     flag: oneOf(raw.flag, PAYMENT_FLAGS),
     q: str(raw.q),
     sel: str(raw.sel),
+    page: pageNo(raw.page),
+    size: pageSize(raw.size),
   }
+}
+
+/**
+ * Patch the list URL: any change to what is listed goes back to page 1, while
+ * opening a row or turning a page keeps the page.
+ */
+export function withPageReset<T extends { page?: number; sel?: string; size?: PageSize }>(patch: Partial<T>): Partial<T> {
+  const keepsPage = Object.keys(patch).every((key) => key === 'sel' || key === 'page')
+  return keepsPage ? patch : { page: undefined, ...patch }
+}
+
+export interface PageSlice<T> {
+  rows: T[]
+  /** The page shown, clamped into range. */
+  page: number
+  pages: number
+  /** 1-based positions of the first and last row shown; 0 when empty. */
+  from: number
+  to: number
+  total: number
+}
+
+export function pageOf<T>(rows: readonly T[], page: number | undefined, size: number): PageSlice<T> {
+  const total = rows.length
+  const pages = Math.max(1, Math.ceil(total / size))
+  const at = Math.min(Math.max(1, page ?? 1), pages)
+  const start = (at - 1) * size
+  const shown = rows.slice(start, start + size)
+  return { rows: shown, page: at, pages, from: total ? start + 1 : 0, to: start + shown.length, total }
 }
 
 export interface BillSearch {

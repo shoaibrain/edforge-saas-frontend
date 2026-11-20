@@ -4,12 +4,13 @@
  * the status in words. Rows open by click or Enter. "By student" groups rows
  * under each student with what they owe.
  */
-import { Fragment, useState, type KeyboardEvent } from 'react'
+import { Fragment, type KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, cn } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
+import { Avatar, Pager, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
-import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
+import { adShort, dayLabel, daysPastDue, isLate, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
 import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
 
 export interface InvoicesListProps {
@@ -25,7 +26,10 @@ export interface InvoicesListProps {
   selectedId?: string
   emptyText: string
   onClear?: () => void
-  pageSize?: number
+  page?: number
+  size: number
+  onPage: (page: number) => void
+  onSize: (size: number) => void
   selected: ReadonlySet<string>
   onToggle: (id: string) => void
   onToggleAll: (ids: string[], on: boolean) => void
@@ -46,11 +50,11 @@ const STATUS_TONE: Record<string, string> = {
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
-export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, pageSize = 50, selected, onToggle, onToggleAll, compact = false }: InvoicesListProps) {
+export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, page, size, onPage, onSize, selected, onToggle, onToggleAll, compact = false }: InvoicesListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
-  const [limit, setLimit] = useState(pageSize)
-  const shown = rows.slice(0, limit)
+  const slice = pageOf(rows, page, size)
+  const shown = slice.rows
   const bs = calendar === 'bs'
 
   const onKey = (e: KeyboardEvent<HTMLTableRowElement>, inv: Invoice) => {
@@ -72,7 +76,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         key={inv.id}
         data-row-id={inv.id}
         tabIndex={0}
-        aria-label={k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: draft ? k('table.notIssued') : money(inv.amountDue), status })}
+        aria-label={k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: draft ? `${money(inv.grandTotal)} ${k('table.notIssued')}` : money(inv.amountDue), status })}
         aria-selected={selectedId === inv.id || undefined}
         onClick={() => onOpen(inv)}
         onKeyDown={(e) => onKey(e, inv)}
@@ -91,7 +95,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         </td>
         <td className={TD}>
           <span className="flex items-center gap-2.5">
-            <Avatar name={inv.studentName} size="sm" />
+            <Avatar name={inv.studentName} src={avatarUrl('student', inv.studentId)} size="sm" />
             <span className="min-w-0">
               <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</span>
               <span className="block text-xs text-[rgb(var(--text-secondary))]">
@@ -115,7 +119,18 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
             )}
           </td>
         )}
-        <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
+        <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>
+          {draft ? (
+            <>
+              <span className="block font-semibold text-[rgb(var(--text-secondary))]">{money(inv.grandTotal)}</span>
+              <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
+            </>
+          ) : inv.amountDue > 0 ? (
+            money(inv.amountDue)
+          ) : (
+            '—'
+          )}
+        </td>
         <td className={TD}>
           <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dayLabel(inv.dueDate, calendar, lang)}</span>
           {bs && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(inv.dueDate, lang)}</span>}
@@ -195,18 +210,26 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
           </tbody>
         )}
       </table>
-      <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
-        <span>{k('footer.shown', { shown: shown.length, total: rows.length })}</span>
-        {rows.length > limit && (
-          <button
-            type="button"
-            className="inline-flex h-8 items-center rounded-full border border-[rgb(var(--border-primary)/0.45)] px-3.5 font-semibold text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-primary)/0.75)]"
-            onClick={() => setLimit((n) => n + pageSize)}
-          >
-            {k('footer.more', { count: Math.min(pageSize, rows.length - limit) })}
-          </button>
-        )}
-      </div>
+      <Pager
+        className="border-t border-[rgb(var(--border-secondary))] px-4 py-3"
+        page={slice.page}
+        pages={slice.pages}
+        from={slice.from}
+        to={slice.to}
+        total={slice.total}
+        size={size}
+        sizes={PAGE_SIZES}
+        onPage={onPage}
+        onSize={onSize}
+        labels={{
+          range: (from, to, total) => k('footer.range', { from, to, total }),
+          rowsPerPage: k('footer.rowsPerPage'),
+          previous: k('footer.previous'),
+          next: k('footer.next'),
+          page: (n) => k('footer.page', { page: n }),
+          nav: k('footer.nav'),
+        }}
+      />
     </div>
   )
 }

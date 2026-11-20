@@ -1,10 +1,11 @@
 /** After Record: each receipt made, print it, send it (waiting on the backend), take another; a failed request says what was not recorded. */
 import { CheckCircle2, AlertTriangle } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { Link } from '@tanstack/react-router'
 import { Button } from '@edforge/ui'
 import type { PayResult } from './useTakePayment'
 
-export function PaidPanel({ result, money, onOpen, onSend, onAnother }: { result: PayResult; money: (n: number) => string; onOpen: (paymentId: string) => void; onSend: () => void; onAnother: () => void }) {
+export function PaidPanel({ result, money, onOpen, onPrint, onSend, onAnother }: { result: PayResult; money: (n: number) => string; onOpen: (paymentId: string) => void; onPrint: (paymentId: string) => void; onSend: () => void; onAnother: () => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.paid.${key}`, o)
   const total = result.recorded.reduce((n, p) => n + p.amount, 0)
@@ -18,10 +19,20 @@ export function PaidPanel({ result, money, onOpen, onSend, onAnother }: { result
       )}
       <ul className="flex flex-col text-sm">
         {result.recorded.map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-primary)/0.35)] py-2">
-            <span className="font-mono font-semibold text-[rgb(var(--text-primary))]">{p.receiptNumber ?? p.id}</span>
-            <span className="tabular-nums">{money(p.amount)}</span>
+          <li key={p.id} className="flex items-center gap-3 border-t border-[rgb(var(--border-primary)/0.35)] py-2">
+            <Link
+              to="/payments/$paymentId/receipt"
+              params={{ paymentId: p.id }}
+              search={{ recorded: true } as never}
+              className="font-mono font-semibold text-[rgb(var(--crayon-teal-ink))] underline underline-offset-4 hover:no-underline"
+            >
+              {p.receiptNumber ?? p.id}
+            </Link>
+            <span className="flex-1 text-right tabular-nums">{money(p.amount)}</span>
             <Button size="sm" variant="secondary" onClick={() => onOpen(p.id)}>
+              {k('open')}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => onPrint(p.id)}>
               {k('print')}
             </Button>
           </li>

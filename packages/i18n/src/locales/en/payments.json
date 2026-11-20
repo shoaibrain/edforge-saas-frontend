@@ -2129,7 +2129,8 @@
     "showing": {
       "due": "Showing due in {{month}}",
       "issued": "Showing issued in {{month}}",
-      "year": "Showing all of {{year}}"
+      "year": "Showing all of {{year}}",
+      "search": "Search results in all of {{year}}"
     },
     "key": {
       "paid": "Paid",
@@ -2169,8 +2170,12 @@
       "cancelled": "Cancelled"
     },
     "footer": {
-      "shown": "{{shown}} of {{total}} shown",
-      "more": "Show {{count}} more"
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "nav": "Pages"
     },
     "empty": {
       "month": "No invoices fall in {{month}}",
@@ -2194,7 +2199,12 @@
       "monthReport": "Month report",
       "export": "Export"
     },
-    "counting": "Counting…"
+    "counting": "Counting…",
+    "elsewhere": {
+      "found_one": "Nothing in {{year}} matches. Found {{count}} invoice in another year.",
+      "found_other": "Nothing in {{year}} matches. Found {{count}} invoices in other years.",
+      "looking": "Nothing in {{year}} matches. Looking in other years…"
+    }
   },
   "paymentsMonth": {
     "band": "Payments by month",
@@ -2269,7 +2279,8 @@
     },
     "showing": {
       "month": "Grouped by day · {{month}}",
-      "year": "Grouped by day · all of {{year}}"
+      "year": "Grouped by day · all of {{year}}",
+      "search": "Search results across all payments"
     },
     "table": {
       "receipt": "Receipt",
@@ -2299,8 +2310,12 @@
       "failed": "Failed"
     },
     "footer": {
-      "shown": "{{shown}} of {{total}} shown",
-      "more": "Show {{count}} more"
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "nav": "Pages"
     },
     "empty": {
       "month": "No payments came in during {{month}}",
@@ -2378,7 +2393,8 @@
         "student": "Student",
         "family": "Family",
         "grade": "Grade"
-      }
+      },
+      "none": "No student, family or grade matches \"{{query}}\"."
     },
     "account": {
       "label": "{{name}}'s account",
@@ -2562,7 +2578,8 @@
       "period": "Pick a month, term or the year",
       "fees": "Tick a fee",
       "loading": "Loading…",
-      "checking": "Checking the bill…"
+      "checking": "Checking the bill…",
+      "nothingNew": "Everyone picked is already billed for {{label}}"
     },
     "confirm": {
       "title_one": "Issue {{count}} invoice?",
@@ -2588,7 +2605,11 @@
       "open": "Open invoices",
       "failed": "The bill could not be made.",
       "jobFailed": "The background run failed.",
-      "openOne": "Open the invoice"
+      "openOne": "Open the invoice",
+      "refused": "The server refused this request. Nothing was made for this label.",
+      "network": "The connection dropped before the server answered. Check Invoices before trying again.",
+      "backgroundUnknown": "{{label}} is being made in the background, but its progress could not be read. Check Invoices for the drafts before billing again.",
+      "noStudents": "The students of these grades could not be loaded. Try again in a moment."
     }
   },
   "takePayment": {
@@ -2711,10 +2732,11 @@
     "paid": {
       "title_one": "{{amount}} recorded · {{count}} receipt",
       "title_other": "{{amount}} recorded · {{count}} receipts",
-      "print": "Print receipt",
+      "print": "Receipt PDF",
       "send": "Send to guardian",
       "another": "Take another",
-      "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment."
+      "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment.",
+      "open": "Open receipt"
     },
     "drawerOut": "paid out today, more than came in",
     "findPlaceholder": "Search a student or a family"

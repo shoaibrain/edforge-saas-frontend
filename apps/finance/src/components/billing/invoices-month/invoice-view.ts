@@ -55,6 +55,8 @@ export interface InvoicesView {
   year: MonthFigures & { percent: number }
   /** The picked month, or null for the whole year. */
   picked: MonthBand | null
+  /** A query is typed: the rows are matches across the whole year, whatever the month. */
+  searching: boolean
   late: ReturnType<typeof lateSummary>
   chips: ReturnType<typeof chipCounts>
   lateCount: number
@@ -82,8 +84,9 @@ export function buildInvoicesView(args: {
   const monthPick = search.month && search.month !== 'all' ? search.month : null
   const picked = monthPick ? (months.find((m) => m.key === monthPick) ?? null) : null
 
-  const inMonth = picked ? listed.filter((i) => invoiceMonthKey(i, view, calendar) === picked.key) : listed
-  const q = search.q?.toLowerCase()
+  const q = search.q?.trim().toLowerCase()
+  // A search looks for one invoice, so it must not depend on the month on screen.
+  const inMonth = picked && !q ? listed.filter((i) => invoiceMonthKey(i, view, calendar) === picked.key) : listed
   const scoped = inMonth.filter((i) => {
     if (search.grade && gradeOf(i) !== search.grade) return false
     if (search.term && !(i.billingPeriod ?? '').toLowerCase().includes(search.term.toLowerCase())) return false
@@ -107,6 +110,7 @@ export function buildInvoicesView(args: {
     months,
     year: { ...all, percent: collectedPercent(all) },
     picked,
+    searching: !!q,
     late: lateSummary(listed, schoolToday),
     chips,
     lateCount,

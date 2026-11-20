@@ -7,7 +7,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Banknote, ReceiptText, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
-import { useSchoolFamilies } from '@edforge/finance-services'
+import { useDownloadReceiptPdf, useSchoolFamilies } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
@@ -33,6 +33,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const money = (n: number) => formatWhole(n)
   const calendar = calendarKind(settings.calendarSystem)
   const families = useSchoolFamilies(schoolId)
+  const download = useDownloadReceiptPdf()
   const p = useTakePayment(schoolId, search)
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
   const sendPending = () => backendPending(k('pending.send'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
@@ -70,7 +71,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
       </header>
 
       {p.result ? (
-        <PaidPanel result={p.result} money={money} onOpen={(id) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: id }, search: { recorded: true } as never })} onSend={sendPending} onAnother={p.reset} />
+        <PaidPanel result={p.result} money={money} onOpen={(id) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: id }, search: { recorded: true } as never })} onPrint={(id) => download.mutate({ schoolId, paymentId: id, receiptNumber: p.result?.recorded.find((r) => r.id === id)?.receiptNumber ?? undefined })} onSend={sendPending} onAnother={p.reset} />
       ) : !p.payer ? (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-3">
           <h2 className="text-lg font-bold text-[rgb(var(--text-primary))]">{k('find')}</h2>

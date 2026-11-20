@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   issue: vi.fn(),
   invoices: [] as unknown[],
   previewDto: null as unknown,
+  job: vi.fn(),
+  roster: [] as unknown[],
 }))
 
 const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
@@ -41,7 +43,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useSchoolFamilies: () => ({ data: [] }),
     useFamiliesMembers: () => [],
     useGradeCounts: () => ({ data: [{ gradeLevel: '9', count: 15 }, { gradeLevel: '10', count: 16 }] }),
-    useEnrolledStudents: () => ({ data: [], isLoading: false }),
+    useEnrolledStudents: () => ({ data: h.roster, isLoading: false }),
     useSearchStudents: () => ({ data: [] }),
     useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
     useStudentPayables: () => ({ data: { openInvoices: [], previousBalanceRemaining: 0, billedFees: [] }, isLoading: false }),
@@ -70,6 +72,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
     useCancelInvoice: () => ({ mutateAsync: vi.fn() }),
     useSchoolPaymentHistory: () => ({ data: [] }),
+    getAsyncBulkJob: (...a: unknown[]) => h.job(...a),
   }
 })
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -102,6 +105,7 @@ beforeEach(() => {
   h.bulk.mockReset().mockResolvedValue({ mode: 'sync', generated: 4, skipped: 0, invoiceIds: ['a', 'b', 'c', 'd'] })
   h.issue.mockReset().mockResolvedValue({ issued: 4, failedIds: [] })
   h.invoices = []
+  h.roster = ['9-a', '9-b', '10-a', '10-b'].map((id) => ({ studentId: id, fullName: `Student ${id}`, currentGradeLevel: id.split('-')[0] }))
 })
 
 /** The dock says why it can't issue until the server's check of what is on screen is in. */
@@ -174,6 +178,64 @@ describe('Bill students: one child', () => {
   })
 })
 
+describe('Bill students: many students go in groups of 25', () => {
+  it('30 students are sent as 25 and 5, and every draft is issued', async () => {
+    h.roster = Array.from({ length: 30 }, (_, i) => ({ studentId: `9-${i}`, fullName: `S ${i}`, currentGradeLevel: '9' }))
+    h.bulk.mockReset().mockImplementation(async ({ data }: { data: { studentIds: string[] } }) => ({ mode: 'sync', generated: data.studentIds.length, skipped: 0, invoiceIds: data.studentIds.map((id) => `inv-${id}`) }))
+    h.issue.mockResolvedValue({ issued: 30, failedIds: [] })
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: /^Issue \d+/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
+    await waitFor(() => expect(h.issue).toHaveBeenCalled())
+    expect(h.bulk.mock.calls.map((c) => c[0].data.studentIds.length)).toEqual([25, 5])
+    expect(new Set(h.bulk.mock.calls.map((c) => c[0].options.idempotencyKey)).size).toBe(2)
+    expect(h.issue.mock.calls[0]![0].invoiceIds).toHaveLength(30)
+  })
+
+  it('a later group refused keeps what the first made, and says where it stopped', async () => {
+    h.roster = Array.from({ length: 30 }, (_, i) => ({ studentId: `9-${i}`, fullName: `S ${i}`, currentGradeLevel: '9' }))
+    h.bulk.mockReset()
+      .mockResolvedValueOnce({ mode: 'sync', generated: 25, skipped: 0, invoiceIds: Array.from({ length: 25 }, (_, i) => `inv-${i}`) })
+      .mockRejectedValueOnce({ response: { status: 403 } })
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Save as drafts' }))
+    expect(await screen.findByText('25 drafts made')).toBeTruthy()
+    expect(screen.getByText(/The server refused this request/)).toBeTruthy()
+  })
+})
+
+describe('Bill students: a run the server moves to the background', () => {
+  it('waits for the job, then issues the drafts it made', async () => {
+    h.bulk.mockResolvedValue({ mode: 'async', jobId: 'job-1' })
+    h.job.mockReset().mockResolvedValue({ status: 'succeeded', succeeded: 4, skipped: 0, failed: 0, invoiceIds: ['a', 'b', 'c', 'd'] })
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
+    await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
+    expect(h.job).toHaveBeenCalledWith('s-1', 'invoices', 'job-1')
+  })
+
+  it('a job whose progress cannot be read says the drafts may exist, never "0 made"', async () => {
+    h.bulk.mockResolvedValue({ mode: 'async', jobId: 'job-2' })
+    h.job.mockReset().mockRejectedValue({ response: { status: 403 } })
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Save as drafts' }))
+    expect(await screen.findByText(/being made in the background/)).toBeTruthy()
+  })
+})
+
 describe('Bill students: whole grades', () => {
   it('confirms once, makes drafts for the grades, then issues them', async () => {
     render(<BillStudentsPage schoolId="s-1" />)
@@ -185,7 +247,8 @@ describe('Bill students: whole grades', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
     await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
-    expect(h.bulk.mock.calls[0]![0].data).toMatchObject({ selectionMode: 'grades', gradeLevels: ['9', '10'], billingPeriod: 'Second Term 2083', feeStructureIds: ['tech'] })
+    expect(h.bulk).toHaveBeenCalledTimes(1)
+    expect(h.bulk.mock.calls[0]![0].data).toMatchObject({ selectionMode: 'students', studentIds: ['9-a', '9-b', '10-a', '10-b'], billingPeriod: 'Second Term 2083', feeStructureIds: ['tech'] })
     expect(await screen.findByText('4 invoices issued')).toBeTruthy()
   })
 })

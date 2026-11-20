@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
   family: null as null | { family: { id: string; name: string; primaryContact: { name: string } }; siblings: Array<{ studentId: string; studentName: string }> },
   invoice: undefined as unknown,
   search: {} as Record<string, string>,
+  pdf: vi.fn(),
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
@@ -43,6 +44,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useInvoice: (_s: string, id: string) => ({ data: id ? h.invoice : undefined }),
     useSchoolPaymentHistory: () => ({ data: [] }),
     useSearchStudents: () => ({ data: [] }),
+    useDownloadReceiptPdf: () => ({ mutate: h.pdf, isPending: false }),
   }
 })
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
@@ -51,7 +53,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US' }),
 }))
-vi.mock('@tanstack/react-router', () => ({ useSearch: () => h.search, useNavigate: () => h.navigate, Link: ({ children }: { children: ReactNode }) => <a href="#">{children}</a> }))
+vi.mock('@tanstack/react-router', () => ({ useSearch: () => h.search, useNavigate: () => h.navigate, Link: ({ children, params }: { children: ReactNode; params?: { paymentId?: string } }) => <a href={`/payments/${params?.paymentId ?? ''}/receipt`}>{children}</a> }))
 vi.mock('@edforge/i18n', () => {
   const t = (key: string, options: Record<string, unknown> = {}) => {
     const parts = key.split('.')
@@ -135,14 +137,16 @@ describe('one child', () => {
     expect(sent(1).idempotencyKey).toBe(sent(0).idempotencyKey)
   })
 
-  it('a recorded payment shows its receipt to print', async () => {
+  it('a recorded payment links to its receipt and offers the PDF', async () => {
     h.record.mockResolvedValue({ id: 'pay-9', amount: 100, receiptNumber: 'RCP-0009' })
     render(<RecordPaymentPage />)
     type('100')
     fireEvent.click(recordButton())
-    expect(await screen.findByText('RCP-0009')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Print receipt' }))
+    expect((await screen.findByRole('link', { name: 'RCP-0009' })).getAttribute('href')).toBe('/payments/pay-9/receipt')
+    fireEvent.click(screen.getByRole('button', { name: 'Open receipt' }))
     expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/payments/$paymentId/receipt', params: { paymentId: 'pay-9' } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Receipt PDF' }))
+    expect(h.pdf).toHaveBeenCalledWith({ schoolId: 'school-1', paymentId: 'pay-9', receiptNumber: 'RCP-0009' })
   })
 })
 

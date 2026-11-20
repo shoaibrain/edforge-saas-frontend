@@ -35,6 +35,8 @@ export interface PaymentsView {
   months: PaymentMonth[]
   year: MethodTotals
   picked: PaymentMonth | null
+  /** A query is typed: the rows are matches across every payment, whatever the month. */
+  searching: boolean
   drawer: Drawer
   todayCount: number
   todayOtherMethods: number
@@ -71,9 +73,10 @@ export function buildPaymentsView(args: {
   const pick = search.month && search.month !== 'all' ? search.month : null
   const picked = pick ? (months.find((m) => m.key === pick) ?? null) : null
 
-  const inMonth = picked ? payments.filter((p) => paymentMonthKey(p, timeZone, calendar) === picked.key) : [...payments]
   const q = search.q?.trim().toLowerCase()
-  const searched = q ? inMonth.filter((p) => args.matches(p, q)) : inMonth
+  const inMonth = picked ? payments.filter((p) => paymentMonthKey(p, timeZone, calendar) === picked.key) : [...payments]
+  // A search looks for one receipt, so it must not depend on the month on screen.
+  const searched = q ? payments.filter((p) => args.matches(p, q)) : inMonth
   const flagged = searched.filter((p) => {
     if (search.flag === 'twice') return twins.has(p.id)
     if (search.flag === 'refunded') return isPartRefunded(p)
@@ -95,6 +98,7 @@ export function buildPaymentsView(args: {
     months,
     year: all,
     picked,
+    searching: !!q,
     drawer: drawerOn(schoolToday, payments, timeZone),
     todayCount: today.length,
     todayOtherMethods: today.filter((p) => paymentMethod(p.gateway) !== 'cash').reduce((n, p) => n + keptAmount(p), 0),

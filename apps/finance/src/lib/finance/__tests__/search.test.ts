@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateBillSearch, validateInvoicesSearch, validatePaySearch, validatePaymentsSearch } from '../search'
+import { pageOf, validateBillSearch, validateInvoicesSearch, validatePaySearch, validatePaymentsSearch, withPageReset } from '../search'
 
 describe('invoices search', () => {
   it('keeps known values, drops the rest, accepts strings for flags', () => {
@@ -37,5 +37,27 @@ describe('pay search', () => {
     expect(validatePaySearch({ studentId: 's-1', invoiceId: 'i-1', amount: '900' })).toMatchObject({ studentId: 's-1', invoiceId: 'i-1', amount: 900 })
     expect(validatePaySearch({ amount: '-5' }).amount).toBeUndefined()
     expect(validatePaySearch({ amount: 'lots' }).amount).toBeUndefined()
+  })
+})
+
+describe('pages', () => {
+  it('reads page and size from the URL, dropping page 1 and sizes not offered', () => {
+    expect(validateInvoicesSearch({ page: '3', size: '100' })).toMatchObject({ page: 3, size: 100 })
+    expect(validateInvoicesSearch({ page: '1', size: '30' })).toMatchObject({ page: undefined, size: undefined })
+    expect(validatePaymentsSearch({ page: 'x', size: 25 })).toMatchObject({ page: undefined, size: 25 })
+  })
+
+  it('slices a page and clamps a page past the end to the last', () => {
+    const rows = Array.from({ length: 515 }, (_, i) => i)
+    expect(pageOf(rows, undefined, 50)).toMatchObject({ page: 1, pages: 11, from: 1, to: 50, total: 515 })
+    expect(pageOf(rows, 11, 50)).toMatchObject({ page: 11, from: 501, to: 515 })
+    expect(pageOf(rows, 40, 50).page).toBe(11)
+    expect(pageOf([], 2, 50)).toMatchObject({ page: 1, pages: 1, from: 0, to: 0, rows: [] })
+  })
+
+  it('goes back to page 1 when what is listed changes, not when a row opens', () => {
+    expect(withPageReset<{ page?: number; sel?: string; q?: string }>({ q: 'inv' })).toEqual({ page: undefined, q: 'inv' })
+    expect(withPageReset<{ page?: number; sel?: string }>({ sel: 'i-1' })).toEqual({ sel: 'i-1' })
+    expect(withPageReset<{ page?: number; sel?: string }>({ page: 4 })).toEqual({ page: 4 })
   })
 })

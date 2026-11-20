@@ -17,7 +17,8 @@ export function useBillWho(schoolId: string, initial?: { studentId: string; stud
   const familyIds = tokens.filter((t): t is Extract<WhoToken, { kind: 'family' }> => t.kind === 'family').map((t) => t.familyId)
   const memberQueries = useFamiliesMembers(schoolId, familyIds)
   const hasGrades = tokens.some((t) => t.kind === 'grade')
-  const needRoster = familyIds.length > 0 || (hasGrades && tokens.some((t) => t.kind !== 'grade')) || counts.data === null || tokens.some((t) => t.kind === 'student' && !t.grade)
+  // Grades need their students too: a run is sent in groups of students (see useBillMany).
+  const needRoster = familyIds.length > 0 || hasGrades || counts.data === null || tokens.some((t) => t.kind === 'student' && !t.grade)
   const rosterQuery = useEnrolledStudents(schoolId, { enabled: needRoster })
 
   const roster = useMemo<WhoStudent[] | undefined>(

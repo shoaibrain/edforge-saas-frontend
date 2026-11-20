@@ -52,6 +52,14 @@ describe('buildInvoicesView', () => {
     expect(v.lateCount).toBe(1)
   })
 
+  it('a search finds an invoice in any month of the year, not just the picked one', () => {
+    const v = buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08', q: 'INV-ashwin' }, signals })
+    expect(v.searching).toBe(true)
+    expect(v.rows.map((r) => r.id)).toEqual(['ashwin'])
+    expect(v.picked?.key).toBe('2083-08')
+    expect(buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08', q: '  ' }, signals }).searching).toBe(false)
+  })
+
   it('applies chip, late, grade and search filters', () => {
     expect(buildInvoicesView({ ...base, invoices: year, search: { month: 'all', chip: 'open' }, signals }).rows.map((r) => r.id).sort()).toEqual(['ashwin', 'late', 'part'])
     expect(buildInvoicesView({ ...base, invoices: year, search: { month: 'all', late: true }, signals }).rows.map((r) => r.id).sort()).toEqual(['ashwin', 'late'])
