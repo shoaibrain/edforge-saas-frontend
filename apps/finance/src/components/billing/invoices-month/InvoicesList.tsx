@@ -7,6 +7,7 @@
 import { Fragment, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, cn } from '@edforge/ui'
+import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
 import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
@@ -25,6 +26,11 @@ export interface InvoicesListProps {
   emptyText: string
   onClear?: () => void
   pageSize?: number
+  selected: ReadonlySet<string>
+  onToggle: (id: string) => void
+  onToggleAll: (ids: string[], on: boolean) => void
+  /** A quick look is open beside the list: drop the Paid column, which the panel shows. */
+  compact?: boolean
 }
 
 const STATUS_TONE: Record<string, string> = {
@@ -40,7 +46,7 @@ const STATUS_TONE: Record<string, string> = {
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
-export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, pageSize = 50 }: InvoicesListProps) {
+export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, pageSize = 50, selected, onToggle, onToggleAll, compact = false }: InvoicesListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const [limit, setLimit] = useState(pageSize)
@@ -64,6 +70,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
     return (
       <tr
         key={inv.id}
+        data-row-id={inv.id}
         tabIndex={0}
         aria-label={k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: draft ? k('table.notIssued') : money(inv.amountDue), status })}
         aria-selected={selectedId === inv.id || undefined}
@@ -71,9 +78,13 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         onKeyDown={(e) => onKey(e, inv)}
         className={cn(
           'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
+          selected.has(inv.id) && 'bg-[rgb(var(--crayon-teal-soft)/0.3)]',
           selectedId === inv.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
         )}
       >
+        <td className={cn(TD, 'pr-0')} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <Checkbox size="sm" checked={selected.has(inv.id)} onChange={() => onToggle(inv.id)} aria-label={k('selection.selectRow', { number: inv.invoiceNumber })} />
+        </td>
         <td className={TD}>
           <span className="block font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{inv.invoiceNumber}</span>
           <span className="block text-xs text-[rgb(var(--text-secondary))]">{inv.billingPeriod ?? '—'}</span>
@@ -90,19 +101,21 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
             </span>
           </span>
         </td>
+        {!compact && (
         <td className={TD}>
-          {draft ? (
-            <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
-          ) : (
-            <span className="flex items-center gap-2">
-              <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
-                <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+            {draft ? (
+              <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
+                  <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+                </span>
+                <span className="whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { paid: money(inv.amountPaid), total: money(inv.grandTotal) })}</span>
               </span>
-              <span className="whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { paid: money(inv.amountPaid), total: money(inv.grandTotal) })}</span>
-            </span>
-          )}
-        </td>
-        <td className={cn(TD, 'text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
+            )}
+          </td>
+        )}
+        <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
         <td className={TD}>
           <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dayLabel(inv.dueDate, calendar, lang)}</span>
           {bs && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(inv.dueDate, lang)}</span>}
@@ -136,18 +149,28 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
       <table className="w-full table-fixed">
         <colgroup>
-          <col className="w-[17%]" />
-          <col className="w-[25%]" />
-          <col className="w-[21%]" />
-          <col className="w-[11%]" />
-          <col className="w-[14%]" />
-          <col className="w-[12%]" />
+          <col className="w-10" />
+          <col className={compact ? 'w-[22%]' : 'w-[17%]'} />
+          <col className={compact ? 'w-[30%]' : 'w-[25%]'} />
+          {!compact && <col className="w-[21%]" />}
+          <col className={compact ? 'w-[15%]' : 'w-[11%]'} />
+          <col className={compact ? 'w-[18%]' : 'w-[14%]'} />
+          <col className={compact ? 'w-[15%]' : 'w-[12%]'} />
         </colgroup>
         <thead className="bg-[rgb(var(--background-primary))]">
           <tr>
+            <th scope="col" className={cn(TH, 'pr-0')}>
+              <Checkbox
+                size="sm"
+                checked={shown.length > 0 && shown.every((r) => selected.has(r.id))}
+                indeterminate={shown.some((r) => selected.has(r.id)) && !shown.every((r) => selected.has(r.id))}
+                onChange={() => onToggleAll(shown.map((r) => r.id), !shown.every((r) => selected.has(r.id)))}
+                aria-label={k('selection.selectAll')}
+              />
+            </th>
             <th scope="col" className={TH}>{k('table.invoice')}</th>
             <th scope="col" className={TH}>{k('table.student')}</th>
-            <th scope="col" className={TH}>{k('table.paid')}</th>
+            {!compact && <th scope="col" className={TH}>{k('table.paid')}</th>}
             <th scope="col" className={cn(TH, 'text-right')}>{k('table.owed')}</th>
             <th scope="col" className={TH}>{k('table.due')}</th>
             <th scope="col" className={TH}>{k('table.status')}</th>
@@ -157,7 +180,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
           groupByStudent(shown).map((g) => (
             <tbody key={g.studentId}>
               <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.6)]">
-                <th scope="rowgroup" colSpan={6} className="px-3 py-2 text-left text-sm font-normal">
+                <th scope="rowgroup" colSpan={compact ? 6 : 7} className="px-3 py-2 text-left text-sm font-normal">
                   <b className="font-semibold text-[rgb(var(--text-primary))]">{g.studentName}</b>
                   {g.grade && <span className="ml-2 text-[rgb(var(--text-secondary))]">{gradeLabel(g.grade)}</span>}
                   <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{k('table.groupSum', { count: g.invoices.length, owed: money(g.owed) })}</span>

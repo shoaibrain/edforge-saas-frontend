@@ -6,11 +6,11 @@
  * chips and the list. Every number comes from the year's invoices through
  * `lib/finance`; the URL holds the view. Route: /finance/invoices.
  */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert } from '@edforge/ui'
+import { InlineAlert, SelectionContextBar, type SelectionAction } from '@edforge/ui'
 import {
   useAcademicYears,
   useExportInvoicesCsv,
@@ -29,7 +29,9 @@ import { calendarKind, monthKey, monthName, monthOf, termsOf, yearMonths, type I
 import { InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
-import { buildInvoicesView, invoiceSignals } from '../../../components/billing/invoices-month/invoice-view'
+import { buildInvoicesView, gradeOf, invoiceSignals } from '../../../components/billing/invoices-month/invoice-view'
+import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
+import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 
 export default function InvoicesPage() {
   const { t, i18n } = useTranslation('payments')
@@ -98,7 +100,58 @@ export default function InvoicesPage() {
   const later = !!view.picked && view.picked.key > currentMonthKey
   const emptyText = filtered ? k('empty.filters') : later ? k('empty.later', { month: pickedName }) : k('empty.month', { month: pickedName || (year?.name ?? '') })
 
-  const openInvoice = (inv: Invoice) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: inv.id } })
+  const openPage = (inv: Invoice) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: inv.id } })
+  const openQuickLook = (inv: Invoice) => set({ sel: inv.id })
+  const quick = search.sel ? allInvoices.find((i) => i.id === search.sel) : undefined
+  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
+  const actions = useInvoiceActions(schoolId, money)
+  const accountLink = (inv: Pick<Invoice, 'studentId' | 'studentName'>) =>
+    void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, search: { studentName: inv.studentName } })
+
+  const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  const pickedRows = allInvoices.filter((i) => picked.has(i.id))
+  const clearPicked = () => setPicked(new Set())
+  const toggle = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const toggleAll = (ids: string[], on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  const pickedOwed = pickedRows.reduce((n, i) => n + (i.status === 'draft' ? 0 : i.amountDue), 0)
+  const oneStudent = pickedRows.length > 0 && new Set(pickedRows.map((i) => i.studentId)).size === 1 ? pickedRows[0] : undefined
+  const exportRows = (rows: Invoice[]) => {
+    const head = ['Invoice', 'Student', 'Period', 'Status', 'Billed', 'Paid', 'Still owed', 'Due']
+    const cells = rows.map((i) => [i.invoiceNumber, i.studentName, i.billingPeriod ?? '', i.status, i.grandTotal, i.amountPaid, i.amountDue, i.dueDate])
+    const csv = [head, ...cells].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `invoices-${schoolToday}.csv`
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 100)
+  }
+  const selectionActions: SelectionAction[] = [
+    ...(oneStudent ? [{ id: 'account', label: k('selection.viewAccount', { name: oneStudent.studentName.split(' ')[0] }), applicableIds: [...picked], onAction: () => accountLink(oneStudent) }] : []),
+    {
+      id: 'issue',
+      label: t('invoices.issue'),
+      applicableIds: pickedRows.filter((i) => i.status === 'draft').map((i) => i.id),
+      disabledReason: k('selection.noDrafts'),
+      onAction: (ids: string[]) => actions.issueMany(ids, clearPicked),
+    },
+    { id: 'pdf', label: t('pdf.many', { count: pickedRows.length }), applicableIds: [...picked], onAction: () => actions.exportPdfs(pickedRows, clearPicked) },
+    { id: 'export', label: k('selection.exportRows'), applicableIds: [...picked], onAction: () => exportRows(pickedRows) },
+  ]
 
   if (!yearsQuery.isLoading && years.length === 0) {
     return (
@@ -112,6 +165,7 @@ export default function InvoicesPage() {
   return (
     <div className="flex flex-col gap-5 p-6">
       <h1 className="sr-only">{t('invoices.title')}</h1>
+      {actions.dialogs}
 
       {search.agreementChainId && (
         <InlineAlert variant="info">
@@ -178,6 +232,7 @@ export default function InvoicesPage() {
                 showing={showing}
                 bsDates={calendar === 'bs'}
               />
+              <div className={quick ? 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]' : undefined}>
               <InvoicesList
                 key={`${effective.month}|${by}|${effective.chip ?? ''}|${effective.late ? 1 : 0}`}
                 rows={view.rows}
@@ -188,11 +243,59 @@ export default function InvoicesPage() {
                 lang={lang}
                 gradeLabel={gradeLabel}
                 money={money}
-                onOpen={openInvoice}
+                onOpen={openQuickLook}
+                compact={!!quick}
+                selected={picked}
+                onToggle={toggle}
+                onToggleAll={toggleAll}
                 selectedId={search.sel}
                 emptyText={emptyText}
                 onClear={filtered ? () => set({ q: undefined, grade: undefined, term: undefined, chip: undefined, late: undefined, flag: undefined, status: undefined }) : undefined}
               />
+              {quick && (
+                <div className="xl:sticky xl:top-4">
+                  <InvoiceQuickLook
+                    key={quick.id}
+                    invoice={quick}
+                    schoolId={schoolId}
+                    calendar={calendar}
+                    lang={lang}
+                    schoolToday={schoolToday}
+                    money={money}
+                    gradeLabel={gradeLabel}
+                    grade={gradeOf(quick)}
+                    sameFeeCount={signals.sameFee.get(quick.id)?.length ?? 0}
+                    onClose={() => set({ sel: undefined })}
+                    returnFocus={() => focusRow(quick.id)}
+                    onTakePayment={() =>
+                      void navigate({ to: '/payments/record', search: { studentId: quick.studentId, studentName: quick.studentName, invoiceId: quick.id } })
+                    }
+                    onViewAccount={() => accountLink(quick)}
+                    onOpen={() => openPage(quick)}
+                    onIssue={() => actions.issue(quick)}
+                    issuing={actions.issuing}
+                    onCancel={() => actions.cancel(quick)}
+                  />
+                </div>
+              )}
+              </div>
+              {picked.size > 0 && (
+                <div className="sticky bottom-4 z-10 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-elevated))] p-1 shadow-lg">
+                  <SelectionContextBar
+                    selectedCount={picked.size}
+                    totalCount={view.rows.length}
+                    onClear={clearPicked}
+                    onSelectAll={() => toggleAll(view.rows.map((r) => r.id), true)}
+                    actions={selectionActions}
+                    aria-label={k('selection.region')}
+                    labels={{
+                      selected: (count) => k('selection.summary', { count, owed: money(pickedOwed) }),
+                      selectAll: (total) => t('headerZone.selection.selectAll', { count: total }),
+                      clear: t('headerZone.selection.clear'),
+                    }}
+                  />
+                </div>
+              )}
             </>
           )}
         </>

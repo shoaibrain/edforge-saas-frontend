@@ -4,7 +4,7 @@
  * blocks of detail, then the actions. Esc closes it and hands focus back to
  * the row that opened it.
  */
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 
@@ -35,15 +35,22 @@ export function QuickLookPanel({ label, title, status, onClose, closeLabel, retu
     onClose()
     returnFocus?.()
   }
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Escape') return
-    event.stopPropagation()
-    close()
-  }
+  const closeRef = useRef(close)
+  closeRef.current = close
+  // Esc closes the panel wherever focus is (the row that opened it keeps
+  // focus), unless a dialog is open on top of the page.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      closeRef.current()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
   return (
     <aside
       aria-label={label}
-      onKeyDown={onKeyDown}
       className={cn(
         'flex flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-lg',
         className,
