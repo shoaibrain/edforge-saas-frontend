@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, Button, Checkbox, cn } from '@edforge/ui'
 import type { FamilyResponse } from '@edforge/types'
 import type { WhoToken } from '../../../lib/finance'
@@ -42,7 +43,7 @@ export function Payer(p: PayerProps) {
       <div className="flex items-center gap-4">
         <span className="flex -space-x-3">
           {p.children.slice(0, 3).map((c) => (
-            <Avatar key={c.studentId} name={c.name} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
+            <Avatar key={c.studentId} name={c.name} src={avatarUrl('student', c.studentId)} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
           ))}
         </span>
         <div className="min-w-0 flex-1">
@@ -58,7 +59,7 @@ export function Payer(p: PayerProps) {
           const on = !p.left.has(c.studentId)
           return (
             <label key={c.studentId} className={cn('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm', on ? 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft)/0.6)]' : 'border-[rgb(var(--border-primary)/0.5)] opacity-70')}>
-              <Avatar name={c.name} size="sm" />
+              <Avatar name={c.name} src={avatarUrl('student', c.studentId)} size="sm" />
               <span>
                 <b className="block text-[rgb(var(--text-primary))]">{c.name}</b>
                 <span className="text-xs text-[rgb(var(--text-secondary))]">{[c.grade ? p.gradeLabel(c.grade) : '', k('collect', { amount: p.money(p.toCollect(c.studentId)) })].filter(Boolean).join(' · ')}</span>

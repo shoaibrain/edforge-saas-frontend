@@ -97,7 +97,9 @@ export default function PaymentsPage() {
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
 
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
-  const pickedRows = all.filter((p) => picked.has(p.id))
+  // Only ticked rows still on screen count: a void or a filter change can take a ticked row out of view.
+  const shownIds = new Set(view.days.flatMap((d) => d.payments.map((p) => p.id)))
+  const pickedRows = all.filter((p) => picked.has(p.id) && shownIds.has(p.id))
   const clearPicked = () => setPicked(new Set())
   const toggle = (id: string) =>
     setPicked((prev) => {
@@ -133,8 +135,8 @@ export default function PaymentsPage() {
   const pair = pickedRows.length === 2 && twins.get(pickedRows[0]!.id) === pickedRows[1]!.id ? [...pickedRows].sort((a, b) => (paymentMoment(a) < paymentMoment(b) ? -1 : 1)) : null
   const selectionActions: SelectionAction[] = [
     { id: 'send', label: k('selection.send'), applicableIds: pickedRows.filter((p) => !isVoided(p)).map((p) => p.id), onAction: sendPending },
-    { id: 'pdf', label: k('selection.pdfs'), applicableIds: [...picked], onAction: () => actions.exportPdfs(pickedRows, clearPicked) },
-    { id: 'export', label: k('selection.export'), applicableIds: [...picked], onAction: () => exportRows(pickedRows) },
+    { id: 'pdf', label: k('selection.pdfs'), applicableIds: pickedRows.map((p) => p.id), onAction: () => actions.exportPdfs(pickedRows, clearPicked) },
+    { id: 'export', label: k('selection.export'), applicableIds: pickedRows.map((p) => p.id), onAction: () => exportRows(pickedRows) },
     ...(pair && pair[1]!.status === 'completed'
       ? [{ id: 'void-twin', label: k('selection.voidOne', { receipt: pair[1]!.receiptNumber ?? '', other: pair[0]!.receiptNumber ?? '' }), applicableIds: [pair[1]!.id], danger: true, onAction: () => actions.void(pair[1]!) }]
       : []),
@@ -283,10 +285,10 @@ export default function PaymentsPage() {
                   </div>
                 )}
               </div>
-              {picked.size > 0 && (
+              {pickedRows.length > 0 && (
                 <div className="sticky bottom-4 z-10 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-elevated))] p-1 shadow-lg">
                   <SelectionContextBar
-                    selectedCount={picked.size}
+                    selectedCount={pickedRows.length}
                     totalCount={view.rowCount}
                     onClear={clearPicked}
                     onSelectAll={() => toggleAll(view.days.flatMap((d) => d.payments.map((p) => p.id)), true)}

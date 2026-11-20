@@ -6,6 +6,7 @@
  */
 import { Fragment, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
@@ -72,7 +73,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         key={inv.id}
         data-row-id={inv.id}
         tabIndex={0}
-        aria-label={k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: draft ? k('table.notIssued') : money(inv.amountDue), status })}
+        aria-label={k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: draft ? `${money(inv.grandTotal)} ${k('table.notIssued')}` : money(inv.amountDue), status })}
         aria-selected={selectedId === inv.id || undefined}
         onClick={() => onOpen(inv)}
         onKeyDown={(e) => onKey(e, inv)}
@@ -91,7 +92,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         </td>
         <td className={TD}>
           <span className="flex items-center gap-2.5">
-            <Avatar name={inv.studentName} size="sm" />
+            <Avatar name={inv.studentName} src={avatarUrl('student', inv.studentId)} size="sm" />
             <span className="min-w-0">
               <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</span>
               <span className="block text-xs text-[rgb(var(--text-secondary))]">
@@ -115,7 +116,18 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
             )}
           </td>
         )}
-        <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
+        <td className={cn(TD, 'whitespace-nowrap text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>
+          {draft ? (
+            <>
+              <span className="block font-semibold text-[rgb(var(--text-secondary))]">{money(inv.grandTotal)}</span>
+              <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
+            </>
+          ) : inv.amountDue > 0 ? (
+            money(inv.amountDue)
+          ) : (
+            '—'
+          )}
+        </td>
         <td className={TD}>
           <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dayLabel(inv.dueDate, calendar, lang)}</span>
           {bs && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(inv.dueDate, lang)}</span>}

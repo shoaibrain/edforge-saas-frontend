@@ -2716,10 +2716,11 @@
     "paid": {
       "title_one": "{{amount}} recorded · {{count}} receipt",
       "title_other": "{{amount}} recorded · {{count}} receipts",
-      "print": "Print receipt",
+      "print": "Receipt PDF",
       "send": "Send to guardian",
       "another": "Take another",
-      "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment."
+      "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment.",
+      "open": "Open receipt"
     },
     "drawerOut": "paid out today, more than came in",
     "findPlaceholder": "Search a student or a family"
