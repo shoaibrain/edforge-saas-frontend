@@ -2689,5 +2689,151 @@
       "monthReport": "Month report",
       "export": "Export"
     }
+  },
+  "paymentsMonth": {
+    "band": "Payments by month",
+    "period": {
+      "allYear": "All of {{year}}",
+      "inProgress": "in progress",
+      "closed": "closed",
+      "notStarted": "not started"
+    },
+    "actions": {
+      "export": "Export",
+      "bill": "Bill students",
+      "takePayment": "Take a payment"
+    },
+    "strip": {
+      "label": "Month",
+      "now": "Now",
+      "allYear": "All year",
+      "aria": "{{month}}: {{kept}} collected on {{count}} payments",
+      "allAria": "All year: {{kept}} collected on {{count}} payments",
+      "cash": "Cash",
+      "bank": "Bank transfer",
+      "cheque": "Cheque",
+      "online": "Online",
+      "count": "payments"
+    },
+    "collected": {
+      "label": "Collected in {{month}}",
+      "labelYear": "Collected in {{year}}",
+      "unit_one": "on {{count}} payment, after refunds",
+      "unit_other": "on {{count}} payments, after refunds",
+      "caption": "Cash {{cash}} · bank {{bank}} · cheque {{cheque}}",
+      "report": "Month report",
+      "bar": "Collected by method"
+    },
+    "drawer": {
+      "label": "Cash in the drawer, today",
+      "unit": "{{cashIn}} in · {{refunded}} refunded",
+      "caption_one": "{{count}} payment today",
+      "caption_other": "{{count}} payments today",
+      "other": "{{amount}} more by bank, cheque or online",
+      "close": "Count and close the day"
+    },
+    "check": {
+      "label": "To check, {{scope}}",
+      "thisMonth": "this month",
+      "thisYear": "this year",
+      "twice": "pairs may be one payment twice",
+      "refunded": "part refunded",
+      "voided": "voided",
+      "caption": "Pick one to show those payments",
+      "none": "Nothing to check"
+    },
+    "toolbar": {
+      "search": "Receipt, student or invoice",
+      "month": "Month",
+      "allYear": "All year",
+      "sort": "Sort",
+      "newest": "Newest first",
+      "largest": "Largest first"
+    },
+    "methods": {
+      "label": "Method",
+      "all": "All",
+      "cash": "Cash",
+      "bank_transfer": "Bank transfer",
+      "cheque": "Cheque",
+      "online": "Online"
+    },
+    "showing": {
+      "month": "Grouped by day · {{month}}",
+      "year": "Grouped by day · all of {{year}}"
+    },
+    "table": {
+      "receipt": "Receipt",
+      "paidFor": "Paid for",
+      "applied": "Applied to",
+      "amount": "Amount",
+      "status": "Status",
+      "refunded": "−{{amount}} refunded",
+      "twice": "same as {{receipt}}?",
+      "rowAria": "{{receipt}}, {{who}}, {{amount}}, {{method}}",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "daySum_one": "{{count}} payment · {{kept}} kept · cash {{cash}}",
+      "daySum_other": "{{count}} payments · {{kept}} kept · cash {{cash}}",
+      "selectDay": "Select every payment on {{day}}",
+      "selectAll": "Select all shown",
+      "selectRow": "Select {{receipt}}",
+      "noReceipt": "No receipt yet"
+    },
+    "status": {
+      "completed": "Received",
+      "partially_refunded": "Part refunded",
+      "refunded": "Refunded",
+      "cancelled": "Voided",
+      "pending": "Pending",
+      "processing": "Processing",
+      "failed": "Failed"
+    },
+    "footer": {
+      "shown": "{{shown}} of {{total}} shown",
+      "more": "Show {{count}} more"
+    },
+    "empty": {
+      "month": "No payments came in during {{month}}",
+      "later": "{{month}} has not started; nothing received yet",
+      "filters": "No payments match these filters",
+      "clear": "Clear filters"
+    },
+    "loading": "Loading payments…",
+    "error": {
+      "title": "The payments could not be loaded",
+      "body": "No totals are shown, so nothing on this page is short.",
+      "retry": "Try again",
+      "exportFailed": "The payments could not be exported. Try again."
+    },
+    "quick": {
+      "label": "Payment quick look",
+      "close": "Close quick look",
+      "words": "Amount in words",
+      "when": "{{date}} · {{time}}",
+      "where": "Where the money went",
+      "received": "Received",
+      "pdf": "Receipt PDF",
+      "send": "Send to guardian",
+      "open": "Open the receipt",
+      "refund": "Refund",
+      "void": "Void payment",
+      "twice": "{{receipt}} and {{other}} paid the same amount on the same invoice within minutes. Void one if the family paid once.",
+      "refundedLine": "Refunded"
+    },
+    "selection": {
+      "region": "Selected payments",
+      "summary_one": "{{count}} selected · {{kept}} kept · cash {{cash}}",
+      "summary_other": "{{count}} selected · {{kept}} kept · cash {{cash}}",
+      "send": "Send to guardians",
+      "pdfs": "Download PDFs",
+      "export": "Export rows",
+      "voidOne": "Void {{receipt}}, keep {{other}}"
+    },
+    "pending": {
+      "monthReport": "Month report",
+      "closeDay": "Count and close the day",
+      "send": "Send to guardians"
+    }
   }
 }

@@ -1,0 +1,183 @@
+/**
+ * The one hero band on Payments: the year, the period and the page actions;
+ * the twelve months as cash, bank and cheque; then Collected in the month,
+ * Cash in the drawer today, and the month's things to check.
+ */
+import { Download, FilePlus2, Plus } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { Flag, MonthStrip, MonthStripKey, PulseBand, PulseSection, YearChip, cn, type MonthStripMonth, type YearOption } from '@edforge/ui'
+import { monthName, type CalendarKind, type PaymentsSearch } from '../../../lib/finance'
+import type { PaymentsView } from './payment-view'
+
+export interface PaymentsBandProps {
+  view: PaymentsView
+  years: readonly YearOption[]
+  yearId: string
+  yearName: string
+  onYear: (yearId: string) => void
+  calendar: CalendarKind
+  currentMonthKey: string
+  search: PaymentsSearch
+  onMonth: (key: string | null) => void
+  onFlag: (flag: NonNullable<PaymentsSearch['flag']>) => void
+  money: (amount: number) => string
+  short: (amount: number) => string
+  onExport: () => void
+  exporting: boolean
+  onBill: () => void
+  onTakePayment: () => void
+  onMonthReport: () => void
+  onCloseDay: () => void
+}
+
+const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
+const LINK = 'font-semibold text-[rgb(var(--text-primary))] hover:underline'
+
+/** A share bar in the method hues: cash orange, bank blue, cheque violet, online teal. */
+function MethodBar({ parts, label }: { parts: { value: number; cls: string }[]; label: string }) {
+  const total = parts.reduce((n, p) => n + p.value, 0)
+  return (
+    <span role="img" aria-label={label} className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]">
+      {total > 0 && parts.filter((p) => p.value > 0).map((p, i) => <span key={i} className={cn('block h-full', p.cls)} style={{ flexGrow: p.value, flexBasis: 0 }} />)}
+    </span>
+  )
+}
+
+export function PaymentsBand(p: PaymentsBandProps) {
+  const { t, i18n } = useTranslation('payments')
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const k = (key: string, opts?: Record<string, unknown>) => t(`paymentsMonth.${key}`, opts)
+  const { view, calendar } = p
+  const picked = view.picked
+  const name = picked ? monthName(picked.month, calendar, lang) : ''
+  const state = picked ? (picked.key === p.currentMonthKey ? k('period.inProgress') : picked.key < p.currentMonthKey ? k('period.closed') : k('period.notStarted')) : ''
+  const totals = picked?.totals ?? view.year
+
+  const months: MonthStripMonth[] = view.months.map((m) => {
+    const label = monthName(m.month, calendar, lang)
+    return {
+      key: m.key,
+      label,
+      series: [
+        { tone: 'orange', value: m.totals.cash },
+        { tone: 'blue', value: m.totals.bank_transfer },
+        { tone: 'violet', value: m.totals.cheque },
+        { tone: 'teal', value: m.totals.online },
+      ],
+      value: m.totals.kept > 0 ? p.short(m.totals.kept) : '—',
+      sub: m.totals.count > 0 ? String(m.totals.count) : undefined,
+      now: m.key === p.currentMonthKey,
+      later: m.key > p.currentMonthKey,
+      ariaLabel: k('strip.aria', { month: label, kept: p.money(m.totals.kept), count: m.totals.count }),
+    }
+  })
+
+  return (
+    <PulseBand
+      label={k('band')}
+      head={
+        <>
+          <YearChip
+            years={p.years}
+            value={p.yearId}
+            onChange={p.onYear}
+            hue="gold"
+            labels={{ label: t('invoicesMonth.year.label'), current: t('invoicesMonth.year.current'), closed: t('invoicesMonth.year.closed'), change: (year, s) => t('invoicesMonth.year.change', { year, state: s }) }}
+          />
+          <span>
+            <b className="font-semibold text-[rgb(var(--text-primary))]">{picked ? `${name} ${picked.month.year}` : k('period.allYear', { year: p.yearName })}</b>
+            {state && ` · ${state}`}
+          </span>
+          <span className="flex-1" />
+          <span className="flex items-center gap-2">
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={p.onExport} aria-busy={p.exporting || undefined}>
+              <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.export')}
+            </button>
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]')} onClick={p.onBill}>
+              <span className={cn(TILE, 'bg-[rgb(var(--crayon-gold-ink))] text-[rgb(var(--crayon-gold-soft))]')}>
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.bill')}
+            </button>
+            <button type="button" className={cn(ACT, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')} onClick={p.onTakePayment}>
+              <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {k('actions.takePayment')}
+            </button>
+          </span>
+        </>
+      }
+      lead={
+        <MonthStrip
+          months={months}
+          value={picked?.key ?? null}
+          onChange={p.onMonth}
+          label={k('strip.label')}
+          nowLabel={k('strip.now')}
+          accent="gold"
+          all={{ label: k('strip.allYear'), value: p.short(view.year.kept), sub: String(view.year.count), ariaLabel: k('strip.allAria', { kept: p.money(view.year.kept), count: view.year.count }) }}
+          legend={
+            <>
+              <MonthStripKey tone="orange">{k('strip.cash')}</MonthStripKey>
+              <MonthStripKey tone="blue">{k('strip.bank')}</MonthStripKey>
+              <MonthStripKey tone="violet">{k('strip.cheque')}</MonthStripKey>
+              <MonthStripKey tone="teal">{k('strip.online')}</MonthStripKey>
+              <span>{k('strip.count')}</span>
+            </>
+          }
+        />
+      }
+    >
+      <PulseSection
+        tone="teal"
+        label={picked ? k('collected.label', { month: name }) : k('collected.labelYear', { year: p.yearName })}
+        value={p.money(totals.kept)}
+        unit={k('collected.unit', { count: totals.count })}
+        caption={k('collected.caption', { cash: p.money(totals.cash), bank: p.money(totals.bank_transfer), cheque: p.money(totals.cheque) })}
+        action={
+          <button type="button" className={LINK} onClick={p.onMonthReport}>
+            {k('collected.report')} →
+          </button>
+        }
+      >
+        <MethodBar
+          label={k('collected.bar')}
+          parts={[
+            { value: totals.cash, cls: 'bg-[rgb(var(--crayon-orange))]' },
+            { value: totals.bank_transfer, cls: 'bg-[rgb(var(--crayon-blue))]' },
+            { value: totals.cheque, cls: 'bg-[rgb(var(--crayon-violet))]' },
+            { value: totals.online, cls: 'bg-[rgb(var(--crayon-teal))]' },
+          ]}
+        />
+      </PulseSection>
+      <PulseSection
+        tone="orange"
+        label={k('drawer.label')}
+        value={p.money(view.drawer.inDrawer)}
+        unit={k('drawer.unit', { cashIn: p.money(view.drawer.cashIn), refunded: p.money(view.drawer.cashRefunded) })}
+        caption={`${k('drawer.caption', { count: view.todayCount })}${view.todayOtherMethods > 0 ? ` · ${k('drawer.other', { amount: p.money(view.todayOtherMethods) })}` : ''}`}
+        action={
+          <button type="button" className={LINK} onClick={p.onCloseDay}>
+            {k('drawer.close')} →
+          </button>
+        }
+      />
+      <PulseSection
+        tone="red"
+        label={k('check.label', { scope: picked ? k('check.thisMonth') : k('check.thisYear') })}
+        caption={view.twicePairs + view.partRefunded + view.voided > 0 ? k('check.caption') : k('check.none')}
+      >
+        <span className="flex flex-wrap gap-2" role="group" aria-label={k('check.label', { scope: '' })}>
+          {view.twicePairs > 0 && <Flag tone="gold" count={view.twicePairs} label={k('check.twice')} pressed={p.search.flag === 'twice'} onClick={() => p.onFlag('twice')} />}
+          {view.partRefunded > 0 && <Flag tone="blue" count={view.partRefunded} label={k('check.refunded')} pressed={p.search.flag === 'refunded'} onClick={() => p.onFlag('refunded')} />}
+          {view.voided > 0 && <Flag tone="violet" count={view.voided} label={k('check.voided')} pressed={p.search.flag === 'voided'} onClick={() => p.onFlag('voided')} />}
+        </span>
+      </PulseSection>
+    </PulseBand>
+  )
+}

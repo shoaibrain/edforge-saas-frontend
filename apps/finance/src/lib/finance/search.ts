@@ -71,6 +71,7 @@ export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'cheque', 'online'] as 
 export const PAYMENT_FLAGS = ['twice', 'refunded', 'voided'] as const
 
 export interface PaymentsSearch {
+  year?: string
   month?: string
   method?: (typeof PAYMENT_METHODS)[number]
   grade?: string
@@ -83,6 +84,7 @@ export interface PaymentsSearch {
 
 export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
   return {
+    year: str(raw.year),
     month: month(raw.month),
     method: oneOf(raw.method, PAYMENT_METHODS),
     grade: str(raw.grade),
