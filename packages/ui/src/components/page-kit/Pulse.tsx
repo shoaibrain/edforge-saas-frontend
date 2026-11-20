@@ -27,7 +27,8 @@ const FLAG: Record<PulseTone, string> = {
   red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
 }
 
-export function PulseBand({ label, head, children, className }: { label: string; head?: ReactNode; children: ReactNode; className?: string }) {
+/** `lead` sits full width between the head row and the sections, e.g. a month strip. */
+export function PulseBand({ label, head, lead, children, className }: { label: string; head?: ReactNode; lead?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section aria-label={label} className={cn('overflow-hidden rounded-2xl bg-[rgb(var(--background-primary))]', className)}>
       {head && (
@@ -35,6 +36,7 @@ export function PulseBand({ label, head, children, className }: { label: string;
           {head}
         </div>
       )}
+      {lead && <div className="border-b border-[rgb(var(--border-secondary))]">{lead}</div>}
       <div className="grid grid-cols-1 divide-y divide-[rgb(var(--border-secondary))] lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-y-0">{children}</div>
     </section>
   )

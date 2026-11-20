@@ -15,6 +15,7 @@ import {
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
+import { validateInvoicesSearch } from './lib/finance/search'
 import InvoicesPage from './routes/billing/invoices/index'
 import InvoiceDetailPage from './routes/billing/invoices/$invoiceId'
 import GenerateInvoicesPage from './routes/billing/invoices/generate'
@@ -52,30 +53,14 @@ const indexRoute = createRoute({
     component: Overview,
 })
 
-const INVOICE_STATUSES = ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const
-
-// Invoices List. `status` opens the list filtered, e.g. to the drafts a batch made.
-// `agreementChainId` limits it to invoices priced by any version of one
-// agreement; `agreementTitle` only labels that filter's chip.
+// Invoices List: the year by month. The URL holds the view (`validateInvoicesSearch`);
+// `status`, `agreementChainId` and `agreementTitle` keep the links batch results
+// and agreement pages already send.
 const invoicesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/invoices',
     component: InvoicesPage,
-    validateSearch: (
-        search: Record<string, unknown>,
-    ): { status?: (typeof INVOICE_STATUSES)[number]; agreementChainId?: string; agreementTitle?: string } => ({
-        status: (INVOICE_STATUSES as readonly unknown[]).includes(search.status)
-            ? (search.status as (typeof INVOICE_STATUSES)[number])
-            : undefined,
-        agreementChainId:
-            typeof search.agreementChainId === 'string' && search.agreementChainId.trim()
-                ? search.agreementChainId.trim()
-                : undefined,
-        agreementTitle:
-            typeof search.agreementTitle === 'string' && search.agreementTitle.trim()
-                ? search.agreementTitle.trim()
-                : undefined,
-    }),
+    validateSearch: validateInvoicesSearch,
 })
 
 // Invoice Detail. `generated` is set by Generate invoices so the page opens

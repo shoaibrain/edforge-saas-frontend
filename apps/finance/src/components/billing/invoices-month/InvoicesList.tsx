@@ -1,0 +1,193 @@
+/**
+ * The invoice list: invoice and period, student and grade, a paid meter, what
+ * is still owed, the due date (BS first for BS schools) with days late, and
+ * the status in words. Rows open by click or Enter. "By student" groups rows
+ * under each student with what they owe.
+ */
+import { Fragment, useState, type KeyboardEvent } from 'react'
+import { useTranslation } from '@edforge/i18n'
+import { Avatar, SchoolDate, cn } from '@edforge/ui'
+import type { Invoice } from '@edforge/types'
+import { daysPastDue, isLate } from '../../../lib/finance'
+import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
+
+export interface InvoicesListProps {
+  rows: readonly Invoice[]
+  grouped: boolean
+  signals: InvoiceSignals
+  schoolToday: string
+  calendarSystem: string
+  money: (amount: number) => string
+  onOpen: (invoice: Invoice) => void
+  selectedId?: string
+  emptyText: string
+  onClear?: () => void
+  pageSize?: number
+}
+
+const STATUS_TONE: Record<string, string> = {
+  draft: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+  issued: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  overdue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  partially_paid: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  paid: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  written_off: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+  cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+}
+
+const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TD = 'px-3 py-3 align-middle'
+
+export function InvoicesList({ rows, grouped, signals, schoolToday, calendarSystem, money, onOpen, selectedId, emptyText, onClear, pageSize = 50 }: InvoicesListProps) {
+  const { t } = useTranslation('payments')
+  const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
+  const [limit, setLimit] = useState(pageSize)
+  const shown = rows.slice(0, limit)
+  const bs = calendarSystem === 'bikram_sambat'
+
+  const onKey = (e: KeyboardEvent<HTMLTableRowElement>, inv: Invoice) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onOpen(inv)
+    }
+  }
+
+  const row = (inv: Invoice) => {
+    const draft = inv.status === 'draft'
+    const late = isLate(inv, schoolToday)
+    const days = daysPastDue(inv.dueDate, schoolToday)
+    const pct = inv.grandTotal > 0 ? Math.min(100, Math.round((inv.amountPaid / inv.grandTotal) * 100)) : 0
+    const status = k(`status.${inv.status}`)
+    const notes = [signals.sameFee.has(inv.id) ? k('table.sameFee') : '', signals.test.has(inv.id) ? k('table.test') : ''].filter(Boolean).join(' · ')
+    return (
+      <tr
+        key={inv.id}
+        tabIndex={0}
+        aria-label={k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: draft ? k('table.notIssued') : money(inv.amountDue), status })}
+        aria-selected={selectedId === inv.id || undefined}
+        onClick={() => onOpen(inv)}
+        onKeyDown={(e) => onKey(e, inv)}
+        className={cn(
+          'cursor-pointer border-t border-[rgb(var(--border-secondary))] text-sm hover:bg-[rgb(var(--background-primary)/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
+          selectedId === inv.id && 'bg-[rgb(var(--crayon-teal-soft)/0.45)] shadow-[inset_3px_0_0_rgb(var(--crayon-teal))]',
+        )}
+      >
+        <td className={TD}>
+          <span className="block font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{inv.invoiceNumber}</span>
+          <span className="block text-xs text-[rgb(var(--text-secondary))]">{inv.billingPeriod ?? '—'}</span>
+        </td>
+        <td className={TD}>
+          <span className="flex items-center gap-2.5">
+            <Avatar name={inv.studentName} size="sm" />
+            <span className="min-w-0">
+              <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</span>
+              <span className="block text-xs text-[rgb(var(--text-secondary))]">
+                {gradeOf(inv) ?? ''}
+                {notes && <span className="ml-1.5 font-semibold text-[rgb(var(--state-warning-fg))]">{notes}</span>}
+              </span>
+            </span>
+          </span>
+        </td>
+        <td className={TD}>
+          {draft ? (
+            <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('table.notIssued')}</span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--crayon-gold-soft))]">
+                <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${pct}%` }} />
+              </span>
+              <span className="whitespace-nowrap text-xs tabular-nums text-[rgb(var(--text-secondary))]">{k('table.paidOf', { paid: money(inv.amountPaid), total: money(inv.grandTotal) })}</span>
+            </span>
+          )}
+        </td>
+        <td className={cn(TD, 'text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
+        <td className={TD}>
+          <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">
+            <SchoolDate date={inv.dueDate} calendarSystem={bs ? 'bikram_sambat' : 'gregorian'} />
+          </span>
+          {bs && (
+            <span className="block text-xs text-[rgb(var(--text-tertiary))]">
+              <SchoolDate date={inv.dueDate} calendarSystem="gregorian" />
+            </span>
+          )}
+          {late ? (
+            <span className="block text-xs font-bold text-[rgb(var(--state-danger-fg))]">{k('table.daysLate', { count: days })}</span>
+          ) : !draft && inv.amountDue > 0 && days <= 0 ? (
+            <span className="block text-xs font-semibold text-[rgb(var(--crayon-blue-ink))]">{days === 0 ? k('table.dueToday') : k('table.inDays', { count: -days })}</span>
+          ) : null}
+        </td>
+        <td className={TD}>
+          <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_TONE[inv.status])}>{status}</span>
+        </td>
+      </tr>
+    )
+  }
+
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
+        <p>{emptyText}</p>
+        {onClear && (
+          <button type="button" className="mt-3 font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={onClear}>
+            {k('empty.clear')}
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+      <table className="w-full table-fixed">
+        <colgroup>
+          <col className="w-[17%]" />
+          <col className="w-[25%]" />
+          <col className="w-[21%]" />
+          <col className="w-[11%]" />
+          <col className="w-[14%]" />
+          <col className="w-[12%]" />
+        </colgroup>
+        <thead className="bg-[rgb(var(--background-primary))]">
+          <tr>
+            <th scope="col" className={TH}>{k('table.invoice')}</th>
+            <th scope="col" className={TH}>{k('table.student')}</th>
+            <th scope="col" className={TH}>{k('table.paid')}</th>
+            <th scope="col" className={cn(TH, 'text-right')}>{k('table.owed')}</th>
+            <th scope="col" className={TH}>{k('table.due')}</th>
+            <th scope="col" className={TH}>{k('table.status')}</th>
+          </tr>
+        </thead>
+        {grouped ? (
+          groupByStudent(shown).map((g) => (
+            <tbody key={g.studentId}>
+              <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.6)]">
+                <th scope="rowgroup" colSpan={6} className="px-3 py-2 text-left text-sm font-normal">
+                  <b className="font-semibold text-[rgb(var(--text-primary))]">{g.studentName}</b>
+                  {g.grade && <span className="ml-2 text-[rgb(var(--text-secondary))]">{g.grade}</span>}
+                  <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{k('table.groupSum', { count: g.invoices.length, owed: money(g.owed) })}</span>
+                </th>
+              </tr>
+              {g.invoices.map(row)}
+            </tbody>
+          ))
+        ) : (
+          <tbody>
+            <Fragment>{shown.map(row)}</Fragment>
+          </tbody>
+        )}
+      </table>
+      <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
+        <span>{k('footer.shown', { shown: shown.length, total: rows.length })}</span>
+        {rows.length > limit && (
+          <button
+            type="button"
+            className="inline-flex h-8 items-center rounded-full border border-[rgb(var(--border-primary)/0.45)] px-3.5 font-semibold text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-primary)/0.75)]"
+            onClick={() => setLimit((n) => n + pageSize)}
+          >
+            {k('footer.more', { count: Math.min(pageSize, rows.length - limit) })}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
