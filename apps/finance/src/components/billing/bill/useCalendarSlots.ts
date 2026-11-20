@@ -6,17 +6,17 @@ import type { Invoice } from '@edforge/types'
 import { gradeOf } from './useBillPage'
 
 export function useCalendarSlots(
-  p: { calendar: CalendarKind; today: string; todayMonth: CalendarMonth; year?: { name: string }; terms: readonly TermBand[]; months: readonly CalendarMonth[]; invoices: readonly Invoice[]; who: { resolved: ResolvedWho } },
+  p: { calendar: CalendarKind; today: string; todayMonth: CalendarMonth; yearLabel: string; terms: readonly TermBand[]; months: readonly CalendarMonth[]; invoices: readonly Invoice[]; who: { resolved: ResolvedWho } },
   lang: 'en' | 'ne',
 ) {
   const { t } = useTranslation('payments')
-  const { calendar, today, todayMonth, year, terms, months, invoices, who } = p
+  const { calendar, today, todayMonth, yearLabel, terms, months, invoices, who } = p
   return useMemo(() => {
     const r = who.resolved
     const scope = r.studentIds.length > 0 ? { studentIds: r.studentIds } : { studentIds: [], grades: r.target?.kind === 'grades' ? r.byGrade : undefined }
     const rows = invoices.map((i) => ({ studentId: i.studentId, status: i.status, billingPeriod: i.billingPeriod, gradeLevel: gradeOf(i) }))
     const billed = (label: string) => billedFor(label, scope, rows)
-    const yearName = year?.name ?? ''
+    const yearName = yearLabel
     const short = (m: CalendarMonth) => monthName(m, calendar, lang).slice(0, 3)
     const monthSlots = months.map((m) => ({ key: monthKey(m), name: monthName(m, calendar, lang), short: short(m), state: monthState(m, todayMonth, billed(invoiceLabel({ kind: 'month', month: m }, calendar))) }))
     const left = months.filter((m) => monthKey(m) >= monthKey(todayMonth)).length
@@ -35,5 +35,5 @@ export function useCalendarSlots(
     })
     const yearBilled = billed(invoiceLabel({ kind: 'year', year: yearName }, calendar))
     return { year: { name: yearName, state: yearBilled ? 'billed' as const : 'open' as const, note: t('bill.period.yearNote', { count: left }) }, terms: termSlots, months: monthSlots }
-  }, [calendar, today, todayMonth, year, terms, months, invoices, who.resolved, lang, t])
+  }, [calendar, today, todayMonth, yearLabel, terms, months, invoices, who.resolved, lang, t])
 }

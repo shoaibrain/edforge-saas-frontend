@@ -13,7 +13,10 @@ export interface GradingPeriod {
   periodId?: string
   yearId: string
   name: string
-  periodType: 'semester' | 'trimester' | 'quarter' | 'term' | 'full_year'
+  periodType?: 'semester' | 'trimester' | 'quarter' | 'term' | 'full_year'
+  /** What the server sends today. */
+  termType?: string
+  isActive?: boolean
   startDate: string
   endDate: string
   sequence: number

@@ -51,7 +51,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   const years = useMemo(() => usableAcademicYears(yearsQuery.data), [yearsQuery.data])
   const year = years.find((y) => y.isCurrent) ?? years[0]
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
-  const terms = useMemo(() => termsOf(termsQuery.data ?? []).map((p) => ({ id: p.termId ?? p.periodId ?? p.name, name: p.name, startDate: p.startDate.slice(0, 10), endDate: p.endDate.slice(0, 10) })), [termsQuery.data])
+  const terms = useMemo(() => termsOf(termsQuery.data ?? [], looksLikeTest).map((p) => ({ id: p.termId ?? p.periodId ?? p.name, name: p.name, startDate: p.startDate.slice(0, 10), endDate: p.endDate.slice(0, 10) })), [termsQuery.data])
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const invoices = useMemo(() => invoicesQuery.data ?? [], [invoicesQuery.data])
@@ -61,7 +61,9 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
 
   const [chosenPick, setPick] = useState<PeriodPick | null>(null)
   const pick = chosenPick ?? (year ? defaultPick(terms, today, calendar) : null)
-  const periods = periodsOf(pick, months, terms, year?.name ?? '')
+  // "2083", not the year record's name (a school may name it "2083-academic-year").
+  const yearLabel = year ? String(monthOf(year.startDate, calendar).year) : ''
+  const periods = periodsOf(pick, months, terms, yearLabel)
   const labels = labelsOf(periods, calendar)
   const periodKind: PeriodKind = pick?.kind === 'months' ? 'month' : pick?.kind ?? 'term'
 
@@ -184,6 +186,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     today,
     todayMonth: monthOf(today, calendar),
     year,
+    yearLabel,
     yearsLoading: yearsQuery.isLoading,
     terms,
     months,

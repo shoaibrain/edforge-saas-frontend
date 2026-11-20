@@ -63,7 +63,28 @@ export interface TermPeriod {
   endDate: string
 }
 
-/** Terms from the academic year's grading periods: only `periodType` term, in date order. */
-export function termsOf<T extends { periodType?: string | null; startDate: string }>(gradingPeriods: readonly T[]): T[] {
-  return gradingPeriods.filter((p) => p.periodType === 'term').sort((a, b) => (a.startDate < b.startDate ? -1 : 1))
+const TERM_TYPES = new Set(['term', 'quarter', 'trimester', 'semester'])
+
+export interface GradingPeriodLike {
+  name: string
+  startDate: string
+  /** The server names it `termType`; older payloads carried `periodType`. */
+  termType?: string | null
+  periodType?: string | null
+  isActive?: boolean
+}
+
+/**
+ * The school's terms: the active grading periods that split the year (term,
+ * quarter, trimester or semester; never the full year), one kind only when a
+ * school has set up two, in date order. Periods named like test records are
+ * left out.
+ */
+export function termsOf<T extends GradingPeriodLike>(gradingPeriods: readonly T[], isTest: (name: string) => boolean = () => false): T[] {
+  const kindOf = (p: T) => p.termType ?? p.periodType ?? ''
+  const usable = gradingPeriods.filter((p) => p.isActive !== false && TERM_TYPES.has(kindOf(p)) && !isTest(p.name))
+  const counts = new Map<string, number>()
+  for (const p of usable) counts.set(kindOf(p), (counts.get(kindOf(p)) ?? 0) + 1)
+  const kind = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
+  return usable.filter((p) => kindOf(p) === kind).sort((a, b) => (a.startDate < b.startDate ? -1 : 1))
 }

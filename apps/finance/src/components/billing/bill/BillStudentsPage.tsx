@@ -254,7 +254,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         total={money(total)}
         sub={many ? k('dock.subMany', { label: p.labels.join(', '), count: p.who.resolved.count }) : existingDraft ? k('dock.subDraft', { label: firstLabel, invoice: existingDraft.invoiceNumber }) : k('dock.subOne', { label: p.labels.join(', ') })}
         draftLabel={many ? k('dock.drafts') : k('dock.draft')}
-        issueLabel={many ? k('dock.issueMany', { count: studentsBilled * Math.max(1, p.labels.length) }) : p.labels.length > 1 ? k('dock.issueN', { count: p.labels.length }) : k('dock.issue')}
+        issueLabel={many ? (studentsBilled > 0 ? k('dock.issueMany', { count: studentsBilled * Math.max(1, p.labels.length) }) : k('dock.issue')) : p.labels.length > 1 ? k('dock.issueN', { count: p.labels.length }) : k('dock.issue')}
         blocked={p.blocked}
         busy={!!p.running}
         onDraft={() => go(false)}
