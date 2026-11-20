@@ -6,10 +6,10 @@
     "selectSchoolTitle": "Select a School",
     "selectSchoolDescription": "Choose a school from the top navigation to view financial data.",
     "actions": {
-      "bulkInvoice": "Batch invoices",
-      "bulkInvoiceAria": "Generate a batch of invoices",
-      "recordPayment": "Record payment",
-      "recordPaymentAria": "Record a payment"
+      "bulkInvoice": "Bill students",
+      "bulkInvoiceAria": "Bill students",
+      "recordPayment": "Take a payment",
+      "recordPaymentAria": "Take a payment"
     },
     "insight": {
       "invoiced": "{{amount}} invoiced",

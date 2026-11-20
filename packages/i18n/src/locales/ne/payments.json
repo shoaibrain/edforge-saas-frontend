@@ -6,10 +6,10 @@
     "selectSchoolTitle": "विद्यालय चयन गर्नुहोस्",
     "selectSchoolDescription": "वित्तीय डेटा हेर्न माथिल्लो नेभिगेसनबाट विद्यालय छान्नुहोस्।",
     "actions": {
-      "bulkInvoice": "समूह बीजक",
-      "bulkInvoiceAria": "एकै पटक धेरै बीजक बनाउनुहोस्",
-      "recordPayment": "भुक्तानी रेकर्ड",
-      "recordPaymentAria": "भुक्तानी रेकर्ड गर्नुहोस्"
+      "bulkInvoice": "विद्यार्थीलाई बिल",
+      "bulkInvoiceAria": "विद्यार्थीलाई बिल",
+      "recordPayment": "भुक्तानी लिनुहोस्",
+      "recordPaymentAria": "भुक्तानी लिनुहोस्"
     },
     "insight": {
       "invoiced": "{{amount}} बीजक गरिएको",

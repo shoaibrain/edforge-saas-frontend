@@ -40,6 +40,14 @@ describe('pay search', () => {
   })
 })
 
+describe('typed search', () => {
+  it('keeps the space being typed between two words, and drops a blank query', () => {
+    expect(validateInvoicesSearch({ q: 'anu ' }).q).toBe('anu ')
+    expect(validatePaymentsSearch({ q: 'anu kumari' }).q).toBe('anu kumari')
+    expect(validateInvoicesSearch({ q: '   ' }).q).toBeUndefined()
+  })
+})
+
 describe('pages', () => {
   it('reads page and size from the URL, dropping page 1 and sizes not offered', () => {
     expect(validateInvoicesSearch({ page: '3', size: '100' })).toMatchObject({ page: 3, size: 100 })
