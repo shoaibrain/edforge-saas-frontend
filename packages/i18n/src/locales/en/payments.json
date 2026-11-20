@@ -2499,5 +2499,167 @@
   },
   "dates": {
     "outsideBsRange": "BS: outside the supported calendar range"
+  },
+  "invoicesMonth": {
+    "band": "Invoices by month",
+    "view": {
+      "label": "Place each invoice by",
+      "due": "Due",
+      "issued": "Issued"
+    },
+    "year": {
+      "label": "Year",
+      "current": "Current",
+      "closed": "Closed",
+      "change": "Academic year {{year}}, {{state}}. Change year"
+    },
+    "period": {
+      "month": "{{month}} {{year}}",
+      "allYear": "All of {{year}}",
+      "inProgress": "in progress",
+      "closed": "closed",
+      "notStarted": "not started",
+      "today": "Today, {{date}}"
+    },
+    "actions": {
+      "export": "Export",
+      "takePayment": "Take a payment",
+      "bill": "Bill students"
+    },
+    "strip": {
+      "label": "Month",
+      "now": "Now",
+      "allYear": "All year",
+      "aria": "{{month}}: {{billed}} falls due, {{percent}}% collected",
+      "allAria": "All year: {{billed}} billed, {{percent}}% collected",
+      "fallsDue": "Falls due",
+      "issuedKey": "Issued",
+      "collected": "Collected on it",
+      "percent": "% collected"
+    },
+    "due": {
+      "label": "Due in {{month}}",
+      "labelYear": "Billed in {{year}}",
+      "unit_one": "on {{count}} issued invoice",
+      "unit_other": "on {{count}} issued invoices",
+      "drafts_one": "{{count}} draft not counted",
+      "drafts_other": "{{count}} drafts not counted",
+      "caption": "{{collected}} collected · {{percent}}% · {{owed}} still owed",
+      "report": "Month report",
+      "bar": "{{percent}}% collected"
+    },
+    "late": {
+      "label": "Late, whole school",
+      "unit_one": "on {{count}} issued invoice",
+      "unit_other": "on {{count}} issued invoices",
+      "show": "Show them",
+      "none": "Nothing is late",
+      "bar": "Late money by age",
+      "age1": "1–30 days",
+      "age2": "31–60",
+      "age3": "61–90",
+      "age4": "90+"
+    },
+    "todo": {
+      "label": "To do, all year",
+      "drafts": "drafts to issue",
+      "sameFee": "same fee, same term, twice",
+      "test": "look like test records",
+      "caption": "Pick one to show those invoices",
+      "none": "Nothing to tidy up"
+    },
+    "toolbar": {
+      "search": "Invoice, student or period",
+      "month": "Month",
+      "allYear": "All year",
+      "grade": "Grade",
+      "all": "All",
+      "term": "Term",
+      "sort": "Sort",
+      "sortLate": "Most days late",
+      "sortDue": "Due date",
+      "sortOwed": "Most owed",
+      "sortNumber": "Invoice number",
+      "group": "Show as",
+      "invoices": "Invoices",
+      "byStudent": "By student"
+    },
+    "chips": {
+      "label": "Status",
+      "all": "All",
+      "draft": "Drafts",
+      "open": "Open",
+      "paid": "Paid",
+      "written_off": "Written off",
+      "late": "Late"
+    },
+    "showing": {
+      "due": "Showing due in {{month}}",
+      "issued": "Showing issued in {{month}}",
+      "year": "Showing all of {{year}}"
+    },
+    "key": {
+      "paid": "Paid",
+      "paidText": "teal is paid, gold is still owed",
+      "late": "Late",
+      "lateText": "past the due date and not paid",
+      "datesBs": "Dates in BS, AD beneath"
+    },
+    "table": {
+      "select": "Select",
+      "invoice": "Invoice",
+      "student": "Student",
+      "paid": "Paid",
+      "owed": "Still owed",
+      "due": "Due",
+      "status": "Status",
+      "paidOf": "{{paid}} of {{total}}",
+      "notIssued": "not issued",
+      "daysLate_one": "{{count}} day late",
+      "daysLate_other": "{{count}} days late",
+      "inDays_one": "in {{count}} day",
+      "inDays_other": "in {{count}} days",
+      "dueToday": "due today",
+      "sameFee": "may be billed twice",
+      "test": "looks like a test record",
+      "rowAria": "{{number}}, {{student}}, {{owed}} still owed, {{status}}",
+      "groupSum_one": "{{count}} invoice · {{owed}} still owed",
+      "groupSum_other": "{{count}} invoices · {{owed}} still owed"
+    },
+    "status": {
+      "draft": "Draft",
+      "issued": "Issued",
+      "partially_paid": "Part paid",
+      "overdue": "Issued",
+      "paid": "Paid",
+      "written_off": "Written off",
+      "cancelled": "Cancelled"
+    },
+    "footer": {
+      "shown": "{{shown}} of {{total}} shown",
+      "more": "Show {{count}} more"
+    },
+    "empty": {
+      "month": "No invoices fall in {{month}}",
+      "later": "{{month}} has not started; nothing falls due yet",
+      "filters": "No invoices match these filters",
+      "clear": "Clear filters"
+    },
+    "loading": "Loading the year's invoices…",
+    "error": {
+      "title": "The invoices could not be loaded",
+      "body": "No totals are shown, so nothing on this page is short.",
+      "retry": "Try again",
+      "exportFailed": "The invoices could not be exported. Try again."
+    },
+    "agreement": {
+      "only": "Only invoices priced by {{title}}",
+      "clear": "Show all invoices"
+    },
+    "noYear": "No academic year is set up yet. Add one in school settings to see invoices by month.",
+    "pending": {
+      "monthReport": "Month report",
+      "export": "Export"
+    }
   }
 }

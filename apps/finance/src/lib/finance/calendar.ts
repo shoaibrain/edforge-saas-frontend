@@ -68,3 +68,18 @@ export function yearMonths(yearStartIso: string, kind: CalendarKind): CalendarMo
 export function sameMonth(a: CalendarMonth, b: CalendarMonth): boolean {
   return a.year === b.year && a.month === b.month
 }
+
+/** A day as the school reads it: "Mangsir 10, 2083" on BS, "November 24, 2026" otherwise. */
+export function dayLabel(isoDate: string, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
+  const day = isoDate.slice(0, 10)
+  if (kind === 'bs') {
+    const bs = gregorianToBs(day)
+    return `${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.day}, ${bs.year}`
+  }
+  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
+}
+
+/** The Gregorian day in short, for the line under a BS date: "Nov 24". */
+export function adShort(isoDate: string, locale: 'en' | 'ne' = 'en'): string {
+  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`))
+}

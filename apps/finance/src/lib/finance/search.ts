@@ -27,6 +27,8 @@ export const INVOICE_LEGACY_STATUSES = ['draft', 'issued', 'partially_paid', 'pa
 export const INVOICE_FLAGS = ['drafts', 'same_fee', 'test'] as const
 
 export interface InvoicesSearch {
+  /** Academic year id; absent = the current year. */
+  year?: string
   month?: string
   by?: 'due' | 'issued'
   chip?: (typeof INVOICE_STATUS_FILTERS)[number]
@@ -47,6 +49,7 @@ export interface InvoicesSearch {
 
 export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
   return {
+    year: str(raw.year),
     month: month(raw.month),
     by: oneOf(raw.by, ['due', 'issued'] as const),
     chip: oneOf(raw.chip, INVOICE_STATUS_FILTERS),

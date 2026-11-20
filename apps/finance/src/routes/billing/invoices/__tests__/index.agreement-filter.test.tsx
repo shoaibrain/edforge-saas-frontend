@@ -1,142 +1,84 @@
 /**
- * FIN-AG loose ends: `?agreementChainId=` filters the invoice list on the
- * server and shows a removable chip naming the agreement.
+ * `?agreementChainId=` (from an agreement page) lists only the invoices that
+ * agreement priced, filtered on the server, with a notice that names the
+ * agreement and a way back to all invoices.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
-
-const h = vi.hoisted(() => ({
-  search: {} as Record<string, unknown>,
-  filters: [] as unknown[],
-  navigate: vi.fn(),
-}))
+import { state, reset, invoice, navigate } from './invoices-page-harness'
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
     ...actual,
-    useInvoicesInfinite: (_schoolId: string, filters: unknown) => {
-      h.filters.push(filters)
-      return {
-      items: Array.from({ length: 20 }, (_, i) => ({
-        id: `inv-${i}`,
-        invoiceNumber: `INV-${i}`,
-        studentId: 's1',
-        studentName: 'Student',
-        grandTotal: 1000,
-        amountPaid: 0,
-        amountDue: 1000,
-        dueDate: '2026-06-01',
-        status: 'issued',
-      })),
-      isLoading: false,
-      hasMore: true,
-      loadMore: vi.fn(),
-      isFetchingNextPage: false,
-      totalLoaded: 20,
-      error: null,
-      refetch: vi.fn(),
-      }
+    useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
+    useYearInvoices: () => ({ data: state.yearError ? undefined : state.invoices, isLoading: false, isError: state.yearError, refetch: vi.fn() }),
+    useInvoicesInfinite: (_s: string, filters: unknown) => {
+      state.agreementFilters = filters
+      return { items: state.agreementItems, isLoading: false, hasMore: false, loadMore: vi.fn() }
     },
-    useDashboardSummary: () => ({
-      data: {
-        totalInvoiced: 10000,
-        totalCollected: 5000,
-        outstanding: 5000,
-        overdue: 0,
-        collectionRate: 50,
-        invoicesByStatus: {},
-        paymentsByGateway: {},
-        byFeeType: [],
-        agingReport: [],
-      },
-      isLoading: false,
-    }),
-    useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useBulkIssueInvoices: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useDownloadInvoicePdf: () => ({ mutate: vi.fn(), isPending: false }),
-    useFeeStructures: () => ({ data: [] }),
-    useAcademicYears: () => ({ data: [] }),
+    useGradingPeriods: () => ({ data: [] }),
+    useExportInvoicesCsv: () => ({ mutate: vi.fn(), isPending: false }),
   }
 })
-
-vi.mock('../../../../stores/app.store', () => ({
-  useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) =>
-    sel({ activeSchoolId: 'school-1' }),
-}))
-
+vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
+vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-20' }))
+vi.mock('../../../../hooks/useSchoolGradeOptions', () => ({ useSchoolGradeOptions: () => ({ options: [{ value: '', label: 'All' }] }) }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
-  useFinanceSettings: () => ({
-    currency: 'NPR',
-    calendarSystem: 'gregorian',
-    enableDualDateDisplay: false,
-  }),
-  useFinanceSettingsReady: () => true,
+  useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', timeFormat: '12h', calendarSystem: 'bikram_sambat', enableDualDateDisplay: true, numberFormat: 'south_asian', locale: 'ne-NP', weekStartsOn: 'sunday' }),
+  useFinanceSettingsReady: () => state.settingsReady,
 }))
-
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => h.navigate,
-  useSearch: () => h.search,
-}))
-
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => state.search }))
 vi.mock('@edforge/i18n', () => ({
-  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.agreement !== undefined ? `${k}|${o.agreement}` : k), i18n: { language: 'en' } }),
+  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
   normalizePlatformLanguage: (l: string) => l,
-}))
-
-vi.mock('@edforge/types/use-currency', () => ({
-  useCurrency: () => ({
-    format: (n: number) => String(n),
-    formatCompact: (n: number) => String(n),
-  }),
 }))
 
 import InvoicesPage from '../index'
 
-const renderPage = () =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
       <InvoicesPage />
     </QueryClientProvider>,
   )
+}
 
-afterEach(() => {
-  cleanup()
-  h.search = {}
-  h.filters = []
-  h.navigate.mockClear()
-})
+beforeEach(() => reset())
 
-describe('InvoicesPage agreement filter', () => {
-  it('sends agreementChainId to the API and names the agreement on the chip', () => {
-    h.search = { agreementChainId: 'chain-1234567890', agreementTitle: 'Sharma family' }
+describe('Invoices page agreement filter', () => {
+  it('lists the invoices the agreement priced, from the server filter, and names it', () => {
+    state.search = { agreementChainId: 'chain-1', agreementTitle: 'Ansari 2083' }
+    state.agreementItems = [invoice({ id: 'a1', invoiceNumber: 'INV-AG-1', studentName: 'Aatif Ansari' })]
+    state.invoices = [invoice({ id: 'other', invoiceNumber: 'INV-OTHER', dueDate: '2026-11-18' })]
     renderPage()
-    expect(h.filters.at(-1)).toMatchObject({ agreementChainId: 'chain-1234567890' })
-    expect(screen.getByText('invoices.agreementFilter.chip|Sharma family')).toBeInTheDocument()
+    expect(state.agreementFilters).toEqual({ agreementChainId: 'chain-1' })
+    expect(screen.getByText(/invoicesMonth.agreement.only/).textContent).toContain('Ansari 2083')
+    expect(screen.queryByText('INV-OTHER')).toBeNull()
   })
 
-  it('falls back to the chain id badge when no title is given', () => {
-    h.search = { agreementChainId: 'chain-1234567890' }
+  it('falls back to the chain id when no title is given', () => {
+    state.search = { agreementChainId: 'chain-1' }
     renderPage()
-    expect(screen.getByText('invoices.agreementFilter.unnamed')).toBeInTheDocument()
-    expect(screen.queryByText(/invoices\.agreementFilter\.chip/)).not.toBeInTheDocument()
+    expect(screen.getByText(/invoicesMonth.agreement.only/).textContent).toContain('chain-1')
   })
 
-  it('removing the chip drops the filter from the URL', () => {
-    h.search = { agreementChainId: 'chain-1', agreementTitle: 'Sharma family', status: 'issued' }
+  it('clearing drops the filter from the URL', () => {
+    state.search = { agreementChainId: 'chain-1', agreementTitle: 'Ansari 2083' }
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'invoices.agreementFilter.remove' }))
-    const arg = h.navigate.mock.calls.at(-1)?.[0] as { to: string; search: (p: Record<string, unknown>) => Record<string, unknown> }
-    expect(arg.to).toBe('/invoices')
-    expect(arg.search(h.search)).toEqual({ status: 'issued', agreementChainId: undefined, agreementTitle: undefined })
+    fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.agreement.clear' }))
+    const call = navigate.mock.calls.at(-1)?.[0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }
+    expect(call.search({ agreementChainId: 'chain-1', agreementTitle: 'x', month: '2083-08' })).toEqual({ agreementChainId: undefined, agreementTitle: undefined, month: '2083-08' })
   })
 
-  it('shows no chip and sends no agreement filter without the param', () => {
+  it('sends no agreement filter and shows no notice without the param', () => {
+    state.invoices = [invoice({ invoiceNumber: 'INV-MANGSIR' })]
     renderPage()
-    expect(h.filters.at(-1)).not.toHaveProperty('agreementChainId')
-    expect(screen.queryByRole('button', { name: 'invoices.agreementFilter.remove' })).not.toBeInTheDocument()
+    expect(state.agreementFilters).toBeUndefined()
+    expect(screen.queryByText(/invoicesMonth.agreement.only/)).toBeNull()
+    expect(screen.getByText('INV-MANGSIR')).toBeTruthy()
   })
 })
