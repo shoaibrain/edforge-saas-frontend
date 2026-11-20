@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { runBills, waitForJob } from '../bill-run'
+import { PartialRunError, runBills, waitForJob } from '../bill-run'
 
 const made = (ids: string[]) => ({ created: ids.length, skipped: 0, failed: 0, invoiceIds: ids })
 
@@ -21,6 +21,15 @@ describe('runBills', () => {
     expect(out.error).toEqual({ label: 'Poush 2083', message: 'boom' })
     expect(out.labels.map((l) => l.label)).toEqual(['Mangsir 2083'])
     expect(issue).toHaveBeenCalledWith(['a'])
+  })
+
+  it('a label that stops part-way keeps and issues what its earlier groups made', async () => {
+    const make = vi.fn().mockRejectedValueOnce(new PartialRunError(made(['a', 'b']), new Error('group 2 refused')))
+    const issue = vi.fn().mockResolvedValue({ issued: 2, failedIds: [] })
+    const out = await runBills(['Mangsir 2083'], true, { make, issue, describe: (e) => (e as Error).message })
+    expect(out.labels).toEqual([{ label: 'Mangsir 2083', created: 2, skipped: 0, failed: 0, invoiceIds: ['a', 'b'] }])
+    expect(out.error).toEqual({ label: 'Mangsir 2083', message: 'group 2 refused' })
+    expect(issue).toHaveBeenCalledWith(['a', 'b'])
   })
 
   it('drafts are not issued', async () => {

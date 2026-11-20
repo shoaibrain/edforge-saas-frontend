@@ -21,6 +21,16 @@ export interface RunOutcome {
   error?: { label: string; message: string }
 }
 
+/** A label that stopped part-way: what its earlier groups made is kept and reported. */
+export class PartialRunError extends Error {
+  constructor(
+    readonly made: Omit<LabelResult, 'label'>,
+    readonly cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : 'stopped')
+  }
+}
+
 export interface RunDeps {
   /** Makes the label's drafts; resolves when they exist (a background job is waited on). */
   make: (label: string) => Promise<Omit<LabelResult, 'label'>>
@@ -35,7 +45,9 @@ export async function runBills(labels: readonly string[], issue: boolean, deps: 
     try {
       out.labels.push({ label, ...(await deps.make(label)) })
     } catch (err) {
-      out.error = { label, message: deps.describe(err) }
+      const partial = err instanceof PartialRunError ? err : null
+      if (partial && partial.made.created + partial.made.skipped + partial.made.failed > 0) out.labels.push({ label, ...partial.made })
+      out.error = { label, message: deps.describe(partial ? partial.cause : err) }
       break
     }
   }

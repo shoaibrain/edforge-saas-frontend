@@ -2591,7 +2591,8 @@
       "openOne": "Open the invoice",
       "refused": "The server refused this request. Nothing was made for this label.",
       "network": "The connection dropped before the server answered. Check Invoices before trying again.",
-      "backgroundUnknown": "{{label}} is being made in the background, but its progress could not be read. Check Invoices for the drafts before billing again."
+      "backgroundUnknown": "{{label}} is being made in the background, but its progress could not be read. Check Invoices for the drafts before billing again.",
+      "noStudents": "The students of these grades could not be loaded. Try again in a moment."
     }
   },
   "takePayment": {
