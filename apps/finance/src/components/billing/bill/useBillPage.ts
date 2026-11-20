@@ -126,8 +126,15 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
         }
       },
       issue: async (ids) => issue.mutateAsync({ invoiceIds: ids }),
-      describe: (err) =>
-        extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED' ? t('agreement.alreadyPricedError') : (financeErrorMessage(err, t) ?? (err as Error)?.message ?? t('bill.done.failed')),
+      describe: (err) => {
+        if (extractApiErrorCode(err) === 'AGREEMENT_ALREADY_PRICED') return t('agreement.alreadyPricedError')
+        const known = financeErrorMessage(err, t)
+        if (known) return known
+        const status = (err as { response?: { status?: number } })?.response?.status
+        if (status === 403) return t('bill.done.refused')
+        if (status === undefined && !(err instanceof Error && !(err as { isAxiosError?: boolean }).isAxiosError)) return t('bill.done.network')
+        return (err as Error)?.message || t('bill.done.failed')
+      },
     })
     result.labels = [...before, ...result.labels]
     if (one && asIssue) result.issued = result.labels.reduce((n, l) => n + l.created, 0)

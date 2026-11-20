@@ -93,7 +93,13 @@ export function useBillMany(args: {
         const failed = Array.isArray(result.errors) ? result.errors.length : 0
         return { created: result.generated, skipped: result.skipped, failed, invoiceIds: result.invoiceIds ?? [] }
       }
-      const job = await waitForJob(() => getAsyncBulkJob(schoolId, 'invoices', result.jobId))
+      let job: Awaited<ReturnType<typeof getAsyncBulkJob>>
+      try {
+        job = await waitForJob(() => getAsyncBulkJob(schoolId, 'invoices', result.jobId))
+      } catch {
+        // The run was accepted and goes on on the server; only its progress could not be read.
+        throw new Error(t('bill.done.backgroundUnknown', { label }))
+      }
       if (job.status === 'failed') throw new Error(job.error ?? t('bill.done.jobFailed'))
       return { created: job.succeeded, skipped: job.skipped, failed: job.failed, invoiceIds: job.invoiceIds ?? [] }
     } catch (err) {

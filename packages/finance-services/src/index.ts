@@ -243,6 +243,7 @@ export {
   bulkSendStatements,
   bulkAdjustBalances,
   getAsyncBulkJob,
+  getInvoiceGenerateJob,
 } from './services/async-bulk-jobs.service'
 export type { AsyncJobDomain } from './services/async-bulk-jobs.service'
 export type {

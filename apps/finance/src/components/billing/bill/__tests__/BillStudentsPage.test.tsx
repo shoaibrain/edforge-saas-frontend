@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   issue: vi.fn(),
   invoices: [] as unknown[],
   previewDto: null as unknown,
+  job: vi.fn(),
 }))
 
 const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
@@ -70,6 +71,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
     useCancelInvoice: () => ({ mutateAsync: vi.fn() }),
     useSchoolPaymentHistory: () => ({ data: [] }),
+    getAsyncBulkJob: (...a: unknown[]) => h.job(...a),
   }
 })
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -171,6 +173,32 @@ describe('Bill students: one child', () => {
     h.invoices = [{ id: 'x', studentId: 'stu-1', status: 'issued', billingPeriod: 'Kartik 2083', invoiceNumber: 'INV-K', lineItems: [], amountPaid: 0, grandTotal: 1 }]
     render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
     expect((screen.getByRole('button', { name: /^Kartik/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('Bill students: a run the server moves to the background', () => {
+  it('waits for the job, then issues the drafts it made', async () => {
+    h.bulk.mockResolvedValue({ mode: 'async', jobId: 'job-1' })
+    h.job.mockReset().mockResolvedValue({ status: 'succeeded', succeeded: 4, skipped: 0, failed: 0, invoiceIds: ['a', 'b', 'c', 'd'] })
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
+    await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
+    expect(h.job).toHaveBeenCalledWith('s-1', 'invoices', 'job-1')
+  })
+
+  it('a job whose progress cannot be read says the drafts may exist, never "0 made"', async () => {
+    h.bulk.mockResolvedValue({ mode: 'async', jobId: 'job-2' })
+    h.job.mockReset().mockRejectedValue({ response: { status: 403 } })
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Save as drafts' }))
+    expect(await screen.findByText(/being made in the background/)).toBeTruthy()
   })
 })
 

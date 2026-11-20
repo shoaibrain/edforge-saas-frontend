@@ -2588,7 +2588,10 @@
       "open": "Open invoices",
       "failed": "The bill could not be made.",
       "jobFailed": "The background run failed.",
-      "openOne": "Open the invoice"
+      "openOne": "Open the invoice",
+      "refused": "The server refused this request. Nothing was made for this label.",
+      "network": "The connection dropped before the server answered. Check Invoices before trying again.",
+      "backgroundUnknown": "{{label}} is being made in the background, but its progress could not be read. Check Invoices for the drafts before billing again."
     }
   },
   "takePayment": {
