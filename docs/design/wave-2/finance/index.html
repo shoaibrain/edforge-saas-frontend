@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance: invoices, payments, bill students, take a payment · Wave 2 design export</title>
+<link rel="stylesheet" href="edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-gold-ink,#6b4e0b)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);font-size:14px;line-height:21px;margin:0 0 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Finance: invoices, payments, bill students, take a payment</h1>
+<p class="meta">Invoices and Payments are read month by month in one Pulse band; Bill students is one page for one child or the whole school with a billing calendar; Take a payment is one counter for a child or a family. Seven boards replace four production screens, and two of those lose their mode switch.</p>
+<p class="meta"><b>Status:</b> Approved 2026-11-20 (Version 24) and built as stacked PRs into the Wave 2 epic <code>design/wave-2-finance</code><br>
+<b>Implementation plan:</b> <a href="../specs/finance-four-screens-implementation-plan.md">../specs/finance-four-screens-implementation-plan.md</a><br>
+<b>Routes:</b> /finance/invoices, /finance/payments, /finance/invoices/generate, /finance/payments/record<br>
+<b>Themes:</b> each board is exported in Daylight (<code>Name.html</code>) and Dusk (<code>Name.dark.html</code>).</p>
+<h2>Boards</h2>
+<div class="boards">
+<div class="board"><b><a href="Main.html">Invoices · by month</a></b><span><a href="Main.html">Daylight</a> · <a href="Main.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="Receipts.html">Payments · by month, by day</a></b><span><a href="Receipts.html">Daylight</a> · <a href="Receipts.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="Bill.html">Bill students · one child (duplicates, existing draft)</a></b><span><a href="Bill.html">Daylight</a> · <a href="Bill.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="BillMany.html">Bill students · whole grades, same page</a></b><span><a href="BillMany.html">Daylight</a> · <a href="BillMany.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="Pay.html">Take a payment · one child, nothing typed yet</a></b><span><a href="Pay.html">Daylight</a> · <a href="Pay.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="PayFamily.html">Take a payment · a family, same page</a></b><span><a href="PayFamily.html">Daylight</a> · <a href="PayFamily.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="PayOneInvoice.html">Take a payment · a family paying one invoice</a></b><span><a href="PayOneInvoice.html">Daylight</a> · <a href="PayOneInvoice.dark.html">Dusk</a></span></div>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-changes">WHAT CHANGES
+
+The look is the Academics one, not a new one: the same people.css, school.css and students.css as Students and Classrooms. Invoices, Payments and Student accounts are separate pages reached from the Finance menu, so no tabs between them: no title row either (the menu and breadcrumb already say where you are, the band carries the totals). The page actions sit in the band&#x27;s own header row, right of the year and month, so the page opens straight onto the band with no empty strip, ONE open Pulse band (no boxed KPI cards, no second panel), pill chips with counts, the st-list table, a quick look beside the list. Finance takes gold where Academics takes violet; brand teal stays the one solid action. Selection is neutral or teal, never gold, so it can&#x27;t be mistaken for an alert.
+
+1. The money year lives inside the band. Its header row holds the year and Due | Issued; under it the twelve BS months are an open chart on one baseline (no tiles). Invoices: falls due vs collected on it, with % collected. Payments: cash, bank, cheque. Pick a month and the band, chips and list follow; All year is one click. Months still to come show what falls due.
+2. Invoices: the band is scoped and says so. Due in the month (issued only, drafts counted apart), Late across the whole school with an age bar, To do all year (drafts, same fee same term twice, test records: each filters). Chips are statuses that add up; Late is a separate toggle, because overdue is a flag, not a status. Rows: invoice + period, student + grade, paid meter, still owed (drafts say &quot;not issued&quot;), BS due date with AD and days late. Rows open the quick look by click or Enter.
+3. Payments: grouped by the day the money came in, each day with what was kept and the cash. The drawer is cash in minus cash refunded. All-year total explains the gap to Invoices (money paid on opening balances). Same payment twice, refunds and voids each filter. Rows tick like Invoices (each day header ticks its day): send receipts to guardians (voided ones skipped), download PDFs, export rows, and for a ticked same-payment-twice pair, void the later one in one step.
+4. Bill students replaces One student | Batch. One Who field takes students, families, grades. For is a billing calendar, not a term list: a Year band, the school&#x27;s terms as bands over the months they cover, and the twelve BS months, each marked billed, now or to come. Pick a month (or several: one invoice per month), a term or the year; the fees list follows the pick by frequency (monthly fees for a month, term fees for a term, annual for the year), and shorter cycles inside a term or year can join the same invoice. The invoice label is generated (Mangsir 2083, Second Term 2083, Year 2083), never typed, so the duplicate guard always matches. Fees are a compact list sorted by what the server already decides per student (billable-fees and bulk-preview: grade, enrollment type, already billed, agreement, billed at enrollment): Due for the term, Once a year not billed yet, then Already billed and Doesn&#x27;t apply folded to one line each. Partial fees say how many they reach (&quot;3 of 40 · new admissions only&quot;). One child: account, existing Second Term draft (fees join it), duplicate fees with &quot;Cancel the 4 extra&quot;, discounts, and a paper preview that warns when the earlier balance carries duplicates. Many: per-student locks (the exam fee goes to 38 of 40; 2 already have it), a student picked twice counts once, transport only for riders, monthly fees show &quot;× 1 month&quot;. Issuing many asks once with the per-grade list. No SMS promised: parent app and the guardian&#x27;s chosen channel.
+5. Take a payment replaces One student | Family payment. Brothers and sisters come along as chips. The amount comes first and starts empty. Duplicate fees are left out by default and folded into one line per child. Cash over the owed amount becomes &quot;give back NPR X&quot;; other methods can&#x27;t over-pay. &quot;Only this&quot; pays one row. If the child already paid today, the till says so. One invoice from a family becomes that child&#x27;s own receipt; more than 20 becomes two receipts. Never an error after Record.
+6. One money format per screen: NPR with lakh grouping, no decimals unless there are paisa. Operator shown as &quot;Office admin&quot;.</div>
+<div class="note" id="note-found">FOUND IN THE APP (walked live on Scoggins, 20 Nov 2026: one draft invoice, one 1-student batch draft, two cash receipts)
+
+Invoices list
+• Captions count the loaded page, not the school: &quot;50+ invoices&quot;, &quot;50+ loaded&quot;, &quot;Showing 1-50 of 50+&quot;. The dashboard summary already sends invoicesByStatus for every status.
+• No way to look at a month. Office work runs by month (Mangsir fees, Mangsir collections), but the list has no date axis at all.
+• The Overdue value wraps to two lines (&quot;NPR / 43.9L&quot;).
+• Filtering Overdue returns rows badged &quot;Partially Paid&quot;: overdue is a flag (isOverdue), the badge shows only the stored status, so nothing on the row says it is late.
+• Amount is the grand total only; what is still owed (amountDue) is not on the list.
+• Dates read &quot;28/11/2026 (BS: 2083/08/13)&quot; and wrap: AD first, BS in brackets.
+• At 1440 the table scrolls sideways; row actions sit off-screen.
+• First page is 45 Written Off rows of one student and a test record.
+• Ticking a row inserts a note above the table and pushes rows down mid-click (I selected the wrong row).
+• Three money formats on one screen: NPR 81.6L, NPR 1,500, NPR 2,000.00.
+• 648 drafts waiting to issue are hidden inside the &quot;1 need attention&quot; dropdown.
+
+Generate (One student | Batch)
+• Two modes for one job. Billing one child, a family, a grade or a mix is the same act.
+• 21 fees in one flat list, test fees included (&quot;CP4 probe fee #fdcb7k&quot;); &quot;Tick all due (17)&quot; ticks them too.
+• The student already has Admission Fee on 5 open invoices (NPR 1,00,000); the page shows only &quot;Already billed on INV-…0139&quot;. Same for each Ansari child (4–5 times).
+• The student already had a Second Term draft; nothing said so, and a second Second Term invoice could be made.
+• Batch: the Check sits below 24 fees at the bottom of the page.
+
+Payments list
+• No page title; no month or day view, so a cashier can&#x27;t see today.
+• &quot;367 payments, after refunds&quot; next to &quot;292 payments&quot; gross.
+• Status column off-screen at 1440.
+• Two receipts of NPR 1,500 on the same invoice minutes apart, three times (RCP-0385/0386, 0371/0372, 0357/0358). Nothing flags it.
+
+Record payment (One student | Family payment)
+• Two modes again. A family is just a child with brothers and sisters.
+• Amount received is pre-filled with everything owed (NPR 1,01,800). One click records a lakh in cash nobody handed over.
+• Arrow keys + Enter don&#x27;t pick a search result.
+• The owed table scrolls sideways; &quot;Left after&quot; is cut off.
+• Family: a child with no family dead-ends; search gives no hint who has one.
+• Family: 21 invoices open, 20 pre-ticked with no word why (the API caps a receipt at 20).
+• Family: paying one invoice is refused only after Record, in a toast (a family receipt needs 2+ invoices).
+• Family rows and the receipt drop the fee name.</div>
+<div class="note" id="note-data">DATA (packages/shared-types finance schemas)
+• Invoice: invoiceNumber, studentName, gradeLevel, academicYear, billingPeriod, grandTotal, amountPaid, amountDue, dueDate, issuedDate, status draft|issued|partially_paid|paid|overdue|cancelled|written_off, isOverdue, feeOverrideMode.
+• Dashboard summary: invoicesByStatus, agingReport, paymentsByGateway, monthlyCollections (AD months), byGradeLevel, collectionRate.
+• Payment: receiptNumber, amount, gateway, status, paidAt, paidBy, refunds[], applications[] (invoice | opening_balance), familyId.
+• Manual payment: gateway cash|bank_transfer|cheque, amount, referenceNumber, notes, paidDate, applications 2–20 for a family.
+• Generate: one student (generateInvoiceSchema) or grades/students (bulkGenerateInvoiceSchema, up to 5,000 ids). The UI makes one call or the other from the Who tokens.
+
+BACKEND ASKS (to file on shoaibrain/edforge; none blocks the UI, each stubbed with the waiting-on-backend toast)
+• Summary by BS month: billed, collected, counts by status, for issued-in or due-in; receipts by method per month and per day. monthlyCollections is AD months only.
+• Invoice list: total, filter by issued or due date range, sort by days late and amount owed, search by guardian name or phone.
+• Same-fee check: the same fee structure on more than one open invoice for a student.
+• Possible double payment: same invoice, same amount, within minutes.
+• Add fees to an existing draft for the same period instead of making a second invoice.
+• Family receipt over 20 invoices (or split into two receipts in one call), and a family receipt of one invoice.
+• Who-field search: students, families, guardians and grades in one call.
+
+Figures: totals match the live rounded lakhs (81.6L billed, 33.0L collected, 43.9L overdue) and counts (650 drafts, 752 overdue, 172 paid, 292 receipts); the month split is illustrative. Rows: INV-…2610-… numbers are illustrative, all others and every receipt are from the live tenant.
+
+Billing periods: billingPeriod is free text compared after normalising, so the UI must generate it; better a structured period {kind: month|term|year, year, month or termId} from the academic calendar. Fee frequency has quarterly but no per-term value tied to the school&#x27;s own terms (Scoggins has 3). One invoice covering several months needs line quantity (lines are quantity 1 today). Account links: one student goes to /finance/accounts/:studentId (with ?studentName= and ?tab=invoices for his invoices), the route the invoice, receipt and agreement pages already use. A grade or family goes to the Student accounts list, which today filters only by search and balance; it needs a grade filter (?grade=9) and a family filter to open on just those students. Also to ask: refunds by method per day (drawer), a quantity of months on monthly fees, riders per route, and an idempotency check on manual payments.</div>
+<div class="note" id="note-review">INDEPENDENT REVIEW (round 2) AND WHAT CHANGED
+
+P0, all fixed:
+• Band numbers contradicted the rows → month = due date, band = issued only, drafts counted apart; collected ≥ what the rows show.
+• &quot;Still owed&quot; counted drafts and write-offs → replaced by Late, whole school (issued only).
+• Payments 367 vs 292, 33.9L vs 33.0L, drawer ignored a cash refund → 292 everywhere, opening balances explain the gap, drawer is net of refunds.
+• Over-payment promised credit the API refuses → cash shows change to give back, other methods block.
+• Duplicates still got through → locked per student, unticked by default when paying, warned in the preview, transport duplicates caught.
+• Hero still boxy → one band, months as an open chart in it.
+
+P1, fixed: transport to riders only, monthly × months, issue count names the drafts, a child picked twice counts once, confirm before issuing many, discounts, no SMS, amount is the first tab stop, paying shown as text with Only this, paid-today warning, edge-case board (one invoice from a family), gold no longer used for selection, contrast on icon chips and control borders, rows reachable by keyboard, test-records flag works, Chaitra 30 = Apr 14 2027.
+
+Kept on purpose: the header puts this page&#x27;s main action solid on the right (Bill students on Invoices, Take a payment on Payments), the other one soft beside it.
+
+Bolder ideas for later: count the drawer by notes at day close; a printable receipt slip (80 mm and A5) with amount in words in English and Nepali; a Tidy duplicates sheet that keeps the oldest of each fee and term and cancels the rest in one go.</div>
+</main>
+</body>
+</html>

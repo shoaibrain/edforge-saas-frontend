@@ -1,0 +1,39 @@
+/** What was made: each label's invoices, what was issued, and anything that did not go through. */
+import { CheckCircle2, AlertTriangle } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { Button } from '@edforge/ui'
+import type { RunOutcome } from './bill-run'
+
+export function BillDone({ outcome, issue, onOpen, onAnother }: { outcome: RunOutcome; issue: boolean; onOpen: () => void; onAnother: () => void }) {
+  const { t } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`bill.done.${key}`, o)
+  const created = outcome.labels.reduce((n, l) => n + l.created, 0)
+  const ok = !outcome.error && outcome.issueFailed.length === 0 && outcome.labels.every((l) => l.failed === 0)
+  return (
+    <section aria-live="polite" className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] p-6">
+      <h2 className="flex items-center gap-2 text-xl font-bold text-[rgb(var(--text-primary))]">
+        {ok ? <CheckCircle2 className="h-5 w-5 text-[rgb(var(--state-success-fg))]" aria-hidden="true" /> : <AlertTriangle className="h-5 w-5 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />}
+        {issue ? k('issuedTitle', { count: outcome.issued || created }) : k('draftsTitle', { count: created })}
+      </h2>
+      <ul className="flex flex-col gap-1 text-sm text-[rgb(var(--text-primary))]">
+        {outcome.labels.map((l) => (
+          <li key={l.label} className="flex justify-between gap-3 border-t border-[rgb(var(--border-primary)/0.35)] pt-1.5">
+            <b>{l.label}</b>
+            <span className="text-[rgb(var(--text-secondary))]">
+              {k('line', { created: l.created, skipped: l.skipped })}
+              {l.failed > 0 && ` · ${k('failed', { count: l.failed })}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {outcome.error && <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg)/0.2)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">{k('stopped', { label: outcome.error.label, message: outcome.error.message })}</p>}
+      {outcome.issueFailed.length > 0 && <p role="alert" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">{k('notIssued', { count: outcome.issueFailed.length })}</p>}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onAnother}>
+          {k('another')}
+        </Button>
+        <Button onClick={onOpen}>{k('open')}</Button>
+      </div>
+    </section>
+  )
+}

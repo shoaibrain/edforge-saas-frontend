@@ -1,0 +1,117 @@
+/**
+ * Billing many students: the server's check per grade for the first picked
+ * label (`bulk-preview?detail=lines`), how many students each fee reaches,
+ * and making each label's drafts with bulk-generate (a large run is a
+ * background job, waited on).
+ */
+import { useMemo, useRef } from 'react'
+import { useTranslation } from '@edforge/i18n'
+import { getAsyncBulkJob, useBulkGenerateInvoices, useBulkPreviewByGrade, type GradePreviewRequest } from '@edforge/finance-services'
+import { bulkReach, cycleOf, type PeriodKind, type ResolvedWho } from '../../../lib/finance'
+import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
+import type { CatalogFee } from '../generate-invoice/catalog'
+import { feeApplies, resolveCustomLineItems } from '../generate-invoice/compute'
+import { buildBatchDto, serverGradeCheck, type GradeCheck } from '../generate-invoice/generate-dto'
+import type { CustomLine, InvoiceSettings } from '../generate-invoice/types'
+import { useDebouncedValue } from '../generate-invoice/use-debounced'
+import { waitForJob } from './bill-run'
+import type { BillChoices, BillSide, SideRow } from './bill-side'
+
+export function useBillMany(args: {
+  schoolId: string
+  who: ResolvedWho
+  catalog: readonly CatalogFee[]
+  labels: readonly string[]
+  periodKind: PeriodKind
+  choices: BillChoices
+  settings: Omit<InvoiceSettings, 'billingPeriod'>
+  enabled: boolean
+}): BillSide & { grades: GradeCheck[]; unavailable: number } {
+  const { schoolId, who, catalog, labels, periodKind, choices, settings, enabled } = args
+  const { t } = useTranslation('payments')
+  const generate = useBulkGenerateInvoices(schoolId)
+  const gradeKeys = [...who.byGrade.keys()]
+  const studentsOf = (grade: string) => who.students.filter((s) => (s.grade ?? '') === grade).map((s) => s.studentId)
+  const countOf = (grade: string) => who.byGrade.get(grade) ?? 0
+  const appliesIn = (row: CatalogFee) => gradeKeys.filter((g) => feeApplies(row.fee, { currentGradeLevel: g })).reduce((n, g) => n + countOf(g), 0)
+
+  const ticked = catalog.filter((r) => choices.ticked.has(r.key))
+  const fallbackName = t('bill.fees.oneOff')
+  const requests = useMemo<GradePreviewRequest[]>(
+    () =>
+      gradeKeys.map((grade) => {
+        const forGrade = ticked.filter((r) => feeApplies(r.fee, { currentGradeLevel: grade })).map((r) => r.fee.id)
+        const feeStructureIds = forGrade.length > 0 ? forGrade : ticked.map((r) => r.fee.id)
+        return who.target?.kind === 'grades' ? { grade, feeStructureIds } : { grade, studentIds: studentsOf(grade), feeStructureIds }
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value below
+    [JSON.stringify([gradeKeys, ticked.map((r) => r.key), who.target, who.studentIds])],
+  )
+  const inputs = JSON.stringify({ requests, label: labels[0] ?? '', year: settings.academicYear, oneOffs: resolveCustomLineItems(choices.oneOffs as CustomLine[], fallbackName) })
+  const settled = useDebouncedValue(inputs, 500)
+  const parsed = JSON.parse(settled) as { requests: GradePreviewRequest[]; label: string; year: string; oneOffs: ReturnType<typeof resolveCustomLineItems> }
+  const ready = enabled && requests.length > 0 && ticked.length + choices.oneOffs.length > 0 && !!labels[0] && !who.pending
+  const preview = useBulkPreviewByGrade(schoolId, parsed.requests, { billingPeriod: parsed.label, academicYear: parsed.year, customLineItems: parsed.oneOffs, detail: 'lines' }, { enabled: ready && settled === inputs })
+
+  const grades = useMemo(
+    () =>
+      (preview.data ?? [])
+        .map((p) => serverGradeCheck({ grade: p.grade, students: [], rosterCount: countOf(p.grade), preview: p.preview }))
+        .filter((g): g is GradeCheck => !!g),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- countOf reads who
+    [preview.data, who.byGrade],
+  )
+  const reach = useMemo(() => bulkReach((preview.data ?? []).flatMap((p) => (p.preview.students ?? []).map((s) => ({ studentId: s.studentId, status: s.status, lines: s.lines })))), [preview.data])
+  const have = (feeId: string) =>
+    (preview.data ?? []).flatMap((p) => p.preview.students ?? []).filter((s) => s.status === 'duplicate' && (s.lines ?? []).some((l) => l.feeStructureId === feeId)).length
+
+  const rows: SideRow[] = catalog.map((row) => {
+    const n = appliesIn(row)
+    const cycle = cycleOf(row.fee.frequency)
+    const group = n === 0 ? 'not_applicable' : cycle === 'once' ? 'once' : cycle === periodKind ? 'due' : periodKind === 'month' ? 'other_cycle' : 'inside'
+    const total = who.count
+    const reached = reach.byFee.get(row.fee.id)
+    const text =
+      choices.ticked.has(row.key) && reached !== undefined
+        ? [t('bill.fees.reachOf', { count: reached, total }), have(row.fee.id) > 0 ? t('bill.fees.have', { count: have(row.fee.id) }) : ''].filter(Boolean).join(' · ')
+        : n === total
+          ? t('bill.fees.reachAll', { total })
+          : t('bill.fees.reachOf', { count: n, total })
+    return { row, group, reach: text, blocked: row.fee.feeType === 'transport' ? t('bill.fees.noRiders') : undefined }
+  })
+
+  const keys = useRef(new Map<string, string>())
+  const make = async (label: string) => {
+    if (!who.target) throw new Error('nobody')
+    const dto = buildBatchDto({ target: who.target, feeStructureIds: ticked.map((r) => r.fee.id), customLines: choices.oneOffs as CustomLine[], settings: { ...settings, billingPeriod: label }, fallbackName })
+    const signature = JSON.stringify(dto)
+    if (!keys.current.has(signature)) keys.current.set(signature, crypto.randomUUID())
+    try {
+      const result = await generate.mutateAsync({ data: dto, options: { idempotencyKey: keys.current.get(signature)! } })
+      keys.current.delete(signature)
+      if (result.mode === 'sync') {
+        const failed = Array.isArray(result.errors) ? result.errors.length : 0
+        return { created: result.generated, skipped: result.skipped, failed, invoiceIds: result.invoiceIds ?? [] }
+      }
+      const job = await waitForJob(() => getAsyncBulkJob(schoolId, 'invoices', result.jobId))
+      if (job.status === 'failed') throw new Error(job.error ?? t('bill.done.jobFailed'))
+      return { created: job.succeeded, skipped: job.skipped, failed: job.failed, invoiceIds: job.invoiceIds ?? [] }
+    } catch (err) {
+      if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
+      throw err
+    }
+  }
+
+  const unavailable = reach.unavailable.length
+  return {
+    rows,
+    loading: false,
+    checking: ready && (settled !== inputs || preview.isFetching),
+    total: grades.reduce((n, g) => n + g.total, 0),
+    lines: [],
+    blocked: null,
+    make,
+    grades,
+    unavailable,
+  }
+}

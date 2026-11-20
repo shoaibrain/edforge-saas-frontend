@@ -1,0 +1,182 @@
+/**
+ * Bill students: one page for a child or whole grades. A child opens with
+ * the term's due fees ticked and the server's dry run as the paper; several
+ * months make one invoice per month; billed months can't be picked; grades
+ * confirm once, make drafts with bulk-generate and issue what was made.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import type * as FinanceServices from '@edforge/finance-services'
+import en from '@edforge/i18n/locales/en/payments.json'
+
+const h = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  generate: vi.fn(),
+  bulk: vi.fn(),
+  issue: vi.fn(),
+  invoices: [] as unknown[],
+  previewDto: null as unknown,
+}))
+
+const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
+  id, schoolId: 's-1', name, feeType: 'tuition', amount, frequency, gradeLevels: [], isActive: true, academicYear: '2083', academicYearId: 'y-2083', taxRate: 0, ...extra,
+})
+const FEES = [fee('tech', 'Technology Fee', 'quarterly', 1000), fee('lab', 'Computer Lab Fee', 'monthly', 2000), fee('adm', 'Admission Fee', 'one_time', 20000), fee('probe', 'CP4 probe fee', 'quarterly', 5)]
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
+vi.mock('@edforge/finance-services', async (importOriginal) => {
+  const actual = await importOriginal<typeof FinanceServices>()
+  return {
+    ...actual,
+    useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
+    useGradingPeriods: () => ({ data: [
+      { termId: 't1', name: 'First Term', periodType: 'term', startDate: '2026-04-14', endDate: '2026-08-16' },
+      { termId: 't2', name: 'Second Term', periodType: 'term', startDate: '2026-08-17', endDate: '2026-12-15' },
+      { termId: 't3', name: 'Third Term', periodType: 'term', startDate: '2026-12-16', endDate: '2027-04-13' },
+    ] }),
+    useYearInvoices: () => ({ data: h.invoices, isLoading: false }),
+    useFeeStructures: () => ({ data: FEES, isLoading: false }),
+    useSchoolFamilies: () => ({ data: [] }),
+    useFamiliesMembers: () => [],
+    useGradeCounts: () => ({ data: [{ gradeLevel: '9', count: 15 }, { gradeLevel: '10', count: 16 }] }),
+    useEnrolledStudents: () => ({ data: [], isLoading: false }),
+    useSearchStudents: () => ({ data: [] }),
+    useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
+    useStudentPayables: () => ({ data: { openInvoices: [], previousBalanceRemaining: 0, billedFees: [] }, isLoading: false }),
+    useStudentBillableFees: () => ({
+      data: { gradeLevel: '9', fees: [
+        { feeStructureId: 'tech', applies: true, autoAppliedAtEnrollment: false },
+        { feeStructureId: 'lab', applies: true, autoAppliedAtEnrollment: false },
+        { feeStructureId: 'adm', applies: true, autoAppliedAtEnrollment: false, billed: { invoiceId: 'i0', invoiceNumber: 'INV-0018', status: 'issued' } },
+        { feeStructureId: 'probe', applies: true, autoAppliedAtEnrollment: false },
+      ] },
+      isLoading: false,
+    }),
+    useInvoicePreview: (_s: string, dto: unknown) => {
+      h.previewDto = dto
+      return { data: dto ? { lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }], subtotal: 1000, discountTotal: 0, taxTotal: 0, total: 1000, blockers: [] } : undefined, isFetching: false, isError: false }
+    },
+    useGenerateInvoice: () => ({ mutateAsync: h.generate }),
+    useBulkGenerateInvoices: () => ({ mutateAsync: h.bulk }),
+    useBulkPreviewByGrade: (_s: string, groups: Array<{ grade: string }>) => ({
+      data: groups.map((g) => ({ grade: g.grade, preview: { studentCount: 2, eligibleCount: 2, duplicateCount: 0, estimatedDurationSec: 1, students: [
+        { studentId: `${g.grade}-a`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
+        { studentId: `${g.grade}-b`, billingSource: 'standard', status: 'billable', total: 1000, lines: [{ kind: 'fee', feeStructureId: 'tech', name: 'Technology Fee', amount: 1000, discount: 0, taxAmount: 0, total: 1000 }] },
+      ] } })),
+      isFetching: false,
+    }),
+    useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
+    useCancelInvoice: () => ({ mutateAsync: vi.fn() }),
+  }
+})
+vi.mock('../../../../layouts/FinanceLayout', () => ({
+  useFinanceSettings: () => ({ currency: 'NPR', locale: 'en-US', dateFormat: 'YYYY-MM-DD', calendarSystem: 'bikram_sambat', timezone: 'Asia/Kathmandu', numberFormat: 'south_asian' }),
+  useFinanceSettingsReady: () => true,
+}))
+vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-20', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => h.navigate,
+  Link: ({ children }: { children: ReactNode }) => <a href="#">{children}</a>,
+}))
+vi.mock('@edforge/i18n', () => {
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const parts = key.split('.')
+    const leaf = parts.pop() as string
+    const parent = parts.reduce<Record<string, unknown>>((node, part) => ((node?.[part] as Record<string, unknown>) ?? {}), en as Record<string, unknown>)
+    const plural = typeof options.count === 'number' ? parent[`${leaf}_${options.count === 1 ? 'one' : 'other'}`] : undefined
+    const text = (plural ?? parent[leaf]) as unknown
+    if (typeof text !== 'string') return key
+    return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }), normalizePlatformLanguage: (l: string) => l }
+})
+
+import { BillStudentsPage } from '../BillStudentsPage'
+
+beforeEach(() => {
+  h.navigate.mockReset()
+  h.generate.mockReset().mockImplementation(async ({ data }: { data: { billingPeriod: string } }) => ({ id: `inv-${data.billingPeriod}` }))
+  h.bulk.mockReset().mockResolvedValue({ mode: 'sync', generated: 4, skipped: 0, invoiceIds: ['a', 'b', 'c', 'd'] })
+  h.issue.mockReset().mockResolvedValue({ issued: 4, failedIds: [] })
+  h.invoices = []
+})
+
+/** The dock says why it can't issue until the server's check of what is on screen is in. */
+const dockReady = () =>
+  waitFor(() => expect(document.querySelector('#bill-blocked')).toBeNull(), { timeout: 3000 })
+
+const aashik = { studentId: 'stu-1', studentName: 'Aashik Gupta' }
+
+describe('Bill students: one child', () => {
+  it('opens on the term the school is in, with its due fees ticked and test fees hidden', async () => {
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(screen.getByRole('button', { name: /Second Term/, pressed: true })).toBeTruthy()
+    expect(screen.getAllByText('Second Term 2083').length).toBeGreaterThan(0)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    expect(screen.queryByText('CP4 probe fee')).toBeNull()
+    expect(screen.getByText('1 test fee hidden')).toBeTruthy()
+    expect(screen.getByText(/Already billed/)).toBeTruthy()
+  })
+
+  it('issues one invoice for the label with autoIssue and the generated period', async () => {
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue invoice' }))
+    await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(1))
+    const { data, idempotencyKey } = h.generate.mock.calls[0]![0]
+    expect(data).toMatchObject({ studentId: 'stu-1', billingPeriod: 'Second Term 2083', feeStructureIds: ['tech'], autoIssue: true, academicYear: '2083' })
+    expect(idempotencyKey).toBeTruthy()
+    expect(await screen.findByText('1 invoice issued')).toBeTruthy()
+  })
+
+  it('several months make one invoice per month', async () => {
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Mangsir/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Poush/ }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Computer Lab Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep as draft' }))
+    await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(2))
+    expect(h.generate.mock.calls.map((c) => c[0].data.billingPeriod)).toEqual(['Mangsir 2083', 'Poush 2083'])
+    expect(h.generate.mock.calls[0]![0].data.autoIssue).toBeUndefined()
+  })
+
+  it('an active agreement opens the override dialog; the override retries with the reason', async () => {
+    h.generate.mockRejectedValueOnce({ response: { status: 409, data: { code: 'AGREEMENT_ACTIVE', agreementId: 'agr-1', coveredFeeTypes: ['tuition'] } } })
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue invoice' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Override active agreement' })
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Agreement ended last month' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Override & generate' }))
+    await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(2))
+    expect(h.generate.mock.calls[1]![0]).toMatchObject({ overrideAgreement: true, overrideReason: 'Agreement ended last month', data: { billingPeriod: 'Second Term 2083' } })
+    expect(await screen.findByText('1 invoice issued')).toBeTruthy()
+  })
+
+  it('a month already billed for the child can not be picked', () => {
+    h.invoices = [{ id: 'x', studentId: 'stu-1', status: 'issued', billingPeriod: 'Kartik 2083', invoiceNumber: 'INV-K', lineItems: [], amountPaid: 0, grandTotal: 1 }]
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect((screen.getByRole('button', { name: /^Kartik/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('Bill students: whole grades', () => {
+  it('confirms once, makes drafts for the grades, then issues them', async () => {
+    render(<BillStudentsPage schoolId="s-1" />)
+    fireEvent.click(screen.getByRole('button', { name: '+ All grades · 31' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Bill Technology Fee' }) as HTMLInputElement).checked).toBe(true))
+    await dockReady()
+    const aside = screen.getByRole('complementary', { name: 'What goes out' })
+    expect(within(aside).getByText('4 new invoices')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
+    await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
+    expect(h.bulk.mock.calls[0]![0].data).toMatchObject({ selectionMode: 'grades', gradeLevels: ['9', '10'], billingPeriod: 'Second Term 2083', feeStructureIds: ['tech'] })
+    expect(await screen.findByText('4 invoices issued')).toBeTruthy()
+  })
+})

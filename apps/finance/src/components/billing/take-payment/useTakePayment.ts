@@ -1,0 +1,247 @@
+/**
+ * Everything Take a payment reads and decides: who pays (a child, their
+ * brothers and sisters, a family), what each child owes, the money typed,
+ * how it spreads oldest first, and recording it in as many requests as the
+ * receipt plan needs, each with its own idempotency key kept on retry.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from '@edforge/i18n'
+import {
+  useFamiliesMembers,
+  useFeeStructures,
+  useInvoice,
+  useRecordManualPayment,
+  useSchoolFamilies,
+  useSchoolPaymentHistory,
+  useStudentFamily,
+  useStudentsPayables,
+} from '@edforge/finance-services'
+import { readPaymentTargets, type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
+import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
+import { drawerOn, isReceived, paymentDay, type PaymentMethod, type WhoToken } from '../../../lib/finance'
+import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
+import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
+import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
+import { isFuturePaidDate } from '../../../utils/school-date'
+import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor, type Child } from './pay-model'
+
+const ONCE: FeeFrequency[] = ['one_time', 'annual']
+export type ManualMethod = Exclude<PaymentMethod, 'online'>
+
+export interface PaySearch {
+  studentId?: string
+  studentName?: string
+  familyId?: string
+  invoiceId?: string
+  amount?: string
+}
+
+export interface PayResult {
+  recorded: Payment[]
+  /** Entries a failed request carried, when one failed; the requests before it were recorded. */
+  failed?: { message: string; left: number }
+}
+
+export function useTakePayment(schoolId: string, search: PaySearch) {
+  const { t } = useTranslation('payments')
+  const today = useSchoolToday()
+  const timeZone = useSchoolTimeZone()
+
+  const linked = useInvoice(schoolId, search.invoiceId ?? '')
+  const [tokens, setTokens] = useState<WhoToken[]>(() =>
+    search.familyId
+      ? [{ kind: 'family', familyId: search.familyId, name: '' }]
+      : search.studentId
+        ? [{ kind: 'student', studentId: search.studentId, name: search.studentName ?? '' }]
+        : [],
+  )
+  // A link to one invoice opens on its student with only that invoice ticked.
+  const fromInvoice = useRef(!!search.invoiceId)
+  useEffect(() => {
+    if (fromInvoice.current && linked.data && tokens.length === 0) setTokens([{ kind: 'student', studentId: linked.data.studentId, name: linked.data.studentName ?? '' }])
+  }, [linked.data, tokens.length])
+
+  const families = useSchoolFamilies(schoolId)
+  const payer = tokens[0]
+  const firstStudent = payer?.kind === 'student' ? payer.studentId : null
+  const family = useStudentFamily(schoolId, firstStudent)
+  const familyId = payer?.kind === 'family' ? payer.familyId : (family.data?.family?.id ?? null)
+  const familyInfo = families.data?.find((f) => f.id === familyId) ?? family.data?.family ?? null
+  const members = useFamiliesMembers(schoolId, payer?.kind === 'family' ? [payer.familyId] : [])
+
+  const people = useMemo(() => {
+    const list = new Map<string, { studentId: string; name: string; grade?: string }>()
+    if (payer?.kind === 'student') list.set(payer.studentId, { studentId: payer.studentId, name: payer.name, grade: payer.grade })
+    for (const s of family.data?.siblings ?? []) if (!list.has(s.studentId)) list.set(s.studentId, { studentId: s.studentId, name: s.studentName, grade: s.gradeLevel })
+    for (const m of members[0]?.data ?? []) if (!list.has(m.studentId)) list.set(m.studentId, { studentId: m.studentId, name: m.studentName })
+    for (const tk of tokens.slice(1)) if (tk.kind === 'student' && !list.has(tk.studentId)) list.set(tk.studentId, { studentId: tk.studentId, name: tk.name, grade: tk.grade })
+    return [...list.values()]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- members is a new array each render
+  }, [tokens, family.data, members[0]?.data])
+
+  const [left, setLeft] = useState<Set<string>>(new Set())
+  const payables = useStudentsPayables(schoolId, people.map((p) => p.studentId))
+  const feesQuery = useFeeStructures(schoolId)
+  const onceFees = useMemo(() => new Set((Array.isArray(feesQuery.data) ? feesQuery.data : []).filter((f) => ONCE.includes(f.frequency)).map((f) => f.id)), [feesQuery.data])
+
+  const payablesKey = payables.map((q) => q.dataUpdatedAt).join(',')
+  const children: Child[] = useMemo(
+    () =>
+      people.map((p, i) => ({
+        ...p,
+        name: p.name || payables[i]?.data?.openInvoices[0]?.studentName || '',
+        invoices: (payables[i]?.data?.openInvoices ?? []) as Invoice[],
+        openingBalance: payables[i]?.data?.previousBalanceRemaining ?? 0,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- payables changes with payablesKey
+    [people, payablesKey],
+  )
+  const describe = (inv: Invoice) => {
+    const items = inv.lineItems ?? []
+    if (items.length === 0) return inv.billingPeriod ?? inv.invoiceNumber
+    return items.length === 1 ? items[0]!.description : t('takePayment.owed.more', { first: items[0]!.description, count: items.length - 1 })
+  }
+  const lines = useMemo(() => owedLines(children.filter((c) => !left.has(c.studentId)), onceFees, today, describe), [children, left, onceFees, today]) // eslint-disable-line react-hooks/exhaustive-deps
+  const loading = !!payer && (payables.some((q) => q.isLoading) || family.isLoading)
+  const failedToLoad = payables.some((q) => q.isError)
+
+  const [chosen, setChosen] = useState<Set<string> | null>(null)
+  const signature = lines.map((l) => `${l.key}:${l.owed}`).join('|')
+  useEffect(() => setChosen(null), [signature])
+  const included = useMemo(() => {
+    if (chosen) return chosen
+    if (fromInvoice.current && search.invoiceId && lines.some((l) => l.key === search.invoiceId)) return new Set([search.invoiceId])
+    return defaultIncluded(lines)
+  }, [chosen, lines, search.invoiceId])
+
+  const [received, setReceivedText] = useState(() => sanitizeAmountInput(String(search.amount ?? '')))
+  const [method, setMethod] = useState<ManualMethod>('cash')
+  const [reference, setReference] = useState('')
+  const [paidDate, setPaidDate] = useState(today)
+  const [notes, setNotes] = useState('')
+  const amount = parseAmountInput(received)
+  const allocation = allocate(lines, included, amount, method)
+  const plan = receiptPlan(lines, allocation.paying)
+
+  const history = useSchoolPaymentHistory(schoolId)
+  const todays = (history.data ?? []).filter((p) => isReceived(p) && paymentDay(p, timeZone) === today)
+  const drawer = drawerOn(today, history.data ?? [], timeZone)
+  const ids = new Set(people.map((p) => p.studentId))
+  const paidToday = todays.find((p) => (readPaymentTargets(p) ?? []).some((target) => target.studentId && ids.has(target.studentId)))
+
+  const record = useRecordManualPayment(schoolId)
+  const keys = useRef(new Map<string, string>())
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<PayResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const referenceMissing = method !== 'cash' && !reference.trim()
+  const blocked =
+    !payer
+      ? t('takePayment.blocked.who')
+      : loading
+        ? t('takePayment.blocked.loading')
+        : included.size === 0
+          ? t('takePayment.blocked.rows')
+          : amount <= 0
+            ? t('takePayment.blocked.amount')
+            : allocation.overpaid
+              ? t('takePayment.blocked.overpaid', { method: t(`paymentsMonth.methods.${method}`) })
+              : referenceMissing
+                ? t(method === 'cheque' ? 'takePayment.blocked.cheque' : 'takePayment.blocked.reference')
+                : isFuturePaidDate(paidDate, today) || !paidDate
+                  ? t('takePayment.blocked.date')
+                  : null
+
+  const submit = async () => {
+    if (blocked || busy) return
+    setBusy(true)
+    setError(null)
+    const requests = requestsFor(lines, allocation.paying)
+    const recorded: Payment[] = []
+    let failed: PayResult['failed']
+    for (const [i, req] of requests.entries()) {
+      const dto: RecordManualPaymentDto = {
+        ...req,
+        gateway: method,
+        ...(reference.trim() ? { referenceNumber: reference.trim() } : {}),
+        ...(notes.trim() ? { notes: notes.trim() } : {}),
+        paidDate,
+        ...(familyId && 'applications' in req && people.length > 1 ? { familyId } : {}),
+      }
+      const signature = JSON.stringify(dto)
+      if (!keys.current.has(signature)) keys.current.set(signature, crypto.randomUUID())
+      try {
+        recorded.push(await record.mutateAsync({ ...dto, idempotencyKey: keys.current.get(signature)! }))
+        keys.current.delete(signature)
+      } catch (err) {
+        if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
+        failed = { message: paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: requests.length - i }
+        break
+      }
+    }
+    setBusy(false)
+    // What is owed may have changed under us (another payment landed): reload it.
+    if (failed) for (const q of payables) void q.refetch()
+    // Nothing recorded: the form stays as it is, with the reason, so Record can be pressed again.
+    if (recorded.length === 0 && failed) setError(failed.message)
+    else setResult({ recorded, failed })
+  }
+
+  const reset = () => {
+    setTokens([])
+    setLeft(new Set())
+    setChosen(null)
+    setReceivedText('')
+    setReference('')
+    setNotes('')
+    setResult(null)
+    setError(null)
+    fromInvoice.current = false
+  }
+
+  return {
+    today,
+    tokens,
+    setTokens: (next: WhoToken[]) => {
+      fromInvoice.current = false
+      setLeft(new Set())
+      setTokens(next)
+    },
+    payer,
+    familyInfo,
+    people,
+    children,
+    left,
+    toggleChild: (id: string) => setLeft((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id]))),
+    lines,
+    included,
+    setIncluded: (next: Set<string>) => setChosen(next),
+    loading,
+    failedToLoad,
+    received,
+    setReceived: (v: string) => setReceivedText((prev) => sanitizeAmountInput(v, prev)),
+    setAmount: (n: number) => setReceivedText(n > 0 ? String(n) : ''),
+    method,
+    setMethod,
+    reference,
+    setReference,
+    paidDate,
+    setPaidDate,
+    notes,
+    setNotes,
+    amount,
+    allocation,
+    plan,
+    presets: presets(lines, included, children.filter((c) => !left.has(c.studentId))),
+    drawer,
+    todayCount: todays.length,
+    lastAt: todays.map((p) => p.paidAt ?? p.createdAt).sort().at(-1),
+    paidToday,
+    blocked,
+    busy,
+    submit,
+    result,
+    error,
+    reset,
+  }
+}

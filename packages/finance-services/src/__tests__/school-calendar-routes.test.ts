@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const apiGet = vi.fn()
 vi.mock('@edforge/api-client', () => ({ apiGet: (...args: unknown[]) => apiGet(...args) }))
 
-import { getGradingPeriods, listFamilies } from '../services/school-calendar.service'
+import { getFamilyMembers, getGradingPeriods, listFamilies } from '../services/school-calendar.service'
 
 beforeEach(() => apiGet.mockReset())
 
@@ -28,6 +28,14 @@ describe('school calendar routes', () => {
     apiGet.mockResolvedValueOnce(undefined)
     expect(await listFamilies('s-1')).toEqual({ items: [], hasMore: false, lastEvaluatedKey: undefined })
     expect(apiGet).toHaveBeenCalledWith('/academics/schools/s-1/families', {})
+  })
+
+  it("reads a family's members from the academics route, either shape", async () => {
+    apiGet.mockResolvedValueOnce({ items: [{ studentId: 'a' }] })
+    expect(await getFamilyMembers('s-1', 'f-1')).toEqual([{ studentId: 'a' }])
+    expect(apiGet).toHaveBeenCalledWith('/academics/schools/s-1/families/f-1/members')
+    apiGet.mockResolvedValueOnce([{ studentId: 'b' }])
+    expect(await getFamilyMembers('s-1', 'f-1')).toEqual([{ studentId: 'b' }])
   })
 })
 
