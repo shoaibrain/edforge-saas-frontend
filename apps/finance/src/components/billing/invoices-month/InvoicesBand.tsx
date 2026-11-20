@@ -45,6 +45,8 @@ export interface InvoicesBandProps {
   onTakePayment: () => void
   onBill: () => void
   onMonthReport: () => void
+  /** The year is still loading: say so instead of "nothing late". */
+  loading?: boolean
 }
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
@@ -159,12 +161,12 @@ export function InvoicesBand(p: InvoicesBandProps) {
         label={picked ? k('due.label', { month: monthName(picked.month, calendar, lang) }) : k('due.labelYear', { year: p.yearName })}
         value={p.money(f.billed)}
         unit={
-          <>
+          p.loading ? k('counting') : <>
             {k('due.unit', { count: f.billedCount })}
             {f.draftCount > 0 && ` · ${k('due.drafts', { count: f.draftCount })}`}
           </>
         }
-        caption={k('due.caption', { collected: p.money(f.collected), percent: pct, owed: p.money(f.owed) })}
+        caption={p.loading ? undefined : k('due.caption', { collected: p.money(f.collected), percent: pct, owed: p.money(f.owed) })}
         action={
           <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={p.onMonthReport}>
             {k('due.report')} →
@@ -183,7 +185,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
         tone="red"
         label={k('late.label')}
         value={late.count > 0 ? p.money(late.owed) : undefined}
-        unit={late.count > 0 ? k('late.unit', { count: late.count }) : k('late.none')}
+        unit={p.loading ? k('counting') : late.count > 0 ? k('late.unit', { count: late.count }) : k('late.none')}
         action={
           late.count > 0 ? (
             <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={p.onLate}>
@@ -211,7 +213,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
           </>
         )}
       </PulseSection>
-      <PulseSection tone="orange" label={k('todo.label')} caption={view.drafts + p.sameFeeCount + p.testCount > 0 ? k('todo.caption') : k('todo.none')}>
+      <PulseSection tone="orange" label={k('todo.label')} caption={p.loading ? k('counting') : view.drafts + p.sameFeeCount + p.testCount > 0 ? k('todo.caption') : k('todo.none')}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('todo.label')}>
           {view.drafts > 0 && <Flag tone="blue" count={view.drafts} label={k('todo.drafts')} pressed={p.search.flag === 'drafts'} onClick={() => p.onFlag('drafts')} />}
           {p.sameFeeCount > 0 && <Flag tone="gold" count={p.sameFeeCount} label={k('todo.sameFee')} pressed={p.search.flag === 'same_fee'} onClick={() => p.onFlag('same_fee')} />}

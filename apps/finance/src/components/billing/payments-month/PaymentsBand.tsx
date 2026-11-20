@@ -28,6 +28,8 @@ export interface PaymentsBandProps {
   onTakePayment: () => void
   onMonthReport: () => void
   onCloseDay: () => void
+  /** Payments are still loading: say so instead of "nothing to check". */
+  loading?: boolean
 }
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
@@ -137,7 +139,7 @@ export function PaymentsBand(p: PaymentsBandProps) {
         tone="teal"
         label={picked ? k('collected.label', { month: name }) : k('collected.labelYear', { year: p.yearName })}
         value={p.money(totals.kept)}
-        unit={k('collected.unit', { count: totals.count })}
+        unit={p.loading ? k('counting') : k('collected.unit', { count: totals.count })}
         caption={k('collected.caption', { cash: p.money(totals.cash), bank: p.money(totals.bank_transfer), cheque: p.money(totals.cheque) })}
         action={
           <button type="button" className={LINK} onClick={p.onMonthReport}>
@@ -157,8 +159,8 @@ export function PaymentsBand(p: PaymentsBandProps) {
       </PulseSection>
       <PulseSection
         tone="orange"
-        label={k('drawer.label')}
-        value={p.money(view.drawer.inDrawer)}
+        label={view.drawer.inDrawer < 0 ? k('drawer.labelOut') : k('drawer.label')}
+        value={p.money(Math.abs(view.drawer.inDrawer))}
         unit={k('drawer.unit', { cashIn: p.money(view.drawer.cashIn), refunded: p.money(view.drawer.cashRefunded) })}
         caption={`${k('drawer.caption', { count: view.todayCount })}${view.todayOtherMethods > 0 ? ` · ${k('drawer.other', { amount: p.money(view.todayOtherMethods) })}` : ''}`}
         action={
@@ -170,7 +172,7 @@ export function PaymentsBand(p: PaymentsBandProps) {
       <PulseSection
         tone="red"
         label={k('check.label', { scope: picked ? k('check.thisMonth') : k('check.thisYear') })}
-        caption={view.twicePairs + view.partRefunded + view.voided > 0 ? k('check.caption') : k('check.none')}
+        caption={p.loading ? k('counting') : view.twicePairs + view.partRefunded + view.voided > 0 ? k('check.caption') : k('check.none')}
       >
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('check.label', { scope: '' })}>
           {view.twicePairs > 0 && <Flag tone="gold" count={view.twicePairs} label={k('check.twice')} pressed={p.search.flag === 'twice'} onClick={() => p.onFlag('twice')} />}

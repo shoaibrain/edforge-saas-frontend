@@ -53,8 +53,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
         <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
           <Banknote className="h-4 w-4 text-[rgb(var(--crayon-orange-ink))]" aria-hidden="true" />
           <span>
-            <b className="block text-[rgb(var(--text-primary))]">{money(p.drawer.inDrawer)}</b>
-            <span className="text-xs text-[rgb(var(--text-secondary))]">{k('drawer')}</span>
+            <b className="block text-[rgb(var(--text-primary))]">{money(Math.abs(p.drawer.inDrawer))}</b>
+            <span className="text-xs text-[rgb(var(--text-secondary))]">{p.drawer.inDrawer < 0 ? k('drawerOut') : k('drawer')}</span>
           </span>
         </span>
         <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
@@ -93,10 +93,10 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
             onAdd={(tk) => p.setTokens([...p.tokens, tk])}
             families={families.data ?? []}
           />
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex items-baseline justify-between text-xs">
-                <h2 className="font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
                   {k('owed.title', { who: included.length === 1 ? included[0]!.name.split(' ')[0] : k('owed.they'), count: p.included.size })}
                 </h2>
                 <span className="text-[rgb(var(--text-secondary))]">{k('owed.oldestFirst')}</span>

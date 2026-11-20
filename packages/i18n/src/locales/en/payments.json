@@ -2193,7 +2193,8 @@
     "pending": {
       "monthReport": "Month report",
       "export": "Export"
-    }
+    },
+    "counting": "Counting…"
   },
   "paymentsMonth": {
     "band": "Payments by month",
@@ -2235,7 +2236,8 @@
       "caption_one": "{{count}} payment today",
       "caption_other": "{{count}} payments today",
       "other": "{{amount}} more by bank, cheque or online",
-      "close": "Count and close the day"
+      "close": "Count and close the day",
+      "labelOut": "Paid out today, more than came in"
     },
     "check": {
       "label": "To check, {{scope}}",
@@ -2339,7 +2341,8 @@
       "monthReport": "Month report",
       "closeDay": "Count and close the day",
       "send": "Send to guardians"
-    }
+    },
+    "counting": "Counting…"
   },
   "bill": {
     "title": "Bill students",
@@ -2637,7 +2640,7 @@
       "dupsLeft_other": "{{count}} duplicates left out · {{amount}} · not collecting",
       "showThem": "Show them",
       "toCollect": "To collect",
-      "toCollectSub": "{{count}} ticked · {{children}} children",
+      "toCollectSub": "{{count}} ticked · {{children}}",
       "payingNow": "Paying now",
       "clears": "clears {{cleared}} of {{total}} · part-pays {{part}}",
       "nothingYet": "nothing typed yet",
@@ -2647,7 +2650,10 @@
       "dupAlert_one": "{{count}} duplicate fee left out · {{amount}}",
       "dupAlert_other": "{{count}} duplicate fees left out · {{amount}}",
       "dupAlertBody": "Same fee, same term, billed more than once. Not collected today; cancel the copies so the balance is right.",
-      "review": "Review and cancel"
+      "review": "Review and cancel",
+      "children_one": "{{count}} child",
+      "children_other": "{{count}} children",
+      "clearsOnly": "clears {{cleared}} of {{total}}"
     },
     "money": {
       "label": "Money in",
@@ -2681,7 +2687,8 @@
       "note": "Add a note",
       "record": "Record {{amount}} {{method}}",
       "paidToday": "Already paid today: {{amount}} at {{time}}, {{receipt}}",
-      "paidTodayBody": "Check this is new money, not the same payment again."
+      "paidTodayBody": "Check this is new money, not the same payment again.",
+      "clearsOnly": "Clears {{cleared}} of {{total}}."
     },
     "blocked": {
       "who": "Pick who is paying",
@@ -2700,6 +2707,7 @@
       "send": "Send to guardian",
       "another": "Take another",
       "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment."
-    }
+    },
+    "drawerOut": "paid out today, more than came in"
   }
 }

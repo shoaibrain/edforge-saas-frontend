@@ -214,6 +214,7 @@ export default function InvoicesPage() {
             exporting={exportCsv.isPending}
             onTakePayment={() => void navigate({ to: '/payments/record' })}
             onBill={() => void navigate({ to: '/invoices/generate' })}
+            loading={!ready}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
           />
           {invoicesQuery.isLoading && !search.agreementChainId ? (

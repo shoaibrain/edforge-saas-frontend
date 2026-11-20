@@ -63,3 +63,10 @@ describe('paymentDay and paymentMoment with real-world dates', () => {
     expect(paymentMoment({ paidAt: '2026-11-20', createdAt: '2026-11-20T19:33:41.140Z' })).toBe('2026-11-20T19:33:41.140Z')
   })
 })
+
+describe('a paid day years away from the recording', () => {
+  it('falls back to the day it was recorded', async () => {
+    const { paymentDay } = await import('../payments')
+    expect(paymentDay({ paidAt: '2099-01-01', createdAt: '2026-11-12T19:39:02.473Z' }, 'Asia/Kathmandu')).toBe('2026-11-13')
+  })
+})

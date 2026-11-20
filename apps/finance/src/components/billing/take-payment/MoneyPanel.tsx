@@ -89,7 +89,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
             <label htmlFor="take-payment-amount" className="font-semibold text-[rgb(var(--text-primary))]">{k('amount')}</label>
             <span className="text-[rgb(var(--text-secondary))]">{k('tickedOwe', { amount: p.money(a.toCollect) })}</span>
           </div>
-          <div className="flex items-stretch gap-2">
+          <div className="flex flex-wrap items-stretch gap-2">
             <Input
               id="take-payment-amount"
               autoFocus
@@ -98,7 +98,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
               onChange={(e) => p.onReceived(e.target.value)}
               placeholder={k('placeholder')}
               prefix={<span className="text-xs font-semibold">{p.currency}</span>}
-              className="min-w-0 flex-1 text-lg font-bold"
+              className="min-w-40 flex-1 text-lg font-bold"
             />
             {p.presets.map((preset) => (
               <button
@@ -117,7 +117,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
               ? k('nothing')
               : a.overpaid
                 ? k('overpaid', { method: methodWord, amount: p.money(a.toCollect) })
-                : [k('clears', { cleared: a.cleared, total: p.ticked, part: a.partPaid }), a.leftAfter > 0 ? k('stillOwed', { amount: p.money(a.leftAfter) }) : '', a.change > 0 ? k('change', { amount: p.money(a.change) }) : ''].filter(Boolean).join(' ')}
+                : [a.partPaid > 0 ? k('clears', { cleared: a.cleared, total: p.ticked, part: a.partPaid }) : k('clearsOnly', { cleared: a.cleared, total: p.ticked }), a.leftAfter > 0 ? k('stillOwed', { amount: p.money(a.leftAfter) }) : '', a.change > 0 ? k('change', { amount: p.money(a.change) }) : ''].filter(Boolean).join(' ')}
           </p>
         </div>
 

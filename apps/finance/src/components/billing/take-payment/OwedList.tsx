@@ -24,7 +24,7 @@ export interface OwedListProps {
   onReviewDuplicates: (studentId: string) => void
 }
 
-const CELL = 'px-3 py-2.5 text-right tabular-nums'
+const CELL = 'whitespace-nowrap px-2 py-2.5 text-right tabular-nums'
 
 export function OwedList({ children, lines, included, onIncluded, allocation, calendar, lang, money, onReviewDuplicates }: OwedListProps) {
   const { t } = useTranslation('payments')
@@ -47,7 +47,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
           <Checkbox size="sm" checked={on} onChange={() => toggle(l.key)} aria-label={k('include', { what: l.kind === 'opening' ? k('opening') : `${l.fee} ${l.invoiceNumber}` })} />
         </td>
         <td className="max-w-0 px-3 py-2.5">
-          <p className="truncate font-semibold text-[rgb(var(--text-primary))]">
+          <p className="truncate font-semibold text-[rgb(var(--text-primary))]" title={l.kind === 'opening' ? undefined : l.fee}>
             {l.kind === 'opening' ? k('opening') : l.fee}
             {l.partPaid && <span className="font-normal text-[rgb(var(--text-secondary))]"> · {k('partPaid')}</span>}
           </p>
@@ -70,7 +70,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
           )}
         </td>
         <td className="px-3 py-2.5 text-right">
-          <button type="button" onClick={() => only(l.key)} className="text-xs font-semibold text-[rgb(var(--text-primary))] hover:underline">
+          <button type="button" onClick={() => only(l.key)} className="whitespace-nowrap text-xs font-semibold text-[rgb(var(--text-primary))] hover:underline">
             {k('only')}
           </button>
         </td>
@@ -86,9 +86,9 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
           <col />
           <col className="w-28" />
           <col className="w-24" />
-          <col className="w-28" />
           <col className="w-24" />
-          <col className="w-20" />
+          <col className="w-24" />
+          <col className="w-[4.5rem]" />
         </colgroup>
         <thead>
           <tr className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
@@ -143,8 +143,8 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
       <div className="flex flex-col gap-3 bg-[rgb(var(--crayon-teal-soft)/0.35)] px-4 py-4">
         <dl className="grid grid-cols-3 gap-4">
           {[
-            { tone: 'bg-[rgb(var(--crayon-teal))]', label: k('toCollect'), value: allocation.toCollect, sub: k('toCollectSub', { count: included.size, children: children.length }) },
-            { tone: 'bg-[rgb(var(--crayon-blue))]', label: k('payingNow'), value: allocation.applied, sub: allocation.applied > 0 ? k('clears', { cleared: allocation.cleared, total: included.size, part: allocation.partPaid }) : k('nothingYet') },
+            { tone: 'bg-[rgb(var(--crayon-teal))]', label: k('toCollect'), value: allocation.toCollect, sub: k('toCollectSub', { count: included.size, children: k('children', { count: children.length }) }) },
+            { tone: 'bg-[rgb(var(--crayon-blue))]', label: k('payingNow'), value: allocation.applied, sub: allocation.applied > 0 ? (allocation.partPaid > 0 ? k('clears', { cleared: allocation.cleared, total: included.size, part: allocation.partPaid }) : k('clearsOnly', { cleared: allocation.cleared, total: included.size })) : k('nothingYet') },
             { tone: 'bg-[rgb(var(--crayon-orange))]', label: k('leftAfter'), value: allocation.leftAfter, sub: k('staysOnAccount') },
           ].map((f) => (
             <div key={f.label}>

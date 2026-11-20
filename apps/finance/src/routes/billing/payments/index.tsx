@@ -192,6 +192,7 @@ export default function PaymentsPage() {
             exporting={exportCsv.isPending}
             onBill={() => void navigate({ to: '/invoices/generate' })}
             onTakePayment={() => void navigate({ to: '/payments/record' })}
+            loading={!ready}
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
             onCloseDay={() => backendPending(k('pending.closeDay'), ['POST /finance/schools/:s/payments/day-close · count and close the day'], { everyClick: true })}
           />

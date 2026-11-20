@@ -60,9 +60,10 @@ const readable = (iso: string | null | undefined): iso is string => !!iso && !Nu
  * when the payment was recorded.
  */
 export function paymentDay(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>, timeZone: string | undefined): string {
-  if (p.paidAt && DATE_ONLY.test(p.paidAt) && readable(p.paidAt)) return p.paidAt
-  if (readable(p.paidAt)) return schoolIsoDate(timeZone, new Date(p.paidAt))
-  return schoolIsoDate(timeZone, readable(p.createdAt) ? new Date(p.createdAt) : new Date())
+  const recorded = schoolIsoDate(timeZone, readable(p.createdAt) ? new Date(p.createdAt) : new Date())
+  const paid = p.paidAt && DATE_ONLY.test(p.paidAt) && readable(p.paidAt) ? p.paidAt : readable(p.paidAt) ? schoolIsoDate(timeZone, new Date(p.paidAt)) : null
+  // A paid day years away from when it was recorded is a typing slip or a probe record ('2099-01-01').
+  return paid && Math.abs(Number(paid.slice(0, 4)) - Number(recorded.slice(0, 4))) <= 1 ? paid : recorded
 }
 
 /** When the payment was recorded, for its time of day and for ordering: `createdAt`, else a timestamped `paidAt`. */
