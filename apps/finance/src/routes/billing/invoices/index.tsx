@@ -41,9 +41,7 @@ export default function InvoicesPage() {
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const schoolToday = useSchoolToday()
-  const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
-  // Never paint amounts in the fallback currency while settings resolve.
-  const money = (amount: number) => (settingsReady ? formatWhole(amount) : '—')
+  const { formatWhole, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
   const calendar = calendarKind(settings.calendarSystem)
 
   const set = (patch: Partial<InvoicesSearch>) =>
@@ -55,6 +53,11 @@ export default function InvoicesPage() {
   const yearsOptions = years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))
 
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
+  // Never paint amounts in the fallback currency while settings resolve, nor a
+  // total while the year is still loading: a placeholder is never short.
+  const ready = settingsReady && (!invoicesQuery.isLoading || !!search.agreementChainId)
+  const money = (amount: number) => (ready ? formatWhole(amount) : '—')
+  const short = (amount: number) => (ready ? formatCompact(amount) : '—')
   const agreementQuery = useInvoicesInfinite(schoolId, search.agreementChainId ? { agreementChainId: search.agreementChainId } : undefined, {
     enabled: !!search.agreementChainId,
   })
@@ -84,6 +87,8 @@ export default function InvoicesPage() {
     { value: 'all', label: k('toolbar.allYear') },
     ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` })),
   ]
+  const gradeName = new Map(gradeChoices.filter((g) => g.value).map((g) => [g.value, g.label]))
+  const gradeLabel = (code: string | undefined) => (code ? (gradeName.get(code) ?? code) : '')
   const gradeOptions = gradeChoices.map((g) => ({ value: g.value, label: g.value ? g.label : k('toolbar.all') }))
   const termOptions = [{ value: '', label: k('toolbar.all') }, ...termsOf(termsQuery.data ?? []).map((term) => ({ value: term.name, label: term.name }))]
 
@@ -146,6 +151,7 @@ export default function InvoicesPage() {
             sameFeeCount={signals.sameFee.size}
             testCount={signals.test.size}
             money={money}
+            short={short}
             onExport={() =>
               exportCsv.mutate(schoolId, {
                 onError: () => toast.error(k('error.exportFailed')),
@@ -178,7 +184,9 @@ export default function InvoicesPage() {
                 grouped={effective.group === 'student'}
                 signals={signals}
                 schoolToday={schoolToday}
-                calendarSystem={settings.calendarSystem}
+                calendar={calendar}
+                lang={lang}
+                gradeLabel={gradeLabel}
                 money={money}
                 onOpen={openInvoice}
                 selectedId={search.sel}

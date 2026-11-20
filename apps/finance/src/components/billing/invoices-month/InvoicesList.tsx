@@ -6,9 +6,9 @@
  */
 import { Fragment, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, SchoolDate, cn } from '@edforge/ui'
+import { Avatar, cn } from '@edforge/ui'
 import type { Invoice } from '@edforge/types'
-import { daysPastDue, isLate } from '../../../lib/finance'
+import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
 import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
 
 export interface InvoicesListProps {
@@ -16,7 +16,9 @@ export interface InvoicesListProps {
   grouped: boolean
   signals: InvoiceSignals
   schoolToday: string
-  calendarSystem: string
+  calendar: CalendarKind
+  lang: 'en' | 'ne'
+  gradeLabel: (code: string | undefined) => string
   money: (amount: number) => string
   onOpen: (invoice: Invoice) => void
   selectedId?: string
@@ -38,12 +40,12 @@ const STATUS_TONE: Record<string, string> = {
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
-export function InvoicesList({ rows, grouped, signals, schoolToday, calendarSystem, money, onOpen, selectedId, emptyText, onClear, pageSize = 50 }: InvoicesListProps) {
+export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, lang, gradeLabel, money, onOpen, selectedId, emptyText, onClear, pageSize = 50 }: InvoicesListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`invoicesMonth.${key}`, opts)
   const [limit, setLimit] = useState(pageSize)
   const shown = rows.slice(0, limit)
-  const bs = calendarSystem === 'bikram_sambat'
+  const bs = calendar === 'bs'
 
   const onKey = (e: KeyboardEvent<HTMLTableRowElement>, inv: Invoice) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -82,7 +84,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendarSyst
             <span className="min-w-0">
               <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</span>
               <span className="block text-xs text-[rgb(var(--text-secondary))]">
-                {gradeOf(inv) ?? ''}
+                {gradeLabel(gradeOf(inv))}
                 {notes && <span className="ml-1.5 font-semibold text-[rgb(var(--state-warning-fg))]">{notes}</span>}
               </span>
             </span>
@@ -102,14 +104,8 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendarSyst
         </td>
         <td className={cn(TD, 'text-right font-bold tabular-nums text-[rgb(var(--text-primary))]')}>{draft ? k('table.notIssued') : inv.amountDue > 0 ? money(inv.amountDue) : '—'}</td>
         <td className={TD}>
-          <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">
-            <SchoolDate date={inv.dueDate} calendarSystem={bs ? 'bikram_sambat' : 'gregorian'} />
-          </span>
-          {bs && (
-            <span className="block text-xs text-[rgb(var(--text-tertiary))]">
-              <SchoolDate date={inv.dueDate} calendarSystem="gregorian" />
-            </span>
-          )}
+          <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dayLabel(inv.dueDate, calendar, lang)}</span>
+          {bs && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(inv.dueDate, lang)}</span>}
           {late ? (
             <span className="block text-xs font-bold text-[rgb(var(--state-danger-fg))]">{k('table.daysLate', { count: days })}</span>
           ) : !draft && inv.amountDue > 0 && days <= 0 ? (
@@ -163,7 +159,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendarSyst
               <tr className="border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary)/0.6)]">
                 <th scope="rowgroup" colSpan={6} className="px-3 py-2 text-left text-sm font-normal">
                   <b className="font-semibold text-[rgb(var(--text-primary))]">{g.studentName}</b>
-                  {g.grade && <span className="ml-2 text-[rgb(var(--text-secondary))]">{g.grade}</span>}
+                  {g.grade && <span className="ml-2 text-[rgb(var(--text-secondary))]">{gradeLabel(g.grade)}</span>}
                   <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">{k('table.groupSum', { count: g.invoices.length, owed: money(g.owed) })}</span>
                 </th>
               </tr>

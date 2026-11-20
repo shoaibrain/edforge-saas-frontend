@@ -38,6 +38,8 @@ export interface InvoicesBandProps {
   sameFeeCount: number
   testCount: number
   money: (amount: number) => string
+  /** Short form for the month chart, e.g. "NPR 10.4L". */
+  short: (amount: number) => string
   onExport: () => void
   exporting: boolean
   onTakePayment: () => void
@@ -67,7 +69,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
         { tone: 'gold', value: billed },
         { tone: 'teal', value: m.figures.collected },
       ],
-      value: billed > 0 ? p.money(billed) : '—',
+      value: billed > 0 ? p.short(billed) : '—',
       sub: billed > 0 ? `${m.percent}%` : undefined,
       now: m.key === p.currentMonthKey,
       later: m.key > p.currentMonthKey,
@@ -138,7 +140,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
           accent="gold"
           all={{
             label: k('strip.allYear'),
-            value: p.money(view.year.billed),
+            value: p.short(view.year.billed),
             sub: `${view.year.percent}%`,
             ariaLabel: k('strip.allAria', { billed: p.money(view.year.billed), percent: view.year.percent }),
           }}

@@ -40,3 +40,13 @@ describe('calendar', () => {
     expect(nextMonth({ year: 2083, month: 12 })).toEqual({ year: 2084, month: 1 })
   })
 })
+
+import { adShort, dayLabel } from '../calendar'
+
+describe('day labels', () => {
+  it('reads a BS day by month name, and the AD day beneath in short', () => {
+    expect(dayLabel('2026-11-24', 'bs')).toBe('Mangsir 9, 2083')
+    expect(adShort('2026-11-24')).toBe('Nov 24')
+    expect(dayLabel('2026-11-24', 'ad')).toBe('November 24, 2026')
+  })
+})
