@@ -2157,6 +2157,7 @@
       "sameFee": "may be billed twice",
       "test": "looks like a test record",
       "rowAria": "{{number}}, {{student}}, {{owed}} still owed, {{status}}",
+      "rowAriaDraft": "{{number}}, {{student}}, {{total}} not issued yet, {{status}}",
       "groupSum_one": "{{count}} invoice · {{owed}} still owed",
       "groupSum_other": "{{count}} invoices · {{owed}} still owed"
     },

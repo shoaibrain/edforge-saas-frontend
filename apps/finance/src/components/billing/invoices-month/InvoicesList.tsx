@@ -76,7 +76,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         key={inv.id}
         data-row-id={inv.id}
         tabIndex={0}
-        aria-label={k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: draft ? `${money(inv.grandTotal)} ${k('table.notIssued')}` : money(inv.amountDue), status })}
+        aria-label={draft ? k('table.rowAriaDraft', { number: inv.invoiceNumber, student: inv.studentName, total: money(inv.grandTotal), status }) : k('table.rowAria', { number: inv.invoiceNumber, student: inv.studentName, owed: money(inv.amountDue), status })}
         aria-selected={selectedId === inv.id || undefined}
         onClick={() => onOpen(inv)}
         onKeyDown={(e) => onKey(e, inv)}

@@ -2157,6 +2157,7 @@
       "sameFee": "दुई पटक बिल भएको हुन सक्छ",
       "test": "परीक्षण रेकर्डजस्तो",
       "rowAria": "{{number}}, {{student}}, {{owed}} बाँकी, {{status}}",
+      "rowAriaDraft": "{{number}}, {{student}}, {{total}} अझै जारी भएको छैन, {{status}}",
       "groupSum_one": "{{count}} बिल · {{owed}} बाँकी",
       "groupSum_other": "{{count}} बिल · {{owed}} बाँकी"
     },
