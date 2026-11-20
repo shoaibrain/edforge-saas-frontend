@@ -2562,7 +2562,8 @@
       "period": "Pick a month, term or the year",
       "fees": "Tick a fee",
       "loading": "Loading…",
-      "checking": "Checking the bill…"
+      "checking": "Checking the bill…",
+      "nothingNew": "Everyone picked is already billed for {{label}}"
     },
     "confirm": {
       "title_one": "Issue {{count}} invoice?",

@@ -187,7 +187,9 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
             ? t('bill.blocked.loading')
             : side.checking
               ? t('bill.blocked.checking')
-              : side.blocked
+              : !one && manySide.grades.length > 0 && manySide.grades.every((g) => g.invoices === 0)
+                ? t('bill.blocked.nothingNew', { label: labels.join(', ') })
+                : side.blocked
 
   return {
     calendar,
