@@ -2129,7 +2129,8 @@
     "showing": {
       "due": "Showing due in {{month}}",
       "issued": "Showing issued in {{month}}",
-      "year": "Showing all of {{year}}"
+      "year": "Showing all of {{year}}",
+      "search": "Search results in all of {{year}}"
     },
     "key": {
       "paid": "Paid",
@@ -2169,8 +2170,12 @@
       "cancelled": "Cancelled"
     },
     "footer": {
-      "shown": "{{shown}} of {{total}} shown",
-      "more": "Show {{count}} more"
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "nav": "Pages"
     },
     "empty": {
       "month": "No invoices fall in {{month}}",
@@ -2194,7 +2199,12 @@
       "monthReport": "Month report",
       "export": "Export"
     },
-    "counting": "Counting…"
+    "counting": "Counting…",
+    "elsewhere": {
+      "found_one": "Nothing in {{year}} matches. Found {{count}} invoice in another year.",
+      "found_other": "Nothing in {{year}} matches. Found {{count}} invoices in other years.",
+      "looking": "Nothing in {{year}} matches. Looking in other years…"
+    }
   },
   "paymentsMonth": {
     "band": "Payments by month",
@@ -2269,7 +2279,8 @@
     },
     "showing": {
       "month": "Grouped by day · {{month}}",
-      "year": "Grouped by day · all of {{year}}"
+      "year": "Grouped by day · all of {{year}}",
+      "search": "Search results across all payments"
     },
     "table": {
       "receipt": "Receipt",
@@ -2299,8 +2310,12 @@
       "failed": "Failed"
     },
     "footer": {
-      "shown": "{{shown}} of {{total}} shown",
-      "more": "Show {{count}} more"
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "nav": "Pages"
     },
     "empty": {
       "month": "No payments came in during {{month}}",

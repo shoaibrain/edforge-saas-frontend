@@ -7,7 +7,7 @@
  * school's payments through `lib/finance`; the URL holds the view.
  * Route: /finance/payments.
  */
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -21,7 +21,7 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '../../../utils/school-date'
-import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, paymentMethod, paymentMoment, yearMonths, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
+import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, paymentMethod, paymentMoment, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
@@ -47,7 +47,12 @@ export default function PaymentsPage() {
   const calendar = calendarKind(settings.calendarSystem)
 
   const set = (patch: Partial<PaymentsSearch>) =>
-    void navigate({ to: '/payments', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+    void navigate({ to: '/payments', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
+  const listTop = useRef<HTMLDivElement>(null)
+  const goPage = (page: number) => {
+    set({ page: page > 1 ? page : undefined })
+    listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
@@ -209,7 +214,7 @@ export default function PaymentsPage() {
                 <PillSelect
                   label={k('toolbar.month')}
                   value={effective.month ?? 'all'}
-                  active={!!effective.month && effective.month !== 'all'}
+                  active={!view.searching && !!effective.month && effective.month !== 'all'}
                   options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
                   onChange={(v) => set({ month: v, sel: undefined })}
                 />
@@ -237,14 +242,16 @@ export default function PaymentsPage() {
                 </div>
                 <span className="flex-1" />
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {view.picked ? k('showing.month', { month: pickedName }) : k('showing.year', { year: year?.name ?? '' })}
+                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: pickedName }) : k('showing.year', { year: year?.name ?? '' })}
                 </span>
               </div>
-              <div className={quick ? 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]' : undefined}>
+              <div ref={listTop} className={cn('scroll-mt-4', quick && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]')}>
                 <PaymentsList
-                  key={`${effective.month}|${search.method ?? ''}|${search.flag ?? ''}`}
                   days={view.days}
-                  total={view.rowCount}
+                  page={search.page}
+                  size={search.size ?? 50}
+                  onPage={goPage}
+                  onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
                   schoolToday={schoolToday}
                   yesterday={addIsoDays(schoolToday, -1)}
                   calendar={calendar}

@@ -3,16 +3,15 @@
  * time, who it was for, what it paid, the amount with its method and any
  * refund, and the status in words. Rows, days and the whole list tick.
  */
-import { useState, type KeyboardEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { cn } from '@edforge/ui'
+import { Pager, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Payment } from '@edforge/types'
-import { completedRefunds, dayLabel, isVoided, paymentMethod, paymentMoment, type CalendarKind, type DayGroup, type PaymentMethod } from '../../../lib/finance'
+import { completedRefunds, dayLabel, isVoided, pageOf, PAGE_SIZES, paymentMethod, paymentMoment, type CalendarKind, type DayGroup, type PaymentMethod } from '../../../lib/finance'
 
 export interface PaymentsListProps {
   days: readonly DayGroup<Payment>[]
-  total: number
   schoolToday: string
   yesterday: string
   calendar: CalendarKind
@@ -30,7 +29,10 @@ export interface PaymentsListProps {
   compact?: boolean
   emptyText: string
   onClear?: () => void
-  pageSize?: number
+  page?: number
+  size: number
+  onPage: (page: number) => void
+  onSize: (size: number) => void
 }
 
 export const METHOD_CHIP: Record<PaymentMethod, string> = {
@@ -59,8 +61,8 @@ export function timeOf(iso: string, timeZone: string | undefined): string {
 export function PaymentsList(p: PaymentsListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, opts?: Record<string, unknown>) => t(`paymentsMonth.${key}`, opts)
-  const [limit, setLimit] = useState(p.pageSize ?? 50)
   const all = p.days.flatMap((d) => d.payments)
+  const slice = pageOf(all, p.page, p.size)
 
   if (all.length === 0) {
     return (
@@ -75,14 +77,9 @@ export function PaymentsList(p: PaymentsListProps) {
     )
   }
 
-  let budget = limit
-  const days = p.days
-    .map((d) => {
-      const take = d.payments.slice(0, Math.max(0, budget))
-      budget -= take.length
-      return { ...d, shown: take }
-    })
-    .filter((d) => d.shown.length > 0)
+  // A day that runs across two pages keeps its header (with the whole day's sum) on both.
+  const onPage = new Set(slice.rows.map((x) => x.id))
+  const days = p.days.map((d) => ({ ...d, shown: d.payments.filter((x) => onPage.has(x.id)) })).filter((d) => d.shown.length > 0)
   const shownIds = days.flatMap((d) => d.shown.map((x) => x.id))
   const allOn = shownIds.length > 0 && shownIds.every((id) => p.selected.has(id))
   const someOn = shownIds.some((id) => p.selected.has(id))
@@ -119,7 +116,7 @@ export function PaymentsList(p: PaymentsListProps) {
           </tr>
         </thead>
         {days.map((d) => {
-          const ids = d.payments.map((x) => x.id)
+          const ids = d.shown.map((x) => x.id)
           const dayOn = ids.every((id) => p.selected.has(id))
           const daySome = ids.some((id) => p.selected.has(id))
           const title = d.day === p.schoolToday ? k('table.today') : d.day === p.yesterday ? k('table.yesterday') : dayLabel(d.day, p.calendar, p.lang)
@@ -191,18 +188,26 @@ export function PaymentsList(p: PaymentsListProps) {
           )
         })}
       </table>
-      <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
-        <span>{k('footer.shown', { shown: shownIds.length, total: p.total })}</span>
-        {p.total > limit && (
-          <button
-            type="button"
-            className="inline-flex h-8 items-center rounded-full border border-[rgb(var(--border-primary)/0.45)] px-3.5 font-semibold text-[rgb(var(--text-primary))]"
-            onClick={() => setLimit((n) => n + (p.pageSize ?? 50))}
-          >
-            {k('footer.more', { count: Math.min(p.pageSize ?? 50, p.total - limit) })}
-          </button>
-        )}
-      </div>
+      <Pager
+        className="border-t border-[rgb(var(--border-secondary))] px-4 py-3"
+        page={slice.page}
+        pages={slice.pages}
+        from={slice.from}
+        to={slice.to}
+        total={slice.total}
+        size={p.size}
+        sizes={PAGE_SIZES}
+        onPage={p.onPage}
+        onSize={p.onSize}
+        labels={{
+          range: (from, to, total) => k('footer.range', { from, to, total }),
+          rowsPerPage: k('footer.rowsPerPage'),
+          previous: k('footer.previous'),
+          next: k('footer.next'),
+          page: (n) => k('footer.page', { page: n }),
+          nav: k('footer.nav'),
+        }}
+      />
     </div>
   )
 }

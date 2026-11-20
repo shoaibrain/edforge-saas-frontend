@@ -41,6 +41,14 @@ describe('buildPaymentsView', () => {
     expect(build(rows, { month: `${later.year}-${String(later.month).padStart(2, '0')}` }).rowCount).toBe(0)
   })
 
+  it('a search finds a receipt in any month, not just the picked one', () => {
+    const later = months[5]!
+    const v = build(rows, { month: `${later.year}-${String(later.month).padStart(2, '0')}`, q: 'r2' })
+    expect(v.searching).toBe(true)
+    expect(v.rowCount).toBe(1)
+    expect(v.days[0]!.payments[0]!.id).toBe('b1')
+  })
+
   it('flags a same-invoice same-amount pair within minutes as one twin pair', () => {
     const twins = [pay({ id: 'a' }), pay({ id: 'b', paidAt: '2026-06-01T04:05:00Z' })]
     const v = build(twins, { flag: 'twice' })

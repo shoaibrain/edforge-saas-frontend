@@ -13,3 +13,4 @@ export { PillSelect, type PillSelectProps, type PillSelectOption } from './PillS
 export { SearchPill, type SearchPillProps } from './SearchPill'
 export { QuickLookPanel, QuickLookBlock, QuickLookLine, type QuickLookPanelProps } from './QuickLookPanel'
 export { createBackendPending, type BackendPending } from './backend-pending'
+export { Pager, pagerSlots, type PagerProps, type PagerLabels } from './Pager'

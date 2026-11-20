@@ -6,11 +6,11 @@
  * chips and the list. Every number comes from the year's invoices through
  * `lib/finance`; the URL holds the view. Route: /finance/invoices.
  */
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, SelectionContextBar, type SelectionAction } from '@edforge/ui'
+import { InlineAlert, SelectionContextBar, cn, type SelectionAction } from '@edforge/ui'
 import {
   useAcademicYears,
   useExportInvoicesCsv,
@@ -25,7 +25,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, monthKey, monthName, monthOf, termsOf, yearMonths, type InvoicesSearch } from '../../../lib/finance'
+import { calendarKind, isListed, monthKey, monthName, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type PageSize } from '../../../lib/finance'
 import { InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
@@ -47,7 +47,12 @@ export default function InvoicesPage() {
   const calendar = calendarKind(settings.calendarSystem)
 
   const set = (patch: Partial<InvoicesSearch>) =>
-    void navigate({ to: '/invoices', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+    void navigate({ to: '/invoices', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
+  const listTop = useRef<HTMLDivElement>(null)
+  const goPage = (page: number) => {
+    set({ page: page > 1 ? page : undefined })
+    listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
@@ -60,16 +65,22 @@ export default function InvoicesPage() {
   const ready = settingsReady && (!invoicesQuery.isLoading || !!search.agreementChainId)
   const money = (amount: number) => (ready ? formatWhole(amount) : '—')
   const short = (amount: number) => (ready ? formatCompact(amount) : '—')
-  const agreementQuery = useInvoicesInfinite(schoolId, search.agreementChainId ? { agreementChainId: search.agreementChainId } : undefined, {
-    enabled: !!search.agreementChainId,
-  })
+  // One server list: an agreement's invoices, or a search across every year when nothing in this year matches.
+  const query = search.q?.trim() ?? ''
+  const [yearMatches, setYearMatches] = useState(true)
+  const lookElsewhere = !search.agreementChainId && query.length >= 2 && invoicesQuery.isSuccess && !yearMatches
+  const serverQuery = useInvoicesInfinite(
+    schoolId,
+    search.agreementChainId ? { agreementChainId: search.agreementChainId } : lookElsewhere ? { search: query } : undefined,
+    { enabled: !!search.agreementChainId || lookElsewhere },
+  )
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId || null)
   const exportCsv = useExportInvoicesCsv()
 
   const allInvoices: Invoice[] = useMemo(
-    () => (search.agreementChainId ? (agreementQuery.items as Invoice[]) : (invoicesQuery.data ?? [])),
-    [search.agreementChainId, agreementQuery.items, invoicesQuery.data],
+    () => (search.agreementChainId ? (serverQuery.items as Invoice[]) : (invoicesQuery.data ?? [])),
+    [search.agreementChainId, serverQuery.items, invoicesQuery.data],
   )
   const months = useMemo(() => (year ? yearMonths(year.startDate, calendar) : []), [year, calendar])
   const currentMonthKey = monthKey(monthOf(schoolToday, calendar))
@@ -85,6 +96,14 @@ export default function InvoicesPage() {
     [allInvoices, months, effective, by, calendar, schoolToday, signals],
   )
 
+  const hasRows = view.rows.length > 0
+  if (hasRows !== yearMatches) setYearMatches(hasRows)
+  const elsewhere: Invoice[] = useMemo(
+    () => (lookElsewhere ? (serverQuery.items as Invoice[]).filter((i) => isListed(i) && i.academicYear !== year?.name) : []),
+    [lookElsewhere, serverQuery.items, year?.name],
+  )
+  const rows = view.rows.length > 0 ? view.rows : elsewhere
+
   const monthOptions = [
     { value: 'all', label: k('toolbar.allYear') },
     ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` })),
@@ -95,21 +114,21 @@ export default function InvoicesPage() {
   const termOptions = [{ value: '', label: k('toolbar.all') }, ...termsOf(termsQuery.data ?? []).map((term) => ({ value: term.name, label: term.name }))]
 
   const pickedName = view.picked ? monthName(view.picked.month, calendar, lang) : ''
-  const showing = view.picked ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName }) : k('showing.year', { year: year?.name ?? '' })
+  const showing = view.searching ? k('showing.search', { year: year?.name ?? '' }) : view.picked ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName }) : k('showing.year', { year: year?.name ?? '' })
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
   const later = !!view.picked && view.picked.key > currentMonthKey
   const emptyText = filtered ? k('empty.filters') : later ? k('empty.later', { month: pickedName }) : k('empty.month', { month: pickedName || (year?.name ?? '') })
 
   const openPage = (inv: Invoice) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: inv.id } })
   const openQuickLook = (inv: Invoice) => set({ sel: inv.id })
-  const quick = search.sel ? allInvoices.find((i) => i.id === search.sel) : undefined
+  const quick = search.sel ? (allInvoices.find((i) => i.id === search.sel) ?? elsewhere.find((i) => i.id === search.sel)) : undefined
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
   const actions = useInvoiceActions(schoolId, money)
   const accountLink = (inv: Pick<Invoice, 'studentId' | 'studentName'>) =>
     void navigate({ to: '/accounts/$studentId', params: { studentId: inv.studentId }, search: { studentName: inv.studentName } })
 
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
-  const pickedRows = allInvoices.filter((i) => picked.has(i.id))
+  const pickedRows = [...allInvoices, ...elsewhere].filter((i) => picked.has(i.id))
   const clearPicked = () => setPicked(new Set())
   const toggle = (id: string) =>
     setPicked((prev) => {
@@ -233,10 +252,22 @@ export default function InvoicesPage() {
                 showing={showing}
                 bsDates={calendar === 'bs'}
               />
-              <div className={quick ? 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]' : undefined}>
+              {lookElsewhere && (
+                <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">
+                  {serverQuery.isLoading
+                    ? k('elsewhere.looking', { year: year?.name ?? '' })
+                    : elsewhere.length > 0
+                      ? k('elsewhere.found', { year: year?.name ?? '', count: elsewhere.length })
+                      : null}
+                </p>
+              )}
+              <div ref={listTop} className={cn('scroll-mt-4', quick && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]')}>
               <InvoicesList
-                key={`${effective.month}|${by}|${effective.chip ?? ''}|${effective.late ? 1 : 0}`}
-                rows={view.rows}
+                rows={rows}
+                page={search.page}
+                size={search.size ?? 50}
+                onPage={goPage}
+                onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
                 grouped={effective.group === 'student'}
                 signals={signals}
                 schoolToday={schoolToday}
@@ -284,9 +315,9 @@ export default function InvoicesPage() {
                 <div className="sticky bottom-4 z-10 rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-elevated))] p-1 shadow-lg">
                   <SelectionContextBar
                     selectedCount={picked.size}
-                    totalCount={view.rows.length}
+                    totalCount={rows.length}
                     onClear={clearPicked}
-                    onSelectAll={() => toggleAll(view.rows.map((r) => r.id), true)}
+                    onSelectAll={() => toggleAll(rows.map((r) => r.id), true)}
                     actions={selectionActions}
                     aria-label={k('selection.region')}
                     labels={{

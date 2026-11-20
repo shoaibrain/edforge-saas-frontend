@@ -33,8 +33,8 @@ export function InvoicesToolbar({ search, set, view, monthOptions, gradeOptions,
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined })} placeholder={k('toolbar.search')} />
-        <PillSelect label={k('toolbar.month')} value={search.month ?? 'all'} options={monthOptions} active={!!search.month && search.month !== 'all'} onChange={(v) => set({ month: v, sel: undefined })} />
+        <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, chip: undefined, late: undefined, status: undefined })} placeholder={k('toolbar.search')} />
+        <PillSelect label={k('toolbar.month')} value={search.month ?? 'all'} options={monthOptions} active={!view.searching && !!search.month && search.month !== 'all'} onChange={(v) => set({ month: v, sel: undefined })} />
         <PillSelect label={k('toolbar.grade')} value={search.grade ?? ''} options={gradeOptions} active={!!search.grade} onChange={(v) => set({ grade: v || undefined })} />
         {termOptions.length > 1 && <PillSelect label={k('toolbar.term')} value={search.term ?? ''} options={termOptions} active={!!search.term} onChange={(v) => set({ term: v || undefined })} />}
         <span className="flex-1" />
