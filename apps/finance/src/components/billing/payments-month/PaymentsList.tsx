@@ -8,7 +8,7 @@ import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Payment } from '@edforge/types'
-import { completedRefunds, dayLabel, isVoided, paymentMethod, type CalendarKind, type DayGroup, type PaymentMethod } from '../../../lib/finance'
+import { completedRefunds, dayLabel, isVoided, paymentMethod, paymentMoment, type CalendarKind, type DayGroup, type PaymentMethod } from '../../../lib/finance'
 
 export interface PaymentsListProps {
   days: readonly DayGroup<Payment>[]
@@ -51,7 +51,9 @@ const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text
 const TD = 'px-3 py-3 align-middle'
 
 export function timeOf(iso: string, timeZone: string | undefined): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(new Date(iso))
+  const at = new Date(iso)
+  if (!iso || Number.isNaN(at.getTime())) return '—'
+  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(at)
 }
 
 export function PaymentsList(p: PaymentsListProps) {
@@ -163,7 +165,7 @@ export function PaymentsList(p: PaymentsListProps) {
                     </td>
                     <td className={TD}>
                       <span className="block truncate font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{pay.receiptNumber ?? '—'}</span>
-                      <span className="block text-xs text-[rgb(var(--text-secondary))]">{timeOf(pay.paidAt ?? pay.createdAt, p.timeZone)}</span>
+                      <span className="block text-xs text-[rgb(var(--text-secondary))]">{timeOf(paymentMoment(pay), p.timeZone)}</span>
                     </td>
                     <td className={TD}>
                       <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{p.who(pay)}</span>

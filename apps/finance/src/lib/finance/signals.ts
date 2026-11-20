@@ -63,7 +63,8 @@ const voided = (p: PaymentForSignals) => p.status === 'cancelled' && typeof p.me
 /** Pairs of payments on the same invoice for the same amount within `minutes`, neither voided. Payment id → its twin's id. */
 export function samePaymentTwice(payments: readonly PaymentForSignals[], minutes = 15): Map<string, string> {
   const out = new Map<string, string>()
-  const at = (p: PaymentForSignals) => Date.parse(p.paidAt ?? p.createdAt)
+  // Recorded within minutes of each other: the moment of recording, not the (often date-only) paid day.
+  const at = (p: PaymentForSignals) => Date.parse(p.createdAt) || Date.parse(p.paidAt ?? '') || 0
   const buckets = new Map<string, PaymentForSignals[]>()
   for (const p of payments) {
     if (voided(p)) continue

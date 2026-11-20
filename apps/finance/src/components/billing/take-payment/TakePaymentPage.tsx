@@ -12,7 +12,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, keptAmount } from '../../../lib/finance'
+import { calendarKind, keptAmount, paymentMoment } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { WhoField } from '../bill/WhoField'
 import { timeOf } from '../payments-month/PaymentsList'
@@ -143,7 +143,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
                 allocation={p.allocation}
                 children={included}
                 plan={p.plan}
-                paidToday={p.paidToday ? { amount: keptAmount(p.paidToday), time: timeOf(p.paidToday.paidAt ?? p.paidToday.createdAt, timeZone), receipt: p.paidToday.receiptNumber ?? '' } : undefined}
+                paidToday={p.paidToday ? { amount: keptAmount(p.paidToday), time: timeOf(paymentMoment(p.paidToday), timeZone), receipt: p.paidToday.receiptNumber ?? '' } : undefined}
                 blocked={p.blocked}
                 busy={p.busy}
                 onRecord={() => void p.submit()}

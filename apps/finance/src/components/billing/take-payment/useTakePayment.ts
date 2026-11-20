@@ -18,7 +18,7 @@ import {
 } from '@edforge/finance-services'
 import { readPaymentTargets, type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
-import { drawerOn, isReceived, paymentDay, type PaymentMethod, type WhoToken } from '../../../lib/finance'
+import { drawerOn, isReceived, paymentDay, paymentMoment, type PaymentMethod, type WhoToken } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
@@ -235,7 +235,7 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     presets: presets(lines, included, children.filter((c) => !left.has(c.studentId))),
     drawer,
     todayCount: todays.length,
-    lastAt: todays.map((p) => p.paidAt ?? p.createdAt).sort().at(-1),
+    lastAt: todays.map(paymentMoment).filter(Boolean).sort().at(-1),
     paidToday,
     blocked,
     busy,

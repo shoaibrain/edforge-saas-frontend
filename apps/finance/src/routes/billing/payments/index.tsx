@@ -21,7 +21,7 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '../../../utils/school-date'
-import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, paymentMethod, yearMonths, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
+import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, paymentMethod, paymentMoment, yearMonths, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
@@ -130,7 +130,7 @@ export default function PaymentsPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 100)
   }
   // Two ticked payments that are one payment's twin: offer to void the later one.
-  const pair = pickedRows.length === 2 && twins.get(pickedRows[0]!.id) === pickedRows[1]!.id ? [...pickedRows].sort((a, b) => ((a.paidAt ?? a.createdAt) < (b.paidAt ?? b.createdAt) ? -1 : 1)) : null
+  const pair = pickedRows.length === 2 && twins.get(pickedRows[0]!.id) === pickedRows[1]!.id ? [...pickedRows].sort((a, b) => (paymentMoment(a) < paymentMoment(b) ? -1 : 1)) : null
   const selectionActions: SelectionAction[] = [
     { id: 'send', label: k('selection.send'), applicableIds: pickedRows.filter((p) => !isVoided(p)).map((p) => p.id), onAction: sendPending },
     { id: 'pdf', label: k('selection.pdfs'), applicableIds: [...picked], onAction: () => actions.exportPdfs(pickedRows, clearPicked) },
