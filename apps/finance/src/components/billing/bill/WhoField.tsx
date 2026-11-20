@@ -22,6 +22,8 @@ export interface WhoFieldProps {
   gradeLabel: (grade: string) => string
   /** Offered under the field. */
   quick: readonly { token: WhoToken; label: string }[]
+  /** The field's words when grades can't be picked (Take a payment). */
+  placeholder?: string
 }
 
 const TOKEN: Record<WhoToken['kind'], string> = {
@@ -30,7 +32,7 @@ const TOKEN: Record<WhoToken['kind'], string> = {
   grade: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]',
 }
 
-export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLabel, quick }: WhoFieldProps) {
+export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLabel, quick, placeholder }: WhoFieldProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.who.${key}`, o)
   const listId = useId()
@@ -118,9 +120,9 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
             aria-expanded={showList}
             aria-controls={listId}
             aria-activedescendant={showList ? `${listId}-${active}` : undefined}
-            aria-label={k('label')}
+            aria-label={placeholder ?? k('label')}
             value={query}
-            placeholder={tokens.length ? k('more') : k('placeholder')}
+            placeholder={tokens.length ? k('more') : (placeholder ?? k('placeholder'))}
             onChange={(e) => {
               setQuery(e.target.value)
               setActive(0)

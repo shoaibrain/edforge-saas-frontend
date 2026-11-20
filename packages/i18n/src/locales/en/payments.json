@@ -2583,7 +2583,8 @@
       "another": "Bill more",
       "open": "Open invoices",
       "failed": "The bill could not be made.",
-      "jobFailed": "The background run failed."
+      "jobFailed": "The background run failed.",
+      "openOne": "Open the invoice"
     }
   },
   "takePayment": {
@@ -2614,7 +2615,8 @@
       "collect": "to collect {{amount}}",
       "include": "Include {{name}}",
       "addSibling": "Add a brother or sister",
-      "addStudent": "Add another student"
+      "addStudent": "Add another student",
+      "addPlaceholder": "Search a student"
     },
     "owed": {
       "title_one": "What {{who}} owes · {{count}} to collect",
@@ -2689,7 +2691,8 @@
       "record": "Record {{amount}} {{method}}",
       "paidToday": "Already paid today: {{amount}} at {{time}}, {{receipt}}",
       "paidTodayBody": "Check this is new money, not the same payment again.",
-      "clearsOnly": "Clears {{cleared}} of {{total}}."
+      "clearsOnly": "Clears {{cleared}} of {{total}}.",
+      "presets": "Quick amounts"
     },
     "blocked": {
       "who": "Pick who is paying",
@@ -2709,6 +2712,7 @@
       "another": "Take another",
       "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment."
     },
-    "drawerOut": "paid out today, more than came in"
+    "drawerOut": "paid out today, more than came in",
+    "findPlaceholder": "Search a student or a family"
   }
 }

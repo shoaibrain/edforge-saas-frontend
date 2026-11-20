@@ -89,29 +89,31 @@ export function MoneyPanel(p: MoneyPanelProps) {
             <label htmlFor="take-payment-amount" className="font-semibold text-[rgb(var(--text-primary))]">{k('amount')}</label>
             <span className="text-[rgb(var(--text-secondary))]">{k('tickedOwe', { amount: p.money(a.toCollect) })}</span>
           </div>
-          <div className="flex flex-wrap items-stretch gap-2">
-            <Input
-              id="take-payment-amount"
-              autoFocus
-              inputMode="decimal"
-              value={p.received}
-              onChange={(e) => p.onReceived(e.target.value)}
-              placeholder={k('placeholder')}
-              prefix={<span className="text-xs font-semibold">{p.currency}</span>}
-              className="min-w-40 flex-1 text-lg font-bold"
-            />
-            {p.presets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => p.onPreset(preset)}
-                className="flex flex-none flex-col items-center justify-center rounded-xl border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--crayon-teal-soft)/0.4)] px-2.5 text-xs text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--crayon-teal))]"
-              >
-                <span>{preset.studentId ? k('preset.child', { name: nameOf(preset.studentId).split(' ')[0] }) : k(`preset.${preset.id}`)}</span>
-                <b className="text-sm tabular-nums text-[rgb(var(--text-primary))]">{p.money(preset.amount)}</b>
-              </button>
-            ))}
-          </div>
+          <Input
+            id="take-payment-amount"
+            autoFocus
+            inputMode="decimal"
+            value={p.received}
+            onChange={(e) => p.onReceived(e.target.value)}
+            placeholder={k('placeholder')}
+            prefix={<span className="text-xs font-semibold">{p.currency}</span>}
+            className="text-lg font-bold"
+          />
+          {p.presets.length > 0 && (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={k('presets')}>
+              {p.presets.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => p.onPreset(preset)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--crayon-teal-soft)/0.4)] px-3 py-1 text-xs text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--crayon-teal))]"
+                >
+                  {preset.studentId ? k('preset.child', { name: nameOf(preset.studentId).split(' ')[0] }) : k(`preset.${preset.id}`)}
+                  <b className="tabular-nums text-[rgb(var(--text-primary))]">{p.money(preset.amount)}</b>
+                </button>
+              ))}
+            </div>
+          )}
           <p role="status" className={cn('rounded-xl px-3 py-2 text-sm', a.overpaid ? 'bg-[rgb(var(--state-danger-bg)/0.2)] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')}>
             {p.amount <= 0
               ? k('nothing')
@@ -133,7 +135,7 @@ export function MoneyPanel(p: MoneyPanelProps) {
                   role="radio"
                   aria-checked={p.method === m}
                   onClick={() => p.onMethod(m)}
-                  className={cn('flex items-center justify-center gap-2 rounded-lg py-2 text-sm', p.method === m ? 'bg-[rgb(var(--crayon-orange-soft))] font-semibold text-[rgb(var(--crayon-orange-ink))]' : 'text-[rgb(var(--text-secondary))]')}
+                  className={cn('flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 py-2 text-sm', p.method === m ? 'bg-[rgb(var(--crayon-orange-soft))] font-semibold text-[rgb(var(--crayon-orange-ink))]' : 'text-[rgb(var(--text-secondary))]')}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {t(`paymentsMonth.methods.${m}`)}

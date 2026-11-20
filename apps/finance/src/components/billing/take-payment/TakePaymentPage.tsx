@@ -74,7 +74,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
       ) : !p.payer ? (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-3">
           <h2 className="text-lg font-bold text-[rgb(var(--text-primary))]">{k('find')}</h2>
-          <WhoField schoolId={schoolId} tokens={[]} onChange={(next) => p.setTokens(next.slice(0, 1))} families={families.data ?? []} grades={[]} gradeLabel={gradeLabel} quick={[]} />
+          <WhoField schoolId={schoolId} tokens={[]} onChange={(next) => p.setTokens(next.slice(0, 1))} families={families.data ?? []} grades={[]} gradeLabel={gradeLabel} quick={[]} placeholder={k('findPlaceholder')} />
           <p className="text-sm text-[rgb(var(--text-secondary))]">{k('findHint')}</p>
         </section>
       ) : (
@@ -93,7 +93,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
             onAdd={(tk) => p.setTokens([...p.tokens, tk])}
             families={families.data ?? []}
           />
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex items-baseline justify-between text-xs">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">

@@ -81,6 +81,7 @@ export function Payer(p: PayerProps) {
               grades={[]}
               gradeLabel={p.gradeLabel}
               quick={[]}
+              placeholder={t('takePayment.payer.addPlaceholder')}
             />
           </div>
         ) : (

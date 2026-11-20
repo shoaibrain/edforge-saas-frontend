@@ -4,10 +4,11 @@ import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import type { RunOutcome } from './bill-run'
 
-export function BillDone({ outcome, issue, onOpen, onAnother }: { outcome: RunOutcome; issue: boolean; onOpen: () => void; onAnother: () => void }) {
+export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother }: { outcome: RunOutcome; issue: boolean; onOpen: () => void; onOpenOne: (invoiceId: string) => void; onAnother: () => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.done.${key}`, o)
   const created = outcome.labels.reduce((n, l) => n + l.created, 0)
+  const ids = outcome.labels.flatMap((l) => l.invoiceIds)
   const ok = !outcome.error && outcome.issueFailed.length === 0 && outcome.labels.every((l) => l.failed === 0)
   return (
     <section aria-live="polite" className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] p-6">
@@ -32,7 +33,7 @@ export function BillDone({ outcome, issue, onOpen, onAnother }: { outcome: RunOu
         <Button variant="secondary" onClick={onAnother}>
           {k('another')}
         </Button>
-        <Button onClick={onOpen}>{k('open')}</Button>
+        {ids.length === 1 ? <Button onClick={() => onOpenOne(ids[0]!)}>{k('openOne')}</Button> : <Button onClick={onOpen}>{k('open')}</Button>}
       </div>
     </section>
   )

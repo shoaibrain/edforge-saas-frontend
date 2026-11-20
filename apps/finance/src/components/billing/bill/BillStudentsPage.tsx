@@ -76,7 +76,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   if (p.outcome) {
     return (
       <div className="p-6">
-        <BillDone outcome={p.outcome.result} issue={p.outcome.issue} onAnother={p.reset} onOpen={() => void navigate({ to: '/invoices', search: (p.outcome!.issue ? {} : { status: 'draft' }) as never })} />
+        <BillDone outcome={p.outcome.result} issue={p.outcome.issue} onAnother={p.reset} onOpenOne={(invoiceId) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId } })} onOpen={() => void navigate({ to: '/invoices', search: (p.outcome!.issue ? {} : { status: 'draft' }) as never })} />
       </div>
     )
   }
