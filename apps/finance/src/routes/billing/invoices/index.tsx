@@ -25,7 +25,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { backendPending } from '../../../lib/backend-pending'
-import { calendarKind, isListed, monthKey, monthName, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type PageSize } from '../../../lib/finance'
+import { calendarKind, isListed, looksLikeTest, monthKey, monthName, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type PageSize } from '../../../lib/finance'
 import { InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
 import { InvoicesToolbar } from '../../../components/billing/invoices-month/InvoicesToolbar'
 import { InvoicesList } from '../../../components/billing/invoices-month/InvoicesList'
@@ -111,7 +111,7 @@ export default function InvoicesPage() {
   const gradeName = new Map(gradeChoices.filter((g) => g.value).map((g) => [g.value, g.label]))
   const gradeLabel = (code: string | undefined) => (code ? (gradeName.get(code) ?? code) : '')
   const gradeOptions = gradeChoices.map((g) => ({ value: g.value, label: g.value ? g.label : k('toolbar.all') }))
-  const termOptions = [{ value: '', label: k('toolbar.all') }, ...termsOf(termsQuery.data ?? []).map((term) => ({ value: term.name, label: term.name }))]
+  const termOptions = [{ value: '', label: k('toolbar.all') }, ...termsOf(termsQuery.data ?? [], looksLikeTest).map((term) => ({ value: term.name, label: term.name }))]
 
   const pickedName = view.picked ? monthName(view.picked.month, calendar, lang) : ''
   const showing = view.searching ? k('showing.search', { year: year?.name ?? '' }) : view.picked ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName }) : k('showing.year', { year: year?.name ?? '' })
@@ -220,7 +220,7 @@ export default function InvoicesPage() {
             search={effective}
             onMonth={(key) => set({ month: key ?? 'all', sel: undefined })}
             onLate={() => set({ late: true, month: 'all', chip: undefined, status: undefined, flag: undefined, sel: undefined })}
-            onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, month: 'all', sel: undefined })}
+            onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, month: 'all', late: undefined, chip: undefined, status: undefined, sel: undefined })}
             sameFeeCount={signals.sameFee.size}
             testCount={signals.test.size}
             money={money}

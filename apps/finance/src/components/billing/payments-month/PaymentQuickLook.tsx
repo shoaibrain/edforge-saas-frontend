@@ -68,13 +68,15 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
               onClick={() => download.mutate({ schoolId: p.schoolId, paymentId: pay.id, receiptNumber: pay.receiptNumber ?? undefined })}
             />
           )}
-          <button
-            type="button"
-            className="inline-flex h-10 items-center justify-center rounded-xl border border-[rgb(var(--border-primary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
-            onClick={p.onSend}
-          >
-            {k('quick.send')}
-          </button>
+          {!isVoided(pay) && (
+            <button
+              type="button"
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[rgb(var(--border-primary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+              onClick={p.onSend}
+            >
+              {k('quick.send')}
+            </button>
+          )}
         </>
       }
       footer={

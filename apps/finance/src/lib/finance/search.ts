@@ -26,6 +26,8 @@ const pageSize = (v: unknown): PageSize | undefined => {
   const n = Number(str(v))
   return (PAGE_SIZES as readonly number[]).includes(n) ? (n as PageSize) : undefined
 }
+/** Typed text keeps its spaces: the box shows this value back, so trimming would eat the space between two words as it is typed. */
+const typed = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined)
 const flag = (v: unknown): true | undefined => (v === true || v === 'true' || v === '1' || v === 1 ? true : undefined)
 /** `month` is a month key ("2083-08") or "all" for the whole year. */
 const month = (v: unknown): string | undefined => {
@@ -72,7 +74,7 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
     sort: oneOf(raw.sort, ['late', 'due', 'owed', 'number'] as const),
     group: oneOf(raw.group, ['student'] as const),
     flag: oneOf(raw.flag, INVOICE_FLAGS),
-    q: str(raw.q),
+    q: typed(raw.q),
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
@@ -108,7 +110,7 @@ export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
     by: str(raw.by),
     sort: oneOf(raw.sort, ['newest', 'largest'] as const),
     flag: oneOf(raw.flag, PAYMENT_FLAGS),
-    q: str(raw.q),
+    q: typed(raw.q),
     sel: str(raw.sel),
     page: pageNo(raw.page),
     size: pageSize(raw.size),
