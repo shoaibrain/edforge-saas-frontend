@@ -31,10 +31,23 @@ describe('billed for all', () => {
 describe('terms', () => {
   it('keeps term periods only, in date order', () => {
     const t = termsOf([
-      { id: '2', periodType: 'term', startDate: '2026-08-17' },
-      { id: 'x', periodType: 'quarter', startDate: '2026-04-14' },
-      { id: '1', periodType: 'term', startDate: '2026-04-14' },
+      { id: '2', name: 'Second Term', periodType: 'term', startDate: '2026-08-17' },
+      { id: 'x', name: 'Q1', periodType: 'quarter', startDate: '2026-04-14' },
+      { id: '1', name: 'First Term', periodType: 'term', startDate: '2026-04-14' },
     ])
     expect(t.map((p) => p.id)).toEqual(['1', '2'])
+  })
+  it('reads termType as the server sends it, leaving out inactive and test periods', () => {
+    const t = termsOf(
+      [
+        { id: '3', name: 'Term 3', termType: 'quarter', startDate: '2026-10-26' },
+        { id: 's', name: 'PR129-SMOKE-DELETEME', termType: 'quarter', startDate: '2027-01-15' },
+        { id: '1', name: 'Term 1', termType: 'quarter', startDate: '2026-04-15' },
+        { id: 'o', name: 'Old', termType: 'quarter', startDate: '2026-05-01', isActive: false },
+        { id: 'y', name: 'Year', termType: 'full_year', startDate: '2026-04-15' },
+      ],
+      (name) => /smoke/i.test(name),
+    )
+    expect(t.map((p) => p.id)).toEqual(['1', '3'])
   })
 })

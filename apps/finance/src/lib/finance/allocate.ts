@@ -58,7 +58,7 @@ export type PaymentEntry =
 export type PaymentRequest =
   | { invoiceId: string; amount: number }
   | {
-      applications: Array<{ targetType: 'invoice'; invoiceId: string; amount: number } | { targetType: 'opening_balance'; studentId: string; amount: number }>
+      applications: Array<{ invoiceId: string; amount: number } | { targetType: 'opening_balance'; studentId: string; amount: number }>
       amount: number
     }
 
@@ -69,10 +69,13 @@ export const MAX_ENTRIES_PER_REQUEST = 20
  * dropped. One invoice alone uses the `invoiceId` shape; any other set of up
  * to 20 entries (opening balances included) uses `applications`; more go in
  * chunks of 20, and a chunk holding a single invoice uses `invoiceId`.
- * Each request needs its own idempotency key.
+ * Invoice entries go first and carry no `targetType`, as the server reads
+ * them; earlier balances follow. Each request needs its own idempotency key.
  */
 export function planRequests(entries: readonly PaymentEntry[]): PaymentRequest[] {
-  const paid = entries.filter((e) => roundMoney(e.amount) > 0)
+  // The server settles invoice debt before earlier balances: every invoice entry comes first.
+  const positive = entries.filter((e) => roundMoney(e.amount) > 0)
+  const paid = [...positive.filter((e) => e.kind === 'invoice'), ...positive.filter((e) => e.kind !== 'invoice')]
   const chunks: PaymentEntry[][] = []
   for (let i = 0; i < paid.length; i += MAX_ENTRIES_PER_REQUEST) chunks.push(paid.slice(i, i + MAX_ENTRIES_PER_REQUEST))
   return chunks.map((chunk) => {
@@ -83,7 +86,7 @@ export function planRequests(entries: readonly PaymentEntry[]): PaymentRequest[]
       amount,
       applications: chunk.map((e) =>
         e.kind === 'invoice'
-          ? { targetType: 'invoice' as const, invoiceId: e.invoiceId, amount: roundMoney(e.amount) }
+          ? { invoiceId: e.invoiceId, amount: roundMoney(e.amount) }
           : { targetType: 'opening_balance' as const, studentId: e.studentId, amount: roundMoney(e.amount) },
       ),
     }

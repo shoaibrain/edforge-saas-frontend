@@ -145,6 +145,7 @@ export type {
 export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
 export {
   useStudentPayables,
+  useStudentsPayables,
   loadStudentPayables,
   PAYABLE_INVOICE_STATUSES,
   type StudentPayables,
@@ -312,5 +313,5 @@ export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys }
 export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
 
 // Whole-list reads and school calendar data for the redesigned Finance pages
-export { getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
-export { financeYearKeys, useYearInvoices, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies } from './hooks/useFinanceYear'
+export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
+export { financeYearKeys, useYearInvoices, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'

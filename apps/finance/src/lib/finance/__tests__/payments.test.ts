@@ -40,7 +40,7 @@ describe('payments', () => {
     expect(all.count).toBe(2)
   })
   it('groups by day, newest first', () => {
-    const days = groupByDay([pay({ id: 'a', paidAt: '2026-11-19T04:00:00Z' }), pay({ id: 'b' }), pay({ id: 'c', paidAt: '2026-11-20T06:00:00Z' })], TZ)
+    const days = groupByDay([pay({ id: 'a', paidAt: '2026-11-19T04:00:00Z' }), pay({ id: 'b' }), pay({ id: 'c', paidAt: '2026-11-20T06:00:00Z', createdAt: '2026-11-20T06:00:00Z' })], TZ)
     expect(days.map((d) => d.day)).toEqual(['2026-11-20', '2026-11-19'])
     expect(days[0]?.payments.map((p) => p.id)).toEqual(['c', 'b'])
   })
@@ -52,5 +52,21 @@ describe('payments', () => {
       pay({ amount: 1500, status: 'cancelled', metadata: { voidedAt: 'x' } }),
     ], TZ)
     expect(d).toEqual({ cashIn: 94450, cashRefunded: 27150, inDrawer: 67300 })
+  })
+})
+
+describe('paymentDay and paymentMoment with real-world dates', () => {
+  it('a bare paid date is that day; an unreadable one falls back to when it was recorded', async () => {
+    const { paymentDay, paymentMoment } = await import('../payments')
+    expect(paymentDay({ paidAt: '2026-11-20', createdAt: '2026-11-20T19:33:41.140Z' }, 'Asia/Kathmandu')).toBe('2026-11-20')
+    expect(paymentDay({ paidAt: 'not-a-date', createdAt: '2026-11-12T19:39:03.204Z' }, 'Asia/Kathmandu')).toBe('2026-11-13')
+    expect(paymentMoment({ paidAt: '2026-11-20', createdAt: '2026-11-20T19:33:41.140Z' })).toBe('2026-11-20T19:33:41.140Z')
+  })
+})
+
+describe('a paid day years away from the recording', () => {
+  it('falls back to the day it was recorded', async () => {
+    const { paymentDay } = await import('../payments')
+    expect(paymentDay({ paidAt: '2099-01-01', createdAt: '2026-11-12T19:39:02.473Z' }, 'Asia/Kathmandu')).toBe('2026-11-13')
   })
 })

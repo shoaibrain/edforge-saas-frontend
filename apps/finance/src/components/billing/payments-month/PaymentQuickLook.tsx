@@ -5,7 +5,7 @@ import { PdfAction, QuickLookBlock, QuickLookLine, QuickLookPanel, cn } from '@e
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
 import { amountInWords } from '../../../utils/amount-in-words'
 import { hasViewableReceipt } from '../../../lib/receipt-availability'
-import { completedRefunds, dayLabel, paymentDay, paymentMethod, type CalendarKind } from '../../../lib/finance'
+import { completedRefunds, dayLabel, isVoided, paymentDay, paymentMethod, paymentMoment, type CalendarKind } from '../../../lib/finance'
 import { METHOD_CHIP, timeOf } from './PaymentsList'
 import { canRefund, canVoid } from './usePaymentActions'
 
@@ -51,7 +51,7 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
           <span className="text-xs text-[rgb(var(--text-secondary))]">{amountInWords(pay.amount, p.lang)}</span>
           <span className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
             <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold', METHOD_CHIP[method])}>{k(`methods.${method}`)}</span>
-            {k('quick.when', { date: dayLabel(day, p.calendar, p.lang), time: timeOf(pay.paidAt ?? pay.createdAt, p.timeZone) })}
+            {k('quick.when', { date: dayLabel(day, p.calendar, p.lang), time: timeOf(paymentMoment(pay), p.timeZone) })}
           </span>
           <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{p.who}</span>
         </>
@@ -119,7 +119,7 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
         )}
         <span className="my-1 border-t border-[rgb(var(--border-secondary))]" />
         {refunded > 0 && <QuickLookLine label={k('quick.refundedLine')} value={`−${p.money(refunded)}`} />}
-        <QuickLookLine label={k('quick.received')} value={p.money(pay.amount - refunded)} strong />
+        <QuickLookLine label={isVoided(pay) ? k('quick.voidedLine') : k('quick.received')} value={p.money(isVoided(pay) ? 0 : pay.amount - refunded)} strong />
       </QuickLookBlock>
     </QuickLookPanel>
   )

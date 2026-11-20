@@ -50,3 +50,12 @@ describe('day labels', () => {
     expect(dayLabel('2026-11-24', 'ad')).toBe('November 24, 2026')
   })
 })
+
+describe('dates the converter can not read', () => {
+  it('never throws: out-of-range or unreadable days fall back to Gregorian or a dash', async () => {
+    const { monthOf, dayLabel } = await import('../calendar')
+    expect(monthOf('2099-01-01', 'bs')).toEqual({ year: 2099, month: 1 })
+    expect(dayLabel('2099-01-01', 'bs')).toBe('January 1, 2099')
+    expect(dayLabel('not-a-date', 'bs')).toBe('—')
+  })
+})

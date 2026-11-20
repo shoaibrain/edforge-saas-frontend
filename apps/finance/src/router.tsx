@@ -115,9 +115,10 @@ const recordPaymentRoute = createRoute({
     // payment drawer); `invoiceId` + `amount` pay one known invoice.
     validateSearch: (
         search: Record<string, unknown>,
-    ): { studentId?: string; studentName?: string; invoiceId?: string; amount?: string } => ({
+    ): { studentId?: string; studentName?: string; familyId?: string; invoiceId?: string; amount?: string } => ({
         studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
         studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
+        familyId: typeof search.familyId === 'string' ? search.familyId : undefined,
         invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
         amount:
             typeof search.amount === 'string' || typeof search.amount === 'number'

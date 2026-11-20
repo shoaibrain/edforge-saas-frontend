@@ -32,7 +32,7 @@ export function SearchPill({ value, onChange, placeholder, label, clearLabel = '
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label ?? placeholder}
-        className="min-w-0 flex-1 bg-transparent text-[rgb(var(--text-primary))] outline-none placeholder:text-[rgb(var(--text-tertiary))] [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button

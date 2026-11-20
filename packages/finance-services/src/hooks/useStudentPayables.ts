@@ -7,7 +7,7 @@
  * operator would allocate against a partial picture.
  */
 
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import type { Invoice } from '@edforge/types'
 import { getInvoices, getStudentAccounts } from '../services/invoices.service'
 import { drainPages } from '../utils/drain-pages'
@@ -91,5 +91,17 @@ export function useStudentPayables(schoolId: string, studentId: string | null) {
     queryFn: () => loadStudentPayables(schoolId, studentId!),
     enabled: !!schoolId && !!studentId,
     staleTime: 30 * 1000,
+  })
+}
+
+/** Several students' payables at once (brothers and sisters paying together), sharing each student's cache entry. */
+export function useStudentsPayables(schoolId: string, studentIds: readonly string[]) {
+  return useQueries({
+    queries: studentIds.map((studentId) => ({
+      queryKey: paymentKeys.studentPayables(schoolId, studentId),
+      queryFn: () => loadStudentPayables(schoolId, studentId),
+      enabled: !!schoolId && !!studentId,
+      staleTime: 30 * 1000,
+    })),
   })
 }

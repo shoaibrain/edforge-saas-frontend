@@ -4,7 +4,7 @@
  * keeps its own client so the finance remote does not import the academics app.
  */
 import { apiGet } from '@edforge/api-client'
-import type { FamilyResponse } from '@edforge/types'
+import type { FamilyMember, FamilyMembersResponse, FamilyResponse } from '@edforge/types'
 import type { FinancePaginatedResponse } from '../types/pagination'
 
 export interface GradingPeriod {
@@ -13,7 +13,10 @@ export interface GradingPeriod {
   periodId?: string
   yearId: string
   name: string
-  periodType: 'semester' | 'trimester' | 'quarter' | 'term' | 'full_year'
+  periodType?: 'semester' | 'trimester' | 'quarter' | 'term' | 'full_year'
+  /** What the server sends today. */
+  termType?: string
+  isActive?: boolean
   startDate: string
   endDate: string
   sequence: number
@@ -33,4 +36,10 @@ export async function listFamilies(schoolId: string, params: { cursor?: string; 
   if (params.cursor) query.cursor = params.cursor
   const raw = await apiGet<{ items?: FamilyResponse[]; hasMore?: boolean; lastEvaluatedKey?: string }>(`/academics/schools/${schoolId}/families`, query)
   return { items: raw?.items ?? [], hasMore: !!raw?.hasMore, lastEvaluatedKey: raw?.lastEvaluatedKey }
+}
+
+/** GET /academics/schools/:schoolId/families/:familyId/members: who a family token bills. */
+export async function getFamilyMembers(schoolId: string, familyId: string): Promise<FamilyMember[]> {
+  const raw = await apiGet<FamilyMembersResponse | FamilyMember[]>(`/academics/schools/${schoolId}/families/${familyId}/members`)
+  return Array.isArray(raw) ? raw : (raw?.items ?? [])
 }

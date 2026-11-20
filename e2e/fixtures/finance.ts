@@ -886,6 +886,9 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       const status = url.searchParams.get('status')
       const billingSource = url.searchParams.get('billingSource')
       let items = invoices
+      // Take a payment reads each child's own invoices.
+      const studentId = url.searchParams.get('studentId')
+      if (studentId) items = items.filter((i) => i.studentId === studentId)
       if (status) items = items.filter((i) => i.status === status)
       if (billingSource === 'agreement') items = items.filter((i) => i.feeOverrideMode === 'agreement')
       if (billingSource === 'standard') items = items.filter((i) => i.feeOverrideMode !== 'agreement')

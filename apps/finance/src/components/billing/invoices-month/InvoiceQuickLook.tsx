@@ -6,6 +6,8 @@
 import { useTranslation } from '@edforge/i18n'
 import { PdfAction, QuickLookBlock, QuickLookLine, QuickLookPanel, cn } from '@edforge/ui'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
+import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
+import { schoolIsoDate } from '../../../utils/school-date'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
 import { canCancelFromList } from './useInvoiceActions'
@@ -43,6 +45,8 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
   const pct = inv.grandTotal > 0 ? Math.min(100, Math.round((inv.amountPaid / inv.grandTotal) * 100)) : 0
   const due = `${dayLabel(inv.dueDate, p.calendar, p.lang)}${p.calendar === 'bs' ? ` · ${adShort(inv.dueDate, p.lang)}` : ''}`
   // Newest first, one line per change of status: repeated entries for the same status are merged.
+  // A change at 01:30 in Kathmandu is the next day there, not the UTC day.
+  const timeZone = useSchoolTimeZone()
   const history = [...(inv.statusHistory ?? [])]
     .sort((a, b) => (a.changedAt < b.changedAt ? -1 : 1))
     .filter((h, i, all) => i === 0 || all[i - 1]?.to !== h.to)
@@ -134,7 +138,7 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
       {history.length > 0 && (
         <QuickLookBlock title={k('quick.happened')}>
           {history.slice(0, 4).map((h) => (
-            <QuickLookLine key={`${h.changedAt}-${h.to}`} label={k(`status.${h.to}`)} sub={h.reason} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(h.changedAt, p.calendar, p.lang)}</span>} />
+            <QuickLookLine key={`${h.changedAt}-${h.to}`} label={k(`status.${h.to}`)} sub={h.reason} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(schoolIsoDate(timeZone, new Date(h.changedAt)), p.calendar, p.lang)}</span>} />
           ))}
         </QuickLookBlock>
       )}

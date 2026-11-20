@@ -12,10 +12,10 @@
  * and the payment list under `paymentKeys.all`, so every existing mutation
  * already refreshes them.
  */
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { getInvoices } from '../services/invoices.service'
 import { getSchoolPayments } from '../services/payments.service'
-import { getGradingPeriods, listFamilies } from '../services/school-calendar.service'
+import { getFamilyMembers, getGradingPeriods, listFamilies } from '../services/school-calendar.service'
 import { drainPages } from '../utils/drain-pages'
 import { paymentKeys } from './usePayments'
 
@@ -28,6 +28,7 @@ export const financeYearKeys = {
   payments: (schoolId: string) => [...paymentKeys.all, 'school-history', schoolId] as const,
   terms: (schoolId: string, yearId: string) => ['school-calendar', schoolId, 'terms', yearId] as const,
   families: (schoolId: string) => ['school-calendar', schoolId, 'families'] as const,
+  familyMembers: (schoolId: string, familyId: string) => ['school-calendar', schoolId, 'families', familyId, 'members'] as const,
 }
 
 export function useYearInvoices(schoolId: string, academicYear: string | undefined) {
@@ -71,5 +72,17 @@ export function useSchoolFamilies(schoolId: string) {
     queryFn: () => drainPages((cursor) => listFamilies(schoolId, { limit: 100, ...(cursor ? { cursor } : {}) }), { maxPages: 50, keyOf: (f) => f.id }),
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** The members of each picked family, one query per family. */
+export function useFamiliesMembers(schoolId: string, familyIds: readonly string[]) {
+  return useQueries({
+    queries: familyIds.map((familyId) => ({
+      queryKey: financeYearKeys.familyMembers(schoolId, familyId),
+      queryFn: () => getFamilyMembers(schoolId, familyId),
+      enabled: !!schoolId,
+      staleTime: 5 * 60 * 1000,
+    })),
   })
 }

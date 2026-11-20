@@ -23,11 +23,21 @@ export function calendarKind(calendarSystem: string | null | undefined): Calenda
 }
 
 /** The calendar month an ISO date (YYYY-MM-DD, or a datetime's date part) falls in. */
+/** The BS date of a day, or null when it can't be read or is outside the converter's range (BS 2000–2090). */
+export function bsOf(isoDate: string): { year: number; month: number; day: number } | null {
+  try {
+    const bs = gregorianToBs(isoDate.slice(0, 10))
+    return Number.isFinite(bs.year) && Number.isFinite(bs.month) ? bs : null
+  } catch {
+    return null
+  }
+}
+
 export function monthOf(isoDate: string, kind: CalendarKind): CalendarMonth {
   const day = isoDate.slice(0, 10)
   if (kind === 'bs') {
-    const bs = gregorianToBs(day)
-    return { year: bs.year, month: bs.month }
+    const bs = bsOf(day)
+    if (bs) return { year: bs.year, month: bs.month }
   }
   return { year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) }
 }
@@ -72,14 +82,16 @@ export function sameMonth(a: CalendarMonth, b: CalendarMonth): boolean {
 /** A day as the school reads it: "Mangsir 10, 2083" on BS, "November 24, 2026" otherwise. */
 export function dayLabel(isoDate: string, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
   const day = isoDate.slice(0, 10)
-  if (kind === 'bs') {
-    const bs = gregorianToBs(day)
-    return `${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.day}, ${bs.year}`
-  }
-  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
+  const bs = kind === 'bs' ? bsOf(day) : null
+  if (bs) return `${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.day}, ${bs.year}`
+  const at = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(at.getTime())) return '—'
+  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)
 }
 
 /** The Gregorian day in short, for the line under a BS date: "Nov 24". */
 export function adShort(isoDate: string, locale: 'en' | 'ne' = 'en'): string {
-  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`))
+  const at = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)
+  if (Number.isNaN(at.getTime())) return ''
+  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(at)
 }
