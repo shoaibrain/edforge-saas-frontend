@@ -2501,6 +2501,34 @@
     "outsideBsRange": "BS: outside the supported calendar range"
   },
   "invoicesMonth": {
+    "quick": {
+      "label": "Invoice quick look",
+      "close": "Close quick look",
+      "draft": "not issued yet: the family does not see it",
+      "lateOwed_one": "still owed · {{count}} day late",
+      "lateOwed_other": "still owed · {{count}} days late",
+      "owedDue": "still owed · due {{date}}",
+      "issue": "Issue",
+      "viewAccount": "View account",
+      "pdf": "Download {{number}} as PDF",
+      "open": "Open the whole invoice",
+      "cancel": "Cancel invoice",
+      "sameFee_one": "{{count}} other invoice carries the same fee for this period. Cancel the extra one if it was billed twice.",
+      "sameFee_other": "{{count}} other invoices carry the same fee for this period. Cancel the extras if they were billed twice.",
+      "onInvoice": "On this invoice",
+      "billed": "Billed",
+      "happened": "What happened"
+    },
+    "selection": {
+      "region": "Selected invoices",
+      "summary_one": "{{count}} selected · {{owed}} still owed",
+      "summary_other": "{{count}} selected · {{owed}} still owed",
+      "viewAccount": "View {{name}}'s account",
+      "exportRows": "Export rows",
+      "noDrafts": "None of the selected invoices is a draft",
+      "selectAll": "Select all shown",
+      "selectRow": "Select {{number}}"
+    },
     "band": "Invoices by month",
     "view": {
       "label": "Place each invoice by",
