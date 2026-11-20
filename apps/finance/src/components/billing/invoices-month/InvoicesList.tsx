@@ -87,7 +87,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
         </td>
         <td className={TD}>
           <span className="block font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{inv.invoiceNumber}</span>
-          <span className="block text-xs text-[rgb(var(--text-secondary))]">{inv.billingPeriod ?? '—'}</span>
+          <span className="block text-xs text-[rgb(var(--text-secondary))]">{inv.billingPeriod || inv.lineItems?.[0]?.description || '—'}</span>
         </td>
         <td className={TD}>
           <span className="flex items-center gap-2.5">
