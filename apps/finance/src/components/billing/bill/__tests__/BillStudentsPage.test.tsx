@@ -69,6 +69,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     }),
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
     useCancelInvoice: () => ({ mutateAsync: vi.fn() }),
+    useSchoolPaymentHistory: () => ({ data: [] }),
   }
 })
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -156,6 +157,14 @@ describe('Bill students: one child', () => {
     await waitFor(() => expect(h.generate).toHaveBeenCalledTimes(2))
     expect(h.generate.mock.calls[1]![0]).toMatchObject({ overrideAgreement: true, overrideReason: 'Agreement ended last month', data: { billingPeriod: 'Second Term 2083' } })
     expect(await screen.findByText('1 invoice issued')).toBeTruthy()
+  })
+
+  it('a fee already on the child\'s draft for the label is not offered again', async () => {
+    h.invoices = [{ id: 'd1', studentId: 'stu-1', status: 'draft', billingPeriod: 'Second Term 2083', invoiceNumber: 'INV-D1', lineItems: [{ feeStructureId: 'tech' }], amountPaid: 0, grandTotal: 1000 }]
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(await screen.findByText(/Already has a Second Term 2083 draft/)).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Bill Technology Fee' })).toBeNull())
+    expect(screen.getByText(/Already billed/)).toBeTruthy()
   })
 
   it('a month already billed for the child can not be picked', () => {

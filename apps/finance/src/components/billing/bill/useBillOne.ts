@@ -6,7 +6,7 @@
 import { useRef } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useGenerateInvoice, useInvoicePreview, useStudentBillableFees, useStudentPayables, type BillableFee } from '@edforge/finance-services'
-import { feeGroup, isLate, type PeriodKind } from '../../../lib/finance'
+import { feeGroup, isLate, normalisePeriodKey, type PeriodKind } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { serverVerdict, type CatalogFee } from '../generate-invoice/catalog'
 import { feeApplies } from '../generate-invoice/compute'
@@ -24,8 +24,10 @@ export function useBillOne(args: {
   periodKind: PeriodKind
   choices: BillChoices
   settings: Omit<InvoiceSettings, 'billingPeriod'> & { today: string }
+  /** The student's invoices this year: a fee already on one for the label is billed, draft or not. */
+  invoices: readonly { id: string; invoiceNumber: string; status: string; billingPeriod?: string | null; lineItems?: readonly { feeStructureId: string }[] }[]
 }): BillSide & { owes: number | null; lateCount: number | null; earlier: { amount: number; invoices: number } | null; gradeLevel?: string } {
-  const { schoolId, student, catalog, labels, periodKind, choices, settings } = args
+  const { schoolId, student, catalog, labels, periodKind, choices, settings, invoices } = args
   const { t } = useTranslation('payments')
   const id = student?.studentId ?? null
   const payables = useStudentPayables(schoolId, id)
@@ -33,9 +35,17 @@ export function useBillOne(args: {
   const generate = useGenerateInvoice(schoolId)
   const grade = billable.data?.gradeLevel ?? student?.grade ?? ''
 
+  const labelKey = labels[0] ? normalisePeriodKey(labels[0]) : ''
+  const onLabel = new Map<string, { invoiceId: string; invoiceNumber: string; status: string }>()
+  for (const inv of invoices) {
+    if (inv.status === 'cancelled' || normalisePeriodKey(inv.billingPeriod ?? '') !== labelKey) continue
+    for (const line of inv.lineItems ?? []) if (line.feeStructureId) onLabel.set(line.feeStructureId, { invoiceId: inv.id, invoiceNumber: inv.invoiceNumber, status: inv.status })
+  }
   const verdictOf = (row: CatalogFee): BillableFee => {
     const fromServer = billable.data ? serverVerdict(row, billable.data) : undefined
-    return fromServer ?? { feeStructureId: row.fee.id, applies: feeApplies(row.fee, { currentGradeLevel: grade }), autoAppliedAtEnrollment: !!row.fee.autoApplyOnEnrollment }
+    const base = fromServer ?? { feeStructureId: row.fee.id, applies: feeApplies(row.fee, { currentGradeLevel: grade }), autoAppliedAtEnrollment: !!row.fee.autoApplyOnEnrollment }
+    const already = row.copyIds.map((id) => onLabel.get(id)).find(Boolean)
+    return base.billed || !already ? base : { ...base, billed: already }
   }
 
   const rows: SideRow[] = catalog.map((row) => {

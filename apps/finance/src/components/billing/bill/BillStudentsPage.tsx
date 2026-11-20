@@ -8,10 +8,12 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarDays, FilePlus2, PencilLine } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Modal, ModalFooter } from '@edforge/ui'
-import { useStudentFamily } from '@edforge/finance-services'
+import { useSchoolPaymentHistory, useStudentFamily } from '@edforge/finance-services'
+import { readPaymentTargets } from '@edforge/types'
+import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { adShort, daysPastDue, dayLabel, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
+import { adShort, daysPastDue, dayLabel, isReceived, monthName, paymentDay, tokenKey, type WhoToken } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
 import { BillDock } from './BillDock'
@@ -55,6 +57,15 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const slots = useCalendarSlots(p, lang)
   const approver = useIsConcessionApprover(schoolId)
   const family = useStudentFamily(schoolId, p.one?.studentId ?? null)
+  const history = useSchoolPaymentHistory(schoolId)
+  const timeZone = useSchoolTimeZone()
+  const lastPaidDay = p.one
+    ? (history.data ?? [])
+        .filter((pay) => isReceived(pay) && (readPaymentTargets(pay) ?? []).some((target) => target.studentId === p.one!.studentId))
+        .map((pay) => paymentDay(pay, timeZone))
+        .sort()
+        .at(-1)
+    : undefined
   const [discountFor, setDiscountFor] = useState<string | null>(null)
   const [oneOffOpen, setOneOffOpen] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -149,7 +160,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
                 sub={[p.one.grade || p.oneSide.gradeLevel ? gradeLabel(p.one.grade || p.oneSide.gradeLevel || '') : '', family.data?.family ? family.data.family.name : k('account.noFamily')].filter(Boolean).join(' · ')}
                 owes={p.oneSide.owes}
                 late={p.oneSide.lateCount}
-                lastPaid={null}
+                lastPaid={lastPaidDay ? dayLabel(lastPaidDay, p.calendar, lang).replace(/, \d{4}$/, '') : null}
                 money={money}
               />
             )}

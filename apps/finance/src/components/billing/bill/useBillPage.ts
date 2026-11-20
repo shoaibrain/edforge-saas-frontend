@@ -84,7 +84,8 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   const [oneOffs, setOneOffs] = useState<CustomLine[]>([])
   const choices = { ticked, discounts, oneOffs }
 
-  const oneSide = useBillOne({ schoolId, student: one, catalog, labels, periodKind, choices, settings: { ...invoiceSettings, today } })
+  const oneInvoices = useMemo(() => (one ? invoices.filter((i) => i.studentId === one.studentId) : []), [invoices, one])
+  const oneSide = useBillOne({ schoolId, student: one, catalog, labels, periodKind, choices, settings: { ...invoiceSettings, today }, invoices: oneInvoices })
   const manySide = useBillMany({ schoolId, who: who.resolved, catalog, labels, periodKind, choices, settings: invoiceSettings, enabled: !one && who.resolved.count > 0 })
   const side = one ? oneSide : manySide
 
@@ -98,7 +99,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     setDiscounts({})
   }, [scope, side.loading, side.rows, catalog.length, who.resolved.count])
 
-  const studentInvoices = one ? invoices.filter((i) => i.studentId === one.studentId) : []
+  const studentInvoices = oneInvoices
   const onceFees = new Set(catalog.filter((r) => ONCE.includes(r.fee.frequency)).flatMap((r) => r.copyIds))
   const repeats = one ? repeatedFees(studentInvoices.map((i) => ({ ...i, lineItems: i.lineItems ?? [] })), onceFees) : []
   const drafts = labels[0]
