@@ -146,7 +146,7 @@ export default function InvoicesPage() {
             currentMonthKey={currentMonthKey}
             search={effective}
             onMonth={(key) => set({ month: key ?? 'all', sel: undefined })}
-            onLate={() => set({ late: true, chip: undefined, status: undefined, sel: undefined })}
+            onLate={() => set({ late: true, month: 'all', chip: undefined, status: undefined, flag: undefined, sel: undefined })}
             onFlag={(flag) => set({ flag: search.flag === flag ? undefined : flag, month: 'all', sel: undefined })}
             sameFeeCount={signals.sameFee.size}
             testCount={signals.test.size}
