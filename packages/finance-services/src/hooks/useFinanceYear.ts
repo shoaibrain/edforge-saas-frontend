@@ -1,0 +1,75 @@
+/**
+ * Whole-list reads the redesigned Invoices, Payments and Bill students pages
+ * count from, until the backend can count by month (edforge B1–B3):
+ *
+ * - every invoice of an academic year;
+ * - every payment of the school (the payment list has no date filter yet);
+ * - the year's terms and the school's families.
+ *
+ * Each list is drained page by page and rejects rather than return a silent
+ * prefix: a page that counts money must show an error with Retry, never a
+ * short total. The invoice list sits under `paymentKeys.invoices(schoolId)`
+ * and the payment list under `paymentKeys.all`, so every existing mutation
+ * already refreshes them.
+ */
+import { useQuery } from '@tanstack/react-query'
+import { getInvoices } from '../services/invoices.service'
+import { getSchoolPayments } from '../services/payments.service'
+import { getGradingPeriods, listFamilies } from '../services/school-calendar.service'
+import { drainPages } from '../utils/drain-pages'
+import { paymentKeys } from './usePayments'
+
+const PAGE = 200
+/** 100 pages of 200: far above any school today; a longer list errors instead of truncating. */
+const MAX_PAGES = 100
+
+export const financeYearKeys = {
+  invoices: (schoolId: string, academicYear: string) => [...paymentKeys.invoices(schoolId), 'year', academicYear] as const,
+  payments: (schoolId: string) => [...paymentKeys.all, 'school-history', schoolId] as const,
+  terms: (schoolId: string, yearId: string) => ['school-calendar', schoolId, 'terms', yearId] as const,
+  families: (schoolId: string) => ['school-calendar', schoolId, 'families'] as const,
+}
+
+export function useYearInvoices(schoolId: string, academicYear: string | undefined) {
+  return useQuery({
+    queryKey: financeYearKeys.invoices(schoolId, academicYear ?? ''),
+    queryFn: () =>
+      drainPages((cursor) => getInvoices(schoolId, { academicYear, limit: PAGE, ...(cursor ? { cursor } : {}) }), {
+        maxPages: MAX_PAGES,
+        keyOf: (inv) => inv.id,
+      }),
+    enabled: !!schoolId && !!academicYear,
+    staleTime: 60 * 1000,
+  })
+}
+
+export function useSchoolPaymentHistory(schoolId: string) {
+  return useQuery({
+    queryKey: financeYearKeys.payments(schoolId),
+    queryFn: () =>
+      drainPages((cursor) => getSchoolPayments(schoolId, { limit: PAGE, ...(cursor ? { cursor } : {}) }), {
+        maxPages: MAX_PAGES,
+        keyOf: (p) => p.id,
+      }),
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
+  })
+}
+
+export function useGradingPeriods(schoolId: string, yearId: string | undefined) {
+  return useQuery({
+    queryKey: financeYearKeys.terms(schoolId, yearId ?? ''),
+    queryFn: () => getGradingPeriods(schoolId, yearId as string),
+    enabled: !!schoolId && !!yearId,
+    staleTime: 10 * 60 * 1000,
+  })
+}
+
+export function useSchoolFamilies(schoolId: string) {
+  return useQuery({
+    queryKey: financeYearKeys.families(schoolId),
+    queryFn: () => drainPages((cursor) => listFamilies(schoolId, { limit: 100, ...(cursor ? { cursor } : {}) }), { maxPages: 50, keyOf: (f) => f.id }),
+    enabled: !!schoolId,
+    staleTime: 5 * 60 * 1000,
+  })
+}

@@ -1,0 +1,70 @@
+/**
+ * School-calendar months: the axis Invoices and Payments are read on.
+ *
+ * A school on the Bikram Sambat calendar reads its year in BS months
+ * (Baishakh…Chaitra); any other school reads Gregorian months. The choice
+ * comes from WorkspaceSettings (`calendarSystem`), never from the country or
+ * the archetype. BS conversion is the shared converter; there is no second one.
+ */
+import { gregorianToBs, getBsMonthNames } from '@aibrains/shared-types'
+
+export type CalendarKind = 'bs' | 'ad'
+
+export interface CalendarMonth {
+  year: number
+  /** 1–12 in the school's calendar. */
+  month: number
+}
+
+const AD_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export function calendarKind(calendarSystem: string | null | undefined): CalendarKind {
+  return calendarSystem === 'bikram_sambat' ? 'bs' : 'ad'
+}
+
+/** The calendar month an ISO date (YYYY-MM-DD, or a datetime's date part) falls in. */
+export function monthOf(isoDate: string, kind: CalendarKind): CalendarMonth {
+  const day = isoDate.slice(0, 10)
+  if (kind === 'bs') {
+    const bs = gregorianToBs(day)
+    return { year: bs.year, month: bs.month }
+  }
+  return { year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) }
+}
+
+/** A sortable key, "2083-08". */
+export function monthKey(m: CalendarMonth): string {
+  return `${m.year}-${String(m.month).padStart(2, '0')}`
+}
+
+export function parseMonthKey(key: string): CalendarMonth | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(key)
+  if (!match) return null
+  const month = Number(match[2])
+  return month >= 1 && month <= 12 ? { year: Number(match[1]), month } : null
+}
+
+export function monthName(m: CalendarMonth, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
+  if (kind === 'bs') return getBsMonthNames(locale)[m.month - 1] ?? String(m.month)
+  if (locale === 'ne') return new Intl.DateTimeFormat('ne-NP', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(m.year, m.month - 1, 1)))
+  return AD_MONTHS_EN[m.month - 1] ?? String(m.month)
+}
+
+export function nextMonth(m: CalendarMonth): CalendarMonth {
+  return m.month === 12 ? { year: m.year + 1, month: 1 } : { year: m.year, month: m.month + 1 }
+}
+
+/** The twelve months of a school year, starting at the month its first day falls in. */
+export function yearMonths(yearStartIso: string, kind: CalendarKind): CalendarMonth[] {
+  const months: CalendarMonth[] = []
+  let m = monthOf(yearStartIso, kind)
+  for (let i = 0; i < 12; i++) {
+    months.push(m)
+    m = nextMonth(m)
+  }
+  return months
+}
+
+export function sameMonth(a: CalendarMonth, b: CalendarMonth): boolean {
+  return a.year === b.year && a.month === b.month
+}
