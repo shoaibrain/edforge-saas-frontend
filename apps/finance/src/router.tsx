@@ -15,7 +15,7 @@ import {
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
-import { validateInvoicesSearch } from './lib/finance/search'
+import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
 import InvoicesPage from './routes/billing/invoices/index'
 import InvoiceDetailPage from './routes/billing/invoices/$invoiceId'
 import GenerateInvoicesPage from './routes/billing/invoices/generate'
@@ -103,6 +103,7 @@ const paymentsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments',
     component: PaymentsPage,
+    validateSearch: validatePaymentsSearch,
 })
 
 // Record Payment
