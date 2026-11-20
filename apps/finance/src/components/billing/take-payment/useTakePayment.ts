@@ -120,12 +120,18 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     return defaultIncluded(owed)
   }, [chosen, owed, search.invoiceId])
   // Only a ticked row's discount counts or goes out; an unticked row keeps it for when it is ticked again.
-  const active = useMemo(() => new Map([...discounts].filter(([invoiceId]) => included.has(invoiceId))), [discounts, included])
-  const lines = useMemo(() => withDiscounts(owed, active), [owed, active])
+  const ticked = useMemo(() => new Map([...discounts].filter(([invoiceId]) => included.has(invoiceId))), [discounts, included])
   const discountIssues = owed
-    .filter((l) => l.invoiceId && active.has(l.invoiceId))
-    .map((l) => ({ invoiceId: l.invoiceId!, problem: discountProblem(l.owed, l.items ?? [], active.get(l.invoiceId!)) }))
+    .filter((l) => l.invoiceId && ticked.has(l.invoiceId))
+    .map((l) => ({ invoiceId: l.invoiceId!, problem: discountProblem(l.owed, l.items ?? [], ticked.get(l.invoiceId!)) }))
     .filter((x) => x.problem)
+  // An amount the line or the invoice cannot take is not shown off the totals; a missing reason only blocks Record.
+  const active = useMemo(
+    () => new Map([...ticked].filter(([invoiceId]) => !discountIssues.some((x) => x.invoiceId === invoiceId && x.problem?.kind !== 'reason'))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- discountIssues follows ticked and owed
+    [ticked, owed],
+  )
+  const lines = useMemo(() => withDiscounts(owed, active), [owed, active])
 
   const [received, setReceivedText] = useState(() => sanitizeAmountInput(String(search.amount ?? '')))
   const [method, setMethod] = useState<ManualMethod>('cash')

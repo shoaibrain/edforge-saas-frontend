@@ -63,20 +63,19 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
             {l.kind === 'opening' ? k('opening') : l.fee}
             {l.partPaid && <span className="font-normal text-[rgb(var(--text-secondary))]"> · {k('partPaid')}</span>}
           </p>
-          {l.invoiceNumber && (
-            <p className="flex items-baseline gap-2 truncate text-xs">
-              <span className="font-mono text-[rgb(var(--text-tertiary))]">{l.invoiceNumber}</span>
-              {canDiscount && (
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => setEditing(open ? null : l.key)}
-                  className={cn('font-semibold hover:underline', off > 0 ? 'text-[rgb(var(--crayon-violet-ink))]' : 'text-[rgb(var(--text-secondary))]')}
-                >
-                  {off > 0 ? k('discounted', { amount: money(off) }) : k('discount')}
-                </button>
+          {l.invoiceNumber && <p className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{l.invoiceNumber}</p>}
+          {canDiscount && (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setEditing(open ? null : l.key)}
+              className={cn(
+                'mt-0.5 text-xs font-semibold hover:underline',
+                off > 0 ? 'text-[rgb(var(--crayon-violet-ink))]' : 'text-[rgb(var(--text-secondary))]',
               )}
-            </p>
+            >
+              {off > 0 ? k('discounted', { amount: money(off) }) : k('discount')}
+            </button>
           )}
         </td>
         <td className="px-3 py-2.5">

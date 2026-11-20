@@ -2684,7 +2684,7 @@
       "titleOne": "What {{who}} owes · {{count}} to collect",
       "title": "What they owe · {{count}} to collect",
       "discount": "Discount",
-      "discounted": "Discount −{{amount}} · edit",
+      "discounted": "−{{amount}} off · edit",
       "toCollectAfter": "after {{amount}} discount"
     },
     "money": {
@@ -2761,7 +2761,7 @@
         "owed": "At most {{max}} off: that is what is still owed.",
         "reason": "Add the reason."
       },
-      "pending": "Taking a payment with a discount is waiting on the backend. Nothing was recorded."
+      "pending": "Payment with a discount (nothing was recorded)"
     }
   }
 }
