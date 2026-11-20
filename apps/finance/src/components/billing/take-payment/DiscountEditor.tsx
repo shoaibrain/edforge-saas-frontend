@@ -68,7 +68,7 @@ export function DiscountEditor({ line, value, onChange, onDone, money }: Discoun
         <Input id={reasonId} size="sm" maxLength={REASON_MAX} value={d.reason} placeholder={k('reasonPlaceholder')} onChange={(e) => set({ reason: e.target.value })} />
       </label>
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{total > 0 ? k('total', { amount: money(total), left: money(Math.max(0, owed - total)) }) : k('none')}</span>
+        <span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{total > 0 && (!problem || problem.kind === 'reason') ? k('total', { amount: money(total), left: money(Math.max(0, owed - total)) }) : total > 0 ? null : k('none')}</span>
         {problem && (
           <span role="alert" className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">
             {problem.kind === 'reason' ? k('problem.reason') : problem.kind === 'item' ? k('problem.item', { max: money(problem.max) }) : k('problem.owed', { max: money(problem.max) })}
