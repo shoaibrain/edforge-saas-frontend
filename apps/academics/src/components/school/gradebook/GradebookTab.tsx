@@ -23,7 +23,7 @@ import { statusCounts, termExamFor, termExamsState, toCheck, type TermExam } fro
 import type { MarkingStatus } from '../../../lib/school/marks'
 import { letterBands } from '../../../lib/school/policy'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
-import { Flag, PulseBand, PulseSection, StackBar } from '../Pulse'
+import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { YearChip } from '../YearChip'
 import { useClassroomsData } from '../classrooms/useClassroomsData'
 import { ICON_BUTTON } from '../classrooms/styles'

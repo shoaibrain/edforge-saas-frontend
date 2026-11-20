@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import { createBackendPending } from '@edforge/ui'
 
 /**
  * Endpoints the UI epic needs that the backend has not built yet (Platform
@@ -43,27 +43,4 @@ export type PendingEndpoint =
   | 'Enrollment exit reasons, transfer certificate, movements (edforge#1262)'
   | 'POST /academics/students/import · dry run, returning match, saved mappings (edforge#1263)'
 
-const announced = new Set<string>()
-const lastClick = new Map<string, string | number>()
-
-export function backendPending(feature: string, endpoints: PendingEndpoint[], opts: { everyClick?: boolean } = {}): void {
-  for (const endpoint of endpoints) console.info(`[backend-pending] ${feature}: ${endpoint}`)
-  const title = `${feature}: waiting on the backend`
-  const description = endpoints.join(' · ')
-  if (opts.everyClick) {
-    // A fresh toast per click: reusing an id updates the toast in place
-    // without restarting its timer, so a click near its end showed nothing.
-    const previous = lastClick.get(feature)
-    if (previous !== undefined) toast.dismiss(previous)
-    lastClick.set(feature, toast.info(title, { description }))
-    return
-  }
-  if (announced.has(feature)) return
-  announced.add(feature)
-  toast.info(title, { id: `backend-pending:${feature}`, description })
-}
-
-export function resetBackendPendingForTest(): void {
-  announced.clear()
-  lastClick.clear()
-}
+export const { backendPending, resetBackendPendingForTest } = createBackendPending<PendingEndpoint>()

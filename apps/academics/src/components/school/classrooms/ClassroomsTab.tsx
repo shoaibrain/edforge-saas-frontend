@@ -37,7 +37,7 @@ import {
   type SeatFocus,
   type StatusFilter,
 } from '../../../lib/school/classrooms'
-import { Flag, PulseBand, PulseSection, StackBar } from '../Pulse'
+import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { YearChip } from '../YearChip'
 import { ClassroomTile } from './ClassroomTile'
 import { ClassroomsList } from './ClassroomsList'

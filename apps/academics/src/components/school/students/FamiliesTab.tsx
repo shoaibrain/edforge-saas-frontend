@@ -24,7 +24,7 @@ import { noGuardianPhone, siblingSuggestions, statusGroup, type SiblingSuggestio
 import { familiesToCsv, familyStats, familyViews, linkPlan, matchesFamily, matchesSize, sharedGuardian, type FamilySize } from '../../../lib/school/families'
 import { useAddFamilyMember, useCreateFamily } from '../../../hooks/useFamily'
 import { UserAvatar } from '../../common/UserAvatar'
-import { Flag, PulseBand, PulseSection } from '../Pulse'
+import { Flag, PulseBand, PulseSection } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 

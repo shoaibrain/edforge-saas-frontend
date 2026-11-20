@@ -36,7 +36,7 @@ import {
 } from '../../../lib/school/curriculum'
 import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { downloadCoursesCsv } from '../../curriculum/course-csv-export'
-import { Flag, PulseBand, PulseSection, StackBar, type Tone } from '../Pulse'
+import { Flag, PulseBand, PulseSection, StackBar, type PulseTone as Tone } from '@edforge/ui'
 import { CourseTile } from './CourseTile'
 import { CoursesList } from './CoursesList'
 import { CourseQuickLook } from './CourseQuickLook'

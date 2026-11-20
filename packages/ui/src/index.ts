@@ -15,6 +15,7 @@ export {
   FileMark,
   PdfAction,
   type FileMarkKind,
+  type PdfActionTone,
   type FileMarkProps,
   type FileMarkState,
   type PdfActionProps,
@@ -357,6 +358,9 @@ export {
   type SelectionContextBarLabels,
   type SelectionAction,
 } from './components/header-zone'
+
+// Page kit: hero band, month strip, pill filters, quick look, backend-pending
+export * from './components/page-kit'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'

@@ -27,6 +27,11 @@ export function normalizeCurrencyLocale(
     : undefined;
 }
 
+/** True when the amount carries paisa or cents after rounding to two places. */
+export function hasFraction(amount: number): boolean {
+  return Math.round(Math.abs(amount) * 100) % 100 !== 0;
+}
+
 export function useCurrency(
   settings: ResolvedSettings,
   options: UseCurrencyOptions = {},
@@ -39,6 +44,13 @@ export function useCurrency(
       format: (amount: number, opts?: { decimals?: number }) =>
         formatCurrency(amount, settings.currency, {
           decimals: opts?.decimals ?? 2,
+          locale: currencyLocale,
+        }),
+
+      /** Whole units unless there are paisa: "NPR 1,50,000", "NPR 1,500.50". One money format per screen. */
+      formatWhole: (amount: number) =>
+        formatCurrency(amount, settings.currency, {
+          decimals: hasFraction(amount) ? 2 : 0,
           locale: currencyLocale,
         }),
 
