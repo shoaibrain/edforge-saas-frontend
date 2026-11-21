@@ -1,6 +1,7 @@
 /**
  * Student accounts, as one view: each account with what it owes by age
- * (this year's invoices; previous dues apart), its repeated fees, whether an
+ * (this year's invoices; previous dues apart; what the balance holds beyond
+ * them, from earlier years, as its own bucket), its repeated fees, whether an
  * agreement covers the child, and the band, chips, flags and grades the page
  * counts from them. Until the server filters and sorts accounts
  * (edforge#1494, edforge#1495) every account is loaded and this does it.
@@ -18,6 +19,8 @@ export interface AccountRow {
   grade?: string
   owed: number
   previous: number
+  /** Owed beyond this year's invoices and the previous dues: invoices from earlier years, late by now. */
+  earlier: number
   age: AgeBuckets
   repeats: Repeats
   /** What this year's invoices have collected. */
@@ -37,6 +40,7 @@ export interface AccountsBand {
   d31_60: number
   d60plus: number
   previous: number
+  earlier: number
   byGrade: { grade: string; owed: number; late: number }[]
 }
 
@@ -46,13 +50,15 @@ export interface AccountsView {
   chips: Record<AccountChip, number>
   flags: Record<AccountFlag, number>
   band: AccountsBand
+  /** Every grade with an account, for the Grade filter. */
+  grades: string[]
 }
 
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 
 const chipHolds: Record<AccountChip, (r: AccountRow) => boolean> = {
   owes: (r) => r.owed > 0,
-  late: (r) => r.age.late > 0,
+  late: (r) => r.age.late > 0 || r.earlier > 0,
   previous: (r) => r.previous > 0,
   agreement: (r) => r.onAgreement,
   clear: (r) => r.owed <= 0,
@@ -69,17 +75,15 @@ function matches(r: AccountRow, q: string, gradeLabel: (g: string) => string): b
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))
 }
 
-export function buildAccountsView(input: {
+/** One row per account: the heavy part, worked out once per load rather than per keystroke. */
+export function buildAccountRows(input: {
   accounts: readonly StudentAccount[]
   invoices: readonly Invoice[]
   onAgreement: ReadonlySet<string>
   onceFees: ReadonlySet<string>
-  search: AccountsSearch
   today: string
-  gradeLabel: (g: string) => string
-  compareGrades: (a: string, b: string) => number
-}): AccountsView {
-  const { accounts, invoices, onAgreement, onceFees, search, today, gradeLabel, compareGrades } = input
+}): AccountRow[] {
+  const { accounts, invoices, onAgreement, onceFees, today } = input
   const byStudent = new Map<string, Invoice[]>()
   for (const inv of invoices) {
     if (!inv.studentId) continue
@@ -91,16 +95,18 @@ export function buildAccountsView(input: {
   const names = new Map<string, number>()
   for (const a of accounts) names.set(nameKey(a), (names.get(nameKey(a)) ?? 0) + 1)
 
-  const all: AccountRow[] = accounts.map((a) => {
+  return accounts.map((a) => {
     const mine = byStudent.get(a.studentId) ?? []
     const previous = roundMoney(Math.max(0, a.openingBalanceRemaining ?? 0))
+    const age = ageBuckets(mine.map((i) => ({ dueDate: i.dueDate, amountDue: i.amountDue, status: i.status })), today, previous)
     return {
       account: a,
       name: a.studentFullName ?? a.studentName ?? '',
       grade: a.gradeLevel,
       owed: roundMoney(a.balance),
       previous,
-      age: ageBuckets(mine.map((i) => ({ dueDate: i.dueDate, amountDue: i.amountDue, status: i.status })), today, previous),
+      earlier: roundMoney(Math.max(0, a.balance - age.total)),
+      age,
       repeats: repeatsOf(mine.map((i) => ({ ...i, lineItems: i.lineItems ?? [] })), onceFees),
       paidYear: roundMoney(mine.reduce((n, i) => n + (i.status === 'cancelled' ? 0 : i.amountPaid ?? 0), 0)),
       onAgreement: onAgreement.has(a.studentId),
@@ -108,6 +114,17 @@ export function buildAccountsView(input: {
       open: mine.filter((i) => OPEN.has(i.status) && i.amountDue > 0).sort((x, y) => x.dueDate.localeCompare(y.dueDate)),
     }
   })
+}
+
+/** The rows the URL asks for, with the chips, flags and band counted from every row. */
+export function buildAccountsView(input: {
+  all: readonly AccountRow[]
+  search: AccountsSearch
+  gradeLabel: (g: string) => string
+  compareGrades: (a: string, b: string) => number
+}): AccountsView {
+  const { search, gradeLabel, compareGrades } = input
+  const all = [...input.all]
 
   const inGrade = search.grade ? all.filter((r) => r.grade === search.grade) : all
   const q = search.q?.trim() ?? ''
@@ -122,7 +139,7 @@ export function buildAccountsView(input: {
   const sort = search.sort ?? 'owed'
   const rows = [...shown].sort((x, y) => {
     if (sort === 'name') return x.name.localeCompare(y.name)
-    if (sort === 'late') return y.age.oldestDaysLate - x.age.oldestDaysLate || y.owed - x.owed
+    if (sort === 'late') return y.age.oldestDaysLate - x.age.oldestDaysLate || y.earlier - x.earlier || y.owed - x.owed
     if (sort === 'last') return (y.account.lastPaymentDate ?? '').localeCompare(x.account.lastPaymentDate ?? '')
     return y.owed - x.owed || x.name.localeCompare(y.name)
   })
@@ -137,7 +154,7 @@ export function buildAccountsView(input: {
     const g = r.grade ?? ''
     const hit = grades.get(g) ?? { owed: 0, late: 0 }
     hit.owed = roundMoney(hit.owed + r.owed)
-    hit.late = roundMoney(hit.late + r.age.late)
+    hit.late = roundMoney(hit.late + r.age.late + r.earlier)
     grades.set(g, hit)
   }
   return {
@@ -145,6 +162,7 @@ export function buildAccountsView(input: {
     all,
     chips,
     flags,
+    grades: [...new Set(all.map((r) => r.grade).filter((g): g is string => !!g))].sort(compareGrades),
     band: {
       owed: roundMoney(owing.reduce((n, r) => n + r.owed, 0)),
       owing: owing.length,
@@ -154,6 +172,7 @@ export function buildAccountsView(input: {
       d31_60: sum((r) => r.age.d31_60),
       d60plus: sum((r) => r.age.d60plus),
       previous: sum((r) => r.previous),
+      earlier: sum((r) => r.earlier),
       byGrade: [...grades].filter(([g]) => g).map(([grade, v]) => ({ grade, ...v })).sort((a, b) => compareGrades(a.grade, b.grade)),
     },
   }

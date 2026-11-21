@@ -27,7 +27,7 @@ import { collapseFees } from '../../../components/billing/generate-invoice/catal
 import { AccountsBand } from '../../../components/billing/accounts-list/AccountsBand'
 import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
-import { buildAccountsView, type AccountChip, type AccountFlag, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { buildAccountRows, buildAccountsView, type AccountChip, type AccountFlag, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
@@ -59,7 +59,8 @@ export default function StudentAccountsPage() {
   const agreements = useSchoolAgreements(schoolId).data?.items
   const structures = useFeeStructures(schoolId).data
 
-  const ready = settingsReady && accountsQuery.isSuccess
+  // Ages, Late and the flags read this year's invoices: nothing shows as a count until they are in.
+  const ready = settingsReady && accountsQuery.isSuccess && (invoicesQuery.isSuccess || !year)
   // Paisa only where there are any (57,388.87, not 57,389).
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
   const short = (n: number) => (ready ? formatCompact(n) : '—')
@@ -72,10 +73,14 @@ export default function StudentAccountsPage() {
     () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
     [structures, today],
   )
+  const rows = useMemo(
+    () => buildAccountRows({ accounts: accountsQuery.data ?? [], invoices: invoicesQuery.data ?? [], onAgreement, onceFees, today }),
+    [accountsQuery.data, invoicesQuery.data, onAgreement, onceFees, today],
+  )
   const view = useMemo(
-    () => buildAccountsView({ accounts: accountsQuery.data ?? [], invoices: invoicesQuery.data ?? [], onAgreement, onceFees, search, today, gradeLabel, compareGrades }),
+    () => buildAccountsView({ all: rows, search, gradeLabel, compareGrades }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- gradeLabel follows t
-    [accountsQuery.data, invoicesQuery.data, onAgreement, onceFees, search, today, t],
+    [rows, search, t],
   )
   // The summary scans every account on the server; prefer it for the headline when it is whole.
   const band = summary && !summary.truncated
@@ -104,14 +109,14 @@ export default function StudentAccountsPage() {
   }
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
-  if (accountsQuery.isError) {
+  if (accountsQuery.isError || invoicesQuery.isError) {
     return (
       <div className="p-6">
         <h1 className="sr-only">{k('title')}</h1>
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void accountsQuery.refetch()}>{k('empty.retry')}</button>
+            <button type="button" className="font-semibold underline" onClick={() => { void accountsQuery.refetch(); void invoicesQuery.refetch() }}>{k('empty.retry')}</button>
           </span>
         </InlineAlert>
       </div>
@@ -148,7 +153,7 @@ export default function StudentAccountsPage() {
           label={k('toolbar.grade')}
           value={search.grade ?? ''}
           active={!!search.grade}
-          options={[{ value: '', label: k('toolbar.anyGrade') }, ...view.band.byGrade.map((g) => ({ value: g.grade, label: gradeLabel(g.grade) }))]}
+          options={[{ value: '', label: k('toolbar.anyGrade') }, ...view.grades.map((g) => ({ value: g, label: gradeLabel(g) }))]}
           onChange={(v) => set({ grade: v || undefined })}
         />
         <PillSelect

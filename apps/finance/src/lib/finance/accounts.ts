@@ -50,7 +50,7 @@ export interface Repeats {
   fees: RepeatedFee[]
   /** Extra copies across every fee billed more than once. */
   count: number
-  /** What the extra copies still owe. */
+  /** What the issued extra copies still owe (drafts owe nothing yet). */
   owed: number
   invoiceIds: string[]
 }
@@ -60,5 +60,7 @@ export function repeatsOf(invoices: readonly InvoiceForCopies[], onceFees: Reado
   const fees = repeatedFees(invoices, onceFees)
   const extras = fees.flatMap((f) => f.extras)
   const unique = [...new Map(extras.map((i) => [i.id, i])).values()]
-  return { fees, count: unique.length, owed: roundMoney(unique.reduce((n, i) => n + Math.max(0, i.grandTotal - i.amountPaid), 0)), invoiceIds: unique.map((i) => i.id) }
+  // A draft copy is still a repeat to cancel, but nobody owes it until it is issued.
+  const owed = unique.filter((i) => i.status !== 'draft').reduce((n, i) => n + Math.max(0, i.grandTotal - i.amountPaid), 0)
+  return { fees, count: unique.length, owed: roundMoney(owed), invoiceIds: unique.map((i) => i.id) }
 }

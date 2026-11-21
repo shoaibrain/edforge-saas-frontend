@@ -31,7 +31,7 @@ import { gradeLabelOf } from '../../../components/billing/generate-invoice/label
 import { WhoField } from '../../../components/billing/bill/WhoField'
 import { standardRate } from '../../../components/billing/agreements/fee-rates'
 import { cellKey } from '../../../components/billing/agreements/wizard-types'
-import { MIN_CHANGE_REASON, changeDto, changeView, draftOf, type ChangeDraft } from '../../../components/billing/agreement-change/change-model'
+import { MIN_CHANGE_REASON, changeDto, changeView, draftOf, termsVersionOf, type ChangeDraft } from '../../../components/billing/agreement-change/change-model'
 
 const PENDING = 'PATCH /finance/schools/:s/agreements/:id · version 2 from a chosen day, or saved for approval (edforge#1489, edforge#1492)' as const
 
@@ -86,7 +86,8 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
   }, [detail.students, added])
   const grades = new Map([...people].map(([id, p]) => [id, p.grade]))
   const view = changeView(detail, draft, structures, grades, kind, today)
-  const next = detail.version + 1
+  const tv = termsVersionOf(detail)
+  const next = tv + 1
 
   const addChild = (tokens: WhoToken[]) => {
     const fresh = tokens.filter((tk): tk is Extract<WhoToken, { kind: 'student' }> => tk.kind === 'student' && !draft.studentIds.includes(tk.studentId))
@@ -114,6 +115,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
       const validation = extractValidationErrors(err)
       toast.error(
         code === 'AGREEMENT_VERSION_TOO_LARGE' ? c('errors.tooLarge')
+          : code === 'AGREEMENT_REVERSION_AFTER_BILLING' ? c('errors.afterBilling')
           : code === 'CONCURRENT_UPDATE' ? c('errors.concurrent')
             : code === 'AGREEMENT_OVERLAP' ? t('agreement.wizard.overlapConflict')
               : validation.length > 0 ? validation.map((v) => v.message).join(' · ')
@@ -145,7 +147,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">
-            {c('title')} <span className="text-base font-medium text-[rgb(var(--text-secondary))]">{isDraft ? c('draftNote') : c('versions', { from: detail.version, to: next })}</span>
+            {c('title')} <span className="text-base font-medium text-[rgb(var(--text-secondary))]">{isDraft ? c('draftNote') : c('versions', { from: tv, to: next })}</span>
           </h1>
           <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
             {c('lede', { title: detail.title, payer: detail.payer.name, from: day(detail.effectiveFrom), to: day(detail.effectiveTo) })}
@@ -162,7 +164,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
               <div role="radiogroup" aria-labelledby="change-from" className="grid gap-2 sm:grid-cols-2">
                 <button type="button" role="radio" aria-checked={draft.from === 'next'} onClick={() => patch({ from: 'next' })} className={radio(draft.from === 'next')}>
                   <b className="block text-[rgb(var(--text-primary))]">{c('from.next')}</b>
-                  <span className="text-[rgb(var(--text-secondary))]">{c('from.nextSub', { count: issued, version: detail.version })}</span>
+                  <span className="text-[rgb(var(--text-secondary))]">{c('from.nextSub', { count: issued, version: tv })}</span>
                 </button>
                 <button type="button" role="radio" aria-checked={draft.from === 'date'} onClick={() => patch({ from: 'date' })} className={radio(draft.from === 'date')}>
                   <b className="block text-[rgb(var(--text-primary))]">{c('from.date')}</b>
@@ -212,6 +214,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
                       <td className="py-2 pr-3 text-right tabular-nums">{money(row.billed)}</td>
                       {fixed ? (
                         <td className="py-2 pr-3 text-right tabular-nums">
+                          {row.locked && <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{c('what.locked')}</span>}
                           <b>{money(row.restV2)}</b>
                           {Math.abs(row.restV2 - row.restV1) > 0.01 && <span className="block text-xs text-[rgb(var(--text-tertiary))] line-through">{money(row.restV1)}</span>}
                         </td>
@@ -235,21 +238,22 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
                 </tbody>
               </table>
             </div>
+            {!fixed && view.children.some((r) => r.billed > 0) && <p className="text-xs text-[rgb(var(--state-warning-fg))]">{c('what.perStudentBilled')}</p>}
             <WhoField schoolId={schoolId} tokens={[]} onChange={addChild} families={[]} grades={[]} gradeLabel={(g) => gradeLabelOf(g, t)} quick={[]} placeholder={c('what.add')} />
             {fixed && (
               <div className="max-w-72">
                 <label htmlFor="change-rest" className="mb-1 block text-sm font-semibold text-[rgb(var(--text-primary))]">{c('what.rest')}</label>
-                <Input id="change-rest" inputMode="decimal" prefix={settings.currency} value={draft.rest ? String(draft.rest) : ''} onChange={(e) => patch({ rest: Number(sanitizeAmountInput(e.target.value, String(draft.rest || ''))) || 0 })} />
-                <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">{c('what.restSub', { amount: money(view.restV1) })}</p>
+                <Input id="change-rest" inputMode="decimal" disabled={view.open === 0} prefix={settings.currency} value={draft.rest ? String(draft.rest) : ''} onChange={(e) => patch({ rest: Number(sanitizeAmountInput(e.target.value, String(draft.rest || ''))) || 0 })} />
+                <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">{view.open === 0 ? c('what.restNone') : c('what.restSub', { amount: money(view.restV1) })}</p>
               </div>
             )}
           </section>
 
           <section aria-labelledby="change-compare" className={section}>
-            <h2 id="change-compare" className="text-base font-semibold text-[rgb(var(--text-primary))]">{c('compare.title', { from: detail.version, to: next })} <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{c('compare.sub')}</span></h2>
+            <h2 id="change-compare" className="text-base font-semibold text-[rgb(var(--text-primary))]">{c('compare.title', { from: tv, to: next })} <span className="text-sm font-medium text-[rgb(var(--text-secondary))]">{c('compare.sub')}</span></h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { head: c('compare.v1', { version: detail.version }), fees: detail.coveredFeeTypes, ids: detail.studentIds, rest: view.restV1, total: view.totalV1 },
+                { head: c('compare.v1', { version: tv }), fees: detail.coveredFeeTypes, ids: detail.studentIds, rest: view.restV1, total: view.totalV1 },
                 { head: c('compare.v2', { version: next }), fees: draft.feeTypes, ids: draft.studentIds, rest: view.restV2, total: view.totalV2 },
               ].map((v) => (
                 <dl key={v.head} className="space-y-1 rounded-xl border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] p-4 text-sm">
@@ -265,9 +269,9 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
           </section>
 
           <ul className="space-y-2 text-sm text-[rgb(var(--text-secondary))]">
-            <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-success-fg))]" aria-hidden="true" /><span>{c('effects.issued', { count: issued, version: detail.version })}</span></li>
+            <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-success-fg))]" aria-hidden="true" /><span>{c('effects.issued', { count: issued, version: tv })}</span></li>
             <li className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-info-fg))]" aria-hidden="true" /><b className="text-[rgb(var(--text-primary))]">{c('effects.next', { version: next })} {deltaLine}</b></li>
-            {!isDraft && <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-success-fg))]" aria-hidden="true" /><span>{c('effects.history', { from: detail.version, to: next })}</span></li>}
+            {!isDraft && <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-success-fg))]" aria-hidden="true" /><span>{c('effects.history', { from: tv, to: next })}</span></li>}
           </ul>
 
           <section className={section}>
@@ -280,7 +284,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
         <aside aria-label={c('side')} className="flex max-w-full flex-[1_1_300px] flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4 lg:sticky lg:top-4">
           <h2 className="text-base font-semibold text-[rgb(var(--text-primary))]">{isDraft ? c('sideDraft') : c('sideTitle', { version: next })}</h2>
           <dl className="space-y-1 text-sm">
-            <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-tertiary))]">{c('compare.total')} · v{detail.version}</dt><dd className="tabular-nums">{money(view.totalV1)}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-tertiary))]">{c('compare.total')} · v{tv}</dt><dd className="tabular-nums">{money(view.totalV1)}</dd></div>
             <div className="flex justify-between gap-3"><dt className="font-semibold text-[rgb(var(--text-primary))]">{c('compare.total')} · v{next}</dt><dd className="font-semibold tabular-nums">{money(view.totalV2)}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-tertiary))]">{c('against')}</dt><dd className="tabular-nums">{view.offV2.percent === null ? '—' : view.offV2.off > 0 ? t('agreementNew.price.off', { amount: money(view.offV2.off), percent: view.offV2.percent }) : t('agreementNew.price.atStandard')}</dd></div>
           </dl>
@@ -289,7 +293,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
             {update.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
             {isDraft ? c('saveDraft') : isTenantAdmin ? c('approve', { version: next }) : c('askApprove')}
           </Button>
-          {!isDraft && <p className="text-xs text-[rgb(var(--text-tertiary))]">{c(isTenantAdmin ? 'note.admin' : 'note.office', { version: detail.version })}</p>}
+          {!isDraft && <p className="text-xs text-[rgb(var(--text-tertiary))]">{c(isTenantAdmin ? 'note.admin' : 'note.office', { version: tv })}</p>}
         </aside>
       </div>
     </div>

@@ -2787,15 +2787,12 @@
     "dateBeforeStart": "Pick a day from {{start}}, when it starts.",
     "dateAfterTerm": "It ends {{end}} on its own. Pick an earlier day, or choose At the end of its term.",
     "step2": "2 · Settle first",
-    "leftNote": "({{count}} left: ending waits for these)",
     "allSettled": "(all settled)",
     "items": {
       "srDone": "Done:",
       "srOpen": "Still open:",
       "owed": "{{amount}} still owed on {{name}}'s invoice",
       "owedSub": "Collect it, or open the invoice to lower or write off the charge. An agreement does not end with its own debt open.",
-      "lateOne": "{{count}} day late",
-      "lateMany": "{{count}} days late",
       "take": "Take {{amount}}",
       "openInvoice": "Open invoice",
       "owedNone": "Nothing owed under it",
@@ -2812,13 +2809,15 @@
       "aheadNoneSub": "Every rupee paid is used up to the last day.",
       "draftsNone": "No drafts under it",
       "draftsNoneSub": "No invoice priced by it is waiting to be issued.",
-      "draftsOne": "{{count}} draft invoice priced by it",
-      "draftsMany": "{{count}} draft invoices priced by it",
       "draftsSub": "Issue or cancel each draft first.",
       "nothingPriced": "It has priced no invoice",
       "nothingPricedSub": "Cancelling leaves no bill behind.",
       "priced": "It has priced invoices",
-      "pricedSub": "Choose At the end of its term or From a date instead."
+      "pricedSub": "Choose At the end of its term or From a date instead.",
+      "late_one": "{{count}} day late",
+      "late_other": "{{count}} days late",
+      "drafts_one": "{{count}} draft invoice priced by it",
+      "drafts_other": "{{count}} draft invoices priced by it"
     },
     "effects": {
       "keep": "Invoices it priced keep their prices and their history.",
@@ -2844,12 +2843,12 @@
     "reasonHint": "At least {{min}} characters.",
     "block": {
       "mistake": "It priced invoices, so it cannot be a mistake",
-      "settleOne": "Settle {{count}} item to end it",
-      "settleMany": "Settle {{count}} items to end it",
       "date": "Pick the last day",
       "reason": "Add the reason",
       "readyNow": "Ready. It ends today.",
-      "ready": "Ready."
+      "ready": "Ready.",
+      "settle_one": "Settle {{count}} item to end it",
+      "settle_other": "Settle {{count}} items to end it"
     },
     "confirm": {
       "term": "Schedule the end",
@@ -2859,7 +2858,9 @@
     "keepIt": "Keep agreement",
     "pending": "Ending on a date or at the end of its term",
     "success": "Agreement ended",
-    "failed": "Could not end the agreement"
+    "failed": "Could not end the agreement",
+    "leftNote_one": "({{count}} left: ending waits for this)",
+    "leftNote_other": "({{count}} left: ending waits for these)"
   },
   "agreementNew": {
     "title": "New agreement",
@@ -2993,7 +2994,10 @@
       "removeOne": "Take {{name}} out of the agreement",
       "add": "Add a child",
       "rest": "Price for the part still to bill",
-      "restSub": "Version 1 still has {{amount}} to bill. It is shared like standard."
+      "restSub": "Version 1 still has {{amount}} to bill. It is shared like standard.",
+      "locked": "Billed in full: stays as in version 1",
+      "restNone": "Every child is billed in full: nothing is left to price. Add a child to share a new price.",
+      "perStudentBilled": "A fee already billed to a child keeps its version 1 price; a new amount applies to fees not billed yet."
     },
     "compare": {
       "title": "Version {{from}} against version {{to}}",
@@ -3030,7 +3034,9 @@
       "fees": "Keep at least one fee",
       "price": "Set the price",
       "date": "Pick a day inside the term",
-      "reason": "Add the reason"
+      "reason": "Add the reason",
+      "widen": "Fees can't be added once this agreement has billed. End it and start a new one for the added fees.",
+      "noOpen": "Every child is billed in full, so the rest has no one to go to"
     },
     "ready": {
       "now": "Ready. It applies from the next bill.",
@@ -3051,7 +3057,8 @@
     "errors": {
       "tooLarge": "Too many children change at once. Change fewer in one step.",
       "concurrent": "Someone changed this agreement just now. Reload it and try again.",
-      "failed": "Could not change the terms"
+      "failed": "Could not change the terms",
+      "afterBilling": "An invoice already billed this agreement in full, so this version can't raise a billed child or add fees. Cancel or write off that invoice first, or end the agreement and start a new one."
     }
   },
   "accountsList": {
@@ -3069,7 +3076,8 @@
       "d31_60": "31–60",
       "d60plus": "60+",
       "previous": "Before EdForge",
-      "note": "Ages read this year's invoices; previous dues are kept apart."
+      "note": "Ages read this year's invoices; earlier years and previous dues are kept apart.",
+      "earlier": "Earlier years"
     },
     "grades": {
       "label": "By grade",
@@ -3136,7 +3144,8 @@
       "daysLate_one": "{{count}} day late",
       "daysLate_other": "{{count}} days late",
       "notDue": "Not due yet",
-      "never": "Never"
+      "never": "Never",
+      "earlier": "{{amount}} from earlier years"
     },
     "footer": {
       "range": "{{from}}–{{to}} of {{total}}",

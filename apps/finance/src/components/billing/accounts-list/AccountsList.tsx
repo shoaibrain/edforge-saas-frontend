@@ -96,10 +96,13 @@ export function AccountsList(p: {
                     {r.onAgreement && <span className="block text-xs text-[rgb(var(--crayon-gold-ink))]">{k('table.onAgreement')}</span>}
                   </td>
                   <td className={cn(TD, 'w-44')}>
-                    {a.total - a.previousDues > 0 ? (
+                    {a.total - a.previousDues + r.earlier > 0 ? (
                       <>
-                        <StackBar label={k('table.ageBar', { notDue: p.money(a.notDue), late: p.money(a.late) })} parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }]} />
-                        <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">{a.oldestDaysLate > 0 ? k('table.daysLate', { count: a.oldestDaysLate }) : k('table.notDue')}</span>
+                        <StackBar label={k('table.ageBar', { notDue: p.money(a.notDue), late: p.money(a.late + r.earlier) })} parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus + r.earlier, tone: 'red' }]} />
+                        <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">
+                          {a.oldestDaysLate > 0 ? k('table.daysLate', { count: a.oldestDaysLate }) : r.earlier > 0 ? '' : k('table.notDue')}
+                          {r.earlier > 0 && <span className="block">{k('table.earlier', { amount: p.money(r.earlier) })}</span>}
+                        </span>
                       </>
                     ) : (
                       <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>

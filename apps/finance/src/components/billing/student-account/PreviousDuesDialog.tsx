@@ -4,10 +4,10 @@
  * that already has invoices or payments needs a note and a second confirm
  * (OPENING_BALANCE_HAS_HISTORY). The same rules as Edit student in Academics.
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
-import { Button, DateInput, Field, Input, Textarea } from '@edforge/ui'
+import { Button, DateInput, Field, Input, Textarea, useFocusTrap } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useIsConcessionApprover } from '@edforge/abac'
 import { useSetOpeningBalance } from '@edforge/finance-services'
@@ -37,6 +37,13 @@ export function PreviousDuesDialog({ account, schoolId, today, calendarSystem, m
   const [history, setHistory] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const keyRef = useRef<{ signature: string; key: string } | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useFocusTrap(box, true)
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !mutation.isPending) onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mutation.isPending, onClose])
   const value = Number(amount.replace(/,/g, ''))
   const lowering = account.openingBalance !== undefined && value < account.openingBalance
 
@@ -69,7 +76,7 @@ export function PreviousDuesDialog({ account, schoolId, today, calendarSystem, m
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgb(var(--background-overlay)/0.40)] p-4 sm:pt-24">
-      <div role="dialog" aria-modal="true" aria-labelledby="previous-dues-title" className="w-full max-w-md space-y-4 rounded-xl bg-[rgb(var(--background-primary))] p-6 shadow-xl">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="previous-dues-title" className="w-full max-w-md space-y-4 rounded-xl bg-[rgb(var(--background-primary))] p-6 shadow-xl">
         <div>
           <h3 id="previous-dues-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h3>
           <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{k('sub')}</p>
