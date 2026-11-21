@@ -80,6 +80,7 @@ export {
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
   agreementsService,
 } from './services/agreements.service'
 export type { AgreementListParams, AgreementListResponse } from './services/agreements.service'
@@ -214,6 +215,7 @@ export {
   useCreateAgreement,
   useActivateAgreement,
   useCancelAgreement,
+  useUpdateAgreement,
 } from './hooks/useAgreements'
 
 export {

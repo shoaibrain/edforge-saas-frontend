@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest'
+import type { AgreementDetail, FeeStructure } from '@edforge/types'
+import { changeDto, changeView, draftOf } from '../change-model'
+
+const detail = {
+  id: 'agr', version: 4, status: 'active', effectiveFrom: '2026-04-14', effectiveTo: '2027-04-13',
+  studentIds: ['sita', 'anu'], coveredFeeTypes: ['transport', 'hostel'], notes: 'Signed at the office.',
+  terms: { agreementType: 'fixed_total', totalAmount: 100000, allocation: [{ studentId: 'sita', amount: 50000 }, { studentId: 'anu', amount: 50000 }] },
+  students: [
+    { studentId: 'sita', resolved: true, progress: { allocation: 50000, billed: 30000, paid: 30000, outstanding: 0, notYetBilled: 20000, invoiceCount: 1 } },
+    { studentId: 'anu', resolved: true, progress: { allocation: 50000, billed: 30000, paid: 30000, outstanding: 0, notYetBilled: 20000, invoiceCount: 1 } },
+  ],
+  relatedInvoices: [{ invoiceId: 'i1', invoiceNumber: 'INV-1', status: 'paid', amount: 60000, issuedDate: '2026-08-01' }],
+} as unknown as AgreementDetail
+const structures = [
+  { id: 'tr', feeType: 'transport', name: 'Transport', amount: 1000, frequency: 'monthly', isActive: true, gradeLevels: [] },
+  { id: 'ho', feeType: 'hostel', name: 'Hostel', amount: 3000, frequency: 'monthly', isActive: true, gradeLevels: [] },
+] as unknown as FeeStructure[]
+const grades = new Map<string, string | undefined>()
+const today = '2026-12-16'
+
+describe('Change terms', () => {
+  it('starts from version 1 with what it still has to bill, and refuses an unchanged version 2', () => {
+    const d = { ...draftOf(detail, today), why: 'Anu left the hostel' }
+    expect(d.rest).toBe(40000)
+    expect(changeView(detail, d, structures, grades, 'ad', today).blocks).toEqual(['unchanged'])
+  })
+
+  it('keeps what each child was billed and shares the new rest like standard', () => {
+    const d = { ...draftOf(detail, today), rest: 30000, why: 'Anu left the hostel' }
+    const v = changeView(detail, d, structures, grades, 'ad', today)
+    expect(v.blocks).toEqual([])
+    expect(v.restV2).toBe(30000)
+    expect(v.children.map((c) => c.totalV2)).toEqual([45000, 45000])
+    const dto = changeDto(detail, d, v)
+    expect(dto).toMatchObject({ version: 4, agreementType: 'fixed_total', terms: { totalAmount: 90000 } })
+    expect(dto.studentIds).toBeUndefined()
+    expect(dto.notes).toBe('Signed at the office.\nv5: Anu left the hostel')
+  })
+
+  it('sends studentIds and coveredFeeTypes only when they change', () => {
+    const d = { ...draftOf(detail, today), feeTypes: ['transport'], studentIds: ['sita'], rest: 10000, why: 'Anu left the school' }
+    const dto = changeDto(detail, d, changeView(detail, d, structures, grades, 'ad', today))
+    expect(dto).toMatchObject({ studentIds: ['sita'], coveredFeeTypes: ['transport'], terms: { allocation: [{ studentId: 'sita', amount: 40000 }] } })
+  })
+
+  it('a change from a day already billed waits on the backend; a later day writes now', () => {
+    const base = { ...draftOf(detail, today), rest: 30000, why: 'From Shrawan', from: 'date' as const }
+    expect(changeView(detail, { ...base, fromDate: '2026-07-17' }, structures, grades, 'ad', today)).toMatchObject({ billedAfter: 1, action: 'pending' })
+    expect(changeView(detail, { ...base, fromDate: '2026-12-16' }, structures, grades, 'ad', today)).toMatchObject({ billedAfter: 0, action: 'patch' })
+  })
+
+  it('asks for a reason and keeps the day inside the term', () => {
+    const d = { ...draftOf(detail, today), rest: 30000, from: 'date' as const, fromDate: '2027-05-01', why: 'no' }
+    expect(changeView(detail, d, structures, grades, 'ad', today).blocks).toEqual(['date', 'reason'])
+  })
+})
