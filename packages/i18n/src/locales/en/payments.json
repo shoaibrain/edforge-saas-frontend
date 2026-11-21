@@ -1332,7 +1332,7 @@
     },
     "owed": {
       "title": "What's owed",
-      "order": "In the order Record Payment fills them",
+      "order": "In the order Take a payment fills them",
       "previousBalance": "Previous dues",
       "previousAsOf": "Set as of {{date}}",
       "beforeEdforge": "Before EdForge",

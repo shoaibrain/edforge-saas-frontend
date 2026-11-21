@@ -1332,7 +1332,7 @@
     },
     "owed": {
       "title": "तिर्न बाँकी",
-      "order": "भुक्तानी दर्ताले भर्ने क्रममा",
+      "order": "भुक्तानी लिँदा भरिने क्रममा",
       "previousBalance": "अघिल्लो बक्यौता",
       "previousAsOf": "{{date}} सम्मको",
       "beforeEdforge": "EdForge भन्दा पहिलेको",
