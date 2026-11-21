@@ -3273,7 +3273,10 @@
       "type": "Type",
       "anyType": "Any type",
       "grade": "Grade",
-      "anyGrade": "Any grade"
+      "anyGrade": "Any grade",
+      "view": "Show as",
+      "byFee": "By fee",
+      "sheet": "Price sheet"
     },
     "chips": {
       "label": "Fees",
@@ -3395,6 +3398,29 @@
       "none": "No fees for {{year}} yet.",
       "filtered": "No fees match.",
       "clear": "Show every fee"
+    },
+    "sheet": {
+      "per": "Amounts per",
+      "year": "A year",
+      "term": "A term",
+      "month": "A month",
+      "caption": "What a child in each grade pays",
+      "print": "Print fee schedule",
+      "title": "Price sheet: fees by grade",
+      "perYear": "{{amount}} / year",
+      "optIn": "opt in, not in the totals",
+      "none": "none",
+      "total": {
+        "year": "A year at school",
+        "term": "A term at school",
+        "month": "A month at school"
+      },
+      "totalSub": "every child pays",
+      "totalSpread": "yearly fees spread evenly",
+      "note": "Not in the totals: admission for a new child, transport by zone, uniform when ordered. Tax is included. Discounts and scholarships come off each family's bill, not this sheet.",
+      "printTitle": "Fee schedule {{year}}",
+      "printSub": "Printed {{date}} · amounts {{per}}",
+      "popup": "Allow pop-ups for this site to print the fee schedule."
     }
   }
 }

@@ -15,19 +15,21 @@ import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import type { FeeStructure } from '@edforge/types'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, SearchPill, YearChip, buttonVariants, cn } from '@edforge/ui'
+import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicYears, useCreateFeeStructure, useFeeStructures, useSchoolAgreements, useUpdateFeeStructure, useYearInvoices } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../hooks/useSchoolGradeOptions'
-import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, usageByFamily, type CatalogEntry, type FeesSearch } from '../../lib/finance'
+import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, usageByFamily, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { FeesBand } from '../../components/configuration/fees-page/FeesBand'
 import { FeesList } from '../../components/configuration/fees-page/FeesList'
 import { FeeQuickLook, type FeeAction } from '../../components/configuration/fees-page/FeeQuickLook'
 import { FeeActionDialog } from '../../components/configuration/fees-page/FeeActionDialog'
+import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
+import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
 import { FeeStructureForm, type FeeStructureFormData } from '../../components/configuration/FeeStructureForm'
 
@@ -92,6 +94,19 @@ export default function FeeStructuresPage() {
   const searching = !!search.q?.trim()
   const filtered = searching || !!search.flag || !!search.grade || !!search.type || chip !== 'in_use'
   const showing = searching ? k('showing.search') : search.flag ? k('showing.flag', { what: k(`flags.short.${search.flag}`) }) : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
+  const per: SheetPer = search.per ?? 'year'
+  const printSheet = () => {
+    const opened = printFeeSchedule({
+      title: k('sheet.printTitle', { year: year?.name ?? '' }),
+      subtitle: k('sheet.printSub', { date: dayLabel(today, calendar, lang), per: k(`sheet.${per}`).toLowerCase() }),
+      model: sheetModel(view, gradeCodes, per, (e) => `${money(perBill(e.fee))} ${k(`per.${e.fee.frequency}`)}`),
+      grades: gradeCodes,
+      gradeLabel,
+      money,
+      labels: { fee: k('table.fee'), perYear: (a) => k('sheet.perYear', { amount: a }), none: k('sheet.none'), total: k(`sheet.total.${per}`), optIn: k('sheet.optIn'), group: (g) => k(`groups.${g}`), note: k('sheet.note') },
+    })
+    if (!opened) toast.error(k('sheet.popup'))
+  }
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
 
   const formYears = years.map((y) => ({ id: y.yearId, name: y.name, status: y.status, isCurrent: y.isCurrent }))
@@ -208,7 +223,24 @@ export default function FeeStructuresPage() {
           options={[{ value: '', label: k('toolbar.anyGrade') }, ...gradeCodes.map((g) => ({ value: g, label: gradeLabel(g) }))]}
           onChange={(v) => set({ grade: v || undefined, sel: undefined })}
         />
+        <span className="flex-1" />
+        <Tabs
+          variant="segmented"
+          aria-label={k('toolbar.view')}
+          value={search.view ?? 'list'}
+          onChange={(v) => set({ view: v === 'sheet' ? 'sheet' : undefined, sel: undefined })}
+          tabs={[{ id: 'list', label: k('toolbar.byFee') }, { id: 'sheet', label: k('toolbar.sheet') }]}
+        />
       </div>
+
+      {search.view === 'sheet' ? (
+        ready ? (
+          <FeesSheet view={view} grades={gradeCodes} per={per} onPer={(p) => set({ per: p === 'year' ? undefined : p })} gradeLabel={gradeLabel} money={money} selectedGrade={search.grade} onPrint={printSheet} />
+        ) : (
+          <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
+        )
+      ) : (
+      <>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={k('chips.label')} className="flex flex-wrap gap-2">
@@ -261,6 +293,8 @@ export default function FeeStructuresPage() {
             </div>
           )}
         </div>
+      )}
+      </>
       )}
 
       {form && (
