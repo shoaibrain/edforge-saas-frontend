@@ -25,7 +25,7 @@ import FinanceReceiptPage from './routes/billing/payments/receipt'
 import StudentAccountsPage from './routes/billing/accounts/index'
 import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
-import { EditFeePage, NewFeePage } from './routes/configuration/fee-structure-form'
+import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
 import { validateAccountsSearch, validateAgreementsSearch, validateFeesSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
@@ -224,6 +224,12 @@ const editFeeRoute = createRoute({
     component: EditFeePage,
 })
 
+const priceFeeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/fee-structures/$feeId/price',
+    component: PriceFeePage,
+})
+
 // Configuration > Payment Gateways
 const paymentGatewaysRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -293,6 +299,7 @@ const routeTree = rootRoute.addChildren([
     feeStructuresRoute,
     newFeeRoute,
     editFeeRoute,
+    priceFeeRoute,
     paymentGatewaysRoute,
     // Legacy redirects
     dashboardRedirect,

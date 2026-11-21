@@ -3360,7 +3360,8 @@
       "noteCopies_other": "This fee exists {{count}} times. A family can be billed for more than one: keep one and retire the extra copies.",
       "noteQuarterly": "Quarterly bills 4 times a year. Billing by the school's own terms needs the backend (edforge#1515).",
       "noteTax": "This fee carries tax, so an agreement can't give it a special price.",
-      "noteRetired": "Retired: no new bills. Every bill it made stays."
+      "noteRetired": "Retired: no new bills. Every bill it made stays.",
+      "price": "Change price"
     },
     "dialog": {
       "cancel": "Cancel",
@@ -3522,5 +3523,65 @@
       "fromRequired": "Pick when it starts",
       "toAfterFrom": "Must be after the start"
     }
+  },
+  "priceChange": {
+    "title": "Change the price of {{name}}",
+    "meta_one": "v{{version}} since {{date}} · billed to 1 child this year",
+    "meta_other": "v{{version}} since {{date}} · billed to {{count}} children this year",
+    "newPrice": "New price",
+    "now": "Now",
+    "new": "New",
+    "quick": "Quick",
+    "per": {
+      "monthly": "a month",
+      "quarterly": "a quarter",
+      "annual": "a year",
+      "one_time": "once"
+    },
+    "diff": "{{sign}}{{amount}} · {{sign}}{{pct}}%",
+    "from": "From",
+    "fromHelp": "The first day of a month not billed yet, so no bill mixes two prices. A later month needs the backend (edforge#1512).",
+    "fromMonth": "{{month}} 1",
+    "nextBills": "next bills",
+    "why": "Why",
+    "whyHelp": "Kept with the price history; families see only the new price",
+    "yearTitle": "The year, month by month",
+    "yearAria": "{{before}} until {{month}}, then {{after}}",
+    "faded": "Faded: already billed",
+    "changes": "What changes",
+    "keepIssued_one": "1 invoice already issued keeps {{amount}}.",
+    "keepIssued_other": "{{count}} invoices already issued keep {{amount}}.",
+    "keepIssuedSub": "Nothing a family has been billed changes.",
+    "nextBills2": "Bills from {{month}} use {{amount}}.",
+    "extra_one": "1 child, {{bills}} bills left: about {{amount}} {{dir}} this year.",
+    "extra_other": "{{count}} children, {{bills}} bills left: about {{amount}} {{dir}} this year.",
+    "more": "more",
+    "less": "less",
+    "drafts_one": "1 draft is still at {{amount}}.",
+    "drafts_other": "{{count}} drafts are still at {{amount}}.",
+    "draftsSub": "Re-price or cancel them in Invoices, or they go out at the old price.",
+    "agreements_one": "1 child on an agreement keeps the agreed amount.",
+    "agreements_other": "{{count}} children on agreements keep the agreed amount.",
+    "noAgreements": "No agreement replaces this fee.",
+    "blocks": {
+      "amount": "Enter a new price above 0",
+      "reason": "Say why in at least 5 characters",
+      "later": "A price from {{month}} 1 needs the backend. Pick the next bills, or wait for edforge#1512.",
+      "billedAhead_one": "1 invoice is already made for {{month}} or later. Today a new price applies at once, so it can't start from {{month}} 1.",
+      "billedAhead_other": "{{count}} invoices are already made for {{month}} or later. Today a new price applies at once, so it can't start from {{month}} 1.",
+      "inactive": "This fee is retired. Bring it back first."
+    },
+    "errors": {
+      "amount": "Enter a new price above 0, at most 2 decimals",
+      "reason": "Say why in at least 5 characters"
+    },
+    "submit": "Change price from {{month}} 1",
+    "submitNoMonth": "Change price",
+    "cancel": "Cancel",
+    "footnote": "Anyone who can edit billing can change a price. The reason and who changed it are kept in the price history. A fee billed this year can be retired, not deleted.",
+    "laterFeature": "A new price from a later month",
+    "notCurrent": "Someone changed this fee meanwhile. Reload and try again.",
+    "failed": "That didn't save. Try again.",
+    "done": "{{name}} is {{amount}} from {{month}} 1"
   }
 }
