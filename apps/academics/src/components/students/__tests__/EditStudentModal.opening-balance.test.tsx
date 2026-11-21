@@ -125,14 +125,14 @@ describe('previous-balance editor (FIN-6.6)', () => {
     fireEvent.change(field('openingBalance'), { target: { value: '1800' } })
     await save()
     // Approvers see no up-front hint, so this text is the field error.
-    await waitFor(() => expect(screen.getByText('Only a Principal or a tenant administrator can lower a previous balance.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Only a Principal or a tenant administrator can lower previous dues.')).toBeTruthy())
     expect(field('openingBalance').closest('div')?.parentElement?.textContent).toContain('Only a Principal')
   })
 
   it('someone who is not an approver cannot lower it: nothing is sent', async () => {
     h.approver = false
     renderModal()
-    expect(screen.getByText('Only a Principal or a tenant administrator can lower a previous balance.')).toBeTruthy()
+    expect(screen.getByText('Only a Principal or a tenant administrator can lower previous dues.')).toBeTruthy()
     fireEvent.change(field('openingBalance'), { target: { value: '1800' } })
     await save()
     expect(h.setOB).not.toHaveBeenCalled()
@@ -164,7 +164,7 @@ describe('previous-balance editor (FIN-6.6)', () => {
     renderModal()
     fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
     await save()
-    await waitFor(() => expect(screen.getByText('The previous balance could not be saved. Try again.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('The previous dues could not be saved. Try again.')).toBeTruthy())
     await save()
     await waitFor(() => expect(h.setOB).toHaveBeenCalledTimes(2))
     fireEvent.change(field('openingBalance'), { target: { value: '2600' } })

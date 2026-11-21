@@ -913,9 +913,9 @@
     "refundRefused": {
       "exceeds": "That is more than is left to refund on this payment ({{amount}}). The figures have been refreshed.",
       "notEligible": "This payment can no longer be refunded (it is {{status}}). The figures have been refreshed.",
-      "splitPartial": "This payment also settled a previous balance, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
+      "splitPartial": "This payment also settled previous dues, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
       "multiTargetPartial": "This payment covers several invoices, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
-      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead.",
+      "previousBalance": "This payment only settled previous dues and has no invoice, so it cannot be refunded. Void it instead.",
       "singleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Choose Return money instead.",
       "notAdjustable": "This invoice's charge cannot be lowered by that amount (it is cancelled, written off or has less paid). Choose Return money instead.",
       "adjustmentsDisabled": "Lowering the charge is not turned on for this school yet, so that option is no longer offered. Refund with Return money instead.",
@@ -980,7 +980,7 @@
       "recoveredNote": "This payment was recorded before the connection dropped."
     },
     "allocation": {
-      "previousBalance": "Previous balance",
+      "previousBalance": "Previous dues",
       "voidedKeyRetry": "Press Record again to record this as a new payment."
     },
     "family": {
@@ -991,8 +991,8 @@
         "unknownInvoice": "An amount was entered for something that is no longer listed. Reload and try again.",
         "minTwo": "A family payment needs at least 2 rows — use One student mode to pay a single invoice.",
         "maxApplications": "One payment can cover at most 20 rows — split it into more than one payment.",
-        "previousBalanceOverAllocated": "An amount exceeds what remains of a previous balance.",
-        "singleInvoiceOtherStudent": "One invoice can be paid together with that student's own previous balance only. Add a second invoice, or record the sibling's previous balance separately."
+        "previousBalanceOverAllocated": "An amount exceeds what remains of a child's previous dues.",
+        "singleInvoiceOtherStudent": "One invoice can be paid together with that student's own previous dues only. Add a second invoice, or record the sibling's previous dues separately."
       }
     },
     "paidDateFuture": "The date paid can't be after today.",
@@ -1332,7 +1332,7 @@
     },
     "owed": {
       "title": "What's owed",
-      "order": "In the order Record Payment fills them",
+      "order": "In the order Take a payment fills them",
       "previousBalance": "Previous dues",
       "previousAsOf": "Set as of {{date}}",
       "beforeEdforge": "Before EdForge",
@@ -1348,7 +1348,7 @@
       "nothing": "Nothing owed.",
       "mismatch": "These add up to {{amount}}; the account balance is {{balance}}.",
       "loadFailed": "Couldn't load the open invoices.",
-      "unexplained": "No open invoices or previous balance, yet the account balance is {{balance}}. The ledger shows how it got there."
+      "unexplained": "No open invoices or previous dues, yet the account balance is {{balance}}. The ledger shows how it got there."
     },
     "ledger": {
       "tab": "Ledger",
@@ -1387,8 +1387,8 @@
         "void": "Payment voided",
         "writeOff": "Written off",
         "cancelled": "Invoice cancelled",
-        "previous": "Previous balance",
-        "previousChanged": "Previous balance changed",
+        "previous": "Previous dues",
+        "previousChanged": "Previous dues changed",
         "adjustment": "Adjustment"
       },
       "kindAcross": "{{kind}} · in {{count}} part",
@@ -1474,30 +1474,6 @@
       "customHint": "Choose a start and end date",
       "download": "Download",
       "preparing": "Preparing…"
-    },
-    "row": {
-      "overdue": "Overdue",
-      "notYetDue": "Not yet due",
-      "previousBalance": "Previous balance",
-      "nothing": "Nothing",
-      "lateSub": "{{count}} invoice · oldest {{days}} days late",
-      "lateSub_other": "{{count}} invoices · oldest {{days}} days late",
-      "nextDue": "Next due {{date}}",
-      "barLabel": "Of {{total}} owed: {{overdue}} overdue, {{due}} not yet due, {{previous}} previous balance",
-      "nextToCollect": "Next to collect",
-      "more": "{{count}} more on the account",
-      "more_other": "{{count}} more on the account",
-      "owedNow": "Owed now",
-      "nothingOwed": "No open invoices and no previous balance.",
-      "inCredit": "In credit",
-      "inCreditSub": "The school owes this student",
-      "inCreditBody": "Nothing to collect. Open the account to see where the credit came from.",
-      "balance": "Balance",
-      "openAccount": "Open account",
-      "openAccountFor": "Open {{name}}'s account",
-      "recordPayment": "Record payment",
-      "loadFailed": "Couldn't load the open invoices.",
-      "tryAgain": "Try again"
     },
     "agreement": {
       "title": "Agreement",
@@ -1586,7 +1562,7 @@
       "appliedTo": "Applied to",
       "settled": "settled in full",
       "invoiceTotal": "Invoice total",
-      "withPrevious": "includes a previous balance",
+      "withPrevious": "includes previous dues",
       "invoicesOnly": "spread across invoices",
       "invoiceBalance": "Invoice balance",
       "stillOwingShort": "still owing"
@@ -1709,7 +1685,7 @@
       "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
       "reversal_on_written_off": "Voiding or refunding a payment on a written-off invoice needs the school's Principal or a tenant administrator."
     },
-    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous balance was carried in (its as-of date). Pick a later date, or change the previous balance's as-of date.",
+    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous dues were carried in (their as-of date). Pick a later date, or change the as-of date of the previous dues.",
     "agreementOverrideReasonRequired": "An agreement override needs a reason of at least 10 characters.",
     "agreementAlreadyPriced": "These fees are already billed under the agreement this term. An override cannot bill them again.",
     "feePricedByAgreement": "This fee is already billed by an agreement invoice this term, so it is not billed again at the catalog price.",
@@ -1740,8 +1716,8 @@
       "invoice_cancelled": "Invoice cancelled",
       "invoice_written_off": "Invoice written off",
       "invoice_charge_adjusted": "Charge adjusted",
-      "opening_balance_set": "Previous balance set",
-      "opening_balance_revised": "Previous balance revised",
+      "opening_balance_set": "Previous dues set",
+      "opening_balance_revised": "Previous dues revised",
       "refund_request_created": "Refund requested",
       "refund_request_approved": "Refund approved",
       "refund_request_rejected": "Refund rejected",
@@ -1804,10 +1780,10 @@
     "students_other": "{{count}} students",
     "invoices": "{{count}} invoice",
     "invoices_other": "{{count}} invoices",
-    "previousBalance": "Previous balance",
-    "previousBalanceAsOf": "Previous balance · as of {{date}}",
-    "previousBalances": "{{count}} previous balance",
-    "previousBalances_other": "{{count}} previous balances"
+    "previousBalance": "Previous dues",
+    "previousBalanceAsOf": "Previous dues · as of {{date}}",
+    "previousBalances": "Previous dues of {{count}} child",
+    "previousBalances_other": "Previous dues of {{count}} children"
   },
   "serverSearch": {
     "partial": "Showing matches from the records searched so far; more may exist.",
@@ -2464,7 +2440,7 @@
       "paying": "Paying now",
       "left": "Left",
       "include": "Pay {{what}}",
-      "opening": "Earlier balance",
+      "opening": "Previous dues",
       "broughtForward": "brought forward",
       "partPaid": "part paid",
       "daysLate_one": "{{count}} day late",
@@ -2605,7 +2581,7 @@
     },
     "showing": {
       "chip": "Showing {{what}}",
-      "flag": "Showing agreements that {{what}}",
+      "flag": "Showing: {{what}}",
       "search": "Search results across every agreement"
     },
     "legend": {
@@ -3082,9 +3058,11 @@
       "other": "Other balance"
     },
     "grades": {
-      "label": "By grade",
-      "caption": "Late in red. Pick one to show those children.",
-      "bar": "{{grade}}: {{owed}} owed, {{late}} late"
+      "label": "Most late",
+      "caption": "Most late first. Pick one to show those children.",
+      "bar": "{{grade}}: {{owed}} owed, {{late}} late",
+      "more_one": "Most late first. {{count}} more grade in the Grade filter.",
+      "more_other": "Most late first. {{count}} more grades in the Grade filter."
     },
     "todo": {
       "label": "To do",
@@ -3149,7 +3127,8 @@
       "never": "Never",
       "other": "{{amount}} not on an open invoice",
       "ageBarPrevious": "Not due {{notDue}}, late {{late}}, previous dues {{previous}}",
-      "previousOnly": "Previous dues only"
+      "previousOnly": "Previous dues only",
+      "inclPrevious": "incl. {{amount}} previous dues"
     },
     "footer": {
       "range": "{{from}}–{{to}} of {{total}}",

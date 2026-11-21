@@ -89,12 +89,19 @@ describe('Student accounts', () => {
     expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId', params: { studentId: 'aahil' } })
   })
 
-  it('shows previous dues (the carried-forward balance) on the row, also beside the quick look', () => {
+  it('shows previous dues (the carried-forward balance) inside what the child owes, also beside the quick look', () => {
     h.search = { sel: 'aahil' }
     render(<Page />)
-    expect(screen.getByRole('columnheader', { name: 'accountsList.table.previous' })).toBeInTheDocument()
     const rita = screen.getAllByRole('row').find((r) => r.textContent?.includes('Rita Gurung'))!
+    expect(rita).toHaveTextContent(/accountsList\.table\.inclPrevious:\{"amount":"[^"]*9,000/)
     expect(rita).toHaveTextContent('accountsList.table.previousOnly')
-    expect(rita).toHaveTextContent('9,000')
+  })
+
+  it('ranks the grades with the most late money, not every grade', () => {
+    render(<Page />)
+    const list = screen.getByRole('list', { name: 'accountsList.grades.label' })
+    expect(within(list).getAllByRole('button').length).toBeLessThanOrEqual(4)
+    // Aahil's 93,200 late puts his grade first.
+    expect(within(list).getAllByRole('button')[0].getAttribute('aria-label')).toMatch(/"late":"[^"]*93,200"/)
   })
 })

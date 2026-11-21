@@ -1,6 +1,7 @@
 /**
  * The Student accounts band: what is owed now by how late, previous dues
- * apart; owed by grade (a grade filters the list); and the to-do flags.
+ * apart; the grades with the most late money (a grade filters the list; the
+ * Grade filter has every grade); and the to-do flags.
  */
 import { useTranslation } from '@edforge/i18n'
 import { Flag, PulseBand, PulseSection, StackBar, cn } from '@edforge/ui'
@@ -36,10 +37,15 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
     { id: 'other', value: b.other, tone: 'rest' as const },
     { id: 'previous', value: b.previous, tone: 'violet' as const },
   ]
-  const top = Math.max(1, ...(loading ? [] : b.byGrade).map((g) => g.owed))
   // Grades and flags read ages and repeats: nothing shows until they are in.
   const flags = loading ? [] : FLAGS.filter((f) => view.flags[f.id] > 0)
-  const byGrade = loading ? [] : b.byGrade
+  // The grades with the most late money, never every grade: the Grade filter lists them all.
+  const ranked = loading ? [] : [...b.byGrade].sort((x, y) => y.late - x.late || y.owed - x.owed)
+  const top4 = ranked.slice(0, 4)
+  const picked = ranked.find((g) => g.grade === search.grade)
+  const shown = picked && !top4.includes(picked) ? [...top4.slice(0, 3), picked] : top4
+  const hidden = Math.max(0, ranked.length - shown.length)
+  const top = Math.max(1, ...shown.map((g) => g.owed))
   return (
     <PulseBand
       label={k('band')}
@@ -65,27 +71,39 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
         <StackBar label={ages.map((a) => `${k(`owed.${a.id}`)} ${money(a.value)}`).join(', ')} parts={ages.map((a) => ({ value: a.value, tone: a.tone }))} />
         <span className="mt-1 block text-xs text-[rgb(var(--text-tertiary))]">{k('owed.note')}</span>
       </PulseSection>
-      <PulseSection tone="blue" label={k('grades.label')} caption={k('grades.caption')}>
-        <span className="flex h-16 items-end gap-1" role="group" aria-label={k('grades.label')}>
-          {byGrade.map((g) => {
+      <PulseSection
+        tone="blue"
+        label={k('grades.label')}
+        caption={loading ? undefined : hidden > 0 ? k('grades.more', { count: hidden }) : k('grades.caption')}
+      >
+        <ul className="flex flex-col gap-1.5" aria-label={k('grades.label')}>
+          {shown.map((g) => {
             const on = search.grade === g.grade
+            const label = k('grades.bar', { grade: gradeLabel(g.grade), owed: money(g.owed), late: money(g.late) })
             return (
-              <button
-                key={g.grade}
-                type="button"
-                aria-pressed={on}
-                title={k('grades.bar', { grade: gradeLabel(g.grade), owed: money(g.owed), late: money(g.late) })}
-                aria-label={k('grades.bar', { grade: gradeLabel(g.grade), owed: money(g.owed), late: money(g.late) })}
-                onClick={() => onGrade(g.grade)}
-                className={cn('flex h-full min-w-6 flex-1 flex-col justify-end gap-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', on && 'bg-[rgb(var(--crayon-blue-soft))]')}
-              >
-                <span className="block w-full rounded-t bg-[rgb(var(--crayon-blue))]" style={{ height: `${Math.max(4, ((g.owed - g.late) / top) * 100)}%` }} />
-                <span className="block w-full bg-[rgb(var(--state-danger-fg))]" style={{ height: `${(g.late / top) * 100}%` }} />
-                <span className="truncate text-2xs text-[rgb(var(--text-tertiary))]">{gradeLabel(g.grade)}</span>
-              </button>
+              <li key={g.grade}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={label}
+                  title={label}
+                  onClick={() => onGrade(g.grade)}
+                  className={cn(
+                    'grid w-full grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 py-0.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
+                    on ? 'bg-[rgb(var(--crayon-blue-soft))]' : 'hover:bg-[rgb(var(--background-tertiary)/0.6)]',
+                  )}
+                >
+                  <span className="truncate font-medium text-[rgb(var(--text-primary))]">{gradeLabel(g.grade)}</span>
+                  <span className="flex h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
+                    <span className="block h-full bg-[rgb(var(--crayon-red))]" style={{ width: `${(g.late / top) * 100}%` }} />
+                    <span className="block h-full bg-[rgb(var(--crayon-blue))]" style={{ width: `${((g.owed - g.late) / top) * 100}%` }} />
+                  </span>
+                  <span className="tabular-nums text-[rgb(var(--text-secondary))]">{short(g.late > 0 ? g.late : g.owed)}</span>
+                </button>
+              </li>
             )
           })}
-        </span>
+        </ul>
       </PulseSection>
       <PulseSection tone="orange" label={k('todo.label')} caption={loading ? undefined : flags.length ? k('todo.caption') : k('todo.none')}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('todo.label')}>
