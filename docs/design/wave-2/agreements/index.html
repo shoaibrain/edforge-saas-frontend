@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance: agreements and student accounts · Wave 2 design export</title>
+<link rel="stylesheet" href="edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-gold-ink,#6b4e0b)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);font-size:14px;line-height:21px;margin:0 0 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Finance: agreements and student accounts</h1>
+<p class="meta">Agreements: special terms a family agreed with the school, and how they are holding · Making and changing an agreement: standard price against agreed, always in view · Student accounts: every child&#x27;s balance, how late, and the family beside</p>
+<p class="meta"><b>Status:</b> Approved 2026-11-21 after one comment round (an agreement settles what it left open before it ends), and built as stacked PRs G0–G8 (frontend #586–#594) into the Wave 2 epic <code>design/wave-2-agreements</code><br>
+<b>Implementation plan:</b> <a href="../specs/agreements-accounts-implementation-plan.md">../specs/agreements-accounts-implementation-plan.md</a><br>
+<b>Routes:</b> /finance/agreements, /finance/agreements/:id, /finance/agreements/:id/change, /finance/agreements/create, /finance/accounts, /finance/accounts/:studentId<br>
+<b>Themes:</b> each board is exported in Daylight (<code>Name.html</code>) and Dusk (<code>Name.dark.html</code>).</p>
+<h2>Boards</h2>
+<div class="boards">
+<div class="board"><b><a href="Main.html">Agreements · who is on special terms, and are they paying</a></b><span><a href="Main.html">Daylight</a> · <a href="Main.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="AgreementPage.html">Agreement · one family, its children, its money, its story</a></b><span><a href="AgreementPage.html">Daylight</a> · <a href="AgreementPage.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="AgreementCancel.html">Agreement · end it, after settling what it left open</a></b><span><a href="AgreementCancel.html">Daylight</a> · <a href="AgreementCancel.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="AgreementNew.html">New agreement · one page, standard against agreed</a></b><span><a href="AgreementNew.html">Daylight</a> · <a href="AgreementNew.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="AgreementChange.html">Change terms · version 2, from a date</a></b><span><a href="AgreementChange.html">Daylight</a> · <a href="AgreementChange.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="Accounts.html">Student accounts · who owes, how late, since when</a></b><span><a href="Accounts.html">Daylight</a> · <a href="Accounts.dark.html">Dusk</a></span></div>
+<div class="board"><b><a href="Account.html">Student account · one child, the family beside</a></b><span><a href="Account.html">Daylight</a> · <a href="Account.dark.html">Dusk</a></span></div>
+</div>
+<h2>Canvas notes</h2>
+<div class="note" id="note-found">FOUND IN THE APP (walked live 21 Nov 2026 on the Scoggins test school, every control opened, nothing saved; the pilot school&#x27;s list read only)
+
+Agreements list
+• Four boxed KPI cards: In force 2 · covering 5 students; Agreed in force NPR 3,20,000; Still owed &quot;NPR 3,03,000.00&quot; (paisa beside whole rupees, and it wraps on the pilot&#x27;s 12,49,915.00); Drafts waiting &quot;None, for a tenant admin to activate&quot;.
+• 11 agreements: 2 active, 9 cancelled, 6 of them smoke tests (&quot;WAVE smoke (test)&quot;, payer &quot;QA Test Payer&quot;, child &quot;Zz&quot;). Nothing flags test records.
+• Status filter: In force, Draft, Cancelled, Expired. Superseded is missing, so a changed agreement&#x27;s old version can&#x27;t be found.
+• Search finds by child name (Aashik → Chaudhary siblings). No filter for late, not billed yet or ending soon; the summary counts only active and draft.
+• Term is two AD dates; the pilot school&#x27;s 41 rows all read &quot;17/11/2026 – 14/04/2027&quot;, so the column says nothing.
+• Nothing sets agreed against the standard fees it replaces.
+
+One agreement (Chaudhary siblings: 2 children, Tuition, NPR 20,000)
+• Five boxed cards (Agreed, Billed, Collected 85%, Outstanding 3,000 · 36 days late, Not yet billed).
+• Per child: share (60% / 40%), paid/due bar, invoice number; &quot;Record payment&quot; opens Take a payment for that child. An invoice can carry other fees too (&quot;NPR 12,900 · + NPR 900 other fees&quot;); figures count only the agreement&#x27;s share.
+• ⋯ offers Copy agreement ID and Cancel agreement… only. The server can make version 2 of an active agreement, but nothing in the UI reaches it.
+• Cancel asks for a reason (≥ 5 characters) and says well what follows: priced invoices keep their amounts, new bills go back to standard, it can&#x27;t be reactivated.
+• A cancelled one gets a banner (when, by whom, after 63 days, no reason) and &quot;New agreement for these students&quot;.
+• History: invoices issued and Activated; agreements made before the audit trail say so.
+
+New agreement
+• Five sections and a checklist; Save as draft only, a tenant admin activates later.
+• Picking a child does not bring the payer, the family or brothers and sisters. Enter on a suggestion shows the name but does not add the child (the checklist stays &quot;No students yet&quot;).
+• Fee chips show the standard rate per billing cycle (&quot;Transport NPR 900 · Monthly&quot;, &quot;Examination NPR 2,000 · Quarterly&quot;); Tuition is refused (&quot;Has tax, so an agreement can&#x27;t replace it&quot;). The price grid asks a TERM amount per child and fee but never shows what standard would bill for that term.
+• Term quick picks: the academic year, or the rest of it (Mangsir 6 – Chaitra 29, 144 days). Payment plan is a label only.
+• The name is made for you (&quot;Aadarsh Mahato 2083-academic-year&quot;).
+
+Student accounts (292 accounts)
+• Four boxed cards: 292 · NPR 54.2L incl. previous dues · Fully paid 4 · With balance 288.
+• Balance filter has one option (&quot;owed&quot;); search by name; sorted by name only. Three &quot;Aakash Kumar Sah&quot;, two &quot;Aafrin Khatun&quot;: no student number or family to tell them apart.
+• Amounts carry .00 everywhere; some have paisa (57,388.87).
+• Expanding a row shows overdue with its age, the next invoices to collect, Record payment, Statement, Open account: the most useful part of the page is hidden behind a chevron.
+
+One account (Aahil Ansari, Grade 3)
+• Four boxed cards; What&#x27;s owed lists 5 open invoices, all &quot;Admission Fee&quot; (one 190 days late, four 46–47 days): the same fee billed five times, and nothing on the page says so.
+• Ledger opens on This month with a summary (brought forward + charges − payments) and entries; a 4-part cheque payment groups into one row. Invoices tab: All 14 · Open 5 · Paid 5 · Drafts 3 · Cancelled 1.
+• The cancelled family agreement shows as a side card (share 15,000, all paid). His brother Abdul, on the same agreement, is nowhere on the page.
+• Statement: This month, Last month, This year, All, Dates, Download. ⋯ offers Copy link only.</div>
+<div class="note" id="note-model">THE DATA, AS IT IS TODAY (shoaibrain/edforge main)
+
+Agreement (FB / FIN-AG): title, payer {name, phone, email} as a snapshot (not a guardian link), familyId (snapshot), studentIds 1–30, coveredFeeTypes (the fees it replaces), effectiveFrom/To (≤ 400 days), billingFrequency (a label only), terms:
+• fixed_total: one total, allocated per child (must add up).
+• per_student: one line per child × covered fee type.
+Status draft → active → superseded | cancelled; expired is shown for an active one past its end date. One active agreement per child (lock). Each financial change to an active agreement is a new version: new id, versionParentId, termsVersion+1, old one superseded; the chain id ties every version and every invoice it priced.
+
+Billing: generation drops the catalog fees of a covered type and bills ONE line per child at the agreed amount (per term), stamped with agreementId/version/termsHash. Cancel flips the status only: issued invoices stay owed, later bills go back to standard, and a fee already billed under the agreement this term is not billed again.
+
+Who: every agreement read needs billing:manage; activation and any re-version need a TenantAdmin (the Principal rule is &quot;open to revisiting&quot;).
+
+Student account: balance (includes previous dues), totalPaid, lastPaymentDate, openingBalance (+ settled, as-of, note). Ledger: invoice, payment, refund, adjustment, write_off, opening_balance. No credit field. List sorts by name only; filters: owes yes/no, search.
+
+Ed-Fi: finance is EdForge-only (Ed-Fi has no finance entities). Invoices and ledger stay per student, keyed like Ed-Fi&#x27;s Student. The payer should become a link to the student&#x27;s Contact (Ed-Fi StudentContactAssociation) instead of free text; the family is an EdForge FamilyGroup.</div>
+<div class="note" id="note-backend">BACKEND THE BOARDS NEED (one issue per line; boards show these as real, the build stubs them until they land)
+
+A1 Agreements summary for the whole school: agreed, billed, collected, outstanding, not yet billed, counts by state (in force, draft, ending in 30 days, not billed yet, behind, child left school), and per-month billed/collected under agreements.
+A2 List filters and sort: late, not billed yet, ending by, grade, family; sort by owed and by end date.
+A3 Standard against agreed: what the catalog would bill each child for the covered fees this term, per agreement and summed (&quot;NPR 7,40,000 below standard, 31%&quot;). Needed on create and change too (a preview call with no write).
+A4 Change terms with an effective date: v2 applies from a chosen date; invoices already issued keep v1. Today a new version replaces the dates and terms at once.
+A5 Payer as a link to a guardian (Ed-Fi Contact), phone and email read from it.
+A6 Agreement letter PDF for the family to sign; the signed copy as an attachment.
+A8 Ending an agreement: an end date (now, a date, or its own end), refused while its invoices still owe (409 with the open amounts), a pro-rata figure for what was paid past the end date, and refund or keep recorded with the end. Today cancel is immediate and leaves debt open.
+A7 Principal may activate (owner decision pending; today TenantAdmin only).
+S1 Accounts summary by age (not due, 1–30, 31–60, 60+ days late), previous dues apart, by grade; accounts never billed counted.
+S2 Accounts list filters and sort: late, previous dues, grade, family, on an agreement; sort by owed and days late; each row with overdue amount, oldest days late, next due date, student number.
+S3 Family view of accounts: members with balances in one row (family-billing summary exists, per family).</div>
+<div class="note" id="note-decisions">HOW THE BOARDS DECIDE
+
+1. Same language as Invoices and Payments: one open Pulse band (no boxed cards), pill chips that add up, the st-list table, a quick look beside it, gold for Finance, teal the one solid action. Money is whole rupees with lakh grouping; paisa only when there are any. BS dates first, AD beneath.
+2. An agreement is not a bill, it is a promise for a term. So its list is read by STANDING, not by month: in force, ending soon, behind, not billed yet, draft, ended. The band says what the promises are worth (agreed), what they cost the school against standard fees, and whether families are keeping them (collected against billed).
+3. Every agreement shows its term as a bar on the school year with today marked, so a list of 40 rows still shows which end soon.
+4. Agreed is always set against standard: on the list (−31%), on the page (per child, per fee) and while making or changing one. The principal approves a concession knowing its size.
+5. Changing terms is a new version from a date, never an edit in place: the page shows v1 → v2 side by side, what changes for invoices already issued (nothing) and for the next ones. Ending is not a one-click cancel: pick when (its own end, a date, or by mistake only while it priced nothing), settle what it left open (collect or write off what is owed, refund or keep what was paid past the end), then end it; the button waits until both are done.
+6. Activation stays with the approver: a draft says who can activate it and offers &quot;Ask to approve&quot; to everyone else.
+7. Student accounts read by AGE of what is owed, not by name: late first, previous dues apart, the family&#x27;s other children one click away. A child&#x27;s page opens on what is owed and the whole ledger, never an empty month.
+8. Figures and names are made up for the Scoggins test school; none come from the pilot school.</div>
+</main>
+</body>
+</html>

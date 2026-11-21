@@ -549,18 +549,11 @@
       "confirmDates": "Confirm dates and activate"
     },
     "cancelDialog": {
-      "title": "Cancel agreement",
-      "description": "Cancelling stops billing under this agreement. This cannot be undone.",
-      "reason": "Reason (optional)",
       "reasonPlaceholder": "Why is this agreement being cancelled?",
-      "confirm": "Cancel agreement",
-      "keep": "Keep agreement",
       "success": "Agreement cancelled",
       "failed": "Could not cancel agreement"
     },
     "wizard": {
-      "title": "New agreement",
-      "description": "Bundle billing across a family or multiple students into one agreement.",
       "terms": {
         "agreementType": "Agreement type",
         "coveredFeeTypes": "Covered fee types",
@@ -613,10 +606,6 @@
         "alreadyEnded": "This term has already ended. The end date must be today or later.",
         "dateWarningUnacknowledged": "Confirm the dates more than 2 years from today before continuing."
       },
-      "footer": {
-        "cancel": "Cancel"
-      },
-      "serverValidation": "The server rejected the submission:",
       "createFailed": "Could not create agreement",
       "overlapConflict": "Another draft or active agreement already covers one of these students in this period."
     },
@@ -639,51 +628,14 @@
     "termsVersion": "Terms v{{version}}",
     "invoiceTermsVersion": "Agreement terms v{{version}}",
     "page": {
-      "paidBy": "Paid by {{name}}",
-      "term": "{{from}} – {{to}}",
-      "termWas": "Term was {{from}} – {{to}}",
-      "daysLeft": "{{count}} day left",
-      "daysLeft_other": "{{count}} days left",
-      "startsIn": "starts in {{count}} day",
-      "startsIn_other": "starts in {{count}} days",
-      "invoicesButton": "Invoices",
       "menu": {
-        "more": "More actions",
         "copyId": "Copy agreement ID",
         "idCopied": "Agreement ID copied",
         "copyFailed": "Couldn't copy the agreement ID",
-        "cancel": "Cancel agreement…",
         "cancelDraft": "Cancel draft"
       },
-      "figures": {
-        "label": "Agreement figures",
-        "agreed": "Agreed",
-        "agreedSub": "{{fees}}, {{count}} student",
-        "agreedSub_other": "{{fees}}, {{count}} students",
-        "billed": "Billed",
-        "billedSub": "{{count}} invoice",
-        "billedSub_other": "{{count}} invoices",
-        "collected": "Collected",
-        "collectedSub": "{{percent}}% of what was billed",
-        "nothingBilled": "Nothing billed yet",
-        "outstanding": "Outstanding",
-        "stillOwed": "Still owed",
-        "nothing": "Nothing",
-        "notLate": "Not late yet",
-        "notYetBilled": "Not yet billed",
-        "everyoneBilled": "Every student is billed",
-        "inForce": "In force",
-        "inForceDays": "{{count}} day",
-        "inForceDays_other": "{{count}} days"
-      },
       "students": {
-        "shareOf": "Each student's share of {{total}}",
-        "share": "{{percent}}% share",
-        "progressLabel": "{{paid}} paid, {{due}} still due",
-        "paid": "{{amount}} paid",
-        "due": "{{amount}} due",
         "paidInFull": "Paid in full",
-        "notBilled": "Not billed yet",
         "leftSchool": "No longer on the roster",
         "profile": "Profile"
       },
@@ -741,21 +693,13 @@
         "keptInvoices": "The {{count}} invoice it priced keeps the agreed amounts.",
         "keptInvoices_other": "The {{count}} invoices it priced keep the agreed amounts.",
         "stillOwed": "{{amount}} of the agreement is still owed on them.",
-        "standardFromNow": "New invoices for these students bill the covered fees at the school's standard rates.",
         "draftLead": "Draft",
         "supersededLead": "Replaced",
         "renew": "New agreement for these students"
       },
       "cancelDialog": {
-        "title": "Cancel {{title}}?",
         "titleDraft": "Cancel the draft {{title}}?",
         "draftNothing": "It was never activated, so nothing has been billed under it.",
-        "keptInvoices": "The {{count}} invoice it priced keeps its amounts.",
-        "keptInvoices_other": "The {{count}} invoices it priced keep their amounts.",
-        "noInvoices": "It hasn't priced any invoice yet.",
-        "owedStays": "{{amount}} still owed on them stays owed.",
-        "standardFor": "New invoices for {{names}} bill the covered fees at the standard rate.",
-        "standard": "New invoices for these students bill the covered fees at the standard rate.",
         "noUndo": "It can't be reactivated. A new deal needs a new agreement.",
         "reasonHint": "(shown in the agreement's history)",
         "keepDraft": "Keep draft",
@@ -764,92 +708,11 @@
       }
     },
     "form": {
-      "description": "A negotiated price for one or more students that replaces the standard fees you choose, for one term.",
-      "optional": "optional",
-      "students": {
-        "title": "Students",
-        "hint": "Who the agreement covers. Up to {{max}}.",
-        "search": "Add a student by name or student number",
-        "noMatch": "No student matches.",
-        "empty": "Add at least one student.",
-        "remove": "Remove {{name}}",
-        "clashBefore": "Already on",
-        "clashAfter": "until {{date}}. A student can be on one agreement at a time for a period: start this one after it ends, or cancel that one first."
-      },
-      "family": {
-        "found": "{{name}} is in the {{family}} family.",
-        "siblings": "{{count}} more child of the family attends this school.",
-        "siblings_other": "{{count}} more children of the family attend this school.",
-        "add": "Add",
-        "link": "Link family and use its contact as payer",
-        "notNow": "Not now",
-        "linked": "Linked to the {{name}} family.",
-        "unlink": "Unlink"
-      },
-      "payer": {
-        "title": "Payer",
-        "hint": "Who agreed to pay.",
-        "hintFamily": "Filled from the family record; change it if someone else pays.",
-        "name": "Name",
-        "phone": "Phone",
-        "email": "Email"
-      },
-      "fees": {
-        "title": "Fees and amounts",
-        "hint": "Pick the fees this deal replaces. Every other fee keeps billing at the standard rate.",
-        "replaces": "Replaces",
-        "ratesFrom": "Standard rates come from Fee Structures for these students' grades.",
-        "rate": "Standard {{amount}} · {{plan}}",
-        "rateNoPlan": "Standard {{amount}}",
-        "noRate": "No standard fee set for these grades",
-        "taxed": "Has tax, so an agreement can't replace it",
-        "how": "How the price is set",
-        "fixed_total": "One family total",
-        "fixed_totalHint": "One figure for the whole term, split between the students.",
-        "per_student": "Amounts per student",
-        "per_studentHint": "A price for each student and each fee it replaces.",
-        "total": "Total for the term",
-        "totalHint": "One invoice per student for the term. Not a monthly amount.",
-        "split": "Split between students",
-        "splitEvenly": "Split evenly",
-        "splitOk": "Shares add up to the total",
-        "splitShort": "Shares are short of the total",
-        "splitOver": "Shares are over the total",
-        "left": "Left to split: {{amount}}",
-        "gridEmpty": "Add students and pick at least one fee to enter amounts.",
-        "studentTotal": "Student total",
-        "termTotal": "Total for the term",
-        "gridNote": "Every cell needs a price above 0, for the whole term. To make a fee free, leave it out of Replaces and use a discount instead.",
-        "over": "Over by: {{amount}}"
-      },
       "term": {
-        "title": "Term and payment plan",
-        "hint": "When the agreed prices apply. At most 400 days.",
-        "quickPick": "Quick pick",
-        "academicYear": "Academic year {{name}} · {{from}} – {{to}}",
-        "restOfYear": "Rest of this academic year",
-        "starts": "Starts",
-        "ends": "Ends",
         "required": "Pick a date.",
-        "useAd": "Use {{ad}} (BS {{bs}})",
-        "plan": "Payment plan",
-        "planHint": "How the family plans to pay. It doesn't split the invoice: payments land on it as part payments."
-      },
-      "name": {
-        "title": "Name and notes",
-        "hint": "How it shows in lists and on invoices.",
-        "name": "Name",
-        "onInvoices": "Shown on each invoice line as “{{line}}”.",
-        "invoiceLine": "{{title}} (family agreement)",
-        "useSuggestion": "Use “{{title}}”",
-        "notes": "Notes",
-        "staffOnly": "optional, staff only",
-        "notesPlaceholder": "How the deal was reached, who approved it in the meeting…",
-        "invoiceLinePerFee": "{{title}} — {{fee}} (family agreement)"
+        "useAd": "Use {{ad}} (BS {{bs}})"
       },
       "summary": {
-        "title": "Summary",
-        "untitled": "New agreement",
         "checks": "Checks before saving",
         "students": "{{count}} student added",
         "students_other": "{{count}} students added",
@@ -862,13 +725,10 @@
         "noClash": "No student is on another agreement in this term",
         "noTax": "{{fees}} carries no tax, so it can be covered",
         "noFees": "No fees picked yet",
-        "termLabel": "Term",
         "fix": "Fix {{count}} thing to save:",
         "fix_other": "Fix {{count}} things to save:",
         "clashError": "{{count}} student is already on an agreement in this term.",
         "clashError_other": "{{count}} students are already on an agreement in this term.",
-        "save": "Save as draft",
-        "note": "Nothing bills until a tenant admin activates the draft from its page.",
         "taxedError": "{{fees}} carries tax in Fee Structures, so an agreement can't cover it. Remove it from Replaces.",
         "noTax_other": "{{fees}} carry no tax, so they can be covered",
         "taxedError_other": "{{fees}} carry tax in Fee Structures, so an agreement can't cover them. Remove them from Replaces."
@@ -1437,9 +1297,6 @@
     }
   },
   "studentAccount": {
-    "kpi": {
-      "region": "Key metrics"
-    },
     "title": "Student Account",
     "pageTitle": "Student Accounts",
     "description": "View student billing accounts, invoices, payments, and ledger history.",
@@ -1450,31 +1307,6 @@
     "noTransactions": "No transactions yet",
     "never": "Never",
     "searchPlaceholder": "Search by student name...",
-    "summary": {
-      "totalStudents": "Total Students",
-      "outstanding": "Outstanding",
-      "fullyPaid": "Fully Paid",
-      "withBalance": "With Balance",
-      "accounts": "{{count}} account",
-      "accounts_other": "{{count}} accounts",
-      "withBalanceCount": "{{count}} with balance",
-      "noBalance": "no balance",
-      "accountBalances": "Account balances (incl. previous dues)"
-    },
-    "actions": {
-      "sendStatement": "Send statement",
-      "adjustBalance": "Adjust balance"
-    },
-    "columns": {
-      "student": "Student",
-      "studentName": "Student Name",
-      "grade": "Grade",
-      "balance": "Balance"
-    },
-    "empty": {
-      "noAccounts": "No student accounts found",
-      "noAccountsDescription": "Student accounts are created automatically when invoices are generated."
-    },
     "statement": {
       "from": "From",
       "to": "To",
@@ -1497,23 +1329,6 @@
       "noAccount": "No account at this school yet.",
       "noAccountBody": "An account opens when the first invoice is issued, and its ledger starts there.",
       "history": "Account history"
-    },
-    "band": {
-      "region": "Account figures",
-      "balanceDue": "Balance due",
-      "inCredit": "In credit",
-      "inCreditSub": "The school owes this student",
-      "owedInvoices": "{{count}} open invoice",
-      "owedInvoices_other": "{{count}} open invoices",
-      "owedWithPrevious": "{{count}} invoice and the previous balance",
-      "owedWithPrevious_other": "{{count}} invoices and the previous balance",
-      "overdue": "Overdue",
-      "overdueSub": "{{count}} invoice · oldest {{days}} days late",
-      "overdueSub_other": "{{count}} invoices · oldest {{days}} days late",
-      "nothingOverdue": "Nothing overdue",
-      "totalPaid": "Total paid",
-      "totalPaidSub": "Since the account opened",
-      "lastPayment": "Last payment"
     },
     "owed": {
       "title": "What's owed",
@@ -1683,10 +1498,6 @@
       "recordPayment": "Record payment",
       "loadFailed": "Couldn't load the open invoices.",
       "tryAgain": "Try again"
-    },
-    "filters": {
-      "balance": "Balance",
-      "withBalance": "Balance owed"
     },
     "agreement": {
       "title": "Agreement",

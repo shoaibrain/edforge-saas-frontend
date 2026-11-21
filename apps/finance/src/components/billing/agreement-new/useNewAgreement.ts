@@ -30,7 +30,6 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { formatDate } from '../../../utils/format-date'
 import { useBillWho } from '../bill/useBillWho'
-import type { MemberConflict } from '../agreements/AgreementStudentsSection'
 import { standardRate } from '../agreements/fee-rates'
 import {
   buildCreateDto,
@@ -45,6 +44,8 @@ import {
 import { nameFor, priceView, splitTotal, termChoices, type SplitMode } from './new-model'
 
 export type DateField = 'effectiveFrom' | 'effectiveTo'
+/** Another agreement in force, or a draft, that covers a child for these dates. */
+export interface MemberConflict { agreementId: string; title: string; effectiveTo: string }
 export interface PayerOption { id: string; name: string; phone?: string; email?: string; family: string }
 
 function overlaps(aFrom: string, aTo: string, bFrom: string, bTo: string): boolean {
@@ -262,7 +263,12 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
         setServerErrors([t('agreement.wizard.overlapConflict'), ...(message ? [message] : [])])
         return
       }
-      toast.error(extractApiMessage(err) ?? t('agreement.wizard.createFailed'))
+      const message = extractApiMessage(err)
+      if (message && (err as { response?: { status?: number } } | undefined)?.response?.status === 400) {
+        setServerErrors([message])
+        return
+      }
+      toast.error(message ?? t('agreement.wizard.createFailed'))
     }
   }
 
