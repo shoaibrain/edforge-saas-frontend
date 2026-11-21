@@ -26,6 +26,7 @@ import StudentAccountsPage from './routes/billing/accounts/index'
 import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
+import { validateAgreementsSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
@@ -170,6 +171,7 @@ const agreementsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/agreements',
     component: AgreementsListPage,
+    validateSearch: validateAgreementsSearch,
 })
 
 // Create Agreement wizard (FB-2.9). MUST precede the $agreementId route so

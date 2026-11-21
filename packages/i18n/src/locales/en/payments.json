@@ -2741,5 +2741,142 @@
     },
     "drawerOut": "paid out today, more than came in",
     "findPlaceholder": "Search a student or a family"
+  },
+  "agreementsList": {
+    "band": "Agreements",
+    "head": "Special terms in force today",
+    "newAgreement": "New agreement",
+    "inForce": {
+      "label": "In force",
+      "unit_one": "agreement · {{children}} children",
+      "unit_other": "agreements · {{children}} children",
+      "families_one": "{{count}} family",
+      "families_other": "{{count}} families",
+      "singles_one": "{{count}} single child",
+      "singles_other": "{{count}} single children",
+      "bar": "{{families}} with brothers or sisters, {{singles}} single children"
+    },
+    "money": {
+      "label": "Agreed money, in force",
+      "unit": "{{billed}} billed so far",
+      "caption": "Collected {{collected}} · owed {{owed}} · not billed yet {{notBilled}}",
+      "bar": "Collected {{collected}}, owed {{owed}}, not billed yet {{notBilled}}"
+    },
+    "todo": {
+      "label": "To do",
+      "caption": "Pick one to show those agreements",
+      "none": "Nothing to act on",
+      "draft": "drafts to approve",
+      "behind": "behind on payment",
+      "not_billed": "not billed yet",
+      "ending": "end within 30 days",
+      "test": "look like test records"
+    },
+    "toolbar": {
+      "search": "Agreement, child, payer or phone",
+      "fee": "Replaces",
+      "anyFee": "Any fee",
+      "sort": "Sort",
+      "sortStanding": "Needs attention first",
+      "sortOwed": "Most owed",
+      "sortEnds": "Ends soonest",
+      "sortNewest": "Newest",
+      "view": "Show as",
+      "list": "List",
+      "map": "Term map"
+    },
+    "chips": {
+      "label": "Standing",
+      "in_force": "In force",
+      "draft": "Drafts",
+      "ended": "Ended",
+      "all": "All"
+    },
+    "showing": {
+      "chip": "Showing {{what}}",
+      "flag": "Showing agreements that {{what}}",
+      "search": "Search results across every agreement"
+    },
+    "legend": {
+      "term": "Term",
+      "termText": "the school year; the line is today",
+      "amounts": "Amounts are for the whole term"
+    },
+    "table": {
+      "agreement": "Agreement",
+      "children": "Children",
+      "replaces": "Replaces",
+      "term": "Term",
+      "agreed": "Agreed",
+      "collected": "Collected",
+      "standing": "Standing",
+      "children_one": "{{count}} child",
+      "children_other": "{{count}} children",
+      "nothingBilled": "Nothing billed yet",
+      "paidOf": "{{collected}} of {{billed}} billed",
+      "owed": "{{owed}} owed",
+      "toBill": "{{amount}} still to bill",
+      "daysLeft_one": "{{count}} day left",
+      "daysLeft_other": "{{count}} days left",
+      "startsOn": "Starts {{date}}",
+      "test": "Looks like a test record",
+      "unnamed": "Name not found",
+      "rowAria": "{{title}}, {{children}}, agreed {{agreed}}, {{standing}}"
+    },
+    "standing": {
+      "in_force": "In force",
+      "upcoming": "Starts later",
+      "draft": "Waiting for approval",
+      "behind": "Behind",
+      "ending_one": "Ends in {{count}} day",
+      "ending_other": "Ends in {{count}} days",
+      "not_billed": "Not billed yet",
+      "cancelled": "Cancelled",
+      "superseded": "Replaced by a new version",
+      "expired": "Ended"
+    },
+    "map": {
+      "legend": "Each bar is an agreement's term on the school year. The line is today. Gold is in force, orange ends within 30 days, striped is a draft, grey has ended.",
+      "outside": "Outside this school year"
+    },
+    "quick": {
+      "label": "Agreement quick look",
+      "close": "Close quick look",
+      "payer_one": "Pays for {{count}} child",
+      "payer_other": "Pays for {{count}} children",
+      "agreed": "agreed for the term",
+      "eachChild": "Each child",
+      "share": "share of the agreed total",
+      "term": "Term",
+      "replaces": "Replaces",
+      "approved": "Approved",
+      "waiting": "Waiting for approval",
+      "open": "Open agreement",
+      "pay": "Take a payment",
+      "bill": "Bill now",
+      "behindTitle": "{{owed}} owed on its invoices.",
+      "behindText": "The family is behind on what it agreed. Call the payer or take a payment.",
+      "draftTitle": "Not in force yet.",
+      "draftText": "Nothing bills until an approver activates it.",
+      "notBilledTitle": "Nothing billed yet.",
+      "notBilledText": "Its term has started and no invoice has gone out under it.",
+      "approveHint": "Only an admin can approve it."
+    },
+    "empty": {
+      "filtered": "No agreements here.",
+      "clear": "Show all",
+      "none": "No agreements yet. An agreement records a price a family agreed with the school in place of standard fees.",
+      "loading": "Loading agreements…",
+      "error": "Couldn't load agreements.",
+      "retry": "Try again"
+    },
+    "footer": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "nav": "Pages"
+    }
   }
 }

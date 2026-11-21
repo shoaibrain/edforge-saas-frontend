@@ -207,6 +207,7 @@ export {
 export {
   agreementKeys,
   useAgreements,
+  useSchoolAgreements,
   useAgreement,
   useAgreementVersions,
   useStudentAgreementSummary,
