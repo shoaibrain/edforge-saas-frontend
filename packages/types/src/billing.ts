@@ -108,6 +108,8 @@ export interface UpdateFeeStructureDto {
   frequency?: FeeFrequency
   gradeLevels?: string[]
   isActive?: boolean
+  autoApplyOnEnrollment?: boolean
+  proRateOnMidTermEntry?: boolean
   effectiveFrom?: string
   effectiveTo?: string
 }
