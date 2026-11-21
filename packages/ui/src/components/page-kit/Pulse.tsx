@@ -16,7 +16,6 @@ const DOT: Record<PulseTone, string> = {
   teal: 'bg-[rgb(var(--crayon-teal))]',
   gold: 'bg-[rgb(var(--crayon-gold))]',
   red: 'bg-[rgb(var(--crayon-red))]',
-  violet: 'bg-[rgb(var(--crayon-violet))]',
 }
 
 const FLAG: Record<PulseTone, string> = {
