@@ -2878,5 +2878,81 @@
       "page": "Page {{page}}",
       "nav": "Pages"
     }
+  },
+  "agreementPage": {
+    "back": "Agreements",
+    "version": "Version {{version}}",
+    "paidBy": "Paid by {{name}}",
+    "children_one": "{{count}} child",
+    "children_other": "{{count}} children",
+    "replaces": "Replaces {{fees}}",
+    "approvedBy": "Approved by {{name}} · {{date}}",
+    "actions": {
+      "pay": "Take a payment",
+      "invoices": "Invoices",
+      "letter": "Letter PDF",
+      "letterPending": "Agreement letter PDF",
+      "activate": "Approve and start",
+      "more": "More actions"
+    },
+    "band": {
+      "label": "This agreement's term and money",
+      "term": "The term",
+      "termDays": "Day {{day}} of {{days}} · {{left}} days left",
+      "termUpcoming": "Starts {{date}}",
+      "termEnded": "Ended {{date}}",
+      "money": "Agreed money",
+      "moneyUnit_one": "billed {{billed}} on {{count}} invoice",
+      "moneyUnit_other": "billed {{billed}} on {{count}} invoices",
+      "moneyDraft": "nothing bills until it is approved",
+      "moneyCaption": "Collected {{collected}} · {{percent}}% · owed {{owed}} · not billed yet {{notBilled}}",
+      "moneyBar": "Collected {{collected}}, owed {{owed}}, not billed yet {{notBilled}}",
+      "standard": "Against standard fees",
+      "standardUnit": "below standard · {{percent}}% off",
+      "standardAbove": "above standard",
+      "standardCaption": "Standard for the same fees and term: {{standard}} (estimate)",
+      "standardNone": "No standard fee found for these fees",
+      "standardBar": "Agreed {{agreed}} is {{percent}}% of the standard {{standard}}"
+    },
+    "kids": {
+      "title": "Children",
+      "sub": "Each child's share of {{total}}",
+      "share": "{{percent}}% share",
+      "standard": "{{amount}} standard",
+      "paid": "{{paid}} paid",
+      "paidOwed": "{{paid}} paid · {{owed}} owed",
+      "notBilled": "Not billed yet",
+      "account": "Account",
+      "take": "Take {{amount}}",
+      "unnamed": "Name not found"
+    },
+    "replacesCard": {
+      "title": "What it replaces",
+      "sub": "Standard is what Fee Structures would bill each child for these fees over the term",
+      "child": "Child",
+      "fee": "Fee",
+      "rate": "Standard rate",
+      "term": "Standard, term",
+      "agreed": "Agreed",
+      "off": "Off",
+      "rateLine": "{{rate}} × {{cycles}}",
+      "noFee": "No standard fee for this child",
+      "whole": "Whole agreement",
+      "estimate": "An estimate from Fee Structures for each child's grade; where a fee has several rates (routes), the lowest is used. The server will send the exact figure."
+    },
+    "payments": {
+      "title": "Payments on its invoices",
+      "none": "No payments yet.",
+      "receipt": "Receipt"
+    },
+    "next": {
+      "title": "Next",
+      "collect": "Collect {{amount}} from the family.",
+      "collectOne": "Collect {{amount}} for {{name}}.",
+      "bill": "{{amount}} still to bill under it.",
+      "billed": "Nothing more to bill: every child is billed for the term.",
+      "ends": "Ends {{date}}, in {{count}} days. Renew it before then if the family carries on.",
+      "approve": "Waiting for approval. Nothing bills until it is approved."
+    }
   }
 }

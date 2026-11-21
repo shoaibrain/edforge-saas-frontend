@@ -1,13 +1,12 @@
 /**
- * The agreement page's sections: the money band, one row per covered
- * student, the invoices the agreement priced, the merged history, the payer,
+ * The agreement page's sections: who a covered student is, the invoices the agreement priced, the merged history, the payer,
  * the terms, and the banner a draft, cancelled, expired or superseded
  * agreement carries.
  */
 
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Ban, Check, FileText, Plus, Wallet, AlertTriangle, Coins, Receipt, CalendarClock } from 'lucide-react'
-import { Avatar, StatBand, buttonVariants, cn, type StatMetric } from '@edforge/ui'
+import { ArrowUpRight, Ban, Check, FileText, Plus, AlertTriangle, CalendarClock } from 'lucide-react'
+import { Avatar, cn } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion } from '@edforge/types'
@@ -19,17 +18,12 @@ import { FinanceStatusChip } from '../../shared'
 import { feeTypeLabel } from '../../shared/fee-types'
 import {
   activationOf,
-  agreedTotal,
   billedInvoices,
   cancellationOf,
-  collectedPercent,
   daysInclusive,
   historyItems,
   renewSearch,
   invoiceDaysLate,
-  lateSummary,
-  studentDaysLate,
-  studentShares,
   type AgreementTotals,
 } from './agreement-figures'
 
@@ -47,7 +41,6 @@ const muted = 'text-[rgb(var(--text-tertiary))]'
 const countChip = 'rounded-full bg-[rgb(var(--background-tertiary))] px-2 py-0.5 text-xs font-medium tabular-nums text-[rgb(var(--text-secondary))]'
 const chip = 'inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium'
 const chipLate = `${chip} bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]`
-const chipPaid = `${chip} bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]`
 const chipWarn = `${chip} bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]`
 const linkAccent = 'inline-flex items-center gap-0.5 font-semibold text-[rgb(var(--state-success-fg))] hover:underline'
 
@@ -71,84 +64,7 @@ function actorName(detail: AgreementDetail, id: string | undefined): string | un
 // MONEY BAND
 // ============================================================================
 
-export function AgreementFiguresBand({
-  detail,
-  totals,
-  format,
-}: {
-  detail: AgreementDetail
-  totals: AgreementTotals
-  format: Format
-}) {
-  const { t } = useTranslation('payments')
-  const late = lateSummary(detail.relatedInvoices ?? [])
-  const percent = collectedPercent(totals)
-  const ended = detail.status === 'cancelled' || detail.status === 'expired'
-  const fees = detail.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ')
-
-  const fifth: StatMetric = detail.status === 'cancelled'
-    ? (() => {
-        const from = activationOf(detail)?.changedAt
-        const to = cancellationOf(detail)?.changedAt
-        const days = from && to ? daysInclusive(from, to) : null
-        return {
-          label: t('agreement.page.figures.inForce'),
-          value: days ? t('agreement.page.figures.inForceDays', { count: days }) : '—',
-          icon: <CalendarClock className="h-4 w-4" />,
-          state: 'muted',
-        }
-      })()
-    : {
-        label: t('agreement.page.figures.notYetBilled'),
-        value: totals.notYetBilled > 0 ? money(format, totals.notYetBilled) : t('agreement.page.figures.nothing'),
-        icon: <CalendarClock className="h-4 w-4" />,
-        state: totals.notYetBilled > 0 ? 'warn' : 'muted',
-        sub: totals.notYetBilled > 0 ? undefined : t('agreement.page.figures.everyoneBilled'),
-      }
-
-  const metrics: StatMetric[] = [
-    {
-      label: t('agreement.page.figures.agreed'),
-      value: money(format, totals.agreed),
-      icon: <Coins className="h-4 w-4" />,
-      hue: 'gold',
-      primary: true,
-      sub: t('agreement.page.figures.agreedSub', { fees, count: detail.studentIds.length }),
-    },
-    {
-      label: t('agreement.page.figures.billed'),
-      value: money(format, totals.billed),
-      icon: <FileText className="h-4 w-4" />,
-      hue: 'blue',
-      sub: t('agreement.page.figures.billedSub', { count: totals.invoiceCount }),
-    },
-    {
-      label: t('agreement.page.figures.collected'),
-      value: money(format, totals.collected),
-      icon: <Receipt className="h-4 w-4" />,
-      hue: 'teal',
-      state: totals.collected > 0 ? 'good' : 'normal',
-      sub: percent === null ? t('agreement.page.figures.nothingBilled') : t('agreement.page.figures.collectedSub', { percent }),
-    },
-    {
-      label: ended ? t('agreement.page.figures.stillOwed') : t('agreement.page.figures.outstanding'),
-      value: totals.outstanding > 0 ? money(format, totals.outstanding) : t('agreement.page.figures.nothing'),
-      icon: <AlertTriangle className="h-4 w-4" />,
-      state: late.count > 0 ? 'critical' : 'normal',
-      sub: late.count > 0
-        ? t('studentAccount.band.overdueSub', { count: late.count, days: late.oldestDaysLate })
-        : totals.outstanding > 0 ? t('agreement.page.figures.notLate') : undefined,
-    },
-    fifth,
-  ]
-  return <StatBand metrics={metrics} ariaLabel={t('agreement.page.figures.label')} />
-}
-
-// ============================================================================
-// STUDENTS
-// ============================================================================
-
-function StudentIdentity({
+export function StudentIdentity({
   student,
   studentId,
   known,
@@ -197,164 +113,6 @@ function StudentIdentity({
     </div>
   )
 }
-
-export function AgreementStudentsCard({
-  detail,
-  format,
-  showProgress,
-}: {
-  detail: AgreementDetail
-  format: Format
-  /** False for a draft or a never-activated agreement: shares only. */
-  showProgress: boolean
-}) {
-  const { t } = useTranslation('payments')
-  const shares = studentShares(detail.terms)
-  const total = agreedTotal(detail.terms)
-  const byId = new Map((detail.students ?? []).map((st) => [st.studentId, st]))
-  const invoices = billedInvoices(detail.relatedInvoices ?? [])
-  const single = detail.studentIds.length === 1
-
-  return (
-    <section className={card} aria-labelledby="agreement-students-title">
-      <div className={cardHead}>
-        <h2 id="agreement-students-title" className={cardTitle}>{t('agreement.students')}</h2>
-        <span className={countChip}>{detail.studentIds.length}</span>
-        <span className="flex-1" />
-        {!single && (
-          <span className={cn('text-sm', muted)}>{t('agreement.page.students.shareOf', { total: money(format, total) })}</span>
-        )}
-      </div>
-      <ul>
-        {detail.studentIds.map((studentId, i) => {
-          const student = byId.get(studentId)
-          const share = shares.get(studentId) ?? 0
-          const progress = student?.progress
-          const theirs = invoices.filter((inv) => inv.studentId === studentId)
-          const daysLate = studentDaysLate(studentId, invoices)
-          const paidPct = progress && progress.allocation > 0 ? Math.min(100, (progress.paid / progress.allocation) * 100) : 0
-          const duePct = progress && progress.allocation > 0 ? Math.min(100 - paidPct, (progress.outstanding / progress.allocation) * 100) : 0
-          const name = student?.name ?? ''
-          return (
-            <li key={studentId} className={cn('flex flex-wrap items-center gap-x-5 gap-y-3 p-4', i > 0 && 'border-t border-[rgb(var(--border-primary))]')}>
-              <div className="min-w-0 flex-[1_1_260px]">
-                <StudentIdentity student={student} studentId={studentId} known={Array.isArray(detail.students)} />
-              </div>
-              <div className="flex-[0_0_110px] text-right">
-                <div className="text-base font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(format, share)}</div>
-                {!single && total > 0 && (
-                  <div className={cn('text-xs', muted)}>{t('agreement.page.students.share', { percent: Math.round((share / total) * 100) })}</div>
-                )}
-              </div>
-              {showProgress && progress && (
-                <div className="min-w-0 flex-[1_1_220px]">
-                  {progress.billed > 0 ? (
-                    <>
-                      <div
-                        role="img"
-                        aria-label={t('agreement.page.students.progressLabel', { paid: format(progress.paid), due: format(progress.outstanding) })}
-                        className="flex h-1.5 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]"
-                      >
-                        <span className="block h-1.5 bg-[rgb(var(--state-success-fg))]" style={{ width: `${paidPct}%` }} />
-                        <span className="block h-1.5 bg-[rgb(var(--state-danger-fg))]" style={{ width: `${duePct}%` }} />
-                      </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[rgb(var(--text-secondary))]">
-                        <span className="tabular-nums">
-                          {t('agreement.page.students.paid', { amount: money(format, progress.paid) })}
-                          {progress.outstanding > 0 && (
-                            <>
-                              {' · '}
-                              <b className="font-semibold text-[rgb(var(--state-danger-fg))]">
-                                {t('agreement.page.students.due', { amount: money(format, progress.outstanding) })}
-                              </b>
-                            </>
-                          )}
-                        </span>
-                        {daysLate > 0 ? (
-                          <span className={chipLate}>{t('studentAccount.owed.late', { count: daysLate })}</span>
-                        ) : progress.outstanding === 0 && progress.notYetBilled === 0 ? (
-                          <span className={chipPaid}>{t('agreement.page.students.paidInFull')}</span>
-                        ) : null}
-                      </div>
-                    </>
-                  ) : (
-                    <span className={chipWarn}>{t('agreement.page.students.notBilled')}</span>
-                  )}
-                </div>
-              )}
-              <div className="flex min-w-0 flex-[0_1_180px] flex-col items-start gap-1.5">
-                {theirs.map((inv) => (
-                  <Link
-                    key={inv.invoiceId}
-                    to="/invoices/$invoiceId"
-                    params={{ invoiceId: inv.invoiceId }}
-                    className="font-mono text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
-                  >
-                    {inv.invoiceNumber || inv.invoiceId}
-                  </Link>
-                ))}
-                {showProgress && progress && progress.outstanding > 0 && student?.resolved && (
-                  <Link
-                    to="/payments/record"
-                    search={{ studentId, studentName: name }}
-                    className={cn(buttonVariants({ size: 'sm' }))}
-                  >
-                    <Wallet className="h-4 w-4" aria-hidden="true" />
-                    {t('studentAccount.page.recordPayment')}
-                  </Link>
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      {detail.terms.agreementType === 'per_student' && <PerStudentLines detail={detail} format={format} />}
-    </section>
-  )
-}
-
-/** Per-student terms: a student × fee type grid of the agreed amounts. */
-function PerStudentLines({ detail, format }: { detail: AgreementDetail; format: Format }) {
-  const { t } = useTranslation('payments')
-  if (detail.terms.agreementType !== 'per_student') return null
-  const lines = detail.terms.lines
-  const feeTypes = [...new Set(lines.map((l) => l.feeType ?? ''))]
-  const byId = new Map((detail.students ?? []).map((st) => [st.studentId, st]))
-  const cell = (studentId: string, feeType: string) =>
-    lines.filter((l) => l.studentId === studentId && (l.feeType ?? '') === feeType).reduce((s, l) => s + l.amount, 0)
-  return (
-    <div className="overflow-x-auto border-t border-[rgb(var(--border-primary))]">
-      <table className="w-full text-sm">
-        <caption className="sr-only">{t('agreement.detail.perStudentLines')}</caption>
-        <thead>
-          <tr className="bg-[rgb(var(--background-secondary))] text-left text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-            <th className="px-4 py-2.5 font-semibold">{t('agreement.detail.student')}</th>
-            {feeTypes.map((ft) => (
-              <th key={ft} className="px-4 py-2.5 text-right font-semibold">{ft ? feeTypeLabel(t, ft) : '—'}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {detail.studentIds.map((studentId) => (
-            <tr key={studentId} className="border-t border-[rgb(var(--border-primary))]">
-              <td className="px-4 py-2.5 text-[rgb(var(--text-primary))]">
-                {byId.get(studentId)?.name ?? <UuidBadge value={studentId} />}
-                {byId.get(studentId)?.studentNumber && <span className={cn('block font-mono text-xs', muted)}>{byId.get(studentId)?.studentNumber}</span>}
-              </td>
-              {feeTypes.map((ft) => (
-                <td key={ft} className="px-4 py-2.5 text-right tabular-nums">{money(format, cell(studentId, ft))}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-// ============================================================================
-// INVOICES
-// ============================================================================
 
 export function AgreementInvoicesCard({
   detail,
