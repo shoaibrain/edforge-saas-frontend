@@ -15,7 +15,8 @@ const SCANNED = [
   'apps/shell/src/components/home',
   'apps/shell/src/components/forms',
   'apps/shell/src/components/onboarding',
-  'apps/finance/src/components/overview-v2',
+  'apps/finance/src/components/overview',
+  'apps/finance/src/components/configuration',
   'apps/finance/src/components/shared',
 ]
 
@@ -25,6 +26,8 @@ const ALLOWED = new Set([
   // Landing-page primitives read the --lp-* landing palette with literal fallbacks.
   'packages/ui/src/components/Accordion.tsx',
   'packages/ui/src/components/Tag.tsx',
+  // The printed fee schedule is a standalone page in its own window, outside the theme.
+  'apps/finance/src/components/configuration/fees-page/fee-sheet.ts',
 ])
 
 const LITERAL = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?!-)|\brgba?\(\s*\d/

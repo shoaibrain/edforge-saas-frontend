@@ -92,7 +92,7 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
             <li key={v.id} className="flex items-start justify-between gap-3">
               <span className="text-[rgb(var(--text-secondary))]">
                 <b className="text-[rgb(var(--text-primary))]">v{v.version ?? versions.length - i}</b>{' '}
-                {money(perBill(v))} · {k('quick.from', { date: dayLabel(v.effectiveFrom, calendar, lang) })}
+                {money(perBill(v))}{v.effectiveFrom ? ` · ${k('quick.from', { date: dayLabel(v.effectiveFrom, calendar, lang) })}` : ''}
                 {v.effectiveTo ? ` – ${dayLabel(v.effectiveTo, calendar, lang)}` : ''}
               </span>
               {i === 0 && v.isActive && <span className="text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{k('quick.now')}</span>}

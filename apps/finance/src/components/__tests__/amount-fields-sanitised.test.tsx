@@ -18,7 +18,17 @@ vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n
 vi.mock('@edforge/finance-services', () => ({
   useBulkAdjustBalances: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAsyncBulkJob: () => ({ data: undefined }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
+  useFeeStructures: () => ({ data: [] }),
+  useGradeCounts: () => ({ data: [] }),
+  useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
+vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22' }))
+vi.mock('../../hooks/useSchoolGradeOptions', () => ({ useSchoolGradeOptions: () => ({ gradeCodes: ['1'], options: [], isLoading: false, source: 'enabledGradeLevels' }) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ children }: { children: React.ReactNode }) => <a href="#">{children}</a> }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('framer-motion', () => {
   // One stable component per tag: a fresh one per access would remount the tree on every render.
   const cache: Record<string, unknown> = {}
@@ -36,7 +46,7 @@ vi.mock('framer-motion', () => {
 import { BulkAdjustBalanceDrawer } from '../billing/BulkAdjustBalanceDrawer'
 import { PriceSection } from '../billing/agreement-new/NewAgreementSections'
 import { initialWizardState } from '../billing/agreements/wizard-types'
-import { FeeStructureForm } from '../configuration/FeeStructureForm'
+import { FeeFormPage } from '../configuration/fee-form/FeeFormPage'
 
 afterEach(cleanup)
 
@@ -87,9 +97,9 @@ describe('sanitised amount fields', () => {
     expect(typeEach(input, [...CASES])).toEqual(EXPECTED)
   })
 
-  it('FeeStructureForm amount', () => {
-    render(<FeeStructureForm academicYears={[]} gradeOptions={[]} onSubmit={vi.fn()} onClose={vi.fn()} currency="NPR" />)
-    const input = screen.getByLabelText('feeStructure.fields.amount') as HTMLInputElement
+  it('New fee amount', () => {
+    render(<FeeFormPage />)
+    const input = screen.getByLabelText(/feeForm\.amount/) as HTMLInputElement
     expect(input.getAttribute('inputmode')).toBe('decimal')
     expect(typeEach(input, [...CASES])).toEqual(EXPECTED)
   })
