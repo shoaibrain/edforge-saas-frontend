@@ -3583,5 +3583,72 @@
     "notCurrent": "Someone changed this fee meanwhile. Reload and try again.",
     "failed": "That didn't save. Try again.",
     "done": "{{name}} is {{amount}} from {{month}} 1"
+  },
+  "overviewPage": {
+    "title": "Finance overview",
+    "band": "Money in, billing, and what is owed",
+    "error": "The overview couldn't be loaded.",
+    "retry": "Try again",
+    "year": {
+      "label": "Year",
+      "current": "Current",
+      "closed": "Closed",
+      "change": "Academic year {{year}}, {{state}}. Change year"
+    },
+    "today": "Today",
+    "showing": "Showing",
+    "actions": "Actions",
+    "takePayment": "Take a payment",
+    "bill": "Bill students",
+    "period": {
+      "year": "all of {{year}} so far",
+      "today": "today, {{date}}"
+    },
+    "strip": {
+      "label": "Month",
+      "now": "Now",
+      "allYear": "All year",
+      "billed": "Billed that month",
+      "paid": "Paid on those bills so far",
+      "percent": "% paid",
+      "aria": "{{month}}: billed {{billed}}, {{pct}}% paid",
+      "later": "{{month}}: not started",
+      "allAria": "The whole year: billed {{billed}}, {{pct}}% paid"
+    },
+    "in": {
+      "label": "Money in · {{period}}",
+      "unit_one": "1 payment",
+      "unit_other": "{{count}} payments",
+      "cheques": "Counts cheques before they clear",
+      "none": "Nothing received"
+    },
+    "methods": {
+      "cash": "Cash",
+      "bank_transfer": "Bank",
+      "cheque": "Cheque",
+      "online": "eSewa, Khalti and cards"
+    },
+    "billed": {
+      "label": "Billed · {{period}}",
+      "unit_one": "1 invoice",
+      "unit_other": "{{count}} invoices",
+      "discounts": "after {{amount}} discounts",
+      "caption": "{{pct}}% of these bills is paid",
+      "none": "Nothing billed",
+      "noneToday": "Nothing billed today",
+      "ring": "{{pct}} percent of these bills is paid"
+    },
+    "owed": {
+      "label": "Owed now",
+      "unit": "on {{count}} of {{total}} accounts",
+      "notDue": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60",
+      "d60plus": "60+",
+      "previous": "Previous dues",
+      "ahead_one": "Paid ahead: {{amount}} by 1 family",
+      "ahead_other": "Paid ahead: {{amount}} by {{count}} families",
+      "link": "Student accounts →"
+    }
   }
 }

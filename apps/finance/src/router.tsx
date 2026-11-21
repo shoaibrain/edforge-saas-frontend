@@ -27,7 +27,7 @@ import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
 import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
-import { validateAccountsSearch, validateAgreementsSearch, validateFeesSearch } from './lib/finance'
+import { validateAccountsSearch, validateAgreementsSearch, validateFeesSearch, validateOverviewSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
 import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
@@ -53,6 +53,7 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
+    validateSearch: validateOverviewSearch,
     component: Overview,
 })
 
