@@ -130,6 +130,9 @@
 
   "breadcrumb": {
     "details": "Details",
+    "agreements": "Agreements",
+    "change": "Change terms",
+    "create": "New",
     "reports": "Reports",
     "studentDetails": "Student Details",
     "teacherDetails": "Teacher Details",

@@ -2887,7 +2887,7 @@
       "other": "Someone else…",
       "name": "Name",
       "phone": "Phone",
-      "email": "Email (optional)",
+      "email": "Email",
       "fromFamily": "From the family record"
     },
     "term": {
@@ -2962,7 +2962,8 @@
       "terms": "One invoice per child for the term, at the agreed price. Every other fee bills at the school's standard rates. Payments in parts are welcome.",
       "forSchool": "For the school",
       "payer": "The payer"
-    }
+    },
+    "optional": "optional"
   },
   "agreementChange": {
     "title": "Change terms",

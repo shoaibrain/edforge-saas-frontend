@@ -88,7 +88,7 @@ export function PreviousDuesDialog({ account, schoolId, today, calendarSystem, m
           <p className="text-sm text-[rgb(var(--state-warning-fg))]">{k('revise', { from: money(account.openingBalance), to: money(value) })}</p>
         )}
         <DateInput id="previous-dues-asof" label={k('asOf')} value={asOf} onChange={setAsOf} calendarSystem={calendarSystem} today={today} max={today} />
-        <Field controlId="previous-dues-note" label={k('note')} required={history}>
+        <Field controlId="previous-dues-note" label={k('note')} required={history} optionalText={t('agreementNew.optional')}>
           <Textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         {error && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{error}</p>}

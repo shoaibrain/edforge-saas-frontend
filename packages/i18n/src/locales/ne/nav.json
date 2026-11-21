@@ -130,6 +130,9 @@
 
   "breadcrumb": {
     "details": "विवरण",
+    "agreements": "सम्झौताहरू",
+    "change": "सर्त बदल्नुहोस्",
+    "create": "नयाँ",
     "reports": "प्रतिवेदन",
     "studentDetails": "विद्यार्थी विवरण",
     "teacherDetails": "शिक्षक विवरण",
