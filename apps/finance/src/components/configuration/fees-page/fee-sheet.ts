@@ -1,0 +1,49 @@
+/**
+ * The price sheet as data, and the same sheet as a page to print for
+ * families. Shared by the Fee structures page and its print button.
+ */
+import { everyChildPays, feeGroupOf, sheetCell, type CatalogEntry, type SheetPer } from '../../../lib/finance'
+import { GROUP_ORDER, type FeesView } from './fees-view'
+
+const PARTS: Record<SheetPer, number> = { year: 1, term: 3, month: 12 }
+
+export interface SheetModel {
+  groups: { group: string; optIn: boolean; rows: { name: string; per: string; cells: ({ amount: number; whole: boolean } | null)[] }[] }[]
+  totals: number[]
+}
+
+export function sheetModel(view: FeesView, grades: readonly string[], per: SheetPer, perLabel: (fee: CatalogEntry) => string): SheetModel {
+  const live = view.all.filter((e) => e.fee.isActive && e.standing !== 'test')
+  const shown = live.filter((e) => everyChildPays(e.fee) || feeGroupOf(e.fee) === 'transport')
+  const groups = GROUP_ORDER.map((group) => {
+    const rows = shown.filter((e) => feeGroupOf(e.fee) === group).map((e) => ({ name: e.fee.name, per: perLabel(e), cells: grades.map((g) => sheetCell(e.fee, g, per)) }))
+    return { group, optIn: group === 'transport', rows }
+  }).filter((g) => g.rows.length > 0)
+  const totals = view.band.cost.map((c) => c.total / PARTS[per])
+  return { groups, totals }
+}
+
+/** The sheet as a standalone page for families, printed from a new window. */
+export function printFeeSchedule(input: { title: string; subtitle: string; model: SheetModel; grades: readonly string[]; gradeLabel: (g: string) => string; money: (n: number) => string; labels: { fee: string; perYear: (a: string) => string; none: string; total: string; optIn: string; group: (g: string) => string; note: string } }): boolean {
+  const { model, grades, gradeLabel, money, labels } = input
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
+  const cell = (c: { amount: number; whole: boolean } | null) => (c === null ? '—' : c.whole ? labels.perYear(money(c.amount)) : money(c.amount))
+  const head = `<tr><th>${esc(labels.fee)}</th>${grades.map((g) => `<th>${esc(gradeLabel(g))}</th>`).join('')}</tr>`
+  const body = model.groups
+    .map((g) => `<tr class="grp"><th colspan="${grades.length + 1}">${esc(labels.group(g.group))}${g.optIn ? ` · ${esc(labels.optIn)}` : ''}</th></tr>` + g.rows.map((r) => `<tr><th>${esc(r.name)}<small>${esc(r.per)}</small></th>${r.cells.map((c) => `<td>${esc(cell(c))}</td>`).join('')}</tr>`).join(''))
+    .join('')
+  const foot = `<tr class="tot"><th>${esc(labels.total)}</th>${model.totals.map((n) => `<td>${esc(money(Math.round(n)))}</td>`).join('')}</tr>`
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(input.title)}</title><style>
+body{font:12px/1.4 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0}p{margin:4px 0 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:right;white-space:nowrap}
+th:first-child{text-align:left}small{display:block;color:#666;font-weight:400}tr.grp th{background:#f3f3f3;text-align:left}tr.tot{font-weight:700;background:#faf3dc}
+.note{margin-top:12px;color:#555}@page{size:landscape;margin:12mm}</style></head><body>
+<h1>${esc(input.title)}</h1><p>${esc(input.subtitle)}</p><table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table><p class="note">${esc(labels.note)}</p>
+<script>window.onload=function(){window.print()}</script></body></html>`
+  const w = window.open('', '_blank')
+  if (!w) return false
+  w.document.open()
+  w.document.write(html)
+  w.document.close()
+  return true
+}
