@@ -7,8 +7,6 @@ import {
   historyItems,
   lateSummary,
   renewSearch,
-  studentDaysLate,
-  termStanding,
 } from '../agreement-figures'
 
 const progress = (allocation: number, billed: number, paid: number, outstanding: number, invoiceCount = 1) => ({
@@ -62,15 +60,10 @@ describe('agreement figures', () => {
   it('counts days late from the due date, only for overdue invoices', () => {
     const now = new Date('2026-11-16T06:00:00Z')
     expect(lateSummary(invoices, now)).toEqual({ count: 1, oldestDaysLate: 32 })
-    expect(studentDaysLate('b', invoices, now)).toBe(32)
-    expect(studentDaysLate('a', invoices, now)).toBe(0)
   })
 
-  it('places today in the term', () => {
+  it('counts a term\'s days, both ends included', () => {
     expect(daysInclusive('2026-09-01', '2027-06-30')).toBe(303)
-    expect(termStanding('2026-09-01', '2027-06-30', '2026-11-16')).toEqual({ state: 'running', daysLeft: 226, startsIn: 0 })
-    expect(termStanding('2026-09-01', '2027-06-30', '2026-08-30').state).toBe('upcoming')
-    expect(termStanding('2026-09-01', '2027-06-30', '2027-07-01').state).toBe('ended')
   })
 
   it('merges the status history (no audit trail) with the invoices issued, newest first', () => {

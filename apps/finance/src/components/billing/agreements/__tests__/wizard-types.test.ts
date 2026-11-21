@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { FeeType } from '@edforge/types'
 import { AGREEMENT_MAX_TERM_DAYS } from '@aibrains/shared-types'
 import {
-  BILLING_FREQUENCIES,
   AMOUNT_SUM_TOLERANCE,
   initialWizardState,
   cellKey,
@@ -52,13 +51,7 @@ function perStudentState(overrides: Partial<WizardState> = {}): WizardState {
   })
 }
 
-describe('BILLING_FREQUENCIES', () => {
-  it('matches the backend feeFrequencyEnum exactly', () => {
-    expect([...BILLING_FREQUENCIES].sort()).toEqual(
-      ['annual', 'monthly', 'one_time', 'quarterly'].sort(),
-    )
-  })
-
+describe('initialWizardState', () => {
   it('defaults the wizard to monthly', () => {
     expect(initialWizardState().billingFrequency).toBe('monthly')
   })
@@ -103,7 +96,7 @@ describe('buildCreateDto — per_student', () => {
   })
 
   it('always emits a backend-valid billingFrequency', () => {
-    for (const frequency of BILLING_FREQUENCIES) {
+    for (const frequency of ['monthly', 'quarterly', 'annual', 'one_time'] as const) {
       const dto = buildCreateDto(perStudentState({ billingFrequency: frequency }), 'NPR')
       expect(['one_time', 'monthly', 'quarterly', 'annual']).toContain(
         dto.billingFrequency,

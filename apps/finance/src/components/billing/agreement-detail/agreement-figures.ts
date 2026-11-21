@@ -25,17 +25,6 @@ export function daysInclusive(from: string, to: string): number {
   return Math.round((utcDay(to) - utcDay(from)) / DAY_MS) + 1
 }
 
-/** Each student's amount under the terms: their allocation, or the sum of their lines. */
-export function studentShares(terms: AgreementTerms): Map<string, number> {
-  const out = new Map<string, number>()
-  if (terms.agreementType === 'fixed_total') {
-    for (const e of terms.allocation) out.set(e.studentId, (out.get(e.studentId) ?? 0) + e.amount)
-  } else {
-    for (const l of terms.lines) out.set(l.studentId, (out.get(l.studentId) ?? 0) + l.amount)
-  }
-  return out
-}
-
 export function agreedTotal(terms: AgreementTerms): number {
   return terms.agreementType === 'fixed_total'
     ? terms.totalAmount
@@ -86,26 +75,6 @@ export function lateSummary(
 ): { count: number; oldestDaysLate: number } {
   const late = invoices.filter((inv) => inv.isOverdue)
   return { count: late.length, oldestDaysLate: Math.max(0, ...late.map((inv) => invoiceDaysLate(inv, now))) }
-}
-
-/** A student's days late: the most overdue of their invoices. */
-export function studentDaysLate(
-  studentId: string,
-  invoices: readonly AgreementRelatedInvoice[],
-  now: Date = new Date(),
-): number {
-  return Math.max(0, ...invoices.filter((inv) => inv.studentId === studentId).map((inv) => invoiceDaysLate(inv, now)))
-}
-
-/** Where the term stands on `today` (the school's YYYY-MM-DD). */
-export function termStanding(
-  effectiveFrom: string,
-  effectiveTo: string,
-  today: string,
-): { state: 'upcoming' | 'running' | 'ended'; daysLeft: number; startsIn: number } {
-  if (today < effectiveFrom) return { state: 'upcoming', daysLeft: 0, startsIn: daysInclusive(today, effectiveFrom) - 1 }
-  if (today > effectiveTo) return { state: 'ended', daysLeft: 0, startsIn: 0 }
-  return { state: 'running', daysLeft: daysInclusive(today, effectiveTo) - 1, startsIn: 0 }
 }
 
 /** The status change that ended the agreement, when it was cancelled. */

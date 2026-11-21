@@ -14,8 +14,10 @@ import { FEE_TYPES, feeTypeLabel } from '../../shared/fee-types'
 import { WhoField } from '../bill/WhoField'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { TermBar } from '../agreements-shared/TermBar'
-import { standardRate } from '../agreements/fee-rates'
-import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH, cellKey, parseAmount } from '../agreements/wizard-types'
+import { looksLikeBsYear, standardRate } from '../agreements/fee-rates'
+import { useFinanceSettings } from '../../../layouts/FinanceLayout'
+import { BsYearFix } from './BsYearFix'
+import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH, agreementDateEcho, cellKey, parseAmount } from '../agreements/wizard-types'
 import type { NewAgreement } from './useNewAgreement'
 
 type Money = (n: number) => string
@@ -98,6 +100,7 @@ export function WhoSection({ m, schoolId }: { m: NewAgreement; schoolId: string 
 export function TermSection({ m, calendarSystem, lang }: { m: NewAgreement; calendarSystem?: string; lang: 'en' | 'ne' }) {
   const { t } = useTranslation('payments')
   const n = (key: string, o?: Record<string, unknown>) => t(`agreementNew.${key}`, o)
+  const settings = useFinanceSettings()
   const day = (iso: string) => dayLabel(iso, m.kind, lang)
   const { effectiveFrom: from, effectiveTo: to } = m.state
   const dated = !!from && !!to && from < to
@@ -118,13 +121,20 @@ export function TermSection({ m, calendarSystem, lang }: { m: NewAgreement; cale
         {(['effectiveFrom', 'effectiveTo'] as const).map((f) => (
           <div key={f} className="min-w-0 flex-[1_1_220px]">
             <DateInput id={`new-agreement-${f}`} label={n(f === 'effectiveFrom' ? 'term.starts' : 'term.ends')} value={m.state[f]} onChange={(iso) => m.setDate(f, iso)} calendarSystem={calendarSystem} today={m.today} error={m.dateErrors[f]} />
+            {m.state[f] && !m.dateErrors[f] && (
+              <p data-testid={`agreement-${f}-echo`} className="mt-1 text-xs tabular-nums text-[rgb(var(--text-tertiary))]">{agreementDateEcho(t, m.state[f], settings)}</p>
+            )}
+            {m.state[f] && m.dateErrors[f] && looksLikeBsYear(m.state[f]) && <BsYearFix iso={m.state[f]} onUse={(ad) => m.setDate(f, ad)} />}
           </div>
         ))}
       </div>
       {bar && <TermBar term={bar} tone="draft" size="lg" label={n('term.bar', { from: day(from), to: day(to) })} />}
       {dated && <p className="text-sm text-[rgb(var(--text-secondary))]">{n('term.days', { count: daysInclusive(from, to) })}</p>}
       {m.dateWarning && (
-        <Checkbox id="new-agreement-ack" checked={m.state.acknowledgeDateWarning} onChange={(e) => m.patch({ acknowledgeDateWarning: e.target.checked })} label={t('agreement.wizard.terms.acknowledgeDateWarning')} />
+        <div className="rounded-lg bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">
+          <p>{t('agreement.wizard.terms.dateWarning')}</p>
+          <Checkbox id="new-agreement-ack" size="sm" className="mt-1.5" checked={m.state.acknowledgeDateWarning} onChange={(e) => m.patch({ acknowledgeDateWarning: e.target.checked })} label={t('agreement.wizard.terms.acknowledgeDateWarning')} />
+        </div>
       )}
     </Section>
   )
