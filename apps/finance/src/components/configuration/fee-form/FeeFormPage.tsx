@@ -151,7 +151,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
                 ))}
               </span>
             </Field>
-            {editing && <Link to="/configuration/fee-structures" search={{ sel: fee.id }} className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('changePriceLink')}</Link>}
+            {editing && <Link to="/configuration/fee-structures/$feeId/price" params={{ feeId: fee.id }} className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('changePriceLink')}</Link>}
           </Section>
 
           <Section title={k('who')} sub={touched && errors.grades ? undefined : k('whoSub', { count: children })}>
@@ -223,7 +223,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
           <div className="flex flex-wrap gap-2">
             {dup ? (
               <>
-                <Button className="flex-1" onClick={() => void navigate({ to: '/configuration/fee-structures', search: { sel: dup.id } })}>{k('changeInstead')}</Button>
+                <Button className="flex-1" onClick={() => void navigate({ to: '/configuration/fee-structures/$feeId/price', params: { feeId: dup.id } })}>{k('changeInstead')}</Button>
                 <Button variant="outline" disabled={pending} onClick={() => void save(true)}>{k('addAnyway')}</Button>
               </>
             ) : (

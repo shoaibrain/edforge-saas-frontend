@@ -10,7 +10,7 @@ import { useFeeStructureVersions } from '@edforge/finance-services'
 import { dayLabel, feeGroupOf, perBill, yearlyOf, type CalendarKind, type CatalogEntry } from '../../../lib/finance'
 import { gradeSpan } from './fees-view'
 
-export type FeeAction = 'edit' | 'retire' | 'copies' | 'delete' | 'restore'
+export type FeeAction = 'edit' | 'price' | 'retire' | 'copies' | 'delete' | 'restore'
 
 export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang, money, gradeLabel, onClose, returnFocus, onAction }: {
   row: CatalogEntry
@@ -61,7 +61,8 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
       }
       actions={
         <div className="flex flex-wrap gap-2">
-          {row.standing !== 'retired' && <Button variant="secondary" className="flex-1" onClick={() => onAction('edit')}>{k('quick.edit')}</Button>}
+          {row.standing !== 'retired' && row.standing !== 'test' && fee.isActive && <Button className="flex-1" onClick={() => onAction('price')}>{k('quick.price')}</Button>}
+          {row.standing !== 'retired' && <Button variant="secondary" onClick={() => onAction('edit')}>{k('quick.edit')}</Button>}
           {end && <Button variant={end === 'restore' ? 'primary' : 'outline'} onClick={() => onAction(end)}>{k(`quick.${end}`)}</Button>}
           {row.copies > 1 && row.standing !== 'retired' && <Button variant="outline" className="w-full" onClick={() => onAction('copies')}>{k('quick.copies', { count: row.copies - 1 })}</Button>}
         </div>

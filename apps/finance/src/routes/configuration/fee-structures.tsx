@@ -61,7 +61,7 @@ export default function FeeStructuresPage() {
   const agreements = useSchoolAgreements(schoolId).data?.items
   const { gradeCodes } = useSchoolGradeOptions(schoolId)
 
-  const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit'> } | null>(null)
+  const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price'> } | null>(null)
 
   const ready = settingsReady && feesQuery.isSuccess && (invoicesQuery.isSuccess || !year)
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
@@ -232,7 +232,7 @@ export default function FeeStructuresPage() {
                 gradeLabel={gradeLabel}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.fee.id)}
-                onAction={(a) => (a === 'edit' ? void navigate({ to: '/configuration/fee-structures/$feeId/edit', params: { feeId: selected.fee.id } }) : setAction({ row: selected, action: a }))}
+                onAction={(a) => (a === 'edit' || a === 'price' ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: selected.fee.id } }) : setAction({ row: selected, action: a }))}
               />
             </div>
           )}
