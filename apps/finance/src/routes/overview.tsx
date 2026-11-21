@@ -1,404 +1,195 @@
 /**
- * Finance Overview Page — dashboard recipe
+ * Finance Overview (Wave 3).
  *
- * PageHeader (pagebar, ⑧ AttentionCorner pill in the attention slot) → StatBand
- * → WidgetCard grid (⑤), the same canonical structure as Home + Academics
- * Overview. Reuses `useFinanceOverviewV2` and the existing overview-v2 cards in
- * `bare` mode; preserves the filters/export row, no-school guard, per-widget
- * error boundaries, and reduced-motion stagger.
+ * Route: /finance. Opens on the whole academic year (owner decision); a month
+ * on the chart or Today narrows it. Every figure is the one Invoices,
+ * Payments and Student accounts show, computed from the same loaded data
+ * with the same rules, so the pages agree. The URL holds the state
+ * (validateOverviewSearch).
  */
+import { useMemo } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Plus, Wallet } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { InlineAlert, YearChip, cn } from '@edforge/ui'
+import { useCurrency } from '@edforge/types/use-currency'
+import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolPaymentHistory, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
+import { useAppStore } from '../stores/app.store'
+import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
+import { useSchoolToday } from '../hooks/useSchoolToday'
+import { calendarKind, comingDue, counterDay, dayLabel, lateByGrade, monthName, paidAhead, parseMonthKey, yearMonths, type OverviewSearch } from '../lib/finance'
+import { gradeLabelOf } from '../components/billing/generate-invoice/labels'
+import { compareGrades } from '../components/billing/generate-invoice/selection'
+import { collapseFees } from '../components/billing/generate-invoice/catalog'
+import { buildAccountRows, buildAccountsView } from '../components/billing/accounts-list/accounts-view'
+import { OverviewBand } from '../components/overview/OverviewBand'
+import { buildOverview, type OverviewPeriod } from '../components/overview/overview-view'
+import { byFeeGroup, needsYou } from '../components/overview/needs-you'
+import { ByFee, LateByGrade, NeedsYou } from '../components/overview/OverviewCards'
+import { AgreementsCard, ComingDue, Counter, Latest } from '../components/overview/OverviewSide'
+import { nextBillingDay } from '../components/configuration/fee-form/fee-form-model'
 
-import { useNavigate } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "framer-motion";
-import { Wallet, FileStack, CreditCard } from "lucide-react";
-import {
-  PageHeader,
-  StatBand,
-  type StatMetric,
-  AttentionCorner,
-  AttentionCornerPill,
-  AttentionCornerShade,
-  useSignalAcks,
-  type Signal,
-  WidgetGrid,
-  WidgetCard,
-  WidgetErrorBoundaryV2,
-  InlineAlert,
-} from "@edforge/ui";
-import { useStudentAccountSummary } from "@edforge/finance-services";
-import { useCurrency } from "@edforge/types/use-currency";
-import { useTranslation } from "@edforge/i18n";
-import { useFinanceSettings, useFinanceSettingsReady } from "../layouts/FinanceLayout";
-import { useAppStore } from "../stores/app.store";
-import { useFinanceOverviewV2 } from "../hooks/useFinanceOverviewV2";
-import { FilterRow } from "../components/overview-v2/FilterRow";
-import { CollectionPerformanceCard } from "../components/overview-v2/CollectionPerformanceCard";
-import { BillingHealthCard } from "../components/overview-v2/BillingHealthCard";
-import { AgreementCoverageCard } from "../components/overview-v2/AgreementCoverageCard";
-import { RecentPaymentsCard } from "../components/overview-v2/RecentPaymentsCard";
-import { RecentInvoicesCard } from "../components/overview-v2/RecentInvoicesCard";
-import { localizeAgingBucketLabel } from "../components/overview-v2/aging-i18n";
-
-// ============================================================================
-// ANIMATION
-// ============================================================================
-
-function useMotionVariants() {
-  const prefersReduced = useReducedMotion();
-  if (prefersReduced) {
-    return {
-      stagger: { hidden: {}, visible: {} },
-      fadeInUp: { hidden: {}, visible: {} },
-    };
-  }
-  return {
-    stagger: {
-      hidden: { opacity: 0 },
-      visible: {
-        opacity: 1,
-        transition: { staggerChildren: 0.06, delayChildren: 0.05 },
-      },
-    },
-    fadeInUp: {
-      hidden: { opacity: 0, y: 14 },
-      visible: {
-        opacity: 1,
-        y: 0,
-        transition: { duration: 0.35, ease: "easeOut" },
-      },
-    },
-  };
-}
-
-// ============================================================================
-// PAGE
-// ============================================================================
+const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
+const ONCE = new Set(['one_time', 'annual'])
 
 export function Overview() {
-  const schoolId = useAppStore((s) => s.activeSchoolId);
-  const { t } = useTranslation("payments");
+  const { t, i18n } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, o)
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as OverviewSearch
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const settings = useFinanceSettings()
+  const settingsReady = useFinanceSettingsReady()
+  const today = useSchoolToday()
+  const calendar = calendarKind(settings.calendarSystem)
+  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
+  const gradeLabel = (g: string) => gradeLabelOf(g, t)
+  const set = (patch: Partial<OverviewSearch>) => void navigate({ to: '/', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
 
-  // No-school guard
-  if (!schoolId) {
+  const yearsQuery = useAcademicYears(schoolId)
+  const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
+  const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
+  const invoicesQuery = useYearInvoices(schoolId, year?.name)
+  const paymentsQuery = useSchoolPaymentHistory(schoolId)
+  const accountsQuery = useSchoolStudentAccounts(schoolId)
+  const openQuery = useSchoolOpenInvoices(schoolId)
+  const summary = useStudentAccountSummary(schoolId).data
+  const agreements = useSchoolAgreements(schoolId).data?.items
+  const structures = useFeeStructures(schoolId).data
+
+  const ready = settingsReady && !!year && invoicesQuery.isSuccess && paymentsQuery.isSuccess && accountsQuery.isSuccess && openQuery.isSuccess
+  const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
+  const short = (n: number) => (ready ? formatCompact(n) : '—')
+
+  const months = useMemo(() => (year?.startDate ? yearMonths(year.startDate, calendar) : []), [year?.startDate, calendar])
+  const period: OverviewPeriod = search.period === 'today' ? { kind: 'today' } : search.period && parseMonthKey(search.period) ? { kind: 'month', key: search.period } : { kind: 'year' }
+  const figures = useMemo(
+    () => buildOverview({ months, invoices: invoicesQuery.data ?? [], payments: paymentsQuery.data ?? [], period, today, timeZone: settings.timezone, kind: calendar }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- period is derived from search.period
+    [months, invoicesQuery.data, paymentsQuery.data, search.period, today, settings.timezone, calendar],
+  )
+  const onAgreement = useMemo(
+    () => new Set((agreements ?? []).filter((a) => a.status === 'active' && a.effectiveTo >= today && a.effectiveFrom <= today).flatMap((a) => a.studentIds)),
+    [agreements, today],
+  )
+  const onceFees = useMemo(
+    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
+    [structures, today],
+  )
+  const accountRows = useMemo(
+    () => buildAccountRows({ accounts: accountsQuery.data ?? [], openInvoices: openQuery.data ?? [], invoices: invoicesQuery.data ?? [], onAgreement, onceFees, today }),
+    [accountsQuery.data, openQuery.data, invoicesQuery.data, onAgreement, onceFees, today],
+  )
+  const accounts = useMemo(
+    () => buildAccountsView({ all: accountRows, search: {}, gradeLabel, compareGrades }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- gradeLabel follows t
+    [accountRows, t],
+  )
+  // Student accounts takes its headline from the server summary when it is whole: the same here.
+  const owed = summary && !summary.truncated ? { ...accounts.band, owed: summary.totalOutstanding, owing: summary.accountsWithBalance, accounts: summary.totalAccounts } : accounts.band
+  const ahead = paidAhead(accountsQuery.data ?? [])
+  const needs = useMemo(
+    () => needsYou({ rows: accountRows, invoices: invoicesQuery.data ?? [], fees: Array.isArray(structures) ? structures : [], agreements: agreements ?? [], years, yearId: year?.yearId, today, kind: calendar }),
+    [accountRows, invoicesQuery.data, structures, agreements, years, year?.yearId, today, calendar],
+  )
+  const grades = lateByGrade(owed.byGrade)
+  const dueDays = useMemo(() => comingDue(openQuery.data ?? [], today, 35), [openQuery.data, today])
+  const counter = useMemo(() => counterDay(paymentsQuery.data ?? [], today, settings.timezone), [paymentsQuery.data, today, settings.timezone])
+  const feeGroups = useMemo(() => byFeeGroup(invoicesQuery.data ?? [], Array.isArray(structures) ? structures : []), [invoicesQuery.data, structures])
+
+  const periodName = period.kind === 'today'
+    ? k('period.today', { date: dayLabel(today, calendar, lang) })
+    : period.kind === 'month'
+      ? (() => { const m = parseMonthKey(period.key)!; return `${monthName(m, calendar, lang)} ${m.year}` })()
+      : k('period.year', { year: year?.name ?? '' })
+
+  if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
+  if (invoicesQuery.isError || paymentsQuery.isError || accountsQuery.isError || openQuery.isError) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <Wallet className="w-12 h-12 mx-auto mb-4 opacity-30 text-[rgb(var(--text-tertiary))]" />
-          <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-            {t("overview.selectSchoolTitle")}
-          </h2>
-          <p className="text-sm mt-1 text-[rgb(var(--text-tertiary))]">
-            {t("overview.selectSchoolDescription")}
-          </p>
-        </div>
+      <div className="p-6">
+        <h1 className="sr-only">{k('title')}</h1>
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('error')}
+            <button type="button" className="font-semibold underline" onClick={() => { void invoicesQuery.refetch(); void paymentsQuery.refetch(); void accountsQuery.refetch(); void openQuery.refetch() }}>{k('retry')}</button>
+          </span>
+        </InlineAlert>
       </div>
-    );
+    )
   }
 
-  return <FinanceOverviewContent schoolId={schoolId} />;
-}
-
-function FinanceOverviewContent({ schoolId }: { schoolId: string }) {
-  const navigate = useNavigate();
-  const { t, i18n } = useTranslation("payments");
-  const data = useFinanceOverviewV2(schoolId);
-  // Account balances include previous dues; the dashboard's `outstanding` is
-  // invoices only (FIN-8.10). School-wide and current, not period-filtered.
-  const accountSummary = useStudentAccountSummary(schoolId);
-  const balances =
-    typeof accountSummary.data?.totalOutstanding === "number" ? accountSummary.data : null;
-  const { stagger, fadeInUp } = useMotionVariants();
-  const settings = useFinanceSettings();
-  const settingsReady = useFinanceSettingsReady();
-  const { formatCompact, formatShort } = useCurrency(settings, {
-    platformLanguage: i18n.language,
-  });
-  // Never paint real amounts in the SYSTEM_DEFAULTS currency while regional
-  // settings are still resolving — placeholder until they settle.
-  const money = (amount: number) => (settingsReady ? formatCompact(amount) : "—");
-
-  const {
-    kpi,
-    isLoading,
-    invoicesByStatus,
-    totalInvoiceCount,
-    paymentsByGateway,
-    totalPaymentCount,
-    byFeeType,
-    agingReport,
-    recentPayments,
-    recentInvoices,
-    filters,
-    setFromDate,
-    setToDate,
-    setAcademicYear,
-    clearFilters,
-    hasActiveFilters,
-    academicYears,
-    agreementCoverage,
-    handleExportCSV,
-    isExporting,
-  } = data;
-
-  const overdueCount = invoicesByStatus["overdue"] ?? 0;
-  const draftCount = invoicesByStatus["draft"] ?? 0;
-
-
-  // ── StatBand metrics (calm; attention only via state) ────────────────────
-  const metrics: StatMetric[] = [
-    {
-      label: t("overview.kpi.totalInvoiced"),
-      value: money(kpi.totalInvoiced),
-      iconSignature: "finance",
-      hue: "gold",
-      state: "normal",
-      primary: true,
-      sub: t("overview.kpi.invoiceCount", { count: kpi.totalInvoiceCount }),
-    },
-    {
-      label: t("overview.kpi.collected"),
-      value: money(kpi.totalCollected),
-      iconSignature: "finance",
-      hue: "teal",
-      state: "normal",
-      sub: t("overview.kpi.paymentCount", { count: kpi.currentMonthPaymentCount }),
-    },
-    // Cash received against previous balances is not invoice revenue, so it
-    // has its own tile instead of inflating "Collected".
-    ...(kpi.previousBalanceCollected > 0
-      ? [
-          {
-            label: t("overview.kpi.previousBalanceCollected"),
-            value: money(kpi.previousBalanceCollected),
-            iconSignature: "finance_receipt" as const,
-            hue: "violet" as const,
-            state: "normal" as const,
-            sub: t("overview.kpi.previousBalanceCollectedSub"),
-          },
-        ]
-      : []),
-    {
-      label: t("overview.kpi.invoicedOutstanding"),
-      value: money(kpi.outstanding),
-      iconSignature: "finance_receipt",
-      hue: "blue",
-      state: "normal",
-      sub: t("overview.kpi.awaiting", { count: kpi.outstandingInvoiceCount }),
-    },
-    balances
-      ? {
-          label: t("overview.kpi.accountBalances"),
-          value: `${money(balances.totalOutstanding)}${balances.truncated ? "+" : ""}`,
-          iconSignature: "finance_receipt",
-          hue: "blue",
-          state: "normal",
-          sub: t("overview.kpi.accountBalancesSub", { count: balances.accountsWithBalance ?? 0 }),
-        }
-      : accountSummary.isError || accountSummary.data
-        ? {
-            label: t("overview.kpi.accountBalances"),
-            value: "—",
-            iconSignature: "finance_receipt",
-            state: "muted",
-            sub: t("overview.kpi.accountBalancesFailed"),
-            onClick: () => void accountSummary.refetch(),
-          }
-        : {
-            label: t("overview.kpi.accountBalances"),
-            value: "—",
-            iconSignature: "finance_receipt",
-            state: "muted",
-            sub: t("overview.kpi.loading"),
-          },
-    kpi.overdue > 0
-      ? {
-          label: t("overview.kpi.overdue"),
-          value: money(kpi.overdue),
-          iconSignature: "atrisk",
-          state: "critical",
-          pill: { tone: "critical", text: t("overview.kpi.invoiceCount", { count: overdueCount }) },
-        }
-      : {
-          label: t("overview.kpi.overdue"),
-          value: money(kpi.overdue),
-          iconSignature: "atrisk",
-          state: "normal",
-        },
-  ];
-
-  // ── ⑧ Attention Corner signals (replaces the AlertLane stack) ────────────
-  // Derived from the same overview-v2 query on every render, so collecting the
-  // overdue amount auto-resolves the signal. `[]` while the query loads.
-  const { acked, ack, unack } = useSignalAcks();
-  const signals: Signal[] = [];
-  if (!isLoading && kpi.overdue > 0) {
-    const largestBucket = agingReport
-      .filter((b) => b.count > 0)
-      .sort((a, b) => b.count - a.count)[0];
-    const agingLabel = largestBucket
-      ? t("overview.alert.agingBucket", {
-          count: largestBucket.count,
-          bucket: localizeAgingBucketLabel(largestBucket, t),
-        })
-      : "";
-    const description =
-      [
-        t("overview.alert.collectionRate", { rate: kpi.collectionRate.toFixed(1) }),
-        agingLabel,
-        draftCount > 0 ? t("overview.alert.drafts", { count: draftCount }) : "",
-      ]
-        .filter(Boolean)
-        .join(". ") + ".";
-    signals.push({
-      id: "finance.overdue",
-      severity: "critical",
-      domain: t("headerZone.domains.finance"),
-      title: t("overview.alert.title", {
-        count: overdueCount,
-        amount: settingsReady ? formatShort(kpi.overdue) : "—",
-      }),
-      description,
-      fix: {
-        label: t("overview.alert.reviewBilling"),
-        onAction: () =>
-          navigate({ to: "/invoices", search: { status: "overdue" } as never }),
-      },
-    });
-  }
+  const todayOn = period.kind === 'today'
+  const head = (
+    <>
+      {years.length > 0 && (
+        <YearChip
+          years={years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))}
+          value={year?.yearId ?? ''}
+          onChange={(yearId) => set({ year: yearId, period: undefined })}
+          hue="gold"
+          labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
+        />
+      )}
+      <button
+        type="button"
+        aria-pressed={todayOn}
+        onClick={() => set({ period: todayOn ? undefined : 'today' })}
+        className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]', todayOn ? 'border-transparent bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]' : 'border-[rgb(var(--border-primary)/0.45)] text-[rgb(var(--text-secondary))]')}
+      >
+        {k('today')} <span className="font-normal opacity-80">{dayLabel(today, calendar, lang)}</span>
+      </button>
+      <span>{k('showing')} <b className="font-semibold text-[rgb(var(--text-primary))]">{periodName}</b></span>
+      <span className="flex-1" />
+      <span className="flex items-center gap-2" role="group" aria-label={k('actions')}>
+        <Link to="/payments/record" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')}>
+          <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}><Wallet className="h-4 w-4" aria-hidden="true" /></span>
+          {k('takePayment')}
+        </Link>
+        <Link to="/invoices/generate" className={cn(ACT, 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]')}>
+          <span className={cn(TILE, 'bg-[rgb(var(--action-primary-fg)/0.18)]')}><Plus className="h-4 w-4" aria-hidden="true" /></span>
+          {k('bill')}
+        </Link>
+      </span>
+    </>
+  )
 
   return (
-    <div className="p-6 space-y-5" style={{ minHeight: "100vh" }}>
-      {/* Screen-reader page heading (breadcrumb names the page visually) */}
-      <h1 className="sr-only">{t("overview.finance")}</h1>
-
-      {/* ---- ⑧ Header zone — attention pill left, actions right ---- */}
-      <motion.div variants={fadeInUp} initial="hidden" animate="visible">
-        <AttentionCorner
-          signals={signals}
-          acked={acked}
-          onAck={ack}
-          onUnack={unack}
-          labels={{
-            needAttention: t("headerZone.needAttention"),
-            allClear: t("headerZone.allClear"),
-            region: t("headerZone.region"),
-            minimize: t("headerZone.minimize"),
-            acknowledge: t("headerZone.acknowledge"),
-            acknowledged: t("headerZone.acknowledged"),
-            acknowledgedHint: t("headerZone.acknowledgedHint"),
-            dismiss: t("headerZone.dismiss"),
-            emptyTitle: t("headerZone.emptyTitle"),
-          }}
-        >
-          <PageHeader
-            mode="pagebar"
-            attention={<AttentionCornerPill />}
-            actions={[
-              {
-                label: t("overview.actions.bulkInvoice"),
-                icon: <FileStack className="h-3.5 w-3.5" />,
-                ariaLabel: t("overview.actions.bulkInvoiceAria"),
-                onClick: () => navigate({ to: "/invoices/generate", search: { mode: "batch" } }),
-              },
-              {
-                label: t("overview.actions.recordPayment"),
-                icon: <CreditCard className="h-3.5 w-3.5" />,
-                primary: true,
-                ariaLabel: t("overview.actions.recordPaymentAria"),
-                onClick: () => navigate({ to: "/payments/record" }),
-              },
-            ]}
-          />
-          <AttentionCornerShade className="pt-5" />
-        </AttentionCorner>
-      </motion.div>
-
-      {/* ---- Filters & Export ---- */}
-      <FilterRow
-        fromDate={filters.from || ""}
-        toDate={filters.to || ""}
-        academicYear={filters.academicYear || ""}
-        academicYears={academicYears}
-        hasActiveFilters={hasActiveFilters}
-        isExporting={isExporting}
-        onFromChange={setFromDate}
-        onToChange={setToDate}
-        onAcademicYearChange={setAcademicYear}
-        onClear={clearFilters}
-        onExport={handleExportCSV}
+    <div className="flex flex-col gap-5 p-6">
+      <h1 className="sr-only">{k('title')}</h1>
+      <OverviewBand
+        figures={figures}
+        owed={owed}
+        paidAhead={ahead}
+        period={period}
+        periodName={periodName}
+        calendar={calendar}
+        lang={lang}
+        loading={!ready}
+        money={money}
+        short={short}
+        head={head}
+        onMonth={(key) => set({ period: key && key !== 'today' ? key : undefined })}
+        accountsLink={<Link to="/accounts" className="whitespace-nowrap font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">{k('owed.link')}</Link>}
       />
-
-      {/* ---- StatBand — KPI summary ---- */}
-      {(data.truncated || balances?.truncated) && (
-        <InlineAlert variant="warning" data-testid="finance-overview-partial">
-          {t("overview.partialFigures")}
-        </InlineAlert>
-      )}
-      <motion.div variants={fadeInUp} initial="hidden" animate="visible">
-        <StatBand metrics={metrics} ariaLabel={t("overview.kpi.region")} data-testid="finance-overview-kpis" />
-      </motion.div>
-
-      {/* ---- ⑤ WidgetCard grid ---- */}
-      <motion.div variants={stagger} initial="hidden" animate="visible">
-        <WidgetGrid>
-          <WidgetCard title={t("overview.billingHealth.title")} iconSignature="finance" span={5}>
-            <WidgetErrorBoundaryV2>
-              <BillingHealthCard
-                invoicesByStatus={invoicesByStatus}
-                totalInvoiceCount={totalInvoiceCount}
-                paymentsByGateway={paymentsByGateway}
-                totalPaymentCount={totalPaymentCount}
-                agingReport={agingReport}
-                isLoading={isLoading}
-                bare
-              />
-            </WidgetErrorBoundaryV2>
-          </WidgetCard>
-
-          <WidgetCard
-            title={t("overview.collection.title")}
-            iconSignature="finance"
-            span={7}
-            metric={t("overview.collection.percentCollected", { rate: kpi.collectionRate.toFixed(1) })}
-          >
-            <WidgetErrorBoundaryV2>
-              <CollectionPerformanceCard
-                totalInvoiced={kpi.totalInvoiced}
-                totalCollected={kpi.totalCollected}
-                outstanding={kpi.outstanding}
-                overdue={kpi.overdue}
-                collectionRate={kpi.collectionRate}
-                byFeeType={byFeeType}
-                isLoading={isLoading}
-                bare
-              />
-            </WidgetErrorBoundaryV2>
-          </WidgetCard>
-
-          <WidgetCard title={t("overview.recent.payments")} iconSignature="finance_note" span={6}>
-            <WidgetErrorBoundaryV2>
-              <RecentPaymentsCard payments={recentPayments} isLoading={isLoading} bare />
-            </WidgetErrorBoundaryV2>
-          </WidgetCard>
-
-          <WidgetCard title={t("overview.recent.invoices")} iconSignature="finance_receipt" span={6}>
-            <WidgetErrorBoundaryV2>
-              <RecentInvoicesCard invoices={recentInvoices} isLoading={isLoading} bare />
-            </WidgetErrorBoundaryV2>
-          </WidgetCard>
-
-          {/* FB-5.5 — agreement-coverage rollup (renders empty-state until agreements exist) */}
-          <WidgetCard
-            title={t("overview.agreementCoverage.title")}
-            iconSignature="finance"
-            span={12}
-          >
-            <WidgetErrorBoundaryV2>
-              <AgreementCoverageCard coverage={agreementCoverage} isLoading={isLoading} bare />
-            </WidgetErrorBoundaryV2>
-          </WidgetCard>
-        </WidgetGrid>
-      </motion.div>
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <NeedsYou needs={needs} money={money} loading={!ready} />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <LateByGrade rows={grades.rows} more={grades.more} money={money} short={short} gradeLabel={gradeLabel} loading={!ready} />
+            <ByFee groups={feeGroups} yearName={year?.name ?? ''} short={short} loading={!ready} />
+          </div>
+          <ComingDue days={dueDays} picked={search.due} onPick={(due) => set({ due })} nextMonthStart={nextBillingDay(today, calendar)} calendar={calendar} lang={lang} money={money} short={short} loading={!ready} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Counter day={counter} dayName={dayLabel(today, calendar, lang)} money={money} loading={!ready} />
+          <Latest payments={paymentsQuery.data ?? []} invoices={invoicesQuery.data ?? []} calendar={calendar} lang={lang} money={money} loading={!ready} />
+          <AgreementsCard agreements={agreements ?? []} today={today} money={money} loading={!ready} />
+        </div>
+      </div>
     </div>
-  );
+  )
 }
+
+export default Overview
