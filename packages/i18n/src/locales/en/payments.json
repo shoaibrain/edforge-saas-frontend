@@ -3047,5 +3047,106 @@
     "pending": "Ending on a date or at the end of its term",
     "success": "Agreement ended",
     "failed": "Could not end the agreement"
+  },
+  "agreementNew": {
+    "title": "New agreement",
+    "crumbs": "Breadcrumb",
+    "lede": "A price a family agreed with the school, in place of standard fees, for one term. Every other fee keeps billing at standard.",
+    "cancel": "Cancel",
+    "started": "Agreement approved and started",
+    "savedNotStarted": "Saved as a draft; approve it from its page",
+    "who": {
+      "title": "Who",
+      "sub": "a family, or children one by one",
+      "placeholder": "Search a child or a family",
+      "children": "Children on this agreement",
+      "clash": "Already on an agreement until {{until}}:",
+      "free": "Not on another agreement this term",
+      "family": "With the {{name}} family: its contact can be the payer.",
+      "addFamily_one": "Add the {{name}} family ({{count}} more child)",
+      "addFamily_other": "Add the {{name}} family ({{count}} more children)"
+    },
+    "payer": {
+      "title": "Who pays",
+      "contact": "{{name}} · {{family}} contact",
+      "other": "Someone else…",
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email (optional)",
+      "fromFamily": "From the family record"
+    },
+    "term": {
+      "title": "Term",
+      "sub": "when the agreed price applies, up to 400 days",
+      "choices": "Common terms",
+      "rest": "Rest of {{name}}",
+      "year": "Whole {{name}}",
+      "term": "{{name}}",
+      "starts": "Starts",
+      "ends": "Ends",
+      "bar": "From {{from}} to {{to}} on the school year",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
+    "fees": {
+      "title": "Fees it replaces",
+      "sub": "standard for these children over this term",
+      "taxed": "Has tax, so it can't be replaced",
+      "none": "No standard fee for these grades",
+      "term": "{{amount}} standard this term",
+      "rate": "{{amount}} · {{every}}",
+      "from": "From {{amount}}",
+      "estimate": "Standard is an estimate from Fee Structures for each child's grade; where a fee has several rates (routes), the lowest is used."
+    },
+    "price": {
+      "title": "Price",
+      "sub": "for the whole term, one invoice per child",
+      "model": "How the price is set",
+      "family": "One family total",
+      "perChild": "Per child and fee",
+      "total": "Family total for the term",
+      "split": "How the total is shared",
+      "split_standard": "Split like standard",
+      "split_equal": "Split equally",
+      "split_hand": "By hand",
+      "child": "Child",
+      "standard": "Standard, this term",
+      "agreed": "Agreed",
+      "offHead": "Off",
+      "atStandard": "At standard",
+      "off": "−{{amount}} · {{percent}}%",
+      "noStandard": "No standard fee for these fees",
+      "shareOf": "{{name}}'s share",
+      "whole": "Whole agreement",
+      "parts": "The family can pay the invoice in parts (monthly, by term): payments land on it. It is not split into instalments."
+    },
+    "name": {
+      "title": "Name and notes",
+      "name": "Name",
+      "hint": "Shows on each invoice line as \"Transport ({{name}})\"",
+      "notes": "Notes (staff only)"
+    },
+    "checks": {
+      "payer": "Paid by {{name}}",
+      "noPayer": "Who pays"
+    },
+    "side": {
+      "label": "Letter and checks",
+      "approve": "Approve and start",
+      "draft": "Save as draft",
+      "adminNote": "You are an admin, so you can approve it now.",
+      "officeNote": "The office saves a draft; an admin approves it from its page."
+    },
+    "letter": {
+      "label": "The letter as the family reads it",
+      "title": "Fee agreement",
+      "between": "Between the school and {{payer}}, for {{kids}}, from {{from}} to {{to}}.",
+      "replaces": "Replaces",
+      "standard": "Standard for the term",
+      "agreed": "Agreed for the term",
+      "terms": "One invoice per child for the term, at the agreed price. Every other fee bills at the school's standard rates. Payments in parts are welcome.",
+      "forSchool": "For the school",
+      "payer": "The payer"
+    }
   }
 }
