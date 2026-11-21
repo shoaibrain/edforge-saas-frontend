@@ -65,7 +65,7 @@ export function FeeActionDialog({ row, action, schoolId, money, onClose, onDone 
           <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
             {action === 'retire' ? k('retireSub', { billed: money(row.usage.billed), count: row.usage.invoices }) : action === 'copies' ? k('copiesSub', { count: targets.length }) : k(`${action}Sub`)}
           </p>
-          {action !== 'copies' && targets.length > 1 && <p className="mt-2 text-sm text-[rgb(var(--text-secondary))]">{k('copies', { count: targets.length })}</p>}
+          {action !== 'copies' && new Set(targets.map((m) => m.versionParentId ?? m.id)).size > 1 && <p className="mt-2 text-sm text-[rgb(var(--text-secondary))]">{k('copies', { count: new Set(targets.map((m) => m.versionParentId ?? m.id)).size })}</p>}
           {action === 'retire' && row.usage.drafts > 0 && <p className="mt-2 text-sm text-[rgb(var(--state-warning-fg))]">{k('drafts', { count: row.usage.drafts })}</p>}
         </div>
         {(action === 'retire' || action === 'copies') && (

@@ -14,7 +14,7 @@ import type { FeeStructure } from '@edforge/types'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Field, Input, Textarea, cn } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useFeeStructures, useSchoolAgreements, useUpdateFeeStructure, useYearInvoices } from '@edforge/finance-services'
+import { useAcademicYears, useFeeStructureVersions, useFeeStructures, useSchoolAgreements, useUpdateFeeStructure, useYearInvoices } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -33,6 +33,7 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const versionCount = useFeeStructureVersions(schoolId, fee.id).data?.length || 1
   const settings = useFinanceSettings()
   const kind = calendarKind(settings.calendarSystem)
   const today = useSchoolToday()
@@ -41,7 +42,10 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
 
   const year = (useAcademicYears(schoolId).data ?? []).find((y) => y.yearId === fee.academicYearId)
   const fees = useFeeStructures(schoolId).data ?? []
-  const invoices = useYearInvoices(schoolId, year?.name).data ?? []
+  const invoicesQuery = useYearInvoices(schoolId, year?.name)
+  const invoices = invoicesQuery.data ?? []
+  // Until this year's bills are in, nothing is known to be billed ahead: show that and keep the change off.
+  const counting = !year || !invoicesQuery.isSuccess
   const agreements = useSchoolAgreements(schoolId).data?.items ?? []
   const update = useUpdateFeeStructure(schoolId)
 
@@ -66,7 +70,7 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
       backendPending(k('laterFeature'), ['PATCH /finance/schools/:s/fee-structures/:id · a new price from a later month (edforge#1512)'], { everyClick: true })
       return
     }
-    if (block || !start) return
+    if (counting || block || !start) return
     try {
       const saved = await update.mutateAsync({ id: fee.id, data: { amount: newAmount, effectiveFrom: start.day, reason: reason.trim() } })
       toast.success(k('done', { name: fee.name, amount: money(effect.after), month: monthLabel(start.index) }))
@@ -78,31 +82,31 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
   }
 
   const ups = [5, 10].map((p) => ({ label: `+${p}%`, value: Math.round(fee.amount * (1 + p / 100)) }))
-  const showBlock = block && (tried || block === 'billedAhead' || block === 'later' || block === 'inactive') && block !== 'same'
+  const showBlock = !counting && block && (tried || block === 'billedAhead' || block === 'later' || block === 'inactive') && block !== 'same'
   return (
     <div className="flex flex-col gap-5 p-6">
       <header>
         <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{k('title', { name: fee.name })}</h1>
-        <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{k('meta', { version: fee.version ?? 1, date: dayLabel(fee.effectiveFrom, kind, lang), count: effect.children })}</p>
+        <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{k(counting ? 'metaCounting' : 'meta', { version: versionCount, date: dayLabel(fee.effectiveFrom, kind, lang), count: effect.children })}</p>
       </header>
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-5 py-4">
             <h2 className="text-base font-bold text-[rgb(var(--text-primary))]">{k('newPrice')}</h2>
             <div className="grid gap-4 md:grid-cols-3">
-              <Field controlId="price-now" label={k('now')} readOnly helperText={k(`per.${fee.frequency}`)}>
+              <Field controlId="price-now" label={k('now')} optionalText={null} readOnly helperText={k(`per.${fee.frequency}`)}>
                 <Input value={money(fee.amount)} readOnly />
               </Field>
               <Field controlId="price-new" label={k('new')} required error={tried && block === 'amount' ? k('errors.amount') : undefined} helperText={newAmount > 0 && newAmount !== fee.amount ? k('diff', { amount: money(Math.abs(newAmount - fee.amount)), sign: newAmount > fee.amount ? '+' : '−', pct: Math.abs(effect.percent) }) : undefined}>
                 <Input inputMode="decimal" value={amountText} placeholder={String(fee.amount)} onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value, amountText))} />
               </Field>
-              <Field label={k('quick')}>
+              <Field label={k('quick')} optionalText={null}>
                 <span className="flex gap-2">
                   {ups.map((u) => <button key={u.label} type="button" className={cn(SEG, newAmount === u.value ? SEG_ON : SEG_OFF)} onClick={() => setAmountText(String(u.value))}>{u.label}</button>)}
                 </span>
               </Field>
             </div>
-            <Field label={k('from')} helperText={k('fromHelp')}>
+            <Field label={k('from')} optionalText={null} helperText={k('fromHelp')}>
               <span role="radiogroup" aria-label={k('from')} className="flex flex-wrap gap-2">
                 {options.map((o) => (
                   <button key={o.index} type="button" role="radio" aria-checked={start?.index === o.index} className={cn(SEG, start?.index === o.index ? SEG_ON : SEG_OFF)} onClick={() => setStartIndex(o.index)}>
@@ -139,19 +143,21 @@ export function PriceChangePage({ fee }: { fee: FeeStructure }) {
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
             <div className="flex items-center justify-between border-b border-[rgb(var(--border-secondary))] px-4 py-3">
               <h2 className="text-sm font-bold text-[rgb(var(--text-primary))]">{k('changes')}</h2>
-              <span className="rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">v{fee.version ?? 1} → v{(fee.version ?? 1) + 1}</span>
+              <span className="rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">v{versionCount} → v{versionCount + 1}</span>
             </div>
+            {counting ? <p role="status" className="px-4 py-4 text-sm text-[rgb(var(--text-secondary))]">{k('counting')}</p> : (
             <ul className="flex flex-col gap-3 px-4 py-4 text-sm text-[rgb(var(--text-secondary))]">
               <li><b className="text-[rgb(var(--text-primary))]">{k('keepIssued', { count: effect.issued, amount: money(effect.before) })}</b> {k('keepIssuedSub')}</li>
               {start && <li><b className="text-[rgb(var(--text-primary))]">{k('nextBills2', { month: monthLabel(start.index), amount: money(effect.after) })}</b> {effect.billsLeft > 0 && effect.extra !== 0 ? k('extra', { count: effect.children - effect.onAgreement, bills: effect.billsLeft, amount: money(Math.abs(effect.extra)), dir: effect.extra > 0 ? k('more') : k('less') }) : ''}</li>}
               {effect.drafts > 0 && <li className="text-[rgb(var(--state-warning-fg))]"><b>{k('drafts', { count: effect.drafts, amount: money(effect.before) })}</b> {k('draftsSub')}</li>}
               <li>{effect.onAgreement > 0 ? k('agreements', { count: effect.onAgreement }) : k('noAgreements')}</li>
             </ul>
+            )}
           </div>
           {showBlock && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{k(`blocks.${block}`, { count: effect.billedAhead, month: start ? monthLabel(start.index) : '' })}</p>}
           {refused && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{refused}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button className="flex-1" disabled={update.isPending || block === 'billedAhead' || block === 'inactive'} onClick={() => void submit()}>
+            <Button className="flex-1" disabled={counting || update.isPending || block === 'billedAhead' || block === 'inactive'} onClick={() => void submit()}>
               {update.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
               {start ? k('submit', { month: monthLabel(start.index) }) : k('submitNoMonth')}
             </Button>

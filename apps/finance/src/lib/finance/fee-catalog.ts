@@ -207,3 +207,12 @@ export function gradesWithoutTuition(entries: readonly CatalogEntry[], grades: r
   const tuition = entries.filter((e) => e.fee.isActive && e.standing !== 'test' && e.fee.feeType === 'tuition').map((e) => e.fee)
   return grades.filter((g) => !tuition.some((f) => appliesToGrade(f, g)))
 }
+
+/**
+ * A fee's versions newest first. The server raises `version` on every edit,
+ * not only on a price change, so the number shown is the place in this list.
+ */
+export function priceHistory<F extends Pick<FeeStructure, 'id' | 'version' | 'createdAt'>>(versions: readonly F[]): (F & { n: number })[] {
+  const sorted = [...versions].sort((a, b) => (b.version ?? 0) - (a.version ?? 0) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+  return sorted.map((v, i) => ({ ...v, n: sorted.length - i }))
+}

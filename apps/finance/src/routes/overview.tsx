@@ -103,7 +103,7 @@ export function Overview() {
     ? k('period.today', { date: dayLabel(today, calendar, lang) })
     : period.kind === 'month'
       ? (() => { const m = parseMonthKey(period.key)!; return `${monthName(m, calendar, lang)} ${m.year}` })()
-      : k('period.year', { year: year?.name ?? '' })
+      : k(year?.endDate && year.endDate < today ? 'period.yearEnded' : 'period.year', { year: year?.name ?? '' })
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
   if (invoicesQuery.isError || paymentsQuery.isError || accountsQuery.isError || openQuery.isError) {
@@ -142,7 +142,7 @@ export function Overview() {
       </button>
       <span>{k('showing')} <b className="font-semibold text-[rgb(var(--text-primary))]">{periodName}</b></span>
       <span className="flex-1" />
-      <span className="flex items-center gap-2" role="group" aria-label={k('actions')}>
+      <span className="ml-auto flex items-center gap-2" role="group" aria-label={k('actions')}>
         <Link to="/payments/record" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')}>
           <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}><Wallet className="h-4 w-4" aria-hidden="true" /></span>
           {k('takePayment')}
@@ -184,7 +184,7 @@ export function Overview() {
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <Counter day={counter} dayName={dayLabel(today, calendar, lang)} money={money} loading={!ready} />
-          <Latest payments={paymentsQuery.data ?? []} invoices={invoicesQuery.data ?? []} calendar={calendar} lang={lang} money={money} loading={!ready} />
+          <Latest payments={paymentsQuery.data ?? []} invoices={invoicesQuery.data ?? []} timeZone={settings.timezone} calendar={calendar} lang={lang} money={money} loading={!ready} />
           <AgreementsCard agreements={agreements ?? []} today={today} money={money} loading={!ready} />
         </div>
       </div>

@@ -24,6 +24,7 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const b = view.band
   const top = Math.max(1, ...b.cost.map((c) => c.total))
+  const upright = b.cost.length > 12
   const picked = b.cost.find((c) => c.grade === search.grade)
   const paidPct = b.billed > 0 ? Math.round((b.paid / b.billed) * 100) : 0
   const shares = b.byGroup.filter((g) => g.billed > 0)
@@ -31,7 +32,7 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
     ? []
     : [
         { id: 'copies' as const, tone: 'gold' as const, count: view.flags.copies, label: k('flags.copies', { count: view.flags.copies }) },
-        { id: 'no_tuition' as const, tone: 'red' as const, count: view.flags.noTuition.length, label: k('flags.noTuition', { grades: view.flags.noTuition.map(gradeLabel).join(', ') }) },
+        { id: 'no_tuition' as const, tone: 'red' as const, count: view.flags.noTuition.length, label: view.flags.noTuition.length > 3 ? k('flags.noTuitionMore', { grades: view.flags.noTuition.slice(0, 3).map(gradeLabel).join(', '), count: view.flags.noTuition.length - 3 }) : k('flags.noTuition', { grades: view.flags.noTuition.map(gradeLabel).join(', ') }) },
         { id: 'test' as const, tone: 'blue' as const, count: view.flags.test, label: k('flags.test') },
       ].filter((f) => f.count > 0)
   return (
@@ -67,7 +68,11 @@ export function FeesBand({ view, search, head, money, short, gradeLabel, loading
                 ) : (
                   <span className="block h-2.5 rounded border border-dashed border-[rgb(var(--crayon-red))]" aria-hidden="true" />
                 )}
-                <span className={cn('truncate text-xs font-semibold', on ? 'text-[rgb(var(--crayon-gold-ink))]' : 'text-[rgb(var(--text-secondary))]')}>{c.grade}</span>
+                <span
+                  className={cn('mx-auto whitespace-nowrap text-xs font-semibold leading-none', on ? 'text-[rgb(var(--crayon-gold-ink))]' : 'text-[rgb(var(--text-secondary))]')}
+                  // allow-presentation-style: more grades than fit side by side read top to bottom instead of being cut
+                  style={upright ? { writingMode: 'vertical-rl', transform: 'rotate(180deg)' } : undefined}
+                >{c.grade}</span>
               </button>
             )
           })}
