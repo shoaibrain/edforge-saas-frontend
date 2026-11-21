@@ -309,6 +309,11 @@ export default function AgreementDetailPage() {
               {t('agreementPage.actions.invoices')}
             </Link>
           )}
+          {(detail.status === 'active' || isDraft) && (
+            <Link to="/agreements/$agreementId/change" params={{ agreementId: detail.id }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+              {pg('actions.change')}
+            </Link>
+          )}
           <Button variant="outline" onClick={() => backendPending(t('agreementPage.actions.letterPending'), ['GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'])}>
             {t('agreementPage.actions.letter')}
           </Button>

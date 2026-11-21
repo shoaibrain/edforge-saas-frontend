@@ -2894,7 +2894,8 @@
       "letterPending": "Agreement letter PDF",
       "activate": "Approve and start",
       "more": "More actions",
-      "end": "End agreement"
+      "end": "End agreement",
+      "change": "Change terms"
     },
     "band": {
       "label": "This agreement's term and money",
@@ -3012,7 +3013,8 @@
       "keep": "Invoices it priced keep their prices and their history.",
       "keepSub": "Ending never rewrites a bill.",
       "priceOnly": "Only changing the price?",
-      "priceOnlySub": "Change terms instead; the agreement carries on."
+      "priceOnlySub": "instead; the agreement carries on.",
+      "changeTerms": "Change terms"
     },
     "after": {
       "term": "After {{date}}, {{names}} bill at standard fees. You can still renew before then.",
@@ -3147,6 +3149,98 @@
       "terms": "One invoice per child for the term, at the agreed price. Every other fee bills at the school's standard rates. Payments in parts are welcome.",
       "forSchool": "For the school",
       "payer": "The payer"
+    }
+  },
+  "agreementChange": {
+    "title": "Change terms",
+    "crumbs": "Breadcrumb",
+    "back": "Back to the agreement",
+    "aChild": "A child",
+    "ended": "This agreement has ended, so its terms can't change. Start a new agreement for these children instead.",
+    "versions": "Version {{from}} → Version {{to}}",
+    "draftNote": "Draft, edited in place",
+    "lede": "{{title}} · {{payer}} pays · {{from}} – {{to}}",
+    "from": {
+      "title": "From when",
+      "next": "From the next bill",
+      "nextSub_one": "The {{count}} invoice already issued keeps version {{version}}. Recommended.",
+      "nextSub_other": "The {{count}} invoices already issued keep version {{version}}. Recommended.",
+      "date": "From a day I choose",
+      "dateSub": "Bills issued from that day re-price under the new version.",
+      "day": "First day of the new version",
+      "billedAfter_one": "{{count}} invoice is already issued from this day; re-pricing it waits on the backend.",
+      "billedAfter_other": "{{count}} invoices are already issued from this day; re-pricing them waits on the backend."
+    },
+    "what": {
+      "title": "What changes",
+      "sub": "untick a fee to bill it at standard again; add or take out a child",
+      "fees": "Fees it replaces",
+      "child": "Child",
+      "billed": "Billed so far",
+      "share": "Still to bill, v{{version}}",
+      "remove": "Take out",
+      "removeOne": "Take {{name}} out of the agreement",
+      "add": "Add a child",
+      "rest": "Price for the part still to bill",
+      "restSub": "Version 1 still has {{amount}} to bill. It is shared like standard."
+    },
+    "compare": {
+      "title": "Version {{from}} against version {{to}}",
+      "sub": "for the part still to bill",
+      "v1": "Version {{version}} · now",
+      "v2": "Version {{version}} · new",
+      "replaces": "Replaces",
+      "children": "Children",
+      "rest": "Still to bill",
+      "total": "Whole term",
+      "standard": "Standard for the part still to bill, for these fees: {{amount}} (estimate)"
+    },
+    "effects": {
+      "issued_one": "The {{count}} invoice issued under version {{version}} keeps its price. To correct it, use Adjust charge on that invoice.",
+      "issued_other": "The {{count}} invoices issued under version {{version}} keep their prices. To correct one, use Adjust charge on that invoice.",
+      "next": "Bills from now follow version {{version}}:",
+      "same": "the same {{amount}} still to bill.",
+      "less": "{{amount}} still to bill instead of {{was}}, {{diff}} less.",
+      "more": "{{amount}} still to bill instead of {{was}}, {{diff}} more.",
+      "history": "Version {{from}} stays in the history as replaced by version {{to}}; both price the invoices of one agreement."
+    },
+    "why": {
+      "title": "Why it changed",
+      "sub": "(kept in the agreement's notes)",
+      "hint": "At least {{min}} characters."
+    },
+    "side": "Summary",
+    "sideTitle": "Version {{version}}",
+    "sideDraft": "The draft",
+    "against": "Against standard",
+    "block": {
+      "unchanged": "Change something first",
+      "children": "Keep at least one child",
+      "fees": "Keep at least one fee",
+      "price": "Set the price",
+      "date": "Pick a day inside the term",
+      "reason": "Add the reason"
+    },
+    "ready": {
+      "now": "Ready. It applies from the next bill.",
+      "draft": "Ready to save.",
+      "ask": "Ready. An admin approves it.",
+      "pending": "Ready, but re-pricing issued bills waits on the backend."
+    },
+    "approve": "Approve version {{version}}",
+    "askApprove": "Ask to approve",
+    "saveDraft": "Save changes",
+    "note": {
+      "admin": "You are an admin, so it applies once you approve. Version {{version}} is replaced at once.",
+      "office": "Until an admin approves, version {{version}} stays in force."
+    },
+    "pending": "Change terms from a day, or for approval",
+    "savedDraft": "Draft saved",
+    "approved": "Version {{version}} is in force",
+    "errors": {
+      "tooLarge": "Too many children change at once. Change fewer in one step.",
+      "concurrent": "Someone changed this agreement just now. Reload it and try again.",
+      "failed": "Could not change the terms"
     }
   }
 }

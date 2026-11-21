@@ -29,6 +29,7 @@ import PaymentGatewaysPage from './routes/configuration/payment-gateways'
 import { validateAgreementsSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
+import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
 // ============================================================================
@@ -187,6 +188,13 @@ const createAgreementRoute = createRoute({
     }),
 })
 
+// Change terms (Wave 2, G5): version N+1 of an agreement.
+const agreementChangeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/agreements/$agreementId/change',
+    component: ChangeTermsPage,
+})
+
 // Agreement Detail (FB-2.8)
 const agreementDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -265,6 +273,7 @@ const routeTree = rootRoute.addChildren([
     accountDetailRoute,
     createAgreementRoute,  // Must be before agreementDetailRoute so /agreements/create matches before /$agreementId
     agreementsRoute,
+    agreementChangeRoute,
     agreementDetailRoute,
     feeStructuresRoute,
     paymentGatewaysRoute,

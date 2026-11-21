@@ -207,7 +207,7 @@ export function EndAgreementDialog({
           <ul className="space-y-2 text-sm text-[rgb(var(--text-secondary))]">
             <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-success-fg))]" aria-hidden="true" /><span><b className="text-[rgb(var(--text-primary))]">{e('effects.keep')}</b> {e('effects.keepSub')}</span></li>
             <li className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-info-fg))]" aria-hidden="true" /><b className="text-[rgb(var(--text-primary))]">{afterLine}</b></li>
-            <li className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-warning-fg))]" aria-hidden="true" /><span><b className="text-[rgb(var(--text-primary))]">{e('effects.priceOnly')}</b> {e('effects.priceOnlySub')}</span></li>
+            <li className="flex gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-warning-fg))]" aria-hidden="true" /><span><b className="text-[rgb(var(--text-primary))]">{e('effects.priceOnly')}</b>{' '}<Link to="/agreements/$agreementId/change" params={{ agreementId: detail.id }} className="font-semibold underline">{e('effects.changeTerms')}</Link> {e('effects.priceOnlySub')}</span></li>
           </ul>
 
           <section>

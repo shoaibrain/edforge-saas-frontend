@@ -17,6 +17,7 @@ import type {
   CreateAgreementDto,
   ActivateAgreementDto,
   CancelAgreementDto,
+  UpdateAgreementDto,
   AgreementListItem,
   AgreementListSummary,
 } from '@edforge/types'
@@ -29,6 +30,7 @@ import {
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
 } from '../services/agreements.service'
 import type { AgreementListParams, AgreementListResponse } from '../services/agreements.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
@@ -160,6 +162,21 @@ export function useCancelAgreement(schoolId: string) {
       queryClient.invalidateQueries({
         queryKey: agreementKeys.versions(schoolId, agreementId),
       })
+    },
+  })
+}
+
+/** Change an agreement's terms: on an active one the server writes version N+1 and supersedes it. */
+export function useUpdateAgreement(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
+    mutationFn: ({ agreementId, data }) => updateAgreement(schoolId, agreementId, data),
+    onSuccess: (result, { agreementId }) => {
+      queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })
+      for (const id of new Set([agreementId, result.id])) {
+        queryClient.invalidateQueries({ queryKey: agreementKeys.detail(schoolId, id) })
+        queryClient.invalidateQueries({ queryKey: agreementKeys.versions(schoolId, id) })
+      }
     },
   })
 }
