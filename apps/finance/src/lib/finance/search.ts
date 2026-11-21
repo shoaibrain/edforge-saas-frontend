@@ -247,3 +247,51 @@ export function validatePaySearch(raw: Raw): PaySearch {
     amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
   }
 }
+
+export interface OverviewSearch {
+  /** Absent: the whole academic year. "today", or a month key ("2083-08"). */
+  period?: string
+  /** The picked due date on Coming due (YYYY-MM-DD). */
+  due?: string
+}
+
+export function validateOverviewSearch(raw: Raw): OverviewSearch {
+  const period = str(raw.period)
+  const due = str(raw.due)
+  return {
+    period: period === 'today' || (period && parseMonthKey(period)) ? period : undefined,
+    due: due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : undefined,
+  }
+}
+
+export const FEE_GROUPS = ['tuition', 'admission', 'exam', 'transport', 'other'] as const
+export const FEE_CHIPS = ['in_use', 'on_enrolment', 'never_billed', 'retired', 'all'] as const
+export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as const
+
+export interface FeesSearch {
+  /** Academic year id; absent = the current year. */
+  year?: string
+  view?: 'sheet'
+  q?: string
+  type?: (typeof FEE_GROUPS)[number]
+  /** Absent: in use. */
+  chip?: (typeof FEE_CHIPS)[number]
+  flag?: (typeof FEE_FLAGS)[number]
+  grade?: string
+  per?: 'term' | 'month'
+  sel?: string
+}
+
+export function validateFeesSearch(raw: Raw): FeesSearch {
+  return {
+    year: str(raw.year),
+    view: oneOf(raw.view, ['sheet'] as const),
+    q: typed(raw.q),
+    type: oneOf(raw.type, FEE_GROUPS),
+    chip: oneOf(raw.chip, FEE_CHIPS),
+    flag: oneOf(raw.flag, FEE_FLAGS),
+    grade: str(raw.grade),
+    per: oneOf(raw.per, ['term', 'month'] as const),
+    sel: str(raw.sel),
+  }
+}
