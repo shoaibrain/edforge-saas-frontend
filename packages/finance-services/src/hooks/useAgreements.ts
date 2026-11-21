@@ -17,7 +17,10 @@ import type {
   CreateAgreementDto,
   ActivateAgreementDto,
   CancelAgreementDto,
+  AgreementListItem,
+  AgreementListSummary,
 } from '@edforge/types'
+import { drainPages } from '../utils/drain-pages'
 import {
   getAgreements,
   getAgreement,
@@ -158,5 +161,31 @@ export function useCancelAgreement(schoolId: string) {
         queryKey: agreementKeys.versions(schoolId, agreementId),
       })
     },
+  })
+}
+
+/**
+ * Every agreement of the school, drained page by page, with the server's
+ * counts from the first page. The Agreements page counts its band and chips
+ * from this until the backend sends a summary (edforge#1486). It sits under
+ * the list key, so every agreement mutation refreshes it.
+ */
+export function useSchoolAgreements(schoolId: string) {
+  return useQuery({
+    queryKey: [...agreementKeys.lists(schoolId), 'whole-school'] as const,
+    queryFn: async () => {
+      let summary: AgreementListSummary | undefined
+      const items = await drainPages(
+        async (cursor) => {
+          const page = await getAgreements(schoolId, { limit: 50, ...(cursor ? { cursor } : {}) })
+          if (!summary && page.summary) summary = page.summary
+          return page
+        },
+        { maxPages: 60, keyOf: (a) => a.id },
+      )
+      return { items: items as AgreementListItem[], summary }
+    },
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
   })
 }
