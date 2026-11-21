@@ -2,137 +2,10 @@
   "title": "Fee Payments",
   "description": "View invoices, make payments, and download receipts",
   "overview": {
-    "finance": "Finance",
-    "selectSchoolTitle": "Select a School",
     "selectSchoolDescription": "Choose a school from the top navigation to view financial data.",
-    "actions": {
-      "bulkInvoice": "Bill students",
-      "bulkInvoiceAria": "Bill students",
-      "recordPayment": "Take a payment",
-      "recordPaymentAria": "Take a payment"
-    },
-    "insight": {
-      "invoiced": "{{amount}} invoiced",
-      "collected": "{{rate}}% collected",
-      "invoiceOverdue": "{{count}} invoice overdue",
-      "invoiceOverdue_other": "{{count}} invoices overdue",
-      "noOverdue": "no overdue"
-    },
-    "filters": {
-      "today": "Today",
-      "week": "This week",
-      "month": "This month",
-      "year": "This year",
-      "or": "or",
-      "fromDate": "From date",
-      "toDate": "To date",
-      "allYears": "All Years",
-      "clear": "Clear",
-      "exportCsv": "Export CSV",
-      "exportCsvAria": "Export invoices as CSV"
-    },
-    "export": {
-      "success": "CSV export downloaded",
-      "failed": "Failed to export CSV"
-    },
-    "alert": {
-      "title": "{{count}} invoices overdue — {{amount}} uncollected",
-      "collectionRate": "Collection rate is {{rate}}%",
-      "agingBucket": "{{count}} invoices in {{bucket}} bucket",
-      "drafts": "{{count}} additional drafts need to be issued",
-      "reviewBilling": "Review billing",
-      "region": "Alerts"
-    },
     "kpi": {
-      "totalInvoiced": "Total Invoiced",
-      "collected": "Collected",
-      "outstanding": "Outstanding",
-      "overdue": "Overdue",
-      "invoiceCount": "{{count}} invoices",
-      "paymentCount": "{{count}} payments",
-      "awaiting": "{{count}} awaiting",
-      "thisMonth": "this month",
-      "region": "Key metrics",
-      "previousBalanceCollected": "Previous dues",
-      "previousBalanceCollectedSub": "Collected; not included in Collected",
-      "invoicedOutstanding": "Invoiced outstanding",
-      "accountBalances": "Account balances (incl. previous dues)",
-      "accountBalancesSub": "{{count}} account with a balance, as of now",
-      "accountBalancesSub_other": "{{count}} accounts with a balance, as of now",
-      "accountBalancesFailed": "Couldn't load. Select to retry.",
-      "loading": "Loading…"
-    },
-    "empty": {
-      "noPaymentsTitle": "No payments yet",
-      "noPaymentsMessage": "Payments will appear here once students start paying.",
-      "noInvoicesTitle": "No invoices yet",
-      "noInvoicesMessage": "Create invoices to start tracking billing activity."
-    },
-    "collection": {
-      "title": "Collection performance",
-      "percentCollected": "{{rate}}% collected",
-      "collected": "Collected",
-      "outstanding": "Outstanding",
-      "overdue": "Overdue",
-      "byFeeType": "By fee type",
-      "typeCount": "{{count}} type",
-      "typeCount_other": "{{count}} types",
-      "showLess": "Show less",
-      "showAll": "Show all ({{count}})",
-      "totalInvoicedThisYear": "Total invoiced this year"
-    },
-    "billingHealth": {
-      "title": "Billing health",
-      "allAccountsCurrent": "All accounts current",
-      "noInvoicesTitle": "No invoices yet",
-      "noInvoicesDescription": "Create your first invoice to see billing health data.",
-      "invoices": "invoices",
-      "invoiceCount": "{{count}} invoice",
-      "invoiceCount_other": "{{count}} invoices",
-      "agingOverview": "Aging overview",
-      "overdueCount": "{{count}} overdue",
-      "agingBucketTitle": "{{bucket}}: {{count}} invoices ({{amount}})",
-      "agingBuckets": {
-        "current": "Current",
-        "days1To30": "1-30 days",
-        "days31To60": "31-60 days",
-        "days61To90": "61-90 days",
-        "days90Plus": "90+ days"
-      },
-      "agingInsight": {
-        "singleBucket": "{{count}} overdue · {{amount}}, all within the {{bucket}} window.",
-        "multipleBuckets": "{{count}} overdue totaling {{amount}}. {{worstCount}} in {{bucket}} need immediate attention."
-      },
-      "noOverdue": "No overdue invoices — all accounts are current.",
-      "paymentMethods": "Payment methods",
-      "noPaymentsRecorded": "No payments recorded yet."
-    },
-    "recent": {
-      "payments": "Recent payments",
-      "invoices": "Recent invoices",
-      "noPayments": "No payments yet.",
-      "noInvoices": "No invoices yet.",
-      "unknown": "Unknown",
-      "due": "due",
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "daysAgo": "{{count}} days ago"
-    },
-    "agreementCoverage": {
-      "title": "Agreement coverage",
-      "studentsCovered": "{{count}} student covered by agreements",
-      "studentsCovered_other": "{{count}} students covered by agreements",
-      "activeAgreements": "{{count}} active agreement",
-      "activeAgreements_other": "{{count}} active agreements",
-      "invoicedViaAgreement": "{{count}} invoices · {{amount}} billed via agreements",
-      "none": "No active agreements",
-      "studentsCoveredLabel": "Students covered",
-      "activeAgreementsLabel": "Active agreements",
-      "invoicedViaAgreementLabel": "Invoiced via agreement",
-      "invoicedCount": "{{count}} invoice",
-      "invoicedCount_other": "{{count}} invoices"
-    },
-    "partialFigures": "Partial figures: the server stopped at its row limit, so some totals here are too low."
+      "region": "Key metrics"
+    }
   },
   "invoices": {
     "title": "Invoices",
@@ -736,9 +609,6 @@
     }
   },
   "feeStructure": {
-    "kpi": {
-      "region": "Key metrics"
-    },
     "title": "Fee Structures",
     "description": "Configure fee types and amounts for your school",
     "addFee": "Add Fee Structure",
@@ -755,99 +625,11 @@
     "allGrades": "All Grades",
     "effectiveFrom": "Effective From",
     "effectiveTo": "Effective Until",
-    "academicYear": "Academic Year",
     "noFeeStructures": "No fee structures configured",
     "noFeeStructuresDescription": "Add your school's fee structures to start generating invoices.",
     "created": "Fee structure created successfully",
     "updated": "Fee structure updated successfully",
     "deleted": "Fee structure deleted successfully",
-    "createFailed": "Failed to create fee structure",
-    "updateFailed": "Failed to update fee structure",
-    "deleteFailed": "Failed to delete fee structure",
-    "selectSchool": "Select a school to manage fee structures.",
-    "loadFailed": "Failed to load fee structures",
-    "connectionRetry": "Please check your connection and try again.",
-    "autoApplyBanner": "Fee structures with auto-apply on enrollment will automatically generate obligations when a student is enrolled.",
-    "stats": {
-      "totalStructures": "Total Structures",
-      "autoApply": "Auto-Apply",
-      "feeTypes": "Fee Types",
-      "maxFee": "Max Fee"
-    },
-    "filters": {
-      "all": "All",
-      "active": "Active",
-      "inactive": "Inactive"
-    },
-    "autoApplyOnEnrollment": "Auto-apply on enrollment",
-    "closeForm": "Close fee structure form",
-    "sections": {
-      "basicInfo": "Basic Info",
-      "pricing": "Pricing",
-      "scope": "Scope",
-      "enrollmentRules": "Enrollment Rules",
-      "effectivePeriod": "Effective Period"
-    },
-    "fields": {
-      "name": "Name",
-      "description": "Description",
-      "type": "Type",
-      "academicYear": "Academic Year",
-      "amount": "Amount",
-      "frequency": "Frequency",
-      "taxType": "Tax Type",
-      "taxRate": "Tax Rate (%)",
-      "gradeLevels": "Grade Levels",
-      "effectiveFrom": "Effective From",
-      "effectiveTo": "Effective To"
-    },
-    "placeholders": {
-      "name": "e.g. Annual Tuition Fee",
-      "description": "Optional description",
-      "selectYear": "Select year..."
-    },
-    "academicYearStatus": {
-      "current": "Current",
-      "planning": "Planning",
-      "noneConfigured": "No academic years configured."
-    },
-    "taxTypes": {
-      "none": "None"
-    },
-    "enrollment": {
-      "proRateOnMidTermEntry": "Pro-rate on mid-term entry",
-      "proRateHelp": "When enabled, fees are automatically calculated proportionally for students enrolling mid-term."
-    },
-    "dateHelp": {
-      "gregorianStorage": "Dates are displayed in Gregorian (AD). The system stores all dates in AD format.",
-      "dualBs": "Bikram Sambat equivalents are shown where applicable."
-    },
-    "gradeSelect": {
-      "placeholder": "Select grade levels...",
-      "selectedCount": "{{count}} grade selected",
-      "selectedCount_other": "{{count}} grades selected",
-      "gradeLabel": "Grade {{grade}}",
-      "removeGradeAria": "Remove grade {{grade}}"
-    },
-    "validation": {
-      "nameRequired": "Name is required",
-      "nameMax": "Name must be 100 characters or fewer",
-      "descriptionMax": "Description must be 255 characters or fewer",
-      "amountRequired": "Amount is required",
-      "amountMin": "Amount cannot be negative",
-      "amountMax": "Amount cannot exceed 10,000,000",
-      "taxRateMin": "Tax rate cannot be negative",
-      "taxRateMax": "Tax rate cannot exceed 100%",
-      "effectiveFromRequired": "Effective start date is required",
-      "academicYearRequired": "Academic year is required",
-      "effectiveToAfterFrom": "Effective end date must be after the start date"
-    },
-    "editAria": "Edit fee structure",
-    "deleteAria": "Delete fee structure",
-    "deleteTitle": "Delete Fee Structure",
-    "deleteMessage": "Are you sure you want to delete {{feeName}}? This action is irreversible and cannot be undone.",
-    "deleting": "Deleting...",
-    "confirmDelete": "Confirm Delete",
     "types": {
       "tuition": "Tuition",
       "admission": "Admission",
@@ -1527,9 +1309,6 @@
     "acknowledgedHint": "Acknowledged — click to undo",
     "dismiss": "Dismiss",
     "emptyTitle": "You’re all caught up.",
-    "domains": {
-      "finance": "Finance"
-    },
     "selection": {
       "aria": "Selection actions",
       "selected": "{{count}} selected",

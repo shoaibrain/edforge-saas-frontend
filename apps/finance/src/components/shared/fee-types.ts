@@ -1,7 +1,7 @@
 /**
  * Fee-type vocabulary — the single frontend source for the backend
  * `feeTypeEnum` (shared-types finance/common.ts). Rendered as Select options
- * in FeeStructureForm and as the covered-fee-type picker in the agreement
+ * in the fee form and as the covered-fee-type picker in the agreement
  * wizard; labels resolve through the `feeStructure.types.*` i18n keys.
  */
 

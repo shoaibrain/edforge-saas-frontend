@@ -111,7 +111,7 @@ export function FeesList(p: {
                       <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">{gradeSpan(fee, p.grades, p.gradeLabel, k('table.allGrades'))}</span>
                     </td>
                     <td className={cn(TD, side)}>
-                      <span className="block whitespace-nowrap">{dayLabel(fee.effectiveFrom, p.calendar, p.lang)}</span>
+                      <span className="block whitespace-nowrap">{fee.effectiveFrom ? dayLabel(fee.effectiveFrom, p.calendar, p.lang) : '—'}</span>
                       {row.versions.length > 1 && (
                         <span className="mt-0.5 inline-flex h-5 items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
                           {k('table.version', { version: fee.version ?? row.versions.length, was: p.money(perBill(row.versions[1])) })}

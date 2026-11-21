@@ -180,14 +180,14 @@ export function catalogEntries(fees: readonly FeeStructure[], usage: ReadonlyMap
   }
   const byKey = new Map<string, { fee: FeeStructure; members: FeeStructure[]; roots: Set<string> }>()
   for (const [root, members] of families) {
-    const sorted = [...members].sort((a, b) => (b.version ?? 1) - (a.version ?? 1) || b.createdAt.localeCompare(a.createdAt))
+    const sorted = [...members].sort((a, b) => (b.version ?? 1) - (a.version ?? 1) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
     const head = sorted.find((m) => m.isActive) ?? sorted[0]
     const key = `${head.isActive ? 'on' : 'off'}|${catalogKey(head)}`
     const hit = byKey.get(key)
     if (hit) {
       hit.members.push(...members)
       hit.roots.add(root)
-      if (head.createdAt < hit.fee.createdAt) hit.fee = head
+      if ((head.createdAt ?? '') < (hit.fee.createdAt ?? '')) hit.fee = head
     } else byKey.set(key, { fee: head, members: [...members], roots: new Set([root]) })
   }
   return [...byKey.entries()].map(([key, e]) => {
