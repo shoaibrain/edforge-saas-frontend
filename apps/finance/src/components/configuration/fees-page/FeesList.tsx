@@ -52,9 +52,9 @@ export function FeesList(p: {
             <tr>
               <th className={TH}>{k('table.fee')}</th>
               <th className={cn(TH, 'text-right')}>{k('table.price')}</th>
-              <th className={TH}>{k('table.grades')}</th>
+              <th className={cn(TH, side)}>{k('table.grades')}</th>
               <th className={cn(TH, side)}>{k('table.since')}</th>
-              <th className={cn(TH, 'min-w-44')}>{k('table.billed')}</th>
+              <th className={TH}>{k('table.billed')}</th>
             </tr>
           </thead>
           {p.groups.map((g) => (
@@ -104,7 +104,7 @@ export function FeesList(p: {
                         {recurring && ` · ${k('per.yearly', { amount: p.money(yearlyOf(fee)) })}`}
                       </span>
                     </td>
-                    <td className={cn(TD, 'w-48')}>
+                    <td className={cn(TD, 'w-48', side)}>
                       <span className="flex gap-0.5" aria-hidden="true">
                         {p.grades.map((gr) => <i key={gr} className={cn('block h-2.5 flex-1 rounded-sm', appliesToGrade(fee, gr) ? 'bg-[rgb(var(--crayon-gold))]' : 'bg-[rgb(var(--background-tertiary))]')} />)}
                       </span>

@@ -3363,7 +3363,9 @@
     "laterFeature": "A new price from a later month",
     "notCurrent": "Someone changed this fee meanwhile. Reload and try again.",
     "failed": "That didn't save. Try again.",
-    "done": "{{name}} is {{amount}} from {{month}} 1"
+    "done": "{{name}} is {{amount}} from {{month}} 1",
+    "metaCounting": "v{{version}} since {{date}} · counting this year's bills…",
+    "counting": "Counting this year's bills for this fee…"
   },
   "overviewPage": {
     "title": "Finance overview",

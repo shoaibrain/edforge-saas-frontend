@@ -36,10 +36,12 @@ describe('needsYou', () => {
   })
 
   it('asks for next year\'s fees only for a planned year that has not started', () => {
-    const years = (startDate: string) => [{ yearId: 'y', name: '2083-academic-year', status: 'active', isCurrent: true }, { yearId: 't', name: 'S1Test-2026-05-', status: 'planning', startDate }]
+    const years = (startDate: string) => [{ yearId: 'y', name: '2083-academic-year', status: 'active', isCurrent: true }, { yearId: 't', name: '2084', status: 'planning', startDate }]
     const run = (startDate: string) => needsYou({ rows: [], invoices: [], fees: [], agreements: [], years: years(startDate), yearId: 'y', today: '2026-11-22', kind: 'bs' }).map((n) => n.id)
     expect(run('2026-05-01')).not.toContain('nextYear')
-    expect(run('2027-04-14')).toContain('nextYear')
+    expect(run('2099-04-15')).not.toContain('nextYear')
+    const real = needsYou({ rows: [], invoices: [], fees: [], agreements: [], years: [{ yearId: 'y', name: '2083', status: 'active' }, { yearId: 'n', name: '2084-academic-year', status: 'planning', startDate: '2027-04-14' }], yearId: 'y', today: '2026-11-22', kind: 'bs' })
+    expect(real.find((n) => n.id === 'nextYear')?.extra).toMatchObject({ year: '2084-academic-year' })
   })
 })
 

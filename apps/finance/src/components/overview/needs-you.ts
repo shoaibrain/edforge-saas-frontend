@@ -6,7 +6,7 @@
  * (edforge#1505).
  */
 import type { AgreementListItem, FeeStructure } from '@edforge/types'
-import { appliesToGrade, feeGroupOf, isBilled, monthKey, monthOf, perBill, standingOf, type CalendarKind } from '../../lib/finance'
+import { appliesToGrade, feeGroupOf, isBilled, looksLikeTest, monthKey, monthOf, perBill, standingOf, type CalendarKind } from '../../lib/finance'
 import { collapseFees } from '../billing/generate-invoice/catalog'
 import type { AccountRow } from '../billing/accounts-list/accounts-view'
 import type { OverviewInvoice } from './overview-view'
@@ -71,9 +71,10 @@ export function needsYou(input: {
   const behind = agreements.filter((a) => standingOf(a, today).behind && a.status === 'active')
   if (behind.length) out.push({ id: 'agreements', count: behind.length, money: roundMoney(behind.reduce((n, a) => n + (a.figures?.outstanding ?? 0), 0)) })
 
-  // The next year is one still being planned that has not started; a past or test year left in 'planning' is not.
+  // The next year is one still being planned that starts within a year; a past, far-off or test year left in 'planning' is not.
+  const yearOut = new Date(Date.parse(`${today}T00:00:00Z`) + 366 * 86_400_000).toISOString().slice(0, 10)
   const next = input.years
-    .filter((y) => y.status === 'planning' && y.yearId !== input.yearId && !!y.startDate && y.startDate > today)
+    .filter((y) => y.status === 'planning' && y.yearId !== input.yearId && !!y.startDate && y.startDate > today && y.startDate <= yearOut && !looksLikeTest(y.name))
     .sort((a, b) => (a.startDate as string).localeCompare(b.startDate as string))[0]
   if (next && !fees.some((f) => f.academicYearId === next.yearId)) out.push({ id: 'nextYear', count: 0, money: 0, extra: { year: next.name, yearId: next.yearId } })
 
