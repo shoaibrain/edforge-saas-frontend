@@ -318,4 +318,4 @@ export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
 
 // Whole-list reads and school calendar data for the redesigned Finance pages
 export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
-export { financeYearKeys, useYearInvoices, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'
+export { financeYearKeys, useYearInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'

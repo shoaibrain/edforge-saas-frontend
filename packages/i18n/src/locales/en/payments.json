@@ -3242,5 +3242,116 @@
       "concurrent": "Someone changed this agreement just now. Reload it and try again.",
       "failed": "Could not change the terms"
     }
+  },
+  "accountsList": {
+    "title": "Student accounts",
+    "band": "Student accounts at a glance",
+    "today": "every child's account · today, {{date}}",
+    "export": "Export",
+    "pay": "Take a payment",
+    "owed": {
+      "label": "Owed now",
+      "unit_one": "by {{count}} of {{total}} children",
+      "unit_other": "by {{count}} of {{total}} children",
+      "notDue": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60",
+      "d60plus": "60+",
+      "previous": "Before EdForge",
+      "note": "Ages read this year's invoices; previous dues are kept apart."
+    },
+    "grades": {
+      "label": "By grade",
+      "caption": "Late in red. Pick one to show those children.",
+      "bar": "{{grade}}: {{owed}} owed, {{late}} late"
+    },
+    "todo": {
+      "label": "To do",
+      "caption": "Pick one to show those children",
+      "none": "Nothing needs a look.",
+      "over60": "60+ days late",
+      "repeats": "billed twice",
+      "never_paid": "owe and never paid"
+    },
+    "toolbar": {
+      "search": "Search a child",
+      "grade": "Grade",
+      "anyGrade": "Any grade",
+      "sort": "Sort",
+      "sortOwed": "Most owed",
+      "sortLate": "Most days late",
+      "sortName": "Name",
+      "sortLast": "Last payment",
+      "view": "Children or families",
+      "children": "Children",
+      "families": "Families"
+    },
+    "chips": {
+      "label": "Accounts",
+      "owes": "Owes",
+      "late": "Late",
+      "previous": "Previous dues",
+      "agreement": "On an agreement",
+      "clear": "Nothing owed",
+      "all": "All"
+    },
+    "showing": {
+      "search": "Searching every account",
+      "flag": "Showing {{what}}",
+      "chip": "Showing {{what}}"
+    },
+    "empty": {
+      "error": "Student accounts could not load.",
+      "retry": "Try again",
+      "loading": "Loading every account…",
+      "none": "No student accounts yet.",
+      "filtered": "No account matches.",
+      "clear": "Show every account"
+    },
+    "table": {
+      "child": "Child",
+      "owed": "Owed",
+      "late": "How late",
+      "previous": "Before EdForge",
+      "paid": "Paid this year",
+      "last": "Last payment",
+      "unnamed": "Name not found",
+      "sameName_one": "Same name as {{count}} other",
+      "sameName_other": "Same name as {{count}} others",
+      "repeats_one": "{{count}} fee billed twice",
+      "repeats_other": "{{count}} fees billed twice",
+      "onAgreement": "On an agreement",
+      "ageBar": "Not due {{notDue}}, late {{late}}",
+      "daysLate_one": "{{count}} day late",
+      "daysLate_other": "{{count}} days late",
+      "notDue": "Not due yet",
+      "never": "Never"
+    },
+    "footer": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}}",
+      "nav": "Pages"
+    },
+    "quick": {
+      "label": "Account quick look",
+      "close": "Close",
+      "late_one": "{{amount}} late, the oldest {{count}} day",
+      "late_other": "{{amount}} late, the oldest {{count}} days",
+      "owed": "owed, none late",
+      "pay": "Take a payment",
+      "open": "Open account",
+      "repeats_one": "{{fees}} billed more than once ({{count}} extra).",
+      "repeats_other": "{{fees}} billed more than once ({{count}} extra).",
+      "repeatsSub": "Probably billed by mistake. Review them before taking money.",
+      "oldest": "Oldest first",
+      "previous": "Previous dues, from before EdForge",
+      "due": "due {{date}}",
+      "nothing": "Nothing owed.",
+      "family": "{{name}} family",
+      "onlyChild": "No brother or sister at this school"
+    }
   }
 }
