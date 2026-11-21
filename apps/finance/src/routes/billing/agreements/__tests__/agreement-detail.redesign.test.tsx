@@ -147,7 +147,7 @@ describe('Agreement page — redesign', () => {
     expect(screen.getByLabelText('agreementPage.band.label')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /agreementPage\.kids\.take/ })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'agreementPage.actions.more' }))
-    expect(screen.queryByText('agreement.page.menu.cancel')).not.toBeInTheDocument()
+    expect(screen.queryByText('agreementPage.actions.end')).not.toBeInTheDocument()
   })
 
   it('cancelled as a draft: says it never billed, and that nothing billed', () => {
@@ -164,29 +164,32 @@ describe('Agreement page — redesign', () => {
     expect(screen.getByText('agreementPage.band.moneyDraft')).toBeInTheDocument()
   })
 
-  it('the cancel dialog states the invoices kept and the money still owed', () => {
+  it('End agreement lists what it left open, links to settle it, and waits for it', () => {
     h.agreement = { ...ACTIVE }
     render(<AgreementDetailPage />)
     fireEvent.click(screen.getByRole('button', { name: 'agreementPage.actions.more' }))
-    fireEvent.click(screen.getByText('agreement.page.menu.cancel'))
+    fireEvent.click(screen.getByText('agreementPage.actions.end'))
     const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText(/agreement\.page\.cancelDialog\.keptInvoices:\{"count":2\}/)).toBeInTheDocument()
-    expect(within(dialog).getByText(/agreement\.page\.cancelDialog\.owedStays:.*3,000/)).toBeInTheDocument()
-    expect(within(dialog).getByText(/agreement\.page\.cancelDialog\.standardFor:\{"names":"Aadesh, Aashik"\}/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/agreementEnd\.items\.owed:.*3,000.*Aashik Chaudhary/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: /agreementEnd\.items\.take/ })).toHaveAttribute('href', '/payments/record?invoiceId=inv-b&amount=3000&studentId=stu-b')
+    expect(within(dialog).getByRole('link', { name: 'agreementEnd.items.openInvoice' })).toHaveAttribute('href', '/invoices/inv-b')
+    expect(within(dialog).getByRole('radio', { name: /agreementEnd\.when\.mistake/ })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'agreementEnd.reason.left' }))
+    expect(within(dialog).getByRole('button', { name: /agreementEnd\.confirm\.date/ })).toBeDisabled()
+    expect(within(dialog).getByRole('status')).toHaveTextContent(/agreementEnd\.block\.settle/)
   })
 
-  it('the cancel button stays disabled until the reason has 5 characters', () => {
-    h.agreement = { ...ACTIVE }
+  it('the draft cancel button stays disabled until the reason has 5 characters', () => {
+    h.agreement = { ...ACTIVE, status: 'draft', statusHistory: [], relatedInvoices: [] }
     render(<AgreementDetailPage />)
-    fireEvent.click(screen.getByRole('button', { name: 'agreementPage.actions.more' }))
-    fireEvent.click(screen.getByText('agreement.page.menu.cancel'))
+    fireEvent.click(screen.getByRole('button', { name: 'agreement.page.menu.cancelDraft' }))
     const dialog = screen.getByRole('dialog')
-    const confirm = within(dialog).getByRole('button', { name: /agreement\.cancelDialog\.confirm/ })
+    const confirm = within(dialog).getByRole('button', { name: /agreement\.page\.menu\.cancelDraft/ })
     const reason = within(dialog).getByRole('textbox')
     expect(confirm).toBeDisabled()
     fireEvent.change(reason, { target: { value: 'abc' } })
     expect(confirm).toBeDisabled()
-    fireEvent.change(reason, { target: { value: 'Family moved' } })
+    fireEvent.change(reason, { target: { value: 'Made twice' } })
     expect(confirm).toBeEnabled()
   })
 

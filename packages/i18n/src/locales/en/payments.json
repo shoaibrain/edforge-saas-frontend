@@ -2893,7 +2893,8 @@
       "letter": "Letter PDF",
       "letterPending": "Agreement letter PDF",
       "activate": "Approve and start",
-      "more": "More actions"
+      "more": "More actions",
+      "end": "End agreement"
     },
     "band": {
       "label": "This agreement's term and money",
@@ -2954,5 +2955,97 @@
       "ends": "Ends {{date}}, in {{count}} days. Renew it before then if the family carries on.",
       "approve": "Waiting for approval. Nothing bills until it is approved."
     }
+  },
+  "agreementEnd": {
+    "title": "End {{title}}",
+    "sub": "An agreement ends cleanly: pick when, settle what it left open, then end it. Nothing changes until the last step.",
+    "aChild": "A child",
+    "theChildren": "the children",
+    "step1": "1 · When does it end?",
+    "when": {
+      "term": "At the end of its term",
+      "termSub": "{{date}}. It runs out on its own; only the open balance needs settling.",
+      "date": "From a date",
+      "dateSub": "The last day the children attend. Settle the balance and the part paid ahead.",
+      "mistake": "Made by mistake",
+      "mistakeSub": "It has priced no invoice, so it can be cancelled outright.",
+      "mistakeNo": "Not possible: it has already priced invoices. Cancel those invoices first."
+    },
+    "lastDay": "Last day it applies",
+    "dateBeforeStart": "Pick a day from {{start}}, when it starts.",
+    "dateAfterTerm": "It ends {{end}} on its own. Pick an earlier day, or choose At the end of its term.",
+    "step2": "2 · Settle first",
+    "leftNote": "({{count}} left: ending waits for these)",
+    "allSettled": "(all settled)",
+    "items": {
+      "srDone": "Done:",
+      "srOpen": "Still open:",
+      "owed": "{{amount}} still owed on {{name}}'s invoice",
+      "owedSub": "Collect it, or open the invoice to lower or write off the charge. An agreement does not end with its own debt open.",
+      "lateOne": "{{count}} day late",
+      "lateMany": "{{count}} days late",
+      "take": "Take {{amount}}",
+      "openInvoice": "Open invoice",
+      "owedNone": "Nothing owed under it",
+      "owedNoneSub": "Every invoice it priced is paid.",
+      "ahead": "{{amount}} paid for days after {{date}}",
+      "aheadSub": "Refund it, or keep it if the letter says fees are not returned.",
+      "aheadRefund": "{{amount}} to refund to the family",
+      "aheadKeep": "{{amount}} kept by the school, as agreed in the letter",
+      "aheadDone": "Recorded with the end; the receipt shows it.",
+      "refund": "Refund {{amount}}",
+      "keep": "Keep it",
+      "undo": "Undo",
+      "aheadNone": "Nothing paid ahead",
+      "aheadNoneSub": "Every rupee paid is used up to the last day.",
+      "draftsNone": "No drafts under it",
+      "draftsNoneSub": "No invoice priced by it is waiting to be issued.",
+      "draftsOne": "{{count}} draft invoice priced by it",
+      "draftsMany": "{{count}} draft invoices priced by it",
+      "draftsSub": "Issue or cancel each draft first.",
+      "nothingPriced": "It has priced no invoice",
+      "nothingPricedSub": "Cancelling leaves no bill behind.",
+      "priced": "It has priced invoices",
+      "pricedSub": "Choose At the end of its term or From a date instead."
+    },
+    "effects": {
+      "keep": "Invoices it priced keep their prices and their history.",
+      "keepSub": "Ending never rewrites a bill.",
+      "priceOnly": "Only changing the price?",
+      "priceOnlySub": "Change terms instead; the agreement carries on."
+    },
+    "after": {
+      "term": "After {{date}}, {{names}} bill at standard fees. You can still renew before then.",
+      "date": "From the day after {{date}}, {{names}} bill at standard fees, if still at school.",
+      "mistake": "It is cancelled; the children bill at standard fees from now."
+    },
+    "step3": "3 · Why",
+    "step3Sub": "(shown in the agreement's history)",
+    "reasons": "Common reasons",
+    "reason": {
+      "left": "Family left the school",
+      "mistake": "Made by mistake",
+      "qualifies": "Family no longer qualifies"
+    },
+    "reasonPlaceholder": "A sentence the next person will understand",
+    "reasonHint": "At least {{min}} characters.",
+    "block": {
+      "mistake": "It priced invoices, so it cannot be a mistake",
+      "settleOne": "Settle {{count}} item to end it",
+      "settleMany": "Settle {{count}} items to end it",
+      "date": "Pick the last day",
+      "reason": "Add the reason",
+      "readyNow": "Ready. It ends today.",
+      "ready": "Ready."
+    },
+    "confirm": {
+      "term": "Schedule the end",
+      "mistake": "Cancel agreement",
+      "date": "End on {{date}}"
+    },
+    "keepIt": "Keep agreement",
+    "pending": "Ending on a date or at the end of its term",
+    "success": "Agreement ended",
+    "failed": "Could not end the agreement"
   }
 }

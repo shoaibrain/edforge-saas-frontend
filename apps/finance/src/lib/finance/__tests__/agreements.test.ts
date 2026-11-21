@@ -119,6 +119,6 @@ describe('settlement', () => {
     const none = settlement({ ...detail, relatedInvoices: [] }, null, '2026-11-21')
     expect(none).toMatchObject({ mistakeAllowed: true, settled: true, owedTotal: 0 })
     const draft = settlement({ ...detail, relatedInvoices: [{ invoiceId: 'd', invoiceNumber: 'INV-D', status: 'draft', amount: 1, issuedDate: '' }] } as AgreementDetail, null, '2026-11-21')
-    expect(draft).toMatchObject({ drafts: ['INV-D'], settled: false, mistakeAllowed: true })
+    expect(draft).toMatchObject({ drafts: [{ invoiceNumber: 'INV-D' }], settled: false, mistakeAllowed: true })
   })
 })
