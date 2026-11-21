@@ -88,6 +88,7 @@ export type { AgreementListParams, AgreementListResponse } from './services/agre
 
 export {
   getFeeStructures,
+  getFeeStructureVersions,
   getFeeStructure,
   createFeeStructure,
   updateFeeStructure,
@@ -127,6 +128,7 @@ export {
   feeStructureKeys,
   useFeeStructures,
   useFeeStructuresInfinite,
+  useFeeStructureVersions,
   useCreateFeeStructure,
   useUpdateFeeStructure,
   useDeleteFeeStructure,
