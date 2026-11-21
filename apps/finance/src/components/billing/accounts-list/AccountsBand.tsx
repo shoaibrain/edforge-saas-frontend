@@ -33,7 +33,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
     { id: 'd1_30', value: b.d1_30, tone: 'part' as const },
     { id: 'd31_60', value: b.d31_60, tone: 'part' as const },
     { id: 'd60plus', value: b.d60plus, tone: 'red' as const },
-    { id: 'earlier', value: b.earlier, tone: 'red' as const },
+    { id: 'other', value: b.other, tone: 'rest' as const },
     { id: 'previous', value: b.previous, tone: 'done' as const },
   ]
   const top = Math.max(1, ...b.byGrade.map((g) => g.owed))
@@ -56,7 +56,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
         unit={k('owed.unit', { count: b.owing, total: b.accounts })}
         caption={loading ? undefined : (
           <span className="flex flex-wrap gap-x-3 gap-y-1">
-            {ages.filter((a) => a.id !== 'earlier' || a.value > 0).map((a) => <span key={a.id}>{k(`owed.${a.id}`)} <b className="tabular-nums text-[rgb(var(--text-primary))]">{short(a.value)}</b></span>)}
+            {ages.filter((a) => a.id !== 'other' || a.value > 0).map((a) => <span key={a.id}>{k(`owed.${a.id}`)} <b className="tabular-nums text-[rgb(var(--text-primary))]">{short(a.value)}</b></span>)}
           </span>
         )}
       >

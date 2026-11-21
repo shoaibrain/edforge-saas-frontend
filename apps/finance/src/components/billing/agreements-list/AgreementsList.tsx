@@ -29,6 +29,8 @@ export interface AgreementsListProps {
   onSize: (size: number) => void
   emptyText: string
   onClear?: () => void
+  /** The quick look is open beside the list: below 2xl, Replaces and Term give way to it. */
+  compact?: boolean
 }
 
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
@@ -38,6 +40,7 @@ export function AgreementsList(p: AgreementsListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`agreementsList.${key}`, o)
   const slice = pageOf(p.rows, p.page, p.size)
+  const side = p.compact ? 'hidden 2xl:table-cell' : ''
   const day = (iso: string) => dayLabel(iso, p.calendar, p.lang)
   const onKey = (e: KeyboardEvent<HTMLElement>, r: AgreementRow) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -133,8 +136,8 @@ export function AgreementsList(p: AgreementsListProps) {
             <tr>
               <th scope="col" className={TH}>{k('table.agreement')}</th>
               <th scope="col" className={TH}>{k('table.children')}</th>
-              <th scope="col" className={TH}>{k('table.replaces')}</th>
-              <th scope="col" className={TH}>{k('table.term')}</th>
+              <th scope="col" className={cn(TH, side)}>{k('table.replaces')}</th>
+              <th scope="col" className={cn(TH, side)}>{k('table.term')}</th>
               <th scope="col" className={cn(TH, 'text-right')}>{k('table.agreed')}</th>
               <th scope="col" className={TH}>{k('table.collected')}</th>
               <th scope="col" className={TH}>{k('table.standing')}</th>
@@ -179,7 +182,7 @@ export function AgreementsList(p: AgreementsListProps) {
                       </span>
                     </span>
                   </td>
-                  <td className={TD}>
+                  <td className={cn(TD, side)}>
                     <span className="flex flex-wrap gap-1">
                       {fees.slice(0, 2).map((f) => (
                         <span key={f} className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-gold-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">{feeTypeLabel(t, f)}</span>
@@ -187,7 +190,7 @@ export function AgreementsList(p: AgreementsListProps) {
                       {fees.length > 2 && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">+{fees.length - 2}</span>}
                     </span>
                   </td>
-                  <td className={TD}>
+                  <td className={cn(TD, side)}>
                     <TermBar term={r.term} tone={termTone(r.standing.standing, r.standing.ending)} label={`${day(a.effectiveFrom)} – ${day(a.effectiveTo)}`} />
                     <span className="mt-1 flex justify-between gap-2 text-xs text-[rgb(var(--text-secondary))]">
                       <span className="truncate">{day(a.effectiveFrom)}</span>

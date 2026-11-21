@@ -58,7 +58,9 @@ export function AgreementNext({ steps, money, calendar, lang }: { steps: NextSte
                   ? [CheckCircle2, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', k('next.billed')]
                   : s.kind === 'ends'
                     ? [CalendarClock, 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]', k('next.ends', { date: dayLabel(s.on, calendar, lang), count: s.daysLeft })]
-                    : [CalendarClock, 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', k('next.approve')]
+                    : s.kind === 'runs'
+                      ? [CalendarClock, 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]', k('next.runs', { date: dayLabel(s.on, calendar, lang) })]
+                      : [CalendarClock, 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', k('next.approve')]
           return (
             <li key={i} className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-2.5">
               <span className={`grid h-7 w-7 place-items-center rounded-lg ${tone}`} aria-hidden="true">

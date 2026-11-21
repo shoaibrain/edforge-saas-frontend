@@ -215,7 +215,8 @@ export interface Settlement {
 /**
  * What ending the agreement on `endsOn` (inclusive last day; null = its own
  * end) leaves to settle: debt on the invoices it priced, drafts priced under
- * it, and money paid for days after the end, pro-rata by days of the term.
+ * it, and money paid beyond the cost of the days used (the share pro-rata by
+ * days of the term).
  */
 export function settlement(detail: Pick<AgreementDetail, 'effectiveFrom' | 'effectiveTo' | 'relatedInvoices' | 'students'>, endsOn: string | null, today: string): Settlement {
   const invoices = detail.relatedInvoices ?? []
@@ -231,8 +232,10 @@ export function settlement(detail: Pick<AgreementDetail, 'effectiveFrom' | 'effe
     .map((s) => {
       const p = s.progress
       if (!p || after === 0) return { studentId: s.studentId, amount: 0 }
-      const unused = (p.allocation * after) / termDays
-      return { studentId: s.studentId, amount: roundMoney(Math.min(p.paid, unused)) }
+      // Paid ahead is what was paid beyond the cost of the days used, so a child who paid part
+      // of their share gets back only what went past the days they attended.
+      const used = (p.allocation * (termDays - after)) / termDays
+      return { studentId: s.studentId, amount: roundMoney(Math.max(0, p.paid - used)) }
     })
     .filter((x) => x.amount > 0)
   const owedTotal = roundMoney(owed.reduce((n, o) => n + o.amount, 0))

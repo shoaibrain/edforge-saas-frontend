@@ -95,7 +95,7 @@ export function paymentsOn(detail: AgreementDetail, payments: readonly Payment[]
   return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
 }
 
-export type NextStep = { kind: 'collect'; amount: number; student?: string } | { kind: 'bill'; amount: number } | { kind: 'billed' } | { kind: 'ends'; on: string; daysLeft: number } | { kind: 'approve' }
+export type NextStep = { kind: 'collect'; amount: number; student?: string } | { kind: 'bill'; amount: number } | { kind: 'billed' } | { kind: 'ends'; on: string; daysLeft: number } | { kind: 'runs'; on: string } | { kind: 'approve' }
 
 export function nextSteps(detail: AgreementDetail, std: PageStandard, today: string): NextStep[] {
   if (detail.status === 'draft') return [{ kind: 'approve' }]
@@ -107,6 +107,7 @@ export function nextSteps(detail: AgreementDetail, std: PageStandard, today: str
   const toBill = roundMoney(Math.max(0, std.agreed - std.children.reduce((n, c) => n + c.billed, 0)))
   steps.push(toBill > 0 ? { kind: 'bill', amount: toBill } : { kind: 'billed' })
   const daysLeft = Math.max(0, Math.round((Date.parse(detail.effectiveTo) - Date.parse(today)) / 86_400_000))
-  steps.push({ kind: 'ends', on: detail.effectiveTo, daysLeft })
+  // Renewal only matters inside the ending window; before that the end date is enough.
+  steps.push(daysLeft <= 30 ? { kind: 'ends', on: detail.effectiveTo, daysLeft } : { kind: 'runs', on: detail.effectiveTo })
   return steps
 }

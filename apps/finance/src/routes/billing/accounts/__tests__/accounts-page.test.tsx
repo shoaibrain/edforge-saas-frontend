@@ -22,6 +22,7 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAccountSummary: () => ({ data: { totalAccounts: 292, accountsWithBalance: 288, accountsFullyPaid: 4, totalOutstanding: 5420000, totalPaid: 0, truncated: false } }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useYearInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false }),
+  useSchoolOpenInvoices: () => ({ data: INVOICES, isSuccess: true, isError: false }),
   useSchoolAgreements: () => ({ data: { items: [] } }),
   useFeeStructures: () => ({ data: [] }),
   useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansari' }, siblings: [] } }),

@@ -286,7 +286,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
           <dl className="space-y-1 text-sm">
             <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-tertiary))]">{c('compare.total')} · v{tv}</dt><dd className="tabular-nums">{money(view.totalV1)}</dd></div>
             <div className="flex justify-between gap-3"><dt className="font-semibold text-[rgb(var(--text-primary))]">{c('compare.total')} · v{next}</dt><dd className="font-semibold tabular-nums">{money(view.totalV2)}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-tertiary))]">{c('against')}</dt><dd className="tabular-nums">{view.offV2.percent === null ? '—' : view.offV2.off > 0 ? t('agreementNew.price.off', { amount: money(view.offV2.off), percent: view.offV2.percent }) : t('agreementNew.price.atStandard')}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-tertiary))]">{c('against')}</dt><dd className="tabular-nums">{view.offV2.percent === null || !(view.standardRest > 0) ? '—' : view.offV2.off > 0 ? t('agreementNew.price.off', { amount: money(view.offV2.off), percent: view.offV2.percent }) : t('agreementNew.price.atStandard')}</dd></div>
           </dl>
           <p className="text-sm text-[rgb(var(--text-tertiary))]" role="status">{blockLine}</p>
           <Button onClick={() => void save()} disabled={update.isPending || (tried && view.blocks.length > 0)}>

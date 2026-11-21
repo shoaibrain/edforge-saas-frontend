@@ -60,7 +60,7 @@ export function AccountBand({ account, figures, money, short, yearName, todayLab
       <PulseSection tone="orange" label={k('check')} caption={figures && figures.checks.length === 0 ? k('checkNone') : undefined}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('check')}>
           {figures?.checks.map((c) => (
-            <Flag key={c} tone={TONE[c]} count={c === 'repeats' ? figures.repeats.count : c === 'over60' ? figures.over60 : 1} label={k(`checks.${c}`, { amount: money(c === 'over60' ? figures.age.d60plus : figures.repeats.owed) })} onClick={() => go(TARGET[c])} />
+            <Flag key={c} tone={TONE[c]} count={c === 'repeats' ? figures.repeats.count : c === 'over60' ? figures.over60 : 1} label={c === 'repeats' && !(figures.repeats.owed > 0) ? k('checks.repeatsPaid') : k(`checks.${c}`, { amount: money(c === 'over60' ? figures.age.d60plus : figures.repeats.owed) })} onClick={() => go(TARGET[c])} />
           ))}
         </span>
       </PulseSection>

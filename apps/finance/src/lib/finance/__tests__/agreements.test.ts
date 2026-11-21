@@ -108,11 +108,13 @@ describe('settlement', () => {
     expect(s).toMatchObject({ owedTotal: 3000, paidAheadTotal: 0, mistakeAllowed: false, settled: false })
   })
 
-  it('ending early works out what was paid for the days after the end, never more than was paid', () => {
+  it('ending early works out what was paid beyond the days used', () => {
     const s = settlement(detail, '2027-01-13', '2026-11-21')
-    // 302-day term, last day Jan 13: 167 days unused.
-    expect(s.paidAhead).toEqual([{ studentId: 'aadesh', amount: 6635.76 }, { studentId: 'aashik', amount: 4423.84 }])
-    expect(s.paidAheadTotal).toBe(11059.6)
+    // 302-day term, last day Jan 13: 135 days used, 167 not.
+    // Aadesh paid his 12,000 in full: 12,000 × 167/302 comes back.
+    // Aashik paid 5,000 of 8,000; the days he used cost 8,000 × 135/302 = 3,576.16, so 1,423.84 comes back, not all 5,000.
+    expect(s.paidAhead).toEqual([{ studentId: 'aadesh', amount: 6635.76 }, { studentId: 'aashik', amount: 1423.84 }])
+    expect(s.paidAheadTotal).toBe(8059.6)
   })
 
   it('allows "made by mistake" only while it priced nothing, and is settled with nothing owed', () => {

@@ -28,10 +28,13 @@ export function AccountsList(p: {
   onSize: (size: number) => void
   emptyText: string
   onClear?: () => void
+  /** The quick look is open beside the list: below 2xl, two columns give way to it. */
+  compact?: boolean
 }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
   const slice = pageOf(p.rows, p.page, p.size)
+  const side = p.compact ? 'hidden 2xl:table-cell' : ''
   const onKey = (e: KeyboardEvent<HTMLElement>, r: AccountRow) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -55,8 +58,8 @@ export function AccountsList(p: {
               <th className={TH}>{k('table.child')}</th>
               <th className={cn(TH, 'text-right')}>{k('table.owed')}</th>
               <th className={TH}>{k('table.late')}</th>
-              <th className={cn(TH, 'text-right')}>{k('table.previous')}</th>
-              <th className={cn(TH, 'text-right')}>{k('table.paid')}</th>
+              <th className={cn(TH, 'text-right', side)}>{k('table.previous')}</th>
+              <th className={cn(TH, 'text-right', side)}>{k('table.paid')}</th>
               <th className={TH}>{k('table.last')}</th>
             </tr>
           </thead>
@@ -96,20 +99,20 @@ export function AccountsList(p: {
                     {r.onAgreement && <span className="block text-xs text-[rgb(var(--crayon-gold-ink))]">{k('table.onAgreement')}</span>}
                   </td>
                   <td className={cn(TD, 'w-44')}>
-                    {a.total - a.previousDues + r.earlier > 0 ? (
+                    {a.total - a.previousDues > 0 ? (
                       <>
-                        <StackBar label={k('table.ageBar', { notDue: p.money(a.notDue), late: p.money(a.late + r.earlier) })} parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus + r.earlier, tone: 'red' }]} />
+                        <StackBar label={k('table.ageBar', { notDue: p.money(a.notDue), late: p.money(a.late) })} parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }]} />
                         <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">
-                          {a.oldestDaysLate > 0 ? k('table.daysLate', { count: a.oldestDaysLate }) : r.earlier > 0 ? '' : k('table.notDue')}
-                          {r.earlier > 0 && <span className="block">{k('table.earlier', { amount: p.money(r.earlier) })}</span>}
+                          {a.oldestDaysLate > 0 ? k('table.daysLate', { count: a.oldestDaysLate }) : k('table.notDue')}
+                          {r.other > 0 && <span className="block">{k('table.other', { amount: p.money(r.other) })}</span>}
                         </span>
                       </>
                     ) : (
                       <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
                     )}
                   </td>
-                  <td className={cn(TD, 'text-right tabular-nums')}>{r.previous > 0 ? p.money(r.previous) : '—'}</td>
-                  <td className={cn(TD, 'text-right tabular-nums')}>{p.money(r.paidYear)}</td>
+                  <td className={cn(TD, 'text-right tabular-nums', side)}>{r.previous > 0 ? p.money(r.previous) : '—'}</td>
+                  <td className={cn(TD, 'text-right tabular-nums', side)}>{p.money(r.paidYear)}</td>
                   <td className={TD}>{r.account.lastPaymentDate ? dayLabel(r.account.lastPaymentDate, p.calendar, p.lang) : <span className="text-[rgb(var(--text-tertiary))]">{k('table.never')}</span>}</td>
                 </tr>
               )

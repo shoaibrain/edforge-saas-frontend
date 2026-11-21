@@ -23,8 +23,9 @@ const invoices = [
   inv('i4', 'aaisha', '2026-10-05', 49388.87),
   inv('i5', 'aadesh', '2026-09-01', 0, { status: 'paid', amountPaid: 149200 }),
 ]
+const lastYear = inv('i9', 'aadarsh', '2025-12-01', 10000, { academicYear: '2082' } as Partial<Invoice>)
 const base = {
-  accounts, invoices, onAgreement: new Set(['aafrin', 'aadesh']), onceFees: new Set(['adm']), today: '2026-11-21',
+  accounts, invoices, openInvoices: [...invoices, lastYear], onAgreement: new Set(['aafrin', 'aadesh']), onceFees: new Set(['adm']), today: '2026-11-21',
   gradeLabel: (g: string) => `Grade ${g}`, compareGrades: (a: string, b: string) => Number(a) - Number(b),
 }
 const rowsOf = (b: typeof base) => buildAccountRows(b)
@@ -35,7 +36,7 @@ describe('buildAccountsView', () => {
   it('lists who owes, most owed first, and counts every chip', () => {
     const v = view({})
     expect(v.rows.map((r) => r.account.studentId)).toEqual(['aahil', 'aaisha', 'aadarsh', 'sah2', 'aafrin', 'sah1'])
-    expect(v.chips).toMatchObject({ owes: 6, clear: 1, all: 7, previous: 1, agreement: 2, late: 6 })
+    expect(v.chips).toMatchObject({ owes: 6, clear: 1, all: 7, previous: 1, agreement: 2, late: 3 })
   })
 
   it('ages what is owed, previous dues apart, and finds the repeats and the never-paid', () => {
@@ -43,7 +44,7 @@ describe('buildAccountsView', () => {
     const aahil = v.all.find((r) => r.account.studentId === 'aahil')!
     expect(aahil.age).toMatchObject({ d31_60: 73200, d60plus: 20000, oldestDaysLate: 190 })
     expect(aahil.repeats.count).toBe(1)
-    expect(v.flags).toEqual({ over60: 1, repeats: 1, never_paid: 1 })
+    expect(v.flags).toEqual({ over60: 2, repeats: 1, never_paid: 1 })
     expect(v.band).toMatchObject({ owing: 6, accounts: 7, notDue: 8000, previous: 9000 })
     expect(v.all.find((r) => r.account.studentId === 'aadesh')!.paidYear).toBe(149200)
   })
@@ -61,17 +62,18 @@ describe('buildAccountsView', () => {
   })
 
   it('sorts by days late, and by last payment', () => {
-    expect(view({ sort: 'late' }).rows[0].account.studentId).toBe('aahil')
+    expect(view({ sort: 'late' }).rows[0].account.studentId).toBe('aadarsh')
     expect(view({ flag: 'never_paid' }).rows.map((r) => r.account.studentId)).toEqual(['aafrin'])
   })
 
-  it('keeps what the balance owes beyond this year apart, as late from earlier years', () => {
-    // Aadarsh owes 30,500: 9,000 previous dues and nothing on this year's invoices, so 21,500 is from earlier years.
+  it('ages an open invoice from another year, and keeps what no open invoice explains apart, not late', () => {
+    // Aadarsh owes 30,500: 9,000 previous dues and a 10,000 invoice from 2082, so 11,500 is on no open invoice.
     const v = view({})
     const aadarsh = v.all.find((r) => r.account.studentId === 'aadarsh')!
-    expect(aadarsh.earlier).toBe(21500)
-    expect(v.band.earlier).toBeGreaterThanOrEqual(21500)
+    expect(aadarsh.age.d60plus).toBe(10000)
+    expect(aadarsh.other).toBe(11500)
     expect(view({ chip: 'late' }).rows.map((r) => r.account.studentId)).toContain('aadarsh')
+    expect(view({ chip: 'late' }).rows.map((r) => r.account.studentId)).not.toContain('sah1')
   })
 
   it('offers every grade in the Grade filter, paid-up ones too', () => {

@@ -2765,7 +2765,8 @@
       "bill": "{{amount}} still to bill under it.",
       "billed": "Nothing more to bill: every child is billed for the term.",
       "ends": "Ends {{date}}, in {{count}} days. Renew it before then if the family carries on.",
-      "approve": "Waiting for approval. Nothing bills until it is approved."
+      "approve": "Waiting for approval. Nothing bills until it is approved.",
+      "runs": "Runs until {{date}}."
     }
   },
   "agreementEnd": {
@@ -3076,8 +3077,8 @@
       "d31_60": "31–60",
       "d60plus": "60+",
       "previous": "Before EdForge",
-      "note": "Ages read this year's invoices; earlier years and previous dues are kept apart.",
-      "earlier": "Earlier years"
+      "note": "Ages read every open invoice; previous dues and any other balance are kept apart.",
+      "other": "Other balance"
     },
     "grades": {
       "label": "By grade",
@@ -3145,7 +3146,7 @@
       "daysLate_other": "{{count}} days late",
       "notDue": "Not due yet",
       "never": "Never",
-      "earlier": "{{amount}} from earlier years"
+      "other": "{{amount}} not on an open invoice"
     },
     "footer": {
       "range": "{{from}}–{{to}} of {{total}}",
@@ -3197,7 +3198,8 @@
       "checks": {
         "repeats": "billed twice · {{amount}}",
         "over60": "60+ days late · {{amount}}",
-        "never_paid": "owes and never paid"
+        "never_paid": "owes and never paid",
+        "repeatsPaid": "billed twice"
       }
     },
     "repeats": {
@@ -3205,7 +3207,8 @@
       "title_other": "{{fees}} billed more than once: {{count}} extra copies.",
       "body": "They still owe {{amount}}. Probably billed by mistake: review them before taking money.",
       "review_one": "Review and cancel the repeat",
-      "review_other": "Review and cancel the {{count}} repeats"
+      "review_other": "Review and cancel the {{count}} repeats",
+      "bodyPaid": "None of them is owed now. Check whether they were paid twice before cancelling or refunding."
     },
     "family": {
       "title": "{{name}} family",

@@ -17,7 +17,7 @@ export function AccountRepeats({ repeats, name, money }: { repeats: Repeats; nam
       <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <b className="block">{k('title', { fees: repeats.fees.map((f) => f.name).join(', '), count: repeats.count })}</b>
-        {k('body', { amount: money(repeats.owed) })}
+        {repeats.owed > 0 ? k('body', { amount: money(repeats.owed) }) : k('bodyPaid')}
       </span>
       <Link to="/invoices" search={{ flag: 'same_fee', q: name }} className="font-semibold underline">
         {k('review', { count: repeats.count })}
