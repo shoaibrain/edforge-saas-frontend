@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@edforge/api-client', () => ({
   apiGet: vi.fn(),
   apiPost: vi.fn(),
-  apiPut: vi.fn(),
+  apiPatch: vi.fn(),
   apiDelete: vi.fn(),
 }))
 

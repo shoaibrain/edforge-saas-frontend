@@ -42,11 +42,11 @@ describe('what a student owes', () => {
     expect(openInvoicesOf(invoices, 'school-a').map((i) => i.id)).toEqual(['old', 'part', 'later'])
   })
 
-  it('lists invoices before the previous balance, the order Record Payment fills them', () => {
+  it('lists previous dues first, then invoices oldest first: the order Take a payment fills them', () => {
     const items = owedItems(openInvoicesOf(invoices, 'school-a'), previous, NOW)
-    expect(items.map((i) => i.key)).toEqual(['old', 'part', 'later', 'previous-balance'])
-    expect(items.map((i) => i.state)).toEqual(['late', 'part', 'due', 'due'])
-    expect(items[0].daysLate).toBe(154)
+    expect(items.map((i) => i.key)).toEqual(['previous-balance', 'old', 'part', 'later'])
+    expect(items.map((i) => i.state)).toEqual(['due', 'late', 'part', 'due'])
+    expect(items[1].daysLate).toBe(154)
   })
 
   it('splits the total into overdue, not yet due and previous balance', () => {

@@ -97,6 +97,8 @@ export interface CreateFeeStructureDto {
   proRateOnMidTermEntry?: boolean
   effectiveFrom: string
   effectiveTo?: string
+  /** Who the fee is for (empty = everyone). */
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
 }
 
 export interface UpdateFeeStructureDto {
@@ -108,8 +110,13 @@ export interface UpdateFeeStructureDto {
   frequency?: FeeFrequency
   gradeLevels?: string[]
   isActive?: boolean
+  autoApplyOnEnrollment?: boolean
+  proRateOnMidTermEntry?: boolean
   effectiveFrom?: string
   effectiveTo?: string
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
+  /** Why a fee was retired or repriced; kept in the audit trail. */
+  reason?: string
 }
 
 // ============================================================================
@@ -617,6 +624,27 @@ export interface CreateAgreementDto {
   notes?: string
   /** The operator acknowledged that a date is more than 2 years from the school's today. */
   acknowledgeDateWarning?: boolean
+}
+
+/**
+ * Body for PATCH .../agreements/:id. A financial change to an active agreement
+ * creates version N+1 and supersedes it; a draft edits in place.
+ * `agreementType` and `terms` travel together.
+ */
+export interface UpdateAgreementDto {
+  version: number
+  familyId?: string | null
+  title?: string
+  payer?: AgreementPayer
+  studentIds?: string[]
+  agreementType?: AgreementType
+  terms?: AgreementTerms
+  coveredFeeTypes?: string[]
+  billingFrequency?: string
+  currency?: string
+  effectiveFrom?: string
+  effectiveTo?: string
+  notes?: string
 }
 
 /** Body for POST .../agreements/:id/activate. */

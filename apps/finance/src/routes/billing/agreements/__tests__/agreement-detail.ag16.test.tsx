@@ -41,6 +41,9 @@ vi.mock('@edforge/finance-services', () => ({
   useAgreementVersions: () => ({ data: [] }),
   useActivateAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useFeeStructures: () => ({ data: [] }),
+  useSchoolPaymentHistory: () => ({ data: [] }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -91,7 +94,7 @@ describe('Agreement detail — FIN-AG.16', () => {
   it('shows Terms v{n} and not the concurrency version', () => {
     h.agreement = { ...BASE }
     render(<AgreementDetailPage />)
-    expect(screen.getByText('agreement.termsVersion|2')).toBeInTheDocument()
+    expect(screen.getByText('agreementPage.version|2')).toBeInTheDocument()
     expect(screen.queryByText('agreement.version|5')).not.toBeInTheDocument()
   })
 

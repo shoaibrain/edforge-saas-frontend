@@ -13,7 +13,7 @@
  * already refreshes them.
  */
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { getInvoices } from '../services/invoices.service'
+import { getInvoices, getStudentAccounts } from '../services/invoices.service'
 import { getSchoolPayments } from '../services/payments.service'
 import { getFamilyMembers, getGradingPeriods, listFamilies } from '../services/school-calendar.service'
 import { drainPages } from '../utils/drain-pages'
@@ -40,6 +40,49 @@ export function useYearInvoices(schoolId: string, academicYear: string | undefin
         keyOf: (inv) => inv.id,
       }),
     enabled: !!schoolId && !!academicYear,
+    staleTime: 60 * 1000,
+  })
+}
+
+/**
+ * Every open invoice of the school, whatever its year: issued, partly paid and
+ * overdue, read one status at a time (the list filters on one status) and
+ * joined. Student accounts ages what each child owes from these until the
+ * server ages accounts (edforge#1494).
+ */
+export function useSchoolOpenInvoices(schoolId: string) {
+  return useQuery({
+    queryKey: [...financeYearKeys.invoices(schoolId, ''), 'open'] as const,
+    queryFn: async () => {
+      const lists = await Promise.all(
+        (['issued', 'partially_paid', 'overdue'] as const).map((status) =>
+          drainPages((cursor) => getInvoices(schoolId, { status, limit: PAGE, ...(cursor ? { cursor } : {}) }), {
+            maxPages: MAX_PAGES,
+            keyOf: (inv) => inv.id,
+          }),
+        ),
+      )
+      return [...new Map(lists.flat().map((inv) => [inv.id, inv])).values()]
+    },
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
+  })
+}
+
+/**
+ * Every student account of the school, drained page by page. Student accounts
+ * sorts, filters and counts from these until the list API takes filters and
+ * sorts (edforge#1495).
+ */
+export function useSchoolStudentAccounts(schoolId: string) {
+  return useQuery({
+    queryKey: [...paymentKeys.studentAccounts(schoolId), 'whole-school'] as const,
+    queryFn: () =>
+      drainPages((cursor) => getStudentAccounts(schoolId, { limit: PAGE, ...(cursor ? { cursor } : {}) }), {
+        maxPages: MAX_PAGES,
+        keyOf: (a) => a.id,
+      }),
+    enabled: !!schoolId,
     staleTime: 60 * 1000,
   })
 }

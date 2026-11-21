@@ -59,6 +59,7 @@ import {
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
+  getFamilySummary,
   voidPayment,
   createRefund,
   getDashboardSummary,
@@ -105,6 +106,8 @@ export const paymentKeys = {
     [...paymentKeys.all, 'history', schoolId, invoiceId] as const,
 
   // Family-billing (FB) — open invoices across a family's students.
+  familySummary: (schoolId: string, familyId: string) =>
+    [...paymentKeys.all, 'family-summary', schoolId, familyId] as const,
   familyOpenInvoices: (schoolId: string, familyId: string) =>
     [...paymentKeys.all, 'family-open-invoices', schoolId, familyId] as const,
 
@@ -309,6 +312,15 @@ export function useFamilyOpenInvoices(
   return useQuery({
     queryKey: paymentKeys.familyOpenInvoices(schoolId, familyId ?? ''),
     queryFn: () => getFamilyOpenInvoices(schoolId, familyId!),
+    enabled: !!schoolId && !!familyId,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useFamilySummary(schoolId: string, familyId: string | null | undefined) {
+  return useQuery({
+    queryKey: paymentKeys.familySummary(schoolId, familyId ?? ''),
+    queryFn: () => getFamilySummary(schoolId, familyId!),
     enabled: !!schoolId && !!familyId,
     staleTime: 30 * 1000,
   })

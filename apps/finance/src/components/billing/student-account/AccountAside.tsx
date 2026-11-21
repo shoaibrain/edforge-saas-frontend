@@ -1,6 +1,6 @@
 /**
- * The account page's side column: the previous balance (when one was set),
- * the agreements that apply to the student, the student, and the account record.
+ * The account page's side column: the family (when there is one), the
+ * previous balance (when one was set), the agreements that apply to the student, the student, and the account record.
  */
 
 import type { ReactNode } from 'react'
@@ -14,6 +14,8 @@ import { formatDate } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { AccountAgreementCard } from './AccountAgreementCard'
+import { AccountFamily } from './AccountFamily'
+import type { FamilySummaryResponse } from '@edforge/types'
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -43,6 +45,7 @@ export function AccountAside({
   name,
   settings,
   format,
+  family,
 }: {
   schoolId: string
   account: StudentAccount
@@ -50,6 +53,7 @@ export function AccountAside({
   name: string
   settings: ResolvedSettings
   format: (amount: number) => string
+  family?: FamilySummaryResponse | null
 }) {
   const { t } = useTranslation('payments')
   const settled = previous ? Math.max(0, previous.amount - previous.remaining) : 0
@@ -57,6 +61,7 @@ export function AccountAside({
 
   return (
     <div className="flex flex-col gap-4">
+      {family && <AccountFamily summary={family} studentId={account.studentId} money={format} />}
       {previous && (
         <Card
           title={t('studentAccount.aside.previousBalance')}

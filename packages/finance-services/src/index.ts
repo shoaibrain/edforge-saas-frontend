@@ -60,6 +60,7 @@ export {
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
+  getFamilySummary,
   voidPayment,
   createRefund,
   getDashboardSummary,
@@ -80,12 +81,14 @@ export {
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
   agreementsService,
 } from './services/agreements.service'
 export type { AgreementListParams, AgreementListResponse } from './services/agreements.service'
 
 export {
   getFeeStructures,
+  getFeeStructureVersions,
   getFeeStructure,
   createFeeStructure,
   updateFeeStructure,
@@ -125,6 +128,7 @@ export {
   feeStructureKeys,
   useFeeStructures,
   useFeeStructuresInfinite,
+  useFeeStructureVersions,
   useCreateFeeStructure,
   useUpdateFeeStructure,
   useDeleteFeeStructure,
@@ -169,6 +173,7 @@ export {
   useInvoicePayments,
   useRereadInvoice,
   useFamilyOpenInvoices,
+  useFamilySummary,
   useInitiatePayment,
   useVerifyPayment,
   usePayment,
@@ -207,12 +212,14 @@ export {
 export {
   agreementKeys,
   useAgreements,
+  useSchoolAgreements,
   useAgreement,
   useAgreementVersions,
   useStudentAgreementSummary,
   useCreateAgreement,
   useActivateAgreement,
   useCancelAgreement,
+  useUpdateAgreement,
 } from './hooks/useAgreements'
 
 export {
@@ -315,4 +322,4 @@ export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
 
 // Whole-list reads and school calendar data for the redesigned Finance pages
 export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
-export { financeYearKeys, useYearInvoices, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'
+export { financeYearKeys, useYearInvoices, useSchoolOpenInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'

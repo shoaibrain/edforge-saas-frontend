@@ -9,7 +9,7 @@
  * byte-identical to the backend controller + API Gateway spec.
  */
 
-import { apiGet, apiPost } from '@edforge/api-client'
+import { apiGet, apiPatch, apiPost } from '@edforge/api-client'
 import type {
   Agreement,
   AgreementDetail,
@@ -20,6 +20,7 @@ import type {
   CreateAgreementDto,
   ActivateAgreementDto,
   CancelAgreementDto,
+  UpdateAgreementDto,
 } from '@edforge/types'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-response'
@@ -130,6 +131,17 @@ export async function cancelAgreement(
   )
 }
 
+export async function updateAgreement(
+  schoolId: string,
+  agreementId: string,
+  data: UpdateAgreementDto,
+): Promise<Agreement> {
+  return apiPatch<Agreement, UpdateAgreementDto>(
+    `/finance/schools/${schoolId}/agreements/${agreementId}`,
+    data,
+  )
+}
+
 export const agreementsService = {
   getAgreements,
   getAgreement,
@@ -138,4 +150,5 @@ export const agreementsService = {
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
 }

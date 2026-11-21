@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pageOf, validateBillSearch, validateInvoicesSearch, validatePaySearch, validatePaymentsSearch, withPageReset } from '../search'
+import { pageOf, validateAccountsSearch, validateAgreementsSearch, validateBillSearch, validateInvoicesSearch, validatePaySearch, validatePaymentsSearch, withPageReset } from '../search'
 
 describe('invoices search', () => {
   it('keeps known values, drops the rest, accepts strings for flags', () => {
@@ -67,5 +67,25 @@ describe('pages', () => {
     expect(withPageReset<{ page?: number; sel?: string; q?: string }>({ q: 'inv' })).toEqual({ page: undefined, q: 'inv' })
     expect(withPageReset<{ page?: number; sel?: string }>({ sel: 'i-1' })).toEqual({ sel: 'i-1' })
     expect(withPageReset<{ page?: number; sel?: string }>({ page: 4 })).toEqual({ page: 4 })
+  })
+})
+
+describe('agreements and accounts search', () => {
+  it('keeps typed text as typed and drops values not offered', () => {
+    expect(validateAgreementsSearch({ q: 'santosh ', chip: 'ended', flag: 'behind', sort: 'ends', view: 'map', page: '2', size: '25' })).toMatchObject({ q: 'santosh ', chip: 'ended', flag: 'behind', sort: 'ends', view: 'map', page: 2, size: 25 })
+    expect(validateAgreementsSearch({ chip: 'superseded', flag: 'x', view: 'grid' })).toMatchObject({ chip: undefined, flag: undefined, view: undefined })
+    expect(validateAccountsSearch({ q: 'aakash kumar', chip: 'previous', flag: 'repeats', group: 'family', sort: 'late' })).toMatchObject({ q: 'aakash kumar', chip: 'previous', flag: 'repeats', group: 'family', sort: 'late' })
+    expect(validateAccountsSearch({ chip: 'credit', group: 'grade' })).toMatchObject({ chip: undefined, group: undefined })
+  })
+})
+
+describe('validateOverviewSearch and validateFeesSearch', () => {
+  it('keeps the period, the due date and the fee filters, and drops anything else', async () => {
+    const { validateOverviewSearch, validateFeesSearch } = await import('../search')
+    expect(validateOverviewSearch({ period: '2083-08', due: '2026-12-16' })).toEqual({ year: undefined, period: '2083-08', due: '2026-12-16' })
+    expect(validateOverviewSearch({ period: 'week', due: 'soon' })).toEqual({ year: undefined, period: undefined, due: undefined })
+    expect(validateOverviewSearch({ period: 'today' }).period).toBe('today')
+    expect(validateFeesSearch({ view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1', year: 'y' })).toEqual({ year: 'y', view: 'sheet', q: 'tuition pri', type: 'exam', chip: 'retired', flag: 'copies', grade: '3', per: 'month', sel: 'f1' })
+    expect(validateFeesSearch({ view: 'grid', chip: 'deleted', per: 'week' })).toMatchObject({ view: undefined, chip: undefined, per: undefined })
   })
 })

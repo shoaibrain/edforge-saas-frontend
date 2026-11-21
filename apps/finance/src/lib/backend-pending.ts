@@ -24,5 +24,12 @@ export type PendingEndpoint =
   | 'GET /finance/schools/:s/reports/monthly · month report'
   | 'POST /finance/schools/:s/payments/day-close · count and close the day'
   | 'POST /finance/schools/:s/payments/manual · discounts on fee lines while taking a payment (B11, edforge#1484)'
+  | 'GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'
+  | 'PATCH /finance/schools/:s/agreements/:id · version 2 from a chosen day, or saved for approval (edforge#1489, edforge#1492)'
+  | 'GET /finance/schools/:s/families/accounts · accounts by family in one call (edforge#1496)'
+  | 'POST /finance/schools/:s/agreements/:id/end · end on a date, paid-ahead refund or keep (edforge#1493)'
+  | 'PATCH /finance/schools/:s/fee-structures/:id · a new price from a later month (edforge#1512)'
+  | 'POST /finance/schools/:s/fee-structures/copy-year · copy a year of fees (edforge#1513)'
+  | 'POST /finance/schools/:s/drawer-closes · close a cashier drawer (edforge#1504)'
 
 export const { backendPending, resetBackendPendingForTest } = createBackendPending<PendingEndpoint>()

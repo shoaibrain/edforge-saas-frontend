@@ -5,7 +5,7 @@
  * Admin-only: configures what fees a school charges.
  */
 
-import { apiGet, apiPost, apiPut, apiDelete } from '@edforge/api-client'
+import { apiGet, apiPost, apiPatch, apiDelete } from '@edforge/api-client'
 import type {
   FeeStructure,
   CreateFeeStructureDto,
@@ -52,10 +52,16 @@ export async function updateFeeStructure(
   feeStructureId: string,
   data: UpdateFeeStructureDto,
 ): Promise<FeeStructure> {
-  return apiPut<FeeStructure, UpdateFeeStructureDto>(
+  return apiPatch<FeeStructure, UpdateFeeStructureDto>(
     `/finance/schools/${schoolId}/fee-structures/${feeStructureId}`,
     data,
   )
+}
+
+/** Every version of a fee (a price change makes a new one), newest first as the server returns them. */
+export async function getFeeStructureVersions(schoolId: string, feeStructureId: string): Promise<FeeStructure[]> {
+  const res = await apiGet<{ items: FeeStructure[] }>(`/finance/schools/${schoolId}/fee-structures/${feeStructureId}/versions`)
+  return res?.items ?? []
 }
 
 export async function deleteFeeStructure(

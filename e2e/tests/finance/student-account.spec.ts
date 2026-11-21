@@ -1,5 +1,6 @@
 // Student account page. Pins:
-//   - every Student Accounts row links to its student's account page
+//   - a Student Accounts row opens its quick look, whose Open account opens
+//     the student's account page (Wave 2 G6)
 //   - the page shows what is owed (open invoices, linked) and the ledger for
 //     the period, with a payment linked to its receipt
 //   - in a browser far from the school, the ledger window ends on the school's
@@ -69,7 +70,8 @@ test.describe('Student account page (Accountant)', () => {
 
   test('a row opens the account, which shows what is owed and the ledger @smoke', async ({ page }) => {
     await page.goto('/finance/accounts')
-    await page.getByRole('link', { name: "Open Aarav Sharma's account" }).click()
+    await page.getByRole('row', { name: /Aarav Sharma/ }).click()
+    await page.getByRole('button', { name: 'Open account' }).click()
 
     await expect(page).toHaveURL(/\/finance\/accounts\/stu-aarav/)
     await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
@@ -91,7 +93,8 @@ test.describe('Student account page (Accountant)', () => {
     await page.getByRole('button', { name: 'Statement', exact: true }).click()
     const bar = page.getByRole('dialog', { name: 'Statement PDF' })
     await expect(bar).toBeVisible()
-    await expect(bar.getByRole('radio', { name: 'This month' })).toHaveAttribute('aria-checked', 'true')
+    // The ledger opens on this year (G7); the bar starts on the ledger's period.
+    await expect(bar.getByRole('radio', { name: 'Last month' })).toHaveAttribute('aria-checked', 'false')
 
     await bar.getByRole('radio', { name: 'Last month' }).click()
     const request = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/statement/pdf'))

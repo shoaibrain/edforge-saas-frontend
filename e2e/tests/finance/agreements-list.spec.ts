@@ -1,7 +1,8 @@
-// Family-billing agreements list (FB-2.8).
+// Agreements list (FB-2.8, Wave 2 G1).
 // Remote route — requires served remotes (PLAYWRIGHT_START_SERVER=1 → dev:mvp).
-// Pins: wrapped { items, hasMore } list envelope, KPI StatBand derived from
-// the loaded page, status preset round-trips as a server-side ?status= query.
+// Pins: every agreement is read through the wrapped { items, hasMore }
+// envelope, the standing chips count them, and a chip filters in the page
+// and writes the URL.
 
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi } from '../../fixtures/finance'
@@ -16,40 +17,26 @@ test.describe('Finance agreements list', () => {
     await mockFinanceApi(page)
   })
 
-  test('renders rows + KPIs from the wrapped items envelope @smoke', async ({ page }) => {
+  test('counts the agreements by standing and lists those in force @smoke', async ({ page }) => {
     await page.goto('/finance/agreements')
 
-    // Both seeded agreements render as rows.
+    // In force by default: the active agreement shows, the draft waits under Drafts.
     await expect(page.getByText('Sharma Family Agreement 2082')).toBeVisible()
-    await expect(page.getByText('Thapa Brothers 2082')).toBeVisible()
-
-    // KPI StatBand segments (role=status, name "<label>: <value>").
-    // 2 agreements, 1 active, 1 draft, 3 distinct students covered.
-    await expect(page.getByRole('status', { name: 'Agreements: 2' })).toBeVisible()
-    await expect(page.getByRole('status', { name: 'Active: 1' })).toBeVisible()
-    await expect(page.getByRole('status', { name: 'Draft: 1' })).toBeVisible()
-    await expect(page.getByRole('status', { name: 'Students covered: 3' })).toBeVisible()
+    const chips = page.getByRole('group', { name: 'Standing' })
+    await expect(chips.getByRole('button', { name: /In force\s*1/ })).toBeVisible()
+    await expect(chips.getByRole('button', { name: /Drafts\s*1/ })).toBeVisible()
+    await expect(chips.getByRole('button', { name: /All\s*2/ })).toBeVisible()
 
     // The module did not fall into the finance error boundary.
     await expect(page.getByText('Something went wrong')).toHaveCount(0)
   })
 
-  test('status preset filter round-trips as a server-side status query', async ({ page }) => {
+  test('the Drafts chip shows the draft and writes the URL', async ({ page }) => {
     await page.goto('/finance/agreements')
     await expect(page.getByText('Sharma Family Agreement 2082')).toBeVisible()
 
-    const draftRequest = page.waitForRequest(
-      (req) =>
-        req.url().includes('/api/finance/schools/') &&
-        req.url().includes('/agreements') &&
-        new URL(req.url()).searchParams.get('status') === 'draft',
-    )
-    // Presets render collapsed as the toolbar "Status filter" listbox.
-    await page.getByRole('button', { name: 'Status filter' }).click()
-    await page.getByRole('option', { name: 'Draft', exact: true }).click()
-    await draftRequest
-
-    // Server-filtered list: only the draft agreement remains.
+    await page.getByRole('group', { name: 'Standing' }).getByRole('button', { name: /Drafts/ }).click()
+    await expect(page).toHaveURL(/chip=draft/)
     await expect(page.getByText('Thapa Brothers 2082')).toBeVisible()
     await expect(page.getByText('Sharma Family Agreement 2082')).toHaveCount(0)
   })

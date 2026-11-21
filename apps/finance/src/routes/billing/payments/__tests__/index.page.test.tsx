@@ -112,8 +112,8 @@ describe('Payments list', () => {
   it('names the student and the target for every shape', () => {
     renderPage()
     expect(within(rowOf('RCP-0001')).getByText('Sita Sharma')).toBeTruthy()
-    expect(within(rowOf('RCP-0001')).getByText(/Previous balance/)).toBeTruthy()
-    expect(within(rowOf('RCP-0002')).getByText('INV-2082-0001 + Previous balance')).toBeTruthy()
+    expect(within(rowOf('RCP-0001')).getByText(/Previous dues/)).toBeTruthy()
+    expect(within(rowOf('RCP-0002')).getByText('INV-2082-0001 + Previous dues')).toBeTruthy()
     expect(within(rowOf('RCP-0003')).getByText('2 invoices')).toBeTruthy()
     expect(within(rowOf('RCP-0004')).getByText('Ram Thapa')).toBeTruthy()
     expect(within(rowOf('RCP-0004')).getByText('INV-2082-0003')).toBeTruthy()

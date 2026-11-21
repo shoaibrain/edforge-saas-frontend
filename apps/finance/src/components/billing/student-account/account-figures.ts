@@ -105,8 +105,9 @@ export function owedItems(
       daysLate,
     }
   })
+  // Previous dues (the balance carried forward) come first: Take a payment collects them first.
   if (previous && previous.remaining > 0) {
-    items.push({
+    items.unshift({
       key: 'previous-balance',
       kind: 'previous',
       label: '',

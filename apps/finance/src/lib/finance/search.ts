@@ -146,6 +146,69 @@ export function pageOf<T>(rows: readonly T[], page: number | undefined, size: nu
   return { rows: shown, page: at, pages, from: total ? start + 1 : 0, to: start + shown.length, total }
 }
 
+export const AGREEMENT_CHIPS = ['in_force', 'draft', 'ended', 'all'] as const
+export const AGREEMENT_FLAGS = ['draft', 'behind', 'not_billed', 'ending', 'test'] as const
+
+export interface AgreementsSearch {
+  q?: string
+  /** Absent: in force. */
+  chip?: (typeof AGREEMENT_CHIPS)[number]
+  flag?: (typeof AGREEMENT_FLAGS)[number]
+  /** A fee type the agreement replaces. */
+  fee?: string
+  grade?: string
+  sort?: 'owed' | 'ends' | 'concession' | 'newest'
+  view?: 'map'
+  sel?: string
+  page?: number
+  size?: PageSize
+}
+
+export function validateAgreementsSearch(raw: Raw): AgreementsSearch {
+  return {
+    q: typed(raw.q),
+    chip: oneOf(raw.chip, AGREEMENT_CHIPS),
+    flag: oneOf(raw.flag, AGREEMENT_FLAGS),
+    fee: str(raw.fee),
+    grade: str(raw.grade),
+    sort: oneOf(raw.sort, ['owed', 'ends', 'concession', 'newest'] as const),
+    view: oneOf(raw.view, ['map'] as const),
+    sel: str(raw.sel),
+    page: pageNo(raw.page),
+    size: pageSize(raw.size),
+  }
+}
+
+export const ACCOUNT_CHIPS = ['owes', 'late', 'previous', 'agreement', 'clear', 'all'] as const
+export const ACCOUNT_FLAGS = ['over60', 'repeats', 'never_paid'] as const
+
+export interface AccountsSearch {
+  q?: string
+  /** Absent: owes. */
+  chip?: (typeof ACCOUNT_CHIPS)[number]
+  flag?: (typeof ACCOUNT_FLAGS)[number]
+  grade?: string
+  sort?: 'owed' | 'late' | 'name' | 'last'
+  group?: 'family'
+  sel?: string
+  page?: number
+  size?: PageSize
+}
+
+export function validateAccountsSearch(raw: Raw): AccountsSearch {
+  return {
+    q: typed(raw.q),
+    chip: oneOf(raw.chip, ACCOUNT_CHIPS),
+    flag: oneOf(raw.flag, ACCOUNT_FLAGS),
+    grade: str(raw.grade),
+    sort: oneOf(raw.sort, ['owed', 'late', 'name', 'last'] as const),
+    group: oneOf(raw.group, ['family'] as const),
+    sel: str(raw.sel),
+    page: pageNo(raw.page),
+    size: pageSize(raw.size),
+  }
+}
+
 export interface BillSearch {
   /** Who tokens, comma separated: `s:<studentId>`, `f:<familyId>`, `g:<grade>`. */
   who?: string
@@ -182,5 +245,56 @@ export function validatePaySearch(raw: Raw): PaySearch {
     familyId: str(raw.familyId),
     invoiceId: str(raw.invoiceId),
     amount: Number.isFinite(amount) && amount > 0 ? amount : undefined,
+  }
+}
+
+export interface OverviewSearch {
+  /** Academic year id; absent = the current year. */
+  year?: string
+  /** Absent: the whole academic year. "today", or a month key ("2083-08"). */
+  period?: string
+  /** The picked due date on Coming due (YYYY-MM-DD). */
+  due?: string
+}
+
+export function validateOverviewSearch(raw: Raw): OverviewSearch {
+  const period = str(raw.period)
+  const due = str(raw.due)
+  return {
+    year: str(raw.year),
+    period: period === 'today' || (period && parseMonthKey(period)) ? period : undefined,
+    due: due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : undefined,
+  }
+}
+
+export const FEE_GROUPS = ['tuition', 'admission', 'exam', 'transport', 'other'] as const
+export const FEE_CHIPS = ['in_use', 'on_enrolment', 'never_billed', 'retired', 'all'] as const
+export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as const
+
+export interface FeesSearch {
+  /** Academic year id; absent = the current year. */
+  year?: string
+  view?: 'sheet'
+  q?: string
+  type?: (typeof FEE_GROUPS)[number]
+  /** Absent: in use. */
+  chip?: (typeof FEE_CHIPS)[number]
+  flag?: (typeof FEE_FLAGS)[number]
+  grade?: string
+  per?: 'term' | 'month'
+  sel?: string
+}
+
+export function validateFeesSearch(raw: Raw): FeesSearch {
+  return {
+    year: str(raw.year),
+    view: oneOf(raw.view, ['sheet'] as const),
+    q: typed(raw.q),
+    type: oneOf(raw.type, FEE_GROUPS),
+    chip: oneOf(raw.chip, FEE_CHIPS),
+    flag: oneOf(raw.flag, FEE_FLAGS),
+    grade: str(raw.grade),
+    per: oneOf(raw.per, ['term', 'month'] as const),
+    sel: str(raw.sel),
   }
 }
