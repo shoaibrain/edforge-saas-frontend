@@ -3714,6 +3714,66 @@
       "estimate": "सर्भरले भुक्तानी शुल्कमा नबाँडेसम्म शुल्क अनुसार तिरिएको रकम अनुमान हो",
       "none": "अझै केही बिल भएको छैन",
       "loading": "खुल्दैछ…"
+    },
+    "due": {
+      "title": "आउँदै गरेको म्याद",
+      "sub": "आजदेखि अर्को पाँच हप्ता",
+      "link": "म्याद अनुसार बिल →",
+      "loading": "खुल्दैछ…",
+      "none": "अर्को पाँच हप्तामा कुनै म्याद पुग्दैन।",
+      "total": "{{date}} सम्म म्याद पुग्ने",
+      "pins": "अर्को पाँच हप्ताका म्याद",
+      "week_one": "+१ हप्ता",
+      "week_other": "+{{count}} हप्ता",
+      "today": "आज",
+      "pin_one": "{{date}}: १ विद्यार्थीबाट {{amount}}",
+      "pin_other": "{{date}}: {{count}} विद्यार्थीबाट {{amount}}",
+      "dueToday": "आज म्याद",
+      "inDays_one": "१ दिनमा",
+      "inDays_other": "{{count}} दिनमा",
+      "who_one": "१ विद्यार्थी · {{invoices}} बिल",
+      "who_other": "{{count}} विद्यार्थी · {{invoices}} बिल",
+      "see": "हेर्नुहोस्"
+    },
+    "counter": {
+      "title": "आज काउन्टरमा",
+      "loading": "खुल्दैछ…",
+      "count_one": "१ भुक्तानी",
+      "count_other": "{{count}} भुक्तानी",
+      "none": "आज अझै केही लिइएको छैन।",
+      "notCleared": "क्लियर भएको छैन",
+      "refunds_one": "१ फिर्ता",
+      "refunds_other": "{{count}} फिर्ता",
+      "person": "कर्मचारी {{n}} · {{count}}",
+      "online": "अनलाइन तिरिएको",
+      "close": "मेरो दराज बन्द गर्नुहोस्",
+      "payments": "आजका भुक्तानी →",
+      "drawer": "दराजमा हुनुपर्ने नगद: {{amount}} (आज लिएको नगदबाट फिर्ता गरेको नगद घटाएर)। कसले कुन भुक्तानी लियो भन्ने नाम edforge#1507 सँगै आउँछ।"
+    },
+    "latest": {
+      "title": "पछिल्ला",
+      "sub": "भुक्तानी र बिल",
+      "link": "भुक्तानी →",
+      "loading": "खुल्दैछ…",
+      "none": "यो वर्ष अझै केही छैन।",
+      "unnamed": "नाम छैन",
+      "billed": "बिल {{number}}",
+      "billedAmount": "{{amount}} बिल"
+    },
+    "agreements": {
+      "title": "सम्झौता",
+      "sub": "लागू विशेष सर्त",
+      "link": "सम्झौता →",
+      "loading": "खुल्दैछ…",
+      "inForce": "लागू",
+      "inForceValue_one": "१ · {{children}} विद्यार्थी",
+      "inForceValue_other": "{{count}} · {{children}} विद्यार्थी",
+      "billed": "तिनमा बिल",
+      "collected": "तिनमा उठेको",
+      "behind": "पछि परेका",
+      "behindValue_one": "१ · {{amount}}",
+      "behindValue_other": "{{count}} · {{amount}}",
+      "none": "छैन"
     }
   }
 }

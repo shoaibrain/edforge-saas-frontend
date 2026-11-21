@@ -3714,6 +3714,66 @@
       "estimate": "Paid per fee is an estimate until the server allocates payments to fees",
       "none": "Nothing billed yet",
       "loading": "Loading…"
+    },
+    "due": {
+      "title": "Coming due",
+      "sub": "the next five weeks, from today",
+      "link": "Invoices by due date →",
+      "loading": "Loading…",
+      "none": "Nothing falls due in the next five weeks.",
+      "total": "falls due by {{date}}",
+      "pins": "Due dates in the next five weeks",
+      "week_one": "+1 wk",
+      "week_other": "+{{count}} wk",
+      "today": "Today",
+      "pin_one": "{{date}}: {{amount}} from 1 child",
+      "pin_other": "{{date}}: {{amount}} from {{count}} children",
+      "dueToday": "due today",
+      "inDays_one": "in 1 day",
+      "inDays_other": "in {{count}} days",
+      "who_one": "1 child · {{invoices}} invoices",
+      "who_other": "{{count}} children · {{invoices}} invoices",
+      "see": "See them"
+    },
+    "counter": {
+      "title": "Today at the counter",
+      "loading": "Loading…",
+      "count_one": "1 payment",
+      "count_other": "{{count}} payments",
+      "none": "Nothing taken yet today.",
+      "notCleared": "not cleared yet",
+      "refunds_one": "1 refund",
+      "refunds_other": "{{count}} refunds",
+      "person": "Staff member {{n}} · {{count}}",
+      "online": "Paid online",
+      "close": "Close my drawer",
+      "payments": "Today's payments →",
+      "drawer": "Cash that should be in the drawer: {{amount}} (cash taken less cash refunded today). Names of who took each payment come with edforge#1507."
+    },
+    "latest": {
+      "title": "Latest",
+      "sub": "payments and bills",
+      "link": "Payments →",
+      "loading": "Loading…",
+      "none": "Nothing yet this year.",
+      "unnamed": "Unnamed",
+      "billed": "invoice {{number}}",
+      "billedAmount": "{{amount}} billed"
+    },
+    "agreements": {
+      "title": "Agreements",
+      "sub": "special terms in force",
+      "link": "Agreements →",
+      "loading": "Loading…",
+      "inForce": "In force",
+      "inForceValue_one": "1 · {{children}} children",
+      "inForceValue_other": "{{count}} · {{children}} children",
+      "billed": "Billed under them",
+      "collected": "Collected on them",
+      "behind": "Behind",
+      "behindValue_one": "1 · {{amount}}",
+      "behindValue_other": "{{count}} · {{amount}}",
+      "none": "none"
     }
   }
 }

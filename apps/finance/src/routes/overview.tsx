@@ -17,7 +17,7 @@ import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenI
 import { useAppStore } from '../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
 import { useSchoolToday } from '../hooks/useSchoolToday'
-import { calendarKind, dayLabel, lateByGrade, monthName, paidAhead, parseMonthKey, yearMonths, type OverviewSearch } from '../lib/finance'
+import { calendarKind, comingDue, counterDay, dayLabel, lateByGrade, monthName, paidAhead, parseMonthKey, yearMonths, type OverviewSearch } from '../lib/finance'
 import { gradeLabelOf } from '../components/billing/generate-invoice/labels'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
 import { collapseFees } from '../components/billing/generate-invoice/catalog'
@@ -26,6 +26,8 @@ import { OverviewBand } from '../components/overview/OverviewBand'
 import { buildOverview, type OverviewPeriod } from '../components/overview/overview-view'
 import { byFeeGroup, needsYou } from '../components/overview/needs-you'
 import { ByFee, LateByGrade, NeedsYou } from '../components/overview/OverviewCards'
+import { AgreementsCard, ComingDue, Counter, Latest } from '../components/overview/OverviewSide'
+import { nextBillingDay } from '../components/configuration/fee-form/fee-form-model'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
@@ -47,7 +49,7 @@ export function Overview() {
   const set = (patch: Partial<OverviewSearch>) => void navigate({ to: '/', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
 
   const yearsQuery = useAcademicYears(schoolId)
-  const years = yearsQuery.data ?? []
+  const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const paymentsQuery = useSchoolPaymentHistory(schoolId)
@@ -93,6 +95,8 @@ export function Overview() {
     [accountRows, invoicesQuery.data, structures, agreements, years, year?.yearId, today, calendar],
   )
   const grades = lateByGrade(owed.byGrade)
+  const dueDays = useMemo(() => comingDue(openQuery.data ?? [], today, 35), [openQuery.data, today])
+  const counter = useMemo(() => counterDay(paymentsQuery.data ?? [], today, settings.timezone), [paymentsQuery.data, today, settings.timezone])
   const feeGroups = useMemo(() => byFeeGroup(invoicesQuery.data ?? [], Array.isArray(structures) ? structures : []), [invoicesQuery.data, structures])
 
   const periodName = period.kind === 'today'
@@ -176,6 +180,12 @@ export function Overview() {
             <LateByGrade rows={grades.rows} more={grades.more} money={money} short={short} gradeLabel={gradeLabel} loading={!ready} />
             <ByFee groups={feeGroups} yearName={year?.name ?? ''} short={short} loading={!ready} />
           </div>
+          <ComingDue days={dueDays} picked={search.due} onPick={(due) => set({ due })} nextMonthStart={nextBillingDay(today, calendar)} calendar={calendar} lang={lang} money={money} short={short} loading={!ready} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Counter day={counter} dayName={dayLabel(today, calendar, lang)} money={money} loading={!ready} />
+          <Latest payments={paymentsQuery.data ?? []} invoices={invoicesQuery.data ?? []} calendar={calendar} lang={lang} money={money} loading={!ready} />
+          <AgreementsCard agreements={agreements ?? []} today={today} money={money} loading={!ready} />
         </div>
       </div>
     </div>
