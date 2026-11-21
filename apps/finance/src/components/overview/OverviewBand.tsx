@@ -113,7 +113,12 @@ export function OverviewBand(p: {
       >
         <span className="flex items-center gap-3">
           {!L && b.billed > 0 && (
-            <span role="img" aria-label={k('billed.ring', { pct: b.percent })} className="grid h-14 w-14 flex-none place-items-center rounded-full" style={{ background: `conic-gradient(rgb(var(--crayon-teal)) ${b.percent}%, rgb(var(--background-tertiary)) 0)` }}>
+            <span
+              role="img"
+              aria-label={k('billed.ring', { pct: b.percent })}
+              className="grid h-14 w-14 flex-none place-items-center rounded-full"
+              // allow-presentation-style: the ring's fill is the share paid, a value only known at render
+              style={{ background: `conic-gradient(rgb(var(--crayon-teal)) ${b.percent}%, rgb(var(--background-tertiary)) 0)` }}>
               <b className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--background-primary))] text-sm font-bold tabular-nums text-[rgb(var(--text-primary))]">{b.percent}%</b>
             </span>
           )}
