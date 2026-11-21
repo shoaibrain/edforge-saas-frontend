@@ -23,6 +23,7 @@ export function OwedItemLine({
   settings,
   note,
   showTotal = false,
+  repeat = false,
 }: {
   item: OwedItem
   format: (amount: number) => string
@@ -30,6 +31,8 @@ export function OwedItemLine({
   /** The previous balance's note, when the operator left one. */
   note?: string
   showTotal?: boolean
+  /** An extra copy of a fee billed more than once. */
+  repeat?: boolean
 }) {
   const { t } = useTranslation('payments')
   const date = item.dueDate ? formatDate(item.dueDate, settings) : null
@@ -78,6 +81,11 @@ export function OwedItemLine({
       >
         {chip}
       </span>
+      {repeat && (
+        <span className="inline-flex h-5.5 items-center whitespace-nowrap rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">
+          {t('accountPage.repeat')}
+        </span>
+      )}
       <span className="w-28 shrink-0 text-right">
         <span className="block text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
           {format(item.amountDue)}

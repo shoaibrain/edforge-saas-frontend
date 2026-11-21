@@ -3353,5 +3353,66 @@
       "family": "{{name}} family",
       "onlyChild": "No brother or sister at this school"
     }
+  },
+  "accountPage": {
+    "repeat": "Repeat",
+    "pay": "Take a payment",
+    "bill": "Bill",
+    "band": {
+      "label": "This account at a glance",
+      "head": "Account",
+      "credit": "In credit",
+      "owed": "Owed now",
+      "late_one": "{{amount}} late, the oldest {{count}} day",
+      "late_other": "{{amount}} late, the oldest {{count}} days",
+      "noneLate": "none of it late",
+      "year": "This year, {{year}}",
+      "yearNone": "This year",
+      "paidOf": "paid of {{billed}} billed",
+      "yearCaption_one": "{{count}} invoice · {{owed}} still owed",
+      "yearCaption_other": "{{count}} invoices · {{owed}} still owed",
+      "yearBar": "Paid {{paid}}, still owed {{owed}}",
+      "check": "Check first",
+      "checkNone": "Nothing to check.",
+      "checks": {
+        "repeats": "billed twice · {{amount}}",
+        "over60": "60+ days late · {{amount}}",
+        "never_paid": "owes and never paid"
+      }
+    },
+    "repeats": {
+      "title_one": "{{fees}} billed more than once: {{count}} extra copy.",
+      "title_other": "{{fees}} billed more than once: {{count}} extra copies.",
+      "body": "They still owe {{amount}}. Probably billed by mistake: review them before taking money.",
+      "review_one": "Review and cancel the repeat",
+      "review_other": "Review and cancel the {{count}} repeats"
+    },
+    "family": {
+      "title": "{{name}} family",
+      "this": "(this account)",
+      "nothing": "Nothing owed",
+      "agreement": "On {{title}}",
+      "with": "{{name}} family:"
+    },
+    "dues": {
+      "menu": "Set previous dues",
+      "title": "Previous dues",
+      "sub": "What the child owed before EdForge. It is collected like any invoice.",
+      "amount": "Amount",
+      "asOf": "As of",
+      "note": "Note",
+      "cancel": "Cancel",
+      "save": "Save",
+      "confirm": "Save with this note",
+      "saved": "Previous dues saved",
+      "amountRequired": "Enter an amount (0 or more).",
+      "approverOnly": "Only a principal or an admin can lower previous dues.",
+      "future": "The as-of date can't be after today.",
+      "noteRequired": "Add a note: this account already has invoices or payments.",
+      "history": "This account already has invoices or payments. Add a note and save again to confirm.",
+      "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
+      "failed": "Previous dues could not be saved. Try again.",
+      "revise": "Changes previous dues from {{from}} to {{to}}."
+    }
   }
 }
