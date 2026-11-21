@@ -5,7 +5,7 @@
  * year at school costs in each grade, what the fees billed, tidy-up flags;
  * then the fees grouped by type with a quick look (who pays, this year,
  * agreements instead, price history; edit, retire, delete, bring back).
- * Every fee structure is loaded (all pages) and this year's invoices are read
+ * New fee and Edit open their own pages (H6). Every fee structure is loaded (all pages) and this year's invoices are read
  * for what each fee billed, so every count is whole. The URL holds the state
  * (validateFeesSearch).
  */
@@ -13,11 +13,10 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
-import type { FeeStructure } from '@edforge/types'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useCreateFeeStructure, useFeeStructures, useSchoolAgreements, useUpdateFeeStructure, useYearInvoices } from '@edforge/finance-services'
+import { useAcademicYears, useFeeStructures, useSchoolAgreements, useYearInvoices } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
@@ -31,16 +30,11 @@ import { FeeActionDialog } from '../../components/configuration/fees-page/FeeAct
 import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
 import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
-import { FeeStructureForm, type FeeStructureFormData } from '../../components/configuration/FeeStructureForm'
 
 const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
 const CHIP_ON = 'border-transparent bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))] font-semibold'
 
-function apiMessage(error: unknown): string | null {
-  const data = (error as { response?: { data?: { message?: string } } } | null)?.response?.data
-  return data?.message ?? null
-}
 
 export default function FeeStructuresPage() {
   const { t, i18n } = useTranslation('payments')
@@ -66,10 +60,7 @@ export default function FeeStructuresPage() {
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const agreements = useSchoolAgreements(schoolId).data?.items
   const { gradeCodes } = useSchoolGradeOptions(schoolId)
-  const createMutation = useCreateFeeStructure(schoolId)
-  const updateMutation = useUpdateFeeStructure(schoolId)
 
-  const [form, setForm] = useState<{ fee?: FeeStructure } | null>(null)
   const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit'> } | null>(null)
 
   const ready = settingsReady && feesQuery.isSuccess && (invoicesQuery.isSuccess || !year)
@@ -109,53 +100,6 @@ export default function FeeStructuresPage() {
   }
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
 
-  const formYears = years.map((y) => ({ id: y.yearId, name: y.name, status: y.status, isCurrent: y.isCurrent }))
-  const save = async (data: FeeStructureFormData) => {
-    const editing = form?.fee
-    try {
-      if (editing) {
-        await updateMutation.mutateAsync({
-          id: editing.id,
-          data: {
-            name: data.name,
-            description: data.description,
-            amount: data.amount,
-            taxRate: data.taxRate || 0,
-            taxType: data.taxType || 'none',
-            frequency: data.frequency,
-            gradeLevels: data.gradeLevels ?? [],
-            autoApplyOnEnrollment: data.autoApplyOnEnrollment,
-            proRateOnMidTermEntry: data.proRateOnMidTermEntry,
-            effectiveFrom: data.effectiveFrom,
-            effectiveTo: data.effectiveTo || undefined,
-          },
-        })
-        toast.success(t('feeStructure.updated'))
-      } else {
-        await createMutation.mutateAsync({
-          name: data.name,
-          description: data.description,
-          feeType: data.feeType,
-          amount: data.amount,
-          currency: settings.currency,
-          taxRate: data.taxRate || 0,
-          taxType: data.taxType || 'none',
-          frequency: data.frequency,
-          gradeLevels: data.gradeLevels ?? [],
-          autoApplyOnEnrollment: data.autoApplyOnEnrollment,
-          proRateOnMidTermEntry: data.proRateOnMidTermEntry,
-          effectiveFrom: data.effectiveFrom,
-          effectiveTo: data.effectiveTo || undefined,
-          academicYear: years.find((y) => y.yearId === data.academicYearId)?.name ?? '',
-          academicYearId: data.academicYearId,
-        })
-        toast.success(t('feeStructure.created'))
-      }
-      setForm(null)
-    } catch (error) {
-      toast.error(apiMessage(error) || t(editing ? 'feeStructure.updateFailed' : 'feeStructure.createFailed'))
-    }
-  }
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
   if (feesQuery.isError || invoicesQuery.isError) {
@@ -185,7 +129,7 @@ export default function FeeStructuresPage() {
       )}
       <span><b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b>{year ? ` · ${k('year.for', { year: year.name })}` : ''}</span>
       <span className="flex-1" />
-      <button type="button" className={buttonVariants()} onClick={() => setForm({})}>
+      <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
         <Plus className="h-4 w-4" aria-hidden="true" />
         {k('newFee')}
       </button>
@@ -288,7 +232,7 @@ export default function FeeStructuresPage() {
                 gradeLabel={gradeLabel}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.fee.id)}
-                onAction={(a) => (a === 'edit' ? setForm({ fee: selected.fee }) : setAction({ row: selected, action: a }))}
+                onAction={(a) => (a === 'edit' ? void navigate({ to: '/configuration/fee-structures/$feeId/edit', params: { feeId: selected.fee.id } }) : setAction({ row: selected, action: a }))}
               />
             </div>
           )}
@@ -297,19 +241,6 @@ export default function FeeStructuresPage() {
       </>
       )}
 
-      {form && (
-        <FeeStructureForm
-          feeStructure={form.fee}
-          academicYears={formYears}
-          gradeOptions={form.fee?.gradeLevels?.length ? [...new Set([...gradeCodes, ...form.fee.gradeLevels])] : gradeCodes}
-          onSubmit={save}
-          onClose={() => setForm(null)}
-          isSubmitting={createMutation.isPending || updateMutation.isPending}
-          currency={settings.currency}
-          calendarSystem={settings.calendarSystem}
-          enableDualDateDisplay={settings.enableDualDateDisplay}
-        />
-      )}
       {action && (
         <FeeActionDialog
           row={action.row}
