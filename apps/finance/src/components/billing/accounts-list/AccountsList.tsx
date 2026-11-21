@@ -95,7 +95,7 @@ export function AccountsList(p: {
                     </span>
                   </td>
                   <td className={cn(TD, 'text-right')}>
-                    <b className={cn('tabular-nums', r.owed > 0 ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]')}>{p.money(r.owed)}</b>
+                    <b className={cn('whitespace-nowrap tabular-nums', r.owed > 0 ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]')}>{p.money(r.owed)}</b>
                     {r.onAgreement && <span className="block text-xs text-[rgb(var(--crayon-gold-ink))]">{k('table.onAgreement')}</span>}
                   </td>
                   <td className={cn(TD, 'w-44')}>
