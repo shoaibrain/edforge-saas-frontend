@@ -98,6 +98,30 @@ export interface AddFamilyMemberDto {
  * Drives the multi-target payment allocation UI: the operator sees every
  * open invoice across the family's students plus a suggested allocation.
  */
+/** One member of a family's billing summary. */
+export interface FamilySummaryMember {
+  studentId: string
+  studentName: string
+  balance: number
+  totalPaid: number
+  lastPaymentDate: string | null
+  openInvoiceCount: number
+  openAmountDue: number
+  activeAgreementId?: string
+}
+
+/**
+ * GET /finance/schools/:schoolId/families/:familyId/summary — every member's
+ * balance and open invoices, and the agreement in force when there is one.
+ */
+export interface FamilySummaryResponse {
+  familyId: string
+  familyName: string
+  members: FamilySummaryMember[]
+  totals: { balance: number; openAmountDue: number }
+  agreement?: { id: string; title: string; status: string }
+}
+
 export interface FamilyOpenInvoicesResponse {
   familyId: string
   familyName: string
