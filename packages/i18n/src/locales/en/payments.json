@@ -3219,5 +3219,182 @@
       "failed": "Previous dues could not be saved. Try again.",
       "revise": "Changes previous dues from {{from}} to {{to}}."
     }
+  },
+  "feesPage": {
+    "title": "Fee structures",
+    "band": "What a year at school costs",
+    "newFee": "New fee",
+    "year": {
+      "label": "Year",
+      "current": "Current",
+      "closed": "Closed",
+      "change": "Academic year {{year}}, {{state}}. Change year",
+      "for": "fees for {{year}}"
+    },
+    "cost": {
+      "label": "A year at school",
+      "unit": "by grade, fees every child pays",
+      "grades": "A year at school by grade",
+      "caption": "Pick a grade to see only its fees",
+      "picked": "{{grade}}: {{amount}} a year",
+      "bar": "{{grade}}: {{amount}} a year",
+      "barNoTuition": "{{grade}}: {{amount}} a year, no tuition fee"
+    },
+    "billed": {
+      "label": "Billed from these fees",
+      "unit": "this year · {{pct}}% paid",
+      "caption": "{{inUse}} fees in use · {{changed}} changed price · {{enrolment}} added on enrolment",
+      "estimate": "Paid per fee is an estimate until the server allocates payments to fees"
+    },
+    "flags": {
+      "label": "Tidy up",
+      "caption": "Pick one to see those fees",
+      "none": "Nothing to tidy up",
+      "copies_one": "copy of a fee that already exists",
+      "copies_other": "copies of fees that already exist",
+      "noTuition": "grades with no tuition fee ({{grades}})",
+      "test": "test fees from automated runs",
+      "short": {
+        "copies": "copies",
+        "no_tuition": "tuition by grade",
+        "test": "test fees",
+        "never_billed": "never billed"
+      }
+    },
+    "groups": {
+      "tuition": "Tuition",
+      "admission": "Admission",
+      "exam": "Exams",
+      "transport": "Transport",
+      "other": "Other"
+    },
+    "toolbar": {
+      "search": "Fee name",
+      "type": "Type",
+      "anyType": "Any type",
+      "grade": "Grade",
+      "anyGrade": "Any grade"
+    },
+    "chips": {
+      "label": "Fees",
+      "in_use": "In use",
+      "on_enrolment": "Added on enrolment",
+      "never_billed": "Never billed",
+      "retired": "Retired",
+      "all": "All"
+    },
+    "showing": {
+      "search": "Search results, every fee of the year",
+      "flag": "Showing {{what}}",
+      "chip": "Showing {{what}}, grouped by type"
+    },
+    "table": {
+      "fee": "Fee",
+      "price": "Price",
+      "grades": "Grades",
+      "since": "Since",
+      "billed": "Billed this year",
+      "allGrades": "All grades",
+      "groupSum_one": "· 1 fee · billed {{billed}}",
+      "groupSum_other": "· {{count}} fees · billed {{billed}}",
+      "version": "v{{version}} · was {{was}}",
+      "billedBar": "Billed {{billed}}, paid {{paid}}",
+      "billedLine_one": "{{billed}} · 1 child · {{pct}}% paid",
+      "billedLine_other": "{{billed}} · {{count}} children · {{pct}}% paid",
+      "draftsOnly_one": "1 draft, not sent",
+      "draftsOnly_other": "{{count}} drafts, not sent",
+      "neverBilled": "Never billed"
+    },
+    "per": {
+      "monthly": "a month",
+      "quarterly": "a quarter",
+      "annual": "a year",
+      "one_time": "once",
+      "yearly": "{{amount}} a year"
+    },
+    "tags": {
+      "onEnrolment": "Added on enrolment",
+      "newOnly": "New admissions only",
+      "optIn": "Opt in",
+      "tax": "{{type}} {{rate}}%",
+      "copies_one": "1 copy",
+      "copies_other": "{{count}} copies",
+      "test": "Test record",
+      "retired": "Retired"
+    },
+    "quick": {
+      "label": "Fee quick look",
+      "close": "Close",
+      "once": "Billed once per child",
+      "year": "{{amount}} a year per child",
+      "fourBills": "4 bills a year",
+      "who": "Who pays it",
+      "everyChild": "every child",
+      "whenBilled": "when billed",
+      "proRate": "Part of it for a late start",
+      "thisYear": "This year",
+      "billedTo_one": "Billed to 1 child",
+      "billedTo_other": "Billed to {{count}} children",
+      "paid": "Paid",
+      "estimate": "estimate",
+      "drafts_one": "1 draft not sent",
+      "drafts_other": "{{count}} drafts not sent",
+      "agreements": "On agreements instead",
+      "agreementsCount_one": "1 agreement · {{children}} children",
+      "agreementsCount_other": "{{count}} agreements · {{children}} children",
+      "none": "none",
+      "history": "Price history",
+      "from": "from {{date}}",
+      "now": "now",
+      "edit": "Edit",
+      "retire": "Retire",
+      "delete": "Delete",
+      "restore": "Bring back",
+      "copies_one": "Retire 1 extra copy",
+      "copies_other": "Retire {{count}} extra copies",
+      "noteTest": "Looks like a test record. If it never billed anyone, delete it so it never reaches a family.",
+      "noteCopies_one": "This fee exists twice. A family can be billed for both: keep one and retire the extra copy.",
+      "noteCopies_other": "This fee exists {{count}} times. A family can be billed for more than one: keep one and retire the extra copies.",
+      "noteQuarterly": "Quarterly bills 4 times a year. Billing by the school's own terms needs the backend (edforge#1515).",
+      "noteTax": "This fee carries tax, so an agreement can't give it a special price.",
+      "noteRetired": "Retired: no new bills. Every bill it made stays."
+    },
+    "dialog": {
+      "cancel": "Cancel",
+      "reason": "Why",
+      "reasonRequired": "Say why in at least 5 characters",
+      "failed": "That didn't work. Try again.",
+      "notCurrent": "Someone changed this fee meanwhile. Reload the page and try again.",
+      "retireTitle": "Retire {{name}}?",
+      "retireSub_one": "No new bills will use it. The {{count}} invoice it made ({{billed}}) stays as it is.",
+      "retireSub_other": "No new bills will use it. The {{count}} invoices it made ({{billed}}) stay as they are.",
+      "retireConfirm": "Retire",
+      "retireDone": "{{name}} retired",
+      "copiesTitle": "Retire the extra copies of {{name}}?",
+      "copiesSub_one": "The copy new bills use stays. 1 extra copy is retired; bills it already made stay.",
+      "copiesSub_other": "The copy new bills use stays. {{count}} extra copies are retired; bills they already made stay.",
+      "copiesConfirm": "Retire extra copies",
+      "copiesDone": "Extra copies of {{name}} retired",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteSub": "It never billed anyone, so nothing else changes.",
+      "deleteConfirm": "Delete",
+      "deleteDone": "{{name}} deleted",
+      "restoreTitle": "Bring back {{name}}?",
+      "restoreSub": "New bills can use it again.",
+      "restoreConfirm": "Bring back",
+      "restoreDone": "{{name}} is back",
+      "copies_one": "This acts on the fee's one copy.",
+      "copies_other": "This acts on all {{count}} copies of the fee.",
+      "drafts_one": "1 draft still carries this fee. It is not changed.",
+      "drafts_other": "{{count}} drafts still carry this fee. They are not changed."
+    },
+    "empty": {
+      "loading": "Loading fees…",
+      "error": "The fees couldn't be loaded.",
+      "retry": "Try again",
+      "none": "No fees for {{year}} yet.",
+      "filtered": "No fees match.",
+      "clear": "Show every fee"
+    }
   }
 }

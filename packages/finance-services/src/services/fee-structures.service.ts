@@ -58,6 +58,12 @@ export async function updateFeeStructure(
   )
 }
 
+/** Every version of a fee (a price change makes a new one), newest first as the server returns them. */
+export async function getFeeStructureVersions(schoolId: string, feeStructureId: string): Promise<FeeStructure[]> {
+  const res = await apiGet<{ items: FeeStructure[] }>(`/finance/schools/${schoolId}/fee-structures/${feeStructureId}/versions`)
+  return res?.items ?? []
+}
+
 export async function deleteFeeStructure(
   schoolId: string,
   feeStructureId: string,

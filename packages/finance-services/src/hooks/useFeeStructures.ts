@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CreateFeeStructureDto, UpdateFeeStructureDto } from '@edforge/types'
 import {
   getFeeStructures,
+  getFeeStructureVersions,
   createFeeStructure,
   updateFeeStructure,
   deleteFeeStructure,
@@ -43,6 +44,15 @@ export function useFeeStructures(schoolId: string) {
         keyOf: (fee) => fee.id,
       }),
     enabled: !!schoolId,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useFeeStructureVersions(schoolId: string, feeStructureId: string | undefined) {
+  return useQuery({
+    queryKey: [...feeStructureKeys.list(schoolId), feeStructureId ?? '', 'versions'] as const,
+    queryFn: () => getFeeStructureVersions(schoolId, feeStructureId as string),
+    enabled: !!schoolId && !!feeStructureId,
     staleTime: 5 * 60 * 1000,
   })
 }

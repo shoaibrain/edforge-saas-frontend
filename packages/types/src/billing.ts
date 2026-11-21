@@ -112,6 +112,8 @@ export interface UpdateFeeStructureDto {
   proRateOnMidTermEntry?: boolean
   effectiveFrom?: string
   effectiveTo?: string
+  /** Why a fee was retired or repriced; kept in the audit trail. */
+  reason?: string
 }
 
 // ============================================================================
