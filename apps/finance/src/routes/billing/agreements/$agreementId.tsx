@@ -14,14 +14,14 @@
  * years from today) is confirmed the same way, with acknowledgeDateWarning:
  * true; acknowledgements accumulate across retries. AGREEMENT_OVERLAP is
  * unresolvable and surfaces as a terminal error, and a date refusal (e.g.
- * AGREEMENT_ALREADY_ENDED) is shown translated. Cancel lives in the actions
- * menu and its dialog states what cancelling does, in figures.
+ * AGREEMENT_ALREADY_ENDED) is shown translated. An active agreement ends
+ * through End agreement (settle first, then end); a draft is cancelled.
  */
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
-import { Button, Skeleton, Textarea } from '@edforge/ui'
+import { Avatar, Button, Skeleton, Textarea } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check, Ban, Copy, FileText } from 'lucide-react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
@@ -33,14 +33,28 @@ import {
   useAgreementVersions,
   useActivateAgreement,
   useCancelAgreement,
+  useAcademicYears,
+  useFeeStructures,
+  useSchoolPaymentHistory,
 } from '@edforge/finance-services'
+import { avatarUrl } from '@edforge/ui/avatar'
+import { calendarKind, dayLabel, standingOf, termOnYear } from '../../../lib/finance'
+import { backendPending } from '../../../lib/backend-pending'
+import { formatDateDual } from '../../../utils/format-date'
+import { gradeLabelOf } from '../../../components/billing/generate-invoice/labels'
+import { PILL, standingLabel } from '../../../components/billing/agreements-list/standing-label'
+import { AgreementBand } from '../../../components/billing/agreement-page/AgreementBand'
+import { AgreementChildren } from '../../../components/billing/agreement-page/AgreementChildren'
+import { AgreementReplaces } from '../../../components/billing/agreement-page/AgreementReplaces'
+import { AgreementNext, AgreementPayments } from '../../../components/billing/agreement-page/AgreementSideCards'
+import { nextSteps, pageStandard, paymentsOn } from '../../../components/billing/agreement-page/page-model'
+import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { buttonVariants, cn } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { formatDate, formatDateDual } from '../../../utils/format-date'
-import { ActionsMenu, FinanceStatusChip, type ActionsMenuItem } from '../../../components/shared'
+import { ActionsMenu, type ActionsMenuItem } from '../../../components/shared'
 import { feeTypeLabel } from '../../../components/shared/fee-types'
 import { extractApiMessage } from '../../../lib/api-validation-errors'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
@@ -55,20 +69,18 @@ import {
 } from '../../../lib/agreement-errors'
 import { AGREEMENT_MAX_TERM_DAYS } from '@aibrains/shared-types'
 import {
-  AgreementFiguresBand,
   AgreementHistoryCard,
   AgreementInvoicesCard,
   AgreementNotesCard,
   AgreementPayerCard,
   AgreementStatusBanner,
-  AgreementStudentsCard,
   AgreementTermsCard,
 } from '../../../components/billing/agreement-detail/AgreementDetailSections'
 import {
   activationOf,
   agreementTotals,
   billedInvoices,
-  termStanding,
+  lateSummary,
 } from '../../../components/billing/agreement-detail/agreement-figures'
 
 /** A cancellation always says why; the history shows it. */
@@ -79,18 +91,21 @@ interface ActivateAcknowledgements {
   acknowledgeDateWarning?: boolean
 }
 
-function Dot() {
-  return <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
-}
-
 export default function AgreementDetailPage() {
   const navigate = useNavigate()
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const today = useSchoolToday()
+  const feeQuery = useFeeStructures(schoolId ?? '')
+  const feeStructures = Array.isArray(feeQuery.data) ? feeQuery.data : []
+  const paymentHistory = useSchoolPaymentHistory(schoolId ?? '')
+  const yearStart = (useAcademicYears(schoolId ?? '').data ?? []).find((y) => y.isCurrent)?.startDate?.slice(0, 10)
+  const gradeLabel = (code: string | undefined) => (code ? gradeLabelOf(code, t) : '')
+  const pg = (key: string, o?: Record<string, unknown>) => t(`agreementPage.${key}`, o)
 
   const {
     data: agreement,
@@ -108,6 +123,7 @@ export default function AgreementDetailPage() {
 
   const [showActivate, setShowActivate] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
+  const [showEnd, setShowEnd] = useState(false)
 
   const handleActivate = async (acks: ActivateAcknowledgements) => {
     if (!agreement) return
@@ -145,6 +161,21 @@ export default function AgreementDetailPage() {
       setShowCancel(false)
     } catch (err) {
       toast.error(extractApiMessage(err) ?? t('agreement.cancelDialog.failed'))
+    }
+  }
+
+  const handleEnd = async (req: EndAgreementRequest) => {
+    if (!agreement) return
+    if (req.plan.action === 'pending') {
+      backendPending(t('agreementEnd.pending'), ['POST /finance/schools/:s/agreements/:id/end · end on a date, paid-ahead refund or keep (edforge#1493)'], { everyClick: true })
+      return
+    }
+    try {
+      await cancelMutation.mutateAsync({ agreementId, data: { version: agreement.version, reason: req.reason } })
+      toast.success(t('agreementEnd.success'))
+      setShowEnd(false)
+    } catch (err) {
+      toast.error(extractApiMessage(err) ?? t('agreementEnd.failed'))
     }
   }
 
@@ -205,91 +236,95 @@ export default function AgreementDetailPage() {
   const detail = agreement as AgreementDetail
   const isDraft = detail.status === 'draft'
   const canActivate = isDraft
-  const canCancel = isDraft || detail.status === 'active'
   const totals = agreementTotals(detail)
   const everInForce =
     detail.status === 'active' || detail.status === 'expired' || detail.status === 'superseded'
     || !!activationOf(detail) || billedInvoices(detail.relatedInvoices ?? []).length > 0
   const showMoney = !isDraft && everInForce && totals !== null
-  const term = termStanding(detail.effectiveFrom, detail.effectiveTo, today)
   const ended = detail.status === 'cancelled' || detail.status === 'expired' || detail.status === 'superseded'
+  const calendar = calendarKind(settings.calendarSystem)
+  const standard = pageStandard(detail, feeStructures, calendar)
+  const standingNow = standingOf({ ...detail, figures: undefined }, today)
+  const pill = standingLabel(
+    { standing: { ...standingNow, behind: (totals?.outstanding ?? 0) > 0 && lateSummary(detail.relatedInvoices ?? []).count > 0, notBilledYet: standingNow.standing === 'in_force' && (totals?.billed ?? 0) === 0 } } as never,
+    (key, o) => t(`agreementsList.${key}`, o),
+  )
+  const termYear = termOnYear(detail.effectiveFrom, detail.effectiveTo, yearStart ?? detail.effectiveFrom, calendar, today)
+  const payments = paymentsOn(detail, paymentHistory.data ?? [])
+  const steps = nextSteps(detail, standard, today)
+  const owing = standard.children.find((c) => c.owed > 0)
+  const owedTotal = standard.children.reduce((n, c) => n + c.owed, 0)
+  const money = (n: number) => formatWhole(n)
+  const takePayment = (studentId?: string, studentName?: string) =>
+    void navigate({ to: '/payments/record', search: studentId ? { studentId, studentName } : {} })
 
   const menu: ActionsMenuItem[] = [
     { label: t('agreement.page.menu.copyId'), icon: <Copy className="h-4 w-4" />, onClick: copyId },
-    ...(canCancel && !isDraft
-      ? [{ label: t('agreement.page.menu.cancel'), icon: <Ban className="h-4 w-4" />, danger: true, onClick: () => setShowCancel(true) }]
+    ...(detail.status === 'active'
+      ? [{ label: pg('actions.end'), icon: <Ban className="h-4 w-4" />, danger: true, onClick: () => setShowEnd(true) }]
       : []),
   ]
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6">
-      <Link
-        to="/agreements"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))]"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {t('agreement.detail.back')}
-      </Link>
+      <nav aria-label={t('agreementPage.back')} className="text-sm text-[rgb(var(--text-secondary))] print:hidden">
+        <Link to="/agreements" className="inline-flex items-center gap-1.5 font-medium hover:text-[rgb(var(--text-primary))]">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t('agreementPage.back')}
+        </Link>
+      </nav>
 
       <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-[1_1_420px]">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1
-              className={cn(
-                'text-2xl font-semibold tracking-tight',
-                ended ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]',
+        <div className="flex min-w-0 flex-[1_1_520px] items-center gap-3.5">
+          <span className="flex flex-none -space-x-3">
+            {standard.children.slice(0, 3).map((c) => (
+              <Avatar key={c.studentId} name={c.name || '?'} src={avatarUrl('student', c.studentId)} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
+            ))}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className={cn('text-2xl font-bold tracking-tight', ended ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>{detail.title}</h1>
+              <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-bold', PILL[pill.tone])}>{pill.text}</span>
+              {detail.termsVersion !== undefined && (
+                <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2.5 text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">{t('agreementPage.version', { version: detail.termsVersion })}</span>
               )}
-            >
-              {detail.title}
-            </h1>
-            <FinanceStatusChip status={detail.status} />
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
-            <span>{t(`agreement.type.${detail.agreementType}`)}</span>
-            <Dot />
-            <span>{t('agreement.page.paidBy', { name: detail.payer.name })}</span>
-            <Dot />
-            <span title={t('agreement.effectivePeriod', { from: formatDateDual(detail.effectiveFrom, settings), to: formatDateDual(detail.effectiveTo, settings) })}>
-              {ended
-                ? t('agreement.page.termWas', { from: formatDate(detail.effectiveFrom, settings), to: formatDate(detail.effectiveTo, settings) })
-                : t('agreement.page.term', { from: formatDate(detail.effectiveFrom, settings), to: formatDate(detail.effectiveTo, settings) })}
-              {!ended && term.state === 'running' && ` · ${t('agreement.page.daysLeft', { count: term.daysLeft })}`}
-              {!ended && term.state === 'upcoming' && ` · ${t('agreement.page.startsIn', { count: term.startsIn })}`}
-            </span>
-            {detail.termsVersion !== undefined && (
-              <>
-                <Dot />
-                <span>{t('agreement.termsVersion', { version: detail.termsVersion })}</span>
-              </>
-            )}
-            <Dot />
-            <span className="text-xs">{detail.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ')}</span>
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[rgb(var(--text-secondary))]">
+              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), detail.payer.phone].filter(Boolean).join(' · ')}</span>
+              <span>{t(`agreement.type.${detail.agreementType}`)} · {pg('children', { count: detail.studentIds.length })}</span>
+              <span>{t('agreementPage.replaces', { fees: detail.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ') })}</span>
+              {detail.approvedBy && detail.approvedAt && (
+                <span>{t('agreementPage.approvedBy', { name: detail.actorNames?.[detail.approvedBy] ?? detail.approvedBy, date: dayLabel(detail.approvedAt, calendar, lang) })}</span>
+              )}
+            </div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {!ended && owedTotal > 0 && (
+            <Button onClick={() => takePayment(owing?.studentId, owing?.name)}>{t('agreementPage.actions.pay')}</Button>
+          )}
           {detail.agreementChainId && billedInvoices(detail.relatedInvoices ?? []).length > 0 && (
-            <Link
-              to="/invoices"
-              search={{ agreementChainId: detail.agreementChainId, agreementTitle: detail.title }}
-              className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}
-            >
+            <Link to="/invoices" search={{ agreementChainId: detail.agreementChainId, agreementTitle: detail.title }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
               <FileText className="h-4 w-4" aria-hidden="true" />
-              {t('agreement.page.invoicesButton')}
+              {t('agreementPage.actions.invoices')}
             </Link>
           )}
+          {(detail.status === 'active' || isDraft) && (
+            <Link to="/agreements/$agreementId/change" params={{ agreementId: detail.id }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+              {pg('actions.change')}
+            </Link>
+          )}
+          <Button variant="outline" onClick={() => backendPending(t('agreementPage.actions.letterPending'), ['GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'])}>
+            {t('agreementPage.actions.letter')}
+          </Button>
           {isDraft && (
             <Button variant="outline" onClick={() => setShowCancel(true)}>
               {t('agreement.page.menu.cancelDraft')}
             </Button>
           )}
           {canActivate && (
-            <Button
-              onClick={() => setShowActivate(true)}
-              disabled={!isTenantAdmin}
-              title={isTenantAdmin ? undefined : t('agreement.tenantAdminOnly')}
-              aria-describedby={isTenantAdmin ? undefined : 'activate-tenant-admin-only'}
-            >
-              {t('agreement.activate')}
+            <Button onClick={() => setShowActivate(true)} disabled={!isTenantAdmin} title={isTenantAdmin ? undefined : t('agreement.tenantAdminOnly')} aria-describedby={isTenantAdmin ? undefined : 'activate-tenant-admin-only'}>
+              {t('agreementPage.actions.activate')}
             </Button>
           )}
           {canActivate && !isTenantAdmin && (
@@ -297,23 +332,26 @@ export default function AgreementDetailPage() {
               {t('agreement.tenantAdminOnly')}
             </span>
           )}
-          <ActionsMenu items={menu} label={t('agreement.page.menu.more')} />
+          <ActionsMenu items={menu} label={t('agreementPage.actions.more')} />
         </div>
       </div>
 
       <AgreementStatusBanner detail={detail} versions={versions} totals={totals} settings={settings} format={format} />
 
-      {showMoney && totals && <AgreementFiguresBand detail={detail} totals={totals} format={format} />}
+      <AgreementBand detail={detail} term={termYear} standing={standingNow.standing} ending={standingNow.ending} totals={showMoney ? totals : null} standard={standard} calendar={calendar} lang={lang} today={today} money={money} />
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          <AgreementStudentsCard detail={detail} format={format} showProgress={showMoney} />
+          <AgreementChildren standard={standard} students={detail.students} money={money} showProgress={showMoney} onTake={takePayment} />
+          {detail.coveredFeeTypes.length > 0 && <AgreementReplaces standard={standard} money={money} gradeLabel={gradeLabel} />}
           {detail.relatedInvoices && (everInForce || detail.relatedInvoices.length > 0) && (
             <AgreementInvoicesCard detail={detail} settings={settings} format={format} />
           )}
           <AgreementHistoryCard detail={detail} settings={settings} />
         </div>
-        <div className="flex max-w-full flex-[1_1_300px] flex-col gap-4">
+        <div className="flex max-w-full flex-[1_1_320px] flex-col gap-4">
+          <AgreementNext steps={steps} money={money} calendar={calendar} lang={lang} />
+          {everInForce && <AgreementPayments payments={payments} money={money} calendar={calendar} lang={lang} />}
           <AgreementPayerCard detail={detail} />
           <AgreementTermsCard detail={detail} versions={versions} settings={settings} />
           {detail.notes && <AgreementNotesCard notes={detail.notes} />}
@@ -331,7 +369,7 @@ export default function AgreementDetailPage() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {showCancel && (
+        {showCancel && isDraft && (
           <CancelAgreementDialog
             detail={detail}
             isPending={cancelMutation.isPending}
@@ -340,6 +378,20 @@ export default function AgreementDetailPage() {
           />
         )}
       </AnimatePresence>
+
+      {showEnd && (
+        <EndAgreementDialog
+          detail={detail}
+          today={today}
+          calendar={calendar}
+          calendarSystem={settings.calendarSystem}
+          lang={lang}
+          money={money}
+          isPending={cancelMutation.isPending}
+          onEnd={(req) => void handleEnd(req)}
+          onClose={() => setShowEnd(false)}
+        />
+      )}
     </div>
   )
 }
@@ -490,7 +542,7 @@ function ActivateAgreementDialog({
 
 
 // ============================================================================
-// CANCEL DIALOG — what cancelling does, in figures, before confirming
+// CANCEL DRAFT DIALOG — a draft priced nothing, so cancelling it only asks why
 // ============================================================================
 
 function CancelAgreementDialog({
@@ -505,17 +557,9 @@ function CancelAgreementDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation('payments')
-  const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
   const [reason, setReason] = useState('')
   const [tried, setTried] = useState(false)
   const reasonOk = reason.trim().length >= MIN_CANCEL_REASON
-  const isDraft = detail.status === 'draft'
-  const priced = billedInvoices(detail.relatedInvoices ?? []).length
-  const owed = agreementTotals(detail)?.outstanding ?? 0
-  const names = (detail.students ?? [])
-    .filter((st) => st.resolved && st.name)
-    .map((st) => st.name!.split(' ')[0])
 
   return (
     <DialogShell titleId="cancel-agreement-title">
@@ -527,28 +571,12 @@ function CancelAgreementDialog({
           id="cancel-agreement-title"
           className="self-center text-base font-semibold text-[rgb(var(--text-primary))]"
         >
-          {t(isDraft ? 'agreement.page.cancelDialog.titleDraft' : 'agreement.page.cancelDialog.title', { title: detail.title })}
+          {t('agreement.page.cancelDialog.titleDraft', { title: detail.title })}
         </h3>
       </div>
 
       <ul className="mb-4 list-disc space-y-1 pl-5 text-sm text-[rgb(var(--text-secondary))]">
-        {isDraft ? (
-          <li>{t('agreement.page.cancelDialog.draftNothing')}</li>
-        ) : (
-          <>
-            <li>
-              {priced > 0
-                ? t('agreement.page.cancelDialog.keptInvoices', { count: priced })
-                : t('agreement.page.cancelDialog.noInvoices')}
-              {owed > 0 && ` ${t('agreement.page.cancelDialog.owedStays', { amount: format(owed) })}`}
-            </li>
-            <li>
-              {names.length > 0
-                ? t('agreement.page.cancelDialog.standardFor', { names: names.join(', ') })
-                : t('agreement.page.cancelDialog.standard')}
-            </li>
-          </>
-        )}
+        <li>{t('agreement.page.cancelDialog.draftNothing')}</li>
         <li>{t('agreement.page.cancelDialog.noUndo')}</li>
       </ul>
 
@@ -580,7 +608,7 @@ function CancelAgreementDialog({
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t(isDraft ? 'agreement.page.cancelDialog.keepDraft' : 'agreement.cancelDialog.keep')}
+          {t('agreement.page.cancelDialog.keepDraft')}
         </Button>
         <Button
           type="button"
@@ -596,7 +624,7 @@ function CancelAgreementDialog({
           ) : (
             <X className="mr-1.5 h-4 w-4" />
           )}
-          {t(isDraft ? 'agreement.page.menu.cancelDraft' : 'agreement.cancelDialog.confirm')}
+          {t('agreement.page.menu.cancelDraft')}
         </Button>
       </div>
     </DialogShell>

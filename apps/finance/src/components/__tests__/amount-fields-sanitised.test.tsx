@@ -34,7 +34,7 @@ vi.mock('framer-motion', () => {
 })
 
 import { BulkAdjustBalanceDrawer } from '../billing/BulkAdjustBalanceDrawer'
-import { AgreementFeesSection } from '../billing/agreements/AgreementTermsSections'
+import { PriceSection } from '../billing/agreement-new/NewAgreementSections'
 import { initialWizardState } from '../billing/agreements/wizard-types'
 import { FeeStructureForm } from '../configuration/FeeStructureForm'
 
@@ -69,16 +69,18 @@ describe('sanitised amount fields', () => {
   it('new agreement total for the term (fixed total)', () => {
     function Harness() {
       const [totalAmount, setTotal] = useState('')
-      return (
-        <AgreementFeesSection
-          state={{ ...initialWizardState(), totalAmount }}
-          structures={[]}
-          showErrors={false}
-          onChange={(patch) => {
-            if (patch.totalAmount !== undefined) setTotal(patch.totalAmount)
-          }}
-        />
-      )
+      const m = {
+        state: { ...initialWizardState(), totalAmount },
+        patch: (p: { totalAmount?: string }) => {
+          if (p.totalAmount !== undefined) setTotal(p.totalAmount)
+        },
+        tried: false,
+        split: 'standard',
+        setSplit: () => {},
+        members: [],
+        price: { children: [], standard: { students: [], total: 0, taxed: [] }, standardTotal: 0, agreedTotal: 0, off: 0, percent: null },
+      }
+      return <PriceSection m={m as never} money={String} currency="NPR" />
     }
     render(<Harness />)
     const input = screen.getAllByRole('textbox').find((el) => el.getAttribute('inputmode') === 'decimal') as HTMLInputElement

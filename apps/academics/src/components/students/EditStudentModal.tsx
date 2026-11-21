@@ -305,7 +305,7 @@ export function EditStudentModal({
       billingAccount?.openingBalance !== undefined &&
       newAmount < billingAccount.openingBalance
     ) {
-      setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+      setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower previous dues.' })
       return
     }
     if (financialChanged && historyConfirm && !data.openingBalanceNote?.trim()) {
@@ -381,7 +381,7 @@ export function EditStudentModal({
           switch (code) {
             case 'IDEMPOTENCY_KEY_REUSED':
               openingKeyRef.current = null
-              setOpeningError('The previous balance could not be saved. Try again.')
+              setOpeningError('The previous dues could not be saved. Try again.')
               return
             case 'OPENING_BALANCE_HAS_HISTORY':
               setHistoryConfirm(true)
@@ -400,13 +400,13 @@ export function EditStudentModal({
               return
             }
             case 'APPROVER_REQUIRED':
-              setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+              setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower previous dues.' })
               return
             case 'OPENING_BALANCE_ASOF_FUTURE':
               setError('openingBalanceAsOf', { message: "The as-of date can't be after the school's today." })
               return
           }
-          setOpeningError('The previous balance could not be saved. Try again.')
+          setOpeningError('The previous dues could not be saved. Try again.')
           return
         }
         openingKeyRef.current = null
@@ -605,7 +605,7 @@ export function EditStudentModal({
               )}
               {!approver && billingAccount?.openingBalance !== undefined && (
                 <p className="text-xs text-text-tertiary">
-                  Only a Principal or a tenant administrator can lower a previous balance.
+                  Only a Principal or a tenant administrator can lower previous dues.
                 </p>
               )}
               <Field

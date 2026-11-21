@@ -19,6 +19,7 @@ import type {
   Refund,
   DashboardSummary,
   FamilyOpenInvoicesResponse,
+  FamilySummaryResponse,
   PaymentsSummary,
   PaymentsSummaryBucket,
 } from '@edforge/types'
@@ -151,6 +152,16 @@ export async function getFamilyOpenInvoices(
 ): Promise<FamilyOpenInvoicesResponse> {
   return apiGet<FamilyOpenInvoicesResponse>(
     `/finance/schools/${schoolId}/families/${familyId}/open-invoices`,
+  )
+}
+
+/** A family's members with their balances, and its agreement in force. */
+export async function getFamilySummary(
+  schoolId: string,
+  familyId: string,
+): Promise<FamilySummaryResponse> {
+  return apiGet<FamilySummaryResponse>(
+    `/finance/schools/${schoolId}/families/${familyId}/summary`,
   )
 }
 
@@ -343,6 +354,7 @@ export const paymentsService = {
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
+  getFamilySummary,
   voidPayment,
   createRefund,
   getDashboardSummary,

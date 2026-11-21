@@ -44,16 +44,6 @@ export const MAX_PAYER_NAME_LENGTH = 120
 export const MAX_PAYER_PHONE_LENGTH = 20
 export const MAX_NOTES_LENGTH = 500
 
-/** The backend feeFrequencyEnum, monthly-first for the operator default. */
-export const BILLING_FREQUENCIES: FeeFrequency[] = [
-  'monthly',
-  'quarterly',
-  'annual',
-  'one_time',
-]
-
-export type WizardStep = 0 | 1 | 2
-
 export interface WizardMember {
   studentId: string
   studentName: string

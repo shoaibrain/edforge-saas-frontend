@@ -26,8 +26,10 @@ import StudentAccountsPage from './routes/billing/accounts/index'
 import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
+import { validateAccountsSearch, validateAgreementsSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
+import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
 // ============================================================================
@@ -148,6 +150,7 @@ const accountsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/accounts',
     component: StudentAccountsPage,
+    validateSearch: validateAccountsSearch,
 })
 
 // One student's account, keyed by the student: every page that links here
@@ -170,6 +173,7 @@ const agreementsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/agreements',
     component: AgreementsListPage,
+    validateSearch: validateAgreementsSearch,
 })
 
 // Create Agreement wizard (FB-2.9). MUST precede the $agreementId route so
@@ -183,6 +187,13 @@ const createAgreementRoute = createRoute({
     validateSearch: (search: Record<string, unknown>): CreateAgreementSearch => ({
         from: typeof search.from === 'string' && search.from ? search.from : undefined,
     }),
+})
+
+// Change terms (Wave 2, G5): version N+1 of an agreement.
+const agreementChangeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/agreements/$agreementId/change',
+    component: ChangeTermsPage,
 })
 
 // Agreement Detail (FB-2.8)
@@ -263,6 +274,7 @@ const routeTree = rootRoute.addChildren([
     accountDetailRoute,
     createAgreementRoute,  // Must be before agreementDetailRoute so /agreements/create matches before /$agreementId
     agreementsRoute,
+    agreementChangeRoute,
     agreementDetailRoute,
     feeStructuresRoute,
     paymentGatewaysRoute,

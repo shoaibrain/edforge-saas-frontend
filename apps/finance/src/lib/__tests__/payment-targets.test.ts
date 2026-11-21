@@ -75,16 +75,16 @@ describe('payment target labels', () => {
     const p = { ...base, studentName: 'Sunita Rai', targets: [prev('s2', 'Sunita Rai', '2026-04-14')] }
     expect(paymentStudents(p, t).label).toBe('Sunita Rai')
     expect(paymentStudents(p, t).studentId).toBe('s2')
-    expect(paymentTargetLabel(p, t, settings)).toBe('Previous balance · as of 2026-04-14 (BS: 2083/01/01)')
-    expect(paymentTargetLabel(p, t, gregorian)).toBe('Previous balance · as of 2026-04-14')
-    expect(paymentTargetLabel({ ...p, targets: [prev('s2', 'Sunita Rai')] }, t, settings)).toBe('Previous balance')
+    expect(paymentTargetLabel(p, t, settings)).toBe('Previous dues · as of 2026-04-14 (BS: 2083/01/01)')
+    expect(paymentTargetLabel(p, t, gregorian)).toBe('Previous dues · as of 2026-04-14')
+    expect(paymentTargetLabel({ ...p, targets: [prev('s2', 'Sunita Rai')] }, t, settings)).toBe('Previous dues')
     expect(paymentSoleInvoice({ ...p, invoiceId: null })).toBeNull()
   })
 
   it('mixed: one invoice plus the same student previous balance', () => {
     const p = { ...base, targets: [inv('INV-2083-0101', 's3', 'Bikash Thapa', 2000), prev('s3', 'Bikash Thapa', '2026-04-14')] }
     expect(paymentStudents(p, t)).toEqual({ label: 'Bikash Thapa', names: ['Bikash Thapa'], multiple: false, studentId: 's3' })
-    expect(paymentTargetLabel(p, t, settings)).toBe('INV-2083-0101 + Previous balance')
+    expect(paymentTargetLabel(p, t, settings)).toBe('INV-2083-0101 + Previous dues')
   })
 
   it('family: two siblings invoices', () => {
@@ -100,9 +100,9 @@ describe('payment target labels', () => {
   it('siblings previous balances, and invoices plus a previous balance', () => {
     const siblings = { ...base, targets: [prev('a', 'Asha Gurung'), prev('b', 'Anil Gurung')] }
     expect(paymentStudents(siblings, t).label).toBe('2 students')
-    expect(paymentTargetLabel(siblings, t, settings)).toBe('2 previous balances')
+    expect(paymentTargetLabel(siblings, t, settings)).toBe('Previous dues of 2 children')
     const several = { ...base, targets: [inv('INV-1', 'a', 'Asha'), inv('INV-2', 'b', 'Anil'), prev('a', 'Asha')] }
-    expect(paymentTargetLabel(several, t, settings)).toBe('2 invoices + Previous balance')
+    expect(paymentTargetLabel(several, t, settings)).toBe('2 invoices + Previous dues')
   })
 
   it('falls back to studentName / invoiceNumber without targets', () => {
@@ -121,11 +121,11 @@ describe('payment target labels', () => {
     const tn = translator(ne as Dict)
     const p = { ...base, targets: [inv('INV-1', 'a', 'Asha'), prev('b', 'Anil')] }
     expect(paymentStudents(p, tn).label).toBe('2 विद्यार्थी')
-    expect(paymentTargetLabel(p, tn, settings)).toBe('INV-1 + अघिल्लो बाँकी')
+    expect(paymentTargetLabel(p, tn, settings)).toBe('INV-1 + अघिल्लो बक्यौता')
     expect(paymentTargetLabel({ ...base, targets: [prev('b', 'Anil', '2026-04-14')] }, tn, gregorian)).toBe(
-      'अघिल्लो बाँकी · 2026-04-14 सम्मको',
+      'अघिल्लो बक्यौता · 2026-04-14 सम्मको',
     )
     expect(tn('paymentTargets.invoices', { count: 3 })).toBe('3 बीजक')
-    expect(tn('paymentTargets.previousBalances', { count: 2 })).toBe('2 अघिल्लो बाँकी')
+    expect(tn('paymentTargets.previousBalances', { count: 2 })).toBe('2 विद्यार्थीको अघिल्लो बक्यौता')
   })
 })

@@ -549,18 +549,11 @@
       "confirmDates": "Confirm dates and activate"
     },
     "cancelDialog": {
-      "title": "Cancel agreement",
-      "description": "Cancelling stops billing under this agreement. This cannot be undone.",
-      "reason": "Reason (optional)",
       "reasonPlaceholder": "Why is this agreement being cancelled?",
-      "confirm": "Cancel agreement",
-      "keep": "Keep agreement",
       "success": "Agreement cancelled",
       "failed": "Could not cancel agreement"
     },
     "wizard": {
-      "title": "New agreement",
-      "description": "Bundle billing across a family or multiple students into one agreement.",
       "terms": {
         "agreementType": "Agreement type",
         "coveredFeeTypes": "Covered fee types",
@@ -613,10 +606,6 @@
         "alreadyEnded": "This term has already ended. The end date must be today or later.",
         "dateWarningUnacknowledged": "Confirm the dates more than 2 years from today before continuing."
       },
-      "footer": {
-        "cancel": "Cancel"
-      },
-      "serverValidation": "The server rejected the submission:",
       "createFailed": "Could not create agreement",
       "overlapConflict": "Another draft or active agreement already covers one of these students in this period."
     },
@@ -639,51 +628,14 @@
     "termsVersion": "Terms v{{version}}",
     "invoiceTermsVersion": "Agreement terms v{{version}}",
     "page": {
-      "paidBy": "Paid by {{name}}",
-      "term": "{{from}} – {{to}}",
-      "termWas": "Term was {{from}} – {{to}}",
-      "daysLeft": "{{count}} day left",
-      "daysLeft_other": "{{count}} days left",
-      "startsIn": "starts in {{count}} day",
-      "startsIn_other": "starts in {{count}} days",
-      "invoicesButton": "Invoices",
       "menu": {
-        "more": "More actions",
         "copyId": "Copy agreement ID",
         "idCopied": "Agreement ID copied",
         "copyFailed": "Couldn't copy the agreement ID",
-        "cancel": "Cancel agreement…",
         "cancelDraft": "Cancel draft"
       },
-      "figures": {
-        "label": "Agreement figures",
-        "agreed": "Agreed",
-        "agreedSub": "{{fees}}, {{count}} student",
-        "agreedSub_other": "{{fees}}, {{count}} students",
-        "billed": "Billed",
-        "billedSub": "{{count}} invoice",
-        "billedSub_other": "{{count}} invoices",
-        "collected": "Collected",
-        "collectedSub": "{{percent}}% of what was billed",
-        "nothingBilled": "Nothing billed yet",
-        "outstanding": "Outstanding",
-        "stillOwed": "Still owed",
-        "nothing": "Nothing",
-        "notLate": "Not late yet",
-        "notYetBilled": "Not yet billed",
-        "everyoneBilled": "Every student is billed",
-        "inForce": "In force",
-        "inForceDays": "{{count}} day",
-        "inForceDays_other": "{{count}} days"
-      },
       "students": {
-        "shareOf": "Each student's share of {{total}}",
-        "share": "{{percent}}% share",
-        "progressLabel": "{{paid}} paid, {{due}} still due",
-        "paid": "{{amount}} paid",
-        "due": "{{amount}} due",
         "paidInFull": "Paid in full",
-        "notBilled": "Not billed yet",
         "leftSchool": "No longer on the roster",
         "profile": "Profile"
       },
@@ -741,21 +693,13 @@
         "keptInvoices": "The {{count}} invoice it priced keeps the agreed amounts.",
         "keptInvoices_other": "The {{count}} invoices it priced keep the agreed amounts.",
         "stillOwed": "{{amount}} of the agreement is still owed on them.",
-        "standardFromNow": "New invoices for these students bill the covered fees at the school's standard rates.",
         "draftLead": "Draft",
         "supersededLead": "Replaced",
         "renew": "New agreement for these students"
       },
       "cancelDialog": {
-        "title": "Cancel {{title}}?",
         "titleDraft": "Cancel the draft {{title}}?",
         "draftNothing": "It was never activated, so nothing has been billed under it.",
-        "keptInvoices": "The {{count}} invoice it priced keeps its amounts.",
-        "keptInvoices_other": "The {{count}} invoices it priced keep their amounts.",
-        "noInvoices": "It hasn't priced any invoice yet.",
-        "owedStays": "{{amount}} still owed on them stays owed.",
-        "standardFor": "New invoices for {{names}} bill the covered fees at the standard rate.",
-        "standard": "New invoices for these students bill the covered fees at the standard rate.",
         "noUndo": "It can't be reactivated. A new deal needs a new agreement.",
         "reasonHint": "(shown in the agreement's history)",
         "keepDraft": "Keep draft",
@@ -764,92 +708,11 @@
       }
     },
     "form": {
-      "description": "A negotiated price for one or more students that replaces the standard fees you choose, for one term.",
-      "optional": "optional",
-      "students": {
-        "title": "Students",
-        "hint": "Who the agreement covers. Up to {{max}}.",
-        "search": "Add a student by name or student number",
-        "noMatch": "No student matches.",
-        "empty": "Add at least one student.",
-        "remove": "Remove {{name}}",
-        "clashBefore": "Already on",
-        "clashAfter": "until {{date}}. A student can be on one agreement at a time for a period: start this one after it ends, or cancel that one first."
-      },
-      "family": {
-        "found": "{{name}} is in the {{family}} family.",
-        "siblings": "{{count}} more child of the family attends this school.",
-        "siblings_other": "{{count}} more children of the family attend this school.",
-        "add": "Add",
-        "link": "Link family and use its contact as payer",
-        "notNow": "Not now",
-        "linked": "Linked to the {{name}} family.",
-        "unlink": "Unlink"
-      },
-      "payer": {
-        "title": "Payer",
-        "hint": "Who agreed to pay.",
-        "hintFamily": "Filled from the family record; change it if someone else pays.",
-        "name": "Name",
-        "phone": "Phone",
-        "email": "Email"
-      },
-      "fees": {
-        "title": "Fees and amounts",
-        "hint": "Pick the fees this deal replaces. Every other fee keeps billing at the standard rate.",
-        "replaces": "Replaces",
-        "ratesFrom": "Standard rates come from Fee Structures for these students' grades.",
-        "rate": "Standard {{amount}} · {{plan}}",
-        "rateNoPlan": "Standard {{amount}}",
-        "noRate": "No standard fee set for these grades",
-        "taxed": "Has tax, so an agreement can't replace it",
-        "how": "How the price is set",
-        "fixed_total": "One family total",
-        "fixed_totalHint": "One figure for the whole term, split between the students.",
-        "per_student": "Amounts per student",
-        "per_studentHint": "A price for each student and each fee it replaces.",
-        "total": "Total for the term",
-        "totalHint": "One invoice per student for the term. Not a monthly amount.",
-        "split": "Split between students",
-        "splitEvenly": "Split evenly",
-        "splitOk": "Shares add up to the total",
-        "splitShort": "Shares are short of the total",
-        "splitOver": "Shares are over the total",
-        "left": "Left to split: {{amount}}",
-        "gridEmpty": "Add students and pick at least one fee to enter amounts.",
-        "studentTotal": "Student total",
-        "termTotal": "Total for the term",
-        "gridNote": "Every cell needs a price above 0, for the whole term. To make a fee free, leave it out of Replaces and use a discount instead.",
-        "over": "Over by: {{amount}}"
-      },
       "term": {
-        "title": "Term and payment plan",
-        "hint": "When the agreed prices apply. At most 400 days.",
-        "quickPick": "Quick pick",
-        "academicYear": "Academic year {{name}} · {{from}} – {{to}}",
-        "restOfYear": "Rest of this academic year",
-        "starts": "Starts",
-        "ends": "Ends",
         "required": "Pick a date.",
-        "useAd": "Use {{ad}} (BS {{bs}})",
-        "plan": "Payment plan",
-        "planHint": "How the family plans to pay. It doesn't split the invoice: payments land on it as part payments."
-      },
-      "name": {
-        "title": "Name and notes",
-        "hint": "How it shows in lists and on invoices.",
-        "name": "Name",
-        "onInvoices": "Shown on each invoice line as “{{line}}”.",
-        "invoiceLine": "{{title}} (family agreement)",
-        "useSuggestion": "Use “{{title}}”",
-        "notes": "Notes",
-        "staffOnly": "optional, staff only",
-        "notesPlaceholder": "How the deal was reached, who approved it in the meeting…",
-        "invoiceLinePerFee": "{{title}} — {{fee}} (family agreement)"
+        "useAd": "Use {{ad}} (BS {{bs}})"
       },
       "summary": {
-        "title": "Summary",
-        "untitled": "New agreement",
         "checks": "Checks before saving",
         "students": "{{count}} student added",
         "students_other": "{{count}} students added",
@@ -862,13 +725,10 @@
         "noClash": "No student is on another agreement in this term",
         "noTax": "{{fees}} carries no tax, so it can be covered",
         "noFees": "No fees picked yet",
-        "termLabel": "Term",
         "fix": "Fix {{count}} thing to save:",
         "fix_other": "Fix {{count}} things to save:",
         "clashError": "{{count}} student is already on an agreement in this term.",
         "clashError_other": "{{count}} students are already on an agreement in this term.",
-        "save": "Save as draft",
-        "note": "Nothing bills until a tenant admin activates the draft from its page.",
         "taxedError": "{{fees}} carries tax in Fee Structures, so an agreement can't cover it. Remove it from Replaces.",
         "noTax_other": "{{fees}} carry no tax, so they can be covered",
         "taxedError_other": "{{fees}} carry tax in Fee Structures, so an agreement can't cover them. Remove them from Replaces."
@@ -1053,9 +913,9 @@
     "refundRefused": {
       "exceeds": "That is more than is left to refund on this payment ({{amount}}). The figures have been refreshed.",
       "notEligible": "This payment can no longer be refunded (it is {{status}}). The figures have been refreshed.",
-      "splitPartial": "This payment also settled a previous balance, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
+      "splitPartial": "This payment also settled previous dues, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
       "multiTargetPartial": "This payment covers several invoices, so it can only be refunded in full. To refund part of it, void it and record the right amount again.",
-      "previousBalance": "This payment only settled a previous balance and has no invoice, so it cannot be refunded. Void it instead.",
+      "previousBalance": "This payment only settled previous dues and has no invoice, so it cannot be refunded. Void it instead.",
       "singleInvoiceOnly": "Only a payment made against a single invoice can be refunded with its charge lowered. Choose Return money instead.",
       "notAdjustable": "This invoice's charge cannot be lowered by that amount (it is cancelled, written off or has less paid). Choose Return money instead.",
       "adjustmentsDisabled": "Lowering the charge is not turned on for this school yet, so that option is no longer offered. Refund with Return money instead.",
@@ -1120,7 +980,7 @@
       "recoveredNote": "This payment was recorded before the connection dropped."
     },
     "allocation": {
-      "previousBalance": "Previous balance",
+      "previousBalance": "Previous dues",
       "voidedKeyRetry": "Press Record again to record this as a new payment."
     },
     "family": {
@@ -1131,8 +991,8 @@
         "unknownInvoice": "An amount was entered for something that is no longer listed. Reload and try again.",
         "minTwo": "A family payment needs at least 2 rows — use One student mode to pay a single invoice.",
         "maxApplications": "One payment can cover at most 20 rows — split it into more than one payment.",
-        "previousBalanceOverAllocated": "An amount exceeds what remains of a previous balance.",
-        "singleInvoiceOtherStudent": "One invoice can be paid together with that student's own previous balance only. Add a second invoice, or record the sibling's previous balance separately."
+        "previousBalanceOverAllocated": "An amount exceeds what remains of a child's previous dues.",
+        "singleInvoiceOtherStudent": "One invoice can be paid together with that student's own previous dues only. Add a second invoice, or record the sibling's previous dues separately."
       }
     },
     "paidDateFuture": "The date paid can't be after today.",
@@ -1437,9 +1297,6 @@
     }
   },
   "studentAccount": {
-    "kpi": {
-      "region": "Key metrics"
-    },
     "title": "Student Account",
     "pageTitle": "Student Accounts",
     "description": "View student billing accounts, invoices, payments, and ledger history.",
@@ -1450,31 +1307,6 @@
     "noTransactions": "No transactions yet",
     "never": "Never",
     "searchPlaceholder": "Search by student name...",
-    "summary": {
-      "totalStudents": "Total Students",
-      "outstanding": "Outstanding",
-      "fullyPaid": "Fully Paid",
-      "withBalance": "With Balance",
-      "accounts": "{{count}} account",
-      "accounts_other": "{{count}} accounts",
-      "withBalanceCount": "{{count}} with balance",
-      "noBalance": "no balance",
-      "accountBalances": "Account balances (incl. previous dues)"
-    },
-    "actions": {
-      "sendStatement": "Send statement",
-      "adjustBalance": "Adjust balance"
-    },
-    "columns": {
-      "student": "Student",
-      "studentName": "Student Name",
-      "grade": "Grade",
-      "balance": "Balance"
-    },
-    "empty": {
-      "noAccounts": "No student accounts found",
-      "noAccountsDescription": "Student accounts are created automatically when invoices are generated."
-    },
     "statement": {
       "from": "From",
       "to": "To",
@@ -1498,27 +1330,10 @@
       "noAccountBody": "An account opens when the first invoice is issued, and its ledger starts there.",
       "history": "Account history"
     },
-    "band": {
-      "region": "Account figures",
-      "balanceDue": "Balance due",
-      "inCredit": "In credit",
-      "inCreditSub": "The school owes this student",
-      "owedInvoices": "{{count}} open invoice",
-      "owedInvoices_other": "{{count}} open invoices",
-      "owedWithPrevious": "{{count}} invoice and the previous balance",
-      "owedWithPrevious_other": "{{count}} invoices and the previous balance",
-      "overdue": "Overdue",
-      "overdueSub": "{{count}} invoice · oldest {{days}} days late",
-      "overdueSub_other": "{{count}} invoices · oldest {{days}} days late",
-      "nothingOverdue": "Nothing overdue",
-      "totalPaid": "Total paid",
-      "totalPaidSub": "Since the account opened",
-      "lastPayment": "Last payment"
-    },
     "owed": {
       "title": "What's owed",
-      "order": "In the order Record Payment fills them",
-      "previousBalance": "Previous balance",
+      "order": "In the order Take a payment fills them",
+      "previousBalance": "Previous dues",
       "previousAsOf": "Set as of {{date}}",
       "beforeEdforge": "Before EdForge",
       "late": "{{count}} day late",
@@ -1533,7 +1348,7 @@
       "nothing": "Nothing owed.",
       "mismatch": "These add up to {{amount}}; the account balance is {{balance}}.",
       "loadFailed": "Couldn't load the open invoices.",
-      "unexplained": "No open invoices or previous balance, yet the account balance is {{balance}}. The ledger shows how it got there."
+      "unexplained": "No open invoices or previous dues, yet the account balance is {{balance}}. The ledger shows how it got there."
     },
     "ledger": {
       "tab": "Ledger",
@@ -1572,8 +1387,8 @@
         "void": "Payment voided",
         "writeOff": "Written off",
         "cancelled": "Invoice cancelled",
-        "previous": "Previous balance",
-        "previousChanged": "Previous balance changed",
+        "previous": "Previous dues",
+        "previousChanged": "Previous dues changed",
         "adjustment": "Adjustment"
       },
       "kindAcross": "{{kind}} · in {{count}} part",
@@ -1629,7 +1444,7 @@
       "loadFailed": "Couldn't load the invoices."
     },
     "aside": {
-      "previousBalance": "Previous balance",
+      "previousBalance": "Previous dues",
       "unpaid": "Unpaid",
       "paid": "Paid",
       "leftOf": "left of {{amount}} owed from before EdForge",
@@ -1659,34 +1474,6 @@
       "customHint": "Choose a start and end date",
       "download": "Download",
       "preparing": "Preparing…"
-    },
-    "row": {
-      "overdue": "Overdue",
-      "notYetDue": "Not yet due",
-      "previousBalance": "Previous balance",
-      "nothing": "Nothing",
-      "lateSub": "{{count}} invoice · oldest {{days}} days late",
-      "lateSub_other": "{{count}} invoices · oldest {{days}} days late",
-      "nextDue": "Next due {{date}}",
-      "barLabel": "Of {{total}} owed: {{overdue}} overdue, {{due}} not yet due, {{previous}} previous balance",
-      "nextToCollect": "Next to collect",
-      "more": "{{count}} more on the account",
-      "more_other": "{{count}} more on the account",
-      "owedNow": "Owed now",
-      "nothingOwed": "No open invoices and no previous balance.",
-      "inCredit": "In credit",
-      "inCreditSub": "The school owes this student",
-      "inCreditBody": "Nothing to collect. Open the account to see where the credit came from.",
-      "balance": "Balance",
-      "openAccount": "Open account",
-      "openAccountFor": "Open {{name}}'s account",
-      "recordPayment": "Record payment",
-      "loadFailed": "Couldn't load the open invoices.",
-      "tryAgain": "Try again"
-    },
-    "filters": {
-      "balance": "Balance",
-      "withBalance": "Balance owed"
     },
     "agreement": {
       "title": "Agreement",
@@ -1775,7 +1562,7 @@
       "appliedTo": "Applied to",
       "settled": "settled in full",
       "invoiceTotal": "Invoice total",
-      "withPrevious": "includes a previous balance",
+      "withPrevious": "includes previous dues",
       "invoicesOnly": "spread across invoices",
       "invoiceBalance": "Invoice balance",
       "stillOwingShort": "still owing"
@@ -1898,7 +1685,7 @@
       "credit_note_create": "Creating a credit note needs the school's Principal or a tenant administrator.",
       "reversal_on_written_off": "Voiding or refunding a payment on a written-off invoice needs the school's Principal or a tenant administrator."
     },
-    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous balance was carried in (its as-of date). Pick a later date, or change the previous balance's as-of date.",
+    "paymentPaidDateBeforeOpeningAsOf": "The paid date is before the student's previous dues were carried in (their as-of date). Pick a later date, or change the as-of date of the previous dues.",
     "agreementOverrideReasonRequired": "An agreement override needs a reason of at least 10 characters.",
     "agreementAlreadyPriced": "These fees are already billed under the agreement this term. An override cannot bill them again.",
     "feePricedByAgreement": "This fee is already billed by an agreement invoice this term, so it is not billed again at the catalog price.",
@@ -1929,8 +1716,8 @@
       "invoice_cancelled": "Invoice cancelled",
       "invoice_written_off": "Invoice written off",
       "invoice_charge_adjusted": "Charge adjusted",
-      "opening_balance_set": "Previous balance set",
-      "opening_balance_revised": "Previous balance revised",
+      "opening_balance_set": "Previous dues set",
+      "opening_balance_revised": "Previous dues revised",
       "refund_request_created": "Refund requested",
       "refund_request_approved": "Refund approved",
       "refund_request_rejected": "Refund rejected",
@@ -1993,10 +1780,10 @@
     "students_other": "{{count}} students",
     "invoices": "{{count}} invoice",
     "invoices_other": "{{count}} invoices",
-    "previousBalance": "Previous balance",
-    "previousBalanceAsOf": "Previous balance · as of {{date}}",
-    "previousBalances": "{{count}} previous balance",
-    "previousBalances_other": "{{count}} previous balances"
+    "previousBalance": "Previous dues",
+    "previousBalanceAsOf": "Previous dues · as of {{date}}",
+    "previousBalances": "Previous dues of {{count}} child",
+    "previousBalances_other": "Previous dues of {{count}} children"
   },
   "serverSearch": {
     "partial": "Showing matches from the records searched so far; more may exist.",
@@ -2653,7 +2440,7 @@
       "paying": "Paying now",
       "left": "Left",
       "include": "Pay {{what}}",
-      "opening": "Earlier balance",
+      "opening": "Previous dues",
       "broughtForward": "brought forward",
       "partPaid": "part paid",
       "daysLate_one": "{{count}} day late",
@@ -2741,5 +2528,696 @@
     },
     "drawerOut": "paid out today, more than came in",
     "findPlaceholder": "Search a student or a family"
+  },
+  "agreementsList": {
+    "band": "Agreements",
+    "head": "Special terms in force today",
+    "newAgreement": "New agreement",
+    "inForce": {
+      "label": "In force",
+      "unit_one": "agreement · {{children}} children",
+      "unit_other": "agreements · {{children}} children",
+      "families_one": "{{count}} family",
+      "families_other": "{{count}} families",
+      "singles_one": "{{count}} single child",
+      "singles_other": "{{count}} single children",
+      "bar": "{{families}} with brothers or sisters, {{singles}} single children"
+    },
+    "money": {
+      "label": "Agreed money, in force",
+      "unit": "{{billed}} billed so far",
+      "caption": "Collected {{collected}} · owed {{owed}} · not billed yet {{notBilled}}",
+      "bar": "Collected {{collected}}, owed {{owed}}, not billed yet {{notBilled}}"
+    },
+    "todo": {
+      "label": "To do",
+      "caption": "Pick one to show those agreements",
+      "none": "Nothing to act on",
+      "draft": "drafts to approve",
+      "behind": "behind on payment",
+      "not_billed": "not billed yet",
+      "ending": "end within 30 days",
+      "test": "look like test records"
+    },
+    "toolbar": {
+      "search": "Agreement, child, payer or phone",
+      "fee": "Replaces",
+      "anyFee": "Any fee",
+      "sort": "Sort",
+      "sortStanding": "Needs attention first",
+      "sortOwed": "Most owed",
+      "sortEnds": "Ends soonest",
+      "sortNewest": "Newest",
+      "view": "Show as",
+      "list": "List",
+      "map": "Term map"
+    },
+    "chips": {
+      "label": "Standing",
+      "in_force": "In force",
+      "draft": "Drafts",
+      "ended": "Ended",
+      "all": "All"
+    },
+    "showing": {
+      "chip": "Showing {{what}}",
+      "flag": "Showing: {{what}}",
+      "search": "Search results across every agreement"
+    },
+    "legend": {
+      "term": "Term",
+      "termText": "the school year; the line is today",
+      "amounts": "Amounts are for the whole term"
+    },
+    "table": {
+      "agreement": "Agreement",
+      "children": "Children",
+      "replaces": "Replaces",
+      "term": "Term",
+      "agreed": "Agreed",
+      "collected": "Collected",
+      "standing": "Standing",
+      "children_one": "{{count}} child",
+      "children_other": "{{count}} children",
+      "nothingBilled": "Nothing billed yet",
+      "paidOf": "{{collected}} of {{billed}} billed",
+      "owed": "{{owed}} owed",
+      "toBill": "{{amount}} still to bill",
+      "daysLeft_one": "{{count}} day left",
+      "daysLeft_other": "{{count}} days left",
+      "startsOn": "Starts {{date}}",
+      "test": "Looks like a test record",
+      "unnamed": "Name not found",
+      "rowAria": "{{title}}, {{children}}, agreed {{agreed}}, {{standing}}"
+    },
+    "standing": {
+      "in_force": "In force",
+      "upcoming": "Starts later",
+      "draft": "Waiting for approval",
+      "behind": "Behind",
+      "ending_one": "Ends in {{count}} day",
+      "ending_other": "Ends in {{count}} days",
+      "not_billed": "Not billed yet",
+      "cancelled": "Cancelled",
+      "superseded": "Replaced by a new version",
+      "expired": "Ended"
+    },
+    "map": {
+      "legend": "Each bar is an agreement's term on the school year. The line is today. Gold is in force, orange ends within 30 days, striped is a draft, grey has ended.",
+      "outside": "Outside this school year"
+    },
+    "quick": {
+      "label": "Agreement quick look",
+      "close": "Close quick look",
+      "payer_one": "Pays for {{count}} child",
+      "payer_other": "Pays for {{count}} children",
+      "agreed": "agreed for the term",
+      "eachChild": "Each child",
+      "share": "share of the agreed total",
+      "term": "Term",
+      "replaces": "Replaces",
+      "approved": "Approved",
+      "waiting": "Waiting for approval",
+      "open": "Open agreement",
+      "pay": "Take a payment",
+      "bill": "Bill now",
+      "behindTitle": "{{owed}} owed on its invoices.",
+      "behindText": "The family is behind on what it agreed. Call the payer or take a payment.",
+      "draftTitle": "Not in force yet.",
+      "draftText": "Nothing bills until an approver activates it.",
+      "notBilledTitle": "Nothing billed yet.",
+      "notBilledText": "Its term has started and no invoice has gone out under it.",
+      "approveHint": "Only an admin can approve it."
+    },
+    "empty": {
+      "filtered": "No agreements here.",
+      "clear": "Show all",
+      "none": "No agreements yet. An agreement records a price a family agreed with the school in place of standard fees.",
+      "loading": "Loading agreements…",
+      "error": "Couldn't load agreements.",
+      "retry": "Try again"
+    },
+    "footer": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}",
+      "nav": "Pages"
+    }
+  },
+  "agreementPage": {
+    "back": "Agreements",
+    "version": "Version {{version}}",
+    "paidBy": "Paid by {{name}}",
+    "children_one": "{{count}} child",
+    "children_other": "{{count}} children",
+    "replaces": "Replaces {{fees}}",
+    "approvedBy": "Approved by {{name}} · {{date}}",
+    "actions": {
+      "pay": "Take a payment",
+      "invoices": "Invoices",
+      "letter": "Letter PDF",
+      "letterPending": "Agreement letter PDF",
+      "activate": "Approve and start",
+      "more": "More actions",
+      "end": "End agreement",
+      "change": "Change terms"
+    },
+    "band": {
+      "label": "This agreement's term and money",
+      "term": "The term",
+      "termDays": "Day {{day}} of {{days}} · {{left}} days left",
+      "termUpcoming": "Starts {{date}}",
+      "termEnded": "Ended {{date}}",
+      "money": "Agreed money",
+      "moneyUnit_one": "billed {{billed}} on {{count}} invoice",
+      "moneyUnit_other": "billed {{billed}} on {{count}} invoices",
+      "moneyDraft": "nothing bills until it is approved",
+      "moneyCaption": "Collected {{collected}} · {{percent}}% · owed {{owed}} · not billed yet {{notBilled}}",
+      "moneyBar": "Collected {{collected}}, owed {{owed}}, not billed yet {{notBilled}}",
+      "standard": "Against standard fees",
+      "standardUnit": "below standard · {{percent}}% off",
+      "standardAbove": "above standard",
+      "standardCaption": "Standard for the same fees and term: {{standard}} (estimate)",
+      "standardNone": "No standard fee found for these fees",
+      "standardBar": "Agreed {{agreed}} is {{percent}}% of the standard {{standard}}"
+    },
+    "kids": {
+      "title": "Children",
+      "sub": "Each child's share of {{total}}",
+      "share": "{{percent}}% share",
+      "standard": "{{amount}} standard",
+      "paid": "{{paid}} paid",
+      "paidOwed": "{{paid}} paid · {{owed}} owed",
+      "notBilled": "Not billed yet",
+      "account": "Account",
+      "take": "Take {{amount}}",
+      "unnamed": "Name not found"
+    },
+    "replacesCard": {
+      "title": "What it replaces",
+      "sub": "Standard is what Fee Structures would bill each child for these fees over the term",
+      "child": "Child",
+      "fee": "Fee",
+      "rate": "Standard rate",
+      "term": "Standard, term",
+      "agreed": "Agreed",
+      "off": "Off",
+      "rateLine": "{{rate}} × {{cycles}}",
+      "noFee": "No standard fee for this child",
+      "whole": "Whole agreement",
+      "estimate": "An estimate from Fee Structures for each child's grade; where a fee has several rates (routes), the lowest is used. The server will send the exact figure."
+    },
+    "payments": {
+      "title": "Payments on its invoices",
+      "none": "No payments yet.",
+      "receipt": "Receipt"
+    },
+    "next": {
+      "title": "Next",
+      "collect": "Collect {{amount}} from the family.",
+      "collectOne": "Collect {{amount}} for {{name}}.",
+      "bill": "{{amount}} still to bill under it.",
+      "billed": "Nothing more to bill: every child is billed for the term.",
+      "ends": "Ends {{date}}, in {{count}} days. Renew it before then if the family carries on.",
+      "approve": "Waiting for approval. Nothing bills until it is approved.",
+      "runs": "Runs until {{date}}."
+    }
+  },
+  "agreementEnd": {
+    "title": "End {{title}}",
+    "sub": "An agreement ends cleanly: pick when, settle what it left open, then end it. Nothing changes until the last step.",
+    "aChild": "A child",
+    "theChildren": "the children",
+    "step1": "1 · When does it end?",
+    "when": {
+      "term": "At the end of its term",
+      "termSub": "{{date}}. It runs out on its own; only the open balance needs settling.",
+      "date": "From a date",
+      "dateSub": "The last day the children attend. Settle the balance and the part paid ahead.",
+      "mistake": "Made by mistake",
+      "mistakeSub": "It has priced no invoice, so it can be cancelled outright.",
+      "mistakeNo": "Not possible: it has already priced invoices. Cancel those invoices first."
+    },
+    "lastDay": "Last day it applies",
+    "dateBeforeStart": "Pick a day from {{start}}, when it starts.",
+    "dateAfterTerm": "It ends {{end}} on its own. Pick an earlier day, or choose At the end of its term.",
+    "step2": "2 · Settle first",
+    "allSettled": "(all settled)",
+    "items": {
+      "srDone": "Done:",
+      "srOpen": "Still open:",
+      "owed": "{{amount}} still owed on {{name}}'s invoice",
+      "owedSub": "Collect it, or open the invoice to lower or write off the charge. An agreement does not end with its own debt open.",
+      "take": "Take {{amount}}",
+      "openInvoice": "Open invoice",
+      "owedNone": "Nothing owed under it",
+      "owedNoneSub": "Every invoice it priced is paid.",
+      "ahead": "{{amount}} paid for days after {{date}}",
+      "aheadSub": "Refund it, or keep it if the letter says fees are not returned.",
+      "aheadRefund": "{{amount}} to refund to the family",
+      "aheadKeep": "{{amount}} kept by the school, as agreed in the letter",
+      "aheadDone": "Recorded with the end; the receipt shows it.",
+      "refund": "Refund {{amount}}",
+      "keep": "Keep it",
+      "undo": "Undo",
+      "aheadNone": "Nothing paid ahead",
+      "aheadNoneSub": "Every rupee paid is used up to the last day.",
+      "draftsNone": "No drafts under it",
+      "draftsNoneSub": "No invoice priced by it is waiting to be issued.",
+      "draftsSub": "Issue or cancel each draft first.",
+      "nothingPriced": "It has priced no invoice",
+      "nothingPricedSub": "Cancelling leaves no bill behind.",
+      "priced": "It has priced invoices",
+      "pricedSub": "Choose At the end of its term or From a date instead.",
+      "late_one": "{{count}} day late",
+      "late_other": "{{count}} days late",
+      "drafts_one": "{{count}} draft invoice priced by it",
+      "drafts_other": "{{count}} draft invoices priced by it"
+    },
+    "effects": {
+      "keep": "Invoices it priced keep their prices and their history.",
+      "keepSub": "Ending never rewrites a bill.",
+      "priceOnly": "Only changing the price?",
+      "priceOnlySub": "instead; the agreement carries on.",
+      "changeTerms": "Change terms"
+    },
+    "after": {
+      "term": "After {{date}}, {{names}} bill at standard fees. You can still renew before then.",
+      "date": "From the day after {{date}}, {{names}} bill at standard fees, if still at school.",
+      "mistake": "It is cancelled; the children bill at standard fees from now."
+    },
+    "step3": "3 · Why",
+    "step3Sub": "(shown in the agreement's history)",
+    "reasons": "Common reasons",
+    "reason": {
+      "left": "Family left the school",
+      "mistake": "Made by mistake",
+      "qualifies": "Family no longer qualifies"
+    },
+    "reasonPlaceholder": "A sentence the next person will understand",
+    "reasonHint": "At least {{min}} characters.",
+    "block": {
+      "mistake": "It priced invoices, so it cannot be a mistake",
+      "date": "Pick the last day",
+      "reason": "Add the reason",
+      "readyNow": "Ready. It ends today.",
+      "ready": "Ready.",
+      "settle_one": "Settle {{count}} item to end it",
+      "settle_other": "Settle {{count}} items to end it"
+    },
+    "confirm": {
+      "term": "Schedule the end",
+      "mistake": "Cancel agreement",
+      "date": "End on {{date}}"
+    },
+    "keepIt": "Keep agreement",
+    "pending": "Ending on a date or at the end of its term",
+    "success": "Agreement ended",
+    "failed": "Could not end the agreement",
+    "leftNote_one": "({{count}} left: ending waits for this)",
+    "leftNote_other": "({{count}} left: ending waits for these)"
+  },
+  "agreementNew": {
+    "title": "New agreement",
+    "crumbs": "Breadcrumb",
+    "lede": "A price a family agreed with the school, in place of standard fees, for one term. Every other fee keeps billing at standard.",
+    "cancel": "Cancel",
+    "started": "Agreement approved and started",
+    "savedNotStarted": "Saved as a draft; approve it from its page",
+    "who": {
+      "title": "Who",
+      "sub": "a family, or children one by one",
+      "placeholder": "Search a child or a family",
+      "children": "Children on this agreement",
+      "clash": "Already on an agreement until {{until}}:",
+      "free": "Not on another agreement this term",
+      "family": "With the {{name}} family: its contact can be the payer.",
+      "addFamily_one": "Add the {{name}} family ({{count}} more child)",
+      "addFamily_other": "Add the {{name}} family ({{count}} more children)"
+    },
+    "payer": {
+      "title": "Who pays",
+      "contact": "{{name}} · {{family}} contact",
+      "other": "Someone else…",
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "fromFamily": "From the family record"
+    },
+    "term": {
+      "title": "Term",
+      "sub": "when the agreed price applies, up to 400 days",
+      "choices": "Common terms",
+      "rest": "Rest of {{name}}",
+      "year": "Whole {{name}}",
+      "term": "{{name}}",
+      "starts": "Starts",
+      "ends": "Ends",
+      "bar": "From {{from}} to {{to}} on the school year",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
+    "fees": {
+      "title": "Fees it replaces",
+      "sub": "standard for these children over this term",
+      "taxed": "Has tax, so it can't be replaced",
+      "none": "No standard fee for these grades",
+      "term": "{{amount}} standard this term",
+      "rate": "{{amount}} · {{every}}",
+      "from": "From {{amount}}",
+      "estimate": "Standard is an estimate from Fee Structures for each child's grade; where a fee has several rates (routes), the lowest is used."
+    },
+    "price": {
+      "title": "Price",
+      "sub": "for the whole term, one invoice per child",
+      "model": "How the price is set",
+      "family": "One family total",
+      "perChild": "Per child and fee",
+      "total": "Family total for the term",
+      "split": "How the total is shared",
+      "split_standard": "Split like standard",
+      "split_equal": "Split equally",
+      "split_hand": "By hand",
+      "child": "Child",
+      "standard": "Standard, this term",
+      "agreed": "Agreed",
+      "offHead": "Off",
+      "atStandard": "At standard",
+      "off": "−{{amount}} · {{percent}}%",
+      "noStandard": "No standard fee for these fees",
+      "shareOf": "{{name}}'s share",
+      "whole": "Whole agreement",
+      "parts": "The family can pay the invoice in parts (monthly, by term): payments land on it. It is not split into instalments."
+    },
+    "name": {
+      "title": "Name and notes",
+      "name": "Name",
+      "hint": "Shows on each invoice line as \"Transport ({{name}})\"",
+      "notes": "Notes (staff only)"
+    },
+    "checks": {
+      "payer": "Paid by {{name}}",
+      "noPayer": "Who pays"
+    },
+    "side": {
+      "label": "Letter and checks",
+      "approve": "Approve and start",
+      "draft": "Save as draft",
+      "adminNote": "You are an admin, so you can approve it now.",
+      "officeNote": "The office saves a draft; an admin approves it from its page."
+    },
+    "letter": {
+      "label": "The letter as the family reads it",
+      "title": "Fee agreement",
+      "between": "Between the school and {{payer}}, for {{kids}}, from {{from}} to {{to}}.",
+      "replaces": "Replaces",
+      "standard": "Standard for the term",
+      "agreed": "Agreed for the term",
+      "terms": "One invoice per child for the term, at the agreed price. Every other fee bills at the school's standard rates. Payments in parts are welcome.",
+      "forSchool": "For the school",
+      "payer": "The payer"
+    },
+    "optional": "optional"
+  },
+  "agreementChange": {
+    "title": "Change terms",
+    "crumbs": "Breadcrumb",
+    "back": "Back to the agreement",
+    "aChild": "A child",
+    "ended": "This agreement has ended, so its terms can't change. Start a new agreement for these children instead.",
+    "versions": "Version {{from}} → Version {{to}}",
+    "draftNote": "Draft, edited in place",
+    "lede": "{{title}} · {{payer}} pays · {{from}} – {{to}}",
+    "from": {
+      "title": "From when",
+      "next": "From the next bill",
+      "nextSub_one": "The {{count}} invoice already issued keeps version {{version}}. Recommended.",
+      "nextSub_other": "The {{count}} invoices already issued keep version {{version}}. Recommended.",
+      "date": "From a day I choose",
+      "dateSub": "Bills issued from that day re-price under the new version.",
+      "day": "First day of the new version",
+      "billedAfter_one": "{{count}} invoice is already issued from this day; re-pricing it waits on the backend.",
+      "billedAfter_other": "{{count}} invoices are already issued from this day; re-pricing them waits on the backend."
+    },
+    "what": {
+      "title": "What changes",
+      "sub": "untick a fee to bill it at standard again; add or take out a child",
+      "fees": "Fees it replaces",
+      "child": "Child",
+      "billed": "Billed so far",
+      "share": "Still to bill, v{{version}}",
+      "remove": "Take out",
+      "removeOne": "Take {{name}} out of the agreement",
+      "add": "Add a child",
+      "rest": "Price for the part still to bill",
+      "restSub": "Version 1 still has {{amount}} to bill. It is shared like standard.",
+      "locked": "Billed in full: stays as in version 1",
+      "restNone": "Every child is billed in full: nothing is left to price. Add a child to share a new price.",
+      "perStudentBilled": "A fee already billed to a child keeps its version 1 price; a new amount applies to fees not billed yet."
+    },
+    "compare": {
+      "title": "Version {{from}} against version {{to}}",
+      "sub": "for the part still to bill",
+      "v1": "Version {{version}} · now",
+      "v2": "Version {{version}} · new",
+      "replaces": "Replaces",
+      "children": "Children",
+      "rest": "Still to bill",
+      "total": "Whole term",
+      "standard": "Standard for the part still to bill, for these fees: {{amount}} (estimate)"
+    },
+    "effects": {
+      "issued_one": "The {{count}} invoice issued under version {{version}} keeps its price. To correct it, use Adjust charge on that invoice.",
+      "issued_other": "The {{count}} invoices issued under version {{version}} keep their prices. To correct one, use Adjust charge on that invoice.",
+      "next": "Bills from now follow version {{version}}:",
+      "same": "the same {{amount}} still to bill.",
+      "less": "{{amount}} still to bill instead of {{was}}, {{diff}} less.",
+      "more": "{{amount}} still to bill instead of {{was}}, {{diff}} more.",
+      "history": "Version {{from}} stays in the history as replaced by version {{to}}; both price the invoices of one agreement."
+    },
+    "why": {
+      "title": "Why it changed",
+      "sub": "(kept in the agreement's notes)",
+      "hint": "At least {{min}} characters."
+    },
+    "side": "Summary",
+    "sideTitle": "Version {{version}}",
+    "sideDraft": "The draft",
+    "against": "Against standard",
+    "block": {
+      "unchanged": "Change something first",
+      "children": "Keep at least one child",
+      "fees": "Keep at least one fee",
+      "price": "Set the price",
+      "date": "Pick a day inside the term",
+      "reason": "Add the reason",
+      "widen": "Fees can't be added once this agreement has billed. End it and start a new one for the added fees.",
+      "noOpen": "Every child is billed in full, so the rest has no one to go to"
+    },
+    "ready": {
+      "now": "Ready. It applies from the next bill.",
+      "draft": "Ready to save.",
+      "ask": "Ready. An admin approves it.",
+      "pending": "Ready, but re-pricing issued bills waits on the backend."
+    },
+    "approve": "Approve version {{version}}",
+    "askApprove": "Ask to approve",
+    "saveDraft": "Save changes",
+    "note": {
+      "admin": "You are an admin, so it applies once you approve. Version {{version}} is replaced at once.",
+      "office": "Until an admin approves, version {{version}} stays in force."
+    },
+    "pending": "Change terms from a day, or for approval",
+    "savedDraft": "Draft saved",
+    "approved": "Version {{version}} is in force",
+    "errors": {
+      "tooLarge": "Too many children change at once. Change fewer in one step.",
+      "concurrent": "Someone changed this agreement just now. Reload it and try again.",
+      "failed": "Could not change the terms",
+      "afterBilling": "An invoice already billed this agreement in full, so this version can't raise a billed child or add fees. Cancel or write off that invoice first, or end the agreement and start a new one."
+    }
+  },
+  "accountsList": {
+    "title": "Student accounts",
+    "band": "Student accounts at a glance",
+    "today": "every child's account · today, {{date}}",
+    "export": "Export",
+    "pay": "Take a payment",
+    "owed": {
+      "label": "Owed now",
+      "unit_one": "by {{count}} of {{total}} children",
+      "unit_other": "by {{count}} of {{total}} children",
+      "notDue": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60",
+      "d60plus": "60+",
+      "previous": "Previous dues",
+      "note": "Ages read every open invoice; previous dues and any other balance are kept apart.",
+      "other": "Other balance"
+    },
+    "grades": {
+      "label": "Most late",
+      "caption": "Most late first. Pick one to show those children.",
+      "bar": "{{grade}}: {{owed}} owed, {{late}} late",
+      "more_one": "Most late first. {{count}} more grade in the Grade filter.",
+      "more_other": "Most late first. {{count}} more grades in the Grade filter."
+    },
+    "todo": {
+      "label": "To do",
+      "caption": "Pick one to show those children",
+      "none": "Nothing needs a look.",
+      "over60": "60+ days late",
+      "repeats": "billed twice",
+      "never_paid": "owe and never paid"
+    },
+    "toolbar": {
+      "search": "Search a child",
+      "grade": "Grade",
+      "anyGrade": "Any grade",
+      "sort": "Sort",
+      "sortOwed": "Most owed",
+      "sortLate": "Most days late",
+      "sortName": "Name",
+      "sortLast": "Last payment",
+      "view": "Children or families",
+      "children": "Children",
+      "families": "Families"
+    },
+    "chips": {
+      "label": "Accounts",
+      "owes": "Owes",
+      "late": "Late",
+      "previous": "Previous dues",
+      "agreement": "On an agreement",
+      "clear": "Nothing owed",
+      "all": "All"
+    },
+    "showing": {
+      "search": "Searching every account",
+      "flag": "Showing {{what}}",
+      "chip": "Showing {{what}}"
+    },
+    "empty": {
+      "error": "Student accounts could not load.",
+      "retry": "Try again",
+      "loading": "Loading every account…",
+      "none": "No student accounts yet.",
+      "filtered": "No account matches.",
+      "clear": "Show every account"
+    },
+    "table": {
+      "child": "Child",
+      "owed": "Owed",
+      "late": "How late",
+      "previous": "Previous dues",
+      "paid": "Paid this year",
+      "last": "Last payment",
+      "unnamed": "Name not found",
+      "sameName_one": "Same name as {{count}} other",
+      "sameName_other": "Same name as {{count}} others",
+      "repeats_one": "{{count}} fee billed twice",
+      "repeats_other": "{{count}} fees billed twice",
+      "onAgreement": "On an agreement",
+      "ageBar": "Not due {{notDue}}, late {{late}}",
+      "daysLate_one": "{{count}} day late",
+      "daysLate_other": "{{count}} days late",
+      "notDue": "Not due yet",
+      "never": "Never",
+      "other": "{{amount}} not on an open invoice",
+      "ageBarPrevious": "Not due {{notDue}}, late {{late}}, previous dues {{previous}}",
+      "previousOnly": "Previous dues only",
+      "inclPrevious": "incl. {{amount}} previous dues"
+    },
+    "footer": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}}",
+      "nav": "Pages"
+    },
+    "quick": {
+      "label": "Account quick look",
+      "close": "Close",
+      "late_one": "{{amount}} late, the oldest {{count}} day",
+      "late_other": "{{amount}} late, the oldest {{count}} days",
+      "owed": "owed, none late",
+      "pay": "Take a payment",
+      "open": "Open account",
+      "repeats_one": "{{fees}} billed more than once ({{count}} extra).",
+      "repeats_other": "{{fees}} billed more than once ({{count}} extra).",
+      "repeatsSub": "Probably billed by mistake. Review them before taking money.",
+      "oldest": "Oldest first",
+      "previous": "Previous dues, from before EdForge",
+      "due": "due {{date}}",
+      "nothing": "Nothing owed.",
+      "family": "{{name}} family",
+      "onlyChild": "No brother or sister at this school"
+    }
+  },
+  "accountPage": {
+    "repeat": "Repeat",
+    "pay": "Take a payment",
+    "bill": "Bill",
+    "band": {
+      "label": "This account at a glance",
+      "head": "Account",
+      "credit": "In credit",
+      "owed": "Owed now",
+      "late_one": "{{amount}} late, the oldest {{count}} day",
+      "late_other": "{{amount}} late, the oldest {{count}} days",
+      "noneLate": "none of it late",
+      "year": "This year, {{year}}",
+      "yearNone": "This year",
+      "paidOf": "paid of {{billed}} billed",
+      "yearCaption_one": "{{count}} invoice · {{owed}} still owed",
+      "yearCaption_other": "{{count}} invoices · {{owed}} still owed",
+      "yearBar": "Paid {{paid}}, still owed {{owed}}",
+      "check": "Check first",
+      "checkNone": "Nothing to check.",
+      "checks": {
+        "repeats": "billed twice · {{amount}}",
+        "over60": "60+ days late · {{amount}}",
+        "never_paid": "owes and never paid",
+        "repeatsPaid": "billed twice"
+      }
+    },
+    "repeats": {
+      "title_one": "{{fees}} billed more than once: {{count}} extra copy.",
+      "title_other": "{{fees}} billed more than once: {{count}} extra copies.",
+      "body": "They still owe {{amount}}. Probably billed by mistake: review them before taking money.",
+      "review_one": "Review and cancel the repeat",
+      "review_other": "Review and cancel the {{count}} repeats",
+      "bodyPaid": "None of them is owed now. Check whether they were paid twice before cancelling or refunding."
+    },
+    "family": {
+      "title": "{{name}} family",
+      "this": "(this account)",
+      "nothing": "Nothing owed",
+      "agreement": "On {{title}}",
+      "with": "{{name}} family:"
+    },
+    "dues": {
+      "menu": "Set previous dues",
+      "title": "Previous dues",
+      "sub": "What the child owed before EdForge. It is collected like any invoice.",
+      "amount": "Amount",
+      "asOf": "As of",
+      "note": "Note",
+      "cancel": "Cancel",
+      "save": "Save",
+      "confirm": "Save with this note",
+      "saved": "Previous dues saved",
+      "amountRequired": "Enter an amount (0 or more).",
+      "approverOnly": "Only a principal or an admin can lower previous dues.",
+      "future": "The as-of date can't be after today.",
+      "noteRequired": "Add a note: this account already has invoices or payments.",
+      "history": "This account already has invoices or payments. Add a note and save again to confirm.",
+      "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
+      "failed": "Previous dues could not be saved. Try again.",
+      "revise": "Changes previous dues from {{from}} to {{to}}."
+    }
   }
 }

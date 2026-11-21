@@ -619,6 +619,27 @@ export interface CreateAgreementDto {
   acknowledgeDateWarning?: boolean
 }
 
+/**
+ * Body for PATCH .../agreements/:id. A financial change to an active agreement
+ * creates version N+1 and supersedes it; a draft edits in place.
+ * `agreementType` and `terms` travel together.
+ */
+export interface UpdateAgreementDto {
+  version: number
+  familyId?: string | null
+  title?: string
+  payer?: AgreementPayer
+  studentIds?: string[]
+  agreementType?: AgreementType
+  terms?: AgreementTerms
+  coveredFeeTypes?: string[]
+  billingFrequency?: string
+  currency?: string
+  effectiveFrom?: string
+  effectiveTo?: string
+  notes?: string
+}
+
 /** Body for POST .../agreements/:id/activate. */
 export interface ActivateAgreementDto {
   version: number

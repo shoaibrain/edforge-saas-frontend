@@ -17,7 +17,11 @@ import type {
   CreateAgreementDto,
   ActivateAgreementDto,
   CancelAgreementDto,
+  UpdateAgreementDto,
+  AgreementListItem,
+  AgreementListSummary,
 } from '@edforge/types'
+import { drainPages } from '../utils/drain-pages'
 import {
   getAgreements,
   getAgreement,
@@ -26,6 +30,7 @@ import {
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
 } from '../services/agreements.service'
 import type { AgreementListParams, AgreementListResponse } from '../services/agreements.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
@@ -158,5 +163,48 @@ export function useCancelAgreement(schoolId: string) {
         queryKey: agreementKeys.versions(schoolId, agreementId),
       })
     },
+  })
+}
+
+/** Change an agreement's terms: on an active one the server writes version N+1 and supersedes it. */
+export function useUpdateAgreement(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
+    mutationFn: ({ agreementId, data }) => updateAgreement(schoolId, agreementId, data),
+    onSuccess: (result, { agreementId }) => {
+      queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })
+      for (const id of new Set([agreementId, result.id])) {
+        queryClient.invalidateQueries({ queryKey: agreementKeys.detail(schoolId, id) })
+        queryClient.invalidateQueries({ queryKey: agreementKeys.versions(schoolId, id) })
+      }
+      // Children added or taken out: their agreement summaries (account page, clash check) change too.
+      queryClient.invalidateQueries({ queryKey: [...agreementKeys.all, 'student-summary', schoolId] })
+    },
+  })
+}
+
+/**
+ * Every agreement of the school, drained page by page, with the server's
+ * counts from the first page. The Agreements page counts its band and chips
+ * from this until the backend sends a summary (edforge#1486). It sits under
+ * the list key, so every agreement mutation refreshes it.
+ */
+export function useSchoolAgreements(schoolId: string) {
+  return useQuery({
+    queryKey: [...agreementKeys.lists(schoolId), 'whole-school'] as const,
+    queryFn: async () => {
+      let summary: AgreementListSummary | undefined
+      const items = await drainPages(
+        async (cursor) => {
+          const page = await getAgreements(schoolId, { limit: 50, ...(cursor ? { cursor } : {}) })
+          if (!summary && page.summary) summary = page.summary
+          return page
+        },
+        { maxPages: 60, keyOf: (a) => a.id },
+      )
+      return { items: items as AgreementListItem[], summary }
+    },
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
   })
 }
