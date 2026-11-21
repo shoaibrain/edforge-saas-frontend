@@ -3038,7 +3038,8 @@
         "no_tuition": "tuition by grade",
         "test": "test fees",
         "never_billed": "never billed"
-      }
+      },
+      "noTuitionMore": "grades with no tuition fee ({{grades}} and {{count}} more)"
     },
     "groups": {
       "tuition": "Tuition",
@@ -3140,7 +3141,8 @@
       "noteQuarterly": "Quarterly bills 4 times a year. Billing by the school's own terms needs the backend (edforge#1515).",
       "noteTax": "This fee carries tax, so an agreement can't give it a special price.",
       "noteRetired": "Retired: no new bills. Every bill it made stays.",
-      "price": "Change price"
+      "price": "Change price",
+      "replaced": "replaced from {{date}}"
     },
     "dialog": {
       "cancel": "Cancel",
@@ -3381,7 +3383,8 @@
     "bill": "Bill students",
     "period": {
       "year": "all of {{year}} so far",
-      "today": "today, {{date}}"
+      "today": "today, {{date}}",
+      "yearEnded": "all of {{year}}"
     },
     "strip": {
       "label": "Month",

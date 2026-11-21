@@ -12,6 +12,7 @@ const fee = { id: 'mid', schoolId: 's', name: 'Tuition · Middle', academicYear:
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useFeeStructures: () => ({ data: [fee] }),
+  useFeeStructureVersions: () => ({ data: [fee] }),
   useYearInvoices: () => ({ data: [{ id: '1', studentId: 'a', status: 'issued', issuedDate: '2026-11-17', grandTotal: 3200, lineItems: [{ feeStructureId: 'mid', total: 3200 }] }] }),
   useSchoolAgreements: () => ({ data: { items: [] } }),
   useUpdateFeeStructure: () => ({ mutateAsync: h.update, isPending: false }),

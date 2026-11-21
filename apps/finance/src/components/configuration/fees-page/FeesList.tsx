@@ -54,7 +54,7 @@ export function FeesList(p: {
               <th className={cn(TH, 'text-right')}>{k('table.price')}</th>
               <th className={TH}>{k('table.grades')}</th>
               <th className={cn(TH, side)}>{k('table.since')}</th>
-              <th className={TH}>{k('table.billed')}</th>
+              <th className={cn(TH, 'min-w-44')}>{k('table.billed')}</th>
             </tr>
           </thead>
           {p.groups.map((g) => (

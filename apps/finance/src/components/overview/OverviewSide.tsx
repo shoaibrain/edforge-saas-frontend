@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, cn } from '@edforge/ui'
 import type { AgreementListItem } from '@edforge/types'
-import { dayLabel, monthKey, monthOf, paymentMethod, paymentMoment, standingOf, type CalendarKind, type CounterDay, type DueDay, type PaymentMethod } from '../../lib/finance'
+import { dayLabel, monthKey, monthOf, paymentDay, paymentMethod, paymentMoment, standingOf, type CalendarKind, type CounterDay, type DueDay, type PaymentMethod } from '../../lib/finance'
 import { backendPending } from '../../lib/backend-pending'
 import { Card } from './OverviewCards'
 
@@ -28,7 +28,8 @@ export function ComingDue({ days, picked, onPick, nextMonthStart, calendar, lang
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.due.${key}`, o)
   const total = days.reduce((n, d) => n + d.amount, 0)
   const top = Math.max(1, ...days.map((d) => d.amount))
-  const sel = days.find((d) => d.dueDate === picked) ?? [...days].sort((a, b) => b.amount - a.amount)[0]
+  const biggest = [...days].sort((a, b) => b.amount - a.amount)[0]
+  const sel = days.find((d) => d.dueDate === picked) ?? biggest
   const pos = (inDays: number) => `${(inDays / DAYS) * 100}%`
   const boundary = days.length ? Math.round((Date.parse(nextMonthStart) - Date.parse(days[0].dueDate)) / 86_400_000) + days[0].inDays : -1
   return (
@@ -49,6 +50,7 @@ export function ComingDue({ days, picked, onPick, nextMonthStart, calendar, lang
               )}
               {days.map((d) => {
                 const on = sel?.dueDate === d.dueDate
+                const labelled = on || d.dueDate === biggest?.dueDate
                 return (
                   <button
                     key={d.dueDate}
@@ -59,7 +61,7 @@ export function ComingDue({ days, picked, onPick, nextMonthStart, calendar, lang
                     className="absolute bottom-7 flex -translate-x-1/2 flex-col items-center gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
                     style={{ left: pos(d.inDays) }}
                   >
-                    <span className="text-xs font-bold tabular-nums text-[rgb(var(--text-primary))]">{short(d.amount)}</span>
+                    <span className={cn('text-xs font-bold tabular-nums text-[rgb(var(--text-primary))]', !labelled && 'invisible')}>{short(d.amount)}</span>
                     <span className={cn('block w-4 rounded-t bg-[rgb(var(--crayon-blue))]', on && 'ring-2 ring-[rgb(var(--crayon-gold))] ring-offset-2 ring-offset-[rgb(var(--background-secondary))]')} style={{ height: `${Math.max(6, (d.amount / top) * 80)}px` }} />
                   </button>
                 )
@@ -120,12 +122,12 @@ export function Counter({ day, dayName, money, loading }: { day: CounterDay; day
 export interface LatestPayment { id: string; amount: number; gateway: string; status: string; paidAt: string | null; createdAt: string; studentName?: string; receiptNumber?: string | null }
 export interface LatestInvoice { id: string; invoiceNumber: string; studentName: string; status: string; issuedDate?: string | null; grandTotal: number }
 
-export function Latest({ payments, invoices, calendar, lang, money, loading }: { payments: readonly LatestPayment[]; invoices: readonly LatestInvoice[]; calendar: CalendarKind; lang: 'en' | 'ne'; money: (n: number) => string; loading: boolean }) {
+export function Latest({ payments, invoices, timeZone, calendar, lang, money, loading }: { payments: readonly LatestPayment[]; invoices: readonly LatestInvoice[]; timeZone: string | undefined; calendar: CalendarKind; lang: 'en' | 'ne'; money: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.latest.${key}`, o)
   const items = [
-    ...payments.map((p) => ({ kind: 'pay' as const, at: paymentMoment(p), id: p.id, name: p.studentName ?? '', sub: `${t(`overviewPage.methods.${paymentMethod(p.gateway)}`)}${p.receiptNumber ? ` · ${p.receiptNumber}` : ''}`, amount: p.amount })),
-    ...invoices.filter((i) => i.issuedDate && i.status !== 'draft' && i.status !== 'cancelled').map((i) => ({ kind: 'bill' as const, at: i.issuedDate as string, id: i.id, name: i.studentName, sub: i.invoiceNumber, amount: i.grandTotal })),
+    ...payments.map((p) => ({ kind: 'pay' as const, at: paymentMoment(p), day: paymentDay(p, timeZone), id: p.id, name: p.studentName ?? '', sub: `${t(`overviewPage.methods.${paymentMethod(p.gateway)}`)}${p.receiptNumber ? ` · ${p.receiptNumber}` : ''}`, amount: p.amount })),
+    ...invoices.filter((i) => i.issuedDate && i.status !== 'draft' && i.status !== 'cancelled').map((i) => ({ kind: 'bill' as const, at: i.issuedDate as string, day: i.issuedDate as string, id: i.id, name: i.studentName, sub: i.invoiceNumber, amount: i.grandTotal })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6)
   return (
     <Card title={k('title')} sub={k('sub')} link={<Link to="/payments" className="text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('link')}</Link>}>
@@ -134,7 +136,7 @@ export function Latest({ payments, invoices, calendar, lang, money, loading }: {
           {items.map((x) => (
             <li key={`${x.kind}-${x.id}`} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 text-sm">
               <Avatar name={x.name || '?'} size="sm" />
-              <span className="min-w-0"><b className="block truncate text-[rgb(var(--text-primary))]">{x.name || k('unnamed')}</b><span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{x.kind === 'bill' ? k('billed', { number: x.sub }) : x.sub} · {dayLabel(x.at, calendar, lang)}</span></span>
+              <span className="min-w-0"><b className="block truncate text-[rgb(var(--text-primary))]">{x.name || k('unnamed')}</b><span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{x.kind === 'bill' ? k('billed', { number: x.sub }) : x.sub} · {dayLabel(x.day, calendar, lang)}</span></span>
               <span className={cn('whitespace-nowrap text-right font-bold tabular-nums', x.kind === 'pay' ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>{x.kind === 'pay' ? `+${money(x.amount)}` : k('billedAmount', { amount: money(x.amount) })}</span>
             </li>
           ))}

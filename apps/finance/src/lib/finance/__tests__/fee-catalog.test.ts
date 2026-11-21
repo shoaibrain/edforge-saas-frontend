@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { FeeStructure } from '@edforge/types'
-import { catalogEntries, costByGrade, gradesWithoutTuition, sheetCell, usageByFamily, yearlyOf } from '../fee-catalog'
+import { catalogEntries, costByGrade, gradesWithoutTuition, priceHistory, sheetCell, usageByFamily, yearlyOf } from '../fee-catalog'
 
 const fee = (id: string, over: Partial<FeeStructure> = {}): FeeStructure => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
@@ -68,5 +68,16 @@ describe('catalogEntries and usageByFamily', () => {
     expect(by('New Admission Fee #pe38qm').standing).toBe('test')
     expect(by('Sports Fee').standing).toBe('never_billed')
     expect(by('Hostel Fee').standing).toBe('retired')
+  })
+})
+
+describe('priceHistory', () => {
+  it('lists versions newest first and numbers them by place, not by the server counter', () => {
+    const h = priceHistory([
+      { id: 'a', version: 2, createdAt: '2026-11-20T10:00:00Z' },
+      { id: 'b', version: 3, createdAt: '2026-11-20T10:05:00Z' },
+    ])
+    expect(h.map((v) => [v.id, v.n])).toEqual([['b', 2], ['a', 1]])
+    expect(priceHistory([{ id: 'a', version: 3, createdAt: '' }])[0].n).toBe(1)
   })
 })

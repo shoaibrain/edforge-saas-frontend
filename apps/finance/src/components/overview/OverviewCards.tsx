@@ -57,9 +57,9 @@ export function NeedsYou({ needs, money, loading }: { needs: readonly Need[]; mo
                   </b>
                   <span className="block text-xs text-[rgb(var(--text-secondary))]">{k(n.id === 'late' && Number(n.extra?.previousCount) > 0 ? 'late.subPrev' : `${n.id}.sub`, { count: n.count, ...n.extra, previous: n.extra?.previous ? money(Number(n.extra.previous)) : '' })}</span>
                 </span>
-                <span className="whitespace-nowrap text-right text-sm font-bold tabular-nums text-[rgb(var(--text-primary))]">{n.money > 0 ? `${n.estimate ? '≈ ' : ''}${money(n.money)}` : ''}</span>
+                <span className="whitespace-nowrap text-right text-sm font-bold tabular-nums text-[rgb(var(--text-primary))]">{n.money > 0 ? n.estimate ? `≈ ${money(Math.round(n.money))}` : money(n.money) : ''}</span>
                 <Link to={d.to} search={search} className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-[rgb(var(--background-primary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
-                  {k(`${n.id}.go`)}
+                  {k(`${n.id}.go`, n.extra)}
                 </Link>
               </li>
             )

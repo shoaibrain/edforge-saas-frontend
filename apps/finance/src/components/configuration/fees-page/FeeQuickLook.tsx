@@ -7,7 +7,7 @@
 import { useTranslation } from '@edforge/i18n'
 import { Button, QuickLookPanel } from '@edforge/ui'
 import { useFeeStructureVersions } from '@edforge/finance-services'
-import { dayLabel, feeGroupOf, perBill, yearlyOf, type CalendarKind, type CatalogEntry } from '../../../lib/finance'
+import { dayLabel, feeGroupOf, perBill, priceHistory, yearlyOf, type CalendarKind, type CatalogEntry } from '../../../lib/finance'
 import { gradeSpan } from './fees-view'
 
 export type FeeAction = 'edit' | 'price' | 'retire' | 'copies' | 'delete' | 'restore'
@@ -29,7 +29,7 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
   const fee = row.fee
-  const versions = useFeeStructureVersions(schoolId, fee.id).data ?? row.versions
+  const versions = priceHistory(useFeeStructureVersions(schoolId, fee.id).data ?? row.versions)
   const u = row.usage
   const recurring = fee.frequency === 'monthly' || fee.frequency === 'quarterly'
   const taxed = fee.taxType && fee.taxType !== 'none' && Number(fee.taxRate) > 0
@@ -44,7 +44,7 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
   return (
     <QuickLookPanel
       label={k('quick.label')}
-      title={<span className="truncate font-semibold text-[rgb(var(--text-primary))]">{fee.name}</span>}
+      title={<span className="truncate font-sans text-sm font-semibold text-[rgb(var(--text-primary))]">{fee.name}</span>}
       status={<span className="text-xs font-semibold text-[rgb(var(--text-secondary))]">{k(`groups.${feeGroupOf(fee)}`)}</span>}
       onClose={onClose}
       closeLabel={k('quick.close')}
@@ -91,9 +91,9 @@ export function FeeQuickLook({ row, schoolId, grades, agreements, calendar, lang
           {versions.map((v, i) => (
             <li key={v.id} className="flex items-start justify-between gap-3">
               <span className="text-[rgb(var(--text-secondary))]">
-                <b className="text-[rgb(var(--text-primary))]">v{v.version ?? versions.length - i}</b>{' '}
+                <b className="text-[rgb(var(--text-primary))]">v{v.n}</b>{' '}
                 {money(perBill(v))}{v.effectiveFrom ? ` · ${k('quick.from', { date: dayLabel(v.effectiveFrom, calendar, lang) })}` : ''}
-                {v.effectiveTo ? ` – ${dayLabel(v.effectiveTo, calendar, lang)}` : ''}
+                {i > 0 && versions[i - 1].effectiveFrom ? ` · ${k('quick.replaced', { date: dayLabel(versions[i - 1].effectiveFrom as string, calendar, lang) })}` : v.effectiveTo ? ` – ${dayLabel(v.effectiveTo, calendar, lang)}` : ''}
               </span>
               {i === 0 && v.isActive && <span className="text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{k('quick.now')}</span>}
             </li>
