@@ -3082,9 +3082,11 @@
       "other": "Other balance"
     },
     "grades": {
-      "label": "By grade",
-      "caption": "Late in red. Pick one to show those children.",
-      "bar": "{{grade}}: {{owed}} owed, {{late}} late"
+      "label": "Most late",
+      "caption": "Most late first. Pick one to show those children.",
+      "bar": "{{grade}}: {{owed}} owed, {{late}} late",
+      "more_one": "Most late first. {{count}} more grade in the Grade filter.",
+      "more_other": "Most late first. {{count}} more grades in the Grade filter."
     },
     "todo": {
       "label": "To do",
@@ -3149,7 +3151,8 @@
       "never": "Never",
       "other": "{{amount}} not on an open invoice",
       "ageBarPrevious": "Not due {{notDue}}, late {{late}}, previous dues {{previous}}",
-      "previousOnly": "Previous dues only"
+      "previousOnly": "Previous dues only",
+      "inclPrevious": "incl. {{amount}} previous dues"
     },
     "footer": {
       "range": "{{from}}–{{to}} of {{total}}",

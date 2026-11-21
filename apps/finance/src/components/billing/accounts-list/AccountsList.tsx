@@ -1,9 +1,9 @@
 /**
  * The Student accounts rows: the child (student id when two share a name),
- * what they owe and whether an agreement covers them, how late as a bar
- * (previous dues, the school's carried-forward balance, in violet), previous
- * dues, paid this year and the last payment; a page at a time. Previous dues
- * always show, also beside the quick look.
+ * what they owe (with the previous dues inside it, the school's carried-forward
+ * balance, said in violet) and whether an agreement covers them, how late as a
+ * bar (previous dues in violet), paid this year and the last payment; a page at
+ * a time.
  */
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
@@ -60,7 +60,6 @@ export function AccountsList(p: {
               <th className={TH}>{k('table.child')}</th>
               <th className={cn(TH, 'text-right')}>{k('table.owed')}</th>
               <th className={TH}>{k('table.late')}</th>
-              <th className={cn(TH, 'text-right')}>{k('table.previous')}</th>
               <th className={cn(TH, 'text-right', side)}>{k('table.paid')}</th>
               <th className={cn(TH, side)}>{k('table.last')}</th>
             </tr>
@@ -98,6 +97,7 @@ export function AccountsList(p: {
                   </td>
                   <td className={cn(TD, 'text-right')}>
                     <b className={cn('whitespace-nowrap tabular-nums', r.owed > 0 ? 'text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-tertiary))]')}>{p.money(r.owed)}</b>
+                    {r.previous > 0 && <span className="block whitespace-nowrap text-xs text-[rgb(var(--crayon-violet-ink))]">{k('table.inclPrevious', { amount: p.money(r.previous) })}</span>}
                     {r.onAgreement && <span className="block text-xs text-[rgb(var(--crayon-gold-ink))]">{k('table.onAgreement')}</span>}
                   </td>
                   <td className={cn(TD, 'w-44')}>
@@ -116,7 +116,6 @@ export function AccountsList(p: {
                       <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
                     )}
                   </td>
-                  <td className={cn(TD, 'whitespace-nowrap text-right tabular-nums', r.previous > 0 && 'font-semibold text-[rgb(var(--crayon-violet-ink))]')}>{r.previous > 0 ? p.money(r.previous) : '—'}</td>
                   <td className={cn(TD, 'text-right tabular-nums', side)}>{p.money(r.paidYear)}</td>
                   <td className={cn(TD, side)}>{r.account.lastPaymentDate ? dayLabel(r.account.lastPaymentDate, p.calendar, p.lang) : <span className="text-[rgb(var(--text-tertiary))]">{k('table.never')}</span>}</td>
                 </tr>
