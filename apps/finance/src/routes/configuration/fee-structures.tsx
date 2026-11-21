@@ -280,6 +280,8 @@ export default function FeeStructuresPage() {
           taxType: data.taxType || "none",
           frequency: data.frequency,
           gradeLevels: data.gradeLevels ?? [],
+          autoApplyOnEnrollment: data.autoApplyOnEnrollment,
+          proRateOnMidTermEntry: data.proRateOnMidTermEntry,
           effectiveFrom: data.effectiveFrom,
           effectiveTo: data.effectiveTo || undefined,
         },
