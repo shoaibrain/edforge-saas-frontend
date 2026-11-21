@@ -16,6 +16,7 @@ const DOT: Record<PulseTone, string> = {
   teal: 'bg-[rgb(var(--crayon-teal))]',
   gold: 'bg-[rgb(var(--crayon-gold))]',
   red: 'bg-[rgb(var(--crayon-red))]',
+  violet: 'bg-[rgb(var(--crayon-violet))]',
 }
 
 const FLAG: Record<PulseTone, string> = {
@@ -84,7 +85,8 @@ export function PulseSection({
 
 export interface StackPart {
   value: number
-  tone: 'done' | 'part' | 'rest' | 'red'
+  /** `violet`: carried-forward balances (previous dues), owed but kept apart from invoices. */
+  tone: 'done' | 'part' | 'rest' | 'red' | 'violet'
 }
 
 const PART: Record<StackPart['tone'], string> = {
@@ -92,6 +94,7 @@ const PART: Record<StackPart['tone'], string> = {
   part: 'bg-[rgb(var(--crayon-gold))]',
   rest: 'bg-[rgb(var(--background-tertiary))]',
   red: 'bg-[rgb(var(--crayon-red))]',
+  violet: 'bg-[rgb(var(--crayon-violet))]',
 }
 
 /** A share bar: segments in proportion, 2px gaps, named for screen readers. */

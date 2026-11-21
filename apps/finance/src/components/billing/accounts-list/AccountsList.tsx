@@ -1,7 +1,9 @@
 /**
  * The Student accounts rows: the child (student id when two share a name),
- * what they owe and whether an agreement covers them, how late as a bar,
- * previous dues, paid this year and the last payment; a page at a time.
+ * what they owe and whether an agreement covers them, how late as a bar
+ * (previous dues, the school's carried-forward balance, in violet), previous
+ * dues, paid this year and the last payment; a page at a time. Previous dues
+ * always show, also beside the quick look.
  */
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from '@edforge/i18n'
@@ -28,7 +30,7 @@ export function AccountsList(p: {
   onSize: (size: number) => void
   emptyText: string
   onClear?: () => void
-  /** The quick look is open beside the list: below 2xl, two columns give way to it. */
+  /** The quick look is open beside the list: below 2xl, Paid this year and Last payment give way to it. */
   compact?: boolean
 }) {
   const { t } = useTranslation('payments')
@@ -58,9 +60,9 @@ export function AccountsList(p: {
               <th className={TH}>{k('table.child')}</th>
               <th className={cn(TH, 'text-right')}>{k('table.owed')}</th>
               <th className={TH}>{k('table.late')}</th>
-              <th className={cn(TH, 'text-right', side)}>{k('table.previous')}</th>
+              <th className={cn(TH, 'text-right')}>{k('table.previous')}</th>
               <th className={cn(TH, 'text-right', side)}>{k('table.paid')}</th>
-              <th className={TH}>{k('table.last')}</th>
+              <th className={cn(TH, side)}>{k('table.last')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[rgb(var(--border-secondary))]">
@@ -99,11 +101,14 @@ export function AccountsList(p: {
                     {r.onAgreement && <span className="block text-xs text-[rgb(var(--crayon-gold-ink))]">{k('table.onAgreement')}</span>}
                   </td>
                   <td className={cn(TD, 'w-44')}>
-                    {a.total - a.previousDues > 0 ? (
+                    {a.total > 0 ? (
                       <>
-                        <StackBar label={k('table.ageBar', { notDue: p.money(a.notDue), late: p.money(a.late) })} parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }]} />
+                        <StackBar
+                          label={k('table.ageBarPrevious', { notDue: p.money(a.notDue), late: p.money(a.late), previous: p.money(a.previousDues) })}
+                          parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }, { value: a.previousDues, tone: 'violet' }]}
+                        />
                         <span className="mt-1 block text-xs text-[rgb(var(--text-secondary))]">
-                          {a.oldestDaysLate > 0 ? k('table.daysLate', { count: a.oldestDaysLate }) : k('table.notDue')}
+                          {a.oldestDaysLate > 0 ? k('table.daysLate', { count: a.oldestDaysLate }) : a.total - a.previousDues > 0 ? k('table.notDue') : k('table.previousOnly')}
                           {r.other > 0 && <span className="block">{k('table.other', { amount: p.money(r.other) })}</span>}
                         </span>
                       </>
@@ -111,9 +116,9 @@ export function AccountsList(p: {
                       <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
                     )}
                   </td>
-                  <td className={cn(TD, 'text-right tabular-nums', side)}>{r.previous > 0 ? p.money(r.previous) : '—'}</td>
+                  <td className={cn(TD, 'whitespace-nowrap text-right tabular-nums', r.previous > 0 && 'font-semibold text-[rgb(var(--crayon-violet-ink))]')}>{r.previous > 0 ? p.money(r.previous) : '—'}</td>
                   <td className={cn(TD, 'text-right tabular-nums', side)}>{p.money(r.paidYear)}</td>
-                  <td className={TD}>{r.account.lastPaymentDate ? dayLabel(r.account.lastPaymentDate, p.calendar, p.lang) : <span className="text-[rgb(var(--text-tertiary))]">{k('table.never')}</span>}</td>
+                  <td className={cn(TD, side)}>{r.account.lastPaymentDate ? dayLabel(r.account.lastPaymentDate, p.calendar, p.lang) : <span className="text-[rgb(var(--text-tertiary))]">{k('table.never')}</span>}</td>
                 </tr>
               )
             })}

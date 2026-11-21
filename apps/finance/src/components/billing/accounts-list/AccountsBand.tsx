@@ -34,7 +34,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
     { id: 'd31_60', value: b.d31_60, tone: 'part' as const },
     { id: 'd60plus', value: b.d60plus, tone: 'red' as const },
     { id: 'other', value: b.other, tone: 'rest' as const },
-    { id: 'previous', value: b.previous, tone: 'done' as const },
+    { id: 'previous', value: b.previous, tone: 'violet' as const },
   ]
   const top = Math.max(1, ...b.byGrade.map((g) => g.owed))
   const flags = FLAGS.filter((f) => view.flags[f.id] > 0)

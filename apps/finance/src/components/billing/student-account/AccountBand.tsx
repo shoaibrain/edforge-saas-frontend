@@ -29,7 +29,7 @@ export function AccountBand({ account, figures, money, short, yearName, todayLab
     { id: 'd1_30', value: a.d1_30, tone: 'part' as const },
     { id: 'd31_60', value: a.d31_60, tone: 'part' as const },
     { id: 'd60plus', value: a.d60plus, tone: 'red' as const },
-    { id: 'previous', value: a.previousDues, tone: 'done' as const },
+    { id: 'previous', value: a.previousDues, tone: 'violet' as const },
   ] : []
   const y = figures?.year
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })

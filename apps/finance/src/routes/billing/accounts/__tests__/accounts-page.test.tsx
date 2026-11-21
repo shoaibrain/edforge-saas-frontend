@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, un
 const ACCOUNTS = [
   { id: 'a1', studentId: 'aahil', schoolId: 's', studentName: 'Aahil Ansari', gradeLevel: '3', balance: 93200, totalPaid: 47500, lastPaymentDate: '2026-11-20', createdAt: '', updatedAt: '' },
   { id: 'a2', studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Khatun', gradeLevel: '2', balance: 57388.87, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
+  { id: 'a4', studentId: 'rita', schoolId: 's', studentName: 'Rita Gurung', gradeLevel: '4', balance: 9000, openingBalanceRemaining: 9000, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '' },
   { id: 'a3', studentId: 'aadesh', schoolId: 's', studentName: 'Aadesh Chaudhary', gradeLevel: '3', balance: 0, totalPaid: 149200, lastPaymentDate: '2026-11-15', createdAt: '', updatedAt: '' },
 ]
 const INVOICES = [
@@ -57,7 +58,7 @@ const rows = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getA
 describe('Student accounts', () => {
   it('lists the children who owe, most owed first, with paisa only where there are any', () => {
     render(<Page />)
-    expect(rows()).toHaveLength(2)
+    expect(rows()).toHaveLength(3)
     expect(rows()[0]).toContain('Aahil Ansari')
     expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
   })
@@ -86,5 +87,14 @@ describe('Student accounts', () => {
     expect(screen.getByRole('link', { name: 'INV-0004' })).toHaveAttribute('href', '/invoices/i1')
     fireEvent.click(screen.getByRole('button', { name: 'accountsList.quick.open' }))
     expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId', params: { studentId: 'aahil' } })
+  })
+
+  it('shows previous dues (the carried-forward balance) on the row, also beside the quick look', () => {
+    h.search = { sel: 'aahil' }
+    render(<Page />)
+    expect(screen.getByRole('columnheader', { name: 'accountsList.table.previous' })).toBeInTheDocument()
+    const rita = screen.getAllByRole('row').find((r) => r.textContent?.includes('Rita Gurung'))!
+    expect(rita).toHaveTextContent('accountsList.table.previousOnly')
+    expect(rita).toHaveTextContent('9,000')
   })
 })

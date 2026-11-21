@@ -1333,7 +1333,7 @@
     "owed": {
       "title": "What's owed",
       "order": "In the order Record Payment fills them",
-      "previousBalance": "Previous balance",
+      "previousBalance": "Previous dues",
       "previousAsOf": "Set as of {{date}}",
       "beforeEdforge": "Before EdForge",
       "late": "{{count}} day late",
@@ -1444,7 +1444,7 @@
       "loadFailed": "Couldn't load the invoices."
     },
     "aside": {
-      "previousBalance": "Previous balance",
+      "previousBalance": "Previous dues",
       "unpaid": "Unpaid",
       "paid": "Paid",
       "leftOf": "left of {{amount}} owed from before EdForge",
@@ -3076,7 +3076,7 @@
       "d1_30": "1–30 days",
       "d31_60": "31–60",
       "d60plus": "60+",
-      "previous": "Before EdForge",
+      "previous": "Previous dues",
       "note": "Ages read every open invoice; previous dues and any other balance are kept apart.",
       "other": "Other balance"
     },
@@ -3132,7 +3132,7 @@
       "child": "Child",
       "owed": "Owed",
       "late": "How late",
-      "previous": "Before EdForge",
+      "previous": "Previous dues",
       "paid": "Paid this year",
       "last": "Last payment",
       "unnamed": "Name not found",
@@ -3146,7 +3146,9 @@
       "daysLate_other": "{{count}} days late",
       "notDue": "Not due yet",
       "never": "Never",
-      "other": "{{amount}} not on an open invoice"
+      "other": "{{amount}} not on an open invoice",
+      "ageBarPrevious": "Not due {{notDue}}, late {{late}}, previous dues {{previous}}",
+      "previousOnly": "Previous dues only"
     },
     "footer": {
       "range": "{{from}}–{{to}} of {{total}}",

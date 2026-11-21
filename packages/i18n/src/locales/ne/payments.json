@@ -1333,7 +1333,7 @@
     "owed": {
       "title": "तिर्न बाँकी",
       "order": "भुक्तानी दर्ताले भर्ने क्रममा",
-      "previousBalance": "अघिल्लो बाँकी",
+      "previousBalance": "अघिल्लो बक्यौता",
       "previousAsOf": "{{date}} सम्मको",
       "beforeEdforge": "EdForge भन्दा पहिलेको",
       "late": "{{count}} दिन ढिला",
@@ -1444,7 +1444,7 @@
       "loadFailed": "बिलहरू लोड गर्न सकिएन।"
     },
     "aside": {
-      "previousBalance": "अघिल्लो बाँकी",
+      "previousBalance": "अघिल्लो बक्यौता",
       "unpaid": "नतिरिएको",
       "paid": "तिरिएको",
       "leftOf": "EdForge भन्दा पहिलेको {{amount}} मध्ये बाँकी",
@@ -3076,7 +3076,7 @@
       "d1_30": "१–३० दिन",
       "d31_60": "३१–६०",
       "d60plus": "६०+",
-      "previous": "EdForge अघिको",
+      "previous": "अघिल्लो बक्यौता",
       "note": "उमेर हरेक खुला बिलबाट; अघिल्लो बक्यौता र अन्य बाँकी छुट्टै।",
       "other": "अन्य बाँकी"
     },
@@ -3132,7 +3132,7 @@
       "child": "विद्यार्थी",
       "owed": "बाँकी",
       "late": "कति ढिलो",
-      "previous": "EdForge अघिको",
+      "previous": "अघिल्लो बक्यौता",
       "paid": "यस वर्ष तिरेको",
       "last": "अन्तिम भुक्तानी",
       "unnamed": "नाम भेटिएन",
@@ -3146,7 +3146,9 @@
       "daysLate_other": "{{count}} दिन ढिलो",
       "notDue": "म्याद बाँकी",
       "never": "कहिल्यै होइन",
-      "other": "{{amount}} खुला बिलमा छैन"
+      "other": "{{amount}} खुला बिलमा छैन",
+      "ageBarPrevious": "म्याद बाँकी {{notDue}}, ढिलो {{late}}, अघिल्लो बक्यौता {{previous}}",
+      "previousOnly": "अघिल्लो बक्यौता मात्र"
     },
     "footer": {
       "range": "{{total}} मध्ये {{from}}–{{to}}",
