@@ -203,7 +203,7 @@ export interface PaidAhead {
 export interface Settlement {
   owed: OpenDebt[]
   owedTotal: number
-  drafts: string[]
+  drafts: { invoiceId: string; invoiceNumber: string }[]
   paidAhead: PaidAhead[]
   paidAheadTotal: number
   /** "Made by mistake" is only true while it has priced no invoice. */
@@ -223,7 +223,7 @@ export function settlement(detail: Pick<AgreementDetail, 'effectiveFrom' | 'effe
   const owed = billed
     .filter((i) => (i.amountDue ?? 0) > 0)
     .map((i) => ({ invoiceId: i.invoiceId, invoiceNumber: i.invoiceNumber, studentId: i.studentId, amount: roundMoney(i.amountDue ?? 0), daysLate: i.isOverdue && i.dueDate ? Math.max(0, daysPastDue(i.dueDate, today)) : 0 }))
-  const drafts = invoices.filter((i) => i.status === 'draft').map((i) => i.invoiceNumber)
+  const drafts = invoices.filter((i) => i.status === 'draft').map((i) => ({ invoiceId: i.invoiceId, invoiceNumber: i.invoiceNumber }))
   const end = endsOn ?? detail.effectiveTo
   const termDays = daysInclusive(detail.effectiveFrom, detail.effectiveTo)
   const after = end >= detail.effectiveTo ? 0 : Math.max(0, termDays - daysInclusive(detail.effectiveFrom, end))

@@ -14,8 +14,8 @@
  * years from today) is confirmed the same way, with acknowledgeDateWarning:
  * true; acknowledgements accumulate across retries. AGREEMENT_OVERLAP is
  * unresolvable and surfaces as a terminal error, and a date refusal (e.g.
- * AGREEMENT_ALREADY_ENDED) is shown translated. Cancel lives in the actions
- * menu and its dialog states what cancelling does, in figures.
+ * AGREEMENT_ALREADY_ENDED) is shown translated. An active agreement ends
+ * through End agreement (settle first, then end); a draft is cancelled.
  */
 
 import { useState } from 'react'
@@ -48,6 +48,7 @@ import { AgreementChildren } from '../../../components/billing/agreement-page/Ag
 import { AgreementReplaces } from '../../../components/billing/agreement-page/AgreementReplaces'
 import { AgreementNext, AgreementPayments } from '../../../components/billing/agreement-page/AgreementSideCards'
 import { nextSteps, pageStandard, paymentsOn } from '../../../components/billing/agreement-page/page-model'
+import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { buttonVariants, cn } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
@@ -122,6 +123,7 @@ export default function AgreementDetailPage() {
 
   const [showActivate, setShowActivate] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
+  const [showEnd, setShowEnd] = useState(false)
 
   const handleActivate = async (acks: ActivateAcknowledgements) => {
     if (!agreement) return
@@ -159,6 +161,21 @@ export default function AgreementDetailPage() {
       setShowCancel(false)
     } catch (err) {
       toast.error(extractApiMessage(err) ?? t('agreement.cancelDialog.failed'))
+    }
+  }
+
+  const handleEnd = async (req: EndAgreementRequest) => {
+    if (!agreement) return
+    if (req.plan.action === 'pending') {
+      backendPending(t('agreementEnd.pending'), ['POST /finance/schools/:s/agreements/:id/end · end on a date, paid-ahead refund or keep (edforge#1493)'], { everyClick: true })
+      return
+    }
+    try {
+      await cancelMutation.mutateAsync({ agreementId, data: { version: agreement.version, reason: req.reason } })
+      toast.success(t('agreementEnd.success'))
+      setShowEnd(false)
+    } catch (err) {
+      toast.error(extractApiMessage(err) ?? t('agreementEnd.failed'))
     }
   }
 
@@ -219,7 +236,6 @@ export default function AgreementDetailPage() {
   const detail = agreement as AgreementDetail
   const isDraft = detail.status === 'draft'
   const canActivate = isDraft
-  const canCancel = isDraft || detail.status === 'active'
   const totals = agreementTotals(detail)
   const everInForce =
     detail.status === 'active' || detail.status === 'expired' || detail.status === 'superseded'
@@ -244,8 +260,8 @@ export default function AgreementDetailPage() {
 
   const menu: ActionsMenuItem[] = [
     { label: t('agreement.page.menu.copyId'), icon: <Copy className="h-4 w-4" />, onClick: copyId },
-    ...(canCancel && !isDraft
-      ? [{ label: t('agreement.page.menu.cancel'), icon: <Ban className="h-4 w-4" />, danger: true, onClick: () => setShowCancel(true) }]
+    ...(detail.status === 'active'
+      ? [{ label: pg('actions.end'), icon: <Ban className="h-4 w-4" />, danger: true, onClick: () => setShowEnd(true) }]
       : []),
   ]
 
@@ -348,7 +364,7 @@ export default function AgreementDetailPage() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {showCancel && (
+        {showCancel && isDraft && (
           <CancelAgreementDialog
             detail={detail}
             isPending={cancelMutation.isPending}
@@ -357,6 +373,20 @@ export default function AgreementDetailPage() {
           />
         )}
       </AnimatePresence>
+
+      {showEnd && (
+        <EndAgreementDialog
+          detail={detail}
+          today={today}
+          calendar={calendar}
+          calendarSystem={settings.calendarSystem}
+          lang={lang}
+          money={money}
+          isPending={cancelMutation.isPending}
+          onEnd={(req) => void handleEnd(req)}
+          onClose={() => setShowEnd(false)}
+        />
+      )}
     </div>
   )
 }
@@ -507,7 +537,7 @@ function ActivateAgreementDialog({
 
 
 // ============================================================================
-// CANCEL DIALOG — what cancelling does, in figures, before confirming
+// CANCEL DRAFT DIALOG — a draft priced nothing, so cancelling it only asks why
 // ============================================================================
 
 function CancelAgreementDialog({
@@ -522,17 +552,9 @@ function CancelAgreementDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation('payments')
-  const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
   const [reason, setReason] = useState('')
   const [tried, setTried] = useState(false)
   const reasonOk = reason.trim().length >= MIN_CANCEL_REASON
-  const isDraft = detail.status === 'draft'
-  const priced = billedInvoices(detail.relatedInvoices ?? []).length
-  const owed = agreementTotals(detail)?.outstanding ?? 0
-  const names = (detail.students ?? [])
-    .filter((st) => st.resolved && st.name)
-    .map((st) => st.name!.split(' ')[0])
 
   return (
     <DialogShell titleId="cancel-agreement-title">
@@ -544,28 +566,12 @@ function CancelAgreementDialog({
           id="cancel-agreement-title"
           className="self-center text-base font-semibold text-[rgb(var(--text-primary))]"
         >
-          {t(isDraft ? 'agreement.page.cancelDialog.titleDraft' : 'agreement.page.cancelDialog.title', { title: detail.title })}
+          {t('agreement.page.cancelDialog.titleDraft', { title: detail.title })}
         </h3>
       </div>
 
       <ul className="mb-4 list-disc space-y-1 pl-5 text-sm text-[rgb(var(--text-secondary))]">
-        {isDraft ? (
-          <li>{t('agreement.page.cancelDialog.draftNothing')}</li>
-        ) : (
-          <>
-            <li>
-              {priced > 0
-                ? t('agreement.page.cancelDialog.keptInvoices', { count: priced })
-                : t('agreement.page.cancelDialog.noInvoices')}
-              {owed > 0 && ` ${t('agreement.page.cancelDialog.owedStays', { amount: format(owed) })}`}
-            </li>
-            <li>
-              {names.length > 0
-                ? t('agreement.page.cancelDialog.standardFor', { names: names.join(', ') })
-                : t('agreement.page.cancelDialog.standard')}
-            </li>
-          </>
-        )}
+        <li>{t('agreement.page.cancelDialog.draftNothing')}</li>
         <li>{t('agreement.page.cancelDialog.noUndo')}</li>
       </ul>
 
@@ -597,7 +603,7 @@ function CancelAgreementDialog({
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t(isDraft ? 'agreement.page.cancelDialog.keepDraft' : 'agreement.cancelDialog.keep')}
+          {t('agreement.page.cancelDialog.keepDraft')}
         </Button>
         <Button
           type="button"
@@ -613,7 +619,7 @@ function CancelAgreementDialog({
           ) : (
             <X className="mr-1.5 h-4 w-4" />
           )}
-          {t(isDraft ? 'agreement.page.menu.cancelDraft' : 'agreement.cancelDialog.confirm')}
+          {t('agreement.page.menu.cancelDraft')}
         </Button>
       </div>
     </DialogShell>
