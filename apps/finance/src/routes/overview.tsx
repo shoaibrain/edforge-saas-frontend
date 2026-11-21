@@ -17,13 +17,15 @@ import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenI
 import { useAppStore } from '../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
 import { useSchoolToday } from '../hooks/useSchoolToday'
-import { calendarKind, dayLabel, monthName, paidAhead, parseMonthKey, yearMonths, type OverviewSearch } from '../lib/finance'
+import { calendarKind, dayLabel, lateByGrade, monthName, paidAhead, parseMonthKey, yearMonths, type OverviewSearch } from '../lib/finance'
 import { gradeLabelOf } from '../components/billing/generate-invoice/labels'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
 import { collapseFees } from '../components/billing/generate-invoice/catalog'
 import { buildAccountRows, buildAccountsView } from '../components/billing/accounts-list/accounts-view'
 import { OverviewBand } from '../components/overview/OverviewBand'
 import { buildOverview, type OverviewPeriod } from '../components/overview/overview-view'
+import { byFeeGroup, needsYou } from '../components/overview/needs-you'
+import { ByFee, LateByGrade, NeedsYou } from '../components/overview/OverviewCards'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
@@ -86,6 +88,12 @@ export function Overview() {
   // Student accounts takes its headline from the server summary when it is whole: the same here.
   const owed = summary && !summary.truncated ? { ...accounts.band, owed: summary.totalOutstanding, owing: summary.accountsWithBalance, accounts: summary.totalAccounts } : accounts.band
   const ahead = paidAhead(accountsQuery.data ?? [])
+  const needs = useMemo(
+    () => needsYou({ rows: accountRows, invoices: invoicesQuery.data ?? [], fees: Array.isArray(structures) ? structures : [], agreements: agreements ?? [], years, yearId: year?.yearId, today, kind: calendar }),
+    [accountRows, invoicesQuery.data, structures, agreements, years, year?.yearId, today, calendar],
+  )
+  const grades = lateByGrade(owed.byGrade)
+  const feeGroups = useMemo(() => byFeeGroup(invoicesQuery.data ?? [], Array.isArray(structures) ? structures : []), [invoicesQuery.data, structures])
 
   const periodName = period.kind === 'today'
     ? k('period.today', { date: dayLabel(today, calendar, lang) })
@@ -161,6 +169,15 @@ export function Overview() {
         onMonth={(key) => set({ period: key && key !== 'today' ? key : undefined })}
         accountsLink={<Link to="/accounts" className="whitespace-nowrap font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">{k('owed.link')}</Link>}
       />
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <NeedsYou needs={needs} money={money} loading={!ready} />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <LateByGrade rows={grades.rows} more={grades.more} money={money} short={short} gradeLabel={gradeLabel} loading={!ready} />
+            <ByFee groups={feeGroups} yearName={year?.name ?? ''} short={short} loading={!ready} />
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

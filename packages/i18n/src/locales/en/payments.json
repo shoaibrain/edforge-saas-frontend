@@ -3649,6 +3649,71 @@
       "ahead_one": "Paid ahead: {{amount}} by 1 family",
       "ahead_other": "Paid ahead: {{amount}} by {{count}} families",
       "link": "Student accounts →"
+    },
+    "needs": {
+      "title": "Needs you",
+      "sub": "most money first",
+      "loading": "Working out what needs you…",
+      "none": "Nothing needs you right now.",
+      "estimate": "estimate",
+      "late": {
+        "title_one": "1 child is late",
+        "title_other": "{{count}} children are late",
+        "sub": "{{over60}} over 60 days · oldest {{oldest}} days",
+        "subPrev": "{{over60}} over 60 days · oldest {{oldest}} days · plus {{previous}} previous dues on {{previousCount}} accounts",
+        "go": "Show them"
+      },
+      "drafts": {
+        "title_one": "1 draft not sent",
+        "title_other": "{{count}} drafts not sent",
+        "sub": "Families can't see them until they are issued",
+        "go": "Open drafts"
+      },
+      "unbilled": {
+        "title_one": "1 child not billed this month",
+        "title_other": "{{count}} children not billed this month",
+        "sub": "A monthly fee applies to them and no invoice was made this month",
+        "go": "Bill them"
+      },
+      "twice": {
+        "title_one": "1 child looks billed twice",
+        "title_other": "{{count}} children look billed twice",
+        "sub": "The same fee billed more than once",
+        "go": "Review"
+      },
+      "agreements": {
+        "title_one": "1 agreement is behind",
+        "title_other": "{{count}} agreements are behind",
+        "sub": "An invoice it priced is late",
+        "go": "Agreements"
+      },
+      "nextYear": {
+        "title": "Fees for {{year}} are not set up",
+        "sub": "Set them before the year starts",
+        "go": "Set up {{year}}"
+      }
+    },
+    "grades": {
+      "title": "Late money by grade",
+      "more_one": "+1 more grade",
+      "more_other": "+{{count}} more grades",
+      "all": "All grades →",
+      "aria": "{{grade}}: {{late}} late of {{owed}} owed",
+      "of": "of {{owed}}",
+      "late": "Late",
+      "notLate": "Owed, not late",
+      "none": "Nothing is late",
+      "loading": "Loading…"
+    },
+    "byFee": {
+      "title": "By fee · {{year}} so far",
+      "sub": "paid of billed",
+      "link": "Fee structures →",
+      "aria": "{{paid}} paid of {{billed}} billed, {{pct}}%",
+      "of": "{{paid}} of {{billed}}",
+      "estimate": "Paid per fee is an estimate until the server allocates payments to fees",
+      "none": "Nothing billed yet",
+      "loading": "Loading…"
     }
   }
 }
