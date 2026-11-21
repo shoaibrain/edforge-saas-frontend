@@ -1475,30 +1475,6 @@
       "download": "Download",
       "preparing": "Preparing…"
     },
-    "row": {
-      "overdue": "Overdue",
-      "notYetDue": "Not yet due",
-      "previousBalance": "Previous balance",
-      "nothing": "Nothing",
-      "lateSub": "{{count}} invoice · oldest {{days}} days late",
-      "lateSub_other": "{{count}} invoices · oldest {{days}} days late",
-      "nextDue": "Next due {{date}}",
-      "barLabel": "Of {{total}} owed: {{overdue}} overdue, {{due}} not yet due, {{previous}} previous balance",
-      "nextToCollect": "Next to collect",
-      "more": "{{count}} more on the account",
-      "more_other": "{{count}} more on the account",
-      "owedNow": "Owed now",
-      "nothingOwed": "No open invoices and no previous balance.",
-      "inCredit": "In credit",
-      "inCreditSub": "The school owes this student",
-      "inCreditBody": "Nothing to collect. Open the account to see where the credit came from.",
-      "balance": "Balance",
-      "openAccount": "Open account",
-      "openAccountFor": "Open {{name}}'s account",
-      "recordPayment": "Record payment",
-      "loadFailed": "Couldn't load the open invoices.",
-      "tryAgain": "Try again"
-    },
     "agreement": {
       "title": "Agreement",
       "terms": "Terms",
@@ -2605,7 +2581,7 @@
     },
     "showing": {
       "chip": "Showing {{what}}",
-      "flag": "Showing agreements that {{what}}",
+      "flag": "Showing: {{what}}",
       "search": "Search results across every agreement"
     },
     "legend": {
