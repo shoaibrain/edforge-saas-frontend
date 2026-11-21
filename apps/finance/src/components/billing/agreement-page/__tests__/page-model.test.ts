@@ -42,8 +42,12 @@ describe('paymentsOn', () => {
 describe('nextSteps', () => {
   it('collects what is owed, says nothing is left to bill, and gives the end date', () => {
     const steps = nextSteps(detail, pageStandard(detail, fees, 'ad'), '2026-11-21')
-    expect(steps.map((s) => s.kind)).toEqual(['collect', 'billed', 'ends'])
+    expect(steps.map((s) => s.kind)).toEqual(['collect', 'billed', 'runs'])
     expect(steps[0]).toMatchObject({ amount: 3000, student: 'Aashik Chaudhary' })
+  })
+  it('asks for a renewal only inside the last 30 days', () => {
+    const late = nextSteps(detail, pageStandard(detail, fees, 'ad'), '2027-06-10')
+    expect(late.at(-1)).toMatchObject({ kind: 'ends', daysLeft: 20 })
   })
   it('a draft only waits for approval; an ended one has no next step', () => {
     expect(nextSteps({ ...detail, status: 'draft' }, pageStandard(detail, fees, 'ad'), '2026-11-21')).toEqual([{ kind: 'approve' }])

@@ -4,10 +4,10 @@
  * agreement, so a payment taken or an invoice settled in another tab clears
  * its line when the page refetches.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, ArrowRight, Check, Clock, Loader2 } from 'lucide-react'
-import { Button, DateInput, Textarea, buttonVariants, cn } from '@edforge/ui'
+import { Button, DateInput, Textarea, buttonVariants, cn, useFocusTrap } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { AgreementDetail } from '@edforge/types'
 import { dayLabel, type CalendarKind } from '../../../lib/finance'
@@ -52,6 +52,8 @@ export function EndAgreementDialog({
   const [endsOn, setEndsOn] = useState(startsLater ? detail.effectiveFrom : today < detail.effectiveTo ? today : detail.effectiveFrom)
   const [ahead, setAhead] = useState<AheadChoice | null>(null)
   const [reason, setReason] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  useFocusTrap(box, true)
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !isPending) onClose() }
@@ -83,7 +85,7 @@ export function EndAgreementDialog({
   const blockLine = plan.blocks.includes('mistake')
     ? e('block.mistake')
     : plan.open > 0
-      ? e(plan.open === 1 ? 'block.settleOne' : 'block.settleMany', { count: plan.open })
+      ? e('block.settle', { count: plan.open })
       : plan.blocks.includes('date')
         ? e('block.date')
         : plan.blocks.includes('reason')
@@ -102,7 +104,7 @@ export function EndAgreementDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgb(var(--background-overlay)/0.40)] p-4 sm:pt-16">
-      <div role="dialog" aria-modal="true" aria-labelledby="end-agreement-title" className="w-full max-w-3xl rounded-xl bg-[rgb(var(--background-primary))] shadow-xl">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="end-agreement-title" className="w-full max-w-3xl rounded-xl bg-[rgb(var(--background-primary))] shadow-xl">
         <div className="flex items-start gap-3 border-b border-[rgb(var(--border-secondary))] p-5">
           <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[rgb(var(--state-warning-bg)/0.4)] text-[rgb(var(--state-warning-fg))]" aria-hidden="true">
             <Clock className="h-5 w-5" />
@@ -159,7 +161,7 @@ export function EndAgreementDialog({
                     key={o.invoiceId}
                     done={false}
                     title={e('items.owed', { amount: money(o.amount), name: nameOf(o.studentId) })}
-                    sub={`${o.invoiceNumber}${o.daysLate > 0 ? ` · ${e(o.daysLate === 1 ? 'items.lateOne' : 'items.lateMany', { count: o.daysLate })}` : ''} · ${e('items.owedSub')}`}
+                    sub={`${o.invoiceNumber}${o.daysLate > 0 ? ` · ${e('items.late', { count: o.daysLate })}` : ''} · ${e('items.owedSub')}`}
                   >
                     <Link to="/payments/record" search={{ invoiceId: o.invoiceId, amount: String(o.amount), studentId: o.studentId }} className={buttonVariants({ size: 'sm' })}>
                       {e('items.take', { amount: money(o.amount) })}
@@ -193,7 +195,7 @@ export function EndAgreementDialog({
               {settle.drafts.length === 0 ? (
                 <Item done title={e('items.draftsNone')} sub={e('items.draftsNoneSub')} />
               ) : (
-                <Item done={false} title={e(settle.drafts.length === 1 ? 'items.draftsOne' : 'items.draftsMany', { count: settle.drafts.length })} sub={e('items.draftsSub')}>
+                <Item done={false} title={e('items.drafts', { count: settle.drafts.length })} sub={e('items.draftsSub')}>
                   {settle.drafts.map((d) => (
                     <Link key={d.invoiceId} to="/invoices/$invoiceId" params={{ invoiceId: d.invoiceId }} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
                       {d.invoiceNumber}

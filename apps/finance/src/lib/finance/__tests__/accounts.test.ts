@@ -27,6 +27,12 @@ describe('repeatsOf', () => {
     expect(r.owed).toBe(73200)
     expect(r.invoiceIds).not.toContain('0004')
   })
+
+  it('counts a draft copy as a repeat but not as owed', () => {
+    const draft = { ...inv('0200', '2026-11-01'), status: 'draft' }
+    const r = repeatsOf([inv('0004', '2026-05-01'), draft], new Set(['adm']))
+    expect(r).toMatchObject({ count: 1, owed: 0 })
+  })
   it('finds nothing when each fee is billed once', () => {
     expect(repeatsOf([inv('0004', '2026-05-01')], new Set(['adm']))).toMatchObject({ count: 0, owed: 0 })
   })

@@ -51,7 +51,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
           {a.total > 0 && (
             <StackBar
               label={k('table.ageBar', { notDue: money(a.notDue), late: money(a.late) })}
-              parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }, { value: a.previousDues, tone: 'done' }]}
+              parts={[{ value: a.notDue, tone: 'rest' }, { value: a.d1_30 + a.d31_60, tone: 'part' }, { value: a.d60plus, tone: 'red' }, { value: a.previousDues, tone: 'violet' }]}
             />
           )}
         </>

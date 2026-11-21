@@ -45,6 +45,31 @@ export function useYearInvoices(schoolId: string, academicYear: string | undefin
 }
 
 /**
+ * Every open invoice of the school, whatever its year: issued, partly paid and
+ * overdue, read one status at a time (the list filters on one status) and
+ * joined. Student accounts ages what each child owes from these until the
+ * server ages accounts (edforge#1494).
+ */
+export function useSchoolOpenInvoices(schoolId: string) {
+  return useQuery({
+    queryKey: [...financeYearKeys.invoices(schoolId, ''), 'open'] as const,
+    queryFn: async () => {
+      const lists = await Promise.all(
+        (['issued', 'partially_paid', 'overdue'] as const).map((status) =>
+          drainPages((cursor) => getInvoices(schoolId, { status, limit: PAGE, ...(cursor ? { cursor } : {}) }), {
+            maxPages: MAX_PAGES,
+            keyOf: (inv) => inv.id,
+          }),
+        ),
+      )
+      return [...new Map(lists.flat().map((inv) => [inv.id, inv])).values()]
+    },
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
+  })
+}
+
+/**
  * Every student account of the school, drained page by page. Student accounts
  * sorts, filters and counts from these until the list API takes filters and
  * sorts (edforge#1495).

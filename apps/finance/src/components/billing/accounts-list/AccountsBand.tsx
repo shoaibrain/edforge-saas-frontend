@@ -33,10 +33,13 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
     { id: 'd1_30', value: b.d1_30, tone: 'part' as const },
     { id: 'd31_60', value: b.d31_60, tone: 'part' as const },
     { id: 'd60plus', value: b.d60plus, tone: 'red' as const },
-    { id: 'previous', value: b.previous, tone: 'done' as const },
+    { id: 'other', value: b.other, tone: 'rest' as const },
+    { id: 'previous', value: b.previous, tone: 'violet' as const },
   ]
-  const top = Math.max(1, ...b.byGrade.map((g) => g.owed))
-  const flags = FLAGS.filter((f) => view.flags[f.id] > 0)
+  const top = Math.max(1, ...(loading ? [] : b.byGrade).map((g) => g.owed))
+  // Grades and flags read ages and repeats: nothing shows until they are in.
+  const flags = loading ? [] : FLAGS.filter((f) => view.flags[f.id] > 0)
+  const byGrade = loading ? [] : b.byGrade
   return (
     <PulseBand
       label={k('band')}
@@ -55,7 +58,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
         unit={k('owed.unit', { count: b.owing, total: b.accounts })}
         caption={loading ? undefined : (
           <span className="flex flex-wrap gap-x-3 gap-y-1">
-            {ages.map((a) => <span key={a.id}>{k(`owed.${a.id}`)} <b className="tabular-nums text-[rgb(var(--text-primary))]">{short(a.value)}</b></span>)}
+            {ages.filter((a) => a.id !== 'other' || a.value > 0).map((a) => <span key={a.id}>{k(`owed.${a.id}`)} <b className="tabular-nums text-[rgb(var(--text-primary))]">{short(a.value)}</b></span>)}
           </span>
         )}
       >
@@ -64,7 +67,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
       </PulseSection>
       <PulseSection tone="blue" label={k('grades.label')} caption={k('grades.caption')}>
         <span className="flex h-16 items-end gap-1" role="group" aria-label={k('grades.label')}>
-          {b.byGrade.map((g) => {
+          {byGrade.map((g) => {
             const on = search.grade === g.grade
             return (
               <button
@@ -84,7 +87,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
           })}
         </span>
       </PulseSection>
-      <PulseSection tone="orange" label={k('todo.label')} caption={flags.length ? k('todo.caption') : k('todo.none')}>
+      <PulseSection tone="orange" label={k('todo.label')} caption={loading ? undefined : flags.length ? k('todo.caption') : k('todo.none')}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('todo.label')}>
           {flags.map((f) => <Flag key={f.id} tone={f.tone} count={view.flags[f.id]} label={k(`todo.${f.id}`)} pressed={search.flag === f.id} onClick={() => onFlag(f.id)} />)}
         </span>

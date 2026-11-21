@@ -93,11 +93,6 @@ export interface AddFamilyMemberDto {
 // FAMILY OPEN INVOICES (finance)
 // ============================================================================
 
-/**
- * Response for GET /finance/schools/:schoolId/families/:familyId/open-invoices.
- * Drives the multi-target payment allocation UI: the operator sees every
- * open invoice across the family's students plus a suggested allocation.
- */
 /** One member of a family's billing summary. */
 export interface FamilySummaryMember {
   studentId: string
@@ -122,6 +117,11 @@ export interface FamilySummaryResponse {
   agreement?: { id: string; title: string; status: string }
 }
 
+/**
+ * Response for GET /finance/schools/:schoolId/families/:familyId/open-invoices.
+ * Drives the multi-target payment allocation UI: the operator sees every
+ * open invoice across the family's students plus a suggested allocation.
+ */
 export interface FamilyOpenInvoicesResponse {
   familyId: string
   familyName: string

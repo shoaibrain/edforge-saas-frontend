@@ -38,6 +38,8 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
       : s.notBilledYet
         ? [k('quick.notBilledTitle'), k('quick.notBilledText')]
         : null
+  // Older agreements have no approval date; the day they became active is the same fact.
+  const approvedOn = a.approvedAt ?? a.statusHistory?.find((h) => h.to === 'active')?.changedAt
   const live = s.standing === 'in_force' || s.standing === 'upcoming'
   return (
     <QuickLookPanel
@@ -96,7 +98,7 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
         <dt className="text-[rgb(var(--text-secondary))]">{k('quick.replaces')}</dt>
         <dd className="text-right text-[rgb(var(--text-primary))]">{a.coveredFeeTypes.map((f) => feeTypeLabel(t, f)).join(', ')}</dd>
         <dt className="text-[rgb(var(--text-secondary))]">{k('quick.approved')}</dt>
-        <dd className="text-right text-[rgb(var(--text-primary))]">{s.standing === 'draft' ? k('quick.waiting') : [approverName, a.approvedAt ? dayLabel(a.approvedAt, calendar, lang) : ''].filter(Boolean).join(' · ') || '—'}</dd>
+        <dd className="text-right text-[rgb(var(--text-primary))]">{s.standing === 'draft' ? k('quick.waiting') : [approverName, approvedOn ? dayLabel(approvedOn, calendar, lang) : ''].filter(Boolean).join(' · ') || '—'}</dd>
       </dl>
     </QuickLookPanel>
   )

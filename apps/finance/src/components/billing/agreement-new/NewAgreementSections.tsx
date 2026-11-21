@@ -86,10 +86,10 @@ export function WhoSection({ m, schoolId }: { m: NewAgreement; schoolId: string 
         <Field className="min-w-0 flex-[1_1_220px]" controlId="new-agreement-payer" label={n('payer.name')} required error={m.tried && !m.state.payerName.trim() ? t('agreement.wizard.validation.payerRequired') : undefined}>
           <Input value={m.state.payerName} readOnly={!other} onChange={(e) => m.patch({ payerName: e.target.value })} />
         </Field>
-        <Field className="min-w-0 flex-[1_1_160px]" controlId="new-agreement-phone" label={n('payer.phone')} helperText={!other ? n('payer.fromFamily') : undefined}>
+        <Field className="min-w-0 flex-[1_1_160px]" controlId="new-agreement-phone" optionalText={t('agreementNew.optional')} label={n('payer.phone')} helperText={!other ? n('payer.fromFamily') : undefined}>
           <Input inputMode="tel" value={m.state.payerPhone} readOnly={!other} onChange={(e) => m.patch({ payerPhone: e.target.value })} />
         </Field>
-        <Field className="min-w-0 flex-[1_1_220px]" controlId="new-agreement-email" label={n('payer.email')}>
+        <Field className="min-w-0 flex-[1_1_220px]" controlId="new-agreement-email" optionalText={t('agreementNew.optional')} label={n('payer.email')}>
           <Input type="email" value={m.state.payerEmail} readOnly={!other} onChange={(e) => m.patch({ payerEmail: e.target.value })} />
         </Field>
       </div>
@@ -289,10 +289,10 @@ export function NameSection({ m }: { m: NewAgreement }) {
   const n = (key: string, o?: Record<string, unknown>) => t(`agreementNew.${key}`, o)
   return (
     <Section n={5} title={n('name.title')} sub="">
-      <Field controlId="new-agreement-title" label={n('name.name')} helperText={n('name.hint', { name: m.state.title.trim() || m.suggestion || '…' })}>
+      <Field controlId="new-agreement-title" optionalText={t('agreementNew.optional')} label={n('name.name')} helperText={n('name.hint', { name: m.state.title.trim() || m.suggestion || '…' })}>
         <Input value={m.state.title} placeholder={m.suggestion} maxLength={MAX_TITLE_LENGTH} onChange={(e) => m.patch({ title: e.target.value })} />
       </Field>
-      <Field controlId="new-agreement-notes" label={n('name.notes')}>
+      <Field controlId="new-agreement-notes" optionalText={t('agreementNew.optional')} label={n('name.notes')}>
         <Textarea value={m.state.notes} maxLength={MAX_NOTES_LENGTH} rows={2} onChange={(e) => m.patch({ notes: e.target.value })} />
       </Field>
     </Section>

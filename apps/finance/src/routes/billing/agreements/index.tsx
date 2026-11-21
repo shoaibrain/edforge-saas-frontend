@@ -134,7 +134,7 @@ export default function AgreementsListPage() {
             const on = !searching && !search.flag && chip === c
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ chip: c === 'in_force' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{view.chips[c]}</b>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? view.chips[c] : '—'}</b>
               </button>
             )
           })}
@@ -149,6 +149,7 @@ export default function AgreementsListPage() {
           <AgreementsList
             rows={view.rows}
             view={search.view === 'map' ? 'map' : 'list'}
+            compact={!!selected}
             calendar={calendar}
             lang={lang}
             money={money}

@@ -177,6 +177,8 @@ export function useUpdateAgreement(schoolId: string) {
         queryClient.invalidateQueries({ queryKey: agreementKeys.detail(schoolId, id) })
         queryClient.invalidateQueries({ queryKey: agreementKeys.versions(schoolId, id) })
       }
+      // Children added or taken out: their agreement summaries (account page, clash check) change too.
+      queryClient.invalidateQueries({ queryKey: [...agreementKeys.all, 'student-summary', schoolId] })
     },
   })
 }
