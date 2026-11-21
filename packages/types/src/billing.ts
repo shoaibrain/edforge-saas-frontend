@@ -97,6 +97,8 @@ export interface CreateFeeStructureDto {
   proRateOnMidTermEntry?: boolean
   effectiveFrom: string
   effectiveTo?: string
+  /** Who the fee is for (empty = everyone). */
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
 }
 
 export interface UpdateFeeStructureDto {
@@ -112,6 +114,9 @@ export interface UpdateFeeStructureDto {
   proRateOnMidTermEntry?: boolean
   effectiveFrom?: string
   effectiveTo?: string
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
+  /** Why a fee was retired or repriced; kept in the audit trail. */
+  reason?: string
 }
 
 // ============================================================================

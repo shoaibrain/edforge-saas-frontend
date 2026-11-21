@@ -25,8 +25,9 @@ import FinanceReceiptPage from './routes/billing/payments/receipt'
 import StudentAccountsPage from './routes/billing/accounts/index'
 import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
+import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
-import { validateAccountsSearch, validateAgreementsSearch } from './lib/finance'
+import { validateAccountsSearch, validateAgreementsSearch, validateFeesSearch, validateOverviewSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
 import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
@@ -52,6 +53,7 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
+    validateSearch: validateOverviewSearch,
     component: Overview,
 })
 
@@ -207,7 +209,26 @@ const agreementDetailRoute = createRoute({
 const feeStructuresRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/configuration/fee-structures',
+    validateSearch: validateFeesSearch,
     component: FeeStructuresPage,
+})
+
+const newFeeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/fee-structures/new',
+    component: NewFeePage,
+})
+
+const editFeeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/fee-structures/$feeId/edit',
+    component: EditFeePage,
+})
+
+const priceFeeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/fee-structures/$feeId/price',
+    component: PriceFeePage,
 })
 
 // Configuration > Payment Gateways
@@ -277,6 +298,9 @@ const routeTree = rootRoute.addChildren([
     agreementChangeRoute,
     agreementDetailRoute,
     feeStructuresRoute,
+    newFeeRoute,
+    editFeeRoute,
+    priceFeeRoute,
     paymentGatewaysRoute,
     // Legacy redirects
     dashboardRedirect,

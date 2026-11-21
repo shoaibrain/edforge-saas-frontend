@@ -37,3 +37,14 @@ describe('updateFeeStructure', () => {
     expect(vi.mocked(apiPatch).mock.calls[0][1]).toEqual({ autoApplyOnEnrollment: true, proRateOnMidTermEntry: false })
   })
 })
+
+describe('getFeeStructureVersions', () => {
+  it('reads the versions route and unwraps its items', async () => {
+    const { apiGet } = await import('@edforge/api-client')
+    vi.mocked(apiGet).mockResolvedValue({ items: [{ id: 'v2' }, { id: 'v1' }] })
+    const { getFeeStructureVersions } = await import('../services/fee-structures.service')
+
+    await expect(getFeeStructureVersions('sch-1', 'fee-1')).resolves.toEqual([{ id: 'v2' }, { id: 'v1' }])
+    expect(apiGet).toHaveBeenCalledWith('/finance/schools/sch-1/fee-structures/fee-1/versions')
+  })
+})

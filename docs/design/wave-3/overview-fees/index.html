@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance: Overview and Fee structures · Wave 3 design export</title>
+<link rel="stylesheet" href="edforge/tokens.css">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--shell-page-bg,#e6f0e0);color:var(--text-primary,#1d3533)}
+main{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--crayon-gold-ink,#6b4e0b)}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.meta{color:var(--text-secondary,#4e6663);font-size:14px;line-height:22px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.board{display:block;padding:16px;border-radius:14px;background:var(--background-secondary,#fff);text-decoration:none;color:inherit;border:1px solid var(--border-secondary,#dfe8e0)}
+.board b{display:block;font-size:15px}.board span{font-size:12px;color:var(--text-tertiary,#5b6f6c)}
+.note{white-space:pre-wrap;padding:16px 18px;border-radius:14px;background:var(--background-secondary,#fff);font-size:14px;line-height:21px;margin:0 0 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Finance: Overview and Fee structures</h1>
+<p class="meta">Approved by the owner on 22 Nov 2026 after one comment round (opens on the whole year; Coming due as a timeline) and two independent reviews. Frozen at approval; production is the source of truth for behaviour. Plan: <a href="../specs/overview-fees-implementation-plan.md">specs/overview-fees-implementation-plan.md</a>.</p>
+<h2>Boards</h2>
+<div class="boards"><a class="board" href="Overview.html"><b>Overview · money in, billing on track, what is owed</b><span>Daylight</span></a><a class="board" href="Overview.dark.html"><b>Overview · money in, billing on track, what is owed</b><span>Dusk</span></a><a class="board" href="Fees.html"><b>Fee structures · the year’s price list, by fee and by grade</b><span>Daylight</span></a><a class="board" href="Fees.dark.html"><b>Fee structures · the year’s price list, by fee and by grade</b><span>Dusk</span></a><a class="board" href="FeeEdit.html"><b>New fee and price change · version 2 from a date</b><span>Daylight</span></a><a class="board" href="FeeEdit.dark.html"><b>New fee and price change · version 2 from a date</b><span>Dusk</span></a></div>
+<h2>Found in the app</h2><div class="note">FOUND IN THE APP (walked live 22 Nov 2026 on the Scoggins test school, every control opened, nothing saved)
+
+Overview (/finance)
+• Six boxed KPI tiles that don&#x27;t agree with each other: Total invoiced 89.5L / 1,996; Collected 36.7L labelled &quot;5 payments&quot; (the sub-line reads the OLDEST month: monthlyCollections[0] on an ascending list); &quot;Previous dues 88,240 · Collected; not included in Collected&quot;; Invoiced outstanding 52.8L; Account balances 54.2L; Overdue 43.1L.
+• Overdue twice: the attention panel says 740 / 43.1L, the aging card says &quot;917 overdue · 52.8L&quot; (it counts the Current bucket). Past-due part-paid invoices are counted as both overdue and partially paid.
+• &quot;Collected&quot; here = amountPaid of invoices ISSUED in the period; Payments counts money by the day it was paid. This month: Overview 30.1L / 206, Payments 9.13L / 61.
+• Period chips Today / This week (rolling 7 days) / This month (AD month) / This year (Jan 1) and mm/dd/yyyy inputs: no BS month, no academic year. &quot;Total invoiced this year&quot; keeps its label whatever is picked. Year menu: All Years, 2083-academic-year, 2082-2083 (built from fee-structure names).
+• Cards: billing-health donut, aging, payment methods, collection performance, by fee type (10 types), recent payments (no student names: the server doesn&#x27;t send them), recent invoices, agreement coverage. Export CSV ignores the filters. byGradeLevel is sent and never shown.
+• Server: 5-minute in-memory cache, 10,000-row cap, aging in UTC.
+
+Fee structures (/finance/configuration/fee-structures)
+• KPIs count only the pages loaded so far: 21 → 71 → 106, Fee types 3 → 4 → 7, Max fee 20,000 → 50,000 as the list pages in. Inactive shows &quot;No fee structures configured&quot; while the tiles say 71.
+• One flat list, 10 a page, no year, type, grade or search. 17 &quot;Stationery Supply Fee&quot; rows; smoke-test fees (&quot;New Admission Fee #pe38qm [smoke finance-e2e]&quot;) sit beside real ones.
+• Grades as 14 chips per row; amount &quot;NPR · one-time&quot;; no per-year figure, no use count, no version.
+• Add / Edit modal: Name, Description, Type, Academic year, Amount (the NPR prefix overlaps the digits), Frequency (One-time, Monthly, Quarterly, Annual), Tax (None, PAN, VAT), Grade chips, Auto-apply, Pro-rate, Effective From/To in AD only.
+• EDIT IS BROKEN IN PROD: the app sends PUT; API Gateway and the service only define PATCH (tenant-api-lambda.json). Edit also drops auto-apply and pro-rate from the payload. Not tried live (nothing saved), proven from code + spec.
+• Delete says &quot;irreversible and cannot be undone&quot;; the server only soft-deletes (isActive false). No retire, no history, no copy to next year.</div><h2>The data, as it is today</h2><div class="note">THE DATA, AS IT IS TODAY (shoaibrain/edforge main)
+
+Dashboard summary (GET /finance/schools/:id/dashboard/summary?from&amp;to&amp;academicYear): totalInvoiced, totalCollected, previousBalanceCollected, outstanding (invoices only), overdue, collectionRate, invoicesByStatus, pastDuePartiallyPaid, draftTotals, agreementCoverage, paymentsByGateway, byGradeLevel, byFeeType, agingReport (Current, 1–30, 31–60, 61–90, 90+), monthlyCollections, recentPayments[10], recentInvoices[10]. Invoices are placed by postedDate ?? issuedDate.
+Payments summary (GET …/payments/summary?from&amp;to): netCollected by payment date, refunds netted, by status. Student-accounts summary: totalOutstanding incl. previous dues, accountsWithBalance, totalAccounts.
+No standalone aging, by-grade, by-method, day-close or unbilled endpoints.
+
+Fee structure: name, description, academicYear + academicYearId, feeType (tuition, admission, exam, transport, library, lab, hostel, uniform, miscellaneous, custom), amount, currency (must equal the workspace currency), taxType none/PAN/VAT + taxRate, frequency one_time/monthly/quarterly/annual, gradeLevels (empty = all), isActive, autoApplyOnEnrollment, proRateOnMidTermEntry, effectiveFrom/To, version + versionParentId, dueDateRule (on_enrollment, days_after_enrollment, fixed_day_of_month: in the schema, unused by the app), enrollmentTypes (new_admission, transfer, returning, re_enrollment).
+Rules: changing amount or tax makes a NEW VERSION (new id, version+1, old one deactivated atomically) and takes effect at once; other fields edit in place; feeType, year and currency are fixed; duplicates are refused (409 FEE_STRUCTURE_DUPLICATE); delete is soft; billing refuses inactive, deleted or other-year fees, and monthly/quarterly fees without a period.
+Used by: Bill students (catalog), Agreements (standard rate), enrolment auto-billing, bulk generation, invoices (one fee family = copies + versions).</div><h2>Backend the boards need</h2><div class="note">BACKEND THE BOARDS NEED (one issue per line; boards show these as real and mark the gaps “needs backend”; the build stubs them until they land)
+
+O1 One definition of money in everywhere: money received by payment date, refunds netted (the payments summary already does this). The dashboard stops summing amountPaid by invoice issue date.
+O2 Dashboard summary takes a BS month or the academic year and returns BOTH series per month: billed (issue date) and paid on those bills (the share-paid ring and the strip), plus money in by payment date and by method (incl. cheque), discounts and scholarships given, and the period before when it exists.
+O3 Owed now by age from account balances, same buckets as Student accounts (not due, 1–30, 31–60, 60+, previous dues apart), in the school&#x27;s timezone, also by grade (late vs not); advances / credit balances held; fix overdue counted twice.
+O4 = part of O2 (the whole academic year, BS months).
+O5 Unbilled: children with a recurring fee and no invoice for the current period.
+O6 Drawer close per cashier: cash only, expected (taken − refunds) against counted, the difference recorded; receipts PDF for the day. By person comes from createdBy on the payment.
+O7 Cheques: cleared / bounced state; count and amount not cleared.
+O8 Coming due by due date for the next 35 days, with the share likely on time from each family&#x27;s payment history (O12).
+O9 recentPayments carries the student&#x27;s name and grade.
+O10 Possible double billing: the same fee family billed twice to one child for one period (today&#x27;s copies slip past the guard).
+O11 Agreements: arrears per agreement and the total below standard fees.
+F1 FRONTEND BUG IN PROD: updateFeeStructure sends PUT; gateway and service accept only PATCH. Edit must also send autoApplyOnEnrollment and proRateOnMidTermEntry.
+F2 Fee usage per fee and per version: invoices, children, billed, paid, agreements that replace it, drafts at the old price.
+F3 Price change from a date: billing picks the version in force on the bill&#x27;s period, not isActive; v2 can start in the future. Store the reason on the version (today only in the audit row).
+F4 Copy a year&#x27;s fees to the next year as drafts (with a % change). Needs the 2084 academic year to exist first.
+F5 Narrowed: retire already exists (PATCH isActive false); add a guard that refuses DELETE on a fee that has been billed.
+F6 Termly frequency tied to the school&#x27;s 3 terms (today quarterly bills 4 times and pro-rates by quarter).
+F7 Narrowed: opt-in fees (transport by zone). “New admissions only” already exists as enrollmentTypes and is enforced; frontend only.
+F8 Cleanup report: same-name copies, test records, grades with no tuition.
+F9 Apply dueDateRule when billing and add “1st of the next month” / days after issue; today the due date is typed on every bill.
+F10 Fee schedule PDF from the price sheet (pdf-renderer template).</div><h2>How the boards decide</h2><div class="note">HOW THE BOARDS DECIDE
+
+1. Same language as Invoices, Payments and Agreements: one open Pulse band, the month strip, pill chips that add up, gold for Finance, teal the one solid action, whole rupees with lakh grouping, BS first.
+2. Overview answers three questions in order: did money come in (by payment date, refunds netted), are this period&#x27;s bills being paid (billed, and the share of those bills paid), and what is still owed and how late (the same age bar as Student accounts, previous dues violet). Each figure has ONE meaning; the strip and the ring never divide money received by money billed.
+3. It opens on the whole academic year. A month on the strip or Today narrows it; months not started are disabled.
+4. “Needs you” replaces the KPI wall: a count, the money it holds and the one action that clears it, most money first. Rows the backend cannot answer yet are marked and stay hidden in the build until it lands.
+5. Today at the counter: money in by method (cheques shown as not cleared, refunds netted) and by person; each cashier closes their own drawer against the cash they should hold.
+6. Coming due is a 35-day timeline: one pin per due date, sized by money, split into likely on time and at risk.
+7. Fee structures are the price list for a year: what a year at school costs in each grade, then the fees grouped by type with the yearly figure, the grades on the school&#x27;s ladder, the version and what each fee billed. Every count comes from the rows.
+8. The price sheet (fees × grades) is what parents get as the fee schedule PDF. Per term / per month split only recurring fees; yearly fees say “/ year”. VAT is included where it applies.
+9. A price change is version 2 from the first day of a month not yet billed, with its effect on issued invoices (none), drafts, agreements and this year&#x27;s income shown before saving. Older versions live in the fee&#x27;s price history, not as rows. A billed fee is retired, never deleted; only a never-billed fee can be deleted.
+10. A new fee shows what a family will pay for the rest of the year and, when the same fee exists, makes “Change its price instead” the main action.
+11. Figures, staff and children are made up for the Scoggins test school (292 children); none come from the pilot school.</div><h2>Independent review</h2><div class="note">INDEPENDENT REVIEW (22 Nov 2026): a product designer and a school-finance domain reviewer, checked against the code
+
+Fixed on the boards
+• Action buttons rendered as plain links (a stylesheet was missing).
+• The money-in, billed and owed figures now agree across Overview, Fees and the editor: one roster of 292 children, tuition billed = price × children × months, the counter fits inside the month, Not due covers everything coming due, Other fees add up.
+• “% collected” divided payment-date money by billing; now the strip and ring show the share of each period&#x27;s bills paid, and money in stands alone.
+• Today&#x27;s 20,000 cheque and the 1,500 refund are on the counter; drawer close is per cashier, cash only.
+• Needs you sorted by money; rows with no endpoint marked; “By fee” no longer pretends to follow the period; Today shows “nothing billed” instead of a 0% ring; month names and payment methods match Payments.
+• Fees: chips and tidy-up counts come from the rows; the fake “2082 copy” row became v1 in Primary&#x27;s price history; Retired, Never billed and test fees offer Bring back / Delete; a grade click filters the list instead of switching views; Kindergarten spelled out; VAT in the totals; yearly fees are not divided by 12.
+• Editor: duplicate → “Change its price instead”; Add disabled with no grade; From starts at the next billing month; rest-of-year estimate; PAN labelled as a bill type; pro-rate text per frequency; already-billed months removed from “From”; the false “only a principal” line removed; AD dates corrected.
+
+Open questions for the owner
+• Should a price change need an approver? Today anyone with billing:edit can reprice.
+• Late fines after the due date: many schools charge them; nothing in the platform does. Add as a fee rule?
+• Should “Paid ahead” (advance balances) be a fourth band figure or stay a footnote?</div>
+</main>
+</body>
+</html>

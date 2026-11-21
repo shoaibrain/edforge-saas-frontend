@@ -1,0 +1,215 @@
+/* Finance Overview and Fee structures (Wave 3). Sits on finance.css + agreements.css; gold area hue, teal the one action. */
+
+.ov-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+.ov-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ov-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+
+/* Card */
+.ov-card { border-radius: 16px; background: var(--background-secondary); border: 1px solid color-mix(in srgb, var(--border-primary) 30%, transparent); overflow: hidden; }
+.ov-card > .h { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border-secondary); }
+.ov-card > .h h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.ov-card > .h .n { font-size: 12px; color: var(--text-tertiary); }
+.ov-card > .h a { margin-left: auto; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ov-card > .b { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+/* Period switch in the band header */
+.ov-period { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--background-tertiary); gap: 2px; }
+.ov-period button { all: unset; cursor: pointer; height: 30px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ov-period button.on { background: var(--background-secondary); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.ov-period button small { font-weight: 500; color: var(--text-tertiary); }
+.ov-period button:focus-visible { outline: 2px solid var(--border-focus); }
+
+.ov-delta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+.ov-delta.up { background: var(--crayon-teal-soft); color: var(--crayon-teal-ink); }
+.ov-delta.down { background: var(--crayon-red-soft); color: var(--crayon-red-ink); }
+.ov-delta.flat { background: var(--background-tertiary); color: var(--text-secondary); }
+
+/* Rate ring: collected of billed */
+.ov-rate { display: flex; align-items: center; gap: 14px; }
+.ov-ring { --p: 74; width: 64px; height: 64px; border-radius: 999px; flex: none; display: grid; place-items: center; background: conic-gradient(var(--crayon-teal) calc(var(--p) * 1%), var(--background-tertiary) 0); }
+.ov-ring b { width: 48px; height: 48px; border-radius: 999px; background: var(--background-primary); display: grid; place-items: center; font-size: 15px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+/* To do */
+.ov-todo { list-style: none; margin: 0; padding: 0; }
+.ov-todo li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 11px 18px; border-top: 1px solid var(--border-secondary); }
+.ov-todo li:first-child { border-top: 0; }
+.ov-todo .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
+.ov-todo .ic.red { background: var(--crayon-red-soft); color: var(--crayon-red-ink); }
+.ov-todo .ic.orange { background: var(--crayon-orange-soft); color: var(--crayon-orange-ink); }
+.ov-todo .ic.gold { background: var(--crayon-gold-soft); color: var(--crayon-gold-ink); }
+.ov-todo .ic.blue { background: var(--crayon-blue-soft); color: var(--crayon-blue-ink); }
+.ov-todo .ic.violet { background: var(--crayon-violet-soft); color: var(--crayon-violet-ink); }
+.ov-todo .t b { display: block; font-size: 14px; color: var(--text-primary); }
+.ov-todo .t span { font-size: 12.5px; color: var(--text-secondary); }
+.ov-todo .m { font-size: 14px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ov-todo .go { height: 32px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; text-decoration: none; background: var(--background-primary); color: var(--text-primary); white-space: nowrap; }
+.ov-todo .go:hover { background: var(--background-tertiary); }
+.ov-todo li.done { opacity: .6; }
+.ov-pend { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--text-tertiary); border: 1px dashed var(--border-primary); border-radius: 6px; padding: 0 5px; }
+
+/* Horizontal bars list (by grade, by fee) */
+.ov-hb { display: flex; flex-direction: column; gap: 9px; }
+.ov-hb .r { display: grid; grid-template-columns: 92px minmax(0, 1fr) 84px; gap: 10px; align-items: center; font-size: 13px; }
+.ov-hb .r .k { color: var(--text-primary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-hb .r .bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--background-tertiary); }
+.ov-hb .r .bar span { display: block; height: 100%; }
+.ov-hb .r .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; white-space: nowrap; }
+.ov-hb .r .v small { display: block; font-weight: 500; font-size: 11.5px; color: var(--text-tertiary); }
+.ov-hb .r.on .k { color: var(--crayon-gold-ink); }
+
+/* Day close */
+.ov-day .row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text-secondary); }
+.ov-day .row b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ov-day .tot { display: flex; align-items: baseline; gap: 8px; }
+.ov-day .tot b { font-size: 26px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ov-day .tot span { font-size: 13px; color: var(--text-secondary); }
+.ov-day .who { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--border-secondary); }
+
+/* Coming due (next weeks) */
+.ov-weeks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.ov-weeks .w { display: flex; flex-direction: column; gap: 5px; align-items: stretch; text-align: center; }
+.ov-weeks .w .col { height: 70px; display: flex; flex-direction: column; justify-content: flex-end; }
+.ov-weeks .w .col i { display: block; border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--crayon-blue) 70%, var(--background-tertiary)); }
+.ov-weeks .w b { font-size: 12.5px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ov-weeks .w span { font-size: 11.5px; color: var(--text-tertiary); }
+
+/* Recent feed */
+.ov-feed { list-style: none; margin: 0; padding: 0; }
+.ov-feed li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 18px; border-top: 1px solid var(--border-secondary); font-size: 13px; }
+.ov-feed li:first-child { border-top: 0; }
+.ov-feed .t b { display: block; color: var(--text-primary); font-weight: 600; }
+.ov-feed .t span { color: var(--text-tertiary); font-size: 12px; }
+.ov-feed .m { font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-feed .m.neg { color: var(--crayon-red-ink); }
+
+/* ------- Fee structures ------- */
+
+.fs-yr { display: inline-flex; align-items: center; gap: 6px; }
+.fs-yr button { all: unset; cursor: pointer; height: 30px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; }
+.fs-yr button.on { background: var(--crayon-gold-soft); color: var(--crayon-gold-ink); }
+.fs-yr button.new { border: 1px dashed var(--border-primary); color: var(--text-tertiary); }
+.fs-yr button:focus-visible { outline: 2px solid var(--border-focus); }
+
+/* Annual cost per grade, in the band */
+.fs-cost { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 5px; align-items: end; height: 96px; }
+.fs-cost button { all: unset; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 4px; height: 100%; text-align: center; border-radius: 8px; padding: 2px; }
+.fs-cost button .col { display: flex; flex-direction: column-reverse; border-radius: 4px 4px 2px 2px; overflow: hidden; }
+.fs-cost button .col i { display: block; }
+.fs-cost button .g { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.fs-cost button.on { background: var(--crayon-gold-soft); }
+.fs-cost button.on .g { color: var(--crayon-gold-ink); }
+.fs-cost button.gap .col { border: 1px dashed var(--crayon-red); background: transparent; height: 10px; }
+.fs-cost button:focus-visible { outline: 2px solid var(--border-focus); }
+
+/* Type tags (one hue per fee type) */
+.fs-type { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.fs-type i { width: 7px; height: 7px; border-radius: 2px; }
+.fs-type.tuition { background: var(--crayon-teal-soft); color: var(--crayon-teal-ink); }
+.fs-type.tuition i { background: var(--crayon-teal); }
+.fs-type.admission { background: var(--crayon-violet-soft); color: var(--crayon-violet-ink); }
+.fs-type.admission i { background: var(--crayon-violet); }
+.fs-type.exam { background: var(--crayon-orange-soft); color: var(--crayon-orange-ink); }
+.fs-type.exam i { background: var(--crayon-orange); }
+.fs-type.transport { background: var(--crayon-blue-soft); color: var(--crayon-blue-ink); }
+.fs-type.transport i { background: var(--crayon-blue); }
+.fs-type.other { background: var(--crayon-gold-soft); color: var(--crayon-gold-ink); }
+.fs-type.other i { background: var(--crayon-gold); }
+
+/* Grade span: the school's grade ladder with the covered run filled */
+.fs-span { display: flex; flex-direction: column; gap: 4px; min-width: 180px; }
+.fs-span .lad { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
+.fs-span .lad i { height: 10px; border-radius: 2px; background: var(--background-tertiary); }
+.fs-span .lad i.in { background: var(--crayon-gold); }
+.fs-span .t { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+
+.fs-price b { display: block; font-size: 15px; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fs-price span { display: block; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.fs-rules { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.fs-rule { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--background-tertiary); color: var(--text-secondary); white-space: nowrap; }
+.fs-rule.auto { background: var(--crayon-teal-soft); color: var(--crayon-teal-ink); }
+.fs-rule.tax { background: var(--crayon-orange-soft); color: var(--crayon-orange-ink); }
+.fs-rule.copy { background: var(--crayon-gold-soft); color: var(--crayon-gold-ink); }
+.fs-rule.test { background: transparent; border: 1px dashed var(--border-primary); color: var(--text-tertiary); font-style: italic; }
+.fs-use { display: flex; flex-direction: column; gap: 4px; min-width: 120px; }
+.fs-use .bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--background-tertiary); }
+.fs-use .bar span { display: block; height: 100%; }
+.fs-use .n { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+
+/* Price sheet: fees × grades */
+.fs-sheet { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fs-sheet th, .fs-sheet td { padding: 8px 8px; border-bottom: 1px solid var(--border-secondary); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fs-sheet th:first-child, .fs-sheet td:first-child { text-align: left; position: sticky; left: 0; background: var(--background-secondary); min-width: 190px; }
+.fs-sheet thead th { font-size: 11.5px; font-weight: 700; letter-spacing: .03em; color: var(--text-tertiary); text-transform: uppercase; background: var(--background-primary); }
+.fs-sheet thead th:first-child { background: var(--background-primary); }
+.fs-sheet td.na { color: var(--text-tertiary); }
+.fs-sheet td.gap { color: var(--crayon-red-ink); background: color-mix(in srgb, var(--crayon-red-soft) 45%, transparent); }
+.fs-sheet tr.grp td { background: var(--background-primary); font-size: 12px; font-weight: 700; color: var(--text-secondary); text-align: left; }
+.fs-sheet tr.tot td { font-weight: 700; color: var(--text-primary); border-bottom: 0; background: var(--crayon-gold-soft); }
+.fs-sheet tr.tot td:first-child { background: var(--crayon-gold-soft); color: var(--crayon-gold-ink); }
+.fs-sheet td small { display: block; font-size: 11px; color: var(--text-tertiary); font-weight: 500; }
+.fs-sheet col.sel { background: color-mix(in srgb, var(--crayon-gold-soft) 55%, transparent); }
+.fs-scroll { overflow-x: auto; }
+
+/* Version history */
+.fs-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.fs-hist li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 6px 0; font-size: 13px; color: var(--text-secondary); position: relative; }
+.fs-hist li .dot { width: 10px; height: 10px; margin-top: 4px; border-radius: 999px; border: 2px solid var(--crayon-violet-ink); background: var(--background-secondary); box-sizing: border-box; }
+.fs-hist li.now .dot { background: var(--crayon-violet-ink); }
+.fs-hist li b { color: var(--text-primary); }
+
+/* Editor */
+.fs-form { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+.fs-sec { border-radius: 16px; background: var(--background-secondary); border: 1px solid color-mix(in srgb, var(--border-primary) 30%, transparent); padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.fs-sec h3 { margin: 0; font-size: 15px; color: var(--text-primary); }
+.fs-sec h3 small { font-weight: 500; color: var(--text-tertiary); font-size: 12.5px; margin-left: 6px; }
+.fs-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fs-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fs-money { display: flex; align-items: center; height: 40px; border-radius: 10px; border: 1px solid var(--border-primary); background: var(--background-secondary); padding: 0 12px; gap: 8px; }
+.fs-money span { font-size: 13px; font-weight: 600; color: var(--text-tertiary); }
+.fs-money input { all: unset; flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+.fs-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.fs-seg button { all: unset; cursor: pointer; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-secondary); background: var(--background-primary); font-size: 13px; font-weight: 600; color: var(--text-secondary); display: inline-flex; align-items: center; }
+.fs-seg button.on { border-color: var(--crayon-teal); background: color-mix(in srgb, var(--crayon-teal-soft) 60%, var(--background-secondary)); color: var(--crayon-teal-ink); }
+.fs-seg button:focus-visible { outline: 2px solid var(--border-focus); }
+.fs-ladder { display: flex; flex-direction: column; gap: 8px; }
+.fs-ladder .band { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fs-ladder .band > span { width: 86px; font-size: 12px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .03em; }
+.fs-ladder button { all: unset; cursor: pointer; min-width: 40px; height: 32px; padding: 0 8px; box-sizing: border-box; text-align: center; border-radius: 8px; border: 1px solid var(--border-secondary); font-size: 13px; font-weight: 600; color: var(--text-secondary); background: var(--background-primary); display: inline-flex; align-items: center; justify-content: center; }
+.fs-ladder button.on { background: var(--crayon-gold-soft); border-color: var(--crayon-gold); color: var(--crayon-gold-ink); }
+.fs-ladder button:focus-visible { outline: 2px solid var(--border-focus); }
+.fs-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text-secondary); }
+.fs-check b { display: block; color: var(--text-primary); }
+.fs-check input { margin-top: 3px; accent-color: var(--crayon-teal); width: 16px; height: 16px; }
+.fs-preview { display: flex; flex-direction: column; gap: 10px; }
+.fs-preview .big { display: flex; align-items: baseline; gap: 8px; }
+.fs-preview .big b { font-size: 26px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.fs-preview .big span { font-size: 13px; color: var(--text-secondary); }
+.fs-cal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.fs-cal span { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: var(--text-tertiary); }
+.fs-cal span i { width: 100%; height: 18px; border-radius: 4px; background: var(--background-tertiary); }
+.fs-cal span.b i { background: var(--crayon-gold); }
+.fs-cal span.v2 i { background: var(--crayon-violet); }
+.fs-cal span.past i { opacity: .45; }
+
+/* Coming due: a 35-day ribbon from today, a pin per due date (height = money), likely vs at risk */
+.ov-due-sum { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.ov-due-sum > span { display: flex; flex-direction: column; font-size: 12.5px; color: var(--text-secondary); }
+.ov-due-sum b { font-size: 20px; line-height: 26px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ov-due { position: relative; height: 150px; margin: 6px 14px 0 10px; }
+.ov-due .trk { position: absolute; left: 0; right: 0; bottom: 34px; height: 4px; border-radius: 999px; background: var(--background-tertiary); }
+.ov-due .tick { position: absolute; top: 8px; transform: translateX(-50%); font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+.ov-due .tick i { position: absolute; left: 50%; top: -10px; width: 1px; height: 6px; background: var(--border-primary); }
+.ov-due .mon { position: absolute; top: -118px; bottom: -6px; border-left: 1px dashed var(--crayon-gold); padding-left: 4px; font-size: 11px; font-weight: 700; color: var(--crayon-gold-ink); }
+.ov-due .today { position: absolute; left: -10px; top: 8px; font-size: 10.5px; font-weight: 700; color: var(--text-primary); }
+.ov-due .pin { all: unset; cursor: pointer; position: absolute; bottom: 30px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ov-due .pin .stk { width: 18px; display: flex; flex-direction: column; border-radius: 5px 5px 2px 2px; overflow: hidden; order: 2; }
+.ov-due .pin .stk i { display: block; }
+.ov-due .pin .amt { order: 1; font-size: 12px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ov-due .pin .day { order: 3; position: absolute; top: 100%; margin-top: 12px; font-size: 11px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+.ov-due .pin.on .stk { box-shadow: 0 0 0 3px var(--crayon-gold-soft), 0 0 0 4px var(--crayon-gold); }
+.ov-due .pin.on .day { color: var(--crayon-gold-ink); font-weight: 700; }
+.ov-due .pin:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 4px; border-radius: 6px; }
+.ov-due-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 12px; margin-top: 18px; border-radius: 12px; background: var(--background-primary); }
+.ov-due-pick .when b, .ov-due-pick .what b { display: block; font-size: 14px; color: var(--text-primary); }
+.ov-due-pick .when span, .ov-due-pick .what span { font-size: 12px; color: var(--text-secondary); }
+.ov-due-pick .go { height: 32px; padding: 0 12px; border-radius: 10px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; text-decoration: none; background: var(--background-secondary); color: var(--text-primary); white-space: nowrap; }

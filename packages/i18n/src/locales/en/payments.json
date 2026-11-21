@@ -2,137 +2,10 @@
   "title": "Fee Payments",
   "description": "View invoices, make payments, and download receipts",
   "overview": {
-    "finance": "Finance",
-    "selectSchoolTitle": "Select a School",
     "selectSchoolDescription": "Choose a school from the top navigation to view financial data.",
-    "actions": {
-      "bulkInvoice": "Bill students",
-      "bulkInvoiceAria": "Bill students",
-      "recordPayment": "Take a payment",
-      "recordPaymentAria": "Take a payment"
-    },
-    "insight": {
-      "invoiced": "{{amount}} invoiced",
-      "collected": "{{rate}}% collected",
-      "invoiceOverdue": "{{count}} invoice overdue",
-      "invoiceOverdue_other": "{{count}} invoices overdue",
-      "noOverdue": "no overdue"
-    },
-    "filters": {
-      "today": "Today",
-      "week": "This week",
-      "month": "This month",
-      "year": "This year",
-      "or": "or",
-      "fromDate": "From date",
-      "toDate": "To date",
-      "allYears": "All Years",
-      "clear": "Clear",
-      "exportCsv": "Export CSV",
-      "exportCsvAria": "Export invoices as CSV"
-    },
-    "export": {
-      "success": "CSV export downloaded",
-      "failed": "Failed to export CSV"
-    },
-    "alert": {
-      "title": "{{count}} invoices overdue — {{amount}} uncollected",
-      "collectionRate": "Collection rate is {{rate}}%",
-      "agingBucket": "{{count}} invoices in {{bucket}} bucket",
-      "drafts": "{{count}} additional drafts need to be issued",
-      "reviewBilling": "Review billing",
-      "region": "Alerts"
-    },
     "kpi": {
-      "totalInvoiced": "Total Invoiced",
-      "collected": "Collected",
-      "outstanding": "Outstanding",
-      "overdue": "Overdue",
-      "invoiceCount": "{{count}} invoices",
-      "paymentCount": "{{count}} payments",
-      "awaiting": "{{count}} awaiting",
-      "thisMonth": "this month",
-      "region": "Key metrics",
-      "previousBalanceCollected": "Previous dues",
-      "previousBalanceCollectedSub": "Collected; not included in Collected",
-      "invoicedOutstanding": "Invoiced outstanding",
-      "accountBalances": "Account balances (incl. previous dues)",
-      "accountBalancesSub": "{{count}} account with a balance, as of now",
-      "accountBalancesSub_other": "{{count}} accounts with a balance, as of now",
-      "accountBalancesFailed": "Couldn't load. Select to retry.",
-      "loading": "Loading…"
-    },
-    "empty": {
-      "noPaymentsTitle": "No payments yet",
-      "noPaymentsMessage": "Payments will appear here once students start paying.",
-      "noInvoicesTitle": "No invoices yet",
-      "noInvoicesMessage": "Create invoices to start tracking billing activity."
-    },
-    "collection": {
-      "title": "Collection performance",
-      "percentCollected": "{{rate}}% collected",
-      "collected": "Collected",
-      "outstanding": "Outstanding",
-      "overdue": "Overdue",
-      "byFeeType": "By fee type",
-      "typeCount": "{{count}} type",
-      "typeCount_other": "{{count}} types",
-      "showLess": "Show less",
-      "showAll": "Show all ({{count}})",
-      "totalInvoicedThisYear": "Total invoiced this year"
-    },
-    "billingHealth": {
-      "title": "Billing health",
-      "allAccountsCurrent": "All accounts current",
-      "noInvoicesTitle": "No invoices yet",
-      "noInvoicesDescription": "Create your first invoice to see billing health data.",
-      "invoices": "invoices",
-      "invoiceCount": "{{count}} invoice",
-      "invoiceCount_other": "{{count}} invoices",
-      "agingOverview": "Aging overview",
-      "overdueCount": "{{count}} overdue",
-      "agingBucketTitle": "{{bucket}}: {{count}} invoices ({{amount}})",
-      "agingBuckets": {
-        "current": "Current",
-        "days1To30": "1-30 days",
-        "days31To60": "31-60 days",
-        "days61To90": "61-90 days",
-        "days90Plus": "90+ days"
-      },
-      "agingInsight": {
-        "singleBucket": "{{count}} overdue · {{amount}}, all within the {{bucket}} window.",
-        "multipleBuckets": "{{count}} overdue totaling {{amount}}. {{worstCount}} in {{bucket}} need immediate attention."
-      },
-      "noOverdue": "No overdue invoices — all accounts are current.",
-      "paymentMethods": "Payment methods",
-      "noPaymentsRecorded": "No payments recorded yet."
-    },
-    "recent": {
-      "payments": "Recent payments",
-      "invoices": "Recent invoices",
-      "noPayments": "No payments yet.",
-      "noInvoices": "No invoices yet.",
-      "unknown": "Unknown",
-      "due": "due",
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "daysAgo": "{{count}} days ago"
-    },
-    "agreementCoverage": {
-      "title": "Agreement coverage",
-      "studentsCovered": "{{count}} student covered by agreements",
-      "studentsCovered_other": "{{count}} students covered by agreements",
-      "activeAgreements": "{{count}} active agreement",
-      "activeAgreements_other": "{{count}} active agreements",
-      "invoicedViaAgreement": "{{count}} invoices · {{amount}} billed via agreements",
-      "none": "No active agreements",
-      "studentsCoveredLabel": "Students covered",
-      "activeAgreementsLabel": "Active agreements",
-      "invoicedViaAgreementLabel": "Invoiced via agreement",
-      "invoicedCount": "{{count}} invoice",
-      "invoicedCount_other": "{{count}} invoices"
-    },
-    "partialFigures": "Partial figures: the server stopped at its row limit, so some totals here are too low."
+      "region": "Key metrics"
+    }
   },
   "invoices": {
     "title": "Invoices",
@@ -736,9 +609,6 @@
     }
   },
   "feeStructure": {
-    "kpi": {
-      "region": "Key metrics"
-    },
     "title": "Fee Structures",
     "description": "Configure fee types and amounts for your school",
     "addFee": "Add Fee Structure",
@@ -755,99 +625,11 @@
     "allGrades": "All Grades",
     "effectiveFrom": "Effective From",
     "effectiveTo": "Effective Until",
-    "academicYear": "Academic Year",
     "noFeeStructures": "No fee structures configured",
     "noFeeStructuresDescription": "Add your school's fee structures to start generating invoices.",
     "created": "Fee structure created successfully",
     "updated": "Fee structure updated successfully",
     "deleted": "Fee structure deleted successfully",
-    "createFailed": "Failed to create fee structure",
-    "updateFailed": "Failed to update fee structure",
-    "deleteFailed": "Failed to delete fee structure",
-    "selectSchool": "Select a school to manage fee structures.",
-    "loadFailed": "Failed to load fee structures",
-    "connectionRetry": "Please check your connection and try again.",
-    "autoApplyBanner": "Fee structures with auto-apply on enrollment will automatically generate obligations when a student is enrolled.",
-    "stats": {
-      "totalStructures": "Total Structures",
-      "autoApply": "Auto-Apply",
-      "feeTypes": "Fee Types",
-      "maxFee": "Max Fee"
-    },
-    "filters": {
-      "all": "All",
-      "active": "Active",
-      "inactive": "Inactive"
-    },
-    "autoApplyOnEnrollment": "Auto-apply on enrollment",
-    "closeForm": "Close fee structure form",
-    "sections": {
-      "basicInfo": "Basic Info",
-      "pricing": "Pricing",
-      "scope": "Scope",
-      "enrollmentRules": "Enrollment Rules",
-      "effectivePeriod": "Effective Period"
-    },
-    "fields": {
-      "name": "Name",
-      "description": "Description",
-      "type": "Type",
-      "academicYear": "Academic Year",
-      "amount": "Amount",
-      "frequency": "Frequency",
-      "taxType": "Tax Type",
-      "taxRate": "Tax Rate (%)",
-      "gradeLevels": "Grade Levels",
-      "effectiveFrom": "Effective From",
-      "effectiveTo": "Effective To"
-    },
-    "placeholders": {
-      "name": "e.g. Annual Tuition Fee",
-      "description": "Optional description",
-      "selectYear": "Select year..."
-    },
-    "academicYearStatus": {
-      "current": "Current",
-      "planning": "Planning",
-      "noneConfigured": "No academic years configured."
-    },
-    "taxTypes": {
-      "none": "None"
-    },
-    "enrollment": {
-      "proRateOnMidTermEntry": "Pro-rate on mid-term entry",
-      "proRateHelp": "When enabled, fees are automatically calculated proportionally for students enrolling mid-term."
-    },
-    "dateHelp": {
-      "gregorianStorage": "Dates are displayed in Gregorian (AD). The system stores all dates in AD format.",
-      "dualBs": "Bikram Sambat equivalents are shown where applicable."
-    },
-    "gradeSelect": {
-      "placeholder": "Select grade levels...",
-      "selectedCount": "{{count}} grade selected",
-      "selectedCount_other": "{{count}} grades selected",
-      "gradeLabel": "Grade {{grade}}",
-      "removeGradeAria": "Remove grade {{grade}}"
-    },
-    "validation": {
-      "nameRequired": "Name is required",
-      "nameMax": "Name must be 100 characters or fewer",
-      "descriptionMax": "Description must be 255 characters or fewer",
-      "amountRequired": "Amount is required",
-      "amountMin": "Amount cannot be negative",
-      "amountMax": "Amount cannot exceed 10,000,000",
-      "taxRateMin": "Tax rate cannot be negative",
-      "taxRateMax": "Tax rate cannot exceed 100%",
-      "effectiveFromRequired": "Effective start date is required",
-      "academicYearRequired": "Academic year is required",
-      "effectiveToAfterFrom": "Effective end date must be after the start date"
-    },
-    "editAria": "Edit fee structure",
-    "deleteAria": "Delete fee structure",
-    "deleteTitle": "Delete Fee Structure",
-    "deleteMessage": "Are you sure you want to delete {{feeName}}? This action is irreversible and cannot be undone.",
-    "deleting": "Deleting...",
-    "confirmDelete": "Confirm Delete",
     "types": {
       "tuition": "Tuition",
       "admission": "Admission",
@@ -1527,9 +1309,6 @@
     "acknowledgedHint": "Acknowledged — click to undo",
     "dismiss": "Dismiss",
     "emptyTitle": "You’re all caught up.",
-    "domains": {
-      "finance": "Finance"
-    },
     "selection": {
       "aria": "Selection actions",
       "selected": "{{count}} selected",
@@ -3218,6 +2997,567 @@
       "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
       "failed": "Previous dues could not be saved. Try again.",
       "revise": "Changes previous dues from {{from}} to {{to}}."
+    }
+  },
+  "feesPage": {
+    "title": "Fee structures",
+    "band": "What a year at school costs",
+    "newFee": "New fee",
+    "year": {
+      "label": "Year",
+      "current": "Current",
+      "closed": "Closed",
+      "change": "Academic year {{year}}, {{state}}. Change year",
+      "for": "fees for {{year}}"
+    },
+    "cost": {
+      "label": "A year at school",
+      "unit": "by grade, fees every child pays",
+      "grades": "A year at school by grade",
+      "caption": "Pick a grade to see only its fees",
+      "picked": "{{grade}}: {{amount}} a year",
+      "bar": "{{grade}}: {{amount}} a year",
+      "barNoTuition": "{{grade}}: {{amount}} a year, no tuition fee"
+    },
+    "billed": {
+      "label": "Billed from these fees",
+      "unit": "this year · {{pct}}% paid",
+      "caption": "{{inUse}} fees in use · {{changed}} changed price · {{enrolment}} added on enrolment",
+      "estimate": "Paid per fee is an estimate until the server allocates payments to fees"
+    },
+    "flags": {
+      "label": "Tidy up",
+      "caption": "Pick one to see those fees",
+      "none": "Nothing to tidy up",
+      "copies_one": "copy of a fee that already exists",
+      "copies_other": "copies of fees that already exist",
+      "noTuition": "grades with no tuition fee ({{grades}})",
+      "test": "test fees from automated runs",
+      "short": {
+        "copies": "copies",
+        "no_tuition": "tuition by grade",
+        "test": "test fees",
+        "never_billed": "never billed"
+      },
+      "noTuitionMore": "grades with no tuition fee ({{grades}} and {{count}} more)"
+    },
+    "groups": {
+      "tuition": "Tuition",
+      "admission": "Admission",
+      "exam": "Exams",
+      "transport": "Transport",
+      "other": "Other"
+    },
+    "toolbar": {
+      "search": "Fee name",
+      "type": "Type",
+      "anyType": "Any type",
+      "grade": "Grade",
+      "anyGrade": "Any grade",
+      "view": "Show as",
+      "byFee": "By fee",
+      "sheet": "Price sheet"
+    },
+    "chips": {
+      "label": "Fees",
+      "in_use": "In use",
+      "on_enrolment": "Added on enrolment",
+      "never_billed": "Never billed",
+      "retired": "Retired",
+      "all": "All"
+    },
+    "showing": {
+      "search": "Search results, every fee of the year",
+      "flag": "Showing {{what}}",
+      "chip": "Showing {{what}}, grouped by type"
+    },
+    "table": {
+      "fee": "Fee",
+      "price": "Price",
+      "grades": "Grades",
+      "since": "Since",
+      "billed": "Billed this year",
+      "allGrades": "All grades",
+      "groupSum_one": "· 1 fee · billed {{billed}}",
+      "groupSum_other": "· {{count}} fees · billed {{billed}}",
+      "version": "v{{version}} · was {{was}}",
+      "billedBar": "Billed {{billed}}, paid {{paid}}",
+      "billedLine_one": "{{billed}} · 1 child · {{pct}}% paid",
+      "billedLine_other": "{{billed}} · {{count}} children · {{pct}}% paid",
+      "draftsOnly_one": "1 draft, not sent",
+      "draftsOnly_other": "{{count}} drafts, not sent",
+      "neverBilled": "Never billed"
+    },
+    "per": {
+      "monthly": "a month",
+      "quarterly": "a quarter",
+      "annual": "a year",
+      "one_time": "once",
+      "yearly": "{{amount}} a year"
+    },
+    "tags": {
+      "onEnrolment": "Added on enrolment",
+      "newOnly": "New admissions only",
+      "optIn": "Opt in",
+      "tax": "{{type}} {{rate}}%",
+      "copies_one": "1 copy",
+      "copies_other": "{{count}} copies",
+      "test": "Test record",
+      "retired": "Retired"
+    },
+    "quick": {
+      "label": "Fee quick look",
+      "close": "Close",
+      "once": "Billed once per child",
+      "year": "{{amount}} a year per child",
+      "fourBills": "4 bills a year",
+      "who": "Who pays it",
+      "everyChild": "every child",
+      "whenBilled": "when billed",
+      "proRate": "Part of it for a late start",
+      "thisYear": "This year",
+      "billedTo_one": "Billed to 1 child",
+      "billedTo_other": "Billed to {{count}} children",
+      "paid": "Paid",
+      "estimate": "estimate",
+      "drafts_one": "1 draft not sent",
+      "drafts_other": "{{count}} drafts not sent",
+      "agreements": "On agreements instead",
+      "agreementsCount_one": "1 agreement · {{children}} children",
+      "agreementsCount_other": "{{count}} agreements · {{children}} children",
+      "none": "none",
+      "history": "Price history",
+      "from": "from {{date}}",
+      "now": "now",
+      "edit": "Edit",
+      "retire": "Retire",
+      "delete": "Delete",
+      "restore": "Bring back",
+      "copies_one": "Retire 1 extra copy",
+      "copies_other": "Retire {{count}} extra copies",
+      "noteTest": "Looks like a test record. If it never billed anyone, delete it so it never reaches a family.",
+      "noteCopies_one": "This fee exists twice. A family can be billed for both: keep one and retire the extra copy.",
+      "noteCopies_other": "This fee exists {{count}} times. A family can be billed for more than one: keep one and retire the extra copies.",
+      "noteQuarterly": "Quarterly bills 4 times a year. Billing by the school's own terms needs the backend (edforge#1515).",
+      "noteTax": "This fee carries tax, so an agreement can't give it a special price.",
+      "noteRetired": "Retired: no new bills. Every bill it made stays.",
+      "price": "Change price",
+      "replaced": "replaced from {{date}}"
+    },
+    "dialog": {
+      "cancel": "Cancel",
+      "reason": "Why",
+      "reasonRequired": "Say why in at least 5 characters",
+      "failed": "That didn't work. Try again.",
+      "notCurrent": "Someone changed this fee meanwhile. Reload the page and try again.",
+      "retireTitle": "Retire {{name}}?",
+      "retireSub_one": "No new bills will use it. The {{count}} invoice it made ({{billed}}) stays as it is.",
+      "retireSub_other": "No new bills will use it. The {{count}} invoices it made ({{billed}}) stay as they are.",
+      "retireConfirm": "Retire",
+      "retireDone": "{{name}} retired",
+      "copiesTitle": "Retire the extra copies of {{name}}?",
+      "copiesSub_one": "The copy new bills use stays. 1 extra copy is retired; bills it already made stay.",
+      "copiesSub_other": "The copy new bills use stays. {{count}} extra copies are retired; bills they already made stay.",
+      "copiesConfirm": "Retire extra copies",
+      "copiesDone": "Extra copies of {{name}} retired",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteSub": "It never billed anyone, so nothing else changes.",
+      "deleteConfirm": "Delete",
+      "deleteDone": "{{name}} deleted",
+      "restoreTitle": "Bring back {{name}}?",
+      "restoreSub": "New bills can use it again.",
+      "restoreConfirm": "Bring back",
+      "restoreDone": "{{name}} is back",
+      "copies_one": "This acts on the fee's one copy.",
+      "copies_other": "This acts on all {{count}} copies of the fee.",
+      "drafts_one": "1 draft still carries this fee. It is not changed.",
+      "drafts_other": "{{count}} drafts still carry this fee. They are not changed."
+    },
+    "empty": {
+      "loading": "Loading fees…",
+      "error": "The fees couldn't be loaded.",
+      "retry": "Try again",
+      "none": "No fees for {{year}} yet.",
+      "filtered": "No fees match.",
+      "clear": "Show every fee"
+    },
+    "sheet": {
+      "per": "Amounts per",
+      "year": "A year",
+      "term": "A term",
+      "month": "A month",
+      "caption": "What a child in each grade pays",
+      "print": "Print fee schedule",
+      "title": "Price sheet: fees by grade",
+      "perYear": "{{amount}} / year",
+      "optIn": "opt in, not in the totals",
+      "none": "none",
+      "total": {
+        "year": "A year at school",
+        "term": "A term at school",
+        "month": "A month at school"
+      },
+      "totalSub": "every child pays",
+      "totalSpread": "yearly fees spread evenly",
+      "note": "Not in the totals: admission for a new child, transport by zone, uniform when ordered. Tax is included. Discounts and scholarships come off each family's bill, not this sheet.",
+      "printTitle": "Fee schedule {{year}}",
+      "printSub": "Printed {{date}} · amounts {{per}}",
+      "popup": "Allow pop-ups for this site to print the fee schedule."
+    }
+  },
+  "feeForm": {
+    "loading": "Loading the fee…",
+    "notFound": "This fee doesn't exist or was deleted.",
+    "newTitle": "New fee for {{year}}",
+    "newSub": "It goes on the price list and on the next bills of the children it covers.",
+    "editTitle": "Edit {{name}}",
+    "editSub": "Name, grades, who pays and when. The price changes only through Change price, which keeps the old price on bills already made.",
+    "what": "What it is",
+    "name": "Name",
+    "nameHelp": "Families see this on bills and the fee schedule",
+    "description": "Description",
+    "optional": "optional",
+    "type": "Type",
+    "typeLocked": "The type can't change once a fee exists.",
+    "types": {
+      "tuition": "Tuition",
+      "admission": "Admission",
+      "exam": "Exams",
+      "transport": "Transport",
+      "library": "Library",
+      "lab": "Lab",
+      "hostel": "Hostel",
+      "uniform": "Uniform",
+      "miscellaneous": "Other"
+    },
+    "price": "Price",
+    "amount": "Amount",
+    "amountLocked": "Use Change price to change it",
+    "often": "How often",
+    "freq": {
+      "monthly": "Every month",
+      "quarterly": "4 times a year",
+      "annual": "Once a year",
+      "one_time": "Once"
+    },
+    "tax": "Tax",
+    "taxHelp": "Most school fees carry no VAT. A fee with VAT can't get a special price in an agreement.",
+    "taxTypes": {
+      "none": "No tax",
+      "VAT": "VAT 13%",
+      "PAN": "PAN bill, no VAT"
+    },
+    "changePriceLink": "Change price…",
+    "who": "Who pays it",
+    "whoSub_one": "1 child now",
+    "whoSub_other": "{{count}} children now",
+    "allGrades": "Every grade",
+    "grades": "Grades",
+    "children_one": "1 child",
+    "children_other": "{{count}} children",
+    "chosen": "Families choose this fee (a zone, a room, an order): it is billed only to the children picked on the bill.",
+    "newOnly": "New admissions only",
+    "newOnlyHelp": "Billed to children who join the school, not to those moving up a grade",
+    "when": "When",
+    "year": "Academic year",
+    "from": "From",
+    "to": "Until",
+    "autoApply": "Add it when a child enrols",
+    "autoApplyHelp": "A child who joins mid-year gets this fee on their first bill",
+    "proRate": "Charge part of it for a late start",
+    "proRateHelp": {
+      "monthly": "A child who joins mid-month pays for the days left. Only new admissions and transfers.",
+      "quarterly": "A child who joins mid-quarter pays for the part left. Only new admissions and transfers.",
+      "annual": "A child who joins mid-year pays for the part of the year left. Only new admissions and transfers.",
+      "one_time": "A one-time fee is always billed in full."
+    },
+    "preview": "What a family pays",
+    "perYear": "a year per child",
+    "once": "once per child",
+    "billsIn": "Billed in {{months}}",
+    "perBill": "Each bill",
+    "childrenIn": "Children it covers now",
+    "restOfYear_one": "From {{from}}, 1 bill",
+    "restOfYear_other": "From {{from}}, {{count}} bills",
+    "dupTitle": "{{name}} already exists",
+    "dupSub": "The same fee at {{amount}}, since {{date}}. A second copy bills these children twice.",
+    "changeInstead": "Change its price instead",
+    "addAnyway": "Add anyway",
+    "add": "Add fee",
+    "save": "Save",
+    "cancel": "Cancel",
+    "fix": "Fix the fields marked above.",
+    "failed": "That didn't save. Try again.",
+    "duplicateServer": "The school already has exactly this fee.",
+    "notCurrent": "Someone changed this fee meanwhile. Reload and try again.",
+    "created": "{{name}} added",
+    "updated": "{{name}} saved",
+    "errors": {
+      "nameRequired": "Give the fee a name",
+      "nameMax": "At most 200 characters",
+      "descriptionMax": "At most 1,000 characters",
+      "amountRequired": "Enter an amount above 0",
+      "amountMax": "At most 1,00,00,000",
+      "amountDecimals": "At most 2 decimal places",
+      "gradesRequired": "Pick at least one grade, or Every grade",
+      "yearRequired": "Pick the academic year",
+      "fromRequired": "Pick when it starts",
+      "toAfterFrom": "Must be after the start"
+    }
+  },
+  "priceChange": {
+    "title": "Change the price of {{name}}",
+    "meta_one": "v{{version}} since {{date}} · billed to 1 child this year",
+    "meta_other": "v{{version}} since {{date}} · billed to {{count}} children this year",
+    "newPrice": "New price",
+    "now": "Now",
+    "new": "New",
+    "quick": "Quick",
+    "per": {
+      "monthly": "a month",
+      "quarterly": "a quarter",
+      "annual": "a year",
+      "one_time": "once"
+    },
+    "diff": "{{sign}}{{amount}} · {{sign}}{{pct}}%",
+    "from": "From",
+    "fromHelp": "The first day of a month not billed yet, so no bill mixes two prices. A later month needs the backend (edforge#1512).",
+    "fromMonth": "{{month}} 1",
+    "nextBills": "next bills",
+    "why": "Why",
+    "whyHelp": "Kept with the price history; families see only the new price",
+    "yearTitle": "The year, month by month",
+    "yearAria": "{{before}} until {{month}}, then {{after}}",
+    "faded": "Faded: already billed",
+    "changes": "What changes",
+    "keepIssued_one": "1 invoice already issued keeps {{amount}}.",
+    "keepIssued_other": "{{count}} invoices already issued keep {{amount}}.",
+    "keepIssuedSub": "Nothing a family has been billed changes.",
+    "nextBills2": "Bills from {{month}} use {{amount}}.",
+    "extra_one": "1 child, {{bills}} bills left: about {{amount}} {{dir}} this year.",
+    "extra_other": "{{count}} children, {{bills}} bills left: about {{amount}} {{dir}} this year.",
+    "more": "more",
+    "less": "less",
+    "drafts_one": "1 draft is still at {{amount}}.",
+    "drafts_other": "{{count}} drafts are still at {{amount}}.",
+    "draftsSub": "Re-price or cancel them in Invoices, or they go out at the old price.",
+    "agreements_one": "1 child on an agreement keeps the agreed amount.",
+    "agreements_other": "{{count}} children on agreements keep the agreed amount.",
+    "noAgreements": "No agreement replaces this fee.",
+    "blocks": {
+      "amount": "Enter a new price above 0",
+      "reason": "Say why in at least 5 characters",
+      "later": "A price from {{month}} 1 needs the backend. Pick the next bills, or wait for edforge#1512.",
+      "billedAhead_one": "1 invoice is already made for {{month}} or later. Today a new price applies at once, so it can't start from {{month}} 1.",
+      "billedAhead_other": "{{count}} invoices are already made for {{month}} or later. Today a new price applies at once, so it can't start from {{month}} 1.",
+      "inactive": "This fee is retired. Bring it back first."
+    },
+    "errors": {
+      "amount": "Enter a new price above 0, at most 2 decimals",
+      "reason": "Say why in at least 5 characters"
+    },
+    "submit": "Change price from {{month}} 1",
+    "submitNoMonth": "Change price",
+    "cancel": "Cancel",
+    "footnote": "Anyone who can edit billing can change a price. The reason and who changed it are kept in the price history. A fee billed this year can be retired, not deleted.",
+    "laterFeature": "A new price from a later month",
+    "notCurrent": "Someone changed this fee meanwhile. Reload and try again.",
+    "failed": "That didn't save. Try again.",
+    "done": "{{name}} is {{amount}} from {{month}} 1",
+    "metaCounting": "v{{version}} since {{date}} · counting this year's bills…",
+    "counting": "Counting this year's bills for this fee…"
+  },
+  "overviewPage": {
+    "title": "Finance overview",
+    "band": "Money in, billing, and what is owed",
+    "error": "The overview couldn't be loaded.",
+    "retry": "Try again",
+    "year": {
+      "label": "Year",
+      "current": "Current",
+      "closed": "Closed",
+      "change": "Academic year {{year}}, {{state}}. Change year"
+    },
+    "today": "Today",
+    "showing": "Showing",
+    "actions": "Actions",
+    "takePayment": "Take a payment",
+    "bill": "Bill students",
+    "period": {
+      "year": "all of {{year}} so far",
+      "today": "today, {{date}}",
+      "yearEnded": "all of {{year}}"
+    },
+    "strip": {
+      "label": "Month",
+      "now": "Now",
+      "allYear": "All year",
+      "billed": "Billed that month",
+      "paid": "Paid on those bills so far",
+      "percent": "% paid",
+      "aria": "{{month}}: billed {{billed}}, {{pct}}% paid",
+      "later": "{{month}}: not started",
+      "allAria": "The whole year: billed {{billed}}, {{pct}}% paid"
+    },
+    "in": {
+      "label": "Money in · {{period}}",
+      "unit_one": "1 payment",
+      "unit_other": "{{count}} payments",
+      "cheques": "Counts cheques before they clear",
+      "none": "Nothing received"
+    },
+    "methods": {
+      "cash": "Cash",
+      "bank_transfer": "Bank",
+      "cheque": "Cheque",
+      "online": "eSewa, Khalti and cards"
+    },
+    "billed": {
+      "label": "Billed · {{period}}",
+      "unit_one": "1 invoice",
+      "unit_other": "{{count}} invoices",
+      "discounts": "after {{amount}} discounts",
+      "caption": "{{pct}}% of these bills is paid",
+      "none": "Nothing billed",
+      "noneToday": "Nothing billed today",
+      "ring": "{{pct}} percent of these bills is paid"
+    },
+    "owed": {
+      "label": "Owed now",
+      "unit": "on {{count}} of {{total}} accounts",
+      "notDue": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60",
+      "d60plus": "60+",
+      "previous": "Previous dues",
+      "ahead_one": "Paid ahead: {{amount}} by 1 family",
+      "ahead_other": "Paid ahead: {{amount}} by {{count}} families",
+      "link": "Student accounts →"
+    },
+    "needs": {
+      "title": "Needs you",
+      "sub": "most money first",
+      "loading": "Working out what needs you…",
+      "none": "Nothing needs you right now.",
+      "estimate": "estimate",
+      "late": {
+        "title_one": "1 child is late",
+        "title_other": "{{count}} children are late",
+        "sub": "{{over60}} over 60 days · oldest {{oldest}} days",
+        "subPrev": "{{over60}} over 60 days · oldest {{oldest}} days · plus {{previous}} previous dues on {{previousCount}} accounts",
+        "go": "Show them"
+      },
+      "drafts": {
+        "title_one": "1 draft not sent",
+        "title_other": "{{count}} drafts not sent",
+        "sub": "Families can't see them until they are issued",
+        "go": "Open drafts"
+      },
+      "unbilled": {
+        "title_one": "1 child not billed this month",
+        "title_other": "{{count}} children not billed this month",
+        "sub": "A monthly fee applies to them and no invoice was made this month",
+        "go": "Bill them"
+      },
+      "twice": {
+        "title_one": "1 child looks billed twice",
+        "title_other": "{{count}} children look billed twice",
+        "sub": "The same fee billed more than once",
+        "go": "Review"
+      },
+      "agreements": {
+        "title_one": "1 agreement is behind",
+        "title_other": "{{count}} agreements are behind",
+        "sub": "An invoice it priced is late",
+        "go": "Agreements"
+      },
+      "nextYear": {
+        "title": "Fees for {{year}} are not set up",
+        "sub": "Set them before the year starts",
+        "go": "Set up {{year}}"
+      }
+    },
+    "grades": {
+      "title": "Late money by grade",
+      "more_one": "+1 more grade",
+      "more_other": "+{{count}} more grades",
+      "all": "All grades →",
+      "aria": "{{grade}}: {{late}} late of {{owed}} owed",
+      "of": "of {{owed}}",
+      "late": "Late",
+      "notLate": "Owed, not late",
+      "none": "Nothing is late",
+      "loading": "Loading…"
+    },
+    "byFee": {
+      "title": "By fee · {{year}} so far",
+      "sub": "paid of billed",
+      "link": "Fee structures →",
+      "aria": "{{paid}} paid of {{billed}} billed, {{pct}}%",
+      "of": "{{paid}} of {{billed}}",
+      "estimate": "Paid per fee is an estimate until the server allocates payments to fees",
+      "none": "Nothing billed yet",
+      "loading": "Loading…"
+    },
+    "due": {
+      "title": "Coming due",
+      "sub": "the next five weeks, from today",
+      "link": "Invoices by due date →",
+      "loading": "Loading…",
+      "none": "Nothing falls due in the next five weeks.",
+      "total": "falls due by {{date}}",
+      "pins": "Due dates in the next five weeks",
+      "week_one": "+1 wk",
+      "week_other": "+{{count}} wk",
+      "today": "Today",
+      "pin_one": "{{date}}: {{amount}} from 1 child",
+      "pin_other": "{{date}}: {{amount}} from {{count}} children",
+      "dueToday": "due today",
+      "inDays_one": "in 1 day",
+      "inDays_other": "in {{count}} days",
+      "who_one": "1 child · {{invoices}} invoices",
+      "who_other": "{{count}} children · {{invoices}} invoices",
+      "see": "See them"
+    },
+    "counter": {
+      "title": "Today at the counter",
+      "loading": "Loading…",
+      "count_one": "1 payment",
+      "count_other": "{{count}} payments",
+      "none": "Nothing taken yet today.",
+      "notCleared": "not cleared yet",
+      "refunds_one": "1 refund",
+      "refunds_other": "{{count}} refunds",
+      "person": "Staff member {{n}} · {{count}}",
+      "online": "Paid online",
+      "close": "Close my drawer",
+      "payments": "Today's payments →",
+      "drawer": "Cash that should be in the drawer: {{amount}} (cash taken less cash refunded today). Names of who took each payment come with edforge#1507."
+    },
+    "latest": {
+      "title": "Latest",
+      "sub": "payments and bills",
+      "link": "Payments →",
+      "loading": "Loading…",
+      "none": "Nothing yet this year.",
+      "unnamed": "Unnamed",
+      "billed": "invoice {{number}}",
+      "billedAmount": "{{amount}} billed"
+    },
+    "agreements": {
+      "title": "Agreements",
+      "sub": "special terms in force",
+      "link": "Agreements →",
+      "loading": "Loading…",
+      "inForce": "In force",
+      "inForceValue_one": "1 · {{children}} children",
+      "inForceValue_other": "{{count}} · {{children}} children",
+      "billed": "Billed under them",
+      "collected": "Collected on them",
+      "behind": "Behind",
+      "behindValue_one": "1 · {{amount}}",
+      "behindValue_other": "{{count}} · {{amount}}",
+      "none": "none"
     }
   }
 }
