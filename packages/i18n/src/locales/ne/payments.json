@@ -2878,5 +2878,81 @@
       "page": "पृष्ठ {{page}}",
       "nav": "पृष्ठहरू"
     }
+  },
+  "agreementPage": {
+    "back": "सम्झौताहरू",
+    "version": "संस्करण {{version}}",
+    "paidBy": "{{name}} ले तिर्छन्",
+    "children_one": "{{count}} विद्यार्थी",
+    "children_other": "{{count}} विद्यार्थी",
+    "replaces": "{{fees}} बदल्छ",
+    "approvedBy": "{{name}} ले स्वीकृत · {{date}}",
+    "actions": {
+      "pay": "भुक्तानी लिनुहोस्",
+      "invoices": "बिलहरू",
+      "letter": "पत्र PDF",
+      "letterPending": "सम्झौता पत्र PDF",
+      "activate": "स्वीकृत गरी सुरु गर्नुहोस्",
+      "more": "थप कार्य"
+    },
+    "band": {
+      "label": "यो सम्झौताको अवधि र रकम",
+      "term": "अवधि",
+      "termDays": "{{days}} मध्ये {{day}} औं दिन · {{left}} दिन बाँकी",
+      "termUpcoming": "{{date}} देखि सुरु",
+      "termEnded": "{{date}} मा सकियो",
+      "money": "सहमत रकम",
+      "moneyUnit_one": "{{count}} बिलमा {{billed}} बिल",
+      "moneyUnit_other": "{{count}} बिलमा {{billed}} बिल",
+      "moneyDraft": "स्वीकृत नभएसम्म केही बिल हुँदैन",
+      "moneyCaption": "उठेको {{collected}} · {{percent}}% · बाँकी {{owed}} · बिल हुन बाँकी {{notBilled}}",
+      "moneyBar": "उठेको {{collected}}, बाँकी {{owed}}, बिल हुन बाँकी {{notBilled}}",
+      "standard": "मानक शुल्कसँग तुलना",
+      "standardUnit": "मानकभन्दा कम · {{percent}}% छुट",
+      "standardAbove": "मानकभन्दा बढी",
+      "standardCaption": "उही शुल्क र अवधिको मानक: {{standard}} (अनुमान)",
+      "standardNone": "यी शुल्कको मानक भेटिएन",
+      "standardBar": "सहमत {{agreed}} मानक {{standard}} को {{percent}}% हो"
+    },
+    "kids": {
+      "title": "विद्यार्थीहरू",
+      "sub": "{{total}} मा हरेक विद्यार्थीको भाग",
+      "share": "{{percent}}% भाग",
+      "standard": "मानक {{amount}}",
+      "paid": "{{paid}} तिरेको",
+      "paidOwed": "{{paid}} तिरेको · {{owed}} बाँकी",
+      "notBilled": "अहिलेसम्म बिल छैन",
+      "account": "खाता",
+      "take": "{{amount}} लिनुहोस्",
+      "unnamed": "नाम भेटिएन"
+    },
+    "replacesCard": {
+      "title": "यसले के बदल्छ",
+      "sub": "मानक भनेको शुल्क संरचनाले यस अवधिमा हरेक विद्यार्थीलाई बिल गर्ने रकम हो",
+      "child": "विद्यार्थी",
+      "fee": "शुल्क",
+      "rate": "मानक दर",
+      "term": "मानक, अवधि",
+      "agreed": "सहमत",
+      "off": "छुट",
+      "rateLine": "{{rate}} × {{cycles}}",
+      "noFee": "यो विद्यार्थीको मानक शुल्क छैन",
+      "whole": "पूरा सम्झौता",
+      "estimate": "हरेक विद्यार्थीको कक्षाको शुल्क संरचनाबाट अनुमान; एउटै शुल्कका धेरै दर (रुट) भए सबैभन्दा कम लिइएको छ। सर्भरले ठ्याक्कै रकम पठाउनेछ।"
+    },
+    "payments": {
+      "title": "यसका बिलमा भुक्तानी",
+      "none": "अहिलेसम्म भुक्तानी छैन।",
+      "receipt": "रसिद"
+    },
+    "next": {
+      "title": "अब",
+      "collect": "परिवारबाट {{amount}} उठाउनुहोस्।",
+      "collectOne": "{{name}} को {{amount}} उठाउनुहोस्।",
+      "bill": "यस अन्तर्गत {{amount}} बिल गर्न बाँकी।",
+      "billed": "थप बिल गर्नु छैन: सबै विद्यार्थीको अवधिको बिल भइसक्यो।",
+      "ends": "{{date}} मा, {{count}} दिनमा सकिन्छ। परिवारले निरन्तरता दिने भए त्यसअघि नवीकरण गर्नुहोस्।",
+      "approve": "स्वीकृतिको प्रतीक्षामा। स्वीकृत नभएसम्म केही बिल हुँदैन।"
+    }
   }
 }

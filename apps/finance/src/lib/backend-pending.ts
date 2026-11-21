@@ -23,5 +23,6 @@ export type PendingEndpoint =
   | 'POST /finance/schools/:s/invoices/:id/restore · undo a cancel'
   | 'GET /finance/schools/:s/reports/monthly · month report'
   | 'POST /finance/schools/:s/payments/day-close · count and close the day'
+  | 'GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'
 
 export const { backendPending, resetBackendPendingForTest } = createBackendPending<PendingEndpoint>()

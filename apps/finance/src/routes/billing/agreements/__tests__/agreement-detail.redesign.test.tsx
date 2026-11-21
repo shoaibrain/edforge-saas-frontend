@@ -55,6 +55,9 @@ vi.mock('@edforge/finance-services', () => ({
   useAgreementVersions: () => ({ data: [] }),
   useActivateAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useFeeStructures: () => ({ data: [] }),
+  useSchoolPaymentHistory: () => ({ data: [] }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -100,19 +103,17 @@ describe('Agreement page — redesign', () => {
   it('leads with the agreement figures from the students\' progress', () => {
     h.agreement = { ...ACTIVE }
     render(<AgreementDetailPage />)
-    const band = screen.getByLabelText('agreement.page.figures.label')
-    expect(within(band).getByText('agreement.page.figures.agreed')).toBeInTheDocument()
+    const band = screen.getByLabelText('agreementPage.band.label')
+    expect(within(band).getByText('agreementPage.band.money')).toBeInTheDocument()
     expect(within(band).getByText(/17,000/)).toBeInTheDocument()
     expect(within(band).getByText(/"percent":85/)).toBeInTheDocument()
     expect(within(band).getByText(/3,000/)).toBeInTheDocument()
   })
 
-  it('offers Record payment only for the student who owes, and says who is paid in full', () => {
+  it('offers Take a payment only for the student who owes, and says who is paid in full', () => {
     h.agreement = { ...ACTIVE }
     render(<AgreementDetailPage />)
-    const record = screen.getAllByRole('link', { name: /studentAccount\.page\.recordPayment/ })
-    expect(record).toHaveLength(1)
-    expect(record[0].getAttribute('href')).toBe('/payments/record?studentId=stu-b&studentName=Aashik+Chaudhary')
+    expect(screen.getAllByRole('button', { name: /agreementPage\.kids\.take/ })).toHaveLength(1)
     expect(screen.getByText('agreement.page.students.paidInFull')).toBeInTheDocument()
     for (const link of screen.getAllByRole('link', { name: 'Aadesh Chaudhary' })) expect(link).toHaveAttribute('href', '/accounts/stu-a')
   })
@@ -143,13 +144,13 @@ describe('Agreement page — redesign', () => {
     expect(screen.getByText(/agreement\.page\.banner\.cancelledTitle/)).toBeInTheDocument()
     expect(screen.getByText(/agreement\.page\.banner\.afterDays:\{"count":61\}/)).toBeInTheDocument()
     expect(screen.getByText(/agreement\.page\.banner\.keptInvoices:\{"count":2\}/)).toBeInTheDocument()
-    expect(screen.getByText('agreement.page.figures.stillOwed')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /recordPayment/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'agreement.page.menu.more' }))
+    expect(screen.getByLabelText('agreementPage.band.label')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /agreementPage\.kids\.take/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'agreementPage.actions.more' }))
     expect(screen.queryByText('agreement.page.menu.cancel')).not.toBeInTheDocument()
   })
 
-  it('cancelled as a draft: says it never billed, and shows no money band', () => {
+  it('cancelled as a draft: says it never billed, and that nothing billed', () => {
     h.agreement = {
       ...ACTIVE,
       status: 'cancelled',
@@ -160,13 +161,13 @@ describe('Agreement page — redesign', () => {
     render(<AgreementDetailPage />)
     expect(screen.getByRole('status')).toHaveTextContent('agreement.page.banner.cancelledDraftBody')
     expect(screen.getAllByText('“wave smoke cleanup”').length).toBeGreaterThan(0)
-    expect(screen.queryByLabelText('agreement.page.figures.label')).not.toBeInTheDocument()
+    expect(screen.getByText('agreementPage.band.moneyDraft')).toBeInTheDocument()
   })
 
   it('the cancel dialog states the invoices kept and the money still owed', () => {
     h.agreement = { ...ACTIVE }
     render(<AgreementDetailPage />)
-    fireEvent.click(screen.getByRole('button', { name: 'agreement.page.menu.more' }))
+    fireEvent.click(screen.getByRole('button', { name: 'agreementPage.actions.more' }))
     fireEvent.click(screen.getByText('agreement.page.menu.cancel'))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText(/agreement\.page\.cancelDialog\.keptInvoices:\{"count":2\}/)).toBeInTheDocument()
@@ -177,7 +178,7 @@ describe('Agreement page — redesign', () => {
   it('the cancel button stays disabled until the reason has 5 characters', () => {
     h.agreement = { ...ACTIVE }
     render(<AgreementDetailPage />)
-    fireEvent.click(screen.getByRole('button', { name: 'agreement.page.menu.more' }))
+    fireEvent.click(screen.getByRole('button', { name: 'agreementPage.actions.more' }))
     fireEvent.click(screen.getByText('agreement.page.menu.cancel'))
     const dialog = screen.getByRole('dialog')
     const confirm = within(dialog).getByRole('button', { name: /agreement\.cancelDialog\.confirm/ })
@@ -189,12 +190,12 @@ describe('Agreement page — redesign', () => {
     expect(confirm).toBeEnabled()
   })
 
-  it('a draft shows its banner, Cancel draft and Activate, and no money band', () => {
+  it('a draft shows its banner, Cancel draft and Activate, and says nothing bills yet', () => {
     h.agreement = { ...ACTIVE, status: 'draft', statusHistory: [], relatedInvoices: [] }
     render(<AgreementDetailPage />)
     expect(screen.getByRole('status')).toHaveTextContent('agreement.page.banner.draft')
     expect(screen.getByRole('button', { name: 'agreement.page.menu.cancelDraft' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'agreement.activate' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('agreement.page.figures.label')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'agreementPage.actions.activate' })).toBeInTheDocument()
+    expect(screen.getByText('agreementPage.band.moneyDraft')).toBeInTheDocument()
   })
 })

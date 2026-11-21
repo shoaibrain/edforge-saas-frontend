@@ -37,6 +37,9 @@ vi.mock('@edforge/finance-services', () => ({
   useAgreementVersions: () => ({ data: [] }),
   useActivateAgreement: () => ({ mutateAsync: h.activate, isPending: false }),
   useCancelAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useFeeStructures: () => ({ data: [] }),
+  useSchoolPaymentHistory: () => ({ data: [] }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => h.admin, usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: h.toastError } }))
@@ -72,12 +75,12 @@ afterEach(() => {
   h.toastError.mockReset()
 })
 
-const activateButton = () => screen.getByRole('button', { name: 'agreement.activate' })
+const activateButton = () => screen.getByRole('button', { name: 'agreementPage.actions.activate' })
 
 describe('Agreement detail — Wave 2', () => {
   it('shows the terms version', () => {
     render(<AgreementDetailPage />)
-    expect(screen.getByText('agreement.termsVersion|3')).toBeInTheDocument()
+    expect(screen.getByText('agreementPage.version|3')).toBeInTheDocument()
   })
 
   it('a non-TenantAdmin sees Activate disabled, with why', () => {
