@@ -122,7 +122,7 @@ function StatStripSection({
     useStudentSections(studentId, schoolId, { academicYearId })
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
   const { data: classwork, isLoading: classworkLoading } =
-    useStudentClasswork(sectionIds)
+    useStudentClasswork(sectionIds, schoolId)
 
   const openAssignments = classwork?.filter((item) => {
     if (!item.dueDate) return false
@@ -206,7 +206,7 @@ function AssignmentsSection({
 }) {
   const { data: sections } = useStudentSections(studentId, schoolId)
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
-  const { data: classwork, isLoading } = useStudentClasswork(sectionIds)
+  const { data: classwork, isLoading } = useStudentClasswork(sectionIds, schoolId)
 
   return (
     <AssignmentList
