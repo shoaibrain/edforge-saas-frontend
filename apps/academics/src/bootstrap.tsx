@@ -13,7 +13,10 @@
  */
 
 import { RouterProvider } from '@tanstack/react-router'
+import { installUnauthorizedHandler } from '@edforge/api-client'
 import { router } from './router'
+
+installUnauthorizedHandler()
 
 export function AcademicsModule() {
   return <RouterProvider router={router} />

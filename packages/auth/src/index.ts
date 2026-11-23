@@ -33,7 +33,7 @@ export {
   getMfaPreference,
 } from './service'
 
-export { beginSignOut, isSessionRevokedError, isSigningOut, onSessionRevoked, SESSION_REVOKED_REASON } from './session-revoked'
+export { beginSignOut, isSessionRevokedError, isSigningOut, onUnauthorized, SESSION_REVOKED_REASON } from './session-revoked'
 export { AUTH_STORAGE_KEY, clearPersistedAuth, dropLegacyAuthCookie } from './persisted-auth'
 
 // User mapping utilities

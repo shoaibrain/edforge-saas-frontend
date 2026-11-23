@@ -1,7 +1,7 @@
 /**
+ * Every app's API client sends a 401 through `onUnauthorized`: the same cleanup the shell does.
  * The server answers a revoked session with 401 "Session has been revoked" and no `code`
- * (Platform Core S9). Every app's API client sends the user through this one sign-out, so the
- * login page can say why.
+ * (Platform Core S9), so the login page can say why; any other 401 is an expired or invalid token.
  */
 import { signOut } from 'aws-amplify/auth'
 import { clearPersistedAuth } from './persisted-auth'
@@ -29,16 +29,19 @@ export function isSigningOut(): boolean {
   return signingOut
 }
 
-export async function onSessionRevoked(): Promise<void> {
+/** Clears the auth snapshot, signs out of Cognito and goes to the login page, unless already there. */
+export async function onUnauthorized(err: unknown): Promise<void> {
   if (signingOut || typeof window === 'undefined') return
   signingOut = true
+  const onLogin = window.location.pathname === '/login'
   try {
     sessionStorage.setItem('edforge-session-invalidated', 'true')
     clearPersistedAuth()
     await signOut()
   } catch (error) {
-    console.warn('[auth] sign-out after a revoked session failed', error)
+    console.warn('[auth] sign-out after a 401 failed', error)
   } finally {
-    window.location.href = `/login?reason=${SESSION_REVOKED_REASON}`
+    if (onLogin) signingOut = false
+    else window.location.href = isSessionRevokedError(err) ? `/login?reason=${SESSION_REVOKED_REASON}` : '/login'
   }
 }
