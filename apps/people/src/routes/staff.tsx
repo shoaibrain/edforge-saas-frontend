@@ -46,6 +46,7 @@ import { usePermission } from '@edforge/abac'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
 import { usePaginatedQuery, useModalState, useStaffList } from '../hooks'
+import { staffAccessOf } from '../lib/staff-access'
 import { useActiveSchoolId } from '../stores/app.store'
 import {
   BulkDeleteStaffModal,
@@ -242,13 +243,13 @@ export default function StaffPage() {
     const support = allStaff.filter(
       (s) => s.role === 'support_staff' || s.role === 'admin_staff' || s.role === 'it_staff',
     ).length
-    const withAccess = allStaff.filter((s) => !!s.userId).length
+    const withAccess = allStaff.filter((s) => staffAccessOf(s) === 'active').length
     return {
       total: allStaff.length,
       teachers,
       support,
       withAccess,
-      noAccess: allStaff.length - withAccess,
+      noAccess: allStaff.filter((s) => staffAccessOf(s) === 'none').length,
       unassigned: allStaff.filter((s) => !s.departmentName).length,
     }
   }, [allStaff])
