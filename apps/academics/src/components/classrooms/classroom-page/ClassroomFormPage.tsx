@@ -14,6 +14,7 @@
  * belong to them. Teacher, room and timetable changes take a start date,
  * which waits on the backend too; until then they apply from today.
  */
+import { useAcadFlag } from '@edforge/abac'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -185,6 +186,8 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const [showDiscard, setShowDiscard] = useState(false)
   const [pendingSave, setPendingSave] = useState<ClassroomFormData | null>(null)
   const isEdit = mode === 'edit' && !!section
+  // Closing ends every membership and reopening doesn't restore them; hidden until the backend lock is on.
+  const canClose = useAcadFlag('acadSectionClosedLock')
   const selfId = isEdit ? section.sectionId : undefined
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
@@ -917,7 +920,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
               <p className="text-xs text-[rgb(var(--text-tertiary))]">{tp('week.help')}</p>
             </FormStep>
 
-            {isEdit && (
+            {isEdit && canClose && (
               <section
                 aria-labelledby="close-classroom"
                 className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[rgb(var(--state-danger-border)/0.5)] px-5 py-4"

@@ -4,6 +4,8 @@
  * React Query hooks for grading policies, grade recording, and gradebook.
  */
 
+import { i18n } from '@edforge/i18n'
+import { policyErrorMessage, isPolicyDefaultConflict } from '../lib/school/policy-errors'
 import {
   useQuery,
   useQueries,
@@ -76,6 +78,8 @@ export function useGradingPolicy(policyId: string, schoolId: string, enabled = t
   })
 }
 
+const academicsT = (key: string, options?: Record<string, unknown>): string => String(i18n.t(`academics:${key}`, options))
+
 export function useCreateGradingPolicy() {
   const queryClient = useQueryClient()
 
@@ -87,9 +91,9 @@ export function useCreateGradingPolicy() {
       })
       toast.success('Grading policy created successfully')
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+    onError: (error, variables) => {
+      toast.error(policyErrorMessage(error, academicsT))
+      if (isPolicyDefaultConflict(error)) queryClient.invalidateQueries({ queryKey: gradeKeys.policyList(variables.schoolId) })
     },
   })
 }
@@ -114,9 +118,9 @@ export function useUpdateGradingPolicy() {
       )
       toast.success('Grading policy updated successfully')
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+    onError: (error, variables) => {
+      toast.error(policyErrorMessage(error, academicsT))
+      if (isPolicyDefaultConflict(error)) queryClient.invalidateQueries({ queryKey: gradeKeys.policyList(variables.schoolId) })
     },
   })
 }

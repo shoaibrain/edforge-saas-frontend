@@ -54,3 +54,25 @@ export function isCode(err: unknown, ...codes: string[]): boolean {
   const code = readApiError(err).code
   return code !== undefined && codes.includes(code)
 }
+
+/**
+ * Single-holder writes (current year, default bell schedule, default calendar): the server
+ * refuses a write that races another with SINGLE_HOLDER_CONTENDED. Try once more before telling
+ * the user.
+ */
+export async function retrySingleHolder<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write()
+  } catch (err) {
+    if (isCode(err, 'SINGLE_HOLDER_CONTENDED')) return write()
+    throw err
+  }
+}
+
+/** The copy key for a single-holder refusal, or undefined for any other error. */
+export function singleHolderMessageKey(err: unknown): 'holder.contended' | 'holder.tooMany' | undefined {
+  const code = readApiError(err).code
+  if (code === 'SINGLE_HOLDER_CONTENDED') return 'holder.contended'
+  if (code === 'SINGLE_HOLDER_TOO_MANY') return 'holder.tooMany'
+  return undefined
+}

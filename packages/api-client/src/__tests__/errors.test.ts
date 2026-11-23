@@ -21,3 +21,28 @@ describe('readApiError', () => {
     expect(isCode(new Error('x'), 'ANY')).toBe(false)
   })
 })
+
+import { vi } from 'vitest'
+import { retrySingleHolder, singleHolderMessageKey } from '../errors'
+
+const holder = (code: string) => ({ response: { status: 409, data: { code, message: code } } })
+
+describe('retrySingleHolder', () => {
+  it('retries a contended write once', async () => {
+    const write = vi.fn().mockRejectedValueOnce(holder('SINGLE_HOLDER_CONTENDED')).mockResolvedValueOnce('ok')
+    await expect(retrySingleHolder(write)).resolves.toBe('ok')
+    expect(write).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up after the second contention and does not retry other errors', async () => {
+    const twice = vi.fn().mockRejectedValue(holder('SINGLE_HOLDER_CONTENDED'))
+    await expect(retrySingleHolder(twice)).rejects.toEqual(holder('SINGLE_HOLDER_CONTENDED'))
+    expect(twice).toHaveBeenCalledTimes(2)
+    const other = vi.fn().mockRejectedValue(holder('SINGLE_HOLDER_TOO_MANY'))
+    await expect(retrySingleHolder(other)).rejects.toBeTruthy()
+    expect(other).toHaveBeenCalledTimes(1)
+    expect(singleHolderMessageKey(holder('SINGLE_HOLDER_TOO_MANY'))).toBe('holder.tooMany')
+    expect(singleHolderMessageKey(holder('SINGLE_HOLDER_CONTENDED'))).toBe('holder.contended')
+    expect(singleHolderMessageKey(holder('OTHER'))).toBeUndefined()
+  })
+})

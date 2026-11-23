@@ -11,13 +11,12 @@
  * (edforge#1249) and say so in a toast instead of reporting success.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { Button, Checkbox, Input, RadioGroup, Select, Switch, Textarea, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
-import { gradeKeys, useCreateGradingPolicy, useUpdateGradingPolicy } from '../../../hooks/useGrades'
-import { updateGradingPolicy, type GradingPolicyResponse } from '../../../services/academics.service'
+import { useCreateGradingPolicy, useUpdateGradingPolicy } from '../../../hooks/useGrades'
+import { type GradingPolicyResponse } from '../../../services/academics.service'
 import { letterBands } from '../../../lib/school/policy'
 import {
   draftAsPolicy,
@@ -77,7 +76,6 @@ export function PolicyEditor({
   onDone: () => void
 }) {
   const { t } = useAcademicsI18n()
-  const queryClient = useQueryClient()
   const saved = policy as unknown as SavedPolicy | null
   const initial = useMemo(() => {
     const d = draftFrom(saved)
@@ -133,21 +131,20 @@ export function PolicyEditor({
     const terminal = (policy?.letterGrades ?? []).filter((l) => l.isTerminalFail)
     const addingNg = draft.ng && terminal.length === 0
     if (addingNg) backendPending(t('school.policies.ng'), ['PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'], { everyClick: true })
-    const payload = draftToPayload({ ...draft, ng: draft.ng && !addingNg }, terminal)
+    const full = draftToPayload({ ...draft, ng: draft.ng && !addingNg }, terminal)
+    // An edit leaves gpaScale out while its write is stubbed (backendPending below); a new policy needs it.
+    const { gpaScale: _gpaScale, ...edit } = full
     try {
       if (policy) {
         if (draft.gpaScale !== policy.gpaScale) backendPending(t('school.policies.gpaScale'), ['PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'], { everyClick: true })
-        await updatePolicy.mutateAsync({ policyId: policy.policyId, schoolId, data: payload })
+        await updatePolicy.mutateAsync({ policyId: policy.policyId, schoolId, data: edit })
       } else {
-        await createPolicy.mutateAsync({ ...payload, schoolId })
-      }
-      if (draft.isDefault && !wasDefault && currentDefault) {
-        await updateGradingPolicy(currentDefault.policyId, schoolId, { isDefault: false })
-        await queryClient.invalidateQueries({ queryKey: gradeKeys.policyList(schoolId) })
+        await createPolicy.mutateAsync({ ...full, schoolId })
       }
       onDone()
     } catch {
-      // The mutation hooks already show the server's message.
+      // The mutation hooks show the refusal's copy (lib/school/policy-errors) and reload on a conflict;
+      // the editor stays open so nothing typed is lost.
     }
   }
 
