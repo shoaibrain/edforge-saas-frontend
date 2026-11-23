@@ -6,7 +6,7 @@
  */
 
 import { useCallback } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 import { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -64,6 +64,7 @@ import {
   createRefund,
   getDashboardSummary,
   getPaymentsSummary,
+  getSchoolPayments,
   exportInvoicesCsv,
   exportPaymentsCsv,
   downloadReceiptPdf,
@@ -798,15 +799,59 @@ export function useBulkPreviewByGrade(
 // DASHBOARD SUMMARY
 // ============================================================================
 
+/**
+ * `from`/`to` are inclusive days. The server keys invoices on the day they
+ * were issued and payments on `paidAt` (else `createdAt`) read as a UTC
+ * instant; `academicYear` filters invoices only. It caches each answer for
+ * five minutes.
+ */
+export type DashboardSummaryFilters = {
+  from?: string
+  to?: string
+  academicYear?: string
+}
+
 export function useDashboardSummary(
   schoolId: string,
-  filters?: { from?: string; to?: string; academicYear?: string },
+  filters?: DashboardSummaryFilters,
+  options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   return useQuery({
     queryKey: paymentKeys.dashboard(schoolId, filters),
     queryFn: () => getDashboardSummary(schoolId, filters),
+    enabled: !!schoolId && (options.enabled ?? true),
+    staleTime: options.staleTime ?? 60 * 1000,
+  })
+}
+
+/** One dashboard summary per period, fetched side by side under the same keys as `useDashboardSummary`. */
+export function useDashboardSummaries(
+  schoolId: string,
+  periods: readonly { filters: DashboardSummaryFilters; staleTime?: number }[],
+) {
+  return useQueries({
+    queries: periods.map(({ filters, staleTime }) => ({
+      queryKey: paymentKeys.dashboard(schoolId, filters),
+      queryFn: () => getDashboardSummary(schoolId, filters),
+      enabled: !!schoolId,
+      staleTime: staleTime ?? 60 * 1000,
+    })),
+  })
+}
+
+export const RECENT_PAYMENTS_LIMIT = 200
+
+/**
+ * One page of the school's completed payments, newest received first: today
+ * at the counter and the latest payments. A payment refunded since is no
+ * longer `completed` and is not in it.
+ */
+export function useRecentPayments(schoolId: string) {
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'recent', schoolId] as const,
+    queryFn: () => getSchoolPayments(schoolId, { status: 'completed', limit: RECENT_PAYMENTS_LIMIT }),
     enabled: !!schoolId,
-    staleTime: 60 * 1000,
+    staleTime: 30 * 1000,
   })
 }
 

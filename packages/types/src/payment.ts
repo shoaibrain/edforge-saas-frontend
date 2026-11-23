@@ -276,7 +276,13 @@ export interface DashboardSummary {
   truncated?: boolean
   overdue: number
   collectionRate: number // 0-100
+  /** Counts by stored status; a past-due partly paid invoice counts under both `overdue` and `partially_paid`. */
   invoicesByStatus: Record<string, number>
+  /** The overlap in `invoicesByStatus`: past-due partly paid invoices and what they still owe. Absent on older servers. */
+  pastDuePartiallyPaid?: { count: number; amount: number }
+  /** Drafts in the period: count and grand total. Absent on older servers. */
+  draftTotals?: { count: number; amount: number }
+  /** Number of completed payments per gateway, not money. */
   paymentsByGateway: Record<string, number>
   byFeeType: Array<{
     feeType: string

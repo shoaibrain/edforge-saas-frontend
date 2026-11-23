@@ -208,3 +208,16 @@ export function useSchoolAgreements(schoolId: string) {
     staleTime: 60 * 1000,
   })
 }
+
+/** The first page of active agreements (up to 100): the agreements in force, for the Finance overview. */
+export function useActiveAgreements(schoolId: string) {
+  return useQuery({
+    queryKey: [...agreementKeys.lists(schoolId), 'active-first-page'] as const,
+    queryFn: async () => {
+      const page = await getAgreements(schoolId, { status: 'active', limit: 100 })
+      return { items: page.items as AgreementListItem[], hasMore: page.hasMore }
+    },
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
+  })
+}

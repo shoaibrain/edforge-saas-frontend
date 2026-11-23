@@ -196,6 +196,9 @@ export {
   useBulkIssueInvoices,
   useIssueInvoicesInChunks,
   useDashboardSummary,
+  useDashboardSummaries,
+  useRecentPayments,
+  RECENT_PAYMENTS_LIMIT,
   usePaymentsSummary,
   useExportInvoicesCsv,
   useExportPaymentsCsv,
@@ -207,12 +210,14 @@ export {
   useEnrolledStudents,
   useGradeCounts,
 } from './hooks/usePayments'
+export type { DashboardSummaryFilters } from './hooks/usePayments'
 
 // Family-billing (FB) — agreements hooks
 export {
   agreementKeys,
   useAgreements,
   useSchoolAgreements,
+  useActiveAgreements,
   useAgreement,
   useAgreementVersions,
   useStudentAgreementSummary,
