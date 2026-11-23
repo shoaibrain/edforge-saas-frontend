@@ -7,6 +7,7 @@
 
 import { apiGet, apiPatch, apiPost, apiDelete } from '../lib/api'
 import type { ExtraConfig } from '../lib/api'
+import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import type { GlobalRole } from '@edforge/types'
 
 // ============================================================================
@@ -402,11 +403,15 @@ export async function listUsers(
 
 /**
  * Create user
- * POST /users
+ * POST /users (optional Idempotency-Key: a retry with the same key and body gets the first answer)
  */
-export async function createUser(data: CreateUserDto): Promise<UserResponseDto> {
+export async function createUser(
+  data: CreateUserDto,
+  opts?: { idempotencyKey?: string }
+): Promise<UserResponseDto> {
   const body = data.globalRole ? { ...data, globalRole: toServerRole(data.globalRole) } : data
-  return fromServer(await apiPost<UserResponseDto, typeof body>('/users', body))
+  const config = opts?.idempotencyKey ? { headers: { [IDEMPOTENCY_HEADER]: opts.idempotencyKey } } : undefined
+  return fromServer(await apiPost<UserResponseDto, typeof body>('/users', body, config))
 }
 
 /**
