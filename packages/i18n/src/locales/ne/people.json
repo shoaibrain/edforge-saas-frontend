@@ -21,7 +21,6 @@
   },
   "overview": {
     "stats": {
-      "thisMonth": "यो महिनामा {{count}}",
       "fullTimeContract": "पूर्ण-समय / करार",
       "noneOnboarded": "अहिलेसम्म भर्ना छैन"
     },
@@ -148,6 +147,7 @@
     "systemAccess": "प्रणाली पहुँच",
     "tags": {
       "allActive": "सबै सक्रिय",
+      "activeCount": "{{count}} सक्रिय",
       "active": "सक्रिय",
       "noneYet": "अहिलेसम्म छैन",
       "noAccess": "{{count}} पहुँच छैन"

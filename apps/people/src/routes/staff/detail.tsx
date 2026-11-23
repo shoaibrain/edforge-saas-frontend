@@ -73,9 +73,8 @@ import { AccessChip } from '../../components/staff/AccessChip'
 import { staffAccessOf } from '../../lib/staff-access'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
-import { useRemoveAssignment } from '../../hooks'
+import { useRemoveAssignment, useSchoolEnrolledTotal, useStaffSummary } from '../../hooks'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
-import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 
 // ============================================================================
 // ANIMATION VARIANTS
@@ -743,41 +742,8 @@ function OverviewTab({
     const primarySchoolId = staff.primarySchoolId
     const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
 
-    // Current academic year for enrollment queries
-    const { data: currentYear } = useCurrentAcademicYear(primarySchoolId)
-
-    // Enrollment summary for staffing ratio
-    const { data: enrollmentSummary } = useQuery<{ totalEnrolled: number } | null>({
-        queryKey: ['enrollment-summary', primarySchoolId, currentYear?.yearId],
-        queryFn: async () => {
-            try {
-                return await apiGet<{ totalEnrolled: number }>(
-                    `/academics/schools/${primarySchoolId}/years/${currentYear!.yearId}/enrollments/summary`,
-                )
-            } catch {
-                return null
-            }
-        },
-        enabled: !!primarySchoolId && !!currentYear?.yearId,
-        staleTime: 5 * 60 * 1000,
-        retry: false,
-    })
-
-    // Staff count at primary school for staffing ratio
-    const { data: staffAtSchool } = useQuery<number>({
-        queryKey: ['staff-count', primarySchoolId],
-        queryFn: async () => {
-            try {
-                const result = await apiGet<{ items: unknown[] }>('/staff', { schoolId: primarySchoolId, limit: 100 })
-                return result.items?.length ?? 0
-            } catch {
-                return 0
-            }
-        },
-        enabled: !!primarySchoolId,
-        staleTime: 5 * 60 * 1000,
-        retry: false,
-    })
+    const { data: staffSummary } = useStaffSummary(primarySchoolId)
+    const { data: enrolledTotal } = useSchoolEnrolledTotal(primarySchoolId)
 
     // Grade queries for each section (parallel)
     const sectionIds = sections?.map(s => s.sectionId) ?? []
@@ -831,8 +797,8 @@ function OverviewTab({
     const overallLetter = overallAvg !== null ? percentageToLetter(overallAvg) : null
 
     // Staffing ratio
-    const staffCount = staffAtSchool ?? 0
-    const studentCount = enrollmentSummary?.totalEnrolled ?? 0
+    const staffCount = staffSummary?.total ?? 0
+    const studentCount = enrolledTotal ?? 0
     const staffingRatio = staffCount > 0 ? Math.round(studentCount / staffCount) : null
 
     // Active assignments

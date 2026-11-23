@@ -1,8 +1,8 @@
 /**
  * TeacherTable Component
  *
- * DataTable for faculty directory. Search, role and status are applied by
- * the server (`GET /schools/:schoolId/staff`); the table pages through it.
+ * DataTable for the school's teachers. Search and status are applied by the
+ * server (`GET /staff?schoolId=&role=teacher`); the table pages through it.
  * Uses TanstackDataTable from @edforge/ui for table rendering,
  * sorting, pagination, density / column-visibility persistence, and
  * the prototype-matched toolbar.
@@ -16,7 +16,7 @@ import {
   type ColumnDef,
   type ServerPaginationConfig,
 } from '@edforge/ui'
-import { employmentStatusSchema, staffRoleSchema } from '@aibrains/shared-types'
+import { employmentStatusSchema } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../lib/i18n'
 
 // ============================================================================
@@ -43,8 +43,6 @@ interface TeacherTableProps {
   /** Server search (useServerSearch().tableProps). */
   searchValue: string
   onSearchChange: (value: string) => void
-  role: string
-  onRoleChange: (role: string) => void
   status: string
   onStatusChange: (status: string) => void
 }
@@ -85,8 +83,6 @@ export function TeacherTable({
   serverPagination,
   searchValue,
   onSearchChange,
-  role,
-  onRoleChange,
   status,
   onStatusChange,
 }: TeacherTableProps) {
@@ -165,12 +161,8 @@ export function TeacherTable({
     [enumLabel, t],
   )
 
-  // Role and status are server filters: the options are the full enums, not
-  // the values seen on the pages loaded so far.
-  const roleOptions = useMemo(
-    () => staffRoleSchema.options.map((value) => ({ value, label: enumLabel('enums.staffRole', value) })),
-    [enumLabel],
-  )
+  // Status is a server filter: the options are the full enum, not the values
+  // seen on the pages loaded so far.
   const statusOptions = useMemo(
     () => employmentStatusSchema.options.map((value) => ({ value, label: enumLabel('enums.employmentStatus', value) })),
     [enumLabel],
@@ -197,22 +189,13 @@ export function TeacherTable({
       searchValue={searchValue}
       onSearchChange={onSearchChange}
       primaryFilter={
-        <div className="flex items-center gap-2">
-          <FilterSelect
-            label={t('tables.teachers.columns.role')}
-            multiple={false}
-            value={role ? [role] : []}
-            onChange={(next) => onRoleChange(next[0] ?? '')}
-            options={roleOptions}
-          />
-          <FilterSelect
-            label={t('tables.teachers.columns.status')}
-            multiple={false}
-            value={status ? [status] : []}
-            onChange={(next) => onStatusChange(next[0] ?? '')}
-            options={statusOptions}
-          />
-        </div>
+        <FilterSelect
+          label={t('tables.teachers.columns.status')}
+          multiple={false}
+          value={status ? [status] : []}
+          onChange={(next) => onStatusChange(next[0] ?? '')}
+          options={statusOptions}
+        />
       }
       exportOptions={{ filename: 'teachers', formats: ['csv'] }}
       onRowClick={onSelect}

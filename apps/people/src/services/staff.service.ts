@@ -32,6 +32,7 @@ import type {
   RejectLeaveDto,
   CancelLeaveDto,
   StaffLifecycleResultDto,
+  StaffSummaryDto,
 } from '@aibrains/shared-types'
 
 // Re-export types for convenience
@@ -127,6 +128,14 @@ export async function listStaff(
   if (filters?.departmentId) params.departmentId = filters.departmentId
 
   return apiGet<StaffListResponseDto>('/staff', params)
+}
+
+/**
+ * Directory counts for a school: by employment status, employment type and access status.
+ * GET /staff/summary?schoolId= (TenantAdmin, or the school's Principal/VicePrincipal)
+ */
+export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
+  return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
 }
 
 /**
@@ -399,6 +408,7 @@ export const staffService = {
   updateStaff,
   deleteStaff,
   listStaff,
+  getStaffSummary,
   searchStaff,
   getStaffByEmail,
   // Assignments

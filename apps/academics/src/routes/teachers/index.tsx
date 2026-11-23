@@ -1,8 +1,10 @@
 /**
  * Teachers / Faculty Directory Module
  *
- * Read-only directory of school staff with profile drawer.
- * Uses the existing staff service with User/Staff fallback.
+ * The school's teachers: the staff directory People → Staff reads
+ * (`GET /staff?schoolId=`), filtered to role `teacher`, with a profile drawer.
+ * Total Staff and Active come from `GET /staff/summary`. Teachers counts the
+ * teacher list and Roles the whole list; neither has a summary field.
  */
 
 import { useState, useMemo } from 'react'
@@ -14,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { ContextBar, useServerSearch, lastPagePartial } from '@edforge/ui'
-import { useSchoolStaffPages } from '../../hooks/useStaff'
+import { useSchoolStaffPages, useStaffSummary } from '../../hooks/useStaff'
 import { TeacherTable } from '../../components/teachers/TeacherTable'
 import { TeacherDetailDrawer } from '../../components/teachers/TeacherDetailDrawer'
 import { useAcademicsI18n } from '../../lib/i18n'
@@ -59,30 +61,29 @@ export function TeachersModule() {
   const { t, formatNumber, formatDate } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const search = useServerSearch('academics.teachers')
-  const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
   const listQuery = useSchoolStaffPages(schoolId, {
+    role: 'teacher',
     search: search.search,
-    role: role || undefined,
     employmentStatus: status || undefined,
   })
   const list = useMemo(() => listQuery.data?.pages.flatMap((p) => p.items) ?? [], [listQuery.data])
-  // The stat cards describe the school, not the search: the same query
-  // without search or filters (cached when none is applied).
+  // The cards describe the school, not the search: without search or status
+  // the teacher query is the table's own cache entry.
+  const teachersQuery = useSchoolStaffPages(schoolId, { role: 'teacher' })
+  const teachers = useMemo(() => teachersQuery.data?.pages.flatMap((p) => p.items) ?? [], [teachersQuery.data])
   const allQuery = useSchoolStaffPages(schoolId)
   const staff = useMemo(() => allQuery.data?.pages.flatMap((p) => p.items) ?? [], [allQuery.data])
-  const isLoading = allQuery.isLoading
-  // While more staff are on the server the counts are a lower bound.
-  const more = allQuery.hasNextPage ? '+' : ''
+  const summaryQuery = useStaffSummary(schoolId)
+  const summary = summaryQuery.data
   const [selectedMember, setSelectedMember] = useState<any>(null)
 
-  // Compute stats
-  const totalStaff = staff.length
-  const teachers = staff.filter((s) => s.role === 'teacher' || !s.role)
-  const activeStaff = staff.filter(
-    (s) => (s.employmentStatus || 'active') === 'active'
-  )
   const uniqueRoles = [...new Set(staff.map((s) => s.role).filter(Boolean))]
+  // While more staff are on the server a loaded-list count is a lower bound.
+  const listCount = (query: typeof allQuery, count: number) =>
+    query.isLoading ? '...' : `${formatNumber(count)}${query.hasNextPage ? '+' : ''}`
+  const summaryCount = (count: number | undefined) =>
+    count !== undefined ? formatNumber(count) : summaryQuery.isLoading ? '...' : '—'
 
   return (
     <div className="min-h-full">
@@ -115,28 +116,28 @@ export function TeachersModule() {
           <StatCard
             icon={Users}
             label={t('teachersModule.stats.totalStaff')}
-            value={isLoading ? '...' : `${formatNumber(totalStaff)}${more}`}
+            value={summaryCount(summary?.total)}
             accent="text-[rgb(var(--state-info-fg))]"
             bg="bg-[rgb(var(--state-info-bg)/0.18)]"
           />
           <StatCard
             icon={GraduationCap}
             label={t('teachersModule.stats.teachers')}
-            value={isLoading ? '...' : `${formatNumber(teachers.length)}${more}`}
+            value={listCount(teachersQuery, teachers.length)}
             accent="text-[rgb(var(--state-info-fg))]"
             bg="bg-[rgb(var(--state-info-bg)/0.18)]"
           />
           <StatCard
             icon={UserCheck}
             label={t('teachersModule.stats.active')}
-            value={isLoading ? '...' : `${formatNumber(activeStaff.length)}${more}`}
+            value={summaryCount(summary?.byEmploymentStatus.active)}
             accent="text-[rgb(var(--state-success-fg))]"
             bg="bg-[rgb(var(--state-success-bg)/0.18)]"
           />
           <StatCard
             icon={Briefcase}
             label={t('teachersModule.stats.roles')}
-            value={isLoading ? '...' : `${formatNumber(uniqueRoles.length)}${more}`}
+            value={listCount(allQuery, uniqueRoles.length)}
             accent="text-[rgb(var(--state-warning-fg))]"
             bg="bg-[rgb(var(--state-warning-fg))]/10"
           />
@@ -155,8 +156,6 @@ export function TeachersModule() {
             partial: lastPagePartial(listQuery.data),
           }}
           {...search.tableProps}
-          role={role}
-          onRoleChange={setRole}
           status={status}
           onStatusChange={setStatus}
         />

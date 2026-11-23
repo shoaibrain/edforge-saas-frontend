@@ -10,7 +10,7 @@
  */
 
 import { apiGet } from '../lib/api'
-import type { StaffResponseDto, StaffListResponseDto } from '@aibrains/shared-types'
+import type { StaffResponseDto, StaffListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 
 // Re-export types for convenience
 export type { StaffResponseDto, StaffListResponseDto } from '@aibrains/shared-types'
@@ -54,22 +54,29 @@ export interface SchoolStaffPageParams {
 }
 
 /**
- * One page of a school's staff, searched and filtered on the server.
- * GET /schools/:schoolId/staff?search=&role=&employmentStatus=&limit=&cursor=
+ * One page of a school's staff directory, searched and filtered on the server:
+ * the same source as People → Staff.
+ * GET /staff?schoolId=&search=&role=&employmentStatus=&limit=&cursor=
  */
 export async function getSchoolStaffPage(
   schoolId: string,
   params: SchoolStaffPageParams,
 ): Promise<StaffListResponseDto> {
-  const query: Record<string, unknown> = {}
+  const query: Record<string, unknown> = { schoolId }
   if (params.search) query.search = params.search
   if (params.role) query.role = params.role
   if (params.employmentStatus) query.employmentStatus = params.employmentStatus
   if (params.limit) query.limit = params.limit
   if (params.cursor) query.cursor = params.cursor
-  const result = await apiGet<StaffListResponseDto | StaffResponseDto[]>(`/schools/${schoolId}/staff`, query)
-  if (Array.isArray(result)) return { items: result, hasMore: false } as StaffListResponseDto
-  return result
+  return apiGet<StaffListResponseDto>('/staff', query)
+}
+
+/**
+ * The school's directory counts, over the same people as its staff list.
+ * GET /staff/summary?schoolId= (TenantAdmin, or the school's Principal/VicePrincipal)
+ */
+export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
+  return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
 }
 
 /**

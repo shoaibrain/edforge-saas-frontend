@@ -6,10 +6,12 @@
  * presets · Role facet · Export CSV) and ⑨ SelectionContextBar
  * (Export selected · Delete selected).
  *
- * Corner signals + StatBand derive from an UNFILTERED staff query (the same
- * hook the People Overview uses, so the ids/acks mean the same thing on both
- * pages and the KPIs don't churn while searching/filtering); the table runs
- * on the filtered, cursor-paginated query.
+ * StatBand counts come from `GET /staff/summary` (the school's whole staff,
+ * not the loaded page). Teachers, Support and the unassigned-department
+ * signal have no summary field, so they count the UNFILTERED roster (the
+ * People Overview's query). The table runs `useStaffList` with the search and
+ * filters; with none applied its key is the roster's, so one request serves
+ * both.
  */
 
 import { useMemo, useState } from 'react'
@@ -46,8 +48,7 @@ import { usePermission } from '@edforge/abac'
 import { csvCell } from '@edforge/ui/csv'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
-import { usePaginatedQuery, useModalState, useStaffList } from '../hooks'
-import { staffAccessOf } from '../lib/staff-access'
+import { staffKeys, useModalState, useStaffList, useStaffSummary } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
 import {
   BulkDeleteStaffModal,
@@ -167,7 +168,11 @@ export default function StaffPage() {
   // Modal state management
   const modal = useModalState<StaffResponseDto>()
 
-  // Filtered, cursor-paginated table data
+  const listFilters = {
+    ...(schoolId ? { schoolId } : {}),
+    ...(search.search ? { search: search.search } : {}),
+    ...filters,
+  }
   const {
     items: staffMembers,
     isLoading,
@@ -177,27 +182,14 @@ export default function StaffPage() {
     isFetchingNextPage,
     loadMore,
     partial,
-  } = usePaginatedQuery<StaffResponseDto>({
-    queryKey: ['staff', schoolId, search.search, filters],
-    queryFn: ({ limit, cursor }) =>
-      staffService.listStaff({
-        limit,
-        cursor,
-        search: search.search,
-        schoolId: schoolId || undefined,
-        ...filters,
-      }),
-    limit: 20,
-  })
+  } = useStaffList(listFilters)
 
-  const staffQueryKey = ['staff', schoolId, search.search, filters]
+  const staffQueryKey = staffKeys.list(listFilters)
 
-  // Unfiltered roster — feeds the ⑧ corner signals and the StatBand so they
-  // stay stable under search/role filters and match the Overview's numbers
-  // (same hook + key as overview.tsx → TanStack shares the cache entry).
-  const { items: allStaff, isLoading: rosterLoading } = useStaffList(
+  const { items: allStaff, isLoading: rosterLoading, hasMore: rosterHasMore } = useStaffList(
     schoolId ? { schoolId } : undefined,
   )
+  const { data: summary } = useStaffSummary(schoolId)
 
   // Optimistic delete mutation (single-row flow via the drawer)
   const deleteMutation = useMutation({
@@ -238,79 +230,79 @@ export default function StaffPage() {
     await deleteMutation.mutateAsync(modal.data.staffId)
   }
 
-  // Roster stats (unfiltered — StatBand + corner)
   const stats = useMemo(() => {
     const teachers = allStaff.filter((s) => s.role === 'teacher').length
     const support = allStaff.filter(
       (s) => s.role === 'support_staff' || s.role === 'admin_staff' || s.role === 'it_staff',
     ).length
-    const withAccess = allStaff.filter((s) => staffAccessOf(s) === 'active').length
     return {
-      total: allStaff.length,
       teachers,
       support,
-      withAccess,
-      noAccess: allStaff.filter((s) => staffAccessOf(s) === 'none').length,
       unassigned: allStaff.filter((s) => !s.departmentName).length,
     }
   }, [allStaff])
+  const more = rosterHasMore ? '+' : ''
+  const noAccess = summary?.byAccessStatus.none ?? 0
+  const activeStaff = summary?.byEmploymentStatus.active ?? 0
 
   // ── ⑧ Attention Corner signals (spec §7b) — same ids as the Overview so
   // acknowledgements roam between the two pages. No `fix` link: this page IS
   // the fixing surface.
   const { acked, ack, unack } = useSignalAcks()
   const signals: Signal[] = []
-  if (!rosterLoading) {
-    if (stats.unassigned > 0) {
-      signals.push({
-        id: 'people.unassignedDepartment',
-        severity: 'warn',
-        domain: t('headerZone.domains.capacity'),
-        title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
-        description: t('overview.signals.unassignedDescription'),
-      })
-    }
-    if (stats.noAccess > 0) {
-      signals.push({
-        id: 'people.noSystemAccess',
-        severity: 'info',
-        domain: t('headerZone.domains.dataQuality'),
-        title: t('overview.signals.noAccessTitle', { count: stats.noAccess }),
-        description: t('overview.signals.noAccessDescription'),
-      })
-    }
+  if (!rosterLoading && stats.unassigned > 0) {
+    signals.push({
+      id: 'people.unassignedDepartment',
+      severity: 'warn',
+      domain: t('headerZone.domains.capacity'),
+      title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
+      description: t('overview.signals.unassignedDescription'),
+    })
+  }
+  if (noAccess > 0) {
+    signals.push({
+      id: 'people.noSystemAccess',
+      severity: 'info',
+      domain: t('headerZone.domains.dataQuality'),
+      title: t('overview.signals.noAccessTitle', { count: noAccess }),
+      description: t('overview.signals.noAccessDescription'),
+    })
   }
 
   // ── StatBand metrics (calm; mirror the Overview's signatures) ────────────
   const metrics: StatMetric[] = [
     {
       label: t('stats.totalStaff'),
-      value: rosterLoading ? '—' : String(stats.total),
+      value: summary ? String(summary.total) : '—',
       iconSignature: 'people',
       state: 'normal',
       primary: true,
-      sub: t('stats.tags.allActive'),
+      sub: summary
+        ? activeStaff === summary.total
+          ? t('stats.tags.allActive')
+          : t('stats.tags.activeCount', { count: activeStaff })
+        : undefined,
     },
     {
       label: t('stats.teachers'),
-      value: rosterLoading ? '—' : String(stats.teachers),
+      value: rosterLoading ? '—' : `${stats.teachers}${more}`,
       iconSignature: 'academics',
       state: 'normal',
       sub: t('stats.tags.active'),
     },
     {
       label: t('stats.supportStaff'),
-      value: rosterLoading ? '—' : String(stats.support),
+      value: rosterLoading ? '—' : `${stats.support}${more}`,
       iconSignature: 'staff',
       state: stats.support > 0 ? 'normal' : 'muted',
       sub: stats.support > 0 ? t('stats.tags.active') : t('stats.tags.noneYet'),
     },
     {
       label: t('stats.systemAccess'),
-      value: rosterLoading ? '—' : String(stats.withAccess),
+      value: summary ? String(summary.byAccessStatus.active) : '—',
       iconSignature: 'security',
       state: 'normal',
-      sub: t('stats.tags.noAccess', { count: stats.noAccess }),
+      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : undefined,
     },
   ]
 
