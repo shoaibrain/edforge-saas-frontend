@@ -21,9 +21,6 @@ export { default as BrandingSettingsPage } from './branding'
 export { default as OrganizationSettingsPage } from './organization'
 export { default as EducationOrgDetailPage } from './education-org-detail'
 
-// Debug
-export { default as AuthDebugPage } from './auth-debug'
-
 // Other
 export { default as PeopleSettingsPage } from './people'
 

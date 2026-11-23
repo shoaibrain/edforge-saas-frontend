@@ -508,6 +508,8 @@ export default function SecurityPage() {
   const queryClient = useQueryClient()
   const [showPasswordModal, setShowPasswordModal] = useState(false)
   const [activeTab, setActiveTab] = useState<SecurityTab>('password')
+  const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null)
+  const [confirmSignOutOthers, setConfirmSignOutOthers] = useState(false)
 
   const {
     data: securityOverview,
@@ -686,7 +688,7 @@ export default function SecurityPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => signOutOthersMutation.mutate()}
+                          onClick={() => setConfirmSignOutOthers(true)}
                           disabled={signOutOthersMutation.isPending}
                         >
                           {t('security.signOutOtherDevices')}
@@ -697,7 +699,7 @@ export default function SecurityPage() {
                       <SessionCard
                         key={s.sessionId}
                         session={s}
-                        onRevoke={(sid) => revokeMutation.mutate(sid)}
+                        onRevoke={setSessionToRevoke}
                         isRevoking={revokeMutation.isPending}
                       />
                     ))}
@@ -765,6 +767,53 @@ export default function SecurityPage() {
         onClose={() => setShowPasswordModal(false)}
         onSuccess={handlePasswordSuccess}
       />
+
+      <Modal
+        open={sessionToRevoke !== null}
+        onClose={() => setSessionToRevoke(null)}
+        title={t('security.signOutSessionConfirmTitle')}
+        description={t('security.signOutSessionConfirmBody')}
+        size="sm"
+      >
+        <ModalFooter>
+          <Button variant="outline" onClick={() => setSessionToRevoke(null)} disabled={revokeMutation.isPending}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            isLoading={revokeMutation.isPending}
+            disabled={revokeMutation.isPending}
+            onClick={() =>
+              sessionToRevoke &&
+              revokeMutation.mutate(sessionToRevoke, { onSettled: () => setSessionToRevoke(null) })
+            }
+          >
+            {t('security.signOutConfirm')}
+          </Button>
+        </ModalFooter>
+      </Modal>
+
+      <Modal
+        open={confirmSignOutOthers}
+        onClose={() => setConfirmSignOutOthers(false)}
+        title={t('security.signOutOthersConfirmTitle')}
+        description={t('security.signOutOthersConfirmBody')}
+        size="sm"
+      >
+        <ModalFooter>
+          <Button variant="outline" onClick={() => setConfirmSignOutOthers(false)} disabled={signOutOthersMutation.isPending}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            isLoading={signOutOthersMutation.isPending}
+            disabled={signOutOthersMutation.isPending}
+            onClick={() => signOutOthersMutation.mutate(undefined, { onSettled: () => setConfirmSignOutOthers(false) })}
+          >
+            {t('security.signOutConfirm')}
+          </Button>
+        </ModalFooter>
+      </Modal>
     </div>
   )
 }

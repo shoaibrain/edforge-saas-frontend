@@ -17,6 +17,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, MessageSquare } from 'lucide-react'
 import { Button, cn } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
@@ -137,10 +138,9 @@ export function AttendanceTab() {
   }
 
   const exportToday = () => {
-    const esc = (v: string | number) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
     const header = ['classroom', 'grades', 'teacher', 'recorded', 'students', 'status'].map((k) => t(`school.attendance.csv.${k}`))
-    const lines = data.rows.filter((r) => r.isActive).map((r) => [r.title, gradesLabel(r.grades, t), r.teacherName, r.today.recorded, r.today.total, todayText(r.today, t)].map(esc).join(','))
-    downloadCsv([header.map(esc).join(','), ...lines].join('\r\n') + '\r\n', `attendance-${day}.csv`)
+    const lines = data.rows.filter((r) => r.isActive).map((r) => [r.title, gradesLabel(r.grades, t), r.teacherName, r.today.recorded, r.today.total, todayText(r.today, t)].map(csvCell).join(','))
+    downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `attendance-${day}.csv`)
   }
 
   return (

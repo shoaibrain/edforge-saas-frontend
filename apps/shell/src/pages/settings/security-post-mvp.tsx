@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import { TextField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
@@ -308,6 +309,7 @@ export interface SessionCardProps {
 }
 
 export function SessionCard({ session, onRevoke, isRevoking }: SessionCardProps) {
+  const { t } = useTranslation('settings')
   const Icon = getDeviceIcon(session.deviceType)
 
   return (
@@ -356,6 +358,7 @@ export function SessionCard({ session, onRevoke, isRevoking }: SessionCardProps)
             size="sm"
             onClick={() => onRevoke(session.sessionId)}
             disabled={isRevoking}
+            aria-label={t('security.revokeSession')}
             className="text-[rgb(var(--state-danger-fg))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)]0/10"
           >
             <LogOut className="w-4 h-4" />

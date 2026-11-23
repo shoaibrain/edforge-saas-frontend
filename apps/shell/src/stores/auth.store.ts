@@ -129,8 +129,6 @@ export const useAuthStore = create<AuthStore>()(
             tenantTier,
             error: null,
           })
-
-          console.log('[Auth] Initialization successful for user:', user.email)
         } catch (error) {
           console.error('[Auth] Initialization failed:', error)
           set({

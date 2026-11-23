@@ -5,6 +5,15 @@ import { getMFSharedConfig } from '@edforge/config/mf-shared'
 
 export default defineConfig({
   plugins: [pluginReact()],
+  output: {
+    minify: {
+      jsOptions: {
+        minimizerOptions: {
+          compress: { pure_funcs: ['console.log', 'console.info', 'console.debug'] },
+        },
+      },
+    },
+  },
   server: {
     port: 3002,
     cors: true,

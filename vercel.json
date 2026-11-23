@@ -16,7 +16,14 @@
     },
     {
       "src": "^/(?!avatar/|api/).*",
-      "headers": { "Content-Security-Policy": "img-src 'self' data: blob: https://*.amazonaws.com" },
+      "headers": {
+        "Content-Security-Policy": "img-src 'self' data: blob: https://*.amazonaws.com; frame-ancestors 'self'",
+        "Content-Security-Policy-Report-Only": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.amazonaws.com https://*.amazoncognito.com; img-src 'self' data: blob: https://*.amazonaws.com; object-src 'none'; base-uri 'none'; frame-src 'self' blob:",
+        "X-Frame-Options": "SAMEORIGIN",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      },
       "continue": true
     },
     { "src": "/avatar/(.*)", "dest": "/api/avatar?path=$1" },

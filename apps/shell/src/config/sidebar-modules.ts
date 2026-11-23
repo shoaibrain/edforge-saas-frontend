@@ -344,14 +344,18 @@ const settingsModule: ModuleConfig = {
           href: '/settings/security-policies',
           permission: { action: 'manage', resource: 'settings' },
         },
-        {
-          id: 'auth-debug',
-          label: 'Auth Debug',
-          icon: Bug,
-          href: '/settings/auth-debug',
-          permission: { action: 'manage', resource: 'settings' },
-          tenantRoles: ['TenantAdmin'],
-        },
+        ...(import.meta.env.DEV
+          ? [
+              {
+                id: 'auth-debug',
+                label: 'Auth Debug',
+                icon: Bug,
+                href: '/settings/auth-debug',
+                permission: { action: 'manage', resource: 'settings' },
+                tenantRoles: ['TenantAdmin'],
+              } satisfies NavItem,
+            ]
+          : []),
       ],
     },
   ],

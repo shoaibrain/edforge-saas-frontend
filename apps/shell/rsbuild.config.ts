@@ -31,6 +31,15 @@ function remoteUrl(dirName: string, mfName: string, devPort: number): string {
 
 export default defineConfig({
   plugins: [pluginReact()],
+  output: {
+    minify: {
+      jsOptions: {
+        minimizerOptions: {
+          compress: { pure_funcs: ['console.log', 'console.info', 'console.debug'] },
+        },
+      },
+    },
+  },
   source: {
     entry: {
       index: './src/main.tsx',

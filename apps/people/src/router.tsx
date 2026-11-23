@@ -17,7 +17,6 @@ import { Overview } from './routes/overview'
 import StaffPage from './routes/staff'
 import StaffDetailPage from './routes/staff/detail'
 import StaffNewPage from './routes/staff/new'
-import NewPersonPage from './routes/new'
 
 // ============================================================================
 // ROOT ROUTE
@@ -59,19 +58,11 @@ const staffDetailRoute = createRoute({
     component: StaffDetailPage,
 })
 
-// New Person
-const newPersonRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/new',
-    component: NewPersonPage,
-})
-
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
     staffNewRoute,
     staffDetailRoute,
-    newPersonRoute,
 ])
 
 export const router = createRouter({

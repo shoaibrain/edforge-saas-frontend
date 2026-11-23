@@ -3,7 +3,8 @@
  *
  * Locks in: switching to the Sessions tab lists active sessions, the current
  * session is non-revocable (no revoke button), revoking a non-current session
- * fires revokeSession, and the empty state renders. Services are mocked at the
+ * or signing out other devices asks first and only then fires the call, and
+ * the empty state renders. Services are mocked at the
  * users.service boundary; a real QueryClient drives the useQuery/useMutation.
  */
 
@@ -98,15 +99,39 @@ describe('SecurityPage — Sessions tab', () => {
     expect(screen.getByText('Firefox on Windows')).toBeInTheDocument()
   })
 
-  it('"sign out other devices" calls revokeAllSessions with exceptCurrent=true', async () => {
+  it('"sign out other devices" asks first, then calls revokeAllSessions with exceptCurrent=true', async () => {
     getActiveSessions.mockResolvedValue([sessionCurrent, sessionOther])
-    revokeSession.mockResolvedValue({ success: true })
+    revokeAllSessions.mockResolvedValue({ revokedCount: 1 })
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'security.sessions' }))
     await screen.findByText('Firefox on Windows')
     // "sign out other devices" button is present because a non-current session exists
     fireEvent.click(screen.getByText('security.signOutOtherDevices'))
+    expect(await screen.findByText('security.signOutOthersConfirmTitle')).toBeInTheDocument()
+    expect(revokeAllSessions).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'security.signOutConfirm' }))
     await waitFor(() => expect(revokeAllSessions).toHaveBeenCalledWith('u1', true))
+  })
+
+  it('revoking one session asks first and does nothing on cancel', async () => {
+    getActiveSessions.mockResolvedValue([sessionCurrent, sessionOther])
+    revokeSession.mockResolvedValue({ success: true })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'security.sessions' }))
+    await screen.findByText('Firefox on Windows')
+    const revokeButtons = screen.getAllByRole('button', { name: 'security.revokeSession' })
+    expect(revokeButtons).toHaveLength(1)
+
+    fireEvent.click(revokeButtons[0]!)
+    expect(await screen.findByText('security.signOutSessionConfirmTitle')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+    await waitFor(() => expect(screen.queryByText('security.signOutSessionConfirmTitle')).not.toBeInTheDocument())
+    expect(revokeSession).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'security.revokeSession' }))
+    expect(await screen.findByText('security.signOutSessionConfirmTitle')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'security.signOutConfirm' }))
+    await waitFor(() => expect(revokeSession).toHaveBeenCalledWith('u1', 's-other'))
   })
 
   it('renders the empty state when there are no sessions', async () => {

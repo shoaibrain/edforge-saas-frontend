@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { Select } from '@edforge/ui'
+import { csvCell } from '@edforge/ui/csv'
 import { tenantService } from '@/services/tenant.service'
 
 // ============================================================================
@@ -54,7 +55,7 @@ export default function AuditLogTab({ schoolId }: AuditLogTabProps) {
       e.actorName || e.actor || '',
       e.timestamp || e.createdAt || '',
     ])
-    const csv = [headers.join(','), ...rows.map((r: string[]) => r.map(c => `"${c}"`).join(','))].join('\n')
+    const csv = [headers.join(','), ...rows.map((r: string[]) => r.map(csvCell).join(','))].join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')

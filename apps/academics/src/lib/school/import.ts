@@ -6,6 +6,7 @@
  * tests share one implementation.
  */
 import { bsToGregorian } from '@aibrains/shared-types'
+import { csvCell } from '@edforge/ui/csv'
 import { normalizeName, statusGroup, type StudentLike } from './students'
 
 export type ImportField = 'firstName' | 'lastName' | 'fullName' | 'dateOfBirth' | 'gender' | 'gradeLevel' | 'reportingId' | 'guardianName' | 'guardianPhone' | 'guardianEmail'
@@ -296,17 +297,13 @@ export function kindCounts(rows: readonly CheckedRow[]): Record<RowKind, number>
   return out
 }
 
-function cell(v: string): string {
-  return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-}
-
 export function templateCsv(headers: readonly string[], example: readonly string[]): string {
-  return [headers.map(cell).join(','), example.map(cell).join(',')].join('\n')
+  return [headers.map(csvCell).join(','), example.map(csvCell).join(',')].join('\n')
 }
 
 /** Row, student, what to fix: for the rows held back. */
 export function rowsToFixCsv(rows: readonly CheckedRow[], headers: readonly [string, string, string], noteText: (r: CheckedRow) => string): string {
-  return [headers.map(cell).join(','), ...rows.filter((r) => r.kind === 'fix').map((r) => [String(r.row), r.name, noteText(r)].map(cell).join(','))].join('\n')
+  return [headers.map(csvCell).join(','), ...rows.filter((r) => r.kind === 'fix').map((r) => [String(r.row), r.name, noteText(r)].map(csvCell).join(','))].join('\n')
 }
 
 export function chunks<T>(items: readonly T[], size: number): T[][] {

@@ -36,7 +36,13 @@ function resolvePath(path: string): { headers: Record<string, string>; route: Ro
 
 const NO_CACHE = 'no-cache, no-store, must-revalidate'
 const IMMUTABLE = 'public, max-age=31536000, immutable'
-const CSP = "img-src 'self' data: blob: https://*.amazonaws.com"
+const CSP = "img-src 'self' data: blob: https://*.amazonaws.com; frame-ancestors 'self'"
+const PAGE_HEADERS = {
+  'X-Frame-Options': 'SAMEORIGIN',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+}
 
 describe('vercel.json routes', () => {
   it('has no top-level headers block', () => {
@@ -75,18 +81,35 @@ describe('vercel.json routes', () => {
   })
 
   it.each(['/', '/finance/payments', '/people/staff/abc', '/settings/account', '/index.html'])(
-    'page %s gets the image CSP and no cache override',
+    'page %s gets the enforced CSP, the security headers and no cache override',
     (path) => {
       const { headers } = resolvePath(path)
       expect(headers['Content-Security-Policy']).toBe(CSP)
+      expect(headers).toMatchObject(PAGE_HEADERS)
+      expect(headers['Strict-Transport-Security']).toBeUndefined()
       expect(headers['Cache-Control']).toBeUndefined()
     },
   )
 
+  it('reports, without enforcing, a full CSP on pages', () => {
+    const policy = resolvePath('/settings/account').headers['Content-Security-Policy-Report-Only']
+    const directives = Object.fromEntries(
+      (policy ?? '').split(';').map((d) => d.trim().split(/\s+/)).map(([name, ...values]) => [name, values]),
+    )
+    expect(directives['default-src']).toEqual(["'self'"])
+    expect(directives['script-src']).toEqual(["'self'"])
+    expect(directives['object-src']).toEqual(["'none'"])
+    expect(directives['base-uri']).toEqual(["'none'"])
+    expect(directives['connect-src']).toContain('https://*.amazoncognito.com')
+  })
+
   it.each(['/avatar/v1/lorelei/0123456789abcdef0123456789abcdef.svg', '/api/users/me'])(
-    '%s gets no page CSP (the function and the backend set their own)',
+    '%s gets no page CSP or page headers (the function and the backend set their own)',
     (path) => {
-      expect(resolvePath(path).headers['Content-Security-Policy']).toBeUndefined()
+      const { headers } = resolvePath(path)
+      expect(headers['Content-Security-Policy']).toBeUndefined()
+      expect(headers['Content-Security-Policy-Report-Only']).toBeUndefined()
+      expect(headers['X-Frame-Options']).toBeUndefined()
     },
   )
 

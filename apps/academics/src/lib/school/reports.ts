@@ -5,6 +5,7 @@
  * lists, guardian contacts, joined and left between two dates). Pure, so the
  * page and tests share one implementation.
  */
+import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
 import { exitReason, joinedAs, stageOf, type EnrollmentLike } from './enrollments'
 import { looksLikeTest, statusGroup, type StudentLike } from './students'
@@ -57,12 +58,8 @@ export function yearDigits(name: string): string | null {
   return /\d{4}/.exec(name)?.[0] ?? null
 }
 
-function cell(v: string): string {
-  return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-}
-
 function csv(rows: readonly (readonly string[])[]): string {
-  return rows.map((r) => r.map(cell).join(',')).join('\n')
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n')
 }
 
 function current<S extends StudentLike>(students: readonly S[]): S[] {

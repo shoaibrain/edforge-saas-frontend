@@ -7,6 +7,7 @@
  */
 
 import type { CourseResponseDto } from '@aibrains/shared-types'
+import { csvCell } from '@edforge/ui/csv'
 import {
   getSubjectAreaLabel,
   getCourseTypeLabel,
@@ -49,16 +50,6 @@ const DEFAULT_LABELS: CourseCsvLabels = {
   },
 }
 
-// RFC 4180 quoting — double embedded quotes, wrap values containing
-// `,` / `"` / newline. Identical behaviour in Excel/Sheets/LibreOffice.
-function escape(value: string | number): string {
-  const s = String(value)
-  if (/[",\n\r]/.test(s)) {
-    return `"${s.replace(/"/g, '""')}"`
-  }
-  return s
-}
-
 /**
  * Serialize courses as CSV. Grades are rendered as sorted, human-readable
  * labels joined by ` | ` (pipe, not comma, to avoid clashing with the CSV
@@ -79,7 +70,7 @@ export function coursesToCsv(
       header.type,
       header.duration,
       header.status,
-    ].map(escape).join(','),
+    ].map(csvCell).join(','),
     ...courses.map((c) =>
       [
         c.courseCode,
@@ -91,7 +82,7 @@ export function coursesToCsv(
         getDurationLabel(c.typicalDuration),
         c.isActive ? labels.status.active : labels.status.inactive,
       ]
-        .map(escape)
+        .map(csvCell)
         .join(',')
     ),
   ]

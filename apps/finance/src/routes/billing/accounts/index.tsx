@@ -16,6 +16,7 @@ import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, PillSelect, SearchPill, Tabs, buttonVariants, cn } from '@edforge/ui'
 import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
+import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -100,7 +101,7 @@ export default function StudentAccountsPage() {
   const exportRows = () => {
     const head = ['Student', 'Grade', 'Owed', 'Late', 'Oldest days late', 'Previous dues', 'Paid this year', 'Last payment']
     const cells = view.rows.map((r) => [r.name, r.grade ?? '', r.owed, r.age.late, r.age.oldestDaysLate, r.previous, r.paidYear, r.account.lastPaymentDate ?? ''])
-    const csv = [head, ...cells].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url

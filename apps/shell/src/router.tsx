@@ -45,7 +45,6 @@ import { LandingPageV2 } from './components/landing-v2'
 
 import HomePage from './pages/HomePage'
 import SettingsPage from './pages/SettingsPage'
-import { AuthDebugPage } from './pages/settings'
 import StudentPortalLayout from './pages/student-portal/StudentPortalLayout'
 import StudentGradesPage from './pages/student-portal/StudentGradesPage'
 import StudentAttendancePage from './pages/student-portal/StudentAttendancePage'
@@ -572,10 +571,22 @@ const settingsSecurityPoliciesRoute = createRoute({
   }),
 })
 
+const AuthDebugPage = import.meta.env.DEV ? lazy(() => import('./pages/settings/auth-debug')) : null
+
 const settingsAuthDebugRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/auth-debug',
-  component: AuthDebugPage,
+  beforeLoad: () => {
+    if (!AuthDebugPage) {
+      throw redirect({ to: '/settings' })
+    }
+  },
+  component: () =>
+    AuthDebugPage ? (
+      <Suspense fallback={<LoadingScreen />}>
+        <AuthDebugPage />
+      </Suspense>
+    ) : null,
 })
 
 // Sprint M2 — Branding read. M3 will extend the same route into a
@@ -709,6 +720,14 @@ const financeRoute = createRoute({
 // ============================================================================
 // PEOPLE ROUTES
 // ============================================================================
+
+const peopleNewRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/people/new',
+  beforeLoad: () => {
+    throw redirect({ to: '/academics/$', params: { _splat: 'students/new' } })
+  },
+})
 
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -920,6 +939,7 @@ const routeTree = rootRoute.addChildren([
     ]),
     academicsRoute,
     financeRoute,
+    peopleNewRoute,
     peopleRoute,
     analyticsRoute,
     paymentCallbackRoute,
