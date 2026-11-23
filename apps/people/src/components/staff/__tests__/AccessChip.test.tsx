@@ -44,6 +44,6 @@ describe('AccessChip', () => {
     ['unknown', 'Unknown'],
   ] as const)('labels %s as %s', (status, label) => {
     render(<AccessChip status={status} />)
-    expect(screen.getByText(label)).toBeInTheDocument()
+    expect(screen.getByText(label)).toBeTruthy()
   })
 })
