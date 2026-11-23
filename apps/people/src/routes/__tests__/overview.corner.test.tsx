@@ -72,6 +72,7 @@ function makeStaff(overrides: Record<string, unknown>) {
     role: 'teacher',
     employmentStatus: 'active',
     userId: 'user-1',
+    accessStatus: 'active',
     departmentName: 'Science',
     createdAt: '2026-01-15T00:00:00.000Z',
     ...overrides,
@@ -92,7 +93,9 @@ describe('People Overview — ⑧ Attention Corner', () => {
       makeStaff({ staffId: 'st-1' }), // healthy
       makeStaff({ staffId: 'st-2', departmentName: undefined }), // → capacity warn
       makeStaff({ staffId: 'st-3', departmentName: null }), // → capacity warn
-      makeStaff({ staffId: 'st-4', userId: undefined }), // → data-quality info
+      makeStaff({ staffId: 'st-4', userId: undefined, accessStatus: 'none' }), // → data-quality info
+      makeStaff({ staffId: 'st-5', employmentStatus: 'terminated', accessStatus: 'disabled' }),
+      makeStaff({ staffId: 'st-6', accessStatus: undefined }),
     ]
     render(<Overview />)
 
@@ -110,7 +113,7 @@ describe('People Overview — ⑧ Attention Corner', () => {
   })
 
   it('auto-resolves signals on rerender when the records heal', () => {
-    staffData = [makeStaff({ staffId: 'st-1', departmentName: undefined, userId: undefined })]
+    staffData = [makeStaff({ staffId: 'st-1', departmentName: undefined, userId: undefined, accessStatus: 'none' })]
     const { rerender } = render(<Overview />)
     expect(screen.getByTestId('attention-pill').textContent).toContain('need attention')
 

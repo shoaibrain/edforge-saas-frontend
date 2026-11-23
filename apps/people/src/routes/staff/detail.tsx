@@ -69,6 +69,8 @@ import {
     LeaveManagement,
 } from '../../components/staff'
 import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
+import { AccessChip } from '../../components/staff/AccessChip'
+import { staffAccessOf } from '../../lib/staff-access'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
 import { useRemoveAssignment } from '../../hooks'
@@ -638,16 +640,7 @@ function ProfileTab({ staff, security, schoolMap }: { staff: StaffResponseDto; s
                                         {staff.userId ? 'Linked user account for system login' : 'No user account linked — cannot log in'}
                                     </p>
                                 </div>
-                                {staff.userId ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))] ">
-                                        <Key className="w-3 h-3" />
-                                        Active
-                                    </span>
-                                ) : (
-                                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] ">
-                                        No Account
-                                    </span>
-                                )}
+                                <AccessChip status={staffAccessOf(staff)} />
                             </div>
                         </div>
 
