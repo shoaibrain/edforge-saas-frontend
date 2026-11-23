@@ -13,6 +13,7 @@
  * Sprint 5 — Rostering & Attendance
  */
 
+import { rosterRefusal } from '../../lib/roster-errors'
 import { useState, useMemo, useCallback, useRef } from 'react'
 import { Grid3x3, Loader2, AlertTriangle, Check, Plus, Minus, Save } from 'lucide-react'
 import { toast } from 'sonner'
@@ -606,6 +607,7 @@ export function BulkRosteringPage() {
 
     let successCount = 0
     let errorCount = 0
+    const failedKeys = new Set<string>()
 
     for (let i = 0; i < changes.length; i++) {
       const change = changes[i]
@@ -625,9 +627,13 @@ export function BulkRosteringPage() {
         }
         successCount++
       } catch (error: unknown) {
-        errorCount++
-        const parsed = parseApiError(error)
-        console.error(`Failed to ${change.action} student ${change.studentId} in section ${change.sectionId}:`, parsed.message)
+        if (change.action === 'add' && rosterRefusal(error, t).alreadyIn) {
+          successCount++
+        } else {
+          errorCount++
+          failedKeys.add(`${change.studentId}::${change.sectionId}`)
+          console.error(`Failed to ${change.action} student ${change.studentId} in section ${change.sectionId}:`, parseApiError(error).message)
+        }
       }
       setSubmitProgress(i + 1)
     }
@@ -644,8 +650,8 @@ export function BulkRosteringPage() {
           failed: formatNumber(errorCount),
         }),
       )
-      // Clear only successful changes; keep failed ones
-      setPendingChanges(() => new Map())
+      // Keep only the failed changes, so they can be fixed and applied again.
+      setPendingChanges((prev) => new Map([...prev].filter(([key]) => failedKeys.has(key))))
     } else {
       toast.error(formatCount('rosteringModule.toast.allFailed', errorCount))
     }

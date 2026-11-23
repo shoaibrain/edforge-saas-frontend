@@ -8,6 +8,7 @@
  * Moving a student from another classroom of the course waits on the backend
  * (shoaibrain/edforge#1246, item 3).
  */
+import { rosterRefusal } from '../../../lib/roster-errors'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -18,7 +19,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Button, Checkbox, Input, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys } from '../../../hooks/useSections'
-import { enrollStudentInSection, parseApiError } from '../../../services/academics.service'
+import { enrollStudentInSection } from '../../../services/academics.service'
 import { classroomBackendPending } from '../../../lib/classroom-checks'
 import { classroomTitle, matchesSearch, pickAll, seatsLeft, type Candidate } from '../../../lib/add-students'
 import { longDate } from '../../../lib/school-date'
@@ -121,13 +122,16 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
         await enrollStudentInSection(section.sectionId, schoolId, c.studentId)
         joined += 1
       } catch (err) {
-        failed[c.studentId] = parseApiError(err).message
+        const refusal = rosterRefusal(err, t, section.maxEnrollment)
+        if (refusal.alreadyIn) joined += 1
+        else failed[c.studentId] = refusal.message
       }
     }
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: sectionKeys.roster(section.sectionId) }),
       queryClient.invalidateQueries({ queryKey: sectionKeys.detail(section.sectionId) }),
       queryClient.invalidateQueries({ queryKey: sectionKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: ['students'] }),
     ])
     setBusy(false)
     const failedCount = Object.keys(failed).length

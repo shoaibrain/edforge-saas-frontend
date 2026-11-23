@@ -230,10 +230,11 @@ export async function apiPatch<T, B = unknown>(url: string, body?: B): Promise<T
   }
 }
 
-export async function apiDelete<T>(url: string): Promise<T> {
+/** `body` goes as the DELETE request body (axios `data`), e.g. a roster drop's `{ reason, endDate }`. */
+export async function apiDelete<T>(url: string, body?: unknown): Promise<T> {
   const start = performance.now()
   try {
-    const response = await api.delete<T>(url)
+    const response = await api.delete<T>(url, body === undefined ? undefined : { data: body })
     if (DEBUG) {
       console.debug('[Academics API] DELETE', url, {
         status: response.status,

@@ -29,7 +29,6 @@ export type PendingEndpoint =
   | 'GET /academics/attendance/overview · academicYearId, meetsToday, policy rates'
   | 'GET /academics/grades/summary · policy pass mark, termId'
   | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'
-  | 'GET /academics/attendance/reports/monthly · school-calendar month'
   | 'POST /messages · classroom teachers, guardians of absent students'
   | 'GET /academics/courses · gradeLevel, usage counts (edforge#1253)'
   | 'PATCH /academics/courses/:id · isActive, requirement, archive (edforge#1254)'

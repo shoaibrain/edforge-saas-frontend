@@ -1,4 +1,8 @@
 {
+  "holder": {
+    "contended": "Another change was saving at the same time. Try again.",
+    "tooMany": "This school has more than one current setting. Ask an administrator to fix it."
+  },
   "list": {
     "cursorReset": "The list changed. Showing it from the start."
   },

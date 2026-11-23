@@ -129,6 +129,8 @@ export function useWithdrawStudent() {
     mutationFn: ({ schoolId, yearId, studentId, data }) =>
       withdrawStudent(schoolId, yearId, studentId, data),
     onSuccess: (_, variables) => {
+      // An exit ends the student's classroom memberships too: rosters and seat counts change.
+      queryClient.invalidateQueries({ queryKey: ['sections'] })
       queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
@@ -158,6 +160,8 @@ export function useTransferStudent() {
     mutationFn: ({ schoolId, yearId, studentId, data }) =>
       transferStudent(schoolId, yearId, studentId, data),
     onSuccess: (_, variables) => {
+      // An exit ends the student's classroom memberships too: rosters and seat counts change.
+      queryClient.invalidateQueries({ queryKey: ['sections'] })
       queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
@@ -209,6 +213,8 @@ export function useMarkNoShow() {
     mutationFn: ({ schoolId, yearId, studentId }) =>
       markNoShow(schoolId, yearId, studentId),
     onSuccess: (_, variables) => {
+      // An exit ends the student's classroom memberships too: rosters and seat counts change.
+      queryClient.invalidateQueries({ queryKey: ['sections'] })
       queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
       queryClient.invalidateQueries({
         queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),

@@ -15,7 +15,7 @@ vi.mock('../../lib/api', () => ({
 }))
 
 import { apiGet, apiPost } from '../../lib/api'
-import { getAttendancePolicy, getPresenceLocks, exportIemisAttendance } from '../academics.service'
+import { getAttendancePolicy, getPresenceLocks, getMonthlyAttendanceReport } from '../academics.service'
 
 const get = apiGet as unknown as ReturnType<typeof vi.fn>
 const post = apiPost as unknown as ReturnType<typeof vi.fn>
@@ -36,15 +36,11 @@ describe('attendance realignment service URLs', () => {
     })
   })
 
-  it('exportIemisAttendance → POST /academics/attendance/iemis-export with query params (empty body)', async () => {
-    await exportIemisAttendance('sch-1', '2026-06', 'ay-1')
-    expect(post).toHaveBeenCalledTimes(1)
-    const url = post.mock.calls[0][0] as string
-    expect(url.startsWith('/academics/attendance/iemis-export?')).toBe(true)
-    expect(url).toContain('schoolId=sch-1')
-    expect(url).toContain('yearMonth=2026-06')
-    expect(url).toContain('academicYearId=ay-1')
-    // POST body stays undefined (query-param-only POST)
-    expect(post.mock.calls[0][1]).toBeUndefined()
+  it('getMonthlyAttendanceReport → GET /academics/attendance/monthly-report with the school-calendar month', async () => {
+    await getMonthlyAttendanceReport('sch-1', 'ay-1', '2083-08')
+    expect(get).toHaveBeenCalledWith('/academics/attendance/monthly-report', { schoolId: 'sch-1', academicYearId: 'ay-1', calendarMonth: '2083-08', format: 'json' })
+    await getMonthlyAttendanceReport('sch-1', 'ay-1', '2083-08', 'auto')
+    expect(get).toHaveBeenLastCalledWith('/academics/attendance/monthly-report', { schoolId: 'sch-1', academicYearId: 'ay-1', calendarMonth: '2083-08', format: 'auto' })
+    expect(post).not.toHaveBeenCalled()
   })
 })

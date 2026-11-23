@@ -86,14 +86,11 @@ describe('PoliciesTab', () => {
     expect(screen.getByText('Below the 35% pass mark')).toBeInTheDocument()
   })
 
-  it('Make default sets the new default before clearing the old one', async () => {
+  it('Make default is one PATCH; the server moves the default', async () => {
     updateService.mockResolvedValue({})
     wrap(<PoliciesTab />)
     await userEvent.click(screen.getByRole('button', { name: 'Make default' }))
-    expect(updateService.mock.calls.map((c) => [c[0], c[2]])).toEqual([
-      ['p2', { isDefault: true }],
-      ['p1', { isDefault: false }],
-    ])
+    expect(updateService.mock.calls.map((c) => [c[0], c[2]])).toEqual([['p2', { isDefault: true }]])
   })
 })
 

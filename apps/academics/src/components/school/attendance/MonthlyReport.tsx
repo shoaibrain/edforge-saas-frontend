@@ -1,23 +1,23 @@
 /**
  * The monthly attendance report (?tab=attendance&mode=report): pick the year
- * and month, check the month's school days, read the grades and students,
- * and download it in the format the school reports in.
+ * and a month of the school's own calendar (BS for a Bikram Sambat school),
+ * check its school days, read the grades and students, and download it.
  *
- * Until the backend reports by school-calendar month (edforge#1250), months
- * are Gregorian, each labelled with its span in the school's calendar, and
- * the figures come from the existing monthly export. The download keeps that
- * export's columns; the platform picks the reporting format by archetype, so
- * nothing here names a reporting body.
+ * Figures come from GET /academics/attendance/monthly-report. The download asks
+ * the same route for `format=auto`, so the platform picks the reporting
+ * template by archetype and nothing here names a reporting body.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { isCode } from '@edforge/api-client/errors'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Download, Search } from 'lucide-react'
 import { Button, Input, Select, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
-import { exportIemisAttendance, getCalendarDays, parseApiError } from '../../../services/academics.service'
+import { getCalendarDays, getMonthlyAttendanceReport, parseApiError } from '../../../services/academics.service'
+import { BS_MONTH_NAMES } from '../../../lib/bikram-sambat'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { fallbackWeekend } from '../../../lib/progress'
 import { monthsOfYear, monthState, type SchoolMonth } from '../../../lib/school/calendar'
@@ -34,6 +34,9 @@ interface ReportSearch {
 function seg(on: boolean): string {
   return cn('inline-flex h-8 items-center rounded-lg px-2.5 text-sm', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')
 }
+
+/** 503s that mean the month can't be counted yet: say so and offer a retry, never show zeros. */
+const NOT_READY_CODES = ['MONTHLY_REPORT_INCOMPLETE', 'SCHOOL_CALENDAR_INCOMPLETE', 'ARCHETYPE_UNAVAILABLE']
 
 const COLS = 'grid grid-cols-[minmax(200px,2fr)_90px_90px_90px_90px_100px] items-center gap-3'
 
@@ -63,20 +66,18 @@ export function MonthlyReport({
   const [grade, setGrade] = useState<string | null>(null)
   const weekend = fallbackWeekend(calendarSystem)
 
-  useEffect(() => {
-    if (calendarSystem === 'bikram_sambat') backendPending(t('school.report.bsMonths'), ['GET /academics/attendance/reports/monthly · school-calendar month'])
-  }, [calendarSystem, t])
-
-  const months = useMemo<SchoolMonth[]>(() => (year.startDate && year.endDate ? monthsOfYear(year.startDate.slice(0, 10), year.endDate.slice(0, 10), 'gregorian') : []), [year])
+  const bs = calendarSystem === 'bikram_sambat'
+  const months = useMemo<SchoolMonth[]>(() => (year.startDate && year.endDate ? monthsOfYear(year.startDate.slice(0, 10), year.endDate.slice(0, 10), calendarSystem) : []), [year, calendarSystem])
   const available = months.filter((m) => monthState(m, today) !== 'future')
   const fallback = available.find((m) => monthState(m, today) === 'current') ?? available[available.length - 1] ?? null
   const month = months.find((m) => m.key === search.month && monthState(m, today) !== 'future') ?? fallback
   const span = (m: SchoolMonth) => `${longDate(m.start, calendarSystem)} – ${longDate(m.end, calendarSystem)}`
-  const monthName = (m: SchoolMonth) => new Date(`${m.start}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const monthName = (m: SchoolMonth) =>
+    bs ? `${BS_MONTH_NAMES[m.month - 1]} ${m.year}` : new Date(`${m.start}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
   const report = useQuery({
     queryKey: ['attendance', 'monthly-report', schoolId, year.yearId, month?.key],
-    queryFn: () => exportIemisAttendance(schoolId, month?.key ?? '', year.yearId),
+    queryFn: () => getMonthlyAttendanceReport(schoolId, year.yearId, month?.key ?? ''),
     enabled: !!schoolId && !!month,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -91,7 +92,9 @@ export function MonthlyReport({
   })
   const calMap = useMemo(() => new Map((calendar.data ?? []).map((d) => [d.date.slice(0, 10), d.isInstructionalDay])), [calendar.data])
   const days = month ? monthDays(month.start, month.end, calMap, weekend) : []
-  const schoolDays = days.filter((d) => d.school).length
+  // The server's count is the one the report uses; the calendar grid is only the picture of it.
+  const schoolDays = report.data?.schoolDays ?? days.filter((d) => d.school).length
+  const notReady = isCode(report.error, ...NOT_READY_CODES)
 
   const rows = (report.data?.rows ?? []) as ReportRow[]
   const { grades, all } = groupByGrade(rows, sortGradeCodes, sort)
@@ -103,12 +106,25 @@ export function MonthlyReport({
     .filter((g) => !q || g.shownRows.length > 0)
   const firstWeekday = days.length ? new Date(`${days[0].day}T00:00:00Z`).getUTCDay() : 0
 
-  const download = () => {
+  const [downloading, setDownloading] = useState(false)
+  const download = async () => {
     if (!month || !report.data) return
-    const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
-    const header = ['studentId', 'studentName', 'grade', 'present', 'absent', 'excused', 'schoolDays'].map((k) => t(`school.report.csv.${k}`))
-    const lines = rows.map((r) => [r.studentId, r.studentName ?? '', r.gradeLevel ?? '', r.presentDays, r.absentDays, r.excusedDays, r.totalSchoolDays].map(esc).join(','))
-    downloadCsv([header.map(esc).join(','), ...lines].join('\n'), `attendance-${month.key}.csv`)
+    setDownloading(true)
+    try {
+      const withFile = await getMonthlyAttendanceReport(schoolId, year.yearId, month.key, 'auto')
+      if (withFile.file) {
+        downloadCsv(withFile.file.content, withFile.file.fileName)
+        return
+      }
+      const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+      const header = ['studentId', 'studentName', 'grade', 'present', 'absent', 'excused', 'schoolDays'].map((k) => t(`school.report.csv.${k}`))
+      const lines = withFile.rows.map((r) => [r.studentId, r.studentName ?? '', r.gradeLevel ?? '', r.presentDays, r.absentDays, r.excusedDays, r.schoolDays].map(esc).join(','))
+      downloadCsv([header.map(esc).join(','), ...lines].join('\n'), `attendance-${month.key}.csv`)
+    } catch (error) {
+      toast.error(isCode(error, ...NOT_READY_CODES) ? t('school.report.incomplete') : parseApiError(error).message)
+    } finally {
+      setDownloading(false)
+    }
   }
 
   const fmt = (n: number) => n.toLocaleString('en-US')
@@ -212,7 +228,14 @@ export function MonthlyReport({
               {report.isLoading ? (
                 <div className="h-48 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
               ) : report.isError ? (
-                <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">{parseApiError(report.error).message}</p>
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
+                  <span>{notReady ? t('school.report.incomplete') : parseApiError(report.error).message}</span>
+                  {notReady && (
+                    <Button variant="outline" size="sm" onClick={() => void report.refetch()}>
+                      {t('school.report.retry')}
+                    </Button>
+                  )}
+                </div>
               ) : rows.length === 0 ? (
                 <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.empty', { month: monthName(month) })}</p>
               ) : (
@@ -262,8 +285,9 @@ export function MonthlyReport({
             <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.downloadSub', { month: monthName(month), students: all.students, grades: grades.length })}</p>
             <dl className="flex flex-col gap-2 text-sm">
               {[
-                [t('school.report.month'), calendarSystem === 'bikram_sambat' ? `${monthName(month)} · ${span(month)}` : monthName(month)],
+                [t('school.report.month'), bs ? `${monthName(month)} · ${span(month)}` : monthName(month)],
                 [t('school.report.schoolDays'), t('school.report.onCalendar', { count: schoolDays })],
+                ...(report.data ? [[t('school.report.through'), longDate(report.data.throughDate.slice(0, 10), calendarSystem)]] : []),
                 [t('school.report.format'), t('school.report.formatValue')],
                 [t('school.report.gradeNames'), t('school.report.gradeNamesValue')],
               ].map(([k, v]) => (
@@ -273,7 +297,14 @@ export function MonthlyReport({
                 </div>
               ))}
             </dl>
-            <Button onClick={download} disabled={!report.data || rows.length === 0}>
+            {report.data && (report.data.missingClassroomDays.length > 0 || report.data.reportingIdMissingCount > 0 || report.data.reportingGradeUnmappedCount > 0) && (
+              <ul aria-label={t('school.report.toCheck')} className="flex flex-col gap-1 rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-xs text-[rgb(var(--state-warning-fg))]">
+                {report.data.missingClassroomDays.length > 0 && <li>{t('school.report.missingClassroomDays', { count: report.data.missingClassroomDays.length })}</li>}
+                {report.data.reportingIdMissingCount > 0 && <li>{t('school.report.reportingIdMissing', { count: report.data.reportingIdMissingCount })}</li>}
+                {report.data.reportingGradeUnmappedCount > 0 && <li>{t('school.report.reportingGradeUnmapped', { count: report.data.reportingGradeUnmappedCount })}</li>}
+              </ul>
+            )}
+            <Button onClick={() => void download()} disabled={!report.data || rows.length === 0 || downloading} isLoading={downloading}>
               <Download className="h-4 w-4" aria-hidden="true" />
               {t('school.report.downloadButton')}
             </Button>

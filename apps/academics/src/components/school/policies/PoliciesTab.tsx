@@ -7,6 +7,7 @@
  *
  * Replaces GradingPolicyList and its modal form.
  */
+import { policyErrorMessage, isPolicyDefaultConflict } from '../../../lib/school/policy-errors'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -19,7 +20,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeKeys, useGradingPolicies } from '../../../hooks/useGrades'
 import { useCurrentAcademicYear } from '../../../hooks'
 import { useSections, getSectionTotalFromPages } from '../../../hooks/useSections'
-import { updateGradingPolicy, parseApiError, type GradingPolicyResponse } from '../../../services/academics.service'
+import { updateGradingPolicy, type GradingPolicyResponse } from '../../../services/academics.service'
 import { longDate } from '../../../lib/school-date'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { letterBands, letterFor, roundPercent } from '../../../lib/school/policy'
@@ -68,13 +69,13 @@ export function PoliciesTab() {
   const makeDefault = async (p: GradingPolicyResponse) => {
     setBusy(p.policyId)
     try {
-      // Set the new default first, so a failure can never leave the school with none.
+      // One PATCH: the server moves the default from the old policy to this one atomically.
       await updateGradingPolicy(p.policyId, schoolId, { isDefault: true })
-      if (def && def.policyId !== p.policyId) await updateGradingPolicy(def.policyId, schoolId, { isDefault: false })
       await queryClient.invalidateQueries({ queryKey: gradeKeys.policyList(schoolId) })
       toast.success(t('school.policies.madeDefault', { name: p.policyName }))
     } catch (err) {
-      toast.error(parseApiError(err).message)
+      toast.error(policyErrorMessage(err, t))
+      if (isPolicyDefaultConflict(err)) await queryClient.invalidateQueries({ queryKey: gradeKeys.policyList(schoolId) })
     } finally {
       setBusy(null)
     }

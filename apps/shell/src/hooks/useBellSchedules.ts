@@ -4,6 +4,8 @@
  * Provides data fetching and mutation hooks for BellSchedule CRUD.
  */
 
+import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client'
+import { i18n } from '@edforge/i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { extractApiErrorMessage } from '@edforge/api-client'
@@ -65,7 +67,8 @@ export function useCreateBellSchedule(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: CreateBellScheduleDto) => createBellSchedule(schoolId, data),
+    mutationFn: (data: CreateBellScheduleDto) =>
+      data.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, data)) : createBellSchedule(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
       toast.success('Bell schedule created')
@@ -111,13 +114,14 @@ export function useSetDefaultBellSchedule(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (bellScheduleId: string) => setDefaultBellSchedule(schoolId, bellScheduleId),
+    mutationFn: (bellScheduleId: string) => retrySingleHolder(() => setDefaultBellSchedule(schoolId, bellScheduleId)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
       toast.success('Default bell schedule updated')
     },
     onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
+      const holderKey = singleHolderMessageKey(error)
+      toast.error(holderKey ? String(i18n.t(`common:${holderKey}`)) : extractApiErrorMessage(error))
     },
   })
 }
