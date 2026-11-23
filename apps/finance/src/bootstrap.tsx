@@ -6,10 +6,10 @@
  */
 
 import { RouterProvider } from '@tanstack/react-router'
-import { installSessionRevokedHandler } from '@edforge/api-client'
+import { installUnauthorizedHandler } from '@edforge/api-client'
 import { router } from './router'
 
-installSessionRevokedHandler()
+installUnauthorizedHandler()
 
 export function FinanceModule() {
   // Toaster is provided by the shell's RootLayout — no duplicate needed here
