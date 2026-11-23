@@ -81,7 +81,9 @@ export function getMFSharedConfig(_role: 'host' | 'remote'): MFSharedConfig {
     // Forms
     'react-hook-form': { singleton: true, requiredVersion: '^7.50.0', eager: true },
     '@hookform/resolvers': { singleton: true, requiredVersion: '^3.9.0', eager: true },
-    zod: { singleton: true, requiredVersion: '^3.23.0', eager: true },
+    // ~3.24.4: zod 3.25+ ships a v4 preview at the main export that webpack-style
+    // bundlers cannot analyse (white screen at init). Same fence as package.json.
+    zod: { singleton: true, requiredVersion: '~3.24.4', eager: true },
 
     // Animation — aligned version across all apps
     'framer-motion': { singleton: true, requiredVersion: '^11.15.0', eager: true },
