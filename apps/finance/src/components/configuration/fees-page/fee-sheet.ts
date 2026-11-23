@@ -39,11 +39,19 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4p
 th:first-child{text-align:left}small{display:block;color:#666;font-weight:400}tr.grp th{background:#f3f3f3;text-align:left}tr.tot{font-weight:700;background:#faf3dc}
 .note{margin-top:12px;color:#555}@page{size:landscape;margin:12mm}</style></head><body>
 <h1>${esc(input.title)}</h1><p>${esc(input.subtitle)}</p><table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table><p class="note">${esc(labels.note)}</p>
-<script>window.onload=function(){window.print()}</script></body></html>`
+</body></html>`
   const w = window.open('', '_blank')
   if (!w) return false
   w.document.open()
   w.document.write(html)
   w.document.close()
+  // Printed from here, not by a script in the page: the popup inherits this
+  // page's CSP, which has no inline script.
+  const print = () => {
+    w.focus()
+    w.print()
+  }
+  if (w.document.readyState === 'complete') print()
+  else w.onload = print
   return true
 }
