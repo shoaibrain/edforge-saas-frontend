@@ -18,7 +18,8 @@ export function ClassroomActionsMenu({
 }: {
   onEdit: () => void
   onRosterPdf: () => void
-  onClose: () => void
+  /** Omitted while closing classrooms is switched off (acadSectionClosedLock). */
+  onClose?: () => void
   /** Missing when the user can't delete classrooms. */
   onDelete?: () => void
   /** The server deletes only a classroom with no students. */
@@ -58,10 +59,12 @@ export function ClassroomActionsMenu({
               {t('classrooms.actions.printRoster')}
             </button>
             <div className="border-t border-border-secondary my-1" role="separator" />
-            <button type="button" role="menuitem" onClick={pick(onClose)} className={danger}>
-              <Archive className="w-4 h-4" aria-hidden="true" />
-              {t('classrooms.actions.closeClassroom')}
-            </button>
+            {onClose && (
+              <button type="button" role="menuitem" onClick={pick(onClose)} className={danger}>
+                <Archive className="w-4 h-4" aria-hidden="true" />
+                {t('classrooms.actions.closeClassroom')}
+              </button>
+            )}
             {onDelete && (
               <button
                 type="button"

@@ -1,0 +1,29 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const signOut = vi.fn()
+vi.mock('aws-amplify/auth', () => ({ signOut: () => signOut() }))
+
+import { isSessionRevokedError, onSessionRevoked } from './session-revoked'
+
+const revoked = { response: { status: 401, data: { statusCode: 401, message: 'Session has been revoked' } } }
+
+describe('revoked session', () => {
+  beforeEach(() => signOut.mockReset().mockResolvedValue(undefined))
+
+  it('recognises only the 401 "Session has been revoked"', () => {
+    expect(isSessionRevokedError(revoked)).toBe(true)
+    expect(isSessionRevokedError({ response: { status: 401, data: { message: 'Unauthorized' } } })).toBe(false)
+    expect(isSessionRevokedError({ response: { status: 403, data: { message: 'Session has been revoked' } } })).toBe(false)
+    expect(isSessionRevokedError(new Error('x'))).toBe(false)
+  })
+
+  it('signs out, marks the session invalid and goes to the login page with the reason', async () => {
+    const location = { href: '' }
+    vi.stubGlobal('location', location)
+    await onSessionRevoked()
+    expect(signOut).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem('edforge-session-invalidated')).toBe('true')
+    expect(location.href).toBe('/login?reason=revoked')
+    vi.unstubAllGlobals()
+  })
+})

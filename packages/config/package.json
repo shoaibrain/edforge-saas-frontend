@@ -12,7 +12,8 @@
     "./mf-shared": "./src/mf-shared.ts",
     "./school-context-channel": "./src/school-context-channel.ts",
     "./resolved-settings": "./src/resolved-settings.ts",
-    "./env": "./src/env.ts"
+    "./env": "./src/env.ts",
+    "./acad-flags": "./src/acad-flags.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

@@ -112,6 +112,9 @@ importers:
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
+      '@edforge/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@edforge/archetype':
         specifier: workspace:*
         version: link:../../packages/archetype
@@ -421,6 +424,9 @@ importers:
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
+      '@edforge/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@edforge/auth':
         specifier: workspace:*
         version: link:../../packages/auth

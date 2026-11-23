@@ -12,6 +12,8 @@ const createSection = vi.fn()
 const updateSection = vi.fn()
 const backendPending = vi.fn()
 
+let closeOn = false
+vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useAcadFlag: () => closeOn }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
@@ -381,7 +383,14 @@ describe('ClassroomFormPage, edit', () => {
     expect(updateSection).not.toHaveBeenCalled()
   })
 
-  it('lets a classroom close only once its students have moved', async () => {
+  it('hides Close while closing is switched off (acadSectionClosedLock)', () => {
+    closeOn = false
+    render(<ClassroomFormPage mode="edit" section={{ ...stored, currentEnrollment: 0 }} />)
+    expect(screen.queryByRole('button', { name: 'Close classroom' })).not.toBeInTheDocument()
+  })
+
+  it('with the flag on, lets a classroom close only once its students have moved', async () => {
+    closeOn = true
     const user = userEvent.setup()
     const { unmount } = render(<ClassroomFormPage mode="edit" section={stored} />)
     expect(screen.getByText(/First move its 20 students to another Science 7 classroom/)).toBeInTheDocument()
@@ -391,5 +400,6 @@ describe('ClassroomFormPage, edit', () => {
     render(<ClassroomFormPage mode="edit" section={{ ...stored, currentEnrollment: 0 }} />)
     await user.click(screen.getByRole('button', { name: 'Close classroom' }))
     expect(backendPending).toHaveBeenCalledWith('Close classroom', ['POST /academics/sections/:id/close'], { everyClick: true })
+    closeOn = false
   })
 })

@@ -35,7 +35,7 @@ import type {
   RejectLeaveDto,
   CancelLeaveDto,
 } from '@aibrains/shared-types'
-import { staffService } from '../services/staff.service'
+import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
 import { usePaginatedQuery, type PaginatedResponse } from './usePaginatedQuery'
 
 // ============================================================================
@@ -256,7 +256,7 @@ export function useUpdateEmploymentStatus() {
   const queryClient = useQueryClient()
 
   return useMutation<
-    StaffResponseDto,
+    EmploymentStatusChangeResult,
     Error,
     { staffId: string; data: UpdateEmploymentStatusDto }
   >({

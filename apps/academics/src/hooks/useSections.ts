@@ -288,12 +288,10 @@ export function useEnrollStudent() {
         queryKey: sectionKeys.detail(variables.sectionId),
       })
       queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
-      toast.success('Student enrolled successfully')
+      // A student's classrooms show in the student list and profile.
+      queryClient.invalidateQueries({ queryKey: ['students'] })
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
+    // Callers report the outcome: they add students one at a time and summarise.
   })
 }
 

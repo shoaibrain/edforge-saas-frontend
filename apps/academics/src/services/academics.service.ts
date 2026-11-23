@@ -5,6 +5,7 @@
  * Uses types from @aibrains/shared-types (single source of truth).
  */
 
+import { readApiError } from '@edforge/api-client/errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
 import type {
@@ -87,7 +88,6 @@ export type {
 import type {
   AttendancePolicyResponseDto,
   PresenceLockResponseDto,
-  IemisAttendanceExportResponseDto,
   StudentResponseDto,
   StudentListResponseDto,
   StudentProfileResponseDto,
@@ -133,6 +133,10 @@ export interface ParsedApiError {
   fieldErrors?: Record<string, string>
   isRetryable: boolean
   statusCode?: number
+  /** Domain error code from the envelope (`code`), when the server sent one. */
+  code?: string
+  /** Top-level payload keys sent with the code (`allowed`, `params`, `meta`, …). */
+  payload: Record<string, unknown>
 }
 
 /**
@@ -179,6 +183,11 @@ function formatFieldPath(path: (string | number)[]): string {
  * Supports Sprint Alaska ErrorResponseDto with errors[] and details.validationErrors[]
  */
 export function parseApiError(error: unknown): ParsedApiError {
+  const { code, payload } = readApiError(error)
+  return { ...parseApiErrorMessage(error), code, payload }
+}
+
+function parseApiErrorMessage(error: unknown): Omit<ParsedApiError, 'code' | 'payload'> {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status
     const data = error.response?.data as ApiErrorResponse | undefined
@@ -856,10 +865,12 @@ export async function enrollStudentInSection(
 export async function removeStudentFromSection(
   sectionId: string,
   schoolId: string,
-  studentId: string
+  studentId: string,
+  drop?: { reason?: string; endDate?: string },
 ): Promise<void> {
   return apiDelete(
-    `/academics/sections/${sectionId}/students/${studentId}?schoolId=${schoolId}`
+    `/academics/sections/${sectionId}/students/${studentId}?schoolId=${schoolId}`,
+    drop,
   )
 }
 
@@ -1236,19 +1247,51 @@ export async function getPresenceLocks(
   return apiGet<PresenceLockResponseDto>('/academics/attendance/presence-locks', { schoolId, date })
 }
 
+/** One student's month (shared-types `monthlyAttendanceReportRowSchema`, 0.106, not yet published). */
+export interface MonthlyAttendanceReportRow {
+  studentId: string
+  studentName?: string
+  gradeLevel?: string
+  presentDays: number
+  absentDays: number
+  excusedDays: number
+  totalSchoolDays: number
+  schoolDays: number
+  reportingId: string
+  reportingGradeLevel?: string
+}
+
+export interface MonthlyAttendanceReport {
+  schoolId: string
+  academicYearId: string
+  calendarSystem: string
+  calendarMonth: string
+  startDate: string
+  endDate: string
+  generatedAt: string
+  throughDate: string
+  schoolDays: number
+  missingClassroomDays: Array<{ date: string; sectionIds: string[] }>
+  excludedTestRecords: number
+  reportingIdMissingCount: number
+  reportingGradeUnmappedCount: number
+  rowCount: number
+  rows: MonthlyAttendanceReportRow[]
+  file?: { templateId: string; fileName: string; contentType: 'text/csv'; content: string }
+}
+
 /**
- * IEMiS monthly attendance export (Layer 4). POST because it recomputes + persists
- * the monthly aggregate, then returns IEMiS Flash II rows. academicYearId enriches
- * each row with the student's school-local grade.
- * POST /academics/attendance/iemis-export?schoolId=&yearMonth=YYYY-MM&academicYearId=
+ * GET /academics/attendance/monthly-report. `calendarMonth` is a month of the school's own
+ * calendar (`2083-08` is Mangsir 2083 for a BS school). `format: 'auto'` adds the file in the
+ * template the platform picks for the school's archetype and records the download.
  */
-export async function exportIemisAttendance(
+export async function getMonthlyAttendanceReport(
   schoolId: string,
-  yearMonth: string,
   academicYearId: string,
-): Promise<IemisAttendanceExportResponseDto> {
-  const qs = new URLSearchParams({ schoolId, yearMonth, academicYearId }).toString()
-  return apiPost<IemisAttendanceExportResponseDto>(`/academics/attendance/iemis-export?${qs}`)
+  calendarMonth: string,
+  format: 'json' | 'auto' = 'json',
+): Promise<MonthlyAttendanceReport> {
+  return apiGet<MonthlyAttendanceReport>('/academics/attendance/monthly-report', { schoolId, academicYearId, calendarMonth, format })
 }
 
 // ============================================================================

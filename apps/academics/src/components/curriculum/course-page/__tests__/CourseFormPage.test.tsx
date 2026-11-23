@@ -100,6 +100,7 @@ describe('CourseFormPage, create', () => {
     await user.click(screen.getByRole('button', { name: 'Create course' }))
 
     await waitFor(() => expect(createCourse).toHaveBeenCalledTimes(1))
+    expect(createCourse.mock.calls[0][0]).not.toHaveProperty('archived')
     expect(createCourse.mock.calls[0][0]).toMatchObject({
       schoolId: '11111111-1111-1111-1111-111111111111',
       courseCode: 'NCF-OCS-G68-2',
@@ -187,6 +188,8 @@ describe('CourseFormPage, edit', () => {
       data: { periodsPerWeek: 6, courseName: 'C. Mathematics' },
     })
     expect(updateCourse.mock.calls[0][0].data).not.toHaveProperty('courseCode')
+    // Never send `archived`: the archive flag is off (400 COURSE_ARCHIVE_NOT_ENABLED).
+    expect(updateCourse.mock.calls[0][0].data).not.toHaveProperty('archived')
   })
 
   it('asks before throwing away changes', async () => {

@@ -1,4 +1,9 @@
 {
+  "courses": {
+    "errors": {
+      "hasActiveSections": "{{count}} classrooms still use this course. Close or move them first."
+    }
+  },
   "tabs": {
     "overview": "Overview",
     "profile": "Profile",
@@ -215,6 +220,7 @@
       }
     },
     "section": {
+      "added": "Added to the classroom.",
       "addDescription": "Add {{student}} to a class section",
       "activeEnrollmentRequired": "Student must have an active enrollment before being added to sections. Please enroll the student first.",
       "selectRequired": "Please select a section",
@@ -1559,6 +1565,11 @@
     }
   },
   "classrooms": {
+    "roster": {
+      "notEnrolledForYear": "Enroll this student at the school for this year first.",
+      "enrollmentChanged": "This student's enrollment just changed. We reloaded it.",
+      "atCapacity": "This classroom is full ({{seats}} seats)."
+    },
     "pageTitle": "Classrooms",
     "tabs": {
       "overview": "Overview",
@@ -3296,6 +3307,12 @@
       }
     },
     "policies": {
+      "errors": {
+        "defaultRequired": "Choose another default first.",
+        "defaultInactive": "An inactive policy can't be the default.",
+        "defaultConflict": "Another change to the default was saving at the same time. We reloaded the list; try again.",
+        "invalidFields": "These fields can't be saved: {{fields}}."
+      },
       "madeDefault": "{{name}} now grades every classroom.",
       "intro": "The default policy grades every classroom: its letters, pass mark and category weights turn marks into term grades and report cards.",
       "newPolicy": "New policy",
@@ -3521,7 +3538,13 @@
       "byGradeSub": "Share of school days at school, each student's own grade"
     },
     "report": {
-      "bsMonths": "Monthly report by school month",
+      "incomplete": "The report isn't ready yet. Try again shortly.",
+      "retry": "Try again",
+      "through": "Counted through",
+      "toCheck": "To check before you send it",
+      "missingClassroomDays": "School days with a classroom register not taken: {{count}}",
+      "reportingIdMissing": "No reporting ID: {{count}} students",
+      "reportingGradeUnmapped": "Grades with no reporting grade: {{count}} students",
       "back": "Back to attendance",
       "title": "Monthly attendance report",
       "intro": "Each student's present, absent and excused days for one month, by grade. EdForge prepares it in the format your school reports in.",

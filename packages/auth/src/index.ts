@@ -26,7 +26,14 @@ export {
   getForgotPasswordUrl,
   forgotPassword,
   confirmForgotPassword,
+  changePassword,
+  startTotpSetup,
+  confirmTotpSetup,
+  disableTotp,
+  getMfaPreference,
 } from './service'
+
+export { isSessionRevokedError, onSessionRevoked, SESSION_REVOKED_REASON } from './session-revoked'
 
 // User mapping utilities
 export {

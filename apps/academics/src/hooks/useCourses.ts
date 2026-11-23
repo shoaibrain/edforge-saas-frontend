@@ -5,6 +5,7 @@
  * Follows the same pattern as useStudents.ts.
  */
 
+import { i18n } from '@edforge/i18n'
 import { useEffect } from 'react'
 import {
   useQuery,
@@ -183,6 +184,11 @@ export function useUpdateCourse() {
     },
     onError: (error) => {
       const parsed = parseApiError(error)
+      if (parsed.code === 'COURSE_HAS_ACTIVE_SECTIONS') {
+        const count = (parsed.payload.meta as { sectionCount?: number } | undefined)?.sectionCount ?? ''
+        toast.error(String(i18n.t('academics:courses.errors.hasActiveSections', { count })))
+        return
+      }
       toast.error(parsed.message)
     },
   })

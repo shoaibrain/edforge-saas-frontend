@@ -378,7 +378,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
         navigate({ to: '/curriculum/$courseId', params: { courseId: created.courseId }, search: { tab: undefined } })
       } catch (err) {
         // The server is the authoritative code check: a taken code 409s even when the loaded list missed it.
-        if (parseApiError(err).statusCode === 409) {
+        if (parseApiError(err).code === 'COURSE_CODE_TAKEN') {
           setError('courseCode', { type: 'server', message: tp('errors.codeTaken') })
         }
       }

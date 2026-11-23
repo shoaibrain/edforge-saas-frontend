@@ -14,7 +14,7 @@ import axios, {
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios'
-import { getIdToken } from '@edforge/auth'
+import { getIdToken, isSessionRevokedError, onSessionRevoked } from '@edforge/auth'
 
 // ============================================================================
 // TYPES
@@ -195,3 +195,23 @@ export async function apiDelete<T>(
 
 // Re-export axios types consumers may need
 export type { AxiosError, AxiosInstance, AxiosRequestConfig }
+export { readApiError, isCode, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
+
+const revokedHandlerInstalled = new WeakSet<AxiosInstance>()
+
+/**
+ * Signs the user out when the server says the session was revoked. A remote that uses this
+ * package without Module Federation sharing it (finance) gets its own `api` instance, so it calls
+ * this when it loads. Safe to call more than once.
+ */
+export function installSessionRevokedHandler(instance: AxiosInstance = api): void {
+  if (revokedHandlerInstalled.has(instance)) return
+  revokedHandlerInstalled.add(instance)
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error: unknown) => {
+      if (isSessionRevokedError(error)) await onSessionRevoked()
+      return Promise.reject(error)
+    },
+  )
+}

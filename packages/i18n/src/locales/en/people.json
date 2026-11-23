@@ -733,6 +733,14 @@
     }
   },
   "employmentHistory": {
+    "status": {
+      "applied": "Status changed.",
+      "scheduled": "Scheduled for {{date}}.",
+      "invalid": "This change isn't allowed from the current status. Allowed: {{allowed}}.",
+      "pending": "A change is already scheduled for this staff member.",
+      "self": "You can't change your own employment status.",
+      "changed": "This staff member's status changed while you had it open. It has been reloaded."
+    },
     "description": "Track employment status changes over time",
     "updateTitle": "Update Employment Status",
     "currentStatus": "Current status: {{status}}",
@@ -784,6 +792,7 @@
       "positionTitle": "e.g., Lead Teacher"
     },
     "toasts": {
+      "endFailed": "Ending this assignment isn't working right now. It's a known issue being fixed; nothing was changed.",
       "created": "School assignment created successfully",
       "updated": "Assignment updated successfully",
       "removed": "Assignment removed successfully",

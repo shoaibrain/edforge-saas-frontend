@@ -86,7 +86,7 @@ export async function getTenant(tenantId: string): Promise<Tenant> {
  * Update tenant settings
  */
 export async function updateTenant(tenantId: string, data: Partial<Tenant>): Promise<Tenant> {
-  return apiPut<Tenant, Partial<Tenant>>(`/tenants/${tenantId}`, data)
+  return apiPatch<Tenant, Partial<Tenant>>(`/tenants/${tenantId}`, data)
 }
 
 // ============================================================================
@@ -490,7 +490,7 @@ export async function updateDepartment(
   departmentId: string,
   data: UpdateDepartmentDto
 ): Promise<Department> {
-  const result = await apiPut<any, UpdateDepartmentDto>(
+  const result = await apiPatch<any, UpdateDepartmentDto>(
     `/schools/${schoolId}/departments/${departmentId}`,
     data
   )
@@ -565,15 +565,15 @@ export async function createAcademicYear(
 }
 
 /**
- * Update an academic year
- * PATCH /schools/{schoolId}/academic-years/{academicYearId}
+ * Update an academic year. The API defines only GET and PUT on this path.
+ * PUT /schools/{schoolId}/academic-years/{academicYearId}
  */
 export async function updateAcademicYear(
   schoolId: string,
   academicYearId: string,
   data: UpdateAcademicYearDto
 ): Promise<AcademicYear> {
-  const result = await apiPatch<any, UpdateAcademicYearDto>(
+  const result = await apiPut<any, UpdateAcademicYearDto>(
     `/schools/${schoolId}/academic-years/${academicYearId}`,
     data
   )
@@ -617,17 +617,6 @@ export async function setCurrentAcademicYear(
     `/schools/${schoolId}/academic-years/${academicYearId}/set-current`,
   )
   return mapApiAcademicYear(result, schoolId)
-}
-
-/**
- * Delete an academic year (only allowed if status is 'planning')
- * DELETE /schools/{schoolId}/academic-years/{academicYearId}
- */
-export async function deleteAcademicYear(
-  schoolId: string,
-  academicYearId: string
-): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/academic-years/${academicYearId}`)
 }
 
 // ============================================================================
@@ -963,7 +952,6 @@ export const tenantService = {
   updateAcademicYear,
   updateAcademicYearStatus,
   setCurrentAcademicYear,
-  deleteAcademicYear,
 
   // Grading Periods
   getGradingPeriods,

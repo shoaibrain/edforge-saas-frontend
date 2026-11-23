@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { z } from 'zod'
-import { useResourcePermissions } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { Tabs, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { useDeleteSection, useSection } from '../../hooks/useSections'
@@ -101,7 +101,11 @@ export function ClassroomDetailPage() {
 
   // Tab state from URL; old Progress links are mapped in parseClassroomSearch
   const search = useSearch({ strict: false }) as ClassroomSearch
-  const closing = search.mode === 'close'
+  const canClose = useAcadFlag('acadSectionClosedLock')
+  const closing = canClose && search.mode === 'close'
+  useEffect(() => {
+    if (!canClose && search.mode === 'close') navigate({ search: { tab: search.tab ?? 'overview' } as never, replace: true })
+  }, [canClose, search.mode, search.tab, navigate])
   const rawTab = search?.tab || 'overview'
   const activeTab: ClassroomDetailTab = VALID_TABS.has(rawTab) ? (rawTab as ClassroomDetailTab) : 'overview'
 
@@ -213,7 +217,7 @@ export function ClassroomDetailPage() {
                 <ClassroomActionsMenu
                   onEdit={() => navigate({ to: `/classrooms/${sectionId}/edit` })}
                   onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
-                  onClose={() => navigate({ search: { tab: activeTab, mode: 'close' } as never })}
+                  onClose={canClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
                   onDelete={schedPerms.delete ? () => setConfirmDelete(true) : undefined}
                   canDelete={section.currentEnrollment === 0}
                 />

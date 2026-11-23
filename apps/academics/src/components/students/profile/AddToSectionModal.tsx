@@ -16,7 +16,9 @@ import {
   useEnrollStudent,
 } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
-import { parseApiError } from '../../../services/academics.service'
+import { rosterRefusal } from '../../../lib/roster-errors'
+import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
@@ -40,6 +42,7 @@ export function AddToSectionModal({
   student,
 }: AddToSectionModalProps) {
   const { t } = useAcademicsI18n()
+  const queryClient = useQueryClient()
   const schoolId = useActiveSchoolId() || ''
   const selectRef = useRef<HTMLButtonElement>(null)
   const enrollStudentMutation = useEnrollStudent()
@@ -78,13 +81,15 @@ export function AddToSectionModal({
         schoolId,
         studentId: student.studentId,
       })
+      toast.success(t('studentProfile.section.added'))
       onClose()
     } catch (err) {
-      const parsed = parseApiError(err as Error)
-      if (parsed.statusCode === 409) {
+      const refusal = rosterRefusal(err, t)
+      if (refusal.alreadyIn) {
         setError(t('studentProfile.section.alreadyRostered'))
       } else {
-        setError(parsed.message || t('studentProfile.section.addFailed'))
+        if (refusal.reload) void queryClient.invalidateQueries({ queryKey: ['students'] })
+        setError(refusal.message || t('studentProfile.section.addFailed'))
       }
     }
   }

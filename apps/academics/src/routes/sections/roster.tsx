@@ -8,6 +8,7 @@
  * Sprint 5 — Rostering & Attendance
  */
 
+import { rosterRefusal } from '../../lib/roster-errors'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from '@tanstack/react-router'
 import {
@@ -32,7 +33,7 @@ import {
 } from '../../schemas/section.form'
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog'
 import type { StudentSectionResponseDto } from '@aibrains/shared-types'
-import { parseApiError } from '../../services/academics.service'
+import { useAcademicsI18n } from '../../lib/i18n'
 
 // ============================================================================
 // CAPACITY BAR
@@ -231,6 +232,7 @@ export function SectionRosterPage() {
   )
 
   const enrollMutation = useEnrollStudent()
+  const { t } = useAcademicsI18n()
   const removeMutation = useRemoveStudent()
 
   const spotsRemaining = section
@@ -259,9 +261,10 @@ export function SectionRosterPage() {
         try {
           await enrollMutation.mutateAsync({ sectionId, schoolId, studentId })
           enrolled++
-        } catch (error: any) {
-          const parsed = parseApiError(error)
-          toast.error(`Failed to enroll student: ${parsed.message}`)
+        } catch (error: unknown) {
+          const refusal = rosterRefusal(error, t, section.maxEnrollment)
+          if (refusal.alreadyIn) enrolled++
+          else toast.error(refusal.message)
         }
       }
       if (enrolled > 0) {

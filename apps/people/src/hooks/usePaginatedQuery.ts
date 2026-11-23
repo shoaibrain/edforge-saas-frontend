@@ -5,7 +5,10 @@
  * with "Load More" pattern (not page numbers).
  */
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { i18n } from '@edforge/i18n'
+import { isCode } from '@edforge/api-client/errors'
 import { useMemo, useCallback } from 'react'
 
 export interface PaginatedResponse<T> {
@@ -44,10 +47,23 @@ export function usePaginatedQuery<T>({
   enabled = true,
   staleTime = 30000,
 }: UsePaginatedQueryOptions<T>): UsePaginatedQueryResult<T> {
+  const queryClient = useQueryClient()
+  /** A cursor the server no longer accepts (INVALID_CURSOR): start the list again from page one. */
+  const withCursorReset = async <R,>(pageParam: unknown, load: () => Promise<R>): Promise<R> => {
+    try {
+      return await load()
+    } catch (err) {
+      if (pageParam && isCode(err, 'INVALID_CURSOR')) {
+        toast.info(i18n.t('common:list.cursorReset'), { id: 'cursor-reset' })
+        queueMicrotask(() => void queryClient.resetQueries({ queryKey, exact: true }))
+      }
+      throw err
+    }
+  }
   const query = useInfiniteQuery({
     queryKey,
     queryFn: async ({ pageParam }): Promise<PaginatedResponse<T>> => {
-      return queryFn({ limit, cursor: pageParam as string | undefined })
+      return withCursorReset(pageParam, () => queryFn({ limit, cursor: pageParam as string | undefined }))
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage: PaginatedResponse<T>) => {

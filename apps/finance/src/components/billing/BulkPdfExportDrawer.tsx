@@ -9,7 +9,7 @@
  *
  * Props take full Invoice rows (not bare ids) so the preflight manifest
  * can aggregate statuses/students/value without refetching — same
- * pattern as the sibling BulkSendInvoiceReminderDrawer.
+ * pattern as the other finance job drawers.
  */
 
 import { useMemo } from 'react'

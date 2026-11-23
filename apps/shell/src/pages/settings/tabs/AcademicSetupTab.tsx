@@ -8,6 +8,7 @@
  * 4. Bell Schedule
  */
 
+import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client'
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -237,7 +238,7 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
   // attendance / grades / report-card tabs re-resolve in the same tick.
   const setCurrentYearMutation = useMutation({
     mutationFn: (yearId: string) =>
-      tenantService.setCurrentAcademicYear(schoolId, yearId),
+      retrySingleHolder(() => tenantService.setCurrentAcademicYear(schoolId, yearId)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
       queryClient.invalidateQueries({ queryKey: ['school', 'current-year', schoolId] })
@@ -248,6 +249,11 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
     // The `Error` type annotation is convenience, not a runtime guarantee.
     // Defensively coerce to a string so the toast never renders "undefined".
     onError: (err: unknown) => {
+      const holderKey = singleHolderMessageKey(err)
+      if (holderKey) {
+        toast.error(t(`common:${holderKey}`))
+        return
+      }
       const fallback = t('academicSetup.toasts.currentSetFailed')
       const msg =
         err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
@@ -1352,7 +1358,8 @@ function SessionRowWithExamForm({
     },
     onError: (err: any) => {
       const apiBody = err?.response?.data
-      const errorCode = apiBody?.errorCode ?? apiBody?.response?.errorCode
+      // Sent as `errorCode` by the academic-years service today; `code` is the contract.
+      const errorCode = apiBody?.code ?? apiBody?.errorCode
       if (errorCode === 'EXAM_DATES_OUT_OF_TERM_RANGE') {
         setErrorMessage(
           `Exam dates must be inside the session range (${session.beginDate} – ${session.endDate}).`,

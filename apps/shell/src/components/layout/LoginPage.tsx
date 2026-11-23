@@ -10,7 +10,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate, Link } from '@tanstack/react-router'
 import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react'
 import { LanguageSwitcher } from '@edforge/ui'
-import { signInDirect, completeNewPassword } from '@edforge/auth'
+import { signInDirect, completeNewPassword, SESSION_REVOKED_REASON } from '@edforge/auth'
+import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '../../stores/auth.store'
 
@@ -38,6 +39,12 @@ export function LoginPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('reason') === SESSION_REVOKED_REASON) {
+      toast.info(t('session.revoked'), { id: 'session-revoked' })
+    }
+  }, [t])
 
   // Redirect if already authenticated
   useEffect(() => {
