@@ -36,10 +36,7 @@ import { ImportStudentsPage } from './components/school/students/ImportStudentsP
 import { StudentReportsPage } from './components/school/students/StudentReportsPage'
 import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
-import { StudentProfilesModule } from './routes/students/profiles'
 import { CalendarModule } from './routes/calendar'
-import { SectionRosterPage } from './routes/sections/roster'
-import { BulkRosteringPage } from './routes/rostering'
 import { CurriculumModule } from './routes/curriculum'
 import { parseCurriculumSearch } from './lib/school/curriculum-search'
 import { ExamsModule } from './routes/exams'
@@ -129,10 +126,13 @@ const studentProfileRoute = createRoute({
     }),
 })
 
+// Kept as a redirect so the path doesn't fall through to /students/$studentId.
 const studentProfilesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/profiles',
-    component: StudentProfilesModule,
+    beforeLoad: () => {
+        throw redirect({ to: '/students' })
+    },
 })
 
 // The old register import moved into Import students.
@@ -340,18 +340,22 @@ const standardsRedirectRoute = createRoute({
     component: () => null,
 })
 
-// Section roster management
-const sectionRosterRoute = createRoute({
+const sectionRosterRedirectRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/sections/$sectionId/roster',
-    component: SectionRosterPage,
+    beforeLoad: ({ params }) => {
+        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: { tab: 'people' } })
+    },
+    component: () => null,
 })
 
-// Bulk rostering matrix
-const rosteringRoute = createRoute({
+const rosteringRedirectRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/rostering',
-    component: BulkRosteringPage,
+    beforeLoad: () => {
+        throw redirect({ to: '/classrooms', search: { tab: undefined } })
+    },
+    component: () => null,
 })
 
 // Curriculum - Consolidated view of courses, grade levels, and standards
@@ -430,9 +434,9 @@ const routeTree = rootRoute.addChildren([
     gradeLevelsRedirectRoute,
     coursesRedirectRoute,
     standardsRedirectRoute,
+    sectionRosterRedirectRoute,
+    rosteringRedirectRoute,
     // Other routes
-    sectionRosterRoute,
-    rosteringRoute,
     curriculumRoute,
     courseCreateRoute,
     courseDetailRoute,
