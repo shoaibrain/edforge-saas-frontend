@@ -4,6 +4,15 @@ import { ModuleFederationPlugin } from '@module-federation/enhanced/rspack'
 
 export default defineConfig({
   plugins: [pluginReact()],
+  output: {
+    minify: {
+      jsOptions: {
+        minimizerOptions: {
+          compress: { pure_funcs: ['console.log', 'console.info', 'console.debug'] },
+        },
+      },
+    },
+  },
   server: {
     port: 3008,
     cors: true,
