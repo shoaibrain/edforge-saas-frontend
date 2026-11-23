@@ -22,6 +22,12 @@ const config = JSON.parse(readFileSync(resolve(__dirname, '../../vercel.json'), 
 }
 const routes = config.routes
 
+function directives(policy: string | undefined): Record<string, string[]> {
+  return Object.fromEntries(
+    (policy ?? '').split(';').map((d) => d.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...values]) => [name, values]),
+  )
+}
+
 /** Headers the leading `continue` routes give a path (later ones override), and the route that then takes it. */
 function resolvePath(path: string): { headers: Record<string, string>; route: Route | undefined } {
   const headers: Record<string, string> = {}
@@ -36,7 +42,18 @@ function resolvePath(path: string): { headers: Record<string, string>; route: Ro
 
 const NO_CACHE = 'no-cache, no-store, must-revalidate'
 const IMMUTABLE = 'public, max-age=31536000, immutable'
-const CSP = "img-src 'self' data: blob: https://*.amazonaws.com; frame-ancestors 'self'"
+const CSP = {
+  'default-src': ["'self'"],
+  'script-src': ["'self'"],
+  'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+  'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+  'connect-src': ["'self'", 'https://*.amazonaws.com', 'https://*.amazoncognito.com'],
+  'img-src': ["'self'", 'data:', 'blob:', 'https://*.amazonaws.com'],
+  'object-src': ["'none'"],
+  'base-uri': ["'none'"],
+  'frame-src': ["'self'", 'blob:'],
+  'frame-ancestors': ["'self'"],
+}
 const PAGE_HEADERS = {
   'X-Frame-Options': 'SAMEORIGIN',
   'X-Content-Type-Options': 'nosniff',
@@ -84,23 +101,23 @@ describe('vercel.json routes', () => {
     'page %s gets the enforced CSP, the security headers and no cache override',
     (path) => {
       const { headers } = resolvePath(path)
-      expect(headers['Content-Security-Policy']).toBe(CSP)
+      expect(directives(headers['Content-Security-Policy'])).toEqual(CSP)
+      expect(headers['Content-Security-Policy-Report-Only']).toBeUndefined()
       expect(headers).toMatchObject(PAGE_HEADERS)
       expect(headers['Strict-Transport-Security']).toBeUndefined()
       expect(headers['Cache-Control']).toBeUndefined()
     },
   )
 
-  it('reports, without enforcing, a full CSP on pages', () => {
-    const policy = resolvePath('/settings/account').headers['Content-Security-Policy-Report-Only']
-    const directives = Object.fromEntries(
-      (policy ?? '').split(';').map((d) => d.trim().split(/\s+/)).map(([name, ...values]) => [name, values]),
-    )
-    expect(directives['default-src']).toEqual(["'self'"])
-    expect(directives['script-src']).toEqual(["'self'"])
-    expect(directives['object-src']).toEqual(["'none'"])
-    expect(directives['base-uri']).toEqual(["'none'"])
-    expect(directives['connect-src']).toContain('https://*.amazoncognito.com')
+  it('serves a page template with nothing the enforced CSP would block', () => {
+    const html = readFileSync(resolve(__dirname, '../../apps/shell/index.html'), 'utf8')
+    for (const [, attrs] of html.matchAll(/<script\b([^>]*)>/gi)) {
+      expect(/type="application\/ld\+json"/.test(attrs) || /src="\/(?!\/)/.test(attrs), attrs).toBe(true)
+    }
+    expect(html).not.toMatch(/\son[a-z]+\s*=/i)
+    for (const [, href] of html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/gi)) {
+      expect(href.startsWith('/') || href.startsWith('https://fonts.googleapis.com/'), href).toBe(true)
+    }
   })
 
   it.each(['/avatar/v1/lorelei/0123456789abcdef0123456789abcdef.svg', '/api/users/me'])(
