@@ -14,6 +14,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Download, Search } from 'lucide-react'
 import { Button, Input, Select, cn } from '@edforge/ui'
+import { csvCell } from '@edforge/ui/csv'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import { getCalendarDays, getMonthlyAttendanceReport, parseApiError } from '../../../services/academics.service'
@@ -116,10 +117,9 @@ export function MonthlyReport({
         downloadCsv(withFile.file.content, withFile.file.fileName)
         return
       }
-      const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
       const header = ['studentId', 'studentName', 'grade', 'present', 'absent', 'excused', 'schoolDays'].map((k) => t(`school.report.csv.${k}`))
-      const lines = withFile.rows.map((r) => [r.studentId, r.studentName ?? '', r.gradeLevel ?? '', r.presentDays, r.absentDays, r.excusedDays, r.schoolDays].map(esc).join(','))
-      downloadCsv([header.map(esc).join(','), ...lines].join('\n'), `attendance-${month.key}.csv`)
+      const lines = withFile.rows.map((r) => [r.studentId, r.studentName ?? '', r.gradeLevel ?? '', r.presentDays, r.absentDays, r.excusedDays, r.schoolDays].map(csvCell).join(','))
+      downloadCsv([header.map(csvCell).join(','), ...lines].join('\n'), `attendance-${month.key}.csv`)
     } catch (error) {
       toast.error(isCode(error, ...NOT_READY_CODES) ? t('school.report.incomplete') : parseApiError(error).message)
     } finally {

@@ -6,6 +6,7 @@
  * guardians, grouping by grade or family, sibling suggestions and CSV rows.
  * Pure, so pages and tests share one implementation.
  */
+import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
 
 export interface GuardianLike {
@@ -378,10 +379,6 @@ export interface StudentCsvLabels {
   relationship: (r: string) => string
 }
 
-function cell(v: string): string {
-  return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-}
-
 /** One row per student: name, ID, grade, status, primary guardian, relationship, attendance. */
 export function studentsToCsv(students: readonly StudentLike[], rates: ReadonlyMap<string, number>, labels: StudentCsvLabels): string {
   const rows = students.map((s) => {
@@ -397,5 +394,5 @@ export function studentsToCsv(students: readonly StudentLike[], rates: ReadonlyM
       rate === undefined ? '' : `${Math.round(rate)}%`,
     ]
   })
-  return [labels.headers, ...rows].map((r) => r.map((v) => cell(String(v))).join(',')).join('\n')
+  return [labels.headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\n')
 }

@@ -13,6 +13,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { BarChart3, ChevronRight, Download, LayoutList } from 'lucide-react'
 import { Button, Select, cn } from '@edforge/ui'
+import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useExams } from '../../../hooks/useExams'
@@ -158,10 +159,9 @@ export function GradebookTab() {
   if (search.gview === 'insights' && year) {
     const exportStudents = () => {
       const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes })
-      const esc = (v: string | number) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
       const header = ['student', 'grade', 'average', 'classrooms'].map((k) => t(`school.insights.csv.${k}`))
-      const lines = ins.students.map((st) => [st.name, gradesLabel([st.grade], t), st.average, st.classroomIds.length].map(esc).join(','))
-      downloadCsv([header.map(esc).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-insights-${year.name}-${termName}.csv`)
+      const lines = ins.students.map((st) => [st.name, gradesLabel([st.grade], t), st.average, st.classroomIds.length].map(csvCell).join(','))
+      downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-insights-${year.name}-${termName}.csv`)
     }
     return (
       <div className="flex flex-col gap-4">
@@ -202,7 +202,6 @@ export function GradebookTab() {
   const openRow = search.sel ? open.find((r) => r.id === search.sel) ?? null : null
   const exportRows = () => {
     const header = ['classroom', 'grades', 'teacher', 'assessments', 'entered', 'blanks', 'average', 'belowPass', 'exam', 'status'].map((k) => t(`school.gradebook.csv.${k}`))
-    const esc = (v: string | number) => (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
     const lines = shown.map((r) => {
       const m = r.marks
       const exam = termExamFor(r.grades, termExams)
@@ -218,10 +217,10 @@ export function GradebookTab() {
         examLabel(exam.state, exam.exam, t, calendarSystem),
         m ? t(`school.gradebook.status.${m.status}`) : '',
       ]
-        .map(esc)
+        .map(csvCell)
         .join(',')
     })
-    downloadCsv([header.map(esc).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-${year?.name ?? ''}-${termName}.csv`)
+    downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-${year?.name ?? ''}-${termName}.csv`)
   }
 
   return (

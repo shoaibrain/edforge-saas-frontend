@@ -43,6 +43,7 @@ import type { RowSelectionState } from '@tanstack/react-table'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import type { StaffRole, EmploymentStatus } from '@aibrains/shared-types'
 import { usePermission } from '@edforge/abac'
+import { csvCell } from '@edforge/ui/csv'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
 import { usePaginatedQuery, useModalState, useStaffList } from '../hooks'
@@ -103,7 +104,7 @@ function exportStaffCsv(rows: StaffResponseDto[], t: Translate) {
     s.hireDate ? new Date(s.hireDate).toLocaleDateString() : '',
   ])
   const csvContent = [headers, ...body]
-    .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(','))
+    .map((r) => r.map(csvCell).join(','))
     .join('\n')
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)

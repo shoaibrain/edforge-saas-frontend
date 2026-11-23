@@ -4,6 +4,7 @@
  * export. A classroom that teaches two grades counts under both grade chips.
  * Seats are never called students.
  */
+import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
 import type { ClassroomToday } from './attendance'
 import type { ClassroomMarks } from './marks'
@@ -248,18 +249,13 @@ export interface ClassroomCsvLabels {
   marks: (row: ClassroomRow) => string
 }
 
-function escape(value: string | number): string {
-  const s = String(value)
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
-
 /** The rows shown (or selected) as CSV: one line per classroom, named as on screen. */
 export function classroomsToCsv(rows: readonly ClassroomRow[], labels: ClassroomCsvLabels): string {
   const lines = [
-    labels.headers.map(escape).join(','),
+    labels.headers.map(csvCell).join(','),
     ...rows.map((r) =>
       [r.title, r.courseName, r.courseCode, labels.gradeName(r.grades), r.teacherName, r.enrolled, r.max > 0 ? r.max : '', labels.status(r), labels.today(r), labels.marks(r)]
-        .map(escape)
+        .map(csvCell)
         .join(','),
     ),
   ]

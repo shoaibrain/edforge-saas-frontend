@@ -15,6 +15,7 @@ import { InlineAlert, PillSelect, SearchPill, SelectionContextBar, cn, type Sele
 import { useAcademicYears, useExportPaymentsCsv, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
+import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -128,7 +129,7 @@ export default function PaymentsPage() {
   const exportRows = (rows: Payment[]) => {
     const head = ['Receipt', 'Paid at', 'Paid for', 'Applied to', 'Method', 'Amount', 'Kept', 'Status']
     const cells = rows.map((p) => [p.receiptNumber ?? '', p.paidAt ?? p.createdAt, who(p), applied(p), paymentMethod(p.gateway), p.amount, keptAmount(p), p.status])
-    const csv = [head, ...cells].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const csv = [head, ...cells].map((r) => r.map(csvCell).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url

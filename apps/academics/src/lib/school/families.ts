@@ -5,6 +5,7 @@
  * suggestion would go, and the contacts CSV. Pure, so the tab and tests share
  * one implementation.
  */
+import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
 import { normalizeName, noGuardianPhone, statusGroup, type FamilyRef, type GuardianLike, type StudentLike } from './students'
 
@@ -135,15 +136,11 @@ export interface FamilyCsvLabels {
   grade: (code: string) => string
 }
 
-function cell(v: string): string {
-  return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-}
-
 /** One row per child: family, primary contact, phone, child, grade. */
 export function familiesToCsv(views: readonly FamilyView<StudentLike>[], labels: FamilyCsvLabels): string {
-  const rows = [labels.headers.map(cell).join(',')]
+  const rows = [labels.headers.map(csvCell).join(',')]
   for (const f of views) {
-    for (const c of f.children) rows.push([f.name, f.contact.name, f.contact.phone ?? '', `${c.firstName} ${c.lastName}`, labels.grade(c.currentGradeLevel)].map(cell).join(','))
+    for (const c of f.children) rows.push([f.name, f.contact.name, f.contact.phone ?? '', `${c.firstName} ${c.lastName}`, labels.grade(c.currentGradeLevel)].map(csvCell).join(','))
   }
   return rows.join('\n')
 }

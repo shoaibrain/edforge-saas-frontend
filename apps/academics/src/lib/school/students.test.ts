@@ -180,4 +180,14 @@ describe('csv', () => {
     })
     expect(csv.split('\n')[1]).toBe('"Aastha Gupta, Jr",DPPSW-2026-1,Grade 7,Active,Anil Gupta,Father,92%')
   })
+
+  it('neutralises a name a spreadsheet would run as a formula', () => {
+    const csv = studentsToCsv([s('1', '=HYPERLINK("http://x")', 'Gupta', '7')], new Map(), {
+      headers: ['Student', 'ID', 'Grade', 'Status', 'Guardian', 'Relationship', 'Attendance'],
+      status: () => 'Active',
+      grade: (c) => `Grade ${c}`,
+      relationship: (r) => r,
+    })
+    expect(csv.split('\n')[1]).toBe(`"'=HYPERLINK(""http://x"") Gupta",DPPSW-2026-1,Grade 7,Active,,,`)
+  })
 })
