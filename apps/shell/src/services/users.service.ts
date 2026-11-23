@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPatch, apiPost, apiDelete } from '../lib/api'
+import type { ExtraConfig } from '../lib/api'
 import type { GlobalRole } from '@edforge/types'
 
 // ============================================================================
@@ -540,9 +541,10 @@ export async function getActiveSessions(userId: string): Promise<UserSession[]> 
  */
 export async function revokeSession(
   userId: string,
-  sessionId: string
+  sessionId: string,
+  config?: ExtraConfig
 ): Promise<{ success: boolean }> {
-  return apiDelete(`/users/${userId}/security/sessions/${sessionId}`)
+  return apiDelete(`/users/${userId}/security/sessions/${sessionId}`, config)
 }
 
 /**

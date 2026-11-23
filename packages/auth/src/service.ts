@@ -49,11 +49,12 @@ export async function completeNewPassword(newPassword: string) {
 }
 
 /**
- * Signs out the current user and clears the session
- * Redirects to Cognito logout endpoint
+ * Signs this device out: revokes its refresh token and clears local tokens.
+ * Other devices stay signed in; "sign out other devices" is the explicit
+ * revoke-all on the security page.
  */
 export async function logout(): Promise<void> {
-  await signOut({ global: true })
+  await signOut()
 }
 
 /**

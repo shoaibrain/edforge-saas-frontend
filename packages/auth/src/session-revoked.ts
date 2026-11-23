@@ -17,6 +17,18 @@ export function isSessionRevokedError(err: unknown): boolean {
 
 let signingOut = false
 
+/**
+ * The user asked to sign out: this session's row is about to be revoked, so a
+ * 401 that lands meanwhile is ours, not a revocation to report.
+ */
+export function beginSignOut(): void {
+  signingOut = true
+}
+
+export function isSigningOut(): boolean {
+  return signingOut
+}
+
 export async function onSessionRevoked(): Promise<void> {
   if (signingOut || typeof window === 'undefined') return
   signingOut = true

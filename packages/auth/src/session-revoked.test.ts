@@ -29,4 +29,19 @@ describe('revoked session', () => {
     vi.unstubAllGlobals()
   })
 
+  it('leaves a 401 alone while the user is signing out on purpose', async () => {
+    vi.resetModules()
+    const fresh = await import('./session-revoked')
+    const location = { href: '' }
+    vi.stubGlobal('location', location)
+    sessionStorage.clear()
+    expect(fresh.isSigningOut()).toBe(false)
+    fresh.beginSignOut()
+    expect(fresh.isSigningOut()).toBe(true)
+    await fresh.onSessionRevoked()
+    expect(signOut).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('edforge-session-invalidated')).toBeNull()
+    expect(location.href).toBe('')
+    vi.unstubAllGlobals()
+  })
 })

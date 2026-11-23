@@ -11,6 +11,7 @@ import type { UserIdentity, SchoolRole, RoleCategory } from '@edforge/types'
 import { getRoleCategory } from '@edforge/types'
 import {
   AUTH_STORAGE_KEY,
+  beginSignOut,
   dropLegacyAuthCookie,
   getIdTokenPayload,
   isAuthenticated as checkIsAuthenticated,
@@ -21,6 +22,7 @@ import {
   type CognitoIdTokenPayload,
   type SchoolAssignment,
 } from '@edforge/auth'
+import { revokeSession } from '../services/users.service'
 import { useAppStore } from './app.store'
 
 // ============================================================================
@@ -37,9 +39,13 @@ export interface AuthStore {
   tenantName: string | null
   tenantTier: string | null
 
+  /** This sign-in's backend session row, from the register call. Never persisted. */
+  sessionId: string | null
+
   // Actions
   initializeAuth: () => Promise<void>
   setUser: (user: UserIdentity, assignments?: SchoolAssignment[]) => void
+  setSessionId: (sessionId: string | null) => void
   logout: () => Promise<void>
   setError: (error: string | null) => void
 
@@ -75,6 +81,8 @@ export function fromPersistedAuth(persisted: unknown): Pick<AuthStore, 'isAuthen
   }
 }
 
+const SIGN_OUT_REVOKE_TIMEOUT_MS = 5000
+
 dropLegacyAuthCookie()
 
 // ============================================================================
@@ -90,6 +98,7 @@ export const useAuthStore = create<AuthStore>()(
       error: null,
       tenantName: null,
       tenantTier: null,
+      sessionId: null,
 
       /**
        * Initialize authentication state on app load
@@ -192,11 +201,25 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
+      setSessionId: (sessionId) => {
+        set({ sessionId })
+      },
+
       /**
-       * Logout the current user
-       * Clears local state and signs out from Cognito
+       * Sign this device out: end its session row on the server so other
+       * devices' session lists drop it, then sign out of Cognito locally.
+       * The server call is best-effort and never blocks signing out.
        */
       logout: async () => {
+        beginSignOut()
+        const { user, sessionId } = get()
+        if (user && sessionId) {
+          try {
+            await revokeSession(user.id, sessionId, { timeout: SIGN_OUT_REVOKE_TIMEOUT_MS, meta: { gracefulDegradation: true } })
+          } catch (error) {
+            console.warn('[Auth] Could not end this session on the server:', error)
+          }
+        }
         try {
           await amplifyLogout()
         } catch (error) {
@@ -208,6 +231,7 @@ export const useAuthStore = create<AuthStore>()(
             isLoading: false,
             tenantName: null,
             tenantTier: null,
+            sessionId: null,
             error: null,
           })
           // Next login must resolve the school fresh (default-school
@@ -264,6 +288,7 @@ if (typeof window !== 'undefined') {
           isAuthenticated: false,
           tenantName: null,
           tenantTier: null,
+          sessionId: null,
         })
         useAppStore.getState().clearSchoolContext()
         break

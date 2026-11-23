@@ -45,6 +45,13 @@ describe('shell API client, 401 handling', () => {
     expect(localStorage.getItem('edforge-auth')).toBeNull()
   })
 
+  it('leaves a 401 alone while the user is signing out on purpose', async () => {
+    ;(await import('@edforge/auth')).beginSignOut()
+    const { api } = await import('../api')
+    await expect(api.delete('/users/u/security/sessions/s', { adapter: rejectWith(401, 'Session has been revoked') })).rejects.toThrow()
+    expect(fakeLocation.href).toBe('')
+  })
+
   it('leaves a 401 alone when the user was already on the login page', async () => {
     fakeLocation.pathname = '/login'
     const { api } = await import('../api')
