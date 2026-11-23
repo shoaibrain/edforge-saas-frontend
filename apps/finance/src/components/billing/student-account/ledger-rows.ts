@@ -77,6 +77,9 @@ export function kindOf(line: StatementLine): LedgerKind {
       return 'refund'
     case 'write_off':
       return 'writeOff'
+    // A counter discount given with a payment (#1484): money off, not money received.
+    case 'discount':
+      return 'adjustment'
     case 'opening_balance':
       return 'previous'
     case 'adjustment':

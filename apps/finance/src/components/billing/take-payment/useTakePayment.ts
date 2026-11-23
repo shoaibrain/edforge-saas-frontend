@@ -23,9 +23,8 @@ import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 import { isFuturePaidDate } from '../../../utils/school-date'
-import { backendPending } from '../../../lib/backend-pending'
 import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor, type Child } from './pay-model'
-import { discountProblem, hasDiscounts, withDiscounts, type InvoiceDiscount } from './counter-discount'
+import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from './counter-discount'
 
 const ONCE: FeeFrequency[] = ['one_time', 'annual']
 export type ManualMethod = Exclude<PaymentMethod, 'online'>
@@ -45,7 +44,8 @@ export interface PayResult {
 }
 
 export function useTakePayment(schoolId: string, search: PaySearch) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const money = (n: number) => n.toLocaleString(i18n.language?.startsWith('ne') ? 'ne-NP' : 'en-IN', { maximumFractionDigits: 2 })
   const today = useSchoolToday()
   const timeZone = useSchoolTimeZone()
 
@@ -153,6 +153,8 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<PayResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The server said counter discounts are off for this school: hide the control.
+  const [discountsDisabled, setDiscountsDisabled] = useState(false)
   const referenceMissing = method !== 'cash' && !reference.trim()
   const blocked =
     !payer
@@ -175,11 +177,6 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
 
   const submit = async () => {
     if (blocked || busy) return
-    if (hasDiscounts(active)) {
-      backendPending(t('takePayment.discount.pending'), ['POST /finance/schools/:s/payments/manual · discounts on fee lines while taking a payment (B11, edforge#1484)'], { everyClick: true })
-      console.info('[take-payment] counter discount requests, waiting on backend B11', requestsFor(lines, allocation.paying, active))
-      return
-    }
     setBusy(true)
     setError(null)
     const requests = requestsFor(lines, allocation.paying, active)
@@ -201,7 +198,9 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
         keys.current.delete(signature)
       } catch (err) {
         if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
-        failed = { message: paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: requests.length - i }
+        const refusal = discountRefusal(err, lines, t, money)
+        if (refusal?.disabled) setDiscountsDisabled(true)
+        failed = { message: refusal?.message ?? paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: requests.length - i }
         break
       }
     }
@@ -254,6 +253,7 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
         return next
       }),
     discountIssues,
+    discountsDisabled,
     loading,
     failedToLoad,
     received,

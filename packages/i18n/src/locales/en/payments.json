@@ -1347,6 +1347,8 @@
       "stillOwingShort": "still owing"
     },
     "covers": {
+      "lineDiscount": "less {{amount}} discount",
+      "counterDiscounts": "Discounts at the counter (not money received)",
       "title": "What this payment covers",
       "openInvoice": "Open invoice",
       "invoiceTotal": "Invoice total",
@@ -2301,6 +2303,7 @@
       "discount": "Fix the discount first."
     },
     "paid": {
+      "discounted": "Discounts took {{amount}} off the invoices (not money received).",
       "title_one": "{{amount}} recorded · {{count}} receipt",
       "title_other": "{{amount}} recorded · {{count}} receipts",
       "print": "Receipt PDF",
@@ -2312,6 +2315,17 @@
     "drawerOut": "paid out today, more than came in",
     "findPlaceholder": "Search a student or a family",
     "discount": {
+      "refusal": {
+        "lineNotFound": "A fee on {{invoice}} changed. Reload the page and try again.",
+        "lineNotEligible": "{{fee}} on {{invoice}} can't take a discount here: it is a one-off or agreement fee.",
+        "exceedsLine": "At most {{max}} off {{fee}} on {{invoice}}.",
+        "exceedsDue": "The discount on {{invoice}} is more than what is still owed on it.",
+        "notDiscountable": "{{invoice}} can't take a discount in its current state.",
+        "approver": "Only the principal or an administrator can give a discount.",
+        "disabled": "Discounts at the counter aren't switched on for your school.",
+        "keyReused": "This payment was already sent with different figures. Start it again.",
+        "concurrent": "Someone changed {{invoice}} while you were taking the payment. We reloaded it; check and record again."
+      },
       "title": "Discount on {{invoice}}",
       "charges": "charges {{amount}}",
       "off": "Off",
@@ -2326,8 +2340,7 @@
         "item": "At most {{max}} off this fee.",
         "owed": "At most {{max}} off: that is what is still owed.",
         "reason": "Add the reason."
-      },
-      "pending": "Payment with a discount (nothing was recorded)"
+      }
     }
   },
   "agreementsList": {

@@ -23,7 +23,6 @@ export type PendingEndpoint =
   | 'POST /finance/schools/:s/invoices/:id/restore · undo a cancel'
   | 'GET /finance/schools/:s/reports/monthly · month report'
   | 'POST /finance/schools/:s/payments/day-close · count and close the day'
-  | 'POST /finance/schools/:s/payments/manual · discounts on fee lines while taking a payment (B11, edforge#1484)'
   | 'GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'
   | 'PATCH /finance/schools/:s/agreements/:id · version 2 from a chosen day, or saved for approval (edforge#1489, edforge#1492)'
   | 'GET /finance/schools/:s/families/accounts · accounts by family in one call (edforge#1496)'

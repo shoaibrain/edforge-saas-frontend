@@ -88,7 +88,10 @@ export function planRequests(entries: readonly PaymentEntry[]): PaymentRequest[]
   return chunks.map((chunk) => {
     const amount = roundMoney(chunk.reduce((n, e) => n + e.amount, 0))
     const only = chunk[0]
-    if (chunk.length === 1 && only && only.kind === 'invoice') return { invoiceId: only.invoiceId, amount }
+    // An invoice its counter discount clears goes as an `applications` entry with amount 0:
+    // the server refuses a single-invoice body that leaves nothing due.
+    const clearedByDiscount = !!only && only.kind === 'invoice' && !!only.keep && roundMoney(only.amount) === 0
+    if (chunk.length === 1 && only && only.kind === 'invoice' && !clearedByDiscount) return { invoiceId: only.invoiceId, amount }
     return {
       amount,
       applications: chunk.map((e) =>

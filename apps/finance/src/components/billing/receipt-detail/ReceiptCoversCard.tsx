@@ -63,7 +63,12 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
           <tbody className="divide-y divide-[rgb(var(--border-primary))]">
             {receipt.lineItems.map((item, idx) => (
               <tr key={idx}>
-                <td className="px-4 py-3 text-sm font-medium text-[rgb(var(--text-primary))]">{item.description}</td>
+                <td className="px-4 py-3 text-sm font-medium text-[rgb(var(--text-primary))]">
+                  {item.description}
+                  {(item.discount ?? 0) > 0 && (
+                    <span className="block text-xs font-normal text-[rgb(var(--text-tertiary))]">{t('receiptDetail.covers.lineDiscount', { amount: format(item.discount ?? 0) })}</span>
+                  )}
+                </td>
                 <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.amount)}</td>
                 <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">{money(item.taxAmount)}</td>
                 <td className="px-4 py-3 text-right text-sm font-semibold text-[rgb(var(--text-primary))]">
@@ -86,6 +91,22 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
           <Row label={t('receiptDetail.covers.invoiceTotal')} value={format(receipt.grandTotal)} />
           {receipt.discountTotal > 0 && (
             <Row label={t('summary.discountTotal')} value={`− ${format(receipt.discountTotal)}`} />
+          )}
+          {(receipt.discounts ?? []).length > 0 && (
+            <div className="rounded-lg border border-[rgb(var(--border-primary)/0.5)] px-3 py-2 text-xs">
+              <p className="font-semibold text-[rgb(var(--text-secondary))]">{t('receiptDetail.covers.counterDiscounts')}</p>
+              <ul className="mt-1 space-y-1">
+                {(receipt.discounts ?? []).map((d) => (
+                  <li key={`${d.invoiceId}-${d.lineItemId}`} className="flex justify-between gap-3">
+                    <span className="min-w-0 text-[rgb(var(--text-secondary))]">
+                      {d.description}
+                      {d.reason && <span className="block text-[rgb(var(--text-tertiary))]">{d.reason}</span>}
+                    </span>
+                    <span className="font-mono tabular-nums text-[rgb(var(--text-primary))]">− {format(d.reduction)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <div className="flex items-baseline justify-between rounded-lg border border-[rgb(var(--state-success-border)/0.35)] bg-[rgb(var(--state-success-bg))] px-3 py-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
             <span>{t('receiptDetail.covers.thisPayment')}</span>

@@ -13,6 +13,7 @@
  * - Idempotency via paymentSessionId prevents double-charge
  */
 
+import type { PaymentDiscount } from '@aibrains/shared-types'
 import type { PaymentTarget } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -123,6 +124,8 @@ export interface Payment {
   applications?: PaymentApplication[]
   createdAt: string
   updatedAt: string
+  /** Counter discounts given with this payment (#1484). `reduction` is what came off the invoice, tax included. */
+  discounts?: PaymentDiscount[]
 }
 
 export interface Refund {
@@ -402,7 +405,11 @@ export interface Receipt {
     amount: number
     taxAmount: number
     total: number
+    /** Discount on the line, counter discounts included. */
+    discount?: number
   }>
+  /** Counter discounts given with the payment: shown as "not money received". */
+  discounts?: PaymentDiscount[]
   subtotal: number
   taxTotal: number
   discountTotal: number

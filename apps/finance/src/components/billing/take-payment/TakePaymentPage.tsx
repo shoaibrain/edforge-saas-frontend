@@ -120,7 +120,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
                   lang={lang}
                   money={money}
                   onReviewDuplicates={(studentId) => void navigate({ to: '/accounts/$studentId', params: { studentId }, search: { tab: 'invoices' } as never })}
-                  {...(discountApprover ? { discounts: p.discounts, onDiscount: p.setDiscount } : {})}
+                  {...(discountApprover && !p.discountsDisabled ? { discounts: p.discounts, onDiscount: p.setDiscount } : {})}
                 />
               )}
             </div>

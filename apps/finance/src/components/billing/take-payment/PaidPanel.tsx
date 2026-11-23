@@ -4,11 +4,14 @@ import { useTranslation } from '@edforge/i18n'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@edforge/ui'
 import type { PayResult } from './useTakePayment'
+import { recordedReduction } from './counter-discount'
 
 export function PaidPanel({ result, money, onOpen, onPrint, onSend, onAnother }: { result: PayResult; money: (n: number) => string; onOpen: (paymentId: string) => void; onPrint: (paymentId: string) => void; onSend: () => void; onAnother: () => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.paid.${key}`, o)
   const total = result.recorded.reduce((n, p) => n + p.amount, 0)
+  // The server's figure, tax included: what the counter discounts took off the invoices.
+  const reduced = recordedReduction(result.recorded)
   return (
     <section aria-live="polite" className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-primary))] p-6">
       {result.recorded.length > 0 && (
@@ -16,6 +19,9 @@ export function PaidPanel({ result, money, onOpen, onPrint, onSend, onAnother }:
           <CheckCircle2 className="h-5 w-5 text-[rgb(var(--state-success-fg))]" aria-hidden="true" />
           {k('title', { amount: money(total), count: result.recorded.length })}
         </h2>
+      )}
+      {reduced > 0 && (
+        <p className="text-sm text-[rgb(var(--text-secondary))]">{k('discounted', { amount: money(reduced) })}</p>
       )}
       <ul className="flex flex-col text-sm">
         {result.recorded.map((p) => (

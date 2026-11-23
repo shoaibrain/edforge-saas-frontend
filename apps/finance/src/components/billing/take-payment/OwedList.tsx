@@ -48,7 +48,8 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
   const row = (l: OwedLine) => {
     const on = included.has(l.key)
     const canDiscount = !!onDiscount && !!discounts && l.kind === 'invoice' && on && (l.items?.length ?? 0) > 0
-    const off = l.invoiceId ? discountTotal(discounts?.get(l.invoiceId)) : 0
+    // What came off the invoice, tax included, once the discount is valid; the typed amount until then.
+    const off = l.discount ?? (l.invoiceId ? discountTotal(discounts?.get(l.invoiceId)) : 0)
     const open = editing === l.key && canDiscount
     const paying = allocation.paying.get(l.key) ?? 0
     const after = on ? l.owed - paying : l.owed

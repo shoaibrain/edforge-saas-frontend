@@ -5,7 +5,7 @@
  * not applying, another cycle and agreement-covered fold to one line each.
  * Fees that look like test records are hidden behind a note.
  */
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import { Plus, Sparkles } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Checkbox, SearchPill, cn } from '@edforge/ui'
@@ -108,7 +108,7 @@ export function FeeList({ rows, periodName, whoName, many, onToggle, onToggleMan
     </li>
   )
 
-  const groups: JSX.Element[] = []
+  const groups: ReactElement[] = []
   for (const g of OPEN) {
     const list = of(g)
     if (list.length === 0) continue

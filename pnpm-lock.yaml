@@ -307,8 +307,8 @@ importers:
   apps/finance:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -974,8 +974,8 @@ importers:
   packages/types:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -1120,6 +1120,11 @@ packages:
 
   '@adobe/css-tools@4.4.4':
     resolution: {integrity: sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg==}
+
+  '@aibrains/shared-types@0.105.1':
+    resolution: {integrity: sha512-WJ+e6k4HzN9jyqB2sfNpdOVddiRDeGRWkRIHtI438HdO6aPHFRXQ9Vl2/OiEII19Tu5LYcwQkrIUc2KCyKWhZQ==}
+    peerDependencies:
+      zod: ~3.24.4
 
   '@aibrains/shared-types@0.97.0':
     resolution: {integrity: sha512-H51/sxDdx/m+qBCFnCDPfcmB6JW5K+NZnx9NCr+5LU4extqjaM5rVN8xxKzX6si8otGPZAgp9nRkb2UUDQDWcw==}
@@ -5503,6 +5508,10 @@ snapshots:
   '@acemir/cssom@0.9.31': {}
 
   '@adobe/css-tools@4.4.4': {}
+
+  '@aibrains/shared-types@0.105.1(zod@3.24.4)':
+    dependencies:
+      zod: 3.24.4
 
   '@aibrains/shared-types@0.97.0(zod@3.24.4)':
     dependencies:
