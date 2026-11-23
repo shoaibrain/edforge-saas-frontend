@@ -1061,7 +1061,7 @@
     }
   },
   "teachersModule": {
-    "description": "School staff members र teaching assignments",
+    "description": "यस विद्यालयका शिक्षकहरू र उनीहरूको शिक्षण जिम्मेवारी",
     "stats": {
       "totalStaff": "कुल Staff",
       "teachers": "Teachers",

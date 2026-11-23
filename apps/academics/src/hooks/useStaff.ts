@@ -9,9 +9,12 @@
  */
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import type { StaffSummaryDto } from '@aibrains/shared-types'
+import { isCode } from '@edforge/api-client/errors'
 import {
   getSchoolStaff,
   getSchoolStaffPage,
+  getStaffSummary,
   searchStaff,
   type SchoolStaffPageParams,
   type StaffResponseDto,
@@ -28,6 +31,7 @@ export const staffKeys = {
   schoolStaffPages: (schoolId: string, filters: Omit<SchoolStaffPageParams, 'cursor'>) =>
     [...staffKeys.all, 'school', schoolId, 'pages', filters] as const,
   search: (term: string) => [...staffKeys.all, 'search', term] as const,
+  summary: (schoolId: string) => [...staffKeys.all, 'summary', schoolId] as const,
 }
 
 // ============================================================================
@@ -67,6 +71,20 @@ export function useSchoolStaffPages(
     enabled: !!schoolId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+  })
+}
+
+/**
+ * The school's directory counts (`GET /staff/summary`). TenantAdmin and the
+ * school's leaders only; STAFF_SUMMARY_RESTRICTED is not retried.
+ */
+export function useStaffSummary(schoolId: string) {
+  return useQuery<StaffSummaryDto, Error>({
+    queryKey: staffKeys.summary(schoolId),
+    queryFn: () => getStaffSummary(schoolId),
+    enabled: !!schoolId,
+    staleTime: 30_000,
+    retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
   })
 }
 
