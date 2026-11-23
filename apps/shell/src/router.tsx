@@ -721,6 +721,14 @@ const financeRoute = createRoute({
 // PEOPLE ROUTES
 // ============================================================================
 
+const peopleNewRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/people/new',
+  beforeLoad: () => {
+    throw redirect({ to: '/academics/$', params: { _splat: 'students/new' } })
+  },
+})
+
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/people/$',
@@ -931,6 +939,7 @@ const routeTree = rootRoute.addChildren([
     ]),
     academicsRoute,
     financeRoute,
+    peopleNewRoute,
     peopleRoute,
     analyticsRoute,
     paymentCallbackRoute,
