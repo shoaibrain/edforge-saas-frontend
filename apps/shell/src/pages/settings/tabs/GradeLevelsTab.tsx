@@ -5,9 +5,9 @@
  * `PATCH /schools/{id}/grade-levels` endpoint shipped in Phase 1.
  *
  * Catalog is the immutable global set (`GRADE_LEVEL_OPTIONS`); schools
- * select which codes they offer. Ed-Fi descriptor mapping is shown as a
- * read-only pill on every entry so operators understand how each code
- * collapses for IEMIS/Ed-Fi reporting (PG/NUR → ECD, LKG/UKG → PPC, etc.).
+ * select which codes they offer. The reporting descriptor is shown as a
+ * read-only pill (by its display name) on every entry so operators see how
+ * each code is reported (PG/NUR → ECD, LKG/UKG → PPC, etc.).
  *
  * ABAC: the tab is mounted unconditionally (matches the rest of
  * school-detail.tsx — the school page itself is the gate). This component
@@ -20,12 +20,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Save, RotateCcw, Info } from 'lucide-react'
 import {
+  GRADE_LEVEL_DESCRIPTOR_CATALOG,
   GRADE_LEVEL_OPTIONS,
   GRADE_RANGE_TO_DESCRIPTOR,
   type UpdateSchoolGradeLevelsDto,
 } from '@aibrains/shared-types'
 import type { School } from '@edforge/types'
 import { usePermission } from '@edforge/abac'
+import { useTranslation } from '@edforge/i18n'
 import { tenantService } from '@/services/tenant.service'
 
 // ============================================================================
@@ -70,6 +72,16 @@ const LABEL_BY_CODE: Record<string, string> = Object.fromEntries(
   GRADE_LEVEL_OPTIONS.map((o) => [o.value, o.label])
 )
 
+const DESCRIPTOR_NAMES = new Map(
+  GRADE_LEVEL_DESCRIPTOR_CATALOG.entries.map((e) => [e.code, e.displayName])
+)
+
+function descriptorName(code: string, language: string | undefined): string {
+  const names = DESCRIPTOR_NAMES.get(code)
+  if (!names) return code
+  return (language?.startsWith('ne') ? names['ne-NP'] : undefined) ?? names.en
+}
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -80,6 +92,7 @@ interface GradeLevelsTabProps {
 }
 
 export default function GradeLevelsTab({ schoolId, school }: GradeLevelsTabProps) {
+  const { t } = useTranslation('settings')
   const canEdit = usePermission('edit', 'gradelevels', schoolId)
   const queryClient = useQueryClient()
 
@@ -150,11 +163,7 @@ export default function GradeLevelsTab({ schoolId, school }: GradeLevelsTabProps
 
       <div className="flex items-start gap-2 bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] rounded-lg px-3 py-2 text-xs text-[rgb(var(--text-tertiary))]">
         <Info size={14} className="mt-0.5 shrink-0 text-[rgb(var(--text-secondary))]" />
-        <span>
-          Pick the grade levels this school actually runs. The arrow shows how each code is
-          reported to Ed-Fi / IEMIS. Codes are globally curated and cannot be added per-school —
-          if you need a new one, contact platform support.
-        </span>
+        <span>{t('gradeLevels.intro')}</span>
       </div>
 
       <div className="space-y-4">
@@ -244,8 +253,10 @@ interface GradeLevelOptionProps {
 }
 
 function GradeLevelOption({ code, checked, disabled, onToggle }: GradeLevelOptionProps) {
+  const { t, i18n } = useTranslation('settings')
   const label = LABEL_BY_CODE[code] ?? code
   const descriptor = GRADE_RANGE_TO_DESCRIPTOR[code]
+  const reportedAs = descriptor ? descriptorName(descriptor, i18n?.language) : undefined
 
   return (
     <label
@@ -268,12 +279,12 @@ function GradeLevelOption({ code, checked, disabled, onToggle }: GradeLevelOptio
         />
         <span className="font-medium text-[rgb(var(--text-primary))] truncate">{label}</span>
       </span>
-      {descriptor && (
+      {reportedAs && (
         <span
-          className="shrink-0 text-xs uppercase tracking-wide px-1.5 py-0.5 rounded bg-[rgba(127,119,221,0.1)] text-[#7F77DD]"
-          title={`Ed-Fi descriptor for ${code}`}
+          className="shrink-0 text-xs px-1.5 py-0.5 rounded bg-[rgba(127,119,221,0.1)] text-[#7F77DD]"
+          title={t('gradeLevels.reportedAs', { name: reportedAs })}
         >
-          → {descriptor}
+          → {reportedAs}
         </span>
       )}
     </label>

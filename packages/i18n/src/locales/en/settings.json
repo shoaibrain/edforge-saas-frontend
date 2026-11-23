@@ -485,6 +485,10 @@
       "statusFailed": "Failed to update school status"
     }
   },
+  "gradeLevels": {
+    "intro": "Pick the grade levels this school actually runs. The arrow shows how each code is reported. Codes are globally curated and cannot be added per-school — if you need a new one, contact platform support.",
+    "reportedAs": "Reported as {{name}}"
+  },
   "schoolConfiguration": {
     "lockedTooltip": "Locked during active academic year",
     "lockBanner": {
