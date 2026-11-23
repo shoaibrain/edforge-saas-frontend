@@ -24,6 +24,8 @@ const HEAD =
 
 export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: ReceiptCoversCardProps) {
   const { t } = useTranslation('payments')
+  const discounts = receipt.discounts ?? []
+  const voided = receipt.status === 'cancelled'
 
   const money = (n: number) =>
     n ? (
@@ -92,17 +94,27 @@ export function ReceiptCoversCard({ receipt, invoiceId, invoice, format }: Recei
           {receipt.discountTotal > 0 && (
             <Row label={t('summary.discountTotal')} value={`− ${format(receipt.discountTotal)}`} />
           )}
-          {(receipt.discounts ?? []).length > 0 && (
+          {discounts.length > 0 && (
             <div className="rounded-lg border border-[rgb(var(--border-primary)/0.5)] px-3 py-2 text-xs">
               <p className="font-semibold text-[rgb(var(--text-secondary))]">{t('receiptDetail.covers.counterDiscounts')}</p>
+              {voided && <p className="text-[rgb(var(--text-tertiary))]">{t('receiptDetail.covers.discountsReversed')}</p>}
               <ul className="mt-1 space-y-1">
-                {(receipt.discounts ?? []).map((d) => (
+                {discounts.map((d) => (
                   <li key={`${d.invoiceId}-${d.lineItemId}`} className="flex justify-between gap-3">
                     <span className="min-w-0 text-[rgb(var(--text-secondary))]">
                       {d.description}
                       {d.reason && <span className="block text-[rgb(var(--text-tertiary))]">{d.reason}</span>}
+                      {d.invoiceId !== invoiceId && (
+                        <Link
+                          to="/invoices/$invoiceId"
+                          params={{ invoiceId: d.invoiceId }}
+                          className="block font-medium text-[rgb(var(--state-success-fg))] hover:underline print:no-underline"
+                        >
+                          {t('receiptDetail.covers.otherInvoice')}
+                        </Link>
+                      )}
                     </span>
-                    <span className="font-mono tabular-nums text-[rgb(var(--text-primary))]">− {format(d.reduction)}</span>
+                    <span className={cn('font-mono tabular-nums text-[rgb(var(--text-primary))]', voided && 'line-through')}>− {format(d.reduction)}</span>
                   </li>
                 ))}
               </ul>
