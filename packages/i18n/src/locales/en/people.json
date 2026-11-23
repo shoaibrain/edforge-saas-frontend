@@ -21,7 +21,6 @@
   },
   "overview": {
     "stats": {
-      "thisMonth": "{{count}} this month",
       "fullTimeContract": "full-time / contract",
       "noneOnboarded": "none onboarded"
     },
@@ -148,6 +147,7 @@
     "systemAccess": "System Access",
     "tags": {
       "allActive": "all active",
+      "activeCount": "{{count}} active",
       "active": "active",
       "noneYet": "none yet",
       "noAccess": "{{count}} no access"
