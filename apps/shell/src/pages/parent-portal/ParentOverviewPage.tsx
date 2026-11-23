@@ -81,7 +81,7 @@ export default function ParentOverviewPage() {
     usePortalClassPeriods(schoolId)
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
   const { data: classwork, isLoading: classworkLoading } =
-    useStudentClasswork(sectionIds)
+    useStudentClasswork(sectionIds, schoolId)
   const { data: invoices, isLoading: invoicesLoading } =
     useInvoices(schoolId, { studentId })
 

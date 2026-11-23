@@ -1,0 +1,57 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+
+let pathname = '/'
+
+vi.mock('@tanstack/react-router', () => ({
+  useMatches: () => [{ pathname, params: { _splat: pathname.replace(/^\/[^/]+\//, '') }, routeId: '/finance/$' }],
+  Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}))
+
+vi.mock('@edforge/i18n', async () => {
+  const en = (await import('../../../../../../packages/i18n/src/locales/en/nav.json')).default as Record<string, unknown>
+  const resolve = (key: string): unknown =>
+    key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), en)
+  return {
+    useTranslation: () => ({
+      t: (key: string, opts?: { defaultValue?: string }) => {
+        const v = resolve(key)
+        return typeof v === 'string' ? v : (opts?.defaultValue ?? key)
+      },
+    }),
+  }
+})
+
+import { Breadcrumbs } from '../Breadcrumbs'
+
+const PAYMENT_ID = '0c9f1f7e-2b7a-4c55-9f64-8a3b1c2d4e5f'
+const INVOICE_ID = '7d1e2f3a-4b5c-4d6e-8f70-91a2b3c4d5e6'
+
+describe('Breadcrumbs', () => {
+  beforeEach(() => {
+    pathname = '/'
+  })
+
+  it('leaves the payment id out of the receipt trail (no /finance/payments/:id page)', () => {
+    pathname = `/finance/payments/${PAYMENT_ID}/receipt`
+    render(<Breadcrumbs />)
+
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(['/home', '/finance', '/finance/payments'])
+    expect(screen.queryByText('Details')).toBeNull()
+    expect(screen.getByText('Receipt')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('keeps id crumbs whose path is a real page', () => {
+    pathname = `/finance/invoices/${INVOICE_ID}/edit`
+    render(<Breadcrumbs />)
+
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(hrefs).toContain(`/finance/invoices/${INVOICE_ID}`)
+  })
+})

@@ -161,12 +161,6 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
         </button>
       </div>
 
-      {/* Scope bug warning */}
-      <div className="flex items-start gap-2 bg-[rgba(239,159,39,0.05)] border border-[rgba(239,159,39,0.14)] rounded-lg px-3 py-2 text-xs text-[#EF9F27] mb-2.5">
-        <span className="flex-shrink-0">⚠️</span>
-        <span><strong>Known issue:</strong> Organization-level departments are not creating correctly — only school-level departments work.</span>
-      </div>
-
       {/* Department list card */}
       <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl">
         <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between">

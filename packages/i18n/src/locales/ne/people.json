@@ -164,6 +164,9 @@
   "systemAccess": {
     "active": "सक्रिय",
     "noAccess": "पहुँच छैन",
+    "invited": "निमन्त्रणा पठाइएको",
+    "disabled": "निष्क्रिय",
+    "unknown": "अज्ञात",
     "linkedAccount": "लिङ्क गरिएको प्रयोगकर्ता खाता",
     "noAccountLinked": "कुनै प्रयोगकर्ता खाता लिङ्क गरिएको छैन"
   },

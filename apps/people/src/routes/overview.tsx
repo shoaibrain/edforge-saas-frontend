@@ -36,6 +36,7 @@ import { useModalState } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
 import { StaffRoleChip } from '../components/staff/StaffRoleChip'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
+import { ACCESS_LABEL_KEY, staffAccessOf } from '../lib/staff-access'
 import { CreateUserModal } from '../components/staff'
 
 // ============================================================================
@@ -76,8 +77,8 @@ export function Overview() {
         s.role === 'admin_staff' ||
         s.role === 'it_staff',
     )
-    const withAccess = staff.filter((s) => !!s.userId)
-    const noAccess = staff.length - withAccess.length
+    const withAccess = staff.filter((s) => staffAccessOf(s) === 'active')
+    const noAccess = staff.filter((s) => staffAccessOf(s) === 'none').length
     const unassigned = staff.filter((s) => !s.departmentName).length
 
     // Employment type counts
@@ -380,6 +381,7 @@ export function Overview() {
 
 function StaffRow({ staff: s }: { staff: StaffResponseDto }) {
   const { t } = useTranslation('people')
+  const access = staffAccessOf(s)
   const roleLabel = s.role
     ? t(`roles.${getRoleI18nKey(s.role)}`, { defaultValue: s.role })
     : t('overview.activity.staffFallback')
@@ -398,8 +400,8 @@ function StaffRow({ staff: s }: { staff: StaffResponseDto }) {
       <div className="flex items-center gap-1.5">
         <StaffRoleChip role={s.role} />
         <div
-          className={`h-1.5 w-1.5 rounded-full ${s.userId ? 'bg-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--text-tertiary))]'}`}
-          title={s.userId ? t('systemAccess.active') : t('systemAccess.noAccess')}
+          className={`h-1.5 w-1.5 rounded-full ${access === 'active' ? 'bg-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--text-tertiary))]'}`}
+          title={t(ACCESS_LABEL_KEY[access])}
         />
       </div>
     </div>

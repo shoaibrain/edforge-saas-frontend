@@ -34,6 +34,26 @@ vi.mock('@/services/tenant.service', () => ({
   },
 }))
 
+const i18nState = { language: 'en' }
+
+vi.mock('@edforge/i18n', async () => {
+  const en = (
+    await import('../../../../../../../packages/i18n/src/locales/en/settings.json')
+  ).default as Record<string, unknown>
+  const resolve = (key: string): unknown =>
+    key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), en)
+  return {
+    useTranslation: () => ({
+      t: (key: string, params?: Record<string, unknown>) => {
+        const v = resolve(key)
+        if (typeof v !== 'string') return key
+        return params ? v.replace(/\{\{(\w+)\}\}/g, (_, k) => String(params[k] ?? '')) : v
+      },
+      i18n: i18nState,
+    }),
+  }
+})
+
 import GradeLevelsTab from '../GradeLevelsTab'
 import { tenantService } from '@/services/tenant.service'
 import { toast } from 'sonner'
@@ -87,6 +107,7 @@ function renderWithProviders(ui: ReactNode, user: UserIdentity) {
 describe('GradeLevelsTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    i18nState.language = 'en'
   })
 
   it('renders 20 catalog codes and preselects from school.enabledGradeLevels', () => {
@@ -168,17 +189,42 @@ describe('GradeLevelsTab', () => {
     expect(saveBtn.disabled).toBe(true)
   })
 
-  it('shows Ed-Fi descriptor pill next to PABSON codes (PG → EarlyChildhoodDevelopment)', () => {
+  it('shows the reporting descriptor by its display name, never the raw enum', () => {
+    const { container } = renderWithProviders(
+      <GradeLevelsTab schoolId={SCHOOL_ID} school={makeSchool({ enabledGradeLevels: [] })} />,
+      PRINCIPAL_USER
+    )
+
+    const pgRow = screen.getByLabelText('Playgroup').closest('label') as HTMLElement
+    expect(within(pgRow).getByText(/Early Childhood Development/)).toBeInTheDocument()
+
+    const lkgRow = screen.getByLabelText('Lower KG (LKG)').closest('label') as HTMLElement
+    expect(within(lkgRow).getByText(/Pre-Primary Class/)).toBeInTheDocument()
+
+    const text = container.textContent ?? ''
+    expect(text).not.toMatch(/EarlyChildhoodDevelopment|PrePrimaryClass|FirstGrade/)
+    expect(container.querySelector('.uppercase')).toBeNull()
+  })
+
+  it('uses generic reporting copy with no archetype terms', () => {
+    const { container } = renderWithProviders(
+      <GradeLevelsTab schoolId={SCHOOL_ID} school={makeSchool()} />,
+      PRINCIPAL_USER
+    )
+
+    expect(screen.getByText(/how each code is reported/i)).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/IEMIS|Ed-Fi/)
+  })
+
+  it('shows Nepali descriptor names when the language is Nepali', () => {
+    i18nState.language = 'ne'
     renderWithProviders(
       <GradeLevelsTab schoolId={SCHOOL_ID} school={makeSchool({ enabledGradeLevels: [] })} />,
       PRINCIPAL_USER
     )
 
     const pgRow = screen.getByLabelText('Playgroup').closest('label') as HTMLElement
-    expect(within(pgRow).getByText(/EarlyChildhoodDevelopment/)).toBeInTheDocument()
-
-    const lkgRow = screen.getByLabelText('Lower KG (LKG)').closest('label') as HTMLElement
-    expect(within(lkgRow).getByText(/PrePrimaryClass/)).toBeInTheDocument()
+    expect(within(pgRow).getByText(/प्रारम्भिक बाल शिक्षा/)).toBeInTheDocument()
   })
 
   /**

@@ -164,6 +164,9 @@
   "systemAccess": {
     "active": "Active",
     "noAccess": "No Access",
+    "invited": "Invited",
+    "disabled": "Disabled",
+    "unknown": "Unknown",
     "linkedAccount": "Linked User Account",
     "noAccountLinked": "No user account linked"
   },

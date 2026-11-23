@@ -164,6 +164,11 @@ function isDynamicSegment(segment: string): boolean {
  */
 const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc'])
 
+/**
+ * Id segments whose own path has no page; the crumb is left out of the trail.
+ */
+const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/]
+
 // ============================================================================
 // BREADCRUMB TYPES
 // ============================================================================
@@ -238,11 +243,12 @@ export function Breadcrumbs() {
       }
     })
 
-    const items: BreadcrumbItem[] = segments.map((segment, index) => {
+    const items: BreadcrumbItem[] = segments.flatMap((segment, index) => {
       const path = '/' + segments.slice(0, index + 1).join('/')
       const isCurrentPage = index === segments.length - 1
       const isDynamic = isDynamicSegment(segment)
       const isNonNavigable = NON_NAVIGABLE_SEGMENTS.has(segment)
+      if (isDynamic && !isCurrentPage && PAGELESS_ID_PATHS.some(re => re.test(path))) return []
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
@@ -253,7 +259,7 @@ export function Breadcrumbs() {
         label = getSegmentLabel(segment)
       }
 
-      return {
+      return [{
         id: `crumb-${path}`,
         label,
         path,
@@ -261,7 +267,7 @@ export function Breadcrumbs() {
         isDynamic,
         isNonNavigable,
         routeId: matchingRoute?.routeId,
-      }
+      }]
     })
 
     // Prepend home breadcrumb

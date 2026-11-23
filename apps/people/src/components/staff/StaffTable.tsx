@@ -26,6 +26,7 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffRoleChip } from './StaffRoleChip'
 import { getStatusI18nKey } from './StaffStatusBadge'
 import { AccessChip } from './AccessChip'
+import { staffAccessOf } from '../../lib/staff-access'
 import { formatDate } from '../../lib/utils'
 
 // ============================================================================
@@ -188,11 +189,11 @@ export function StaffTable({
       },
       {
         id: 'systemAccess',
-        accessorFn: (row) => (row.userId ? 'active' : 'none'),
+        accessorFn: (row) => staffAccessOf(row),
         header: t('tableHeaders.systemAccess'),
         size: 130,
         enableSorting: false,
-        cell: ({ row }) => <AccessChip hasAccess={!!row.original.userId} />,
+        cell: ({ row }) => <AccessChip status={staffAccessOf(row.original)} />,
       },
       {
         id: 'actions',

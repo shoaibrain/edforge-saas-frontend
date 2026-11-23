@@ -310,10 +310,6 @@
       "recentEnrollments": "+{{value}} recent",
       "partialData": "Partial data"
     },
-    "profiles": {
-      "title": "Student Profiles",
-      "description": "Detailed student profiles and records - to be populated with migrated content from the monolith."
-    },
     "previousDues": {
       "title": "Previous dues",
       "amount": "Previous dues (NPR)",
@@ -1058,63 +1054,6 @@
         "confirm": "Discard",
         "keep": "Keep editing"
       }
-    }
-  },
-  "rosteringModule": {
-    "description": "Manage student-to-section assignments across all active sections",
-    "actions": {
-      "applyChanges": "Apply Changes",
-      "applying": "Applying..."
-    },
-    "cell": {
-      "addToSection": "Add to {{section}}",
-      "removeFromSection": "Remove from {{section}}"
-    },
-    "conflict": {
-      "title": "Schedule Conflict",
-      "samePeriod": "Same class period as {{value}} other section(s)"
-    },
-    "student": {
-      "gradeShort": "Gr {{grade}}"
-    },
-    "summary": {
-      "additions": "{{value}} addition",
-      "additions_other": "{{value}} additions",
-      "removals": "{{value}} removal",
-      "removals_other": "{{value}} removals",
-      "conflicts": "{{value}} conflict",
-      "conflicts_other": "{{value}} conflicts",
-      "processing": "Processing {{progress}} of {{total}}..."
-    },
-    "toast": {
-      "allApplied": "All {{value}} change applied successfully",
-      "allApplied_other": "All {{value}} changes applied successfully",
-      "partialApplied": "{{success}} changes applied, {{failed}} failed. Review and retry failed changes.",
-      "allFailed": "All {{value}} change failed. Please check your connection and try again.",
-      "allFailed_other": "All {{value}} changes failed. Please check your connection and try again."
-    },
-    "filters": {
-      "gradeLevel": "Grade Level",
-      "loadingGrades": "Loading grades...",
-      "allGrades": "All Grades",
-      "course": "Course",
-      "allCourses": "All Courses",
-      "matrixCount": "{{students}} students x {{sections}} sections"
-    },
-    "loading": {
-      "title": "Loading rostering data...",
-      "description": "Fetching students, sections, and current enrollments"
-    },
-    "empty": {
-      "noCurrentYear": "Set up an academic year in school settings before rostering students.",
-      "noDataTitle": "No data available",
-      "noStudents": "No active students found for the selected grade level.",
-      "noSections": "No active sections found for the current academic year."
-    },
-    "table": {
-      "student": "Student",
-      "sectionTitle": "Section {{section}}",
-      "sectionShort": "Sec {{section}}"
     }
   },
   "teachersModule": {
