@@ -22,6 +22,7 @@ import { parseApiError, removeStudentFromSection } from '../../../services/acade
 import { classroomName, firstName, primaryGuardian, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
 import { adDate, longDate } from '../../../lib/school-date'
 import { UserAvatar } from '../../common/UserAvatar'
+import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { Face, GradeChip, Mark, TODAY_BADGE, type Translate } from './PeopleViews'
 import { schoolToday } from './usePeopleData'
 
@@ -152,6 +153,7 @@ function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
           {guardian.isPrimary ? ` · ${t('classrooms.people.panel.primaryContact')}` : ''}
         </span>
       </span>
+      <GuardianContactMarker guardian={guardian} className="shrink-0" />
       {guardian.phone && (
         <a
           href={`tel:${guardian.phone.replace(/\s+/g, '')}`}

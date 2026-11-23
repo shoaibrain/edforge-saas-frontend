@@ -174,7 +174,11 @@
     "primary": "प्राथमिक",
     "portalAccess": "पोर्टल पहुँच",
     "pickupAuth": "लिन अधिकृत",
-    "atEmployer": "{{employer}} मा"
+    "atEmployer": "{{employer}} मा",
+    "contactHidden": "सम्पर्क लुकाइएको",
+    "contactHiddenHint": "यो अभिभावकको सम्पर्क विवरण तपाईंलाई देखाइँदैन।",
+    "contactRestricted": "प्रतिबन्धित",
+    "contactRestrictedHint": "सम्पर्क प्रतिबन्धित: यी विवरण अन्य अभिभावकलाई नदिनुहोस्।"
   },
   "studentProfile": {
     "tabsAria": "Student profile sections",
@@ -4594,7 +4598,8 @@
           "joined": "भर्ना",
           "left": "छाडे"
         },
-        "downloadList": "डाउनलोड"
+        "downloadList": "डाउनलोड",
+        "contactRestricted": "सम्पर्क प्रतिबन्धित"
       }
     }
   }

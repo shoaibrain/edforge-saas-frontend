@@ -282,11 +282,6 @@ function EverydayLists({ schoolId, yearId, yearStart, calendarSystem, t }: { sch
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
   const enrollments = useMemo(() => flattenEnrollmentPages(enrollmentsQuery.data) as EnrollmentResponseDto[], [enrollmentsQuery.data])
   const moves = useMemo(() => (from <= to ? movementsBetween(enrollments, from, to) : []), [enrollments, from, to])
-  const familyContact = useMemo(() => {
-    const m = new Map<string, { name: string; phone?: string }>()
-    for (const f of data.families) for (const id of f.studentIds) m.set(id, f.contact)
-    return m
-  }, [data.families])
   const grade = (g: string) => gradeName(g, t)
 
   const makeClassList = () =>
@@ -301,11 +296,12 @@ function EverydayLists({ schoolId, yearId, yearStart, calendarSystem, t }: { sch
     )
 
   const makeContacts = () => {
-    const { csv, withoutPhone } = guardianContactsCsv(data.students, familyContact, {
-      headers: [t('school.students.csv.grade'), t('school.students.import.col.student'), t('school.students.import.col.guardian'), t('school.students.report.relationship'), t('school.students.families.csv.phone'), t('school.students.families.primaryContact')],
+    const { csv, withoutPhone } = guardianContactsCsv(data.students, {
+      headers: [t('school.students.csv.grade'), t('school.students.import.col.student'), t('school.students.import.col.guardian'), t('school.students.report.relationship'), t('school.students.families.csv.phone'), t('school.students.families.primaryContact'), t('school.students.report.contactRestricted')],
       grade,
       relationship: (r) => t(`school.students.relationship.${r}`),
       primary: t('school.students.report.yes'),
+      restricted: t('school.students.report.yes'),
     })
     downloadCsv(csv, 'guardian-contacts.csv')
     if (withoutPhone > 0) backendPending(t('school.students.report.contacts.title'), ['GET /academics/students · total, sort, guardian phone and search (edforge#1257)'])

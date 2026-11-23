@@ -97,33 +97,37 @@ export function classListCsv(students: readonly StudentLike[], by: 'grade' | 'cl
 }
 
 export interface ContactLabels {
-  headers: readonly [string, string, string, string, string, string]
+  headers: readonly [string, string, string, string, string, string, string]
   grade: (code: string) => string
   relationship: (r: string) => string
   primary: string
+  restricted: string
 }
 
 /**
- * One row per guardian of each current student, by grade. The list leaves
- * phones out (shoaibrain/edforge#1257), so a phone comes from the guardian
- * when present, else from the family's primary contact for that guardian.
+ * One row per guardian of each current student, by grade. A phone comes only
+ * from that guardian's own record: never from another contact matched by
+ * name, which could put a restricted or masked guardian's number on the list.
+ * Restricted guardians are flagged.
  */
-export function guardianContactsCsv(
-  students: readonly StudentLike[],
-  familyContact: ReadonlyMap<string, { name: string; phone?: string }>,
-  labels: ContactLabels,
-): { csv: string; withoutPhone: number } {
+export function guardianContactsCsv(students: readonly StudentLike[], labels: ContactLabels): { csv: string; withoutPhone: number } {
   const rows: string[][] = [[...labels.headers]]
   let withoutPhone = 0
   for (const s of byGradeThenName(current(students))) {
-    const fam = familyContact.get(s.studentId)
     const guardians = s.guardians ?? []
-    if (guardians.length === 0) rows.push([labels.grade(s.currentGradeLevel), `${s.firstName} ${s.lastName}`, '', '', '', ''])
+    if (guardians.length === 0) rows.push([labels.grade(s.currentGradeLevel), `${s.firstName} ${s.lastName}`, '', '', '', '', ''])
     for (const g of guardians) {
-      const name = `${g.firstName} ${g.lastName}`
-      const phone = g.phone || (fam && fam.name.trim().toLowerCase() === name.trim().toLowerCase() ? fam.phone ?? '' : '')
+      const phone = g.phone ?? ''
       if (!phone) withoutPhone++
-      rows.push([labels.grade(s.currentGradeLevel), `${s.firstName} ${s.lastName}`, name, labels.relationship(g.relationship), phone, g.isPrimary ? labels.primary : ''])
+      rows.push([
+        labels.grade(s.currentGradeLevel),
+        `${s.firstName} ${s.lastName}`,
+        `${g.firstName} ${g.lastName}`,
+        labels.relationship(g.relationship),
+        phone,
+        g.isPrimary ? labels.primary : '',
+        g.contactRestricted ? labels.restricted : '',
+      ])
     }
   }
   return { csv: csv(rows), withoutPhone }

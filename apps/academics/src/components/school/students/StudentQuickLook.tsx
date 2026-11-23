@@ -16,6 +16,7 @@ import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
 import { ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
 import { UserAvatar } from '../../common/UserAvatar'
+import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { ICON_BUTTON } from '../classrooms/styles'
 import { gradeName } from '../curriculum/labels'
 import type { ClassroomRef } from './useStudentsData'
@@ -185,6 +186,8 @@ export function StudentQuickLook({
               <span className="mt-1 flex flex-wrap gap-1.5">
                 <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-teal-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.students.ql.primaryEmergency')}</span>
                 {primary.canPickup !== false && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.ql.pickup')}</span>}
+                <GuardianContactMarker guardian={primary} />
+                {backup && phone && <GuardianContactMarker guardian={backup} />}
               </span>
             </div>
             <div className="flex gap-1">

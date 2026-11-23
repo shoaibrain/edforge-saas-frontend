@@ -52,15 +52,35 @@ describe('everyday lists', () => {
     expect(byRoom[1]).toBe('Class 2 A,Bina Gurung,S-2,female,Grade 2')
     expect(byRoom.slice(2).every((r) => r.startsWith('No classroom'))).toBe(true)
   })
-  it('writes guardian contacts with phones from the guardian or the family contact', () => {
-    const { csv, withoutPhone } = guardianContactsCsv(students, new Map([['1', { name: 'Dil Rai', phone: '9841000009' }]]), {
-      headers: ['Grade', 'Student', 'Guardian', 'Relationship', 'Phone', 'Primary'],
+  it('writes guardian contacts with each guardian\'s own phone only', () => {
+    const { csv, withoutPhone } = guardianContactsCsv(students, {
+      headers: ['Grade', 'Student', 'Guardian', 'Relationship', 'Phone', 'Primary', 'Restricted'],
       grade,
       relationship: (r) => r,
       primary: 'Primary',
+      restricted: 'Yes',
     })
-    expect(csv.split('\n')).toEqual(['Grade,Student,Guardian,Relationship,Phone,Primary', 'Grade 2,Zz Costredesign,,,,', 'Grade 2,Bina Gurung,Hari Gurung,father,9841000001,', 'Grade 10,Asha Rai,Dil Rai,mother,9841000009,Primary'])
-    expect(withoutPhone).toBe(0)
+    expect(csv.split('\n')).toEqual(['Grade,Student,Guardian,Relationship,Phone,Primary,Restricted', 'Grade 2,Zz Costredesign,,,,,', 'Grade 2,Bina Gurung,Hari Gurung,father,9841000001,,', 'Grade 10,Asha Rai,Dil Rai,mother,,Primary,'])
+    expect(withoutPhone).toBe(1)
+  })
+  it('flags a restricted guardian and never fills a hidden phone from another contact', () => {
+    const restricted = [
+      st('7', 'Kiran', 'Thapa', '4', {
+        guardians: [
+          { firstName: 'Sita', lastName: 'Thapa', relationship: 'mother', isPrimary: true, contactRestricted: true },
+          { firstName: 'Ram', lastName: 'Thapa', relationship: 'father', phone: '9841000007', contactRestricted: true },
+        ],
+      }),
+    ]
+    const { csv, withoutPhone } = guardianContactsCsv(restricted, {
+      headers: ['Grade', 'Student', 'Guardian', 'Relationship', 'Phone', 'Primary', 'Restricted'],
+      grade,
+      relationship: (r) => r,
+      primary: 'Primary',
+      restricted: 'Yes',
+    })
+    expect(csv.split('\n').slice(1)).toEqual(['Grade 4,Kiran Thapa,Sita Thapa,mother,,Primary,Yes', 'Grade 4,Kiran Thapa,Ram Thapa,father,9841000007,,Yes'])
+    expect(withoutPhone).toBe(1)
   })
   it('lists joins and leavings between two dates', () => {
     const enr = [

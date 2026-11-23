@@ -7,6 +7,7 @@ import {
   filterStudents,
   groupByFamily,
   groupByGrade,
+  guardianContactMarker,
   guardianStack,
   looksLikeTest,
   matchesQuery,
@@ -189,5 +190,16 @@ describe('csv', () => {
       relationship: (r) => r,
     })
     expect(csv.split('\n')[1]).toBe(`"'=HYPERLINK(""http://x"") Gupta",DPPSW-2026-1,Grade 7,Active,,,`)
+  })
+})
+
+describe('guardian contact marker', () => {
+  it('marks a restricted guardian the reader still sees, and contact the reader may not see', () => {
+    expect(guardianContactMarker({ phone: '9841000001' })).toBeNull()
+    expect(guardianContactMarker({ phone: '9841000001', contactRestricted: true })).toBe('restricted')
+    expect(guardianContactMarker({ email: 'a@example.test', contactRestricted: true })).toBe('restricted')
+    expect(guardianContactMarker({ contactRestricted: true })).toBe('hidden')
+    expect(guardianContactMarker({ phone: '*******001', contactMasked: true })).toBe('hidden')
+    expect(guardianContactMarker({ contactMasked: false })).toBeNull()
   })
 })
