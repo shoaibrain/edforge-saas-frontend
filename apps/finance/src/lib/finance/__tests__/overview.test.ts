@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { comingDue, counterDay, lateByGrade, paidAhead } from '../overview'
+import { comingDue, counterDay } from '../overview'
 
 const TZ = 'Asia/Kathmandu'
 
@@ -47,16 +47,5 @@ describe('counterDay', () => {
     expect(day.byMethod).toEqual({ cash: 32000, bank_transfer: 12500, cheque: 20000, online: 4000 })
     expect(day.people.map((p) => [p.by, p.received - p.refunded])).toEqual([['sita', 50500], ['ram', 12500], ['online', 4000]])
     expect(day.drawer.inDrawer).toBe(30500)
-  })
-})
-
-describe('paidAhead and lateByGrade', () => {
-  it('sums credit balances', () => {
-    expect(paidAhead([{ balance: -30000 }, { balance: -8000 }, { balance: 4000 }])).toEqual({ amount: 38000, accounts: 2 })
-  })
-  it('keeps the grades with late money, most first', () => {
-    const r = lateByGrade([{ grade: '1', owed: 5, late: 3 }, { grade: '3', owed: 7.6, late: 5.2 }, { grade: 'K', owed: 2, late: 0 }, { grade: '2', owed: 7.9, late: 4.6 }], 2)
-    expect(r.rows.map((g) => g.grade)).toEqual(['3', '2'])
-    expect(r.more).toBe(1)
   })
 })

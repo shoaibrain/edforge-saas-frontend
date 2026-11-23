@@ -42,7 +42,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useSchoolFamilies: () => ({ data: [] }),
     useFeeStructures: () => ({ data: [{ id: 'adm', frequency: 'one_time' }, { id: 'tui', frequency: 'monthly' }] }),
     useInvoice: (_s: string, id: string) => ({ data: id ? h.invoice : undefined }),
-    useSchoolPaymentHistory: () => ({ data: [] }),
+    useRecentPayments: () => ({ data: { items: [], hasMore: false } }),
     useSearchStudents: () => ({ data: [] }),
     useDownloadReceiptPdf: () => ({ mutate: h.pdf, isPending: false }),
   }

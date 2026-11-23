@@ -1,8 +1,7 @@
 /**
- * The Finance Overview's own rules: what falls due in the next weeks, the day
- * at the counter, and what families have paid ahead. Every other Overview
- * figure is the one Invoices, Payments or Student accounts already computes
- * (`figuresByMonth`, `totalsByMonth`, `buildAccountsView`), so the pages agree.
+ * The Finance Overview's own rules: what falls due in the next weeks and the
+ * day at the counter. Its other figures are the server's dashboard summary
+ * (`summary.ts`).
  */
 import { roundMoney } from '../../utils/amount'
 import { schoolIsoDate } from '../../utils/school-date'
@@ -127,16 +126,4 @@ export function counterDay(payments: readonly CounterPayment[], day: string, tim
       .sort((a, b) => b.received - b.refunded - (a.received - a.refunded)),
     drawer: drawerOn(day, payments, timeZone),
   }
-}
-
-/** Families whose account is in credit: what they paid beyond what they owe. */
-export function paidAhead(accounts: readonly { balance: number }[]): { amount: number; accounts: number } {
-  const ahead = accounts.filter((a) => a.balance < 0)
-  return { amount: roundMoney(ahead.reduce((n, a) => n - a.balance, 0)), accounts: ahead.length }
-}
-
-/** The grades with the most late money, most first; grades with nothing late are left out. */
-export function lateByGrade<G extends { grade: string; owed: number; late: number }>(byGrade: readonly G[], top = 5): { rows: G[]; more: number } {
-  const late = byGrade.filter((g) => g.late > 0).sort((a, b) => b.late - a.late)
-  return { rows: late.slice(0, top), more: Math.max(0, late.length - top) }
 }

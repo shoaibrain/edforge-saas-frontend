@@ -2194,6 +2194,7 @@
     "todayCount_other": "{{count}} payments",
     "lastAt": "today · last at {{time}}",
     "noneToday": "none yet today",
+    "partial": "There may be more today than shown.",
     "find": "Who is paying?",
     "findHint": "Search a student or a family. Brothers and sisters come along.",
     "loading": "Loading what they owe…",
@@ -3411,6 +3412,8 @@
     "band": "Money in, billing, and what is owed",
     "error": "The overview couldn't be loaded.",
     "retry": "Try again",
+    "noAccess": "Finance figures need a finance staff role at this school.",
+    "truncated": "These figures may be incomplete.",
     "year": {
       "label": "Year",
       "current": "Current",
@@ -3431,7 +3434,7 @@
       "label": "Month",
       "now": "Now",
       "allYear": "All year",
-      "billed": "Billed that month",
+      "billed": "Billed in that month",
       "paid": "Paid on those bills so far",
       "percent": "% paid",
       "aria": "{{month}}: billed {{billed}}, {{pct}}% paid",
@@ -3442,6 +3445,8 @@
       "label": "Money in · {{period}}",
       "unit_one": "1 payment",
       "unit_other": "{{count}} payments",
+      "byCount_one": "{{method}}: 1 payment",
+      "byCount_other": "{{method}}: {{count}} payments",
       "cheques": "Counts cheques before they clear",
       "none": "Nothing received"
     },
@@ -3455,7 +3460,6 @@
       "label": "Billed · {{period}}",
       "unit_one": "1 invoice",
       "unit_other": "{{count}} invoices",
-      "discounts": "after {{amount}} discounts",
       "caption": "{{pct}}% of these bills is paid",
       "none": "Nothing billed",
       "noneToday": "Nothing billed today",
@@ -3468,9 +3472,7 @@
       "d1_30": "1–30 days",
       "d31_60": "31–60",
       "d60plus": "60+",
-      "previous": "Previous dues",
-      "ahead_one": "Paid ahead: {{amount}} by 1 family",
-      "ahead_other": "Paid ahead: {{amount}} by {{count}} families",
+      "rest": "Previous dues and other",
       "link": "Student accounts →"
     },
     "needs": {
@@ -3478,12 +3480,10 @@
       "sub": "most money first",
       "loading": "Working out what needs you…",
       "none": "Nothing needs you right now.",
-      "estimate": "estimate",
       "late": {
-        "title_one": "1 child is late",
-        "title_other": "{{count}} children are late",
-        "sub": "{{over60}} over 60 days · oldest {{oldest}} days",
-        "subPrev": "{{over60}} over 60 days · oldest {{oldest}} days · plus {{previous}} previous dues on {{previousCount}} accounts",
+        "title_one": "1 invoice is late",
+        "title_other": "{{count}} invoices are late",
+        "sub": "{{over60}} over 60 days late · {{partPaid}} part paid",
         "go": "Show them"
       },
       "drafts": {
@@ -3491,18 +3491,6 @@
         "title_other": "{{count}} drafts not sent",
         "sub": "Families can't see them until they are issued",
         "go": "Open drafts"
-      },
-      "unbilled": {
-        "title_one": "1 child not billed this month",
-        "title_other": "{{count}} children not billed this month",
-        "sub": "A monthly fee applies to them and no invoice was made this month",
-        "go": "Bill them"
-      },
-      "twice": {
-        "title_one": "1 child looks billed twice",
-        "title_other": "{{count}} children look billed twice",
-        "sub": "The same fee billed more than once",
-        "go": "Review"
       },
       "agreements": {
         "title_one": "1 agreement is behind",
@@ -3517,15 +3505,13 @@
       }
     },
     "grades": {
-      "title": "Late money by grade",
+      "title": "Owed by grade",
       "more_one": "+1 more grade",
       "more_other": "+{{count}} more grades",
       "all": "All grades →",
-      "aria": "{{grade}}: {{late}} late of {{owed}} owed",
-      "of": "of {{owed}}",
-      "late": "Late",
-      "notLate": "Owed, not late",
-      "none": "Nothing is late",
+      "aria": "{{grade}}: {{owed}} owed",
+      "none": "Nothing is owed",
+      "basis": "What open invoices still owe, every year",
       "loading": "Loading…"
     },
     "byFee": {

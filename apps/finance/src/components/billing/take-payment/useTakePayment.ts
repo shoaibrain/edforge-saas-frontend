@@ -10,15 +10,15 @@ import {
   useFamiliesMembers,
   useFeeStructures,
   useInvoice,
+  useRecentPayments,
   useRecordManualPayment,
   useSchoolFamilies,
-  useSchoolPaymentHistory,
   useStudentFamily,
   useStudentsPayables,
 } from '@edforge/finance-services'
 import { readPaymentTargets, type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
-import { drawerOn, isReceived, paymentDay, paymentMoment, type PaymentMethod, type WhoToken } from '../../../lib/finance'
+import { dayRunsPastPage, drawerOn, isReceived, paymentDay, paymentMoment, type PaymentMethod, type WhoToken } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
@@ -142,9 +142,11 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
   const allocation = allocate(lines, included, amount, method)
   const plan = receiptPlan(lines, allocation.paying)
 
-  const history = useSchoolPaymentHistory(schoolId)
-  const todays = (history.data ?? []).filter((p) => isReceived(p) && paymentDay(p, timeZone) === today)
-  const drawer = drawerOn(today, history.data ?? [], timeZone)
+  const recent = useRecentPayments(schoolId)
+  const latest = recent.data?.items ?? []
+  const todays = latest.filter((p) => isReceived(p) && paymentDay(p, timeZone) === today)
+  const drawer = drawerOn(today, latest, timeZone)
+  const todayPartial = !!recent.data && dayRunsPastPage(recent.data, today, timeZone)
   const ids = new Set(people.map((p) => p.studentId))
   const paidToday = todays.find((p) => (readPaymentTargets(p) ?? []).some((target) => target.studentId && ids.has(target.studentId)))
 
@@ -273,6 +275,7 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     presets: presets(lines, included, children.filter((c) => !left.has(c.studentId))),
     drawer,
     todayCount: todays.length,
+    todayPartial,
     lastAt: todays.map(paymentMoment).filter(Boolean).sort().at(-1),
     paidToday,
     blocked,

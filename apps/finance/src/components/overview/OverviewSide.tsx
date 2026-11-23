@@ -81,7 +81,8 @@ export function ComingDue({ days, picked, onPick, nextMonthStart, calendar, lang
   )
 }
 
-export function Counter({ day, dayName, money, loading }: { day: CounterDay; dayName: string; money: (n: number) => string; loading: boolean }) {
+/** `partial`: today's payments filled the page read, so there may be more. */
+export function Counter({ day, dayName, money, loading, partial }: { day: CounterDay; dayName: string; money: (n: number) => string; loading: boolean; partial?: boolean }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.counter.${key}`, o)
   const methods = (Object.keys(day.byMethod) as PaymentMethod[]).filter((m) => day.byMethod[m] > 0)
@@ -112,6 +113,7 @@ export function Counter({ day, dayName, money, loading }: { day: CounterDay; day
               <Link to="/payments" className="text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('payments')}</Link>
             </div>
             <p className="text-xs text-[rgb(var(--text-tertiary))]">{k('drawer', { amount: money(day.drawer.inDrawer) })}</p>
+            {partial && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('overviewPage.truncated')}</p>}
           </>
         )}
       </div>
@@ -146,11 +148,13 @@ export function Latest({ payments, invoices, timeZone, calendar, lang, money, lo
   )
 }
 
-export function AgreementsCard({ agreements, today, money, loading }: { agreements: readonly AgreementListItem[]; today: string; money: (n: number) => string; loading: boolean }) {
+/** `coverage` is the server's count of agreements in force today and the children they cover; without it both are counted from `agreements`. */
+export function AgreementsCard({ agreements, coverage, today, money, loading }: { agreements: readonly AgreementListItem[]; coverage?: { activeAgreements: number; studentsCovered: number }; today: string; money: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.agreements.${key}`, o)
   const inForce = agreements.filter((a) => standingOf(a, today).standing === 'in_force')
-  const children = new Set(inForce.flatMap((a) => a.studentIds)).size
+  const inForceCount = coverage?.activeAgreements ?? inForce.length
+  const children = coverage?.studentsCovered ?? new Set(inForce.flatMap((a) => a.studentIds)).size
   const billed = inForce.reduce((n, a) => n + (a.figures?.billed ?? 0), 0)
   const collected = inForce.reduce((n, a) => n + (a.figures?.collected ?? 0), 0)
   const behind = inForce.filter((a) => standingOf(a, today).behind)
@@ -158,7 +162,7 @@ export function AgreementsCard({ agreements, today, money, loading }: { agreemen
     <Card title={k('title')} sub={k('sub')} link={<Link to="/agreements" className="text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('link')}</Link>}>
       {loading ? <p role="status" className="px-4 py-4 text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p> : (
         <dl className="flex flex-col gap-1.5 px-4 py-4 text-sm">
-          <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('inForce')}</dt><dd className="font-semibold text-[rgb(var(--text-primary))]">{k('inForceValue', { count: inForce.length, children })}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('inForce')}</dt><dd className="font-semibold text-[rgb(var(--text-primary))]">{k('inForceValue', { count: inForceCount, children })}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('billed')}</dt><dd className="tabular-nums font-semibold text-[rgb(var(--text-primary))]">{money(billed)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('collected')}</dt><dd className="tabular-nums font-semibold text-[rgb(var(--text-primary))]">{money(collected)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('behind')}</dt><dd className={cn('tabular-nums font-semibold', behind.length ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}>{behind.length ? k('behindValue', { count: behind.length, amount: money(behind.reduce((n, a) => n + (a.figures?.outstanding ?? 0), 0)) }) : k('none')}</dd></div>

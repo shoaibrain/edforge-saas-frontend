@@ -66,6 +66,14 @@ export function paymentDay(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>, time
   return paid && Math.abs(Number(paid.slice(0, 4)) - Number(recorded.slice(0, 4))) <= 1 ? paid : recorded
 }
 
+/** Whether a day's payments may run past one page of the latest: the server cut the page short, or its oldest payment is still that day. */
+export function dayRunsPastPage(page: { items: readonly Pick<PaymentFigures, 'paidAt' | 'createdAt'>[]; hasMore: boolean; partial?: boolean }, day: string, timeZone: string | undefined): boolean {
+  if (page.partial) return true
+  if (!page.hasMore) return false
+  const oldest = page.items.at(-1)
+  return !oldest || paymentDay(oldest, timeZone) === day
+}
+
 /** When the payment was recorded, for its time of day and for ordering: `createdAt`, else a timestamped `paidAt`. */
 export function paymentMoment(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>): string {
   if (readable(p.createdAt)) return p.createdAt

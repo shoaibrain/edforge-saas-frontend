@@ -2,10 +2,11 @@
  * Finance Overview (Wave 3).
  *
  * Route: /finance. Opens on the whole academic year (owner decision); a month
- * on the chart or Today narrows it. Every figure is the one Invoices,
- * Payments and Student accounts show, computed from the same loaded data
- * with the same rules, so the pages agree. The URL holds the state
- * (validateOverviewSearch).
+ * on the chart or Today narrows it. The figures are the server's: one
+ * dashboard summary for the year, one per school month up to this one, one
+ * for the whole school (owed now, by grade), the student accounts summary,
+ * and one page of the latest payments for today at the counter. The URL
+ * holds the state (validateOverviewSearch).
  */
 import { useMemo } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -13,25 +14,24 @@ import { Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, YearChip, cn } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolPaymentHistory, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
+import { readApiError } from '@edforge/api-client/errors'
+import { useAcademicYears, useActiveAgreements, useDashboardSummaries, useDashboardSummary, useFeeStructures, useRecentPayments, useSchoolOpenInvoices, useStudentAccountSummary } from '@edforge/finance-services'
 import { useAppStore } from '../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
 import { useSchoolToday } from '../hooks/useSchoolToday'
-import { calendarKind, comingDue, counterDay, dayLabel, lateByGrade, monthName, paidAhead, parseMonthKey, yearMonths, type OverviewSearch } from '../lib/finance'
+import { agingOf, calendarKind, comingDue, counterDay, dayLabel, dayRunsPastPage, feeGroupsOf, monthFirstDay, monthKey, monthLastDay, monthName, monthOf, monthPeriod, owedByGrade, parseMonthKey, yearMonths, type OverviewSearch } from '../lib/finance'
+import { roundMoney } from '../utils/amount'
 import { gradeLabelOf } from '../components/billing/generate-invoice/labels'
-import { compareGrades } from '../components/billing/generate-invoice/selection'
-import { collapseFees } from '../components/billing/generate-invoice/catalog'
-import { buildAccountRows, buildAccountsView } from '../components/billing/accounts-list/accounts-view'
-import { OverviewBand } from '../components/overview/OverviewBand'
+import { OverviewBand, type OwedBand } from '../components/overview/OverviewBand'
 import { buildOverview, type OverviewPeriod } from '../components/overview/overview-view'
-import { byFeeGroup, needsYou } from '../components/overview/needs-you'
-import { ByFee, LateByGrade, NeedsYou } from '../components/overview/OverviewCards'
+import { needsYou } from '../components/overview/needs-you'
+import { ByFee, NeedsYou, OwedByGrade } from '../components/overview/OverviewCards'
 import { AgreementsCard, ComingDue, Counter, Latest } from '../components/overview/OverviewSide'
 import { nextBillingDay } from '../components/configuration/fee-form/fee-form-model'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
-const ONCE = new Set(['one_time', 'annual'])
+const PAST_MONTH_STALE = 5 * 60 * 1000
 
 export function Overview() {
   const { t, i18n } = useTranslation('payments')
@@ -47,58 +47,61 @@ export function Overview() {
   const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
   const set = (patch: Partial<OverviewSearch>) => void navigate({ to: '/', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+  const money = (n: number) => (settingsReady ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
+  const short = (n: number) => (settingsReady ? formatCompact(n) : '—')
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
-  const invoicesQuery = useYearInvoices(schoolId, year?.name)
-  const paymentsQuery = useSchoolPaymentHistory(schoolId)
-  const accountsQuery = useSchoolStudentAccounts(schoolId)
-  const openQuery = useSchoolOpenInvoices(schoolId)
-  const summary = useStudentAccountSummary(schoolId).data
-  const agreements = useSchoolAgreements(schoolId).data?.items
-  const structures = useFeeStructures(schoolId).data
-
-  const ready = settingsReady && !!year && invoicesQuery.isSuccess && paymentsQuery.isSuccess && accountsQuery.isSuccess && openQuery.isSuccess
-  const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
-  const short = (n: number) => (ready ? formatCompact(n) : '—')
+  const period: OverviewPeriod = search.period === 'today' ? { kind: 'today' } : search.period && parseMonthKey(search.period) ? { kind: 'month', key: search.period } : { kind: 'year' }
 
   const months = useMemo(() => (year?.startDate ? yearMonths(year.startDate, calendar) : []), [year?.startDate, calendar])
-  const period: OverviewPeriod = search.period === 'today' ? { kind: 'today' } : search.period && parseMonthKey(search.period) ? { kind: 'month', key: search.period } : { kind: 'year' }
-  const figures = useMemo(
-    () => buildOverview({ months, invoices: invoicesQuery.data ?? [], payments: paymentsQuery.data ?? [], period, today, timeZone: settings.timezone, kind: calendar }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- period is derived from search.period
-    [months, invoicesQuery.data, paymentsQuery.data, search.period, today, settings.timezone, calendar],
+  const currentKey = monthKey(monthOf(today, calendar))
+  const started = useMemo(() => months.filter((m) => monthKey(m) <= currentKey), [months, currentKey])
+  const yearFilters = !year ? undefined : months.length ? { academicYear: year.name, from: monthFirstDay(months[0], calendar), to: monthLastDay(months[months.length - 1], calendar) } : { academicYear: year.name }
+  const yearQuery = useDashboardSummary(schoolId, yearFilters, { enabled: !!yearFilters })
+  const monthQueries = useDashboardSummaries(
+    schoolId,
+    year ? started.map((m) => ({ filters: { academicYear: year.name, ...monthPeriod(m, calendar) }, staleTime: monthKey(m) < currentKey ? PAST_MONTH_STALE : undefined })) : [],
   )
-  const onAgreement = useMemo(
-    () => new Set((agreements ?? []).filter((a) => a.status === 'active' && a.effectiveTo >= today && a.effectiveFrom <= today).flatMap((a) => a.studentIds)),
-    [agreements, today],
-  )
-  const onceFees = useMemo(
-    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
-    [structures, today],
-  )
-  const accountRows = useMemo(
-    () => buildAccountRows({ accounts: accountsQuery.data ?? [], openInvoices: openQuery.data ?? [], invoices: invoicesQuery.data ?? [], onAgreement, onceFees, today }),
-    [accountsQuery.data, openQuery.data, invoicesQuery.data, onAgreement, onceFees, today],
-  )
-  const accounts = useMemo(
-    () => buildAccountsView({ all: accountRows, search: {}, gradeLabel, compareGrades }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- gradeLabel follows t
-    [accountRows, t],
-  )
-  // Student accounts takes its headline from the server summary when it is whole: the same here.
-  const owed = summary && !summary.truncated ? { ...accounts.band, owed: summary.totalOutstanding, owing: summary.accountsWithBalance, accounts: summary.totalAccounts } : accounts.band
-  const ahead = paidAhead(accountsQuery.data ?? [])
-  const needs = useMemo(
-    () => needsYou({ rows: accountRows, invoices: invoicesQuery.data ?? [], fees: Array.isArray(structures) ? structures : [], agreements: agreements ?? [], years, yearId: year?.yearId, today, kind: calendar }),
-    [accountRows, invoicesQuery.data, structures, agreements, years, year?.yearId, today, calendar],
-  )
-  const grades = lateByGrade(owed.byGrade)
-  const dueDays = useMemo(() => comingDue(openQuery.data ?? [], today, 35), [openQuery.data, today])
-  const counter = useMemo(() => counterDay(paymentsQuery.data ?? [], today, settings.timezone), [paymentsQuery.data, today, settings.timezone])
-  const feeGroups = useMemo(() => byFeeGroup(invoicesQuery.data ?? [], Array.isArray(structures) ? structures : []), [invoicesQuery.data, structures])
+  const todayQuery = useDashboardSummary(schoolId, { academicYear: year?.name, from: today, to: today }, { enabled: !!year && period.kind === 'today' })
+  const schoolQuery = useDashboardSummary(schoolId)
+  const accountsQuery = useStudentAccountSummary(schoolId)
+  const recentQuery = useRecentPayments(schoolId)
+  const agreementsQuery = useActiveAgreements(schoolId)
+  const openQuery = useSchoolOpenInvoices(schoolId)
+  const structures = useFeeStructures(schoolId).data
 
+  const monthSummaries = months.map((m) => monthQueries[started.findIndex((s) => monthKey(s) === monthKey(m))]?.data)
+  const recent = useMemo(() => recentQuery.data?.items ?? [], [recentQuery.data])
+  const counter = useMemo(() => counterDay(recent, today, settings.timezone), [recent, today, settings.timezone])
+  const counterPartial = !!recentQuery.data && dayRunsPastPage(recentQuery.data, today, settings.timezone)
+  const figures = buildOverview({ months, monthSummaries, year: yearQuery.data, todaySummary: todayQuery.data, counter, period, today, kind: calendar })
+
+  const accounts = accountsQuery.data
+  const school = schoolQuery.data
+  const owed = useMemo<OwedBand>(() => {
+    const aging = school ? agingOf(school) : { notDue: 0, d1_30: 0, d31_60: 0, d60plus: 0, total: 0 }
+    const total = accounts?.totalOutstanding ?? 0
+    return { owed: total, owing: accounts?.accountsWithBalance ?? 0, accounts: accounts?.totalAccounts ?? 0, notDue: aging.notDue, d1_30: aging.d1_30, d31_60: aging.d31_60, d60plus: aging.d60plus, rest: roundMoney(Math.max(0, total - aging.total)) }
+  }, [accounts, school])
+  const truncated = !!accounts?.truncated || [yearQuery.data, school, period.kind === 'today' ? todayQuery.data : undefined, ...monthSummaries].some((s) => s?.truncated)
+
+  const agreements = agreementsQuery.data?.items
+  const needs = useMemo(
+    () => needsYou({ summary: yearQuery.data, fees: Array.isArray(structures) ? structures : [], agreements: agreements ?? [], years, yearId: year?.yearId, today }),
+    [yearQuery.data, structures, agreements, years, year?.yearId, today],
+  )
+  const grades = useMemo(() => (school ? owedByGrade(school) : { rows: [], more: 0 }), [school])
+  const feeGroups = useMemo(() => (yearQuery.data ? feeGroupsOf(yearQuery.data) : []), [yearQuery.data])
+  const dueDays = useMemo(() => comingDue(openQuery.data ?? [], today, 35), [openQuery.data, today])
+
+  const monthIndex = period.kind === 'month' ? figures.strip.findIndex((m) => m.key === period.key) : -1
+  const periodLoading =
+    !settingsReady ||
+    !yearQuery.data ||
+    (period.kind === 'today' && (!todayQuery.data || !recentQuery.data)) ||
+    (period.kind === 'month' && monthIndex >= 0 && period.key <= currentKey && !monthSummaries[monthIndex])
   const periodName = period.kind === 'today'
     ? k('period.today', { date: dayLabel(today, calendar, lang) })
     : period.kind === 'month'
@@ -106,15 +109,19 @@ export function Overview() {
       : k(year?.endDate && year.endDate < today ? 'period.yearEnded' : 'period.year', { year: year?.name ?? '' })
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
-  if (invoicesQuery.isError || paymentsQuery.isError || accountsQuery.isError || openQuery.isError) {
+  const failed = [yearQuery, schoolQuery, accountsQuery, recentQuery, ...monthQueries].filter((q) => q.isError)
+  if (failed.length) {
+    const noAccess = failed.some((q) => readApiError(q.error).code === 'FINANCE_STAFF_REQUIRED')
     return (
       <div className="p-6">
         <h1 className="sr-only">{k('title')}</h1>
         <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {k('error')}
-            <button type="button" className="font-semibold underline" onClick={() => { void invoicesQuery.refetch(); void paymentsQuery.refetch(); void accountsQuery.refetch(); void openQuery.refetch() }}>{k('retry')}</button>
-          </span>
+          {noAccess ? k('noAccess') : (
+            <span className="flex flex-wrap items-center gap-3">
+              {k('error')}
+              <button type="button" className="font-semibold underline" onClick={() => failed.forEach((q) => void q.refetch())}>{k('retry')}</button>
+            </span>
+          )}
         </InlineAlert>
       </div>
     )
@@ -161,31 +168,32 @@ export function Overview() {
       <OverviewBand
         figures={figures}
         owed={owed}
-        paidAhead={ahead}
         period={period}
         periodName={periodName}
         calendar={calendar}
         lang={lang}
-        loading={!ready}
+        loading={periodLoading}
+        owedLoading={!settingsReady || !accounts || !school}
         money={money}
         short={short}
         head={head}
         onMonth={(key) => set({ period: key && key !== 'today' ? key : undefined })}
         accountsLink={<Link to="/accounts" className="whitespace-nowrap font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">{k('owed.link')}</Link>}
       />
+      {truncated && <p className="-mt-3 text-xs text-[rgb(var(--text-tertiary))]">{k('truncated')}</p>}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-5">
-          <NeedsYou needs={needs} money={money} loading={!ready} />
+          <NeedsYou needs={needs} yearId={year?.yearId} money={money} loading={!yearQuery.data} />
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <LateByGrade rows={grades.rows} more={grades.more} money={money} short={short} gradeLabel={gradeLabel} loading={!ready} />
-            <ByFee groups={feeGroups} yearName={year?.name ?? ''} short={short} loading={!ready} />
+            <OwedByGrade rows={grades.rows} more={grades.more} money={money} short={short} gradeLabel={gradeLabel} loading={!school} />
+            <ByFee groups={feeGroups} yearName={year?.name ?? ''} short={short} loading={!yearQuery.data} />
           </div>
-          <ComingDue days={dueDays} picked={search.due} onPick={(due) => set({ due })} nextMonthStart={nextBillingDay(today, calendar)} calendar={calendar} lang={lang} money={money} short={short} loading={!ready} />
+          <ComingDue days={dueDays} picked={search.due} onPick={(due) => set({ due })} nextMonthStart={nextBillingDay(today, calendar)} calendar={calendar} lang={lang} money={money} short={short} loading={!openQuery.isSuccess} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <Counter day={counter} dayName={dayLabel(today, calendar, lang)} money={money} loading={!ready} />
-          <Latest payments={paymentsQuery.data ?? []} invoices={invoicesQuery.data ?? []} timeZone={settings.timezone} calendar={calendar} lang={lang} money={money} loading={!ready} />
-          <AgreementsCard agreements={agreements ?? []} today={today} money={money} loading={!ready} />
+          <Counter day={counter} dayName={dayLabel(today, calendar, lang)} money={money} loading={!recentQuery.data} partial={counterPartial} />
+          <Latest payments={recent} invoices={yearQuery.data?.recentInvoices ?? []} timeZone={settings.timezone} calendar={calendar} lang={lang} money={money} loading={!recentQuery.data || !yearQuery.data} />
+          <AgreementsCard agreements={agreements ?? []} coverage={yearQuery.data?.agreementCoverage} today={today} money={money} loading={!yearQuery.data} />
         </div>
       </div>
     </div>

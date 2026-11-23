@@ -66,6 +66,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
           <span>
             <b className="block text-[rgb(var(--text-primary))]">{k('todayCount', { count: p.todayCount })}</b>
             <span className="text-xs text-[rgb(var(--text-secondary))]">{p.lastAt ? k('lastAt', { time: timeOf(p.lastAt, timeZone) }) : k('noneToday')}</span>
+            {p.todayPartial && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('partial')}</span>}
           </span>
         </span>
         <Button variant="secondary" onClick={() => void navigate({ to: '/payments' })}>
