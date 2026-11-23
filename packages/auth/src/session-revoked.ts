@@ -4,6 +4,7 @@
  * login page can say why.
  */
 import { signOut } from 'aws-amplify/auth'
+import { clearPersistedAuth } from './persisted-auth'
 
 export const SESSION_REVOKED_REASON = 'revoked'
 
@@ -21,7 +22,7 @@ export async function onSessionRevoked(): Promise<void> {
   signingOut = true
   try {
     sessionStorage.setItem('edforge-session-invalidated', 'true')
-    document.cookie = 'edforge-auth=; path=/; max-age=0'
+    clearPersistedAuth()
     await signOut()
   } catch (error) {
     console.warn('[auth] sign-out after a revoked session failed', error)

@@ -9,26 +9,11 @@ test.describe('Bootstrap gate — login flash regression', () => {
   test.use({ role: 'Student' })
 
   test('student never sees admin quick actions while context resolves @smoke', async ({ page }) => {
-    // Make the seeded session look like a real fresh login: the auth cookie
-    // carries EMPTY assignments (initializeAuth's placeholder) and there is
-    // no persisted school context — the exact window of the flash bug.
-    // The standard fixture pre-seeds assignments, which would mask it.
-    const cookies = await page.context().cookies()
-    const authCookie = cookies.find((c) => c.name === 'edforge-auth')
-    expect(authCookie).toBeDefined()
-    const parsed = JSON.parse(decodeURIComponent(authCookie!.value))
-    parsed.state.user.assignments = {}
+    // Make the seeded session look like a real fresh login: the persisted
+    // auth snapshot never carries assignments (initializeAuth's placeholder),
+    // and dropping the app cookie leaves no persisted school context — the
+    // exact window of the flash bug.
     await page.context().clearCookies()
-    await page.context().addCookies([
-      {
-        name: 'edforge-auth',
-        value: encodeURIComponent(JSON.stringify(parsed)),
-        domain: authCookie!.domain,
-        path: authCookie!.path,
-        sameSite: 'Lax',
-        expires: authCookie!.expires,
-      },
-    ])
 
     // Widen the resolution window: delay /users/me (registered after the
     // fixture mock, so it runs first; fallback() then hits the mock).

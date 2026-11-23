@@ -34,6 +34,7 @@ export {
 } from './service'
 
 export { isSessionRevokedError, onSessionRevoked, SESSION_REVOKED_REASON } from './session-revoked'
+export { AUTH_STORAGE_KEY, clearPersistedAuth, dropLegacyAuthCookie } from './persisted-auth'
 
 // User mapping utilities
 export {

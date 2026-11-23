@@ -23,9 +23,10 @@ canonical reference — read it before touching `e2e/`, `specs/`, or `.mcp.json`
 Real auth is Cognito OAuth (`packages/auth` + `aws-amplify`). E2E sessions do
 NOT log in — they seed the app's own persisted state:
 
-1. Two non-httpOnly cookies, `edforge-auth` + `edforge-app`, hold the Zustand
-   persist blobs (user identity / active school). Canonical builder:
-   [`e2e/fixtures/role-data.mjs`](../../e2e/fixtures/role-data.mjs).
+1. `localStorage['edforge-auth']` holds the auth snapshot (user id, tenant,
+   global role) and the non-httpOnly `edforge-app` cookie holds the active
+   school; name and assignments come from the mocked `/users/me`. Canonical
+   builder: [`e2e/fixtures/role-data.mjs`](../../e2e/fixtures/role-data.mjs).
 2. `sessionStorage['edforge-session-invalidated'] = 'true'` must be set before
    app scripts run. It is the auth store's "don't re-derive from Amplify"
    seam — without it, `initializeAuth()` finds no Cognito session after mount
@@ -95,7 +96,7 @@ In sandboxed agent environments (pre-installed browsers, no downloads):
 
 **Running against a production preview (`build:mvp` + `preview`)?** A PROD
 bundle throws at init if the `VITE_COGNITO_*` vars are missing (`@edforge/auth`)
-— the app white-screens and every spec fails identically. E2E seeds cookies +
+— the app white-screens and every spec fails identically. E2E seeds state +
 mocks the API, so real Cognito is never contacted; pass placeholder values at
 **build** time (any non-empty string), e.g.
 `VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000 VITE_COGNITO_CLIENT_ID=e2e … pnpm build:mvp`
@@ -160,9 +161,9 @@ trail for autonomous sessions.
 
 ### Exploring as a different role (no server restart)
 
-The cookies are JS-written, so an agent can swap personas in-session: run the
+The seeded state is JS-written, so an agent can swap personas in-session: run the
 snippet from `roleSwitchSnippet('<Role>')` (`e2e/fixtures/role-data.mjs`) via
-the `browser_evaluate` tool. It rewrites both cookies, keeps the
+the `browser_evaluate` tool. It rewrites the auth snapshot and the app cookie, keeps the
 session-invalidated seam set, and navigates to /home.
 
 ### Live data during exploration
@@ -181,7 +182,7 @@ pnpm dev:mvp          # shell + MFEs
 | | Mocked (default) | Live non-prod tenant |
 |---|---|---|
 | Used by | PR smoke, full suite, agent exploration | manual `deployed-frontend` job (opt-in) |
-| Auth | seeded cookies | real Cognito test users |
+| Auth | seeded persisted state | real Cognito test users |
 | Finds | frontend regressions | integration bugs |
 | Requires | nothing | operator-provisioned E2E tenant |
 

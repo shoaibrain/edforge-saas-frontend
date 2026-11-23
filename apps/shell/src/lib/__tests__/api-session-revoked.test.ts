@@ -38,6 +38,13 @@ describe('shell API client, 401 handling', () => {
     expect(fakeLocation.href).toBe('/login?reason=revoked')
   })
 
+  it('clears the persisted auth snapshot', async () => {
+    localStorage.setItem('edforge-auth', '{"state":{"isAuthenticated":true}}')
+    const { api } = await import('../api')
+    await expect(api.get('/users/me', { adapter: rejectWith(401, 'Unauthorized') })).rejects.toThrow()
+    expect(localStorage.getItem('edforge-auth')).toBeNull()
+  })
+
   it('leaves a 401 alone when the user was already on the login page', async () => {
     fakeLocation.pathname = '/login'
     const { api } = await import('../api')

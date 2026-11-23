@@ -17,13 +17,16 @@ describe('revoked session', () => {
     expect(isSessionRevokedError(new Error('x'))).toBe(false)
   })
 
-  it('signs out, marks the session invalid and goes to the login page with the reason', async () => {
+  it('signs out, clears the auth snapshot, marks the session invalid and goes to the login page with the reason', async () => {
     const location = { href: '' }
     vi.stubGlobal('location', location)
+    localStorage.setItem('edforge-auth', '{"state":{"isAuthenticated":true}}')
     await onSessionRevoked()
     expect(signOut).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem('edforge-auth')).toBeNull()
     expect(sessionStorage.getItem('edforge-session-invalidated')).toBe('true')
     expect(location.href).toBe('/login?reason=revoked')
     vi.unstubAllGlobals()
   })
+
 })

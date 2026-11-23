@@ -4,7 +4,7 @@
  * The attendance flows can't be exercised against the shared dev tenant (it's a
  * live PABSON tenant with little/variable data), so these specs mock every API
  * the attendance + settings surfaces call via `page.route`, and seed an authed
- * PABSON TenantAdmin session via cookies (same mechanism as pabson-tenant.ts).
+ * PABSON TenantAdmin session (same mechanism as pabson-tenant.ts).
  *
  * Gated behind ATTENDANCE_E2E=1 + the dev server, matching the repo's opt-in
  * e2e convention (see design-system-visual-regression.spec.ts):
@@ -34,26 +34,23 @@ const USER = {
   assignments: { [SCHOOL_ID]: 'Principal' },
 }
 
-// Scope the seeded auth cookies to whatever origin the run targets (localhost
+// Scope the seeded app cookie to whatever origin the run targets (localhost
 // dev server OR a Vercel Preview) — pinning to `domain: localhost` would silently
-// no-op against a Preview host and every route would bounce to login.
+// no-op against a Preview host.
 const TARGET_URL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000'
 
 export async function seedAttendanceSession(page: Page): Promise<void> {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60
+  await page.addInitScript((user) => {
+    window.localStorage.setItem(
+      'edforge-auth',
+      JSON.stringify({
+        state: { user: { id: user.id, tenantId: user.tenantId, globalRole: user.globalRole }, isAuthenticated: true },
+        version: 0,
+      }),
+    )
+  }, USER)
   await page.context().addCookies([
-    {
-      name: 'edforge-auth',
-      value: encodeURIComponent(
-        JSON.stringify({
-          state: { user: USER, isAuthenticated: true, tenantName: 'PABSON E2E School', tenantTier: 'pilot' },
-          version: 0,
-        }),
-      ),
-      url: TARGET_URL,
-      sameSite: 'Lax',
-      expires,
-    },
     {
       name: 'edforge-app',
       value: encodeURIComponent(

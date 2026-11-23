@@ -181,7 +181,7 @@ function ProtectedLayout() {
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
 
-  // The cookie-rehydrated isAuthenticated:true passes beforeLoad at t0;
+  // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {

@@ -6,10 +6,12 @@
  */
 
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import type { UserIdentity, SchoolRole, RoleCategory } from '@edforge/types'
 import { getRoleCategory } from '@edforge/types'
 import {
+  AUTH_STORAGE_KEY,
+  dropLegacyAuthCookie,
   getIdTokenPayload,
   isAuthenticated as checkIsAuthenticated,
   logout as amplifyLogout,
@@ -46,12 +48,41 @@ export interface AuthStore {
   getUserRoleInSchool: (schoolId: string) => SchoolRole | null
 }
 
+/**
+ * What survives a reload: enough for the route guard and the first queries.
+ * Name, email and school roles come back from Cognito and /users/me.
+ */
+export interface PersistedAuth {
+  isAuthenticated: boolean
+  user: Pick<UserIdentity, 'id' | 'tenantId' | 'globalRole'> | null
+}
+
+export function toPersistedAuth(state: Pick<AuthStore, 'isAuthenticated' | 'user'>): PersistedAuth {
+  const { user } = state
+  return {
+    isAuthenticated: state.isAuthenticated,
+    user: user ? { id: user.id, tenantId: user.tenantId, globalRole: user.globalRole } : null,
+  }
+}
+
+export function fromPersistedAuth(persisted: unknown): Pick<AuthStore, 'isAuthenticated' | 'user'> | null {
+  const p = persisted as Partial<PersistedAuth> | null | undefined
+  const u = p?.user
+  if (!p?.isAuthenticated || !u?.id || !u.tenantId || !u.globalRole) return null
+  return {
+    isAuthenticated: true,
+    user: { id: u.id, tenantId: u.tenantId, globalRole: u.globalRole, email: '', name: '', assignments: {} },
+  }
+}
+
+dropLegacyAuthCookie()
+
 // ============================================================================
 // STORE DEFINITION
 // ============================================================================
 
 export const useAuthStore = create<AuthStore>()(
-  persist(
+  persist<AuthStore, [], [], PersistedAuth>(
     (set, get) => ({
       user: null,
       isAuthenticated: false,
@@ -204,36 +235,10 @@ export const useAuthStore = create<AuthStore>()(
       },
     }),
     {
-      name: 'edforge-auth',
-      storage: {
-        getItem: (name) => {
-          if (typeof document === 'undefined') return null
-          const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'))
-          if (match) {
-            const cookieVal = decodeURIComponent(match[2])
-            try {
-              return JSON.parse(cookieVal)
-            } catch {
-              return cookieVal
-            }
-          }
-          return null
-        },
-        setItem: (name, value) => {
-          if (typeof document === 'undefined') return
-          document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; path=/; max-age=86400; SameSite=Lax`
-        },
-        removeItem: (name) => {
-          if (typeof document === 'undefined') return
-          document.cookie = `${name}=; path=/; max-age=0`
-        },
-      },
-      partialize: (state) => ({
-        user: state.user,
-        isAuthenticated: state.isAuthenticated,
-        tenantName: state.tenantName,
-        tenantTier: state.tenantTier,
-      }) as unknown as AuthStore,
+      name: AUTH_STORAGE_KEY,
+      storage: createJSONStorage<PersistedAuth>(() => localStorage),
+      partialize: toPersistedAuth,
+      merge: (persisted, current) => ({ ...current, ...fromPersistedAuth(persisted) }),
     }
   )
 )
