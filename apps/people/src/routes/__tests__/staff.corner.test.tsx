@@ -112,6 +112,7 @@ function makeStaff(overrides: Record<string, unknown>) {
     role: 'teacher',
     employmentStatus: 'active',
     userId: 'user-1',
+    accessStatus: 'active',
     departmentName: 'Science',
     hireDate: '2026-01-15',
     ...overrides,
@@ -142,7 +143,7 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
     rosterData = [
       makeStaff({ staffId: 'st-1' }),
       makeStaff({ staffId: 'st-2', departmentName: undefined }),
-      makeStaff({ staffId: 'st-3', userId: undefined }),
+      makeStaff({ staffId: 'st-3', userId: undefined, accessStatus: 'none' }),
     ]
     pageData = rosterData
     renderPage()
