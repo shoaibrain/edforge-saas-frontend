@@ -5,6 +5,8 @@
  * Uses infinite query for cursor-based pagination.
  */
 
+import { isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { i18n } from '@edforge/i18n'
 import {
   useQuery,
   useInfiniteQuery,
@@ -199,7 +201,15 @@ export function useUpdateStudent() {
 
       if (!variables.silent) toast.success('Student updated successfully')
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      if (isVersionConflict(error)) {
+        void onVersionConflict(
+          queryClient,
+          [studentKeys.detail(variables.studentId), studentKeys.profile(variables.studentId)],
+          i18n.t('common:conflict.reloaded'),
+        )
+        return
+      }
       const parsed = parseApiError(error)
       toast.error(parsed.message)
     },

@@ -29,9 +29,12 @@ interface StudentsResponse {
 export function useParentChildren() {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
-  const isParent = !!activeSchoolId && user?.assignments?.[activeSchoolId] === 'Parent'
+  // A teacher who is also a parent has Parent among their school roles, not as the primary role.
+  const isParent =
+    !!activeSchoolId &&
+    (user?.assignments?.[activeSchoolId] === 'Parent' || !!user?.schoolRoles?.[activeSchoolId]?.includes('Parent'))
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
       const response = await apiGet<StudentsResponse>('/academics/students', {
@@ -50,5 +53,6 @@ export function useParentChildren() {
     isParent,
     isLoading,
     error,
+    refetch,
   }
 }

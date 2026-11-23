@@ -7,6 +7,7 @@
  * Module-Federation singleton hazards with axios + Amplify.
  */
 
+import { isSessionRevokedError, onSessionRevoked } from '@edforge/auth'
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
@@ -54,6 +55,10 @@ api.interceptors.response.use(
     const status = error.response?.status
 
     if (status === 401 && !isRedirecting) {
+      if (isSessionRevokedError(error)) {
+        await onSessionRevoked()
+        return Promise.reject(error)
+      }
       if (window.location.pathname === '/login') return Promise.reject(error)
       isRedirecting = true
       window.location.href = '/login'

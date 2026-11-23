@@ -5,6 +5,7 @@
  * Features dirty form warning when closing with unsaved changes.
  */
 
+import { isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { useEffect } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -149,6 +150,11 @@ export function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
       onClose()
     },
     onError: (error) => {
+      if (isVersionConflict(error)) {
+        void onVersionConflict(queryClient, [['staff']], t('common:conflict.reloaded'))
+        onClose()
+        return
+      }
       const parsed = parseApiError(error)
       if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {

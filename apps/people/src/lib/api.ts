@@ -4,6 +4,7 @@
  * Axios-based HTTP client with automatic Cognito JWT token injection.
  */
 
+import { isSessionRevokedError, onSessionRevoked } from '@edforge/auth'
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
@@ -78,6 +79,10 @@ api.interceptors.response.use(
 
         // Handle authentication errors
         if (status === 401 && !isRedirecting) {
+            if (isSessionRevokedError(error)) {
+              await onSessionRevoked()
+              return Promise.reject(error)
+            }
             if (window.location.pathname === '/login') {
                 return Promise.reject(error)
             }

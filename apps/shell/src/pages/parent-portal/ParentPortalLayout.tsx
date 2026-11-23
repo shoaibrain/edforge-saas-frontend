@@ -8,7 +8,8 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { Outlet } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
-import { Skeleton, Button } from '@edforge/ui'
+import { Skeleton, Button, ErrorState } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
 import { AlertTriangle, ChevronDown } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import '../../styles/family-portal.css'
@@ -36,7 +37,8 @@ export function useParentPortal() {
 // ============================================================================
 
 export default function ParentPortalLayout() {
-  const { children, isLoading, error } = useParentChildren()
+  const { t } = useTranslation('portal')
+  const { children, isLoading, error, refetch } = useParentChildren()
   const [activeChildId, setActiveChildId] = useState<string | null>(null)
 
   // Auto-select first child
@@ -62,22 +64,28 @@ export default function ParentPortalLayout() {
     )
   }
 
-  if (error || children.length === 0) {
+  if (error) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
+        <ErrorState
+          size="page"
+          title={t('scope.unavailable')}
+          action={<Button onClick={() => void refetch()}>{t('scope.retry')}</Button>}
+        />
+      </div>
+    )
+  }
+
+  if (children.length === 0) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-amber-600 dark:text-amber-400" />
+          <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-warning-bg))] flex items-center justify-center mx-auto mb-6">
+            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
           </div>
-          <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">
-            No Children Found
-          </h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">
-            We couldn't find any student records linked to your account. Please contact your school administrator if this issue persists.
-          </p>
-          <Button onClick={() => window.location.href = '/home'}>
-            Go to Home
-          </Button>
+          <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">{t('noChildren.title')}</h1>
+          <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">{t('noChildren.body')}</p>
+          <Button onClick={() => (window.location.href = '/home')}>{t('noChildren.home')}</Button>
         </div>
       </div>
     )

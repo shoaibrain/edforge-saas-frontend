@@ -1,4 +1,10 @@
 {
+  "list": {
+    "cursorReset": "The list changed. Showing it from the start."
+  },
+  "conflict": {
+    "reloaded": "Someone else changed this. We reloaded it; check and save again."
+  },
   "save": "Save",
   "cancel": "Cancel",
   "delete": "Delete",

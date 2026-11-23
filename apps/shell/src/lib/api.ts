@@ -8,6 +8,7 @@
  */
 
 import { toast } from 'sonner'
+import { isSessionRevokedError, SESSION_REVOKED_REASON } from '@edforge/auth'
 import {
   api,
   apiGet,
@@ -41,7 +42,8 @@ api.interceptors.response.use(
 
     // Handle authentication errors
     if (status === 401 && !isRedirecting) {
-      if (meta?.skipAuthRedirect) {
+      const revoked = isSessionRevokedError(error)
+      if (meta?.skipAuthRedirect && !revoked) {
         return Promise.reject(error)
       }
 
@@ -81,7 +83,7 @@ api.interceptors.response.use(
       isRedirecting = true
       console.warn('[API] Authentication error - redirecting to login')
 
-      window.location.href = '/login'
+      window.location.href = revoked ? `/login?reason=${SESSION_REVOKED_REASON}` : '/login'
 
       setTimeout(() => {
         isRedirecting = false

@@ -168,13 +168,11 @@ export function EnrollExistingStudentModal({
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)
-      if (parsed.statusCode === 409) {
+      if (parsed.code === 'ENROLLMENT_CHANGED' || parsed.code === 'STUDENT_CHANGED') {
+        setError('academicYearId', { message: parsed.message })
+      } else if (parsed.statusCode === 409) {
         setError('academicYearId', {
           message: 'Student is already enrolled for this academic year',
-        })
-      } else if (parsed.message?.includes('active')) {
-        setError('academicYearId', {
-          message: 'Academic year must be active before enrolling students',
         })
       } else if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {
