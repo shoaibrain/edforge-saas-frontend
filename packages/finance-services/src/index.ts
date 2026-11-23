@@ -243,33 +243,14 @@ export {
 // PDF error-toast helper (M1.11)
 export { usePdfErrorToast, type PdfDocType } from './hooks/usePdfErrorToast'
 
-// D1–D4 async-bulk-job framework (PR #339 backend)
-export {
-  bulkSendReceipts,
-  bulkSendInvoiceReminders,
-  bulkSendStatements,
-  bulkAdjustBalances,
-  getAsyncBulkJob,
-  getInvoiceGenerateJob,
-} from './services/async-bulk-jobs.service'
-export type { AsyncJobDomain } from './services/async-bulk-jobs.service'
+// Bulk invoice-generate job poller (GET /finance/jobs/:jobId)
+export { getInvoiceGenerateJob } from './services/async-bulk-jobs.service'
 export type {
   AsyncBulkJobAck,
   AsyncBulkJobFailure,
   AsyncBulkJobResult,
   AsyncBulkJobStatus,
-  BulkAdjustBalanceDto,
-  BulkSendReceiptDto,
-  BulkSendReminderDto,
-  BulkSendStatementDto,
 } from './types/async-jobs'
-export {
-  useAsyncBulkJob,
-  useBulkAdjustBalances,
-  useBulkSendInvoiceReminders,
-  useBulkSendReceipts,
-  useBulkSendStatements,
-} from './hooks/useAsyncBulkJob'
 
 // Sprint F.5/F.6 — bulk-PDF-export (F.3 worker + F.4 controller).
 // Frontend triggers via `useBulkInvoicePdfExport` then polls a single

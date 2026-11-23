@@ -16,8 +16,6 @@ vi.mock('../../layouts/FinanceLayout', () => ({
 }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => String(n) }) }))
 vi.mock('@edforge/finance-services', () => ({
-  useBulkAdjustBalances: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useAsyncBulkJob: () => ({ data: undefined }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }] }),
   useFeeStructures: () => ({ data: [] }),
   useGradeCounts: () => ({ data: [] }),
@@ -43,7 +41,6 @@ vi.mock('framer-motion', () => {
   }
 })
 
-import { BulkAdjustBalanceDrawer } from '../billing/BulkAdjustBalanceDrawer'
 import { PriceSection } from '../billing/agreement-new/NewAgreementSections'
 import { initialWizardState } from '../billing/agreements/wizard-types'
 import { FeeFormPage } from '../configuration/fee-form/FeeFormPage'
@@ -62,20 +59,6 @@ const CASES = ['50', '1e5', '-5', '12.345', '१२५'] as const
 const EXPECTED = ['50', '50', '50', '12.34', '125']
 
 describe('sanitised amount fields', () => {
-  it('BulkAdjustBalanceDrawer amount', () => {
-    render(
-      <BulkAdjustBalanceDrawer
-        open
-        onClose={vi.fn()}
-        accounts={[{ id: 'acc-1', studentId: 'stu-1', studentName: 'Aarav', balance: 0 } as never]}
-        schoolId="school-1"
-        onComplete={vi.fn()}
-      />,
-    )
-    const input = document.getElementById('bulk-adjust-amount') as HTMLInputElement
-    expect(typeEach(input, [...CASES])).toEqual(EXPECTED)
-  })
-
   it('new agreement total for the term (fixed total)', () => {
     function Harness() {
       const [totalAmount, setTotal] = useState('')

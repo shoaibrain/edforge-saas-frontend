@@ -72,7 +72,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
     useCancelInvoice: () => ({ mutateAsync: vi.fn() }),
     useSchoolPaymentHistory: () => ({ data: [] }),
-    getAsyncBulkJob: (...a: unknown[]) => h.job(...a),
+    getInvoiceGenerateJob: (...a: unknown[]) => h.job(...a),
   }
 })
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -221,7 +221,7 @@ describe('Bill students: a run the server moves to the background', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Issue 4' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Issue them' }))
     await waitFor(() => expect(h.issue).toHaveBeenCalledWith({ invoiceIds: ['a', 'b', 'c', 'd'] }))
-    expect(h.job).toHaveBeenCalledWith('s-1', 'invoices', 'job-1')
+    expect(h.job).toHaveBeenCalledWith('job-1')
   })
 
   it('a job whose progress cannot be read says the drafts may exist, never "0 made"', async () => {

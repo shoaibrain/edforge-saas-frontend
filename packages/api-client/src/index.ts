@@ -195,3 +195,4 @@ export async function apiDelete<T>(
 
 // Re-export axios types consumers may need
 export type { AxiosError, AxiosInstance, AxiosRequestConfig }
+export { readApiError, isCode, type ApiErrorInfo } from './errors'

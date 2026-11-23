@@ -33,12 +33,14 @@ import {
   type MfaVerificationFormValues,
 } from '@/schemas/person.schema'
 import { SettingsAlert, fadeInUp } from '@/components/settings/SettingsShared'
-import {
-  usersService,
-  type LoginHistoryEntry,
-  type MfaSetupResponse,
-  type UserSession,
-} from '@/services/users.service'
+import { startTotpSetup, confirmTotpSetup } from '@edforge/auth'
+import { type LoginHistoryEntry, type UserSession } from '@/services/users.service'
+
+interface MfaSetupResponse {
+  secretKey: string
+  qrCodeUrl: string
+  backupCodes: string[]
+}
 
 // ============================================================================
 // DEVICE ICON HELPER
@@ -85,23 +87,19 @@ export function MfaSetupModal({ isOpen, onClose, onSuccess }: MfaSetupModalProps
   } = methods
 
   const setupMutation = useMutation({
-    mutationFn: () => usersService.initiateMfaSetup(user!.id),
-    onSuccess: (data) => {
-      setSetupData(data)
+    mutationFn: () => startTotpSetup(user!.email),
+    onSuccess: ({ secret }) => {
+      // Cognito returns an otpauth:// URI, not an image; the QR rendering comes with the P1-7 design.
+      setSetupData({ secretKey: secret, qrCodeUrl: '', backupCodes: [] })
       setStep('verify')
     },
   })
 
   const verifyMutation = useMutation({
-    mutationFn: (data: MfaVerificationFormValues) => usersService.verifyAndEnableMfa(user!.id, data),
-    onSuccess: (data: { success: boolean; backupCodes?: string[] }) => {
-      if (data.backupCodes && data.backupCodes.length > 0 && setupData) {
-        setSetupData({ ...setupData, backupCodes: data.backupCodes })
-        setStep('backup')
-      } else {
-        onSuccess()
-        handleClose()
-      }
+    mutationFn: (data: MfaVerificationFormValues) => confirmTotpSetup(data.code),
+    onSuccess: () => {
+      onSuccess()
+      handleClose()
     },
   })
 

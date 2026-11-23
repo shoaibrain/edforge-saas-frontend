@@ -27,7 +27,7 @@ import {
 } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
-import axios from 'axios'
+import { changePassword } from '@edforge/auth'
 import { Button, Modal, ModalFooter } from '@edforge/ui'
 import { TextField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
@@ -173,7 +173,6 @@ function PasswordVisibilityToggle({
 
 function PasswordChangeModal({ isOpen, onClose, onSuccess }: PasswordChangeModalProps) {
   const { t } = useTranslation('settings')
-  const user = useAuthStore((s) => s.user)
   const [showPasswords, setShowPasswords] = useState({
     current: false,
     new: false,
@@ -205,11 +204,7 @@ function PasswordChangeModal({ isOpen, onClose, onSuccess }: PasswordChangeModal
   }, [allFields.currentPassword, allFields.newPassword, allFields.confirmPassword]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const changeMutation = useMutation({
-    mutationFn: (data: PasswordChangeFormValues) =>
-      usersService.changePassword(user!.id, {
-        currentPassword: data.currentPassword,
-        newPassword: data.newPassword,
-      }),
+    mutationFn: (data: PasswordChangeFormValues) => changePassword(data.currentPassword, data.newPassword),
     onSuccess: () => {
       setFormError(null)
       reset()
@@ -217,16 +212,11 @@ function PasswordChangeModal({ isOpen, onClose, onSuccess }: PasswordChangeModal
       onClose()
     },
     onError: (err) => {
-      let message = t('security.passwordChangeFailed')
-      if (axios.isAxiosError(err) && err.response?.data) {
-        const data = err.response.data as Record<string, unknown>
-        if (typeof data.message === 'string') {
-          message = data.message
-        }
-      } else if (err instanceof Error) {
-        message = err.message
-      }
-      setFormError(message)
+      const name = (err as { name?: string } | null)?.name
+      if (name === 'NotAuthorizedException') setFormError(t('security.passwordErrors.wrongCurrent'))
+      else if (name === 'InvalidPasswordException') setFormError(t('security.passwordErrors.policy'))
+      else if (name === 'LimitExceededException') setFormError(t('security.passwordErrors.limit'))
+      else setFormError(t('security.passwordChangeFailed'))
     },
   })
 
