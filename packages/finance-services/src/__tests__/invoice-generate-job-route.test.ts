@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const apiGet = vi.fn()
 vi.mock('@edforge/api-client', () => ({ apiGet: (...a: unknown[]) => apiGet(...a), apiPost: vi.fn() }))
 
-import { getAsyncBulkJob, getInvoiceGenerateJob } from '../services/async-bulk-jobs.service'
+import { getInvoiceGenerateJob } from '../services/async-bulk-jobs.service'
 
 beforeEach(() => apiGet.mockReset())
 
@@ -28,9 +28,9 @@ describe('invoice generate job', () => {
     expect(job).toMatchObject({ status: 'succeeded', totalRecords: 41, succeeded: 39, skipped: 2, failed: 0, invoiceIds: ['a', 'b'] })
   })
 
-  it('getAsyncBulkJob for invoices goes to the same route; a failed job carries its last error', async () => {
+  it('a failed job carries its last error', async () => {
     apiGet.mockResolvedValueOnce({ jobId: 'j2', status: 'failed', counters: { requested: 3, succeeded: 0, failed: 3, skipped: 0 }, errors: [{ message: 'first' }, { message: 'boom' }], createdAt: 'c', updatedAt: 'u' })
-    const job = await getAsyncBulkJob('s-1', 'invoices', 'j2')
+    const job = await getInvoiceGenerateJob('j2')
     expect(apiGet).toHaveBeenCalledWith('/finance/jobs/j2')
     expect(job.error).toBe('boom')
   })

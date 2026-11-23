@@ -26,6 +26,11 @@ export {
   getForgotPasswordUrl,
   forgotPassword,
   confirmForgotPassword,
+  changePassword,
+  startTotpSetup,
+  confirmTotpSetup,
+  disableTotp,
+  getMfaPreference,
 } from './service'
 
 // User mapping utilities

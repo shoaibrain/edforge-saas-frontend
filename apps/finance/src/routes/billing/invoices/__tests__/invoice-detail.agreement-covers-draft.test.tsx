@@ -46,7 +46,6 @@ vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) 
     InvoiceDetailHeader: ({ onIssue }: { onIssue: () => void }) => <button onClick={onIssue}>issue</button>,
   }
 })
-vi.mock('../../../../components/billing/BulkSendInvoiceReminderDrawer', () => ({ BulkSendInvoiceReminderDrawer: () => null }))
 vi.mock('../../../../components/billing/generate-invoice', () => ({ GeneratedBanner: () => null }))
 vi.mock('../../../../stores/app.store', () => ({
   useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }),

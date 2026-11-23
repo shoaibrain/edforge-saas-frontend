@@ -76,6 +76,11 @@
     }
   },
   "security": {
+    "passwordErrors": {
+      "wrongCurrent": "Your current password is wrong.",
+      "policy": "The new password doesn't meet the rules.",
+      "limit": "Too many attempts. Try again later."
+    },
     "title": "Security",
     "description": "Manage your password, MFA, and active sessions",
     "changePassword": "Change Password",
@@ -1457,6 +1462,10 @@
     "description": "Manage roles and permissions"
   },
   "people": {
+    "role": {
+      "changed": "Role changed.",
+      "changedSignedOut": "Role changed. They were signed out and must sign in again."
+    },
     "title": "People Management",
     "description": "Manage staff access and roles",
     "partialSearch": "Showing matches from the records searched so far; more may exist.",

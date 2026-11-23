@@ -13,6 +13,7 @@
   "dependencies": {
     "@aibrains/shared-types": "^0.105.1",
     "@edforge/abac": "workspace:*",
+    "@edforge/api-client": "workspace:*",
     "@edforge/archetype": "workspace:*",
     "@edforge/auth": "workspace:*",
     "@edforge/date-utils": "workspace:*",

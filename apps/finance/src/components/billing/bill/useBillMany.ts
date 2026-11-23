@@ -6,7 +6,7 @@
  */
 import { useMemo, useRef } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { getAsyncBulkJob, useBulkGenerateInvoices, useBulkPreviewByGrade, type GradePreviewRequest } from '@edforge/finance-services'
+import { getInvoiceGenerateJob, useBulkGenerateInvoices, useBulkPreviewByGrade, type GradePreviewRequest } from '@edforge/finance-services'
 import { bulkReach, chunkIds, cycleOf, type PeriodKind, type ResolvedWho } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import type { CatalogFee } from '../generate-invoice/catalog'
@@ -96,9 +96,9 @@ export function useBillMany(args: {
         const failed = Array.isArray(result.errors) ? result.errors.length : 0
         return { created: result.generated, skipped: result.skipped, failed, invoiceIds: result.invoiceIds ?? [] }
       }
-      let job: Awaited<ReturnType<typeof getAsyncBulkJob>>
+      let job: Awaited<ReturnType<typeof getInvoiceGenerateJob>>
       try {
-        job = await waitForJob(() => getAsyncBulkJob(schoolId, 'invoices', result.jobId), undefined, 2000, 60)
+        job = await waitForJob(() => getInvoiceGenerateJob(result.jobId), undefined, 2000, 60)
       } catch {
         // The run was accepted and goes on on the server; only its progress could not be read.
         throw new Error(t('bill.done.backgroundUnknown', { label }))

@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
@@ -25,10 +26,11 @@ import {
 } from '@aibrains/shared-types'
 import { TextField, SelectField, DateField, TextareaField } from '@edforge/forms'
 import { Modal, ModalFooter, Button } from '../ui'
-import { useStaffEmploymentHistory, useUpdateEmploymentStatus } from '../../hooks'
+import { useStaffEmploymentHistory, useUpdateEmploymentStatus, staffKeys } from '../../hooks'
 import { StaffStatusBadge } from './StaffStatusBadge'
 import { optionValueToI18nKey } from './wizard/staff-wizard.utils'
 import { parseApiError } from '../../services/people.service'
+import { isLifecycleResult } from '../../services/staff.service'
 import { formatDate } from '../../lib/utils'
 
 // ============================================================================
@@ -52,6 +54,20 @@ const EMPLOYMENT_STATUS_OPTIONS = [
   { value: 'retired', label: 'Retired' },
   { value: 'resigned', label: 'Resigned' },
 ]
+
+/** Transitions the server accepts (staff lifecycle, CORE-6). An ended employment can only be rehired. */
+const ALLOWED_NEXT: Record<string, string[]> = {
+  active: ['terminated', 'resigned', 'retired', 'suspended', 'on_leave'],
+  on_leave: ['active', 'terminated', 'resigned', 'retired', 'suspended'],
+  suspended: ['active', 'terminated', 'resigned', 'retired'],
+  terminated: ['active'],
+  resigned: ['active'],
+  retired: ['active'],
+}
+
+export function allowedNextStatuses(current: string): string[] {
+  return ALLOWED_NEXT[current] ?? EMPLOYMENT_STATUS_OPTIONS.map((o) => o.value).filter((v) => v !== current)
+}
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 20 },
@@ -87,6 +103,7 @@ function UpdateStatusModal({
 }) {
   const { t } = useTranslation('people')
   const updateStatus = useUpdateEmploymentStatus()
+  const queryClient = useQueryClient()
 
   const methods = useForm<UpdateEmploymentStatusDto>({
     resolver: zodResolver(updateEmploymentStatusSchema),
@@ -113,19 +130,42 @@ function UpdateStatusModal({
     onClose()
   }
 
+  const statusLabel = (value: string) =>
+    t(`employmentStatus.${optionValueToI18nKey(value)}`, { defaultValue: value.replace('_', ' ') })
+
   const onSubmit = handleSubmit(async (data) => {
     try {
-      await updateStatus.mutateAsync({ staffId, data })
-      toast.success(t('employmentHistory.toasts.updated'))
+      const result = await updateStatus.mutateAsync({ staffId, data })
+      if (isLifecycleResult(result) && result.outcome === 'scheduled') {
+        toast.success(t('employmentHistory.status.scheduled', { date: formatDate(result.plan.effectiveDate) }))
+      } else {
+        toast.success(t('employmentHistory.status.applied'))
+      }
       reset()
       onClose()
     } catch (error) {
       const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      if (parsed.code === 'INVALID_EMPLOYMENT_TRANSITION') {
+        const allowed = Array.isArray(parsed.payload.allowed) ? (parsed.payload.allowed as string[]) : []
+        toast.error(t('employmentHistory.status.invalid', { allowed: allowed.map(statusLabel).join(', ') }))
+      } else if (parsed.code === 'SCHEDULED_TRANSITION_PENDING') {
+        toast.error(t('employmentHistory.status.pending'))
+      } else if (parsed.code === 'SELF_LIFECYCLE_FORBIDDEN') {
+        toast.error(t('employmentHistory.status.self'))
+      } else if (parsed.code === 'EMPLOYMENT_STATUS_CHANGED') {
+        toast.error(t('employmentHistory.status.changed'))
+        await queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
+        await queryClient.invalidateQueries({ queryKey: staffKeys.history(staffId) })
+        reset()
+        onClose()
+      } else {
+        toast.error(parsed.message)
+      }
     }
   })
 
-  const statusOptions = EMPLOYMENT_STATUS_OPTIONS.filter((opt) => opt.value !== currentStatus)
+  const allowed = allowedNextStatuses(currentStatus)
+  const statusOptions = EMPLOYMENT_STATUS_OPTIONS.filter((opt) => allowed.includes(opt.value))
 
   return (
     <Modal
@@ -133,7 +173,7 @@ function UpdateStatusModal({
       onClose={handleClose}
       title={t('employmentHistory.updateTitle')}
       description={t('employmentHistory.currentStatus', {
-        status: t(`employmentStatus.${optionValueToI18nKey(currentStatus)}`, { defaultValue: currentStatus.replace('_', ' ') }),
+        status: statusLabel(currentStatus),
       })}
       size="md"
     >

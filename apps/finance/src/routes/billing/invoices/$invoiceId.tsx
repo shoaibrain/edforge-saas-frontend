@@ -27,8 +27,7 @@ import {
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { notifyComingSoon } from '../../../components/shared'
-import { BulkSendInvoiceReminderDrawer } from '../../../components/billing/BulkSendInvoiceReminderDrawer'
+import { backendPending } from '../../../lib/backend-pending'
 import {
   CancelInvoiceDialog,
   AdjustChargeDialog,
@@ -77,7 +76,6 @@ export default function InvoiceDetailPage() {
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
-  const [reminderOpen, setReminderOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
   // Per invoice on this page until a success, so a reopened dialog replays.
   const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
@@ -191,15 +189,8 @@ export default function InvoiceDetailPage() {
           adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
         }
         onRecordPayment={() => setRecordPaymentOpen(true)}
-        // D2 backend not built — see notifyComingSoon. Restore
-        // `setReminderOpen(true)` when it ships.
         onSendReminder={() =>
-          notifyComingSoon(
-            t('asyncJobs.comingSoon.title'),
-            t('asyncJobs.comingSoon.body', {
-              feature: t('invoices.sendReminder'),
-            }),
-          )
+          backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
         }
       />
 
@@ -295,17 +286,6 @@ export default function InvoiceDetailPage() {
           onClose={() => setRecordPaymentOpen(false)}
           invoice={invoice}
           schoolId={schoolId}
-        />
-      )}
-
-      {/* Single-invoice reminder rides the bulk-reminder drawer with one id */}
-      {schoolId && (
-        <BulkSendInvoiceReminderDrawer
-          open={reminderOpen}
-          invoices={reminderOpen ? [invoice] : []}
-          schoolId={schoolId}
-          onClose={() => setReminderOpen(false)}
-          onComplete={() => setReminderOpen(false)}
         />
       )}
 

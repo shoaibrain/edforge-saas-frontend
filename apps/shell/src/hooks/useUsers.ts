@@ -5,6 +5,8 @@
  * Follows the query key factory pattern used across the Shell.
  */
 
+import { readApiError } from '@edforge/api-client'
+import { i18n } from '@edforge/i18n'
 import {
   useInfiniteQuery,
   useMutation,
@@ -57,12 +59,12 @@ export function useChangeGlobalRole() {
   return useMutation({
     mutationFn: ({ userId, newRole }: { userId: string; newRole: GlobalRole }) =>
       changeGlobalRole(userId, newRole),
-    onSuccess: (_data, variables) => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: userKeys.all })
-      toast.success(`Role changed to ${variables.newRole}`)
+      toast.success(i18n.t(data.sessionsRevoked > 0 ? 'settings:people.role.changedSignedOut' : 'settings:people.role.changed'))
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Failed to change role')
+    onError: (error: unknown) => {
+      toast.error(readApiError(error).message)
     },
   })
 }

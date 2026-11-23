@@ -14,6 +14,11 @@ import {
   getCurrentUser,
   resetPassword,
   confirmResetPassword,
+  updatePassword,
+  setUpTOTP,
+  verifyTOTPSetup,
+  updateMFAPreference,
+  fetchMFAPreference,
 } from 'aws-amplify/auth'
 import { Hub } from 'aws-amplify/utils'
 import type { CognitoIdTokenPayload, AuthSession, AuthState } from './types'
@@ -283,3 +288,32 @@ export async function handleAuthCallback(): Promise<AuthState> {
   }
 }
 
+/**
+ * Changes the signed-in user's password through Cognito. The server route is gone.
+ * Callers branch on the thrown error's `name`: `NotAuthorizedException` (wrong current
+ * password), `InvalidPasswordException` (policy), `LimitExceededException`.
+ */
+export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+  await updatePassword({ oldPassword, newPassword })
+}
+
+/** Starts TOTP setup: the shared secret and an `otpauth://` URI for an authenticator app. */
+export async function startTotpSetup(accountName: string, issuer = 'EdForge'): Promise<{ secret: string; setupUri: string }> {
+  const details = await setUpTOTP()
+  return { secret: details.sharedSecret, setupUri: details.getSetupUri(issuer, accountName).toString() }
+}
+
+/** Verifies the first TOTP code and makes TOTP the preferred second factor. */
+export async function confirmTotpSetup(code: string): Promise<void> {
+  await verifyTOTPSetup({ code })
+  await updateMFAPreference({ totp: 'PREFERRED' })
+}
+
+export async function disableTotp(): Promise<void> {
+  await updateMFAPreference({ totp: 'DISABLED' })
+}
+
+export async function getMfaPreference(): Promise<{ enabled: string[]; preferred?: string }> {
+  const pref = await fetchMFAPreference()
+  return { enabled: pref.enabled ?? [], preferred: pref.preferred }
+}

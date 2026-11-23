@@ -298,45 +298,8 @@ function preparePreferencesForBackend(data: UpdatePreferencesDto): any {
 }
 
 // ============================================================================
-// AVATAR TYPES
-// ============================================================================
-
-/**
- * Presigned URL response for avatar upload
- */
-export interface AvatarUploadUrlResponse {
-  uploadUrl: string
-  avatarUrl: string
-  expiresAt: string
-}
-
-// ============================================================================
 // SECURITY TYPES
 // ============================================================================
-
-/**
- * Password change request
- */
-export interface ChangePasswordDto {
-  currentPassword: string
-  newPassword: string
-}
-
-/**
- * MFA setup initiation response
- */
-export interface MfaSetupResponse {
-  secretKey: string
-  qrCodeUrl: string
-  backupCodes: string[]
-}
-
-/**
- * MFA verification request
- */
-export interface VerifyMfaDto {
-  code: string
-}
 
 /**
  * Active session info
@@ -390,13 +353,27 @@ export interface SecurityOverview {
  * GET /users/:id
  */
 export async function getUser(userId: string): Promise<UserResponseDto> {
-  return apiGet<UserResponseDto>(`/users/${userId}`)
+  return fromServer(await apiGet<UserResponseDto>(`/users/${userId}`))
 }
 
 /**
  * List/search users with optional filters
  * GET /users
  */
+/**
+ * The server's global roles are `TenantAdmin | TenantUser` (shared-types `globalRoleSchema`);
+ * the app calls the second one `StandardUser`. Translate at this boundary only.
+ */
+type ServerGlobalRole = 'TenantAdmin' | 'TenantUser'
+
+export function toServerRole(role: string): ServerGlobalRole {
+  return role === 'TenantAdmin' ? 'TenantAdmin' : 'TenantUser'
+}
+
+function fromServer<T extends { globalRole?: unknown }>(user: T): T {
+  return { ...user, globalRole: user.globalRole === 'TenantAdmin' ? 'TenantAdmin' : 'StandardUser' }
+}
+
 export interface ListUsersParams {
   limit?: number
   cursor?: string
@@ -414,11 +391,12 @@ export async function listUsers(
   if (params.cursor) query.cursor = params.cursor
   if (params.search) query.search = params.search
   if (params.status) query.status = params.status
-  if (params.globalRole) query.globalRole = params.globalRole
+  if (params.globalRole) query.globalRole = toServerRole(params.globalRole)
   if (params.schoolId) query.schoolId = params.schoolId
   if (params.role) query.role = params.role
 
-  return apiGet<UserListResponseDto>('/users', query)
+  const page = await apiGet<UserListResponseDto>('/users', query)
+  return { ...page, items: page.items.map(fromServer) }
 }
 
 /**
@@ -426,7 +404,8 @@ export async function listUsers(
  * POST /users
  */
 export async function createUser(data: CreateUserDto): Promise<UserResponseDto> {
-  return apiPost<UserResponseDto, CreateUserDto>('/users', data)
+  const body = data.globalRole ? { ...data, globalRole: toServerRole(data.globalRole) } : data
+  return fromServer(await apiPost<UserResponseDto, typeof body>('/users', body))
 }
 
 /**
@@ -445,7 +424,7 @@ export async function updateUser(
   userId: string,
   data: UpdateUserDto
 ): Promise<UserResponseDto> {
-  return apiPatch<UserResponseDto, UpdateUserDto>(`/users/${userId}`, data)
+  return fromServer(await apiPatch<UserResponseDto, UpdateUserDto>(`/users/${userId}`, data))
 }
 
 /**
@@ -456,7 +435,7 @@ export async function changeGlobalRole(
   userId: string,
   newRole: GlobalRole
 ): Promise<{ userId: string; previousRole: string; newRole: string; sessionsRevoked: number }> {
-  return apiPatch(`/users/${userId}/global-role`, { newRole })
+  return apiPatch(`/users/${userId}/global-role`, { globalRole: toServerRole(newRole) })
 }
 
 /**
@@ -497,59 +476,6 @@ export async function updatePreferences(
 }
 
 // ============================================================================
-// AVATAR API METHODS
-// ============================================================================
-
-/**
- * Get presigned URL for avatar upload
- * POST /users/:id/avatar/upload-url
- */
-export async function getAvatarUploadUrl(
-  userId: string,
-  contentType: string = 'image/jpeg'
-): Promise<AvatarUploadUrlResponse> {
-  return apiPost<AvatarUploadUrlResponse>(`/users/${userId}/avatar/upload-url`, {
-    contentType,
-  })
-}
-
-/**
- * Upload avatar to presigned URL and update user profile
- * This is a client-side helper that:
- * 1. Gets a presigned URL
- * 2. Uploads the file directly to S3
- * 3. Updates the user profile with the new avatar URL
- */
-export async function uploadAvatar(
-  userId: string,
-  file: File
-): Promise<UserResponseDto> {
-  // Get presigned URL
-  const { uploadUrl, avatarUrl } = await getAvatarUploadUrl(userId, file.type)
-
-  // Upload to S3
-  await fetch(uploadUrl, {
-    method: 'PUT',
-    body: file,
-    headers: {
-      'Content-Type': file.type,
-    },
-  })
-
-  // Update user profile with new avatar URL
-  return updateUser(userId, { avatarUrl })
-}
-
-/**
- * Remove user avatar
- * DELETE /users/:id/avatar
- */
-export async function removeAvatar(userId: string): Promise<UserResponseDto> {
-  await apiDelete(`/users/${userId}/avatar`)
-  return getUser(userId)
-}
-
-// ============================================================================
 // SECURITY API METHODS
 // ============================================================================
 
@@ -559,52 +485,6 @@ export async function removeAvatar(userId: string): Promise<UserResponseDto> {
  */
 export async function getSecurityOverview(userId: string): Promise<SecurityOverview> {
   return apiGet<SecurityOverview>(`/users/${userId}/security`)
-}
-
-/**
- * Change user password
- * POST /users/:id/security/change-password
- *
- * Uses skipAuthRedirect because the backend may return 401 for "wrong
- * current password" — that is a validation error, not a session expiry.
- */
-export async function changePassword(
-  userId: string,
-  data: ChangePasswordDto
-): Promise<{ success: boolean; message: string }> {
-  return apiPost(`/users/${userId}/security/change-password`, data, {
-    meta: { skipAuthRedirect: true },
-  })
-}
-
-/**
- * Initiate MFA setup
- * POST /users/:id/security/mfa/setup
- */
-export async function initiateMfaSetup(userId: string): Promise<MfaSetupResponse> {
-  return apiPost<MfaSetupResponse>(`/users/${userId}/security/mfa/setup`, {})
-}
-
-/**
- * Verify and enable MFA
- * POST /users/:id/security/mfa/verify
- */
-export async function verifyAndEnableMfa(
-  userId: string,
-  data: VerifyMfaDto
-): Promise<{ success: boolean; backupCodes?: string[] }> {
-  return apiPost(`/users/${userId}/security/mfa/verify`, data)
-}
-
-/**
- * Disable MFA
- * DELETE /users/:id/security/mfa
- */
-export async function disableMfa(
-  userId: string,
-  password: string
-): Promise<{ success: boolean }> {
-  return apiPost(`/users/${userId}/security/mfa/disable`, { password })
 }
 
 /**
@@ -761,16 +641,9 @@ export const usersService = {
   updatePreferences,
 
   // Avatar
-  getAvatarUploadUrl,
-  uploadAvatar,
-  removeAvatar,
 
   // Security
   getSecurityOverview,
-  changePassword,
-  initiateMfaSetup,
-  verifyAndEnableMfa,
-  disableMfa,
   getActiveSessions,
   revokeSession,
   revokeAllSessions,
