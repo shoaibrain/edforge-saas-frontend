@@ -1347,6 +1347,10 @@
       "stillOwingShort": "अझै बाँकी"
     },
     "covers": {
+      "lineDiscount": "{{amount}} छुट घटाएर",
+      "counterDiscounts": "काउन्टरमा दिइएको छुट (प्राप्त रकम होइन)",
+      "discountsReversed": "यो भुक्तानी रद्द गर्दा फिर्ता भयो।",
+      "otherInvoice": "अर्को बिलमा: खोल्नुहोस्",
       "title": "यो भुक्तानीले समेटेको",
       "openInvoice": "बीजक खोल्नुहोस्",
       "invoiceTotal": "बीजकको जम्मा",
@@ -1495,6 +1499,7 @@
       "invoice_cancelled": "बीजक रद्द गरियो",
       "invoice_written_off": "बीजक मिनाहा गरियो",
       "invoice_charge_adjusted": "शुल्क समायोजन गरियो",
+      "invoice_discounted_at_payment": "काउन्टरमा छुट",
       "opening_balance_set": "अघिल्लो बक्यौता राखियो",
       "opening_balance_revised": "अघिल्लो बक्यौता परिमार्जन गरियो",
       "refund_request_created": "फिर्ता अनुरोध गरियो",
@@ -2248,7 +2253,10 @@
       "children_other": "{{count}} बच्चा",
       "clearsOnly": "{{total}} मध्ये {{cleared}} चुक्ता",
       "titleOne": "{{who}} को बाँकी · {{count}} उठाउन",
-      "title": "उनीहरूको बाँकी · {{count}} उठाउन"
+      "title": "उनीहरूको बाँकी · {{count}} उठाउन",
+      "discount": "छुट",
+      "discounted": "−{{amount}} छुट · सम्पादन",
+      "toCollectAfter": "{{amount}} छुटपछि"
     },
     "money": {
       "label": "आएको रकम",
@@ -2294,9 +2302,11 @@
       "overpaid": "{{method}} ले बाँकीभन्दा बढी तिर्न सक्दैन",
       "cheque": "चेक नम्बर लेख्नुहोस्",
       "reference": "बैंक सन्दर्भ लेख्नुहोस्",
-      "date": "पाएको दिन छान्नुहोस्, आज वा अघि"
+      "date": "पाएको दिन छान्नुहोस्, आज वा अघि",
+      "discount": "पहिले छुट मिलाउनुहोस्।"
     },
     "paid": {
+      "discounted": "छुटले बिलहरूबाट {{amount}} घटायो (प्राप्त रकम होइन)।",
       "title_one": "{{amount}} राखियो · {{count}} रसिद",
       "title_other": "{{amount}} राखियो · {{count}} रसिद",
       "print": "रसिद PDF",
@@ -2306,7 +2316,36 @@
       "open": "रसिद खोल्नुहोस्"
     },
     "drawerOut": "आज आएकोभन्दा बढी फिर्ता",
-    "findPlaceholder": "विद्यार्थी वा परिवार खोज्नुहोस्"
+    "findPlaceholder": "विद्यार्थी वा परिवार खोज्नुहोस्",
+    "discount": {
+      "refusal": {
+        "lineNotFound": "{{invoice}} को एउटा शुल्क परिवर्तन भयो। पृष्ठ फेरि लोड गरी प्रयास गर्नुहोस्।",
+        "lineNotEligible": "{{invoice}} को {{fee}} मा यहाँ छुट मिल्दैन: यो एकपटके वा सम्झौता शुल्क हो।",
+        "exceedsLine": "{{invoice}} को {{fee}} मा बढीमा {{max}} छुट।",
+        "exceedsDue": "{{invoice}} मा दिइएको छुट बाँकी रकमभन्दा बढी छ।",
+        "notDiscountable": "{{invoice}} लाई हालको अवस्थामा छुट दिन मिल्दैन।",
+        "approver": "प्रधानाध्यापक वा प्रशासकले मात्र छुट दिन सक्नुहुन्छ।",
+        "disabled": "तपाईंको विद्यालयका लागि काउन्टरमा छुट सुरु गरिएको छैन।",
+        "keyReused": "यो भुक्तानी फरक रकमसहित पहिले नै पठाइसकिएको छ। फेरि सुरु गर्नुहोस्।",
+        "concurrent": "भुक्तानी लिँदै गर्दा कसैले {{invoice}} परिवर्तन गर्नुभयो। हामीले फेरि लोड गर्‍यौं; हेरेर फेरि रेकर्ड गर्नुहोस्।"
+      },
+      "title": "{{invoice}} मा छुट",
+      "charges": "शुल्क {{amount}}",
+      "off": "छुट",
+      "offAria": "{{fee}} मा छुट",
+      "reason": "कारण, रसिदमा छापिन्छ",
+      "reasonPlaceholder": "जस्तै: प्रधानाध्यापकसँग सहमत दाजुभाइ छुट",
+      "total": "{{amount}} छुट · यो बिलमा {{left}} तिर्न बाँकी",
+      "totalWithTax": "शुल्कमा {{amount}} छुट, करसहित {{reduction}} · यो बिलमा {{left}} तिर्न बाँकी",
+      "none": "शुल्कमा छुटको रकम लेख्नुहोस्।",
+      "remove": "छुट हटाउनुहोस्",
+      "done": "भयो",
+      "problem": {
+        "item": "यो शुल्कमा बढीमा {{max}} छुट।",
+        "owed": "बढीमा {{max}} छुट: त्यति नै बाँकी छ।",
+        "reason": "कारण लेख्नुहोस्।"
+      }
+    }
   },
   "agreementsList": {
     "band": "सम्झौताहरू",

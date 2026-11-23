@@ -24,6 +24,7 @@ import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 import { isFuturePaidDate } from '../../../utils/school-date'
 import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor, type Child } from './pay-model'
+import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from './counter-discount'
 
 const ONCE: FeeFrequency[] = ['one_time', 'annual']
 export type ManualMethod = Exclude<PaymentMethod, 'online'>
@@ -43,7 +44,8 @@ export interface PayResult {
 }
 
 export function useTakePayment(schoolId: string, search: PaySearch) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const money = (n: number) => n.toLocaleString(i18n.language?.startsWith('ne') ? 'ne-NP' : 'en-IN', { maximumFractionDigits: 2 })
   const today = useSchoolToday()
   const timeZone = useSchoolTimeZone()
 
@@ -101,18 +103,35 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     if (items.length === 0) return inv.billingPeriod ?? inv.invoiceNumber
     return items.length === 1 ? items[0]!.description : t('takePayment.owed.more', { first: items[0]!.description, count: items.length - 1 })
   }
-  const lines = useMemo(() => owedLines(children.filter((c) => !left.has(c.studentId)), onceFees, today, describe), [children, left, onceFees, today]) // eslint-disable-line react-hooks/exhaustive-deps
+  const owed = useMemo(() => owedLines(children.filter((c) => !left.has(c.studentId)), onceFees, today, describe), [children, left, onceFees, today]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [discounts, setDiscounts] = useState<Map<string, InvoiceDiscount>>(new Map())
   const loading = !!payer && (payables.some((q) => q.isLoading) || family.isLoading)
   const failedToLoad = payables.some((q) => q.isError)
 
   const [chosen, setChosen] = useState<Set<string> | null>(null)
-  const signature = lines.map((l) => `${l.key}:${l.owed}`).join('|')
-  useEffect(() => setChosen(null), [signature])
+  const signature = owed.map((l) => `${l.key}:${l.owed}`).join('|')
+  useEffect(() => {
+    setChosen(null)
+    setDiscounts(new Map())
+  }, [signature])
   const included = useMemo(() => {
     if (chosen) return chosen
-    if (fromInvoice.current && search.invoiceId && lines.some((l) => l.key === search.invoiceId)) return new Set([search.invoiceId])
-    return defaultIncluded(lines)
-  }, [chosen, lines, search.invoiceId])
+    if (fromInvoice.current && search.invoiceId && owed.some((l) => l.key === search.invoiceId)) return new Set([search.invoiceId])
+    return defaultIncluded(owed)
+  }, [chosen, owed, search.invoiceId])
+  // Only a ticked row's discount counts or goes out; an unticked row keeps it for when it is ticked again.
+  const ticked = useMemo(() => new Map([...discounts].filter(([invoiceId]) => included.has(invoiceId))), [discounts, included])
+  const discountIssues = owed
+    .filter((l) => l.invoiceId && ticked.has(l.invoiceId))
+    .map((l) => ({ invoiceId: l.invoiceId!, problem: discountProblem(l.owed, l.items ?? [], ticked.get(l.invoiceId!)) }))
+    .filter((x) => x.problem)
+  // An amount the line or the invoice cannot take is not shown off the totals; a missing reason only blocks Record.
+  const active = useMemo(
+    () => new Map([...ticked].filter(([invoiceId]) => !discountIssues.some((x) => x.invoiceId === invoiceId && x.problem?.kind !== 'reason'))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- discountIssues follows ticked and owed
+    [ticked, owed],
+  )
+  const lines = useMemo(() => withDiscounts(owed, active), [owed, active])
 
   const [received, setReceivedText] = useState(() => sanitizeAmountInput(String(search.amount ?? '')))
   const [method, setMethod] = useState<ManualMethod>('cash')
@@ -134,6 +153,8 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<PayResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The server said counter discounts are off for this school: hide the control.
+  const [discountsDisabled, setDiscountsDisabled] = useState(false)
   const referenceMissing = method !== 'cash' && !reference.trim()
   const blocked =
     !payer
@@ -142,6 +163,8 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
         ? t('takePayment.blocked.loading')
         : included.size === 0
           ? t('takePayment.blocked.rows')
+          : discountIssues.length > 0
+            ? t('takePayment.blocked.discount')
           : amount <= 0
             ? t('takePayment.blocked.amount')
             : allocation.overpaid
@@ -156,7 +179,7 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     if (blocked || busy) return
     setBusy(true)
     setError(null)
-    const requests = requestsFor(lines, allocation.paying)
+    const requests = requestsFor(lines, allocation.paying, active)
     const recorded: Payment[] = []
     let failed: PayResult['failed']
     for (const [i, req] of requests.entries()) {
@@ -175,7 +198,9 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
         keys.current.delete(signature)
       } catch (err) {
         if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
-        failed = { message: paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: requests.length - i }
+        const refusal = discountRefusal(err, lines, t, money)
+        if (refusal?.disabled) setDiscountsDisabled(true)
+        failed = { message: refusal?.message ?? paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: requests.length - i }
         break
       }
     }
@@ -191,6 +216,7 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     setTokens([])
     setLeft(new Set())
     setChosen(null)
+    setDiscounts(new Map())
     setReceivedText('')
     setMethod('cash')
     setReference('')
@@ -218,6 +244,16 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     lines,
     included,
     setIncluded: (next: Set<string>) => setChosen(next),
+    discounts,
+    setDiscount: (invoiceId: string, d: InvoiceDiscount | null) =>
+      setDiscounts((prev) => {
+        const next = new Map(prev)
+        if (d) next.set(invoiceId, d)
+        else next.delete(invoiceId)
+        return next
+      }),
+    discountIssues,
+    discountsDisabled,
     loading,
     failedToLoad,
     received,

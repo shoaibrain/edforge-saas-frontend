@@ -232,6 +232,8 @@ export interface InvoiceLineItem {
   suppressedFeeStructureIds?: string[]
   /** Discount-rule id that produced this line's discount, when rule-driven. */
   discountRuleId?: string
+  /** A one-off line typed in at billing, not from the fee catalog. */
+  isCustom?: boolean
 }
 
 /**
@@ -392,7 +394,7 @@ export interface UpdateInvoiceDto {
 // STUDENT ACCOUNT LEDGER
 // ============================================================================
 
-export type LedgerEntryType = 'invoice' | 'payment' | 'refund' | 'adjustment' | 'write_off'
+export type LedgerEntryType = 'invoice' | 'payment' | 'refund' | 'adjustment' | 'write_off' | 'discount'
 
 export interface StudentLedgerEntry {
   id: string

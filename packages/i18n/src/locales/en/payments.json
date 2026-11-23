@@ -1347,6 +1347,10 @@
       "stillOwingShort": "still owing"
     },
     "covers": {
+      "lineDiscount": "less {{amount}} discount",
+      "counterDiscounts": "Discounts at the counter (not money received)",
+      "discountsReversed": "Reversed when this payment was voided.",
+      "otherInvoice": "On another invoice: open it",
       "title": "What this payment covers",
       "openInvoice": "Open invoice",
       "invoiceTotal": "Invoice total",
@@ -1495,6 +1499,7 @@
       "invoice_cancelled": "Invoice cancelled",
       "invoice_written_off": "Invoice written off",
       "invoice_charge_adjusted": "Charge adjusted",
+      "invoice_discounted_at_payment": "Discount at the counter",
       "opening_balance_set": "Previous dues set",
       "opening_balance_revised": "Previous dues revised",
       "refund_request_created": "Refund requested",
@@ -2248,7 +2253,10 @@
       "children_other": "{{count}} children",
       "clearsOnly": "clears {{cleared}} of {{total}}",
       "titleOne": "What {{who}} owes · {{count}} to collect",
-      "title": "What they owe · {{count}} to collect"
+      "title": "What they owe · {{count}} to collect",
+      "discount": "Discount",
+      "discounted": "−{{amount}} off · edit",
+      "toCollectAfter": "after {{amount}} discount"
     },
     "money": {
       "label": "Money in",
@@ -2294,9 +2302,11 @@
       "overpaid": "A {{method}} can't pay more than is owed",
       "cheque": "Type the cheque number",
       "reference": "Type the bank reference",
-      "date": "Pick the day it was received, today or before"
+      "date": "Pick the day it was received, today or before",
+      "discount": "Fix the discount first."
     },
     "paid": {
+      "discounted": "Discounts took {{amount}} off the invoices (not money received).",
       "title_one": "{{amount}} recorded · {{count}} receipt",
       "title_other": "{{amount}} recorded · {{count}} receipts",
       "print": "Receipt PDF",
@@ -2306,7 +2316,36 @@
       "open": "Open receipt"
     },
     "drawerOut": "paid out today, more than came in",
-    "findPlaceholder": "Search a student or a family"
+    "findPlaceholder": "Search a student or a family",
+    "discount": {
+      "refusal": {
+        "lineNotFound": "A fee on {{invoice}} changed. Reload the page and try again.",
+        "lineNotEligible": "{{fee}} on {{invoice}} can't take a discount here: it is a one-off or agreement fee.",
+        "exceedsLine": "At most {{max}} off {{fee}} on {{invoice}}.",
+        "exceedsDue": "The discount on {{invoice}} is more than what is still owed on it.",
+        "notDiscountable": "{{invoice}} can't take a discount in its current state.",
+        "approver": "Only the principal or an administrator can give a discount.",
+        "disabled": "Discounts at the counter aren't switched on for your school.",
+        "keyReused": "This payment was already sent with different figures. Start it again.",
+        "concurrent": "Someone changed {{invoice}} while you were taking the payment. We reloaded it; check and record again."
+      },
+      "title": "Discount on {{invoice}}",
+      "charges": "charges {{amount}}",
+      "off": "Off",
+      "offAria": "Discount on {{fee}}",
+      "reason": "Reason, printed on the receipt",
+      "reasonPlaceholder": "e.g. Sibling concession agreed with the principal",
+      "total": "{{amount}} off · {{left}} left to pay on this invoice",
+      "totalWithTax": "{{amount}} off the fee, {{reduction}} with its tax · {{left}} left to pay on this invoice",
+      "none": "Type the amount off a fee.",
+      "remove": "Remove discount",
+      "done": "Done",
+      "problem": {
+        "item": "At most {{max}} off this fee.",
+        "owed": "At most {{max}} off: that is what is still owed.",
+        "reason": "Add the reason."
+      }
+    }
   },
   "agreementsList": {
     "band": "Agreements",

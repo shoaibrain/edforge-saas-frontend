@@ -5,13 +5,15 @@
  * out by default, folded into one line per child, and can be put back.
  * The ledger under it: to collect, paying now, left after this.
  */
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { AlertTriangle, Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { Avatar, Button, Checkbox, cn } from '@edforge/ui'
 import { dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { Allocation, Child, OwedLine } from './pay-model'
+import { discountTotal, type Discounts, type InvoiceDiscount } from './counter-discount'
+import { DiscountEditor } from './DiscountEditor'
 
 export interface OwedListProps {
   children: readonly Child[]
@@ -23,27 +25,37 @@ export interface OwedListProps {
   lang: 'en' | 'ne'
   money: (n: number) => string
   onReviewDuplicates: (studentId: string) => void
+  /** Counter discounts by invoice id; absent when this user cannot give them. */
+  discounts?: Discounts
+  onDiscount?: (invoiceId: string, d: InvoiceDiscount | null) => void
 }
 
 const CELL = 'whitespace-nowrap px-2 py-2.5 text-right tabular-nums'
 
-export function OwedList({ children, lines, included, onIncluded, allocation, calendar, lang, money, onReviewDuplicates }: OwedListProps) {
+export function OwedList({ children, lines, included, onIncluded, allocation, calendar, lang, money, onReviewDuplicates, discounts, onDiscount }: OwedListProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`takePayment.owed.${key}`, o)
   const [shown, setShown] = useState<Set<string>>(new Set())
+  const [editing, setEditing] = useState<string | null>(null)
   const toggle = (key: string) => onIncluded(new Set(included.has(key) ? [...included].filter((x) => x !== key) : [...included, key]))
   const only = (key: string) => onIncluded(new Set([key]))
   const many = children.length > 1
   const dupTotal = lines.filter((l) => l.duplicate && !included.has(l.key)).reduce((n, l) => n + l.owed, 0)
   const dupCount = lines.filter((l) => l.duplicate && !included.has(l.key)).length
   const firstDupChild = lines.find((l) => l.duplicate)?.studentId
+  const given = lines.filter((l) => included.has(l.key)).reduce((n, l) => n + (l.discount ?? 0), 0)
 
   const row = (l: OwedLine) => {
     const on = included.has(l.key)
+    const canDiscount = !!onDiscount && !!discounts && l.kind === 'invoice' && on && (l.items?.length ?? 0) > 0
+    // What came off the invoice, tax included, once the discount is valid; the typed amount until then.
+    const off = l.discount ?? (l.invoiceId ? discountTotal(discounts?.get(l.invoiceId)) : 0)
+    const open = editing === l.key && canDiscount
     const paying = allocation.paying.get(l.key) ?? 0
     const after = on ? l.owed - paying : l.owed
     return (
-      <tr key={l.key} className={cn('border-t border-[rgb(var(--border-primary)/0.3)]', on && paying > 0 && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]')}>
+      <Fragment key={l.key}>
+      <tr className={cn('border-t border-[rgb(var(--border-primary)/0.3)]', on && paying > 0 && 'bg-[rgb(var(--crayon-teal-soft)/0.45)]')}>
         <td className="w-10 px-3 py-2.5">
           <Checkbox size="sm" checked={on} onChange={() => toggle(l.key)} aria-label={k('include', { what: l.kind === 'opening' ? k('opening') : `${l.fee} ${l.invoiceNumber}` })} />
         </td>
@@ -53,12 +65,34 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
             {l.partPaid && <span className="font-normal text-[rgb(var(--text-secondary))]"> · {k('partPaid')}</span>}
           </p>
           {l.invoiceNumber && <p className="truncate font-mono text-xs text-[rgb(var(--text-tertiary))]">{l.invoiceNumber}</p>}
+          {canDiscount && (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setEditing(open ? null : l.key)}
+              className={cn(
+                'mt-0.5 text-xs font-semibold hover:underline',
+                off > 0 ? 'text-[rgb(var(--crayon-violet-ink))]' : 'text-[rgb(var(--text-secondary))]',
+              )}
+            >
+              {off > 0 ? k('discounted', { amount: money(off) }) : k('discount')}
+            </button>
+          )}
         </td>
         <td className="px-3 py-2.5">
           {l.dueDate ? <p className="text-[rgb(var(--text-primary))]">{dayLabel(l.dueDate, calendar, lang).replace(/, \d{4}$/, '')}</p> : <p className="text-[rgb(var(--text-secondary))]">{k('broughtForward')}</p>}
           {l.daysLate > 0 && <p className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k('daysLate', { count: l.daysLate })}</p>}
         </td>
-        <td className={CELL}>{money(l.owed)}</td>
+        <td className={CELL}>
+          {l.discount ? (
+            <>
+              <s className="block text-xs text-[rgb(var(--text-tertiary))]">{money(l.gross ?? l.owed)}</s>
+              {money(l.owed)}
+            </>
+          ) : (
+            money(l.owed)
+          )}
+        </td>
         <td className={cn(CELL, 'font-semibold')}>{on ? money(paying) : '—'}</td>
         <td className={CELL}>
           {on && after <= 0 ? (
@@ -76,6 +110,15 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
           </button>
         </td>
       </tr>
+      {open && l.invoiceId && (
+        <tr>
+          <td />
+          <td colSpan={6} className="px-3 pb-3">
+            <DiscountEditor line={l} value={discounts?.get(l.invoiceId)} onChange={(d) => onDiscount!(l.invoiceId!, d)} onDone={() => setEditing(null)} money={money} />
+          </td>
+        </tr>
+      )}
+      </Fragment>
     )
   }
 
@@ -144,7 +187,7 @@ export function OwedList({ children, lines, included, onIncluded, allocation, ca
       <div className="flex flex-col gap-3 bg-[rgb(var(--crayon-teal-soft)/0.35)] px-4 py-4">
         <dl className="grid grid-cols-3 gap-4">
           {[
-            { tone: 'bg-[rgb(var(--crayon-teal))]', label: k('toCollect'), value: allocation.toCollect, sub: k('toCollectSub', { count: included.size, children: k('children', { count: children.length }) }) },
+            { tone: 'bg-[rgb(var(--crayon-teal))]', label: k('toCollect'), value: allocation.toCollect, sub: given > 0 ? k('toCollectAfter', { amount: money(given) }) : k('toCollectSub', { count: included.size, children: k('children', { count: children.length }) }) },
             { tone: 'bg-[rgb(var(--crayon-blue))]', label: k('payingNow'), value: allocation.applied, sub: allocation.applied > 0 ? (allocation.partPaid > 0 ? k('clears', { cleared: allocation.cleared, total: included.size, part: allocation.partPaid }) : k('clearsOnly', { cleared: allocation.cleared, total: included.size })) : k('nothingYet') },
             { tone: 'bg-[rgb(var(--crayon-orange))]', label: k('leftAfter'), value: allocation.leftAfter, sub: k('staysOnAccount') },
           ].map((f) => (
