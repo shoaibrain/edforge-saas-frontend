@@ -548,7 +548,9 @@ const settingsNotificationsRoute = createRoute({
 const settingsGeneralRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/general',
-  component: PreferencesPage, // General maps to Preferences (legacy)
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/preferences' })
+  },
 })
 
 const settingsWorkspaceRoute = createRoute({

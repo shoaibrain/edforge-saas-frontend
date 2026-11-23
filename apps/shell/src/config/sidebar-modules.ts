@@ -35,6 +35,8 @@ import {
   Baby,
   Building2,
   Bug,
+  Paintbrush,
+  UserCog,
   BarChart3,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
@@ -336,6 +338,21 @@ const settingsModule: ModuleConfig = {
           icon: Building2,
           href: '/settings/organization',
           permission: { action: 'view', resource: 'education-organizations' },
+        },
+        {
+          id: 'users-access',
+          label: 'Users & Access',
+          icon: UserCog,
+          href: '/settings/access',
+          tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'branding',
+          label: 'Branding',
+          icon: Paintbrush,
+          href: '/settings/branding',
+          permission: { action: 'view', resource: 'branding' },
+          requiresActiveSchool: true,
         },
         {
           id: 'rbac-security',
