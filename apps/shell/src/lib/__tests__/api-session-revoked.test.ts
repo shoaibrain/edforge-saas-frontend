@@ -1,0 +1,47 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const fakeLocation = { pathname: '/settings/security', href: '' }
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn() } }))
+vi.mock('aws-amplify/auth', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('../../stores/auth.store', () => ({
+  useAuthStore: {
+    // ProtectedLayout reacts to the cleared state by navigating to /login before signOut resolves.
+    setState: vi.fn(() => {
+      fakeLocation.pathname = '/login'
+    }),
+  },
+}))
+
+function rejectWith(status: number, message: string) {
+  return (config: unknown) =>
+    Promise.reject(Object.assign(new Error(`status ${status}`), { config, isAxiosError: true, response: { status, data: { message }, config } }))
+}
+
+describe('shell API client, 401 handling', () => {
+  const realLocation = window.location
+
+  beforeEach(() => {
+    vi.resetModules()
+    fakeLocation.pathname = '/settings/security'
+    fakeLocation.href = ''
+    Object.defineProperty(window, 'location', { configurable: true, value: fakeLocation })
+  })
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: realLocation })
+  })
+
+  it('sends a revoked session to /login with the reason, even after the layout already moved to /login', async () => {
+    const { api } = await import('../api')
+    await expect(api.get('/users/me/security', { adapter: rejectWith(401, 'Session has been revoked') })).rejects.toThrow()
+    expect(fakeLocation.href).toBe('/login?reason=revoked')
+  })
+
+  it('leaves a 401 alone when the user was already on the login page', async () => {
+    fakeLocation.pathname = '/login'
+    const { api } = await import('../api')
+    await expect(api.get('/users/me', { adapter: rejectWith(401, 'Unauthorized') })).rejects.toThrow()
+    expect(fakeLocation.href).toBe('')
+  })
+})

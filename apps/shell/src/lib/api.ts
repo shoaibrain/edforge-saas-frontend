@@ -46,6 +46,9 @@ api.interceptors.response.use(
       if (meta?.skipAuthRedirect && !revoked) {
         return Promise.reject(error)
       }
+      // Read before clearing auth state: ProtectedLayout then navigates to /login on its own, and the
+      // revoked redirect below must still run so the login page can say why.
+      const alreadyOnLogin = window.location.pathname === '/login'
 
       // Import auth store and signOut dynamically to avoid circular dependency
       const { useAuthStore } = await import('../stores/auth.store')
@@ -76,7 +79,7 @@ api.interceptors.response.use(
         console.warn('[API] Failed to sign out from Cognito:', signOutError)
       }
 
-      if (window.location.pathname === '/login') {
+      if (alreadyOnLogin) {
         return Promise.reject(error)
       }
 
