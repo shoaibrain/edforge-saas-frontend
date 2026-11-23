@@ -107,8 +107,8 @@ importers:
   apps/academics:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -213,8 +213,8 @@ importers:
   apps/analytics:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -416,8 +416,8 @@ importers:
   apps/people:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -516,8 +516,8 @@ importers:
   apps/shell:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -752,8 +752,8 @@ importers:
   packages/date-utils:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       react:
         specifier: ^19.0.0
         version: 19.2.5
@@ -835,8 +835,8 @@ importers:
   packages/forms:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -996,8 +996,8 @@ importers:
   packages/ui:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ^0.97.0
-        version: 0.97.0(zod@3.24.4)
+        specifier: ^0.105.1
+        version: 0.105.1(zod@3.24.4)
       '@headlessui/react':
         specifier: ^2.2.0
         version: 2.2.10(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
@@ -1123,11 +1123,6 @@ packages:
 
   '@aibrains/shared-types@0.105.1':
     resolution: {integrity: sha512-WJ+e6k4HzN9jyqB2sfNpdOVddiRDeGRWkRIHtI438HdO6aPHFRXQ9Vl2/OiEII19Tu5LYcwQkrIUc2KCyKWhZQ==}
-    peerDependencies:
-      zod: ~3.24.4
-
-  '@aibrains/shared-types@0.97.0':
-    resolution: {integrity: sha512-H51/sxDdx/m+qBCFnCDPfcmB6JW5K+NZnx9NCr+5LU4extqjaM5rVN8xxKzX6si8otGPZAgp9nRkb2UUDQDWcw==}
     peerDependencies:
       zod: ~3.24.4
 
@@ -5510,10 +5505,6 @@ snapshots:
   '@adobe/css-tools@4.4.4': {}
 
   '@aibrains/shared-types@0.105.1(zod@3.24.4)':
-    dependencies:
-      zod: 3.24.4
-
-  '@aibrains/shared-types@0.97.0(zod@3.24.4)':
     dependencies:
       zod: 3.24.4
 
