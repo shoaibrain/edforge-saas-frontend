@@ -188,6 +188,7 @@ export function StaffWizard({ onCancel, onSuccess, initialSchoolId }: StaffWizar
 
       // Invalidate queries
       queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
       queryClient.invalidateQueries({ queryKey: ['users'] })
 
       if (onSuccess) {
