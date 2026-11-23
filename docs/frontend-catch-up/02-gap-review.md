@@ -33,7 +33,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 - Copy for the refusals `LAST_TENANT_ADMIN`, `SELF_DEACTIVATION_FORBIDDEN`, `EMAIL_IN_USE`, `ACCOUNT_ALREADY_ACTIVE` and `ACCOUNT_DISABLED`.
 - Navigation to the page.
 
-**Walk:**
+**Walk (2026-11-22):** confirmed. `GET /users?limit=50` 200. The status filter offers All, Active, Inactive, Suspended and Pending. There is no account status, no expired state and no school roles. The KPI tiles count the 50 loaded rows (Total 50, Pending 35) while the table reads "1–20 of 50+". Reachable by URL only. Role change not submitted.
 
 ### Staff (`/people/staff*`)
 
@@ -62,7 +62,16 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 - The summary band.
 - `/people/new`, which is a stub (`P/routes/new.tsx:83`).
 
-**Walk:**
+**Walk (2026-11-22):** confirmed, and worse.
+- `GET /staff?limit=20` fires twice, and `/staff/summary` is never called.
+- The KPI band says "Total staff 20 · all active" while the list shows 3 Terminated people.
+- **Terminated staff show "System access: Active"** (the chip is `!!userId`).
+- The detail page's staffing ratio counts 22 staff against the directory's 20.
+- Update Status offers Active, On Leave, Suspended, Retired and Resigned to a Terminated person: only the current status is removed, and there is no allowed-transition list. Not submitted.
+- The Security tab shows "Security score 70, room for improvement" for a terminated person, with no access status.
+- The drawer shows the raw staff id.
+- The staff wizard asks "Hispanic/Latino Ethnicity" (a US field) of a PABSON tenant.
+- `/people/new` renders a stub "Add New Student" wizard.
 
 ### Students (`/academics/students/$studentId`)
 
@@ -81,7 +90,12 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 - The historical banner.
 - `linkStatus` badges, with failure reasons.
 
-**Walk:**
+**Walk (2026-11-22):** confirmed, and more.
+- The list pages `GET /academics/students?limit=200` with cursors, without `total=true` or `sort`, then makes one `GET /sections/{id}/students` per classroom.
+- **The counts change while pages stream in.** The header went from 225 to 268 and "All" from 267 to 318; "Enrolled 268" sits beside "210 of 261 not marked", and Home says 261. That is three definitions of a student on one page.
+- No `hasLogin` and no `linkStatus`.
+- Clicking a name does nothing; Quick look sets `?sel=`.
+- On the family tab, the same guardian is listed twice (Primary/Father and Legal Guardian), and the family group shows a truncated raw id.
 
 ### Guardians
 
@@ -92,7 +106,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - The directory page. `?tab=families` shows billing families, not guardians.
 
-**Walk:**
+**Walk (2026-11-22):** confirmed. The family tab has no `linkStatus`, no repair-link and no school guardian directory.
 
 ### Roles (`/settings/security-policies` → `S/pages/settings/rbac-security.tsx`)
 
@@ -109,7 +123,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - Per-school role management beyond assign.
 
-**Walk:**
+**Walk (2026-11-22):** confirmed. There is no call to `/roles/defaults` or `/users/me/permissions`; the matrix is the static one ("84 perms · 73%"). The page loads `GET /users?limit=100`.
 
 ### Security (`/settings/security` → `S/pages/settings/security.tsx`)
 
@@ -124,7 +138,11 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - MFA setup. `MfaSetupModal` exists but is not mounted (`security-post-mvp.tsx:70`).
 
-**Walk:**
+**Walk (2026-11-22):** confirmed.
+- The overview shows "8 active sessions". Login history (`?limit=10`) loads, with Load more.
+- There is no MFA entry point. Password change not pressed.
+- `POST /users/{me}/security/sessions` fires on every full page load. Check whether the backend dedupes it by origin token before treating it as a defect.
+- The Settings sidebar shows **"Auth Debug"** in production.
 
 ### Audit
 
@@ -135,7 +153,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - Both views.
 
-**Walk:**
+**Walk (2026-11-22):** confirmed. No people audit and no timeline.
 
 ### Parent portal (`/parent-portal`)
 
@@ -149,7 +167,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - The family view.
 
-**Walk:**
+**Walk:** not reachable. It needs a parent test login.
 
 ## Academics
 
@@ -171,7 +189,13 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - Nothing for P0. S3 screens are in [05](05-flag-readiness.md).
 
-**Walk:**
+**Walk (2026-11-22):** confirmed.
+- **Close classroom is visible in the actions menu** (Edit, Roster PDF, Close classroom…, Delete) **and at the bottom of the edit page.** Not pressed.
+- Add-students lists "Admission pending" students under Can't join. Whether each Can-join student has this year's school enrollment can't be seen from the page.
+- The ECD-program classroom holds students from Grade 1 to Grade 10. The out-of-grade data problem is real in this tenant.
+- One `section-attendance` call per classroom.
+- Home counts "10 sections" on one card and "Active sections 8" on another.
+- **"Today" differs by page:** Home queries `date=2026-11-22` (browser time), while Classrooms queries `2026-11-23` (school time).
 
 ### Curriculum
 
@@ -189,7 +213,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - The archive UI (S2, behind the allowlist).
 
-**Walk:**
+**Walk (2026-11-22):** confirmed. `GET /academics/courses?limit=100`; the count (31 active, 32 inactive) is computed in the browser. Standards is marked "Soon".
 
 ### Attendance
 
@@ -206,7 +230,12 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - Nothing.
 
-**Walk:**
+**Walk (2026-11-22):** confirmed.
+- The monthly report lists Gregorian months ("November 2026", with the BS range as a subtitle).
+- The console logs the stub with the old path `/attendance/reports/monthly`.
+- No month was picked, because the figures come from `POST /attendance/iemis-export`, which writes.
+- The page also makes two `student-trends` calls of about 50 ids each.
+- Finance → Invoices already shows BS months, so the two pages disagree.
 
 ### Grades and exams
 
@@ -221,7 +250,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 **Missing**
 - The lock and Unfinalize UI (S4).
 
-**Walk:**
+**Walk (2026-11-22):** there is one policy, so no Make default button to look at. The scale has D (20–34.99) as a failing letter, no NG letter, and a 35% pass mark. The editor was not opened for save.
 
 ## Finance
 
@@ -238,7 +267,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 - Screens for the routes listed in Not shown.
 - The counter discount, which is in progress on #585.
 
-**Walk:**
+**Walk (2026-11-22):** Take a payment loads, with no discount control before a payer is picked (as expected on `main`). Invoices loads with BS months. No console errors. The header "Take a payment" button is orange in a gold area.
 
 ## Settings (shell)
 
@@ -249,7 +278,7 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 - Set-current year and set-default bell have no retry. A 409 reads "Request failed with status code 409" (`AcademicSetupTab.tsx:250`).
 - `deleteAcademicYear` has no backend route and no callers.
 
-**Walk:**
+**Walk (2026-11-22):** the academic-setup tab loads, with Edit, Set as current and Activate present (none pressed). PUT vs PATCH remains a code finding. Years show in AD only, and several test years (2031, 2099) sit in Planning.
 
 ## Cross-cutting
 
@@ -263,3 +292,34 @@ Paths: `S` = `apps/shell/src`, `P` = `apps/people/src`, `A` = `apps/academics/sr
 | No 503 handling | — |
 | No frontend flag mechanism | see [05](05-flag-readiness.md) |
 | No `backendPending` in people or shell | `packages/ui/src/components/page-kit/backend-pending.ts` exists to reuse |
+
+## Live walk, 2026-11-22: what the code review didn't predict
+
+The walk covered production, the internal test tenant, read only. No 403 or 404 came back (nothing was written), and there were no console errors.
+
+| Finding | Where | Suggested home |
+|---|---|---|
+| Terminated staff show "System access: Active", and the KPI band says "all active" | `/people/staff` | P1-3 |
+| Student counts disagree and change while the list loads (225, 261, 267, 268, 318) | `/academics/students`, Home | P0-4 follow-up: use `total=true` |
+| Home counts 10 sections and 8 active sections; one card reads "7/10 recorded" and "2 of 10 recorded" | Home | P2 |
+| "Today" is the browser's date on Home and the school's date on Classrooms | Home vs Classrooms | P0-4 follow-up |
+| The same guardian is listed twice on the family tab | student `?tab=family` | P1-5 |
+| "Auth Debug" is in the production Settings sidebar | shell | P0-2 (remove from nav) |
+| `/people/new` is a stub "Add New Student" wizard reachable by URL | people | P0-2 (redirect or delete) |
+| US-only "Hispanic/Latino Ethnicity" in the staff wizard for a PABSON tenant | `/people/staff/new` | P1-1 |
+| The monthly attendance report uses Gregorian months while Finance uses BS | attendance report | P0-4 (already listed) |
+
+**Design capture (03 §7):**
+- All tokens match 03 §2 in Daylight and Dusk.
+- Noto Sans Devanagari **is** loaded, which corrects 03 §2.
+- The shell also loads Fraunces, Geist, Geist Mono, Instrument Serif and JetBrains Mono.
+- Default Tailwind palette remains only on `/settings/access` and `/settings/security` (amber, violet).
+- The Finance "Take a payment" button is orange in a gold area.
+
+**ne spot check (Home, Staff, Classrooms, Take a payment):** Devanagari renders, with no layout breaks at desktop width. These stay English:
+- the "System access" values;
+- staff hire dates;
+- the Staff "Status · All" filter;
+- the Home fee-type labels, "invoiced" and the chart description;
+- "Term 3" and the English half of the Classrooms date line.
+
