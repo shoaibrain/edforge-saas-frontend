@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { Select } from '@edforge/ui'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { usersService } from '../../../services/users.service'
 import type { OnboardingStepProps } from '../onboarding.types'
 
@@ -29,6 +30,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [addError, setAddError] = useState<string | null>(null)
+  const [idempotency] = useState(() => new IdempotencyKeys())
 
   const handleAdd = () => {
     setAddError(null)
@@ -65,12 +67,16 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
     setSending(true)
     setError(null)
     try {
+      // An invitee that went through keeps its key: pressing the button again
+      // after a later failure replays it instead of inviting twice.
       for (const invitee of invitees) {
-        await usersService.createUser({
-          email: invitee.email,
-          firstName: invitee.firstName,
-          lastName: invitee.lastName,
-        })
+        const body = { email: invitee.email, firstName: invitee.firstName, lastName: invitee.lastName }
+        try {
+          await usersService.createUser(body, { idempotencyKey: idempotency.keyFor(body) })
+        } catch (err) {
+          idempotency.settle(body, err)
+          throw err
+        }
       }
       setData((prev) => ({ ...prev, invitees }))
       onNext()

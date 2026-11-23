@@ -144,6 +144,17 @@ describe('StudentPanel', () => {
     expect(screen.queryByText('ECD A')).toBeNull()
   })
 
+  it('marks a restricted primary guardian beside the Call link', () => {
+    useStudent.mockReturnValue({
+      data: { guardians: [{ guardianId: 'g2', relationship: 'mother', firstName: 'Salma', lastName: 'Khatun', phone: '980 000 0002', isPrimary: true, contactRestricted: true }] },
+      isLoading: false,
+      isError: false,
+    })
+    renderPanel()
+    expect(screen.getByText('guardian.contactRestricted')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Call Salma Khatun, 980 000 0002' })).toBeInTheDocument()
+  })
+
   it('says so when there is no guardian or other classroom', () => {
     useStudent.mockReturnValue({ data: { guardians: [] }, isLoading: false, isError: false })
     useStudentSections.mockReturnValue({ data: [{ studentId: 's2', sectionId: 'sec-1', enrolledAt: '2026-05-16' }], isLoading: false, isError: false })

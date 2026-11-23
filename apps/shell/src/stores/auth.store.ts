@@ -6,10 +6,13 @@
  */
 
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import type { UserIdentity, SchoolRole, RoleCategory } from '@edforge/types'
 import { getRoleCategory } from '@edforge/types'
 import {
+  AUTH_STORAGE_KEY,
+  beginSignOut,
+  dropLegacyAuthCookie,
   getIdTokenPayload,
   isAuthenticated as checkIsAuthenticated,
   logout as amplifyLogout,
@@ -19,6 +22,7 @@ import {
   type CognitoIdTokenPayload,
   type SchoolAssignment,
 } from '@edforge/auth'
+import { revokeSession } from '../services/users.service'
 import { useAppStore } from './app.store'
 
 // ============================================================================
@@ -35,9 +39,13 @@ export interface AuthStore {
   tenantName: string | null
   tenantTier: string | null
 
+  /** This sign-in's backend session row, from the register call. Never persisted. */
+  sessionId: string | null
+
   // Actions
   initializeAuth: () => Promise<void>
   setUser: (user: UserIdentity, assignments?: SchoolAssignment[]) => void
+  setSessionId: (sessionId: string | null) => void
   logout: () => Promise<void>
   setError: (error: string | null) => void
 
@@ -46,12 +54,43 @@ export interface AuthStore {
   getUserRoleInSchool: (schoolId: string) => SchoolRole | null
 }
 
+/**
+ * What survives a reload: enough for the route guard and the first queries.
+ * Name, email and school roles come back from Cognito and /users/me.
+ */
+export interface PersistedAuth {
+  isAuthenticated: boolean
+  user: Pick<UserIdentity, 'id' | 'tenantId' | 'globalRole'> | null
+}
+
+export function toPersistedAuth(state: Pick<AuthStore, 'isAuthenticated' | 'user'>): PersistedAuth {
+  const { user } = state
+  return {
+    isAuthenticated: state.isAuthenticated,
+    user: user ? { id: user.id, tenantId: user.tenantId, globalRole: user.globalRole } : null,
+  }
+}
+
+export function fromPersistedAuth(persisted: unknown): Pick<AuthStore, 'isAuthenticated' | 'user'> | null {
+  const p = persisted as Partial<PersistedAuth> | null | undefined
+  const u = p?.user
+  if (!p?.isAuthenticated || !u?.id || !u.tenantId || !u.globalRole) return null
+  return {
+    isAuthenticated: true,
+    user: { id: u.id, tenantId: u.tenantId, globalRole: u.globalRole, email: '', name: '', assignments: {} },
+  }
+}
+
+const SIGN_OUT_REVOKE_TIMEOUT_MS = 5000
+
+dropLegacyAuthCookie()
+
 // ============================================================================
 // STORE DEFINITION
 // ============================================================================
 
 export const useAuthStore = create<AuthStore>()(
-  persist(
+  persist<AuthStore, [], [], PersistedAuth>(
     (set, get) => ({
       user: null,
       isAuthenticated: false,
@@ -59,6 +98,7 @@ export const useAuthStore = create<AuthStore>()(
       error: null,
       tenantName: null,
       tenantTier: null,
+      sessionId: null,
 
       /**
        * Initialize authentication state on app load
@@ -161,11 +201,25 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
+      setSessionId: (sessionId) => {
+        set({ sessionId })
+      },
+
       /**
-       * Logout the current user
-       * Clears local state and signs out from Cognito
+       * Sign this device out: end its session row on the server so other
+       * devices' session lists drop it, then sign out of Cognito locally.
+       * The server call is best-effort and never blocks signing out.
        */
       logout: async () => {
+        beginSignOut()
+        const { user, sessionId } = get()
+        if (user && sessionId) {
+          try {
+            await revokeSession(user.id, sessionId, { timeout: SIGN_OUT_REVOKE_TIMEOUT_MS, meta: { gracefulDegradation: true } })
+          } catch (error) {
+            console.warn('[Auth] Could not end this session on the server:', error)
+          }
+        }
         try {
           await amplifyLogout()
         } catch (error) {
@@ -177,6 +231,7 @@ export const useAuthStore = create<AuthStore>()(
             isLoading: false,
             tenantName: null,
             tenantTier: null,
+            sessionId: null,
             error: null,
           })
           // Next login must resolve the school fresh (default-school
@@ -204,36 +259,10 @@ export const useAuthStore = create<AuthStore>()(
       },
     }),
     {
-      name: 'edforge-auth',
-      storage: {
-        getItem: (name) => {
-          if (typeof document === 'undefined') return null
-          const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'))
-          if (match) {
-            const cookieVal = decodeURIComponent(match[2])
-            try {
-              return JSON.parse(cookieVal)
-            } catch {
-              return cookieVal
-            }
-          }
-          return null
-        },
-        setItem: (name, value) => {
-          if (typeof document === 'undefined') return
-          document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; path=/; max-age=86400; SameSite=Lax`
-        },
-        removeItem: (name) => {
-          if (typeof document === 'undefined') return
-          document.cookie = `${name}=; path=/; max-age=0`
-        },
-      },
-      partialize: (state) => ({
-        user: state.user,
-        isAuthenticated: state.isAuthenticated,
-        tenantName: state.tenantName,
-        tenantTier: state.tenantTier,
-      }) as unknown as AuthStore,
+      name: AUTH_STORAGE_KEY,
+      storage: createJSONStorage<PersistedAuth>(() => localStorage),
+      partialize: toPersistedAuth,
+      merge: (persisted, current) => ({ ...current, ...fromPersistedAuth(persisted) }),
     }
   )
 )
@@ -259,6 +288,7 @@ if (typeof window !== 'undefined') {
           isAuthenticated: false,
           tenantName: null,
           tenantTier: null,
+          sessionId: null,
         })
         useAppStore.getState().clearSchoolContext()
         break

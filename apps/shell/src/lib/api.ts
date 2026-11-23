@@ -8,7 +8,7 @@
  */
 
 import { toast } from 'sonner'
-import { isSessionRevokedError, SESSION_REVOKED_REASON } from '@edforge/auth'
+import { clearPersistedAuth, isSessionRevokedError, isSigningOut, SESSION_REVOKED_REASON } from '@edforge/auth'
 import {
   api,
   apiGet,
@@ -41,6 +41,9 @@ api.interceptors.response.use(
     const meta = (error.config as AxiosRequestConfig & { meta?: ApiRequestMeta })?.meta
 
     // Handle authentication errors
+    if (status === 401 && isSigningOut()) {
+      return Promise.reject(error)
+    }
     if (status === 401 && !isRedirecting) {
       const revoked = isSessionRevokedError(error)
       if (meta?.skipAuthRedirect && !revoked) {
@@ -67,10 +70,7 @@ api.interceptors.response.use(
         error: 'Session expired. Please log in again.',
       })
 
-      // Clear persisted auth cookie
-      if (typeof document !== 'undefined') {
-        document.cookie = 'edforge-auth=; path=/; max-age=0'
-      }
+      clearPersistedAuth()
 
       // Sign out from Cognito (local only)
       try {

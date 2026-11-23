@@ -4,6 +4,7 @@
  * login page can say why.
  */
 import { signOut } from 'aws-amplify/auth'
+import { clearPersistedAuth } from './persisted-auth'
 
 export const SESSION_REVOKED_REASON = 'revoked'
 
@@ -16,12 +17,24 @@ export function isSessionRevokedError(err: unknown): boolean {
 
 let signingOut = false
 
+/**
+ * The user asked to sign out: this session's row is about to be revoked, so a
+ * 401 that lands meanwhile is ours, not a revocation to report.
+ */
+export function beginSignOut(): void {
+  signingOut = true
+}
+
+export function isSigningOut(): boolean {
+  return signingOut
+}
+
 export async function onSessionRevoked(): Promise<void> {
   if (signingOut || typeof window === 'undefined') return
   signingOut = true
   try {
     sessionStorage.setItem('edforge-session-invalidated', 'true')
-    document.cookie = 'edforge-auth=; path=/; max-age=0'
+    clearPersistedAuth()
     await signOut()
   } catch (error) {
     console.warn('[auth] sign-out after a revoked session failed', error)

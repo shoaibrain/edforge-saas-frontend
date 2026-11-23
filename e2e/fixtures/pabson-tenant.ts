@@ -37,25 +37,17 @@ export async function collectConsoleErrors(page: Page): Promise<string[]> {
 }
 
 export async function seedPabsonVisualSession(page: Page, theme: VisualTheme): Promise<void> {
+  await page.addInitScript((user) => {
+    window.localStorage.setItem(
+      'edforge-auth',
+      JSON.stringify({
+        state: { user: { id: user.id, tenantId: user.tenantId, globalRole: user.globalRole }, isAuthenticated: true },
+        version: 0,
+      })
+    )
+  }, PABSON_VISUAL_USER)
+
   await page.context().addCookies([
-    {
-      name: 'edforge-auth',
-      value: encodeURIComponent(
-        JSON.stringify({
-          state: {
-            user: PABSON_VISUAL_USER,
-            isAuthenticated: true,
-            tenantName: 'PABSON Visual School',
-            tenantTier: 'pilot',
-          },
-          version: 0,
-        })
-      ),
-      domain: 'localhost',
-      path: '/',
-      sameSite: 'Lax',
-      expires: Math.floor(Date.now() / 1000) + 60 * 60,
-    },
     {
       name: 'edforge-app',
       value: encodeURIComponent(

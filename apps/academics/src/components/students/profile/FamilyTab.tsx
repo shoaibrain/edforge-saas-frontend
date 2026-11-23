@@ -24,6 +24,7 @@ import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
+import { GuardianContactMarker } from './GuardianContactMarker'
 
 // ============================================================================
 // TYPES
@@ -100,6 +101,7 @@ function GuardianRow({
                 {t('guardian.pickupAuth')}
               </span>
             )}
+            <GuardianContactMarker guardian={guardian} />
           </div>
         </div>
 

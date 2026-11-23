@@ -44,16 +44,20 @@ export declare const SCHOOL_ROLES: readonly E2ERole[]
 export declare const E2E_ROLES: readonly E2ERole[]
 export declare const ROLE_USERS: Record<E2ERole, E2EUser>
 export declare function roleSlug(role: E2ERole): string
-export declare function buildAuthCookieValue(role: E2ERole): string
+export declare const AUTH_STORAGE_KEY: 'edforge-auth'
+export declare function buildAuthStorageValue(role: E2ERole): string
 export declare function buildAppCookieValue(opts?: { theme?: string }): string
 export declare function cookiesForRole(
   role: E2ERole,
   baseURL: string,
   opts?: { theme?: string },
 ): Parameters<ReturnType<Page['context']>['addCookies']>[0]
+export declare function authStorageInitScript(
+  role: E2ERole,
+): [([key, value]: [string, string]) => void, [string, string]]
 export declare function storageStateForRole(
   role: E2ERole,
   baseURL?: string,
   opts?: { theme?: string },
-): { cookies: Cookie[]; origins: never[] }
+): { cookies: Cookie[]; origins: { origin: string; localStorage: { name: string; value: string }[] }[] }
 export declare function roleSwitchSnippet(role: E2ERole): string

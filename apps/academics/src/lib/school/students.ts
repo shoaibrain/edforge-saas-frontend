@@ -21,6 +21,28 @@ export interface GuardianLike {
   phone?: string | null
   /** A non-PII marker the list may carry instead of the phone. */
   hasPhone?: boolean
+  /** A custody or no-contact restriction: staff see the contact, other guardians and portals do not. */
+  contactRestricted?: boolean
+}
+
+export interface GuardianContactFields {
+  email?: string | null
+  phone?: string | null
+  alternatePhone?: string | null
+  contactRestricted?: boolean
+  /** The reader's role may not see guardian contact details (guardian directory). */
+  contactMasked?: boolean
+}
+
+/**
+ * The marker a guardian's contact needs: `restricted` when the reader sees a
+ * restricted guardian's contact (staff), `hidden` when the contact is masked
+ * or was removed for this reader.
+ */
+export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 'hidden' | null {
+  if (g.contactMasked) return 'hidden'
+  if (!g.contactRestricted) return null
+  return g.email || g.phone || g.alternatePhone ? 'restricted' : 'hidden'
 }
 
 export interface StudentLike {

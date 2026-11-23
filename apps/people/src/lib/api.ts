@@ -5,7 +5,7 @@
  */
 
 import { isSessionRevokedError, onSessionRevoked } from '@edforge/auth'
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import axios, { type AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
 
@@ -133,8 +133,8 @@ export async function apiGet<T>(url: string, params?: Record<string, unknown>): 
     return unwrapResponse<T>(response.data)
 }
 
-export async function apiPost<T, B = unknown>(url: string, body?: B): Promise<T> {
-    const response = await api.post<T>(url, body)
+export async function apiPost<T, B = unknown>(url: string, body?: B, config?: AxiosRequestConfig): Promise<T> {
+    const response = await api.post<T>(url, body, config)
     return unwrapResponse<T>(response.data)
 }
 

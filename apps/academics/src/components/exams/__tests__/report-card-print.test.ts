@@ -22,8 +22,9 @@ const card = {
 } as unknown as ResultCardResponseDto
 
 function fakeWindow() {
-  const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn(), readyState: 'complete' }
-  return { document: doc, opener: {} as unknown, focus: vi.fn(), print: vi.fn(), onload: null as unknown }
+  const button = { addEventListener: vi.fn() }
+  const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn(), readyState: 'complete', querySelector: vi.fn(() => button) }
+  return { document: doc, button, opener: {} as unknown, focus: vi.fn(), print: vi.fn(), onload: null as unknown }
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -49,6 +50,27 @@ describe('openReportCardPrint', () => {
     openReportCardPrint(card, exam)
     expect(win.print).not.toHaveBeenCalled()
     ;(win.onload as () => void)()
+    expect(win.print).toHaveBeenCalledTimes(1)
+  })
+
+  it('writes no inline script, so it can run under a script-src self policy', () => {
+    const win = fakeWindow()
+    vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+    openReportCardPrint(card, exam)
+    const html = win.document.write.mock.calls[0][0] as string
+    expect(html).not.toMatch(/<script/i)
+    expect(html).not.toMatch(/\son[a-z]+\s*=/i)
+  })
+
+  it('wires the print button from this page', () => {
+    const win = fakeWindow()
+    vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
+    openReportCardPrint(card, exam)
+    expect(win.document.querySelector).toHaveBeenCalledWith('[data-print]')
+    const [event, handler] = win.button.addEventListener.mock.calls[0] as [string, () => void]
+    expect(event).toBe('click')
+    win.print.mockClear()
+    handler()
     expect(win.print).toHaveBeenCalledTimes(1)
   })
 

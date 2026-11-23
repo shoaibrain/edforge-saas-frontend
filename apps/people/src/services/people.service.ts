@@ -6,6 +6,7 @@
  */
 
 import { readApiError } from '@edforge/api-client/errors'
+import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import axios from 'axios'
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
 import type { AssignRoleDto } from '@aibrains/shared-types'
@@ -213,10 +214,14 @@ export async function listUsers(
 
 /**
  * Create a new user
- * POST /users
+ * POST /users (optional Idempotency-Key: a retry with the same key and body gets the first answer)
  */
-export async function createUser(data: CreateUserDto): Promise<UserResponseDto> {
-  return apiPost<UserResponseDto>('/users', data)
+export async function createUser(
+  data: CreateUserDto,
+  opts?: { idempotencyKey?: string }
+): Promise<UserResponseDto> {
+  const config = opts?.idempotencyKey ? { headers: { [IDEMPOTENCY_HEADER]: opts.idempotencyKey } } : undefined
+  return apiPost<UserResponseDto>('/users', data, config)
 }
 
 /**
