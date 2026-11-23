@@ -1352,7 +1352,8 @@ function SessionRowWithExamForm({
     },
     onError: (err: any) => {
       const apiBody = err?.response?.data
-      const errorCode = apiBody?.errorCode ?? apiBody?.response?.errorCode
+      // Sent as `errorCode` by the academic-years service today; `code` is the contract.
+      const errorCode = apiBody?.code ?? apiBody?.errorCode
       if (errorCode === 'EXAM_DATES_OUT_OF_TERM_RANGE') {
         setErrorMessage(
           `Exam dates must be inside the session range (${session.beginDate} – ${session.endDate}).`,

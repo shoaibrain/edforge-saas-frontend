@@ -238,7 +238,9 @@ export function SchoolWizard({ onCancel, onSuccess, initialLeaId, school }: Scho
       onSuccess()
     } catch (error: any) {
       const errorData = error?.response?.data
-      const errorCode = errorData?.errorCode
+      // The identity service sends this domain code as `errorCode` (schools.service), not `code`;
+      // read `code` first so the branch keeps working when the backend moves it.
+      const errorCode = errorData?.code ?? errorData?.errorCode
       const serverDetails = errorData?.details
 
       // Sprint C Gap 1/3 — PABSON gate rejection has its own errorCode and a

@@ -91,7 +91,7 @@ export function useCurrentAcademicYear(schoolId: string, enabled = true) {
     refetchOnWindowFocus: false,
     // Don't retry on 404 — new schools won't have a current academic year yet
     retry: (failureCount, error) => {
-      if (error?.message?.includes('404') || error?.message?.includes('not found')) return false
+      if ((error as { response?: { status?: number } } | null)?.response?.status === 404) return false
       return failureCount < 2
     },
   })

@@ -23,6 +23,8 @@ import {
   Avatar,
   Heading,
   Text,
+  isVersionConflict,
+  onVersionConflict,
 } from '@edforge/ui'
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
@@ -203,6 +205,10 @@ export default function AccountPage() {
       toast.success(t('account.profileUpdated'))
     },
     onError: (err: Error) => {
+      if (isVersionConflict(err)) {
+        void onVersionConflict(queryClient, [['user', user?.id]], t('common:conflict.reloaded'))
+        return
+      }
       toast.error(err.message || t('account.profileUpdateFailed'))
     },
   })

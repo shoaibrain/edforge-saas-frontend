@@ -792,6 +792,7 @@
       "positionTitle": "e.g., Lead Teacher"
     },
     "toasts": {
+      "endFailed": "Ending this assignment isn't working right now. It's a known issue being fixed; nothing was changed.",
       "created": "School assignment created successfully",
       "updated": "Assignment updated successfully",
       "removed": "Assignment removed successfully",

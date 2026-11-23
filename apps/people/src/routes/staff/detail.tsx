@@ -1066,8 +1066,10 @@ function AssignmentsTab({
         try {
             await removeAssignment.mutateAsync({ staffId, assignmentId })
             toast.success(t('assignments.toasts.removed'))
-        } catch {
-            toast.error(t('assignments.toasts.removeFailed'))
+        } catch (error) {
+            // Ending an assignment returns 500 until edforge#1527 ships; say so instead of a generic failure.
+            const status = (error as { response?: { status?: number } } | null)?.response?.status
+            toast.error(t(status !== undefined && status >= 500 ? 'assignments.toasts.endFailed' : 'assignments.toasts.removeFailed'))
         } finally {
             setRemovingId(null)
         }
