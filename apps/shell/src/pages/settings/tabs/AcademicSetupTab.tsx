@@ -13,6 +13,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import { Plus, AlertCircle, Lock, Star } from 'lucide-react'
 import type { School } from '@edforge/types'
 import type { CreateAcademicYearDto, UpdateAcademicYearDto } from '@aibrains/shared-types'
@@ -27,7 +28,10 @@ import {
   useLocaleHolidays,
   useCreateAcademicSession,
 } from '@/hooks/useCalendar'
-import { useBellSchedules, useCreateBellSchedule, useSetDefaultBellSchedule } from '@/hooks/useBellSchedules'
+import { useApplyBellSchedulePreset, useBellSchedules, useCreateBellSchedule } from '@/hooks/useBellSchedules'
+import { useWriteErrorToast } from '@/hooks/useWriteErrorToast'
+import { BellScheduleCard } from '@/components/settings/bell-schedule/BellScheduleCard'
+import { ClassPeriodsPanel } from '@/components/settings/bell-schedule/ClassPeriodsPanel'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { type DayOfWeek, dayToIndex } from '@/utils/localeDefaults'
 import { adToBS, BS_MONTH_NAMES_EN, schoolDateRangeParts, schoolToday } from '@edforge/date-utils'
@@ -64,56 +68,6 @@ interface WizardStepConfig {
   label: string
   completed: boolean
 }
-
-// ============================================================================
-// NEPAL BELL SCHEDULE PRESET
-// ============================================================================
-
-const NEPAL_PRESET = [
-  { name: 'Assembly', startTime: '10:00', endTime: '10:15', periodType: 'assembly', sortOrder: 0, isAcademic: false },
-  { name: 'Period 1', startTime: '10:15', endTime: '11:00', periodType: 'instructional', sortOrder: 1, isAcademic: true },
-  { name: 'Period 2', startTime: '11:00', endTime: '11:45', periodType: 'instructional', sortOrder: 2, isAcademic: true },
-  { name: 'Recess', startTime: '11:45', endTime: '12:00', periodType: 'recess', sortOrder: 3, isAcademic: false },
-  { name: 'Period 3', startTime: '12:00', endTime: '12:45', periodType: 'instructional', sortOrder: 4, isAcademic: true },
-  { name: 'Lunch', startTime: '12:45', endTime: '13:30', periodType: 'lunch', sortOrder: 5, isAcademic: false },
-  { name: 'Period 4', startTime: '13:30', endTime: '14:15', periodType: 'instructional', sortOrder: 6, isAcademic: true },
-  { name: 'Period 5', startTime: '14:15', endTime: '15:00', periodType: 'instructional', sortOrder: 7, isAcademic: true },
-  { name: 'Period 6', startTime: '15:00', endTime: '15:45', periodType: 'instructional', sortOrder: 8, isAcademic: true },
-] as const
-
-const ELEMENTARY_PRESET = [
-  { name: 'Homeroom', startTime: '08:00', endTime: '08:15', periodType: 'homeroom', sortOrder: 0, isAcademic: false },
-  { name: 'Period 1', startTime: '08:15', endTime: '09:00', periodType: 'instructional', sortOrder: 1, isAcademic: true },
-  { name: 'Period 2', startTime: '09:05', endTime: '09:50', periodType: 'instructional', sortOrder: 2, isAcademic: true },
-  { name: 'Recess', startTime: '09:50', endTime: '10:10', periodType: 'recess', sortOrder: 3, isAcademic: false },
-  { name: 'Period 3', startTime: '10:10', endTime: '10:55', periodType: 'instructional', sortOrder: 4, isAcademic: true },
-  { name: 'Lunch', startTime: '10:55', endTime: '11:35', periodType: 'lunch', sortOrder: 5, isAcademic: false },
-  { name: 'Period 4', startTime: '11:35', endTime: '12:20', periodType: 'instructional', sortOrder: 6, isAcademic: true },
-  { name: 'Period 5', startTime: '12:25', endTime: '13:10', periodType: 'instructional', sortOrder: 7, isAcademic: true },
-  { name: 'Period 6', startTime: '13:15', endTime: '14:00', periodType: 'instructional', sortOrder: 8, isAcademic: true },
-] as const
-
-const HIGH_SCHOOL_PRESET = [
-  { name: 'Period 1', startTime: '07:30', endTime: '08:20', periodType: 'instructional', sortOrder: 0, isAcademic: true },
-  { name: 'Period 2', startTime: '08:25', endTime: '09:15', periodType: 'instructional', sortOrder: 1, isAcademic: true },
-  { name: 'Period 3', startTime: '09:20', endTime: '10:10', periodType: 'instructional', sortOrder: 2, isAcademic: true },
-  { name: 'Advisory', startTime: '10:15', endTime: '10:45', periodType: 'advisory', sortOrder: 3, isAcademic: false },
-  { name: 'Period 4', startTime: '10:50', endTime: '11:40', periodType: 'instructional', sortOrder: 4, isAcademic: true },
-  { name: 'Lunch', startTime: '11:40', endTime: '12:20', periodType: 'lunch', sortOrder: 5, isAcademic: false },
-  { name: 'Period 5', startTime: '12:25', endTime: '13:15', periodType: 'instructional', sortOrder: 6, isAcademic: true },
-  { name: 'Period 6', startTime: '13:20', endTime: '14:10', periodType: 'instructional', sortOrder: 7, isAcademic: true },
-  { name: 'Period 7', startTime: '14:15', endTime: '15:05', periodType: 'instructional', sortOrder: 8, isAcademic: true },
-] as const
-
-// PABSON exam-day shift — mirrors the backend ARCHETYPE_BELL_PRESETS PABSON
-// exam_day preset (two long testing blocks + a midday break). TODO(bell-presets):
-// this + NEPAL_PRESET duplicate the backend registry; the planned registry-backed
-// template source removes them and the FE/BE drift with them.
-const NEPAL_EXAM_PRESET = [
-  { name: 'Morning Exam', startTime: '10:00', endTime: '13:00', periodType: 'instructional', sortOrder: 0, isAcademic: true },
-  { name: 'Lunch', startTime: '13:00', endTime: '14:00', periodType: 'lunch', sortOrder: 1, isAcademic: false },
-  { name: 'Afternoon Exam', startTime: '14:00', endTime: '16:00', periodType: 'instructional', sortOrder: 2, isAcademic: true },
-] as const
 
 // ============================================================================
 // SHARED UI
@@ -401,8 +355,8 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
           <BellScheduleStep
             schoolId={schoolId}
             bellSchedules={bellSchedules}
-            isNepal={localeDefaults.isNepal}
             activeYear={activeYear}
+            calendarSystem={schoolCalendarSystem}
           />
         )}
       </div>
@@ -2472,13 +2426,17 @@ function CalendarStep({ schoolId, activeYear, calendarStats, localeDefaults }: {
 // STEP 4: BELL SCHEDULE
 // ============================================================================
 
-function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
+function BellScheduleStep({ schoolId, bellSchedules, activeYear, calendarSystem }: {
   schoolId: string
   bellSchedules: any[]
-  isNepal: boolean
   activeYear: any
+  calendarSystem: string
 }) {
   const { t } = useTranslation('settings')
+  const onWriteError = useWriteErrorToast()
+  const canCreate = usePermission('create', 'scheduling', schoolId)
+  const canEdit = usePermission('edit', 'scheduling', schoolId)
+  const canDelete = usePermission('delete', 'scheduling', schoolId)
   // P1 — single predicate used by auto-promote-on-apply, the "no usable
   // default" banner, AND the setup/manage page mode (below).
   const hasRealDefaultBell = bellSchedules.some(
@@ -2490,18 +2448,15 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
   // default exists it's a management surface — templates + explainer collapse
   // behind their buttons so the schedule list is the focus. Overrides (null =
   // follow the data-driven default) let the operator re-open either on demand.
-  // Deriving from live `bellSchedules` rather than a useState captured at mount
-  // also fixes the stale-initial bug where the async-loading empty list left
-  // both panels expanded for schools that already had schedules.
   const isSetupMode = !hasRealDefaultBell
   const [showHowItWorksOverride, setShowHowItWorksOverride] = useState<boolean | null>(null)
   const showHowItWorks = showHowItWorksOverride ?? (bellSchedules.length === 0)
   const [showTemplatesOverride, setShowTemplatesOverride] = useState<boolean | null>(null)
-  const showTemplates = showTemplatesOverride ?? isSetupMode
+  const showTemplates = canCreate && (showTemplatesOverride ?? isSetupMode)
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
   const createBellSchedule = useCreateBellSchedule(schoolId)
-  const setDefaultBell = useSetDefaultBellSchedule(schoolId)
+  const applyPreset = useApplyBellSchedulePreset(schoolId)
 
   // Fetch school config for default period times
   const { data: schoolConfig } = useQuery<any>({
@@ -2513,92 +2468,69 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
   const defaultStartTime = schoolConfig?.startTime || '08:00'
   const defaultPeriodDuration = schoolConfig?.periodDuration || 45
 
-  const applyTemplate = (name: string, preset: readonly any[], dayType: 'regular' | 'testing' = 'regular') => {
-    createBellSchedule.mutate({
-      bellScheduleName: name,
-      dayType,
-      effectiveDate: schoolToday(),
-      // P1 — auto-promote when there is no *real* default yet. Pre-P1 this
-      // checked only `length === 0`, so applying Nepal Standard with a
-      // single-period "Regular Day" placeholder already present left the
-      // placeholder as the default. The backend's clear-old-when-set-new
-      // semantics handle the demotion safely.
-      isDefault: !hasRealDefaultBell,
-      isActive: true,
-      classPeriods: preset.map((p, i) => {
-        const [sh, sm] = p.startTime.split(':').map(Number)
-        const [eh, em] = p.endTime.split(':').map(Number)
-        return {
-          classPeriodName: p.name,
-          periodNumber: i,
-          periodType: p.periodType,
-          startTime: p.startTime,
-          endTime: p.endTime,
-          durationMinutes: (eh * 60 + em) - (sh * 60 + sm),
-          isAcademic: p.isAcademic,
-        }
-      }),
-    })
+  // The server picks the periods from the tenant's archetype.
+  const templates: { type: 'academic' | 'exam_day'; label: string; desc: string; primary: boolean }[] = [
+    {
+      type: 'academic',
+      label: t('academicSetup.bellSchedule.templates.academic.name'),
+      desc: t('academicSetup.bellSchedule.templates.academic.description'),
+      primary: true,
+    },
+    {
+      type: 'exam_day',
+      label: t('academicSetup.bellSchedule.templates.examDay.name'),
+      desc: t('academicSetup.bellSchedule.templates.examDay.description'),
+      primary: false,
+    },
+  ]
+
+  const applyTemplate = (type: 'academic' | 'exam_day') => {
+    applyPreset.mutate(
+      {
+        type,
+        effectiveDate: schoolToday(),
+        // P1 — auto-promote when there is no *real* default yet; the backend
+        // demotes the old default.
+        isDefault: type === 'academic' && !hasRealDefaultBell,
+      },
+      {
+        onSuccess: () => {
+          toast.success(t('academicSetup.bellSchedule.toasts.scheduleCreated'))
+          setShowTemplatesOverride(false)
+        },
+        onError: onWriteError,
+      },
+    )
   }
 
-  // Templates are governance-body-relevant only: a Nepal/PABSON school sees
-  // PABSON shifts, a US school sees the US shifts. Pre-this-change the US
-  // templates were shown to every school (isNepal only changed their *order*),
-  // which surfaced "Elementary Schedule (US)" on a Nepal PABSON pilot — noise
-  // and a wrong-governance-body signal. `isNepal` is the operative V1 signal
-  // (PABSON ⟺ Nepal); the registry-backed follow-up keys on archetype and
-  // sources these from the backend ARCHETYPE_BELL_PRESETS so name + structure
-  // match what school-create seeds.
-  const templates: {
-    key: string; name: string; label: string; desc: string; preset: readonly any[];
-    primary: boolean; dayType?: 'regular' | 'testing';
-  }[] = isNepal
-    ? [
-        {
-          key: 'nepal',
-          name: 'Nepal Standard (Sun–Fri)',
-          label: t('academicSetup.bellSchedule.templates.nepal.name'),
-          desc: t('academicSetup.bellSchedule.templates.nepal.description'),
-          preset: NEPAL_PRESET,
-          primary: true,
-        },
-        {
-          key: 'nepal-exam',
-          name: 'PABSON Exam Day',
-          label: t('academicSetup.bellSchedule.templates.nepalExam.name'),
-          desc: t('academicSetup.bellSchedule.templates.nepalExam.description'),
-          preset: NEPAL_EXAM_PRESET,
-          dayType: 'testing',
-          primary: false,
-        },
-      ]
-    : [
-        {
-          key: 'elementary',
-          name: 'Elementary Schedule (US)',
-          label: t('academicSetup.bellSchedule.templates.elementary.name'),
-          desc: t('academicSetup.bellSchedule.templates.elementary.description'),
-          preset: ELEMENTARY_PRESET,
-          primary: false,
-        },
-        {
-          key: 'highschool',
-          name: 'High School Schedule (US)',
-          label: t('academicSetup.bellSchedule.templates.highSchool.name'),
-          desc: t('academicSetup.bellSchedule.templates.highSchool.description'),
-          preset: HIGH_SCHOOL_PRESET,
-          primary: false,
-        },
-      ]
-
-  const periodTypeColors: Record<string, { bg: string; text: string }> = {
-    instructional: { bg: 'rgba(55,138,221,0.1)', text: '#378ADD' },
-    homeroom: { bg: 'rgba(127,119,221,0.1)', text: '#7F77DD' },
-    assembly: { bg: 'rgba(239,159,39,0.08)', text: '#EF9F27' },
-    lunch: { bg: 'rgba(29,158,117,0.08)', text: '#1D9E75' },
-    recess: { bg: 'rgba(239,159,39,0.08)', text: '#EF9F27' },
-    break: { bg: 'rgba(239,159,39,0.08)', text: '#EF9F27' },
-    advisory: { bg: 'rgba(127,119,221,0.1)', text: '#7F77DD' },
+  const createSchedule = () => {
+    if (!newName.trim()) return
+    const [h, m] = defaultStartTime.split(':').map(Number)
+    const end = h * 60 + m + defaultPeriodDuration
+    createBellSchedule.mutate({
+      bellScheduleName: newName.trim(),
+      dayType: 'regular',
+      effectiveDate: activeYear?.startDate?.split('T')[0] || schoolToday(),
+      // P1 — same auto-promote rule as applyTemplate.
+      isDefault: !hasRealDefaultBell,
+      isActive: true,
+      classPeriods: [{
+        classPeriodName: 'Period 1',
+        periodNumber: 0,
+        periodType: 'instructional',
+        startTime: defaultStartTime,
+        endTime: `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`,
+        durationMinutes: defaultPeriodDuration,
+        isAcademic: true,
+      }],
+    }, {
+      onSuccess: () => {
+        toast.success(t('academicSetup.bellSchedule.toasts.scheduleCreated'))
+        setShowCreateForm(false)
+        setNewName('')
+      },
+      onError: onWriteError,
+    })
   }
 
   return (
@@ -2608,14 +2540,16 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
           <h2 className="text-base font-bold text-[rgb(var(--text-primary))]">{t('schoolBellSchedule.title')}</h2>
           <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">{t('academicSetup.bellSchedule.description')}</p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => setShowTemplatesOverride(!showTemplates)} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.09)] bg-[rgba(255,255,255,0.05)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.08)]">
-            {t('academicSetup.bellSchedule.useTemplate')}
-          </button>
-          <button onClick={() => setShowCreateForm(true)} className="bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity">
-            <Plus className="w-3.5 h-3.5" /> {t('schoolBellSchedule.actions.newSchedule')}
-          </button>
-        </div>
+        {canCreate && (
+          <div className="flex gap-2">
+            <button onClick={() => setShowTemplatesOverride(!showTemplates)} className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.09)] bg-[rgba(255,255,255,0.05)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.08)]">
+              {t('academicSetup.bellSchedule.useTemplate')}
+            </button>
+            <button onClick={() => setShowCreateForm(true)} className="bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity">
+              <Plus className="w-3.5 h-3.5" /> {t('schoolBellSchedule.actions.newSchedule')}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* How it works — collapsible */}
@@ -2675,32 +2609,7 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
               {t('common.cancel')}
             </button>
             <button
-              onClick={() => {
-                if (!newName.trim()) return
-                createBellSchedule.mutate({
-                  bellScheduleName: newName.trim(),
-                  dayType: 'regular',
-                  effectiveDate: activeYear?.startDate?.split('T')[0] || schoolToday(),
-                  // P1 — same auto-promote rule as applyTemplate.
-                  isDefault: !hasRealDefaultBell,
-                  isActive: true,
-                  classPeriods: [{
-                    classPeriodName: 'Period 1',
-                    periodNumber: 0,
-                    periodType: 'instructional',
-                    startTime: defaultStartTime,
-                    endTime: (() => {
-                      const [h, m] = defaultStartTime.split(':').map(Number)
-                      const total = h * 60 + m + defaultPeriodDuration
-                      return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-                    })(),
-                    durationMinutes: defaultPeriodDuration,
-                    isAcademic: true,
-                  }],
-                }, {
-                  onSuccess: () => { setShowCreateForm(false); setNewName('') },
-                })
-              }}
+              onClick={createSchedule}
               disabled={!newName.trim() || createBellSchedule.isPending}
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] hover:opacity-90 disabled:opacity-50"
             >
@@ -2725,28 +2634,19 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
           </div>
         </div>
         <div className="p-4 space-y-2">
-          {templates.map(template => {
-            const alreadyApplied = bellSchedules.some((s: any) => s.bellScheduleName === template.name)
-            return (
-            <div key={template.key} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${
-              alreadyApplied
-                ? 'bg-[rgba(29,158,117,0.04)] border-[rgba(29,158,117,0.15)]'
-                : template.primary
-                  ? 'bg-[rgba(55,138,221,0.04)] border-[rgba(55,138,221,0.1)]'
-                  : 'bg-[rgba(255,255,255,0.02)] border-[rgba(255,255,255,0.06)]'
+          {templates.map(template => (
+            <div key={template.type} className={`flex items-center justify-between px-3 py-2.5 rounded-lg border ${
+              template.primary
+                ? 'bg-[rgba(55,138,221,0.04)] border-[rgba(55,138,221,0.1)]'
+                : 'bg-[rgba(255,255,255,0.02)] border-[rgba(255,255,255,0.06)]'
             }`}>
               <div>
                 <div className="text-xs font-semibold text-[rgb(var(--text-primary))]">{template.label}</div>
                 <div className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">{template.desc}</div>
               </div>
-              {alreadyApplied ? (
-                <span className="px-3 py-1.5 text-xs font-medium text-[#1D9E75]">
-                  {t('academicSetup.bellSchedule.applied')}
-                </span>
-              ) : (
               <button
-                onClick={() => applyTemplate(template.name, template.preset, template.dayType ?? 'regular')}
-                disabled={createBellSchedule.isPending}
+                onClick={() => applyTemplate(template.type)}
+                disabled={applyPreset.isPending}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
                   template.primary
                     ? 'bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] hover:opacity-90'
@@ -2755,10 +2655,8 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
               >
                 {t('academicSetup.actions.applyTemplate')}
               </button>
-              )}
             </div>
-            )
-          })}
+          ))}
         </div>
       </div>
       )}
@@ -2779,88 +2677,16 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
               </div>
             </div>
           )}
-          {bellSchedules.map((sched: any) => {
-            // C.5 — flag a default bell-schedule that's a single-period
-            // placeholder (e.g. "Regular Day"). The backend C.4 predicate
-            // rejects such rows from satisfying the bell_schedule activation
-            // gate, so giving the operator a visible cue here lets them fix
-            // it before they hit the activation refusal. Predicate mirrors
-            // backend exactly: isDefault && periodCount <= 1.
-            const isPlaceholderDefault = sched.isDefault && getPeriodCount(sched) <= 1
-            return (
-            <div key={sched.bellScheduleId || sched.id} className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg overflow-hidden">
-              <div className="px-3 py-2.5 flex items-center justify-between border-b border-[rgba(255,255,255,0.04)]">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-[rgb(var(--text-primary))]">{sched.bellScheduleName || sched.name}</span>
-                  {sched.isDefault && (
-                    <span className="text-xs font-medium px-1.5 py-px rounded bg-[rgba(29,158,117,0.08)] text-[#1D9E75] border border-[rgba(29,158,117,0.2)]">
-                      {t('schoolBellSchedule.badges.default')}
-                    </span>
-                  )}
-                  {isPlaceholderDefault && (
-                    <span
-	                      data-testid="bell-schedule-placeholder-chip"
-	                      title={t('academicSetup.bellSchedule.placeholderTooltip')}
-	                      className="text-xs font-medium px-1.5 py-px rounded bg-[rgba(239,159,39,0.12)] text-[#EF9F27] border border-[rgba(239,159,39,0.35)]"
-	                    >
-	                      {t('academicSetup.bellSchedule.placeholderChip')}
-	                    </span>
-	                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  {/* P1 — "Set as default" only appears on rows that aren't already
-                      the default AND have a real schedule shape (multi-period).
-                      Without the periodCount guard, the operator could promote a
-                      placeholder, which the backend C.4 gate would still refuse. */}
-                  {!sched.isDefault && getPeriodCount(sched) > 1 && (
-                    <button
-                      data-testid="bell-schedule-set-default-button"
-                      type="button"
-                      onClick={() => {
-                        const id = sched.bellScheduleId || sched.id
-                        if (id) setDefaultBell.mutate(id)
-                      }}
-                      disabled={setDefaultBell.isPending}
-                      className="text-xs font-medium px-2 py-0.5 rounded bg-[rgba(29,158,117,0.08)] text-[#1D9E75] border border-[rgba(29,158,117,0.25)] hover:bg-[rgba(29,158,117,0.14)] disabled:opacity-50 transition-colors"
-                    >
-                      {t('schoolBellSchedule.actions.setAsDefault')}
-                    </button>
-                  )}
-                  <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                    {sched.dayType
-                      ? t(`schoolBellSchedule.dayTypes.${sched.dayType}.label`, { defaultValue: sched.dayType })
-                      : t('schoolBellSchedule.dayTypes.regular.label')}
-                  </span>
-                </div>
-              </div>
-              {(sched.classPeriods || sched.periods)?.length > 0 && (
-                <div className="py-1.5">
-                  {(sched.classPeriods || sched.periods).map((period: any, idx: number) => {
-                    const colors = periodTypeColors[period.periodType] || periodTypeColors.instructional
-                    return (
-                      <div key={idx} className="flex items-center gap-2.5 px-3 py-1.5">
-                        <span
-                          // allow-presentation-style: period-type dot is data-driven (colors.text)
-                          className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                          style={{ background: colors.text }}
-                        />
-                        <span className="text-xs text-[rgb(var(--text-secondary))] min-w-20">{period.classPeriodName || period.name}</span>
-                        <span className="text-xs text-[rgb(var(--text-tertiary))] tabular-nums">{period.startTime} – {period.endTime}</span>
-                        <span
-                          // allow-presentation-style: period-type chip colors are data-driven (colors)
-                          className="text-xs font-medium px-1.5 py-px rounded ml-auto"
-                          style={{ background: colors.bg, color: colors.text }}
-                        >
-                          {t(`schoolBellSchedule.periodTypes.${period.periodType}.label`, { defaultValue: period.periodType })}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-            )
-          })}
+          {bellSchedules.map((sched: any) => (
+            <BellScheduleCard
+              key={sched.bellScheduleId}
+              schoolId={schoolId}
+              schedule={sched}
+              calendarSystem={calendarSystem}
+              canEdit={canEdit}
+              canDelete={canDelete}
+            />
+          ))}
         </div>
       ) : (
         <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl">
@@ -2872,12 +2698,16 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
             <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-72 mx-auto leading-relaxed mb-4">
               {t('academicSetup.bellSchedule.emptyDescription')}
             </p>
-            <button className="bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
-              {t('academicSetup.bellSchedule.createFirstSchedule')}
-            </button>
+            {canCreate && (
+              <button onClick={() => setShowCreateForm(true)} className="bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity">
+                {t('academicSetup.bellSchedule.createFirstSchedule')}
+              </button>
+            )}
           </div>
         </div>
       )}
+
+      <ClassPeriodsPanel schoolId={schoolId} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} />
     </div>
   )
 }

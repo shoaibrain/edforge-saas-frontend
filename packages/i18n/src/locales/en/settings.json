@@ -922,7 +922,6 @@
       "createHint": "Create an empty schedule, then add periods to it. Or use a template above to start with pre-built periods.",
       "createSchedule": "Create Schedule",
       "templateHint": "Pre-built schedules — edit after applying",
-      "applied": "✓ Applied",
       "noDefaultTitle": "No usable default bell schedule.",
       "noDefaultDescription": "Activation will be refused until a real (multi-period) schedule is marked as the school's default. Use",
       "placeholderTooltip": "This default schedule has only one period. Set a real schedule before activating the academic year.",
@@ -931,59 +930,53 @@
       "emptyDescription": "Apply a template above or create your first schedule to define how each type of school day is structured.",
       "createFirstSchedule": "+ Create First Schedule",
       "templates": {
-        "nepal": {
-          "name": "Nepal Standard (Sun–Fri)",
-          "description": "9 periods · 10:00 AM – 3:45 PM · Includes assembly, lunch, recess"
+        "academic": {
+          "name": "Standard school day",
+          "description": "Your school group’s usual periods, breaks and lunch"
         },
-        "nepalExam": {
-          "name": "PABSON Exam Day",
-          "description": "2 exam blocks · 10:00 AM – 4:00 PM · Morning & afternoon exams"
-        },
-        "elementary": {
-          "name": "Elementary Schedule (US)",
-          "description": "9 periods · 8:00 AM – 2:00 PM · Includes homeroom, recess, lunch"
-        },
-        "highSchool": {
-          "name": "High School Schedule (US)",
-          "description": "9 periods · 7:30 AM – 3:05 PM · Includes advisory and lunch"
+        "examDay": {
+          "name": "Exam day",
+          "description": "Long exam blocks with a break between them"
         }
-      }
+      },
+      "toasts": {
+        "scheduleCreated": "Bell schedule created",
+        "scheduleSaved": "Bell schedule saved",
+        "scheduleDeleted": "Bell schedule deleted",
+        "periodSaved": "Period saved",
+        "periodDeleted": "Period deleted"
+      },
+      "editSchedule": "Edit {{name}}",
+      "deleteSchedule": "Delete {{name}}",
+      "editPeriod": "Edit {{name}}",
+      "deletePeriod": "Delete {{name}}",
+      "confirmDeletePeriod": "Remove {{name}} from {{schedule}}? This can't be undone.",
+      "confirmDeleteSchedule": "Delete the {{name}} schedule and its periods? A schedule used on calendar days can't be deleted. This can't be undone."
+    },
+    "classPeriods": {
+      "title": "Class periods",
+      "description": "The time slots classes are timetabled into, kept apart from the bell schedules above.",
+      "refused": "Your role can't view class periods.",
+      "empty": "No class periods yet.",
+      "confirmDelete": "Delete {{name}}? This can't be undone."
     }
   },
   "schoolBellSchedule": {
     "title": "Bell Schedule",
-    "description": "Define how each type of school day is structured",
     "actions": {
       "startFromTemplate": "Start from Template",
       "newSchedule": "New Schedule",
       "addPeriod": "Add Period",
-      "setAsDefault": "Set as default",
-      "createFromExisting": "Create from Existing",
-      "addFirstPeriod": "Add First Period",
-      "createFirstSchedule": "Create First Schedule"
+      "setAsDefault": "Set as default"
     },
     "validation": {
-      "periodNameRequired": "Period name is required",
-      "endAfterStart": "End time must be after start time",
-      "scheduleNameRequired": "Schedule name is required",
-      "effectiveDateRequired": "Effective date is required"
-    },
-    "toasts": {
-      "templateFailed": "Failed to apply template",
-      "createdFromExisting": "Created schedule from existing periods"
+      "endAfterStart": "End time must be after start time"
     },
     "badges": {
-      "academic": "academic",
-      "default": "Default",
-      "inactive": "Inactive"
-    },
-    "examples": {
-      "regularDay": "Regular Day"
+      "default": "Default"
     },
     "howItWorks": {
       "title": "How bell schedules work",
-      "scheduleEqualsDay": "bell schedule = the whole day",
-      "periodsInsideSchedule": "= time slots (periods) inside the schedule",
       "steps": {
         "create": {
           "label": "Create a schedule",
@@ -999,30 +992,6 @@
         }
       }
     },
-    "summary": {
-      "effective": "Effective {{date}}",
-      "periodCount": "{{count}} period",
-      "periodCount_other": "{{count}} periods",
-      "instructionalTime": "{{duration}} instructional",
-      "otherTime": "{{duration}} other"
-    },
-    "migration": {
-      "title": "You have {{count}} class period",
-      "title_other": "You have {{count}} class periods",
-      "description": "Create a bell schedule to organize them into a named schedule (e.g., Regular Day, Early Release)."
-    },
-    "empty": {
-      "noPeriodsTitle": "No Periods Yet",
-      "getStartedTitle": "Get Started with Bell Schedules",
-      "noPeriodsDescription": "The \"{{schedule}}\" schedule doesn't have any time blocks yet. Add periods to define when each class, lunch, and activity happens during this type of school day.",
-      "getStartedDescription": "Bell schedules define how your school day is structured. Start by creating a schedule (like \"Regular Day\"), then add periods to it (like \"Period 1: 8:00–8:50\", \"Lunch: 11:30–12:00\"). You can create multiple schedules for different day types.",
-      "selectScheduleDescription": "Select a schedule above to view and manage its periods, or create a new schedule.",
-      "tip": "Tip: Most schools have 6–9 periods including homeroom, classes, lunch, and passing time."
-    },
-    "list": {
-      "gap": "{{minutes}}m gap",
-      "duration": "{{minutes}} min"
-    },
     "periodForm": {
       "editTitle": "Edit Period",
       "addTitle": "Add Period",
@@ -1034,131 +1003,76 @@
       "periodNamePlaceholder": "e.g., Period 1, Homeroom, Lunch",
       "startTime": "Start Time",
       "endTime": "End Time",
-      "durationPreview": "Duration: {{minutes}} minutes",
       "periodType": "Period Type",
-      "periodTypePlaceholder": "Select period type",
-      "sortOrder": "Sort Order",
-      "academic": "Academic (counts toward instructional hours)",
-      "description": "Description",
-      "descriptionPlaceholder": "Optional description",
-      "whatIsPeriodTitle": "What is a period?",
-      "whatIsPeriodPrefix": "A period is a",
-      "singleTimeSlot": "single time slot",
-      "whatIsPeriodSuffix": "inside a bell schedule — one block in the school day. \"Academic\" periods (classes, labs) count toward required instructional hours. Non-academic periods (lunch, recess, passing time) do not."
-    },
-    "templates": {
-      "title": "Start from Template",
-      "existingWarning": "This will create a new bell schedule alongside your existing ones.",
-      "elementary": {
-        "title": "Elementary Schedule",
-        "description": "9 periods · 8:00 AM - 2:00 PM · Includes homeroom, recess, lunch"
-      },
-      "highSchool": {
-        "title": "High School Schedule",
-        "description": "9 periods · 7:30 AM - 3:05 PM · Includes advisory and lunch"
-      }
+      "academic": "Academic (counts toward instructional hours)"
     },
     "deletePeriod": {
-      "title": "Delete Period",
-      "scheduleDescription": "Are you sure you want to remove this period from the schedule?",
-      "standaloneDescription": "Are you sure you want to delete this class period? Sections referencing it will lose their period assignment."
+      "title": "Delete Period"
     },
     "scheduleForm": {
       "editTitle": "Edit Schedule",
       "newTitle": "New Bell Schedule",
       "editDescription": "Update this schedule's settings.",
-      "newDescription": "Name your school day type, then add periods to it.",
       "scheduleName": "Schedule Name",
-      "scheduleNamePlaceholder": "e.g., Regular Day",
       "dayType": "Day Type",
-      "dayTypePlaceholder": "Select day type",
-      "alternateDayName": "Alternate Day Name",
-      "alternateDayNamePlaceholder": "e.g., A Day, B Day",
-      "effectiveDate": "Effective Date",
-      "endDate": "End Date",
-      "setAsDefault": "Set as default schedule",
-      "description": "Description",
-      "descriptionPlaceholder": "Optional description",
-      "whatIsScheduleTitle": "What is a bell schedule?",
-      "whatIsSchedulePrefix": "A bell schedule is your school's",
-      "dailyTimetable": "daily timetable",
-      "whatIsScheduleSuffix": "for a type of day. After creating it, you add individual time slots (periods) to it:",
-      "exampleScheduleHint": "← this is a bell schedule"
+      "effectiveDate": "Effective Date"
     },
     "deleteSchedule": {
-      "title": "Delete Schedule",
-      "description": "This will remove the bell schedule and all its period configurations. Calendar dates referencing this schedule will need to be reassigned."
+      "title": "Delete Schedule"
     },
     "periodTypes": {
       "instructional": {
-        "label": "Instructional",
-        "description": "Regular class period"
+        "label": "Instructional"
       },
       "homeroom": {
-        "label": "Homeroom",
-        "description": "Morning check-in"
+        "label": "Homeroom"
       },
       "lunch": {
-        "label": "Lunch",
-        "description": "Lunch break"
+        "label": "Lunch"
       },
       "recess": {
-        "label": "Recess",
-        "description": "Outdoor break"
+        "label": "Recess"
       },
       "passing": {
-        "label": "Passing",
-        "description": "Between classes"
+        "label": "Passing"
       },
       "advisory": {
-        "label": "Advisory",
-        "description": "Student advisory"
+        "label": "Advisory"
       },
       "assembly": {
-        "label": "Assembly",
-        "description": "School assembly"
+        "label": "Assembly"
       },
       "study_hall": {
-        "label": "Study Hall",
-        "description": "Supervised study"
+        "label": "Study Hall"
       },
       "extracurricular": {
-        "label": "Extracurricular",
-        "description": "After-school activity"
+        "label": "Extracurricular"
       },
       "break": {
-        "label": "Break",
-        "description": "Short break"
+        "label": "Break"
       }
     },
     "dayTypes": {
       "regular": {
-        "label": "Regular",
-        "description": "Standard school day"
+        "label": "Regular"
       },
       "early_release": {
-        "label": "Early Release",
-        "description": "Shortened afternoon"
+        "label": "Early Release"
       },
       "late_start": {
-        "label": "Late Start",
-        "description": "Delayed morning start"
+        "label": "Late Start"
       },
       "assembly": {
-        "label": "Assembly",
-        "description": "Assembly schedule"
+        "label": "Assembly"
       },
       "testing": {
-        "label": "Testing",
-        "description": "Testing day schedule"
+        "label": "Testing"
       },
       "half_day": {
-        "label": "Half Day",
-        "description": "Half day schedule"
+        "label": "Half Day"
       },
       "special": {
-        "label": "Special",
-        "description": "Special schedule"
+        "label": "Special"
       }
     }
   },

@@ -16,8 +16,10 @@ import {
   updateBellSchedule,
   deleteBellSchedule,
   setDefaultBellSchedule,
+  applyBellSchedulePreset,
 } from '../services/bell-schedule.service'
 import type {
+  ApplyBellSchedulePresetDto,
   BellScheduleListResponseDto,
   BellScheduleResponseDto,
   CreateBellScheduleDto,
@@ -71,10 +73,6 @@ export function useCreateBellSchedule(schoolId: string) {
       data.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, data)) : createBellSchedule(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
-      toast.success('Bell schedule created')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -87,10 +85,6 @@ export function useUpdateBellSchedule(schoolId: string) {
       updateBellSchedule(schoolId, bellScheduleId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
-      toast.success('Bell schedule updated')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -102,10 +96,18 @@ export function useDeleteBellSchedule(schoolId: string) {
     mutationFn: (bellScheduleId: string) => deleteBellSchedule(schoolId, bellScheduleId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
-      toast.success('Bell schedule deleted')
     },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
+  })
+}
+
+export function useApplyBellSchedulePreset(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: ApplyBellSchedulePresetDto) =>
+      data.isDefault ? retrySingleHolder(() => applyBellSchedulePreset(schoolId, data)) : applyBellSchedulePreset(schoolId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
     },
   })
 }

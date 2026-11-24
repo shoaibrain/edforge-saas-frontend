@@ -7,6 +7,7 @@
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
 import type {
+  ApplyBellSchedulePresetDto,
   BellScheduleResponseDto,
   BellScheduleListResponseDto,
   CreateBellScheduleDto,
@@ -63,6 +64,17 @@ export async function setDefaultBellSchedule(
   )
 }
 
+/** The tenant's archetype picks the preset's periods on the server. */
+export async function applyBellSchedulePreset(
+  schoolId: string,
+  data: ApplyBellSchedulePresetDto
+): Promise<BellScheduleResponseDto> {
+  return apiPost<BellScheduleResponseDto, ApplyBellSchedulePresetDto>(
+    `/schools/${schoolId}/bell-schedules/preset`,
+    data
+  )
+}
+
 // ============================================================================
 // CONVENIENCE EXPORT
 // ============================================================================
@@ -73,5 +85,6 @@ export const bellScheduleService = {
   createBellSchedule,
   updateBellSchedule,
   deleteBellSchedule,
+  applyBellSchedulePreset,
   setDefaultBellSchedule,
 }

@@ -8,7 +8,7 @@ import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePermission } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
-import { isRefusal, readApiError } from '@edforge/api-client'
+import { isRefusal } from '@edforge/api-client'
 import type { CreateDepartmentDto, Department, UpdateDepartmentDto } from '@edforge/types'
 import type { CreateLocationDto, LocationResponseDto, LocationType, UpdateLocationDto } from '@aibrains/shared-types'
 import { tenantService } from '@/services/tenant.service'
@@ -18,6 +18,8 @@ import {
   useUpdateLocation,
   useDeleteLocation,
 } from '@/hooks/useLocations'
+import { useWriteErrorToast } from '@/hooks/useWriteErrorToast'
+import { ConfirmDeleteModal } from '@/components/settings/ConfirmDeleteModal'
 import {
   Button,
   Checkbox,
@@ -98,11 +100,6 @@ function roomChanges(room: LocationResponseDto, form: RoomFormState): UpdateLoca
   return changes
 }
 
-function useWriteError() {
-  const { t } = useTranslation('settings')
-  return (err: unknown) => toast.error(isRefusal(err) ? t('common.refused') : readApiError(err).message)
-}
-
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -135,7 +132,7 @@ const EMPTY_DEPARTMENT_FORM: DepartmentForm = { name: '', code: '', description:
 function DepartmentsColumn({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('settings')
   const queryClient = useQueryClient()
-  const onWriteError = useWriteError()
+  const onWriteError = useWriteErrorToast()
   const canCreate = usePermission('create', 'departments', schoolId)
   const canEdit = usePermission('edit', 'departments', schoolId)
   const canDelete = usePermission('delete', 'departments', schoolId)
@@ -378,26 +375,14 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
         </form>
       </Modal>
 
-      <Modal
+      <ConfirmDeleteModal
         open={deleting !== null}
-        onClose={() => setDeleting(null)}
         title={t('schoolDepartments.delete.title')}
-        size="sm"
-      >
-        <p className="text-sm text-[rgb(var(--text-secondary))]">
-          {t('schoolDepartments.delete.confirm', { name: deleting?.name ?? '' })}
-        </p>
-        <ModalFooter>
-          <Button variant="ghost" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button>
-          <Button
-            variant="danger"
-            isLoading={deleteMutation.isPending}
-            onClick={() => deleting && deleteMutation.mutate(deleting.id)}
-          >
-            {t('common.delete')}
-          </Button>
-        </ModalFooter>
-      </Modal>
+        message={t('schoolDepartments.delete.confirm', { name: deleting?.name ?? '' })}
+        isPending={deleteMutation.isPending}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => deleting && deleteMutation.mutate(deleting.id)}
+      />
     </div>
   )
 }
@@ -408,7 +393,7 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
 
 function RoomsColumn({ schoolId }: { schoolId: string }) {
   const { t } = useTranslation('settings')
-  const onWriteError = useWriteError()
+  const onWriteError = useWriteErrorToast()
   const canCreate = usePermission('create', 'scheduling', schoolId)
   const canEdit = usePermission('edit', 'scheduling', schoolId)
   const canDelete = usePermission('delete', 'scheduling', schoolId)
@@ -662,22 +647,14 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
         </DrawerFooter>
       </Drawer>
 
-      <Modal
+      <ConfirmDeleteModal
         open={deleting !== null}
-        onClose={() => setDeleting(null)}
         title={t('schoolRooms.delete.title')}
-        size="sm"
-      >
-        <p className="text-sm text-[rgb(var(--text-secondary))]">
-          {t('schoolRooms.delete.confirm', { room: deleting?.roomNumber ?? '' })}
-        </p>
-        <ModalFooter>
-          <Button variant="ghost" onClick={() => setDeleting(null)}>{t('common.cancel')}</Button>
-          <Button variant="danger" isLoading={deleteMutation.isPending} onClick={handleDelete}>
-            {t('common.delete')}
-          </Button>
-        </ModalFooter>
-      </Modal>
+        message={t('schoolRooms.delete.confirm', { room: deleting?.roomNumber ?? '' })}
+        isPending={deleteMutation.isPending}
+        onCancel={() => setDeleting(null)}
+        onConfirm={handleDelete}
+      />
     </div>
   )
 }

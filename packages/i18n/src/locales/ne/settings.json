@@ -922,7 +922,6 @@
       "createHint": "खाली तालिका सिर्जना गरेर त्यसमा अवधि थप्नुहोस्। वा माथिको टेम्प्लेट प्रयोग गरी तयार अवधिबाट सुरु गर्नुहोस्।",
       "createSchedule": "तालिका सिर्जना गर्नुहोस्",
       "templateHint": "तयार तालिकाहरू — लागू गरेपछि सम्पादन गर्नुहोस्",
-      "applied": "✓ लागू भयो",
       "noDefaultTitle": "प्रयोगयोग्य पूर्वनिर्धारित बेल तालिका छैन।",
       "noDefaultDescription": "वास्तविक (बहु-अवधि) तालिका विद्यालयको पूर्वनिर्धारित नभएसम्म सक्रियता अस्वीकार हुनेछ। प्रयोग गर्नुहोस्",
       "placeholderTooltip": "यो पूर्वनिर्धारित तालिकामा एक मात्र अवधि छ। शैक्षिक वर्ष सक्रिय गर्नुअघि वास्तविक तालिका सेट गर्नुहोस्।",
@@ -931,59 +930,53 @@
       "emptyDescription": "माथिको टेम्प्लेट लागू गर्नुहोस् वा प्रत्येक प्रकारको विद्यालय दिन कसरी संरचित हुन्छ परिभाषित गर्न पहिलो तालिका सिर्जना गर्नुहोस्।",
       "createFirstSchedule": "+ पहिलो तालिका सिर्जना गर्नुहोस्",
       "templates": {
-        "nepal": {
-          "name": "नेपाल मानक (आइत–शुक्र)",
-          "description": "९ अवधि · बिहान १०:०० – दिउँसो ३:४५ · सभा, खाजा, विश्राम सहित"
+        "academic": {
+          "name": "सामान्य विद्यालय दिन",
+          "description": "तपाईंको विद्यालय समूहका सामान्य घण्टी, विश्राम र खाजा"
         },
-        "nepalExam": {
-          "name": "PABSON परीक्षा दिन",
-          "description": "२ परीक्षा ब्लक · बिहान १०:०० – अपराह्न ४:०० · बिहान र दिउँसो परीक्षा"
-        },
-        "elementary": {
-          "name": "Elementary Schedule (US)",
-          "description": "९ अवधि · बिहान ८:०० – दिउँसो २:०० · होमरूम, विश्राम, खाजा सहित"
-        },
-        "highSchool": {
-          "name": "High School Schedule (US)",
-          "description": "९ अवधि · बिहान ७:३० – दिउँसो ३:०५ · एड्भाइजरी र खाजा सहित"
+        "examDay": {
+          "name": "परीक्षा दिन",
+          "description": "बीचमा विश्रामसहित लामा परीक्षा खण्ड"
         }
-      }
+      },
+      "toasts": {
+        "scheduleCreated": "घण्टी तालिका बनाइयो",
+        "scheduleSaved": "घण्टी तालिका सेभ गरियो",
+        "scheduleDeleted": "घण्टी तालिका हटाइयो",
+        "periodSaved": "घण्टी सेभ गरियो",
+        "periodDeleted": "घण्टी हटाइयो"
+      },
+      "editSchedule": "{{name}} सम्पादन गर्नुहोस्",
+      "deleteSchedule": "{{name}} हटाउनुहोस्",
+      "editPeriod": "{{name}} सम्पादन गर्नुहोस्",
+      "deletePeriod": "{{name}} हटाउनुहोस्",
+      "confirmDeletePeriod": "{{schedule}} बाट {{name}} हटाउने? यो फिर्ता गर्न सकिँदैन।",
+      "confirmDeleteSchedule": "{{name}} तालिका र यसका घण्टीहरू हटाउने? पात्रोका दिनमा प्रयोग भएको तालिका हटाउन मिल्दैन। यो फिर्ता गर्न सकिँदैन।"
+    },
+    "classPeriods": {
+      "title": "कक्षा घण्टीहरू",
+      "description": "कक्षाहरू तालिकामा राखिने समय, माथिका घण्टी तालिकाभन्दा अलग।",
+      "refused": "तपाईंको भूमिकाले कक्षा घण्टीहरू हेर्न मिल्दैन।",
+      "empty": "अहिलेसम्म कक्षा घण्टी छैन।",
+      "confirmDelete": "{{name}} हटाउने? यो फिर्ता गर्न सकिँदैन।"
     }
   },
   "schoolBellSchedule": {
     "title": "बेल तालिका",
-    "description": "प्रत्येक प्रकारको विद्यालय दिन कसरी संरचित हुन्छ परिभाषित गर्नुहोस्",
     "actions": {
       "startFromTemplate": "टेम्प्लेटबाट सुरु गर्नुहोस्",
       "newSchedule": "नयाँ तालिका",
       "addPeriod": "अवधि थप्नुहोस्",
-      "setAsDefault": "पूर्वनिर्धारित बनाउनुहोस्",
-      "createFromExisting": "अहिलेकोबाट सिर्जना गर्नुहोस्",
-      "addFirstPeriod": "पहिलो अवधि थप्नुहोस्",
-      "createFirstSchedule": "पहिलो तालिका सिर्जना गर्नुहोस्"
+      "setAsDefault": "पूर्वनिर्धारित बनाउनुहोस्"
     },
     "validation": {
-      "periodNameRequired": "अवधिको नाम आवश्यक छ",
-      "endAfterStart": "अन्त्य समय सुरु समयपछि हुनुपर्छ",
-      "scheduleNameRequired": "तालिकाको नाम आवश्यक छ",
-      "effectiveDateRequired": "लागू मिति आवश्यक छ"
-    },
-    "toasts": {
-      "templateFailed": "टेम्प्लेट लागू गर्न असफल भयो",
-      "createdFromExisting": "अहिलेका अवधिबाट तालिका सिर्जना भयो"
+      "endAfterStart": "अन्त्य समय सुरु समयपछि हुनुपर्छ"
     },
     "badges": {
-      "academic": "शैक्षिक",
-      "default": "पूर्वनिर्धारित",
-      "inactive": "निष्क्रिय"
-    },
-    "examples": {
-      "regularDay": "Regular Day"
+      "default": "पूर्वनिर्धारित"
     },
     "howItWorks": {
       "title": "बेल तालिकाले कसरी काम गर्छ",
-      "scheduleEqualsDay": "बेल तालिका = पूरा दिन",
-      "periodsInsideSchedule": "= तालिकाभित्रका समय खण्डहरू (अवधि)",
       "steps": {
         "create": {
           "label": "तालिका सिर्जना गर्नुहोस्",
@@ -999,30 +992,6 @@
         }
       }
     },
-    "summary": {
-      "effective": "{{date}} देखि लागू",
-      "periodCount": "{{count}} अवधि",
-      "periodCount_other": "{{count}} अवधिहरू",
-      "instructionalTime": "{{duration}} शिक्षण",
-      "otherTime": "{{duration}} अन्य"
-    },
-    "migration": {
-      "title": "तपाईंसँग {{count}} कक्षा अवधि छ",
-      "title_other": "तपाईंसँग {{count}} कक्षा अवधिहरू छन्",
-      "description": "ती अवधिहरूलाई नाम भएको तालिकामा व्यवस्थित गर्न बेल तालिका सिर्जना गर्नुहोस् (जस्तै, Regular Day, Early Release)।"
-    },
-    "empty": {
-      "noPeriodsTitle": "अहिलेसम्म अवधि छैन",
-      "getStartedTitle": "बेल तालिकाबाट सुरु गर्नुहोस्",
-      "noPeriodsDescription": "\"{{schedule}}\" तालिकामा अझै समय खण्ड छैन। यस प्रकारको विद्यालय दिनमा कक्षा, खाजा, र गतिविधि कहिले हुन्छ परिभाषित गर्न अवधि थप्नुहोस्।",
-      "getStartedDescription": "बेल तालिकाले विद्यालय दिन कसरी संरचित हुन्छ परिभाषित गर्छ। तालिका सिर्जना गरेर सुरु गर्नुहोस् (जस्तै \"Regular Day\"), त्यसपछि अवधि थप्नुहोस् (जस्तै \"Period 1: 8:00–8:50\", \"Lunch: 11:30–12:00\")। फरक दिनका लागि धेरै तालिका बनाउन सकिन्छ।",
-      "selectScheduleDescription": "अवधि हेर्न र व्यवस्थापन गर्न माथिबाट तालिका छान्नुहोस्, वा नयाँ तालिका सिर्जना गर्नुहोस्।",
-      "tip": "सुझाव: धेरै विद्यालयमा होमरूम, कक्षा, खाजा, र पासिङ समय सहित ६–९ अवधि हुन्छन्।"
-    },
-    "list": {
-      "gap": "{{minutes}} मिनेट अन्तर",
-      "duration": "{{minutes}} मिनेट"
-    },
     "periodForm": {
       "editTitle": "अवधि सम्पादन गर्नुहोस्",
       "addTitle": "अवधि थप्नुहोस्",
@@ -1034,131 +1003,76 @@
       "periodNamePlaceholder": "जस्तै, Period 1, Homeroom, Lunch",
       "startTime": "सुरु समय",
       "endTime": "अन्त्य समय",
-      "durationPreview": "अवधि: {{minutes}} मिनेट",
       "periodType": "अवधि प्रकार",
-      "periodTypePlaceholder": "अवधि प्रकार छान्नुहोस्",
-      "sortOrder": "क्रम",
-      "academic": "शैक्षिक (शिक्षण घण्टामा गणना हुन्छ)",
-      "description": "विवरण",
-      "descriptionPlaceholder": "वैकल्पिक विवरण",
-      "whatIsPeriodTitle": "अवधि के हो?",
-      "whatIsPeriodPrefix": "अवधि भनेको",
-      "singleTimeSlot": "एक समय खण्ड",
-      "whatIsPeriodSuffix": "हो जुन बेल तालिकाभित्र हुन्छ — विद्यालय दिनको एक ब्लक। \"शैक्षिक\" अवधिहरू (कक्षा, ल्याब) आवश्यक शिक्षण घण्टामा गणना हुन्छन्। गैर-शैक्षिक अवधिहरू (खाजा, विश्राम, पासिङ समय) गणना हुँदैनन्।"
-    },
-    "templates": {
-      "title": "टेम्प्लेटबाट सुरु गर्नुहोस्",
-      "existingWarning": "यसले अहिलेका तालिकासँगै नयाँ बेल तालिका सिर्जना गर्नेछ।",
-      "elementary": {
-        "title": "प्राथमिक तालिका",
-        "description": "९ अवधि · बिहान ८:०० - दिउँसो २:०० · होमरूम, विश्राम, खाजा सहित"
-      },
-      "highSchool": {
-        "title": "माध्यमिक तालिका",
-        "description": "९ अवधि · बिहान ७:३० - दिउँसो ३:०५ · एड्भाइजरी र खाजा सहित"
-      }
+      "academic": "शैक्षिक (शिक्षण घण्टामा गणना हुन्छ)"
     },
     "deletePeriod": {
-      "title": "अवधि मेटाउनुहोस्",
-      "scheduleDescription": "के तपाईं यो अवधि तालिकाबाट हटाउन चाहनुहुन्छ?",
-      "standaloneDescription": "के तपाईं यो कक्षा अवधि मेटाउन चाहनुहुन्छ? यसलाई प्रयोग गर्ने सेक्सनहरूले अवधि असाइनमेन्ट गुमाउनेछन्।"
+      "title": "अवधि मेटाउनुहोस्"
     },
     "scheduleForm": {
       "editTitle": "तालिका सम्पादन गर्नुहोस्",
       "newTitle": "नयाँ बेल तालिका",
       "editDescription": "यस तालिकाका सेटिङ अपडेट गर्नुहोस्।",
-      "newDescription": "विद्यालय दिनको प्रकारलाई नाम दिनुहोस्, त्यसपछि अवधि थप्नुहोस्।",
       "scheduleName": "तालिकाको नाम",
-      "scheduleNamePlaceholder": "जस्तै, Regular Day",
       "dayType": "दिनको प्रकार",
-      "dayTypePlaceholder": "दिनको प्रकार छान्नुहोस्",
-      "alternateDayName": "वैकल्पिक दिनको नाम",
-      "alternateDayNamePlaceholder": "जस्तै, A Day, B Day",
-      "effectiveDate": "लागू मिति",
-      "endDate": "अन्त्य मिति",
-      "setAsDefault": "पूर्वनिर्धारित तालिका बनाउनुहोस्",
-      "description": "विवरण",
-      "descriptionPlaceholder": "वैकल्पिक विवरण",
-      "whatIsScheduleTitle": "बेल तालिका के हो?",
-      "whatIsSchedulePrefix": "बेल तालिका विद्यालयको",
-      "dailyTimetable": "दैनिक समयतालिका",
-      "whatIsScheduleSuffix": "हो जुन दिनको प्रकारका लागि हुन्छ। यसलाई बनाएपछि व्यक्तिगत समय खण्डहरू (अवधि) थपिन्छ:",
-      "exampleScheduleHint": "← यो बेल तालिका हो"
+      "effectiveDate": "लागू मिति"
     },
     "deleteSchedule": {
-      "title": "तालिका मेटाउनुहोस्",
-      "description": "यसले बेल तालिका र यसका सबै अवधि कन्फिगरेसन हटाउनेछ। यस तालिकालाई प्रयोग गर्ने पात्रो मितिहरू फेरि असाइन गर्नुपर्नेछ।"
+      "title": "तालिका मेटाउनुहोस्"
     },
     "periodTypes": {
       "instructional": {
-        "label": "शिक्षण",
-        "description": "नियमित कक्षा अवधि"
+        "label": "शिक्षण"
       },
       "homeroom": {
-        "label": "होमरूम",
-        "description": "बिहानी चेक-इन"
+        "label": "होमरूम"
       },
       "lunch": {
-        "label": "खाजा",
-        "description": "खाजा समय"
+        "label": "खाजा"
       },
       "recess": {
-        "label": "विश्राम",
-        "description": "बाहिरी विश्राम"
+        "label": "विश्राम"
       },
       "passing": {
-        "label": "पासिङ",
-        "description": "कक्षाबीचको समय"
+        "label": "पासिङ"
       },
       "advisory": {
-        "label": "एड्भाइजरी",
-        "description": "विद्यार्थी परामर्श"
+        "label": "एड्भाइजरी"
       },
       "assembly": {
-        "label": "सभा",
-        "description": "विद्यालय सभा"
+        "label": "सभा"
       },
       "study_hall": {
-        "label": "अध्ययन समय",
-        "description": "निगरानीसहित अध्ययन"
+        "label": "अध्ययन समय"
       },
       "extracurricular": {
-        "label": "अतिरिक्त क्रियाकलाप",
-        "description": "विद्यालयपछिको गतिविधि"
+        "label": "अतिरिक्त क्रियाकलाप"
       },
       "break": {
-        "label": "ब्रेक",
-        "description": "छोटो विश्राम"
+        "label": "ब्रेक"
       }
     },
     "dayTypes": {
       "regular": {
-        "label": "नियमित",
-        "description": "मानक विद्यालय दिन"
+        "label": "नियमित"
       },
       "early_release": {
-        "label": "छिटो बिदा",
-        "description": "छोटो अपराह्न"
+        "label": "छिटो बिदा"
       },
       "late_start": {
-        "label": "ढिलो सुरु",
-        "description": "बिहान ढिलो सुरु"
+        "label": "ढिलो सुरु"
       },
       "assembly": {
-        "label": "सभा",
-        "description": "सभा तालिका"
+        "label": "सभा"
       },
       "testing": {
-        "label": "परीक्षा",
-        "description": "परीक्षा दिन तालिका"
+        "label": "परीक्षा"
       },
       "half_day": {
-        "label": "आधा दिन",
-        "description": "आधा दिन तालिका"
+        "label": "आधा दिन"
       },
       "special": {
-        "label": "विशेष",
-        "description": "विशेष तालिका"
+        "label": "विशेष"
       }
     }
   },
