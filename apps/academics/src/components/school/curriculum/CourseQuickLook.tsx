@@ -1,7 +1,8 @@
 /**
  * The course quick look beside the list (?sel=<id>): this year's classrooms
  * of the course, its classification, standards (coming) and description,
- * with the course's actions. Esc closes it and returns focus to the row.
+ * with the course's actions (Make inactive, or Make active for an inactive
+ * course). Esc closes it and returns focus to the row.
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -49,7 +50,7 @@ export function CourseQuickLook({
   courseName,
   canEdit,
   canOpenClassroom,
-  onMakeInactive,
+  onSetActive,
   onClose,
   t,
 }: {
@@ -59,7 +60,7 @@ export function CourseQuickLook({
   courseName: (courseId: string) => string | null
   canEdit: boolean
   canOpenClassroom: boolean
-  onMakeInactive: () => void
+  onSetActive: (isActive: boolean) => void
   onClose: () => void
   t: Translate
 }) {
@@ -198,7 +199,7 @@ export function CourseQuickLook({
           </Link>
         )}
         <span className="flex-1" />
-        {canEdit && c.isActive !== false && (
+        {canEdit && (
           <Menu as="div" className="relative">
             <MenuButton aria-label={t('school.curriculum.ql.more', { name: c.courseName })} className={ICON_BUTTON}>
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -208,9 +209,15 @@ export function CourseQuickLook({
               className="z-50 flex min-w-48 flex-col gap-0.5 rounded-xl bg-[rgb(var(--background-secondary))] p-1.5 shadow-lg ring-1 ring-[rgb(var(--border-primary)/0.3)] focus:outline-none"
             >
               <MenuItem>
-                <button type="button" onClick={onMakeInactive} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--state-danger-fg))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
-                  {t('school.curriculum.makeInactive')}
-                </button>
+                {c.isActive !== false ? (
+                  <button type="button" onClick={() => onSetActive(false)} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--state-danger-fg))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
+                    {t('school.curriculum.makeInactive')}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => onSetActive(true)} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
+                    {t('school.curriculum.makeActive')}
+                  </button>
+                )}
               </MenuItem>
             </MenuItems>
           </Menu>

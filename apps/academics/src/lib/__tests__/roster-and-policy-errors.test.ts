@@ -13,6 +13,13 @@ describe('rosterRefusal', () => {
     expect(rosterRefusal(err('SECTION_AT_CAPACITY'), t, 30).message).toBe('classrooms.roster.atCapacity {"seats":30}')
     expect(rosterRefusal(err('OTHER'), t)).toEqual({ alreadyIn: false, reload: false, message: 'server says' })
   })
+
+  it('words a student whose grade the course does not take', () => {
+    const refusal = rosterRefusal(err('SECTION_STUDENT_GRADE_NOT_IN_COURSE', { meta: { studentGrade: '5', courseGrades: ['6', '7'] } }), t)
+    expect(refusal).toMatchObject({ alreadyIn: false, reload: false })
+    expect(refusal.message).toMatch(/^courses\.rule\.studentGradeNotInCourse /)
+    expect(rosterRefusal(err('SECTION_STUDENT_GRADE_NOT_IN_COURSE', { meta: { courseGrades: ['6'] } }), t).message).toMatch(/^courses\.rule\.studentNoGrade /)
+  })
 })
 
 describe('policyErrorMessage', () => {

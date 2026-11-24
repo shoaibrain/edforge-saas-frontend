@@ -606,7 +606,7 @@ export function CourseDetailPage() {
     await updateMutation.mutateAsync({
       courseId: course.courseId,
       schoolId,
-      data: { isActive: !course.isActive } as any,
+      data: { isActive: !course.isActive },
     })
   }
 

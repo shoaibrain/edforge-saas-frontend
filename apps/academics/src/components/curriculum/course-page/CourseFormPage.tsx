@@ -3,9 +3,12 @@
  * (/curriculum/create, /curriculum/:courseId/edit), built on the guided-form
  * primitives: four numbered steps and a summary rail with live checks.
  *
- * Saving uses today's course endpoints. The server-side checks, the code
- * check and the edit impact wait on the backend (see backend-pending.ts);
- * the rail lists them as pending and the page shows one toast for them.
+ * The rail and the fields show the server's checks as the person types: the
+ * course rules (POST /courses/validate), the code check on create
+ * (GET /courses/code-availability) and, on edit, what the change touches
+ * (GET /courses/:id/impact), which also locks grades whose students sit in
+ * active classrooms. The grade picker says where the curriculum teaches the
+ * subject (GET /grade-level-rules).
  */
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -58,27 +61,23 @@ import {
 import {
   allowedCreditTypes,
   defaultCreditType,
-  findPossibleDuplicates,
   freeCourseCode,
-  gradesOutsideBand,
-  subjectGradeBand,
+  isGradeInList,
   suggestCourseCode,
 } from '../../../lib/course-rules'
-import { courseTakingCode, evaluateCourseChecks } from '../../../lib/course-checks'
-import { backendPending } from '../../../lib/backend-pending'
+import { evaluateCourseChecks } from '../../../lib/course-checks'
+import { courseIssueText, courseRefusal } from '../../../lib/course-rule-messages'
 import { useAllSchoolCourses, useCreateCourse, useUpdateCourse } from '../../../hooks/useCourses'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import {
-  parseApiError,
-  type CourseResponseDto,
-  type CreateCourseDto,
-  type UpdateCourseDto,
-} from '../../../services/academics.service'
+import type { CourseResponseDto, CreateCourseDto, UpdateCourseDto } from '../../../services/academics.service'
+import type { CourseRuleIssue, GradeSectionCount } from '../../../types/wave1'
 import { SubjectChip } from '../SubjectChip'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { MaterialsList, ObjectivesInput } from './CourseExtras'
+import { CourseImpactNote, CurriculumPlacement, RuleIssues } from './CourseRuleNotes'
+import { useCourseServerChecks } from './useCourseServerChecks'
 
 type CourseType = CourseFormData['courseType']
 
@@ -94,6 +93,9 @@ const STEP_FIELDS = {
   type: ['courseType', 'credits', 'creditType', 'periodsPerWeek', 'typicalDuration'],
   extras: ['description', 'objectives', 'stateSubjectCode', 'textbooks'],
 } as const
+
+const FORM_FIELDS: ReadonlySet<string> = new Set(['courseCode', 'courseName', 'gradeLevels', 'academicSubject', 'creditType', 'credits'])
+const NO_GRADES: readonly GradeSectionCount[] = []
 
 const REQUIRED_FIELDS: ReadonlyArray<keyof CourseFormData> = [
   'academicSubject',
@@ -190,21 +192,14 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
     resolver: zodResolver(courseFormSchema),
     defaultValues: initialValues,
     mode: 'onTouched',
+    // The error summary takes focus. react-hook-form would move it to the first field, again in a timeout.
+    shouldFocusError: false,
   })
   const { watch, setValue, getValues, resetField, formState, handleSubmit, setError } = form
   const values = watch()
   const submitted = formState.submitCount > 0
   // Read during render: react-hook-form only tracks the formState fields a render reads.
   const isDirty = formState.isDirty
-
-  useEffect(() => {
-    backendPending(
-      mode === 'create' ? 'Course checks' : 'Course checks and edit impact',
-      mode === 'create'
-        ? ['POST /academics/courses/validate', 'GET /academics/courses/code-availability']
-        : ['POST /academics/courses/validate', 'GET /academics/courses/:id/impact'],
-    )
-  }, [mode])
 
   // The governance profile can arrive after the first render.
   useEffect(() => {
@@ -231,6 +226,13 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
     }
   }, [mode, codeIsCustom, suggestedCode, getValues, setValue, submitted])
 
+  const server = useCourseServerChecks({ mode, schoolId, courseId: course?.courseId, values })
+  // The server also counts courses the loaded list leaves out, so its free code wins over ours.
+  useEffect(() => {
+    if (mode !== 'create' || codeIsCustom || !server.codeSuggestion) return
+    setValue('courseCode', server.codeSuggestion, { shouldDirty: false, shouldValidate: submitted })
+  }, [mode, codeIsCustom, server.codeSuggestion, setValue, submitted])
+
   // A course type allows only some credit types; move to its default when the current one stops fitting.
   const allowedCredit = values.courseType ? allowedCreditTypes(values.courseType) : []
   useEffect(() => {
@@ -246,20 +248,23 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
     }
   }, [mode, values.courseType, getValues, setValue])
 
-  const schoolGrades = useMemo<string[]>(() => schoolGradeOptions.map((o) => o.value), [schoolGradeOptions])
-  const band = useMemo(
-    () => (values.academicSubject ? subjectGradeBand(values.academicSubject, archetype) : null),
-    [values.academicSubject, archetype],
-  )
-  const gradeKey = (values.gradeLevels ?? []).join(',')
-  const outsideBand = useMemo(
-    () => (band ? gradesOutsideBand(gradeKey ? gradeKey.split(',') : [], band) : []),
-    [band, gradeKey],
-  )
-  const duplicates = findPossibleDuplicates(values.courseName ?? '', values.gradeLevels ?? [], courses, course?.courseId)
-  const codeTakenBy = mode === 'create' ? courseTakingCode(values.courseCode ?? '', courses) : undefined
+  const issues = useMemo(() => [...server.rules.errors, ...server.rules.warnings], [server.rules.errors, server.rules.warnings])
+  const issuesFor = (...fields: string[]): CourseRuleIssue[] =>
+    issues.filter((i) => i.code !== 'COURSE_CODE_TAKEN' && i.field !== undefined && fields.includes(i.field))
+  const gradeIssues = issuesFor('gradeLevels')
+  const typeIssues = issuesFor('credits', 'creditType')
+  const outsideBand = useMemo(() => {
+    const band = issues.find((i) => i.code === 'COURSE_GRADE_OUTSIDE_BAND')
+    return band?.code === 'COURSE_GRADE_OUTSIDE_BAND' ? band.meta.outside : []
+  }, [issues])
+  const duplicate = issues.find((i) => i.code === 'COURSE_POSSIBLE_DUPLICATE')
+  const duplicates = duplicate?.code === 'COURSE_POSSIBLE_DUPLICATE' ? duplicate.meta.matches : []
+  const codeTakenBy = server.codeTakenById ? courses.find((c) => c.courseId === server.codeTakenById) : undefined
+  const freeCode = server.codeSuggestion ?? suggestedCode
   const subjectArea = values.academicSubject ? deriveSubjectAreaFromAcademicSubject(values.academicSubject) : undefined
 
+  const gradesInUse = server.impact?.status === 'ready' ? server.impact.data.activeSectionsByGrade : NO_GRADES
+  const schoolGrades = useMemo<string[]>(() => schoolGradeOptions.map((o) => o.value), [schoolGradeOptions])
   const gradeChips: ChipOption[] = useMemo(() => {
     const chosen = values.gradeLevels ?? []
     const offered = new Set<string>(schoolGrades)
@@ -267,26 +272,26 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
       .filter((g) => !offered.has(g))
       .map((g) => GRADE_LEVEL_OPTIONS.find((o) => o.value === g) ?? { value: g, label: g })
     const options: Array<{ value: string; label: string }> = [...schoolGradeOptions, ...legacy]
-    return options.map((o) => ({
-      value: o.value,
-      label: o.label,
-      warning: !offered.has(o.value)
-        ? t('curriculumModule.form.outsideSchoolGradeRange')
-        : outsideBand.includes(o.value)
-          ? tp('checks.bandOutside', { grades: o.label })
-          : undefined,
-    }))
-  }, [schoolGradeOptions, schoolGrades, values.gradeLevels, outsideBand, t, tp])
+    return options.map((o) => {
+      const inUse = chosen.includes(o.value) ? gradesInUse.find((g) => isGradeInList(o.value, [g.grade])) : undefined
+      return {
+        value: o.value,
+        label: o.label,
+        lockedReason: inUse ? tp('fields.gradeInUse', { count: inUse.sectionCount }) : undefined,
+        warning: !offered.has(o.value)
+          ? t('curriculumModule.form.outsideSchoolGradeRange')
+          : outsideBand.includes(o.value)
+            ? tp('checks.bandOutside', { grades: o.label })
+            : undefined,
+      }
+    })
+  }, [schoolGradeOptions, schoolGrades, values.gradeLevels, outsideBand, gradesInUse, t, tp])
 
-  const checks = evaluateCourseChecks({
-    mode,
-    draft: values,
-    courses,
-    schoolGrades,
-    archetype,
-    selfId: course?.courseId,
-    originalGrades: course?.gradeLevels,
-  }).map((c) => ({ id: c.id, status: c.status, label: tp(`checks.${c.key}`, c.values) }))
+  const checks = evaluateCourseChecks({ mode, draft: values, code: server.code, server: server.rules }).map((c) => ({
+    id: c.id,
+    status: c.status,
+    label: c.issue ? courseIssueText(c.issue, t) : tp(`checks.${c.key}`, c.values),
+  }))
 
   const fieldHasError = (field: string) => field in formState.errors
   const stepState = (fields: readonly string[], optional = false): FormStepState => {
@@ -377,10 +382,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
         const created = await createMutation.mutateAsync(payload)
         navigate({ to: '/curriculum/$courseId', params: { courseId: created.courseId }, search: { tab: undefined } })
       } catch (err) {
-        // The server is the authoritative code check: a taken code 409s even when the loaded list missed it.
-        if (parseApiError(err).code === 'COURSE_CODE_TAKEN') {
-          setError('courseCode', { type: 'server', message: tp('errors.codeTaken') })
-        }
+        markRefusal(err)
       }
       return
     }
@@ -389,8 +391,16 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
     try {
       await updateMutation.mutateAsync({ courseId: course.courseId, schoolId: schoolId || course.schoolId, data: payload })
       goBack()
-    } catch {
-      // The mutation hook already shows the error.
+    } catch (err) {
+      markRefusal(err)
+    }
+  }
+
+  // A refused save marks the field it was refused for; the mutation hook also says it in a toast.
+  const markRefusal = (err: unknown) => {
+    const issue = courseRefusal(err)
+    if (issue?.field && FORM_FIELDS.has(issue.field)) {
+      setError(issue.field as keyof CourseFormData, { type: 'server', message: courseIssueText(issue, t) })
     }
   }
 
@@ -454,12 +464,15 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                 changesTitle={mode === 'edit' ? tp('summary.changes') : undefined}
                 changes={
                   mode === 'edit' ? (
-                    <ChangeDiff
-                      rows={changes}
-                      emptyLabel={tp('summary.noChanges')}
-                      wasLabel={tp('summary.was')}
-                      nowLabel={tp('summary.now')}
-                    />
+                    <>
+                      <ChangeDiff
+                        rows={changes}
+                        emptyLabel={tp('summary.noChanges')}
+                        wasLabel={tp('summary.was')}
+                        nowLabel={tp('summary.now')}
+                      />
+                      <CourseImpactNote impact={server.impact} t={t} />
+                    </>
                   ) : undefined
                 }
                 recordTitle={tp('summary.record')}
@@ -539,7 +552,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                   options={gradeChips}
                   value={values.gradeLevels ?? []}
                   invalid={fieldHasError('gradeLevels')}
-                  describedBy={fieldHasError('gradeLevels') ? 'gradeLevels-error' : undefined}
+                  describedBy={[fieldHasError('gradeLevels') && 'gradeLevels-error', gradeIssues.length > 0 && 'gradeLevels-rules'].filter(Boolean).join(' ') || undefined}
                   onChange={(next) => setValue('gradeLevels', next, { shouldDirty: true, shouldValidate: submitted })}
                 />
                 {formState.errors.gradeLevels?.message && (
@@ -547,19 +560,8 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                     {formState.errors.gradeLevels.message}
                   </p>
                 )}
-                {band && (values.gradeLevels?.length ?? 0) > 0 && (
-                  <p
-                    className={
-                      outsideBand.length > 0
-                        ? 'mt-2 text-xs font-medium text-[rgb(var(--state-warning-fg))]'
-                        : 'mt-2 text-xs font-medium text-[rgb(var(--state-success-fg))]'
-                    }
-                  >
-                    {outsideBand.length > 0
-                      ? tp('fields.bandOutside', { from: band[0], to: band[band.length - 1], grades: outsideBand.join(', ') })
-                      : tp('fields.bandFits', { from: band[0], to: band[band.length - 1] })}
-                  </p>
-                )}
+                <RuleIssues id="gradeLevels-rules" issues={gradeIssues} t={t} />
+                <CurriculumPlacement bands={server.curriculum?.bands} subject={values.academicSubject} t={t} />
               </div>
               <InlineAlert variant="info" title={tp('fields.gradesNoteTitle')}>
                 {tp('fields.gradesNoteBody')}
@@ -594,20 +596,22 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                     />
                   )}
                   {mode === 'create' && (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                      {codeTakenBy && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-live="polite">
+                      {server.code === 'taken' && (
                         <span className="font-medium text-[rgb(var(--state-danger-fg))]">
-                          {tp('fields.codeTaken', { code: values.courseCode, name: codeTakenBy.courseName })}
+                          {codeTakenBy
+                            ? tp('fields.codeTaken', { code: values.courseCode, name: codeTakenBy.courseName })
+                            : tp('fields.codeTakenElsewhere', { code: values.courseCode })}
                         </span>
                       )}
-                      {suggestedCode && (codeIsCustom || codeTakenBy) && (
+                      {freeCode && (codeIsCustom || server.code === 'taken') && freeCode !== values.courseCode && (
                         <button
                           type="button"
-                          onClick={() => resetField('courseCode', { defaultValue: suggestedCode })}
+                          onClick={() => resetField('courseCode', { defaultValue: freeCode })}
                           className="inline-flex items-center gap-1 rounded font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline"
                         >
                           <RotateCw className="h-3 w-3" aria-hidden="true" />
-                          {codeTakenBy ? tp('fields.useFreeCode', { code: suggestedCode }) : tp('fields.suggestAgain')}
+                          {server.code === 'taken' ? tp('fields.useFreeCode', { code: freeCode }) : tp('fields.suggestAgain')}
                         </button>
                       )}
                     </div>
@@ -682,6 +686,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                 />
                 <TextField name="periodsPerWeek" type="number" label={tp('fields.periods')} helperText={tp('fields.periodsHelp')} />
               </div>
+              <RuleIssues issues={typeIssues} t={t} />
               <div className="max-w-xs">
                 <SelectField
                   name="typicalDuration"
