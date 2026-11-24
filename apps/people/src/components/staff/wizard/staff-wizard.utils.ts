@@ -231,7 +231,6 @@ export function transformWizardDataToStaffDto(
       ...base,
       createUserAccount: true,
       globalRole: (data.globalRole as 'TenantAdmin' | 'TenantUser') || 'TenantUser',
-      temporaryPassword: (data.temporaryPassword as string) || undefined,
     } satisfies CreateStaffWithUserDto
   }
 

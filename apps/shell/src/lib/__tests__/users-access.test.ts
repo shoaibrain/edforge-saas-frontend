@@ -1,7 +1,8 @@
 /**
  * Users & Access model: the interim pulse-band count rule (full, capped,
  * partial), the URL filters sent as GET /users params, each account's note,
- * the school-role chips and the two invitation refusals read from the wire envelope.
+ * the school-role chips, the two invitation refusals read from the wire envelope,
+ * and how POST /users is refused and when a new invite ends.
  */
 import { describe, it, expect } from 'vitest'
 import {
@@ -10,6 +11,8 @@ import {
   accountNote,
   hasFilters,
   inviteActionOf,
+  inviteExpiresAt,
+  inviteFailure,
   inviteRefusal,
   listParamsOf,
   roleChips,
@@ -174,5 +177,46 @@ describe('invitation refusals (wire envelope)', () => {
   it('ignores errorCode and any other code', () => {
     expect(inviteRefusal(wire('VERSION_CONFLICT'))).toBeNull()
     expect(inviteRefusal({ response: { status: 409, data: { statusCode: 409, errorCode: 'ACCOUNT_DISABLED' } } })).toBeNull()
+  })
+})
+
+describe('invite a person: POST /users refusals (wire envelope)', () => {
+  const wire = (status: number, code: string | undefined, extra: Record<string, unknown> = {}) => ({
+    message: `Request failed with status code ${status}`,
+    response: {
+      status,
+      data: { statusCode: status, errorCode: status === 400 ? 'BAD_REQUEST' : 'CONFLICT', ...(code && { code }), message: 'refused', timestamp: '2026-11-24T06:00:00.000Z', requestId: 'req-test', path: '/users', ...extra },
+    },
+  })
+
+  it('maps EMAIL_IN_USE and both idempotency refusals from `code`', () => {
+    expect(inviteFailure(wire(409, 'EMAIL_IN_USE'))).toEqual({ kind: 'emailInUse' })
+    expect(inviteFailure(wire(400, 'INVALID_IDEMPOTENCY_KEY'))).toEqual({ kind: 'keyInvalid' })
+    expect(inviteFailure(wire(409, 'IDEMPOTENCY_KEY_REUSE_WITH_DIFFERENT_BODY'))).toEqual({ kind: 'keyReused' })
+  })
+
+  it('names the fields a validation refusal points at, and only those it knows', () => {
+    const errors = [
+      { path: ['email'], message: 'Invalid email', code: 'invalid_string' },
+      { path: ['middleName'], message: 'Too long', code: 'too_big' },
+    ]
+    expect(inviteFailure(wire(400, undefined, { errors }))).toEqual({ kind: 'invalid', fields: ['email'] })
+    expect(inviteFailure(wire(400, 'TEMPORARY_PASSWORD_NOT_ALLOWED'))).toEqual({ kind: 'invalid', fields: [] })
+  })
+
+  it('leaves a server failure or a lost answer to "try again"', () => {
+    expect(inviteFailure(wire(500, undefined))).toBeNull()
+    expect(inviteFailure(new Error('Network Error'))).toBeNull()
+  })
+})
+
+describe('when a new invite ends', () => {
+  it('is seven days after the server sent it', () => {
+    expect(inviteExpiresAt({ lastInvitedAt: '2026-11-24T06:00:00.000Z', createdAt: '2026-11-01T06:00:00.000Z' })).toBe('2026-12-01T06:00:00.000Z')
+    expect(inviteExpiresAt({ createdAt: '2026-11-24T06:00:00.000Z' })).toBe('2026-12-01T06:00:00.000Z')
+  })
+
+  it('counts from now when the account carries no date', () => {
+    expect(inviteExpiresAt({ createdAt: '' }, Date.parse('2026-11-24T06:00:00.000Z'))).toBe('2026-12-01T06:00:00.000Z')
   })
 })

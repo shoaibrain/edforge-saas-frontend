@@ -16,9 +16,11 @@ import {
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { AbacSchoolRole } from '@aibrains/shared-types'
+import type { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import {
   assignRole,
   changeSchoolRole,
+  createUser,
   endSchoolRole,
   getUser,
   getUserRoles,
@@ -31,8 +33,10 @@ import {
   updateUser,
   changeGlobalRole,
   deleteUser,
+  type CreateUserDto,
   type ListUsersParams,
   type UpdateUserDto,
+  type UserResponseDto,
 } from '@/services/users.service'
 import type { ExtraConfig } from '@/lib/api'
 import { accountCensus, COUNT_PAGE_CAP, COUNT_PARAMS, type AccountCensus } from '@/lib/users-access'
@@ -134,6 +138,49 @@ export function useUserTimeline(userId: string) {
 // ============================================================================
 // MUTATION HOOKS
 // ============================================================================
+
+export interface InvitePersonInput {
+  person: CreateUserDto
+  schoolRole?: { schoolId: string; role: AbacSchoolRole }
+}
+
+/** The person exists once `POST /users` answers, so a school role refused after it comes back as `roleError`. */
+export interface InvitePersonResult {
+  user: UserResponseDto
+  roleError?: unknown
+}
+
+/**
+ * Creates the account (the server emails the invite), then gives the school
+ * role. The create sends its body's Idempotency-Key from `keys`, settled once
+ * answered, so a retry after a lost answer replays the first create.
+ */
+export function useInvitePerson(keys: IdempotencyKeys) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ person, schoolRole }: InvitePersonInput): Promise<InvitePersonResult> => {
+      let user: UserResponseDto
+      try {
+        user = await createUser(person, { idempotencyKey: keys.keyFor(person) })
+      } catch (err) {
+        keys.settle(person, err)
+        throw err
+      }
+      keys.settle(person)
+      if (!schoolRole) return { user }
+      try {
+        await assignRole(user.userId, schoolRole, REFUSAL_SHOWN)
+        return { user }
+      } catch (roleError) {
+        return { user, roleError }
+      }
+    },
+    onSuccess: ({ user }) => {
+      queryClient.setQueryData(userKeys.detail(user.userId), user)
+      void queryClient.invalidateQueries({ queryKey: userKeys.lists() })
+    },
+  })
+}
 
 /** Toasts are the caller's: they name the person and map the refusals. */
 export function useSendInvitation() {
