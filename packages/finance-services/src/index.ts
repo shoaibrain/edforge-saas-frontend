@@ -14,6 +14,7 @@ export {
   updateInvoice,
   issueInvoice,
   cancelInvoice,
+  cancelInvoicesOneByOne,
   adjustInvoiceCharge,
   getStudentAccounts,
   getStudentAccountSummary,
@@ -46,6 +47,7 @@ export type {
   GradePreview,
   GradePreviewRequest,
   IssueInChunksResult,
+  CancelInvoicesResult,
 } from './services/invoices.service'
 export type {
   FinancePaginatedResponse,
@@ -211,6 +213,7 @@ export {
   useGenerateInvoice,
   useIssueInvoice,
   useCancelInvoice,
+  useCancelInvoices,
   useAdjustInvoiceCharge,
   useInvoicePayments,
   useRereadInvoice,

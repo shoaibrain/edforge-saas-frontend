@@ -19,6 +19,7 @@ import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/se
 import InvoicesPage from './routes/billing/invoices/index'
 import InvoiceDetailPage from './routes/billing/invoices/$invoiceId'
 import GenerateInvoicesPage from './routes/billing/invoices/generate'
+import RepeatsPage from './routes/billing/invoices/repeats'
 import PaymentsPage from './routes/billing/payments/index'
 import RecordPaymentPage from './routes/billing/payments/record'
 import FinanceReceiptPage from './routes/billing/payments/receipt'
@@ -29,7 +30,7 @@ import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fe
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
 import DiscountRulesPage from './routes/configuration/discount-rules'
 import { EditDiscountRulePage, NewDiscountRulePage } from './routes/configuration/discount-rule-form'
-import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch } from './lib/finance'
+import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
 import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
@@ -97,6 +98,15 @@ const generateInvoicesRoute = createRoute({
         studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
         studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
     }),
+})
+
+// Review repeats: each student and fee billed more than once in the year, and
+// cancelling the unpaid copies. `year` is the academic year id, as on Invoices.
+const repeatsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/invoices/repeats',
+    component: RepeatsPage,
+    validateSearch: validateRepeatsSearch,
 })
 
 // The old Bulk Generate page is now the Batch tab of Generate invoices.
@@ -322,9 +332,10 @@ const billingAccountsRedirect = createRoute({
 
 const routeTree = rootRoute.addChildren([
     indexRoute,
-    // Both must be before invoiceDetailRoute so they match before /$invoiceId.
+    // These must be before invoiceDetailRoute so they match before /$invoiceId.
     generateInvoicesRoute,
     bulkGenerateRedirect,
+    repeatsRoute,
     invoicesRoute,
     invoiceDetailRoute,
     paymentsRoute,

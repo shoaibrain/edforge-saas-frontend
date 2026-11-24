@@ -50,7 +50,7 @@ export function needsYou(input: {
   if (drafts.count) out.push({ id: 'drafts', count: drafts.count, money: roundMoney(drafts.amount) })
 
   const twice = rows.filter((r) => r.repeats.count > 0)
-  if (twice.length) out.push({ id: 'twice', count: twice.length, money: roundMoney(twice.reduce((n, r) => n + r.repeats.owed, 0)) })
+  if (twice.length) out.push({ id: 'twice', count: twice.length, money: roundMoney(twice.reduce((n, r) => n + r.repeats.owed, 0)), ...(input.yearId ? { extra: { yearId: input.yearId } } : {}) })
 
   // Children with a monthly fee that every child of their grade pays, and no invoice made this month.
   const thisMonth = monthKey(monthOf(today, kind))

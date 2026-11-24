@@ -34,6 +34,7 @@ describe('needsYou', () => {
       ['nextYear', 0, 0],
     ])
     expect(needs.find((n) => n.id === 'late')?.extra).toMatchObject({ over60: 1, oldest: 190, previous: 9000, previousCount: 1 })
+    expect(needs.find((n) => n.id === 'twice')?.extra).toEqual({ yearId: 'y' })
   })
 
   it("counts the year's drafts as the server reports them, and leaves the row out when there are none", () => {

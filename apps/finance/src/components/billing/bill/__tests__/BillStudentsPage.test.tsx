@@ -72,7 +72,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       isFetching: false,
     }),
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
-    useCancelInvoice: () => ({ mutateAsync: vi.fn() }),
+    useCancelInvoices: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useSchoolPaymentHistory: () => ({ data: [] }),
     useDashboardSummary: (...args: unknown[]) => {
       h.summaryArgs = args

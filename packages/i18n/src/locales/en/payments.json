@@ -1475,7 +1475,15 @@
     "feePricedByAgreement": "This fee is already billed by an agreement invoice this term, so it is not billed again at the catalog price.",
     "agreementActivationTenantAdminOnly": "Only a tenant admin can activate an agreement or change its financial terms.",
     "agreementCoversTaxedFee": "This agreement covers a fee type the school taxes. Agreement lines carry no tax: remove that fee type from the agreement, or set its tax rate to 0.",
-    "agreementCoversDraft": "An active family agreement now covers fees on this draft. Cancel the draft and generate the invoice again, or issue it anyway with an override."
+    "agreementCoversDraft": "An active family agreement now covers fees on this draft. Cancel the draft and generate the invoice again, or issue it anyway with an override.",
+    "cancelRefused": {
+      "statusChanged": "Its status changed, so it can't be cancelled now. It may be paid or cancelled already.",
+      "accountMissing": "Its billing account is missing, so nothing was changed. Ask support to look at it.",
+      "notAllowed": "You don't have permission to cancel invoices at this school.",
+      "gone": "It no longer exists.",
+      "changed": "Someone changed it at the same moment. Try again.",
+      "failed": "It could not be cancelled. Try again."
+    }
   },
   "auditTrail": {
     "title": "Audit trail",
@@ -1780,6 +1788,12 @@
       "found_one": "Nothing in {{year}} matches. Found {{count}} invoice in another year.",
       "found_other": "Nothing in {{year}} matches. Found {{count}} invoices in other years.",
       "looking": "Nothing in {{year}} matches. Looking in other years…"
+    },
+    "repeatsTray": {
+      "title_one": "{{count}} invoice shares a fee with another for the same term",
+      "title_other": "{{count}} invoices share a fee with another for the same term",
+      "body": "Review repeats lays out each student and fee billed more than once, the copy kept, and the unpaid copies you can cancel.",
+      "open": "Review repeats"
     }
   },
   "paymentsMonth": {
@@ -1944,7 +1958,7 @@
   },
   "bill": {
     "title": "Bill students",
-    "subtitle": "One child or the whole school. Fees are matched to each student, and nothing is billed twice.",
+    "subtitle": "One child or the whole school. Fees are matched to each student. The server refuses a second one-time or annual fee in a year; any other repeat is flagged under Review repeats.",
     "selectSchool": "Pick a school to bill its students.",
     "cancel": "Cancel",
     "labelsCount": "{{count}} months",
@@ -1993,10 +2007,14 @@
       "draftsMany_one": "{{count}} student already has a {{label}} draft. Fees already on it are not billed again.",
       "draftsMany_other": "{{count}} students already have a {{label}} draft. Fees already on them are not billed again.",
       "repeated": "{{fee}} is on {{count}} of {{who}}'s open invoices ({{amount}} extra)",
-      "keepOldest_one": "Keep {{invoice}}, the oldest, and cancel {{count}} extra.",
-      "keepOldest_other": "Keep {{invoice}}, the oldest, and cancel the {{count}} extra.",
+      "keptPaid": "{{invoice}} is kept: it holds a payment.",
+      "keptOldest": "{{invoice}} is kept: it is the oldest.",
+      "canCancel_one": "{{count}} extra can be cancelled.",
+      "canCancel_other": "{{count}} extras can be cancelled.",
       "paidExtras_one": "{{count}} holds a payment and stays; review it on the account.",
       "paidExtras_other": "{{count}} hold a payment and stay; review them on the account.",
+      "otherFees_one": "{{count}} also bills another fee and stays; lower the charge on that invoice instead.",
+      "otherFees_other": "{{count}} also bill other fees and stay; lower the charge on those invoices instead.",
       "cancelExtra_one": "Cancel the extra",
       "cancelExtra_other": "Cancel the {{count}} extra",
       "cancelTitle_one": "Cancel {{count}} extra {{fee}} invoice",
@@ -2006,7 +2024,7 @@
       "keep": "Keep them",
       "cancelled_one": "{{count}} invoice cancelled",
       "cancelled_other": "{{count}} invoices cancelled",
-      "cancelFailed": "{{invoice}} could not be cancelled"
+      "cancelFailed": "{{invoice}} could not be cancelled: {{reason}}"
     },
     "period": {
       "title": "For",
@@ -4040,6 +4058,115 @@
       "permission": "You don't have permission to cancel drafts at this school.",
       "invalid": "The server did not accept that age. Choose a whole number of days.",
       "failed": "Cancelling did not finish. Some drafts may already be cancelled; the list below is refreshed."
+    }
+  },
+  "repeatsPage": {
+    "title": "Review repeats",
+    "loading": "Reading the year's invoices…",
+    "error": "The year's invoices could not be read, so repeats can't be checked.",
+    "retry": "Try again",
+    "noYear": "Add an academic year to check for repeats.",
+    "about": "A repeat is a fee one student carries twice where it belongs once: a one-time or annual fee billed again in the year, or any fee twice in one term. The copy kept is the paid one, or the oldest when none is paid. The server stops new repeats of one-time and annual fees; older ones, and any other repeat, show here.",
+    "noPermission": "You can see repeats, but cancelling invoices needs permission to edit billing.",
+    "empty": "No fee is billed twice in {{year}}.",
+    "backToInvoices": "Back to Invoices",
+    "band": {
+      "head": "Fees billed more than once in {{year}}",
+      "counted": "Found in the browser from the year's invoices",
+      "cancelAll_one": "Cancel the unpaid copy",
+      "cancelAll_other": "Cancel all {{count}} unpaid copies",
+      "year": {
+        "label": "Year",
+        "current": "Current",
+        "closed": "Closed",
+        "change": "Academic year {{year}}, {{state}}. Change year"
+      },
+      "students": {
+        "label": "Billed more than once",
+        "unit_one": "student",
+        "unit_other": "students",
+        "fees_one": "{{count}} fee repeated",
+        "fees_other": "{{count}} fees repeated",
+        "copies_one": "{{count}} extra copy",
+        "copies_other": "{{count}} extra copies"
+      },
+      "cancel": {
+        "label": "Can cancel",
+        "unit_one": "unpaid copy",
+        "unit_other": "unpaid copies",
+        "caption": "They bill {{amount}}; every fee on them is on the copy kept",
+        "none": "Nothing to cancel"
+      },
+      "held": {
+        "label": "Stay for now",
+        "unit_one": "copy",
+        "unit_other": "copies",
+        "paid_one": "{{count}} holds a payment",
+        "paid_other": "{{count}} hold a payment",
+        "otherFees_one": "{{count}} also bills another fee",
+        "otherFees_other": "{{count}} also bill other fees",
+        "approver_one": "{{count}} overdue, needs a principal",
+        "approver_other": "{{count}} overdue, need a principal",
+        "none": "None"
+      }
+    },
+    "table": {
+      "select": "Select",
+      "invoice": "Invoice",
+      "period": "Period",
+      "status": "Status",
+      "money": "Paid",
+      "what": "What happens",
+      "selectPair": "Select the unpaid copies of {{fee}} for {{student}}",
+      "copies_one": "on {{count}} invoice",
+      "copies_other": "on {{count}} invoices",
+      "extra": "{{amount}} extra",
+      "unnamed": "Unnamed fee",
+      "noPeriod": "No period",
+      "draft": "Draft · {{total}}, not owed yet",
+      "paid": "{{paid}} paid of {{total}}",
+      "unpaid": "Nothing paid of {{total}}",
+      "keptPaid": "Kept: holds a payment",
+      "keptOldest": "Kept: the oldest",
+      "cancel": "Can cancel",
+      "holdPaid": "Stays: holds a payment",
+      "holdPaidSub": "Void or refund the payment on the account first.",
+      "holdOtherFees": "Stays: also bills {{fees}}",
+      "holdOtherFeesSub": "Cancelling would take that away too. Lower the charge on the invoice instead.",
+      "holdApprover": "Stays: overdue",
+      "holdApproverSub": "Cancelling an overdue invoice needs the Principal or a tenant administrator."
+    },
+    "selection": {
+      "region": "Selected copies",
+      "summary_one": "{{count}} copy selected",
+      "summary_other": "{{count}} copies selected",
+      "selectAll_one": "Select the {{count}} copy that can be cancelled",
+      "selectAll_other": "Select all {{count}} that can be cancelled",
+      "cancel": "Cancel selected",
+      "clear": "Clear"
+    },
+    "dialog": {
+      "title_one": "Cancel {{count}} unpaid copy",
+      "title_other": "Cancel {{count}} unpaid copies",
+      "description": "Each invoice is cancelled on its own, with this reason in its history. The copies kept, and any copy holding a payment, stay.",
+      "listLabel": "Invoices to cancel",
+      "line": "{{invoice}} · {{student}} · {{fees}} · {{period}} · {{total}}",
+      "reason": "Reason",
+      "reasonHelp": "At least 3 characters, for example: Billed twice by mistake.",
+      "keep": "Keep them",
+      "confirm_one": "Cancel {{count}} invoice",
+      "confirm_other": "Cancel {{count}} invoices",
+      "progress": "Cancelling {{done}} of {{total}}…",
+      "progressBar": "{{done}} of {{total}} done",
+      "done_one": "{{count}} invoice cancelled",
+      "done_other": "{{count}} invoices cancelled",
+      "noneDone": "Nothing was cancelled",
+      "failed_one": "{{count}} could not be cancelled:",
+      "failed_other": "{{count}} could not be cancelled:",
+      "failedLine": "{{invoice}}: {{reason}}",
+      "retry_one": "Try that one again",
+      "retry_other": "Try those {{count}} again",
+      "close": "Close"
     }
   }
 }

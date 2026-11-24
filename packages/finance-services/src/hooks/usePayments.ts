@@ -28,6 +28,7 @@ import {
   generateInvoice,
   issueInvoice,
   cancelInvoice,
+  cancelInvoicesOneByOne,
   adjustInvoiceCharge,
   bulkGenerateInvoices,
   bulkIssueInvoices,
@@ -255,6 +256,29 @@ export function useCancelInvoice(schoolId: string) {
     mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
       cancelInvoice(schoolId, invoiceId, reason),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
+    },
+  })
+}
+
+/** Cancels several invoices one request each (`cancelInvoicesOneByOne`), refreshing once at the end. */
+export function useCancelInvoices(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      invoiceIds,
+      reason,
+      onProgress,
+    }: {
+      invoiceIds: readonly string[]
+      reason: string
+      onProgress?: (done: number, total: number) => void
+    }) => cancelInvoicesOneByOne(schoolId, invoiceIds, reason, onProgress),
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })

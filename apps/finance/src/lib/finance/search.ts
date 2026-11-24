@@ -336,3 +336,12 @@ export interface DiscountRulesSearch {
 export function validateDiscountRulesSearch(raw: Raw): DiscountRulesSearch {
   return { sel: str(raw.sel) }
 }
+
+/** Review repeats: the academic year, as Invoices and the Overview carry it. */
+export interface RepeatsSearch {
+  year?: string
+}
+
+export function validateRepeatsSearch(raw: Raw): RepeatsSearch {
+  return { year: str(raw.year) }
+}

@@ -35,6 +35,7 @@ import { buildInvoicesView, gradeOf, invoiceSignals } from '../../../components/
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
+import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsTray'
 
 export default function InvoicesPage() {
   const { t, i18n } = useTranslation('payments')
@@ -260,6 +261,7 @@ export default function InvoicesPage() {
               {showsDrafts && year && (
                 <DraftsTray schoolId={schoolId} yearName={year.name} invoices={invoicesQuery.data ?? []} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
               )}
+              {!search.agreementChainId && search.flag === 'same_fee' && <RepeatsTray count={signals.sameFee.size} yearId={year?.yearId} />}
               {lookElsewhere && (
                 <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">
                   {serverQuery.isLoading
