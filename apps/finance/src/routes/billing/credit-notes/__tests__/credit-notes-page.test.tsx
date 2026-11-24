@@ -168,10 +168,14 @@ describe('Credit notes page', () => {
     expect(within(panel).queryByRole('button', { name: 'creditNotes.quick.cancel' })).toBeNull()
   })
 
-  it('says so when the list cannot be read, with a retry', async () => {
+  it('says so in the list area when the list cannot be read, keeping the band and New credit note', async () => {
     h.apiGet.mockImplementation((url: string) => (url === LIST ? Promise.reject({ response: { status: 500 } }) : routeGet(url)))
     renderPage()
     expect(await screen.findByText('creditNotes.empty.error')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'creditNotes.empty.retry' })).toBeTruthy()
+    const band = screen.getByRole('region', { name: 'creditNotes.title' })
+    expect(within(band).getAllByText('—')).toHaveLength(3)
+    expect(within(band).getByRole('button', { name: 'creditNotes.new' })).toBeTruthy()
+    expect(screen.getByText('creditNotes.toolbar.order')).toBeTruthy()
   })
 })
