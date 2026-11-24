@@ -1,0 +1,20 @@
+/* Loading marks are a light brand surface (paper and crayon colors) in both themes. */
+.lm-loader { display: grid; justify-items: center; gap: 10px; }
+.lm-stage {
+  width: min(240px, 70vw);
+  aspect-ratio: 4 / 3;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fbfdff;
+  box-shadow: 0 1px 0 rgba(29, 53, 51, 0.06), 0 12px 28px -18px rgba(29, 53, 51, 0.35);
+}
+.lm-stage svg { display: block; width: 100%; height: 100%; }
+.lm-caption {
+  margin: 0;
+  font-family: 'Caveat', 'Mukta', 'Comic Sans MS', cursive;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  color: rgb(var(--text-secondary));
+}
+html[lang='ne'] .lm-caption { font-family: 'Mukta', sans-serif; font-size: 17px; font-weight: 600; }

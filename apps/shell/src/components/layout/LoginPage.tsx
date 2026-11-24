@@ -17,24 +17,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useReducedMotion } from 'framer-motion'
-import { AlertCircle, Eye, EyeOff, Lock } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { z } from 'zod'
-import { Button, LanguageSwitcher } from '@edforge/ui'
+import { Button } from '@edforge/ui'
 import { FormProvider, TextField, useForm, useWatch, zodResolver } from '@edforge/forms'
 import { completeNewPassword, isValidEmail, normalizeEmail, SESSION_REVOKED_REASON, signInDirect } from '@edforge/auth'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { useAuthStore } from '../../stores/auth.store'
-import { getTimeOfDay, type TimeOfDay } from '../../lib/greeting'
 import { PASSWORD_RULES, passwordMeetsPolicy } from '../../lib/auth/password-policy'
 import { isCognitoError, signInErrorMessage } from '../../lib/auth/sign-in-errors'
-import { SchoolTownScene } from '../auth/sign-in/SchoolTownScene'
+import { AuthLayout } from '../auth/AuthLayout'
+import { BusyLabel, PasswordToggle } from '../auth/AuthControls'
 import { CrayonLogo } from '../auth/sign-in/CrayonLogo'
-import type { CrayonMode } from '../auth/sign-in/crayonLogo'
-import '../auth/sign-in/sign-in.css'
+import type { CrayonMode } from '../auth/sign-in/crayonLogoEngine'
 
 type View = 'signin' | 'new-password' | 'done'
-type Translate = ReturnType<typeof useTranslation>['t']
 
 interface SignInValues {
   email: string
@@ -47,52 +45,12 @@ interface NewPasswordValues {
 }
 
 const ACCESS_REQUEST_HREF = 'mailto:shoaib@edforge.app?subject=EdForge%20Access%20Request'
-const LATIN_LETTERS = ['A', 'B', 'C'] as const
-const DEVANAGARI_LETTERS = ['क', 'ख', 'ग'] as const
-
-function BusyLabel({ children }: { children: string }) {
-  return (
-    <>
-      <span className="si-dashes" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span>{children}</span>
-    </>
-  )
-}
-
-function PasswordToggle({ shown, onToggle, t }: { shown: boolean; onToggle: () => void; t: Translate }) {
-  return (
-    <button
-      type="button"
-      className="si-eye"
-      onClick={onToggle}
-      aria-label={shown ? t('hidePassword', 'Hide password') : t('showPassword', 'Show password')}
-      aria-pressed={shown}
-    >
-      {shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-    </button>
-  )
-}
-
-function useTimeOfDay(): TimeOfDay {
-  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(getTimeOfDay)
-  useEffect(() => {
-    const id = window.setInterval(() => setTimeOfDay(getTimeOfDay()), 60_000)
-    return () => window.clearInterval(id)
-  }, [])
-  return timeOfDay
-}
 
 export function LoginPage() {
   const isStoreAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const navigate = useNavigate()
   const { t, i18n } = useTranslation('auth')
   const reducedMotion = Boolean(useReducedMotion())
-  const timeOfDay = useTimeOfDay()
-  const devanagari = (i18n.language ?? '').startsWith('ne')
 
   const [view, setView] = useState<View>('signin')
   const [submitting, setSubmitting] = useState(false)
@@ -278,171 +236,113 @@ export function LoginPage() {
   ) : null
 
   return (
-    <div className="si-page-bg">
-      <div className="si-root">
-        <SchoolTownScene
-          timeOfDay={timeOfDay}
-          letters={devanagari ? DEVANAGARI_LETTERS : LATIN_LETTERS}
-          devanagari={devanagari}
-          reducedMotion={reducedMotion}
-        >
-          <Link to="/" className="si-brand" aria-label="EdForge home">
-            <svg viewBox="12 8 176 176" aria-hidden="true">
-              <defs>
-                <linearGradient id="si-brand-gradient" gradientUnits="userSpaceOnUse" x1="32" y1="158" x2="168" y2="34">
-                  <stop offset="0" stopColor="#245a6e" />
-                  <stop offset="1" stopColor="#45959a" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M32 158 L85 52 Q94 34 112 34 L168 34 M100 96 L168 96 M100 158 L168 158"
-                fill="none"
-                stroke="url(#si-brand-gradient)"
-                strokeWidth="17"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+    <AuthLayout>
+      <CrayonLogo
+        parts={parts}
+        mode={logoMode}
+        shakeSignal={shakeSignal}
+        reducedMotion={reducedMotion}
+        caption={t(`crayonCaption.${captionKey}`, captionFallback[captionKey])}
+      />
+
+      {view === 'signin' && (
+        <>
+          <h1 className="si-heading">{t('signInHeading', 'Sign in')}</h1>
+          <p className="si-lede">{t('signInSubheading', 'to continue to EdForge')}</p>
+          {errorAlert}
+          <FormProvider {...signInForm}>
+            <form className="si-form" onSubmit={handleSignIn} noValidate>
+              <TextField
+                name="email"
+                type="email"
+                label={t('email', 'Email')}
+                placeholder="you@school.edu"
+                autoComplete="username"
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
               />
-            </svg>
-            <span className="si-brand-word">EdForge</span>
-          </Link>
-          <div className="si-hello">
-            <p className="si-greet">{t(`signInScene.greeting.${timeOfDay}`)}</p>
-            <p className="si-tagline">{t('signInScene.tagline', 'Build the school day, one block at a time.')}</p>
-            <p className="si-sub">
-              {t('signInScene.subtitle', 'Attendance, classes, fees and families in one place, for teachers, parents, students and school staff.')}
-            </p>
-          </div>
-        </SchoolTownScene>
-
-        <main className="si-auth">
-          <div className="si-auth-top">
-            <LanguageSwitcher />
-          </div>
-
-          <div className="si-center">
-            <div className="si-card">
-              <CrayonLogo
-                parts={parts}
-                mode={logoMode}
-                shakeSignal={shakeSignal}
-                reducedMotion={reducedMotion}
-                caption={t(`crayonCaption.${captionKey}`, captionFallback[captionKey])}
+              <TextField
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                label={t('password', 'Password')}
+                autoComplete="current-password"
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
+                suffix={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
               />
+              <div className="si-row-end">
+                <Link to="/forgot-password" className="si-link">
+                  {t('forgotPassword', 'Forgot your password?')}
+                </Link>
+              </div>
+              <Button type="submit" size="lg" className="si-submit" disabled={submitting} aria-busy={submitting || undefined}>
+                {submitting ? <BusyLabel>{t('signingIn', 'Signing in...')}</BusyLabel> : t('signInHeading', 'Sign in')}
+              </Button>
+            </form>
+          </FormProvider>
+          <a href={ACCESS_REQUEST_HREF} className="si-secondary">
+            {t('requestAccess', 'Request access')}
+          </a>
+        </>
+      )}
 
-              {view === 'signin' && (
-                <>
-                  <h1 className="si-heading">{t('signInHeading', 'Sign in')}</h1>
-                  <p className="si-lede">{t('signInSubheading', 'to continue to EdForge')}</p>
-                  {errorAlert}
-                  <FormProvider {...signInForm}>
-                    <form className="si-form" onSubmit={handleSignIn} noValidate>
-                      <TextField
-                        name="email"
-                        type="email"
-                        label={t('email', 'Email')}
-                        placeholder="you@school.edu"
-                        autoComplete="username"
-                        inputClassName="min-h-12 rounded-xl"
-                        disabled={submitting}
-                      />
-                      <TextField
-                        name="password"
-                        type={showPassword ? 'text' : 'password'}
-                        label={t('password', 'Password')}
-                        autoComplete="current-password"
-                        inputClassName="min-h-12 rounded-xl"
-                        disabled={submitting}
-                        suffix={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} t={t} />}
-                      />
-                      <div className="si-row-end">
-                        <Link to="/forgot-password" className="si-link">
-                          {t('forgotPassword', 'Forgot your password?')}
-                        </Link>
-                      </div>
-                      <Button type="submit" size="lg" className="si-submit" disabled={submitting} aria-busy={submitting || undefined}>
-                        {submitting ? <BusyLabel>{t('signingIn', 'Signing in...')}</BusyLabel> : t('signInHeading', 'Sign in')}
-                      </Button>
-                    </form>
-                  </FormProvider>
-                  <a href={ACCESS_REQUEST_HREF} className="si-secondary">
-                    {t('requestAccess', 'Request access')}
-                  </a>
-                </>
-              )}
+      {view === 'new-password' && (
+        <>
+          <h1 className="si-heading">{t('setNewPasswordHeading', 'Set a new password')}</h1>
+          <p className="si-lede">
+            {t('setNewPasswordSubheading', 'Your administrator created your account with a temporary password. Please choose a new password to continue.')}
+          </p>
+          {errorAlert}
+          <FormProvider {...newPasswordForm}>
+            <form className="si-form" onSubmit={handleSetNewPassword} noValidate>
+              <TextField
+                name="newPassword"
+                type={showNewPassword ? 'text' : 'password'}
+                label={t('newPassword', 'New password')}
+                autoComplete="new-password"
+                autoFocus
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
+                suffix={<PasswordToggle shown={showNewPassword} onToggle={() => setShowNewPassword((s) => !s)} />}
+              />
+              <TextField
+                name="confirmPassword"
+                type={showNewPassword ? 'text' : 'password'}
+                label={t('confirmPassword', 'Confirm password')}
+                autoComplete="new-password"
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
+              />
+              <ul className="si-rules" aria-label={t('passwordRules.listLabel', 'Password requirements')}>
+                {ruleStates.map((rule) => (
+                  <li key={rule.key} className="si-rule" data-rule={rule.key} data-met={rule.met}>
+                    <i aria-hidden="true" />
+                    <span>{rule.label}</span>
+                    <span className="sr-only">
+                      {rule.met ? t('passwordRules.met', 'met') : t('passwordRules.notMet', 'not met yet')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Button type="submit" size="lg" className="si-submit" disabled={submitting} aria-busy={submitting || undefined}>
+                {submitting ? <BusyLabel>{t('settingPassword', 'Setting password...')}</BusyLabel> : t('setPassword', 'Set password')}
+              </Button>
+            </form>
+          </FormProvider>
+          <p className="si-back">
+            <button type="button" className="si-link" onClick={backToSignIn}>
+              {t('backToSignIn', 'Back to sign in')}
+            </button>
+          </p>
+        </>
+      )}
 
-              {view === 'new-password' && (
-                <>
-                  <h1 className="si-heading">{t('setNewPasswordHeading', 'Set a new password')}</h1>
-                  <p className="si-lede">
-                    {t('setNewPasswordSubheading', 'Your administrator created your account with a temporary password. Please choose a new password to continue.')}
-                  </p>
-                  {errorAlert}
-                  <FormProvider {...newPasswordForm}>
-                    <form className="si-form" onSubmit={handleSetNewPassword} noValidate>
-                      <TextField
-                        name="newPassword"
-                        type={showNewPassword ? 'text' : 'password'}
-                        label={t('newPassword', 'New password')}
-                        autoComplete="new-password"
-                        autoFocus
-                        inputClassName="min-h-12 rounded-xl"
-                        disabled={submitting}
-                        suffix={<PasswordToggle shown={showNewPassword} onToggle={() => setShowNewPassword((s) => !s)} t={t} />}
-                      />
-                      <TextField
-                        name="confirmPassword"
-                        type={showNewPassword ? 'text' : 'password'}
-                        label={t('confirmPassword', 'Confirm password')}
-                        autoComplete="new-password"
-                        inputClassName="min-h-12 rounded-xl"
-                        disabled={submitting}
-                      />
-                      <ul className="si-rules" aria-label={t('passwordRules.listLabel', 'Password requirements')}>
-                        {ruleStates.map((rule) => (
-                          <li key={rule.key} className="si-rule" data-rule={rule.key} data-met={rule.met}>
-                            <i aria-hidden="true" />
-                            <span>{rule.label}</span>
-                            <span className="sr-only">
-                              {rule.met ? t('passwordRules.met', 'met') : t('passwordRules.notMet', 'not met yet')}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                      <Button type="submit" size="lg" className="si-submit" disabled={submitting} aria-busy={submitting || undefined}>
-                        {submitting ? <BusyLabel>{t('settingPassword', 'Setting password...')}</BusyLabel> : t('setPassword', 'Set password')}
-                      </Button>
-                    </form>
-                  </FormProvider>
-                  <p className="si-back">
-                    <button type="button" className="si-link" onClick={backToSignIn}>
-                      {t('backToSignIn', 'Back to sign in')}
-                    </button>
-                  </p>
-                </>
-              )}
-
-              {view === 'done' && (
-                <div className="si-done" role="status">
-                  <h1 className="si-heading">{t('welcomeBackHeading', 'Welcome back')}</h1>
-                  <p>{t('openingSchool', 'Opening your school…')}</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <footer className="si-foot">
-            <span className="si-lock">
-              <Lock aria-hidden="true" />
-              <span>{t('secureAuth', 'Secure authentication powered by AWS Cognito')}</span>
-            </span>
-            <nav>
-              <Link to="/privacy">{t('legal.privacy', 'Privacy')}</Link>
-              <Link to="/terms">{t('legal.terms', 'Terms')}</Link>
-              <Link to="/security">{t('legal.security', 'Security')}</Link>
-            </nav>
-          </footer>
-        </main>
-      </div>
-    </div>
+      {view === 'done' && (
+        <div className="si-done" role="status">
+          <h1 className="si-heading">{t('welcomeBackHeading', 'Welcome back')}</h1>
+          <p>{t('openingSchool', 'Opening your school…')}</p>
+        </div>
+      )}
+    </AuthLayout>
   )
 }

@@ -41,3 +41,20 @@ export function signInErrorMessage(err: unknown, t: Translate): string {
   }
   return t('signInGenericError', 'We couldn’t sign you in. Please try again.')
 }
+
+/** Copy for failures of the password-reset calls (send code, confirm). */
+export function resetErrorMessage(err: unknown, t: Translate): string {
+  if (isCognitoError(err, 'LimitExceededException') || isCognitoError(err, 'TooManyRequestsException')) {
+    return t('tooManyAttempts', 'Too many attempts. Please try again later.')
+  }
+  if (isCognitoError(err, 'CodeMismatchException')) {
+    return t('invalidCode', 'Invalid verification code. Please check and try again.')
+  }
+  if (isCognitoError(err, 'ExpiredCodeException')) {
+    return t('codeExpired', 'Verification code expired. Request a new one.')
+  }
+  if (isCognitoError(err, 'InvalidPasswordException')) {
+    return t('invalidPasswordPolicy', 'New password does not meet requirements.')
+  }
+  return t('forgotPasswordGenericError', 'Something went wrong. Please try again.')
+}
