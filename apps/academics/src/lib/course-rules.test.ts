@@ -3,11 +3,8 @@ import { PABSON_COURSE_CATALOG } from '@aibrains/shared-types'
 import {
   allowedCreditTypes,
   defaultCreditType,
-  findPossibleDuplicates,
   freeCourseCode,
-  gradesOutsideBand,
   isSameGrade,
-  subjectGradeBand,
   suggestCourseCode,
 } from './course-rules'
 
@@ -42,13 +39,6 @@ describe('course rules mirror', () => {
     expect(defaultCreditType('required')).toBe('academic')
   })
 
-  it('reads PABSON bands and stays quiet for GENERIC', () => {
-    expect(subjectGradeBand('optional_mathematics', 'PABSON')).toEqual(['9', '10'])
-    expect(subjectGradeBand('physics', 'PABSON')).toEqual(['11', '12'])
-    expect(subjectGradeBand('physics', 'GENERIC')).toBeNull()
-    expect(gradesOutsideBand(['8', '9'], ['9', '10'])).toEqual(['8'])
-  })
-
   it('matches grades written differently but keeps PG and NUR apart', () => {
     expect(isSameGrade('Class 7', '7')).toBe(true)
     expect(isSameGrade('PG', 'NUR')).toBe(false)
@@ -58,15 +48,5 @@ describe('course rules mirror', () => {
     expect(isSameGrade('06', '6')).toBe(true)
     expect(isSameGrade('06', 'Class 6')).toBe(true)
     expect(isSameGrade('06', '7')).toBe(false)
-  })
-
-  it('finds active look-alikes that share a grade', () => {
-    const courses = [
-      { courseId: 'a', courseCode: 'MATH-08476', courseName: 'Algebra I', gradeLevels: ['6', '7'] },
-      { courseId: 'b', courseCode: 'OLD', courseName: 'algebra  i', gradeLevels: ['6'], isActive: false },
-      { courseId: 'c', courseCode: 'G9', courseName: 'Algebra I', gradeLevels: ['9'] },
-    ]
-    expect(findPossibleDuplicates(' Algebra I ', ['7'], courses).map((c) => c.courseCode)).toEqual(['MATH-08476'])
-    expect(findPossibleDuplicates('Algebra I', ['7'], courses, 'a')).toEqual([])
   })
 })

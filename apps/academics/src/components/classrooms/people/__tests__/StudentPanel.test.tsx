@@ -64,9 +64,9 @@ const section = {
   currentEnrollment: 4,
 } as SectionResponseDto
 
-function renderPanel(over: Partial<{ row: PeopleRow; onClose: () => void; onRemoved: () => void }> = {}) {
+function renderPanel(over: Partial<{ row: PeopleRow; onClose: () => void; onRemoved: () => void; readOnly: boolean }> = {}) {
   const onClose = over.onClose ?? vi.fn()
-  const onRemoved = over.onRemoved ?? vi.fn()
+  const onRemoved = over.readOnly ? undefined : over.onRemoved ?? vi.fn()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -195,6 +195,12 @@ describe('StudentPanel', () => {
     await waitFor(() => expect(onRemoved).toHaveBeenCalled())
     expect(removeStudent).toHaveBeenCalledWith('sec-1', SCHOOL, 's2')
     expect(toastSuccess).toHaveBeenCalledWith('Aashiya Khatun left this classroom')
+  })
+
+  it('offers no Remove when the classroom reads only', () => {
+    renderPanel({ readOnly: true })
+    expect(screen.queryByRole('button', { name: 'Remove from classroom' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open full profile' })).toBeInTheDocument()
   })
 
   it('keeps the panel open and shows the server message when removal fails', async () => {

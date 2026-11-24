@@ -120,3 +120,13 @@ export const staffService = {
   searchStaff,
   getStaffMember,
 }
+
+/**
+ * The staff record linked to the signed-in user, or null when there is none.
+ * GET /users/:id (self access); the server reads the same link to decide
+ * whether a staff member is on a classroom.
+ */
+export async function getOwnStaffId(userId: string): Promise<string | null> {
+  const user = await apiGet<{ staffId?: string | null }>(`/users/${encodeURIComponent(userId)}`)
+  return user?.staffId || null
+}

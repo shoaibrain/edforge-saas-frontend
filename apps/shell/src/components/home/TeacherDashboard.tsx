@@ -23,8 +23,9 @@ import {
   useHomeAcademicYear,
   useHomeTeacherSections,
   useSectionAttendanceItems,
-  ATTENDANCE_THRESHOLD,
+  useTodayAttendance,
 } from '../../hooks/useHomeData'
+import { ATTENDANCE_TARGET } from '@edforge/config/attendance'
 import { useTranslation } from '@edforge/i18n'
 
 // ============================================================================
@@ -60,6 +61,7 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
 
   // Ticket 3.4: section attendance data for teacher's sections
   const sectionAttendance = useSectionAttendanceItems(schoolId, academicYearId)
+  const presentRate = useTodayAttendance(schoolId, academicYearId).rate
 
   // Ticket 3.3: compute KPI values
   const totalStudents = useMemo(
@@ -108,7 +110,7 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
           value: `${todayAttendanceRate.toFixed(1)}%`,
           iconSignature: 'metric_attendance',
           state: attendanceState,
-          meter: { pct: todayAttendanceRate, target: ATTENDANCE_THRESHOLD },
+          meter: { pct: todayAttendanceRate, target: ATTENDANCE_TARGET },
           sub: t('homeV2.teacher.completionRate'),
         }
       : {
@@ -162,13 +164,11 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
               title={t('homeV2.attendance.classroomAttendance')}
               iconSignature="metric_attendance"
               span={6}
-              metric={
-                todayAttendanceRate != null ? `${todayAttendanceRate.toFixed(1)}% today` : undefined
-              }
+              metric={presentRate != null ? t('homeV2.attendance.todayRate', { rate: presentRate.toFixed(1) }) : undefined}
             >
               <AttendanceBySectionCard
                 sections={sectionAttendance.sections}
-                todayRate={todayAttendanceRate}
+                todayRate={presentRate}
                 isLoading={sectionAttendance.isLoading}
                 academicYearId={academicYearId}
                 bare

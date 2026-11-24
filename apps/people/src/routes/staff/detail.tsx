@@ -13,8 +13,9 @@ import { useParams, Link } from '@tanstack/react-router'
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { usePermission } from '@edforge/abac'
+import { useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { Avatar, Tabs, Button } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
@@ -66,14 +67,17 @@ import {
     CredentialsSection,
     TrainingsSection,
     EmploymentHistory,
+    GiveLoginDialog,
     LeaveManagement,
+    SchoolDate,
 } from '../../components/staff'
 import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { AccessChip } from '../../components/staff/AccessChip'
 import { staffAccessOf } from '../../lib/staff-access'
+import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
-import { useRemoveAssignment, useSchoolEnrolledTotal, useStaffSummary } from '../../hooks'
+import { useRemoveAssignment, useSchoolEnrolledTotal, useStaffDetail, useStaffSummary } from '../../hooks'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 
 // ============================================================================
@@ -217,7 +221,7 @@ function DeviceIcon({ deviceType }: { deviceType: string }) {
     }
 }
 
-function StaffActionsDropdown({ onAssignToSchool }: { onAssignToSchool: () => void }) {
+function StaffActionsDropdown({ onAssignToSchool, onGiveLogin }: { onAssignToSchool: () => void; onGiveLogin?: () => void }) {
     const { t } = useTranslation('people')
     const [open, setOpen] = useState(false)
     const ref = useRef<HTMLDivElement>(null)
@@ -254,46 +258,20 @@ function StaffActionsDropdown({ onAssignToSchool }: { onAssignToSchool: () => vo
                         <Plus className="w-4 h-4" />
                         {t('actions.assignToSchool')}
                     </button>
+                    {onGiveLogin && (
+                        <button
+                            onClick={() => {
+                                onGiveLogin()
+                                setOpen(false)
+                            }}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] hover:text-[rgb(var(--text-primary))] transition-colors"
+                        >
+                            <Key className="w-4 h-4" />
+                            {t('giveLogin.action')}
+                        </button>
+                    )}
                 </div>
             )}
-        </div>
-    )
-}
-
-function SecurityScoreRing({ score }: { score: number }) {
-    const circumference = 2 * Math.PI * 36
-    const progress = (score / 100) * circumference
-    const color = score >= 80 ? 'text-[rgb(var(--state-success-fg))]' : score >= 50 ? 'text-amber-500' : 'text-[rgb(var(--state-danger-fg))]'
-    const bgColor = score >= 80 ? 'stroke-emerald-500/20' : score >= 50 ? 'stroke-amber-500/20' : 'stroke-red-500/20'
-
-    return (
-        <div className="relative w-24 h-24">
-            <svg className="w-24 h-24 transform -rotate-90" viewBox="0 0 80 80">
-                <circle
-                    cx="40"
-                    cy="40"
-                    r="36"
-                    className={bgColor}
-                    strokeWidth="6"
-                    fill="none"
-                />
-                <circle
-                    cx="40"
-                    cy="40"
-                    r="36"
-                    className={color}
-                    strokeWidth="6"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={circumference - progress}
-                    style={{ transition: 'stroke-dashoffset 0.5s ease-out' }}
-                />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-                <span className={`text-2xl font-bold ${color}`}>{score}</span>
-            </div>
         </div>
     )
 }
@@ -325,7 +303,7 @@ function LoadingSkeleton() {
 // TAB CONTENT COMPONENTS
 // ============================================================================
 
-function ProfileTab({ staff, security, schoolMap }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string> }) {
+function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffResponseDto; security?: SecurityOverview; schoolMap: Map<string, string>; onGiveLogin?: () => void }) {
     const { t } = useTranslation('people')
     const [showSensitive, setShowSensitive] = useState(false)
     const mask = (value: string | undefined | null) => (!showSensitive && value ? '••••••••' : (value || '—'))
@@ -438,7 +416,7 @@ function ProfileTab({ staff, security, schoolMap }: { staff: StaffResponseDto; s
                         </div>
                         <div className="space-y-1">
                             <span className="text-xs text-[rgb(var(--text-tertiary))]">Hire Date</span>
-                            <p className="text-sm text-[rgb(var(--text-secondary))]">{formatDate(staff.hireDate)}</p>
+                            <p className="text-sm text-[rgb(var(--text-secondary))]"><SchoolDate value={staff.hireDate} /></p>
                         </div>
                         {staff.departmentName && (
                             <div className="space-y-1">
@@ -630,16 +608,24 @@ function ProfileTab({ staff, security, schoolMap }: { staff: StaffResponseDto; s
 
                         {/* Platform Access */}
                         <div className="pt-3 border-t border-[rgb(var(--border-secondary))]">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-3">
                                 <div>
                                     <span className="text-xs font-medium text-[rgb(var(--text-secondary))]">
-                                        Platform Access
+                                        {t('giveLogin.platformAccess')}
                                     </span>
                                     <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
-                                        {staff.userId ? 'Linked user account for system login' : 'No user account linked — cannot log in'}
+                                        {staff.userId ? t('giveLogin.hasLogin') : t('giveLogin.noLogin')}
                                     </p>
                                 </div>
-                                <AccessChip status={staffAccessOf(staff)} />
+                                <div className="flex items-center gap-2">
+                                    <AccessChip status={staffAccessOf(staff)} />
+                                    {onGiveLogin && (
+                                        <Button variant="outline" size="sm" onClick={onGiveLogin}>
+                                            <Key className="h-3.5 w-3.5" />
+                                            {t('giveLogin.action')}
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         </div>
 
@@ -690,7 +676,7 @@ function ProfileTab({ staff, security, schoolMap }: { staff: StaffResponseDto; s
                                 <span className="text-sm text-[rgb(var(--text-secondary))]">Last Login</span>
                                 <span className="text-sm text-[rgb(var(--text-primary))]">
                                     {security?.lastLoginAt
-                                        ? new Date(security.lastLoginAt).toLocaleDateString()
+                                        ? formatDate(security.lastLoginAt)
                                         : 'Never'}
                                 </span>
                             </div>
@@ -715,7 +701,7 @@ function ProfileTab({ staff, security, schoolMap }: { staff: StaffResponseDto; s
                         </div>
                         <div className="flex items-center justify-between">
                             <span className="text-sm text-[rgb(var(--text-secondary))]">Hired</span>
-                            <span className="text-sm text-[rgb(var(--text-primary))]">{formatDate(staff.hireDate)}</span>
+                            <span className="text-right text-sm text-[rgb(var(--text-primary))]"><SchoolDate value={staff.hireDate} /></span>
                         </div>
                     </div>
                 </div>
@@ -1282,7 +1268,7 @@ function SecurityTab({
     canTerminate?: boolean
     onTerminateAll?: () => void
 }) {
-    const { t } = useTranslation('people')
+    const { t, i18n } = useTranslation('people')
     return (
         <motion.div
             variants={staggerChildren}
@@ -1297,22 +1283,9 @@ function SecurityTab({
                 </div>
             ) : (
                 <>
-                    {/* Security Score Card */}
-                    <motion.div variants={fadeInUp} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div className="lg:col-span-1 bg-[rgb(var(--background-secondary))] rounded-xl border border-[rgb(var(--border-primary))] p-6 flex flex-col items-center justify-center">
-                            <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))] mb-4">Security Score</h3>
-                            <SecurityScoreRing score={security?.securityScore ?? 0} />
-                            <p className="text-xs text-[rgb(var(--text-tertiary))] mt-4 text-center">
-                                {(security?.securityScore ?? 0) >= 80
-                                    ? 'Excellent security posture'
-                                    : (security?.securityScore ?? 0) >= 50
-                                        ? 'Room for improvement'
-                                        : 'Security attention needed'}
-                            </p>
-                        </div>
-
+                    <motion.div variants={fadeInUp}>
                         {/* Security Status */}
-                        <div className="lg:col-span-2 bg-[rgb(var(--background-secondary))] rounded-xl border border-[rgb(var(--border-primary))] p-6">
+                        <div className="bg-[rgb(var(--background-secondary))] rounded-xl border border-[rgb(var(--border-primary))] p-6">
                             <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))] mb-4">Security Status</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
@@ -1351,7 +1324,7 @@ function SecurityTab({
                                         </p>
                                         <p className="text-xs text-[rgb(var(--text-secondary))]">
                                             {security?.passwordLastChangedAt
-                                                ? `Changed ${new Date(security.passwordLastChangedAt).toLocaleDateString()}`
+                                                ? `Changed ${formatDate(security.passwordLastChangedAt)}`
                                                 : 'Never changed'}
                                         </p>
                                     </div>
@@ -1446,7 +1419,7 @@ function SecurityTab({
                                         <div className="text-right">
                                             <p className="text-xs text-[rgb(var(--text-tertiary))]">Last active</p>
                                             <p className="text-sm text-[rgb(var(--text-secondary))]">
-                                                {new Date(session.lastActivityAt).toLocaleString()}
+                                                {formatDate(session.lastActivityAt)} · {formatSchoolTime(session.lastActivityAt, { language: i18n.language })}
                                             </p>
                                         </div>
                                     </div>
@@ -1477,11 +1450,9 @@ export default function StaffDetailPage() {
     // Schools lookup for resolving schoolId → name
     const { schoolMap } = useSchools()
 
-    // Fetch Staff
-    const { data: staff, isLoading: isLoadingStaff } = useQuery({
-        queryKey: ['staff', staffId],
-        queryFn: () => staffService.getStaff(staffId),
-    })
+    const { data: staff, isLoading: isLoadingStaff } = useStaffDetail(staffId)
+    const isTenantAdmin = useIsTenantAdmin()
+    const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
 
     // Fetch Assignments
     const { data: assignments, isLoading: isLoadingAssignments } = useQuery({
@@ -1565,6 +1536,7 @@ export default function StaffDetailPage() {
     }
 
     const displayName = [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') || t('detail.unknownStaff')
+    const openGiveLogin = isTenantAdmin && canGiveLogin(staff) ? () => setIsGiveLoginOpen(true) : undefined
     const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
     const statusDotColor = staff.employmentStatus === 'active' ? 'bg-[rgb(var(--state-success-fg))]'
         : staff.employmentStatus === 'on_leave' ? 'bg-amber-500'
@@ -1606,7 +1578,7 @@ export default function StaffDetailPage() {
                         </div>
 
                         {/* Actions Menu */}
-                        <StaffActionsDropdown onAssignToSchool={() => setIsAssignModalOpen(true)} />
+                        <StaffActionsDropdown onAssignToSchool={() => setIsAssignModalOpen(true)} onGiveLogin={openGiveLogin} />
                     </div>
 
                     {/* Tabs — left-aligned (shared Tabs primitive) */}
@@ -1650,7 +1622,7 @@ export default function StaffDetailPage() {
                                 />
                             )}
                             {activeTab === 'profile' && (
-                                <ProfileTab staff={staff} security={security} schoolMap={schoolMap} />
+                                <ProfileTab staff={staff} security={security} schoolMap={schoolMap} onGiveLogin={openGiveLogin} />
                             )}
                             {activeTab === 'assignments' && (
                                 <AssignmentsTab
@@ -1669,7 +1641,7 @@ export default function StaffDetailPage() {
                                 <TrainingsSection staffId={staffId} />
                             )}
                             {activeTab === 'employment-history' && (
-                                <EmploymentHistory staffId={staffId} currentStatus={staff.employmentStatus} />
+                                <EmploymentHistory staff={staff} />
                             )}
                             {activeTab === 'leave' && (
                                 <LeaveManagement staffId={staffId} staffName={displayName} />
@@ -1713,6 +1685,8 @@ export default function StaffDetailPage() {
                     </Button>
                 </div>
             </Modal>
+
+            {isGiveLoginOpen && <GiveLoginDialog staff={staff} onClose={() => setIsGiveLoginOpen(false)} />}
 
             {/* Assign to School Modal */}
             <AssignToSchoolModal

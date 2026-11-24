@@ -9,7 +9,8 @@
 import { useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { ClassworkItemResponseDto, SectionClassworkResponseDto } from '@aibrains/shared-types'
-import { apiGet } from '../lib/api'
+import { apiGet, type ExtraConfig } from '../lib/api'
+import { usePortalRequest } from '../lib/portal-role'
 
 export const portalClassworkKeys = {
   all: ['portal-classwork'] as const,
@@ -46,16 +47,21 @@ function toPortalItem(item: ClassworkItemResponseDto): ClassworkItem {
   }
 }
 
-export async function fetchSectionClasswork(sectionId: string, schoolId: string): Promise<ClassworkItem[]> {
-  const res = await apiGet<SectionClassworkResponseDto>('/academics/classwork', { sectionId, schoolId })
+export async function fetchSectionClasswork(
+  sectionId: string,
+  schoolId: string,
+  request?: ExtraConfig,
+): Promise<ClassworkItem[]> {
+  const res = await apiGet<SectionClassworkResponseDto>('/academics/classwork', { sectionId, schoolId }, request)
   return (res?.items ?? []).filter((item) => item.status === 'published').map(toPortalItem)
 }
 
 export function useStudentClasswork(sectionIds: string[], schoolId: string | undefined) {
+  const request = usePortalRequest()
   const queries = useQueries({
     queries: sectionIds.map((sectionId) => ({
       queryKey: portalClassworkKeys.section(schoolId ?? '', sectionId),
-      queryFn: () => fetchSectionClasswork(sectionId, schoolId as string),
+      queryFn: () => fetchSectionClasswork(sectionId, schoolId as string, request),
       staleTime: 5 * 60 * 1000,
       enabled: !!sectionId && !!schoolId,
     })),

@@ -32,6 +32,7 @@ export const staffKeys = {
     [...staffKeys.all, 'school', schoolId, 'pages', filters] as const,
   search: (term: string) => [...staffKeys.all, 'search', term] as const,
   summary: (schoolId: string) => [...staffKeys.all, 'summary', schoolId] as const,
+  own: (userId: string) => [...staffKeys.all, 'own', userId] as const,
 }
 
 // ============================================================================

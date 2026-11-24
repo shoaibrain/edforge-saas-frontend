@@ -3,25 +3,27 @@
  *
  * Compact profile header aligned with the Staff Detail page pattern.
  * - Avatar picture (/avatar/v1/…) with rounded-xl shape and status indicator dot
- * - Name, metadata row with dot dividers
- * - Three-dot dropdown for Edit action (no standalone buttons)
+ * - Name, metadata row with dot dividers, and whether the student has a login
+ * - Three-dot dropdown for Edit, enrollment and Give login (no standalone buttons)
  */
 
 import { useState } from 'react'
-import { Pencil, MoreHorizontal, FileText, GraduationCap } from 'lucide-react'
-import { Button, Avatar } from '@edforge/ui'
+import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound } from 'lucide-react'
+import { Button, Avatar, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { avatarUrl } from '@edforge/ui/avatar'
+import type { StudentProfileWave1 } from '../../../types/wave1'
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
 export interface ProfileHeaderProps {
-  student: StudentProfileResponseDto
+  student: StudentProfileWave1
   onEdit?: () => void
   onEnroll?: () => void
+  /** Offered only to editors of a student with no login. */
+  onGiveLogin?: () => void
   canEdit?: boolean
 }
 
@@ -73,10 +75,12 @@ function getStatusStyle(status: string) {
 function ActionsDropdown({
   onEdit,
   onEnroll,
+  onGiveLogin,
   canEdit,
 }: {
   onEdit?: () => void
   onEnroll?: () => void
+  onGiveLogin?: () => void
   canEdit?: boolean
 }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -118,6 +122,16 @@ function ActionsDropdown({
                 {t('actions.schoolEnrollment')}
               </button>
             )}
+            {onGiveLogin && (
+              <button
+                type="button"
+                onClick={() => { setIsOpen(false); onGiveLogin() }}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] transition-colors"
+              >
+                <KeyRound className="w-4 h-4" />
+                {t('school.students.login.action')}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -139,6 +153,17 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
+/** Whether the student can sign in to the portal; nothing when the server did not say. */
+export function LoginState({ hasLogin, label }: { hasLogin: boolean | undefined; label: (key: 'has' | 'none') => string }) {
+  if (hasLogin === undefined) return null
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--text-secondary))]">
+      <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', hasLogin ? 'bg-[rgb(var(--crayon-teal))]' : 'bg-[rgb(var(--text-tertiary))]')} />
+      {label(hasLogin ? 'has' : 'none')}
+    </span>
+  )
+}
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -147,6 +172,7 @@ export function ProfileHeader({
   student,
   onEdit,
   onEnroll,
+  onGiveLogin,
   canEdit = true,
 }: ProfileHeaderProps) {
   const statusStyle = getStatusStyle(student.status)
@@ -190,12 +216,13 @@ export function ProfileHeader({
           )}
           <span className="w-1 h-1 rounded-full bg-[rgb(var(--text-tertiary))]" />
           <StatusBadge status={student.status} />
+          <LoginState hasLogin={student.hasLogin} label={(key) => t(`school.students.login.${key}`)} />
         </div>
       </div>
 
       {/* Actions dropdown */}
       <div className="flex-shrink-0 self-start">
-        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} canEdit={canEdit} />
+        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} canEdit={canEdit} />
       </div>
     </div>
   )

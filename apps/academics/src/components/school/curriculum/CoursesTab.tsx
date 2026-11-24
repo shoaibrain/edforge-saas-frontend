@@ -5,27 +5,33 @@
  * band chip, check flag and open quick look live in the URL; search, subject,
  * grade, requirement, status, sort and the selection are page state.
  *
- * Replaces the KPI band and the course table, which loaded only the first 50
- * courses and filtered grades on that page alone.
+ * The active and inactive counts are the server's (`total`), and "offered this
+ * year" is the server's use per course. Make inactive / Make active work from
+ * the quick look and from a selection in the list. Behind acadCourseArchive,
+ * the status filter offers Archived (the server's `archived=true` list) and
+ * the quick look offers Archive and Unarchive.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useResourcePermissions } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Download, LayoutGrid, List, Plus, Search } from 'lucide-react'
-import { Button, Input, Select, cn } from '@edforge/ui'
+import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { backendPending } from '../../../lib/backend-pending'
+import { useAllSchoolCourses, useCourseTotal } from '../../../hooks/useCourses'
+import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
 import {
   GRADE_BANDS,
   SUBJECT_GROUPS,
   checkCounts,
+  courseFacts,
   filterFacts,
   gradeCoverage,
   groupFacts,
   groupFactsBy,
   sortFacts,
   type CourseCheck,
+  type CourseFacts,
   type CourseFilter,
   type CourseSort,
   type CourseStatus,
@@ -40,6 +46,9 @@ import { Flag, PulseBand, PulseSection, StackBar, type PulseTone as Tone } from 
 import { CourseTile } from './CourseTile'
 import { CoursesList } from './CoursesList'
 import { CourseQuickLook } from './CourseQuickLook'
+import { CourseStatusDialog, type CourseStatusTarget } from './CourseStatusDialog'
+import { CourseArchiveDialog } from './CourseArchiveDialog'
+import type { CourseWave1 } from '../../../types/wave1'
 import { CHECK_ORDER, GROUP_STYLE, REQUIREMENT_BADGE, gradeChipLabel } from './labels'
 import { useCurriculumData } from './useCurriculumData'
 
@@ -54,6 +63,8 @@ export interface CoursesSearch {
 const LIST_GROUPS: ListGroup[] = ['subject', 'band', 'requirement', 'none']
 const SORTS: CourseSort[] = ['subject', 'attention', 'taught', 'name']
 const STATUSES: CourseStatus[] = ['active', 'inactive', 'all']
+/** Archived courses are a separate server list, not a filter over the loaded ones. */
+type StatusChoice = CourseStatus | 'archived'
 const REQUIREMENTS: Requirement[] = ['compulsory', 'optional', 'school_added']
 const CHECK_TONE: Record<CourseCheck, Tone> = { no_subject: 'orange', outside_grades: 'gold', duplicate: 'violet', test: 'red' }
 
@@ -73,6 +84,8 @@ function seg(on: boolean): string {
   )
 }
 
+const NO_USAGE: ReadonlyMap<string, { students: number }> = new Map()
+
 const GO = 'text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] rounded'
 
 export function CoursesTab() {
@@ -82,14 +95,27 @@ export function CoursesTab() {
   const search = useSearch({ strict: false }) as CoursesSearch
   const perms = useResourcePermissions('courses')
   const schedPerms = useResourcePermissions('scheduling')
+  const canArchive = useAcadFlag('acadCourseArchive')
   const data = useCurriculumData(schoolId)
-  const { facts, usage } = data
+  const yearName = useYearLabel()(data.year)
+  const yearFile = useYearFileLabel()(data.year)
+  const { usage } = data
+  const activeTotal = useCourseTotal(schoolId, { isActive: true })
+  const inactiveTotal = useCourseTotal(schoolId, { isActive: false })
+  const [statusTarget, setStatusTarget] = useState<CourseStatusTarget | null>(null)
+  const [archiveTarget, setArchiveTarget] = useState<{ course: CourseWave1; archive: boolean } | null>(null)
 
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<SubjectGroup | null>(null)
   const [grade, setGrade] = useState<string | null>(null)
   const [requirement, setRequirement] = useState<Requirement | null>(null)
-  const [status, setStatus] = useState<CourseStatus>('active')
+  const [status, setStatus] = useState<StatusChoice>('active')
+  const archivedView = canArchive && status === 'archived'
+  const listStatus: CourseStatus = status === 'archived' ? 'all' : status
+  const archivedList = useAllSchoolCourses(schoolId, { archived: 'true' }, archivedView)
+  const archivedFacts = useMemo(() => courseFacts(archivedList.courses, data.schoolGrades), [archivedList.courses, data.schoolGrades])
+  const facts: CourseFacts<CourseWave1>[] = archivedView ? archivedFacts : data.facts
+  const loading = archivedView ? archivedList.isLoading : data.isLoading
   const [sort, setSort] = useState<CourseSort>('subject')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const view = search.view === 'list' ? 'list' : 'catalog'
@@ -101,21 +127,26 @@ export function CoursesTab() {
   )
 
   const filter = useMemo<CourseFilter>(
-    () => ({ query, group, grade, requirement, status, band: search.band ?? null, check: search.check ?? null }),
-    [query, group, grade, requirement, status, search.band, search.check],
+    () => ({ query, group, grade, requirement, status: listStatus, band: search.band ?? null, check: search.check ?? null }),
+    [query, group, grade, requirement, listStatus, search.band, search.check],
   )
-  const shown = useMemo(() => sortFacts(filterFacts(facts, filter), sort, usage), [facts, filter, sort, usage])
+  const shown = useMemo(() => sortFacts(filterFacts(facts, filter), sort, usage ?? NO_USAGE), [facts, filter, sort, usage])
   const groups = useMemo(() => groupFacts(shown), [shown])
   const listGroups = useMemo(() => groupFactsBy(shown, listGroup), [shown, listGroup])
-  const inStatus = useMemo(() => filterFacts(facts, { status }), [facts, status])
+  const inStatus = useMemo(() => filterFacts(facts, { status: listStatus }), [facts, listStatus])
   const anyBand = useMemo(() => filterFacts(facts, filter, 'band'), [facts, filter])
   const bandChips = GRADE_BANDS.map((b) => ({ band: b, count: anyBand.filter((x) => x.bands.includes(b)).length })).filter((b) => b.count > 0)
 
-  const active = facts.filter((x) => x.course.isActive !== false)
-  const inactive = facts.length - active.length
+  // The hero band always reads the catalog, not the archived list.
+  const active = data.facts.filter((x) => x.course.isActive !== false)
+  // The server's counts; what the browser loaded only stands in when it could not count.
+  const activeCount = activeTotal.data ?? active.length
+  const inactive = inactiveTotal.data ?? data.facts.length - active.length
+  const listTotal = archivedView ? archivedList.total : data.total
+  const partial = !loading && listTotal !== undefined && facts.length < listTotal
   const subjects = new Set(active.map((x) => x.group).filter((g) => g !== 'unclassified' && g !== 'pre_primary')).size
   const checks = checkCounts(active)
-  const coverage = gradeCoverage(data.schoolGrades, facts)
+  const coverage = gradeCoverage(data.schoolGrades, data.facts)
   const students = data.studentsByGrade ?? {}
   const gapWithStudents = coverage.uncovered.find((g) => (students[g] ?? 0) > 0)
 
@@ -143,7 +174,7 @@ export function CoursesTab() {
   const exportRows = (rows: typeof shown) =>
     downloadCoursesCsv(
       rows.map((x) => x.course),
-      `courses-${data.year?.name ?? 'catalog'}.csv`,
+      `courses-${yearFile || 'catalog'}.csv`,
       {
         headers: {
           code: t('curriculumModule.export.headers.code'),
@@ -173,9 +204,15 @@ export function CoursesTab() {
     setSearch({ sel: undefined })
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-course-open="${id}"]`)?.focus())
   }
-  const makeInactive = () =>
-    backendPending(t('school.curriculum.makeInactive'), ['PATCH /academics/courses/:id · isActive, requirement, archive (edforge#1254)'], { everyClick: true })
-  const courseNames = useMemo(() => new Map(facts.map((x) => [x.course.courseId, x.course.courseName])), [facts])
+  const selectedActive = selectedRows.filter((x) => x.course.isActive !== false).map((x) => x.course)
+  const selectedInactive = selectedRows.filter((x) => x.course.isActive === false).map((x) => x.course)
+  const usageOf = (courseId: string) => (usage ? usage.get(courseId) : null)
+  const statusDone = (courseIds: string[]) =>
+    setSelected((prev) => new Set([...prev].filter((id) => !courseIds.includes(id))))
+  const courseNames = useMemo(
+    () => new Map([...data.facts, ...archivedFacts].map((x) => [x.course.courseId, x.course.courseName])),
+    [data.facts, archivedFacts],
+  )
 
   const pickCheck = (k: CourseCheck) => {
     const on = search.check === k
@@ -198,7 +235,7 @@ export function CoursesTab() {
         <PulseSection
           tone="violet"
           label={t('school.curriculum.hero.catalog')}
-          value={data.isLoading ? '…' : String(active.length)}
+          value={data.isLoading && activeTotal.data === undefined ? '…' : String(activeCount)}
           unit={t('school.curriculum.hero.catalogUnit', { count: subjects })}
           caption={inactive > 0 ? t('school.curriculum.hero.inactive', { count: inactive }) : undefined}
           action={
@@ -210,9 +247,9 @@ export function CoursesTab() {
           }
         >
           <StackBar
-            label={t('school.curriculum.hero.catalogBar', { active: active.length, inactive })}
+            label={t('school.curriculum.hero.catalogBar', { active: activeCount, inactive })}
             parts={[
-              { value: active.length, tone: 'done' },
+              { value: activeCount, tone: 'done' },
               { value: inactive, tone: 'rest' },
             ]}
           />
@@ -297,9 +334,9 @@ export function CoursesTab() {
         />
         <Select
           value={status}
-          onChange={(v) => v && setStatus(v as CourseStatus)}
+          onChange={(v) => v && setStatus(v as StatusChoice)}
           aria-label={t('school.curriculum.status')}
-          options={STATUSES.map((value) => ({ value, label: t(`school.curriculum.statusOption.${value}`) }))}
+          options={[...STATUSES, ...(canArchive ? (['archived'] as const) : [])].map((value) => ({ value, label: t(`school.curriculum.statusOption.${value}`) }))}
           className="w-32"
         />
         <span className="flex-1" />
@@ -359,6 +396,29 @@ export function CoursesTab() {
         )}
       </div>
 
+      {partial && (
+        <InlineAlert variant="warning" title={t('school.curriculum.partialTitle', { loaded: facts.length, total: listTotal })}>
+          {t('school.curriculum.partialBody')}
+        </InlineAlert>
+      )}
+      {archivedView && archivedList.isError && (
+        <InlineAlert variant="danger" title={t('school.curriculum.archive.listFailed')}>
+          <button type="button" className={GO} onClick={archivedList.retry}>
+            {t('school.curriculum.tryAgain')}
+          </button>
+        </InlineAlert>
+      )}
+      {data.usageFailed && (
+        <InlineAlert variant="warning" title={t('school.curriculum.usageFailedTitle')}>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {t('school.curriculum.usageFailedBody')}
+            <button type="button" className={GO} onClick={data.retryUsage}>
+              {t('school.curriculum.tryAgain')}
+            </button>
+          </span>
+        </InlineAlert>
+      )}
+
       {facts.length > 0 && <ColourKey t={t} />}
 
       {view === 'list' && selected.size > 0 && (
@@ -368,9 +428,14 @@ export function CoursesTab() {
           <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
             {t('school.curriculum.exportThese')}
           </Button>
-          {perms.edit && (
-            <Button variant="outline" size="sm" onClick={makeInactive}>
+          {perms.edit && !archivedView && selectedActive.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setStatusTarget({ courses: selectedActive, isActive: false })}>
               {t('school.curriculum.makeInactive')}
+            </Button>
+          )}
+          {perms.edit && !archivedView && selectedInactive.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setStatusTarget({ courses: selectedInactive, isActive: true })}>
+              {t('school.curriculum.makeActive')}
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
@@ -379,12 +444,16 @@ export function CoursesTab() {
         </div>
       )}
 
-      {data.isLoading ? (
+      {loading ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="h-40 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" />
           ))}
         </div>
+      ) : archivedView && facts.length === 0 ? (
+        archivedList.isError ? null : (
+          <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.curriculum.archive.none')}</p>
+        )
       ) : facts.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
@@ -423,11 +492,12 @@ export function CoursesTab() {
                 key={openFacts.course.courseId}
                 facts={openFacts}
                 classrooms={data.classroomsByCourse.get(openFacts.course.courseId) ?? []}
-                yearName={data.year?.name ?? null}
+                yearName={yearName || null}
                 courseName={(id) => courseNames.get(id) ?? null}
                 canEdit={perms.edit}
                 canOpenClassroom={schedPerms.create}
-                onMakeInactive={makeInactive}
+                onSetActive={(isActive) => setStatusTarget({ courses: [openFacts.course], isActive })}
+                onArchive={canArchive ? (archive) => setArchiveTarget({ course: openFacts.course, archive }) : undefined}
                 onClose={closeQuickLook}
                 t={t}
               />
@@ -449,7 +519,7 @@ export function CoursesTab() {
               </h2>
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {g.facts.map((x) => (
-                  <CourseTile key={x.course.courseId} facts={x} usage={usage.get(x.course.courseId)} t={t} />
+                  <CourseTile key={x.course.courseId} facts={x} usage={usageOf(x.course.courseId)} t={t} />
                 ))}
               </div>
             </section>
@@ -462,6 +532,31 @@ export function CoursesTab() {
           <li className="rounded-xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-blue-ink))]">{t('school.curriculum.notes.offered')}</li>
           <li className="rounded-xl bg-[rgb(var(--crayon-teal-soft))] px-4 py-2.5 text-sm text-[rgb(var(--crayon-teal-ink))]">{t('school.curriculum.notes.gradeNames')}</li>
         </ul>
+      )}
+
+      {archiveTarget && (
+        <CourseArchiveDialog
+          course={archiveTarget.course}
+          archive={archiveTarget.archive}
+          schoolId={schoolId}
+          t={t}
+          onClose={() => setArchiveTarget(null)}
+          onDone={() => {
+            setArchiveTarget(null)
+            setSearch({ sel: undefined })
+          }}
+        />
+      )}
+
+      {statusTarget && (
+        <CourseStatusDialog
+          target={statusTarget}
+          schoolId={schoolId}
+          usageOf={usageOf}
+          t={t}
+          onClose={() => setStatusTarget(null)}
+          onDone={statusDone}
+        />
       )}
     </div>
   )

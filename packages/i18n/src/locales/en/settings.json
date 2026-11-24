@@ -48,7 +48,7 @@
       "userId": "User ID",
       "created": "Created",
       "lastLogin": "Last login",
-      "mfa": "MFA"
+      "mfa": "Two-step sign-in"
     },
     "mfa": {
       "enabled": "Enabled",
@@ -82,18 +82,54 @@
       "limit": "Too many attempts. Try again later."
     },
     "title": "Security",
-    "description": "Manage your password, MFA, and active sessions",
+    "description": "Manage your password, two-step sign-in and active sessions",
     "changePassword": "Change Password",
     "currentPassword": "Current Password",
     "newPassword": "New Password",
     "confirmPassword": "Confirm New Password",
     "passwordChanged": "Password changed successfully",
     "passwordChangeFailed": "Failed to change password",
-    "mfa": "Multi-Factor Authentication",
-    "mfaEnabled": "MFA is enabled",
-    "mfaDisabled": "MFA is not enabled",
-    "enableMfa": "Enable MFA",
-    "disableMfa": "Disable MFA",
+    "signInTab": "Sign-in",
+    "twoStep": {
+      "title": "Two-step sign-in",
+      "on": "On",
+      "off": "Off",
+      "checking": "Checking…",
+      "loadFailed": "We couldn't check two-step sign-in.",
+      "onDescription": "On. Signing in also asks for a code from your authenticator app.",
+      "offDescription": "Off. Turn it on so signing in also needs a code from your phone.",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "turnedOff": "Two-step sign-in is off.",
+      "turnOffFailed": "We couldn't turn it off. Try again.",
+      "offConfirmTitle": "Turn off two-step sign-in?",
+      "offConfirmBody": "Signing in will ask only for your password. You can turn it on again at any time.",
+      "recommendation": "Turn on two-step sign-in so a stolen password is not enough to sign in.",
+      "setup": {
+        "title": "Turn on two-step sign-in",
+        "scanDescription": "Scan this code with an authenticator app on your phone.",
+        "confirmDescription": "Enter the 6-digit code the app shows for EdForge.",
+        "doneDescription": "Two-step sign-in is on.",
+        "qrLabel": "QR code for your authenticator app",
+        "manual": "Can't scan it? Enter this key in the app instead.",
+        "copy": "Copy key",
+        "copied": "Copied",
+        "startFailed": "We couldn't start the setup.",
+        "next": "Next",
+        "back": "Back",
+        "code": "Code from the app",
+        "codeHelp": "The code changes every 30 seconds.",
+        "done": "Done",
+        "doneBody": "From your next sign-in, EdForge asks for a code from the app after your password. Keep the app on your phone."
+      },
+      "errors": {
+        "wrongCode": "That code isn't right. Check the app and enter the current code.",
+        "usedCode": "That code was already used. Wait for the next one, then enter it.",
+        "tooManyTries": "Too many tries. Wait a few minutes, then try again.",
+        "signInExpired": "Your session expired. Close this and sign in again.",
+        "failed": "We couldn't check that code. Try again."
+      }
+    },
     "sessions": "Active Sessions",
     "currentSession": "Current Session",
     "revokeSession": "Revoke",
@@ -1470,19 +1506,6 @@
     "title": "Security Policies",
     "description": "Manage roles and permissions"
   },
-  "people": {
-    "role": {
-      "changed": "Role changed.",
-      "changedSignedOut": "Role changed. They were signed out and must sign in again."
-    },
-    "selection": {
-      "changeRole": "Change role",
-      "suspend": "Suspend",
-      "requiresAdmin": "Requires Tenant Admin",
-      "noneEligibleRole": "You can't change your own role.",
-      "noneSuspendable": "No selected users can be suspended — already-suspended users and your own account are skipped."
-    }
-  },
   "usersAccess": {
     "title": "Users & Access",
     "pulse": {
@@ -1508,7 +1531,7 @@
       "role": "Role",
       "school": "School",
       "all": "All",
-      "export": "Export",
+      "export": "Export as CSV",
       "view": "View",
       "list": "List",
       "cards": "Cards"
@@ -1530,6 +1553,10 @@
     "globalRole": {
       "TenantAdmin": "Tenant admin",
       "StandardUser": "Standard user"
+    },
+    "globalRoleHelp": {
+      "StandardUser": "Sees only what their school roles allow.",
+      "TenantAdmin": "Every school and every setting, including this page."
     },
     "schoolRole": {
       "Principal": "Principal",
@@ -1574,15 +1601,37 @@
       "sendNew": "New invite",
       "moreFor": "More actions for {{name}}",
       "changeRole": "Change role",
-      "activate": "Activate",
-      "deactivate": "Deactivate",
-      "suspend": "Suspend",
-      "delete": "Delete user"
+      "delete": "Delete…",
+      "disable": "Disable…",
+      "enable": "Enable"
     },
     "invite": {
-      "sent": "Invite sent to {{name}}. It lasts until {{date}}.",
-      "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
-      "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite."
+      "sent": "Invite sent to {{name}}. It lasts until {{date}}."
+    },
+    "invitePerson": {
+      "open": "Invite a person",
+      "title": "Invite a person",
+      "intro": "They get an email to set their own password. The link lasts 7 days, and you can send a new one from their row.",
+      "email": "Email",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "access": "Access",
+      "school": "School",
+      "optional": "optional",
+      "schoolHelp": "You can also add a school role later from their details.",
+      "role": "School role",
+      "roleAfterSchool": "Choose a school first.",
+      "submit": "Send invite",
+      "emailRequired": "Enter their email.",
+      "emailInvalid": "Enter a valid email address.",
+      "nameLength": "Use 2 to 50 characters.",
+      "roleRequired": "Choose their role at this school.",
+      "showInList": "Show them in the list",
+      "keyInvalid": "The invite couldn't be sent, and nothing was created. Try again.",
+      "keyReused": "This invite was already sent with different details, so nothing new was created. Check the list before you try again.",
+      "invalid": "Some details weren't accepted. Check them and try again.",
+      "failed": "We couldn't send the invite. Try again.",
+      "roleNotAdded": "Their school role wasn't added. Add it from their details."
     },
     "empty": {
       "noMatch": "No one matches these filters",
@@ -1607,41 +1656,215 @@
     },
     "dialog": {
       "close": "Close",
-      "cancel": "Cancel",
-      "changeRole": {
-        "title": "Change role",
-        "body": "Change the global role of {{name}}.",
-        "role": "Global role",
-        "submit": "Update role"
-      },
-      "activate": {
-        "title": "Activate account",
-        "body": "They can sign in again.",
-        "submit": "Activate"
-      },
-      "deactivate": {
-        "title": "Deactivate account",
-        "body": "They can no longer sign in. You can activate the account again later.",
-        "submit": "Deactivate"
-      },
-      "suspend": {
-        "title": "Suspend account",
-        "body": "They are signed out everywhere and can't sign in until the account is activated.",
-        "submit": "Suspend"
-      },
-      "delete": {
-        "title": "Delete user",
-        "body": "Their account is disabled and every school role ends. This is hard to undo.",
-        "submit": "Delete"
-      }
+      "cancel": "Cancel"
     },
-    "toast": {
-      "status": {
-        "active": "Account activated.",
-        "inactive": "Account deactivated.",
-        "suspended": "Account suspended."
+    "roleChange": {
+      "title": "Change {{name}}'s global role",
+      "intro": "School roles stay as they are. Only the global role changes.",
+      "now": "· now",
+      "notice": "{{name}} will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
+      "submit": {
+        "StandardUser": "Make standard user",
+        "TenantAdmin": "Make tenant admin"
       },
-      "deleted": "User deleted."
+      "done": {
+        "StandardUser": "{{name}} is now a standard user.",
+        "TenantAdmin": "{{name}} is now a tenant admin."
+      },
+      "signedOut_one": "They were signed out of {{count}} device and will sign in again with the new access.",
+      "signedOut_other": "They were signed out of {{count}} devices and will sign in again with the new access."
+    },
+    "disable": {
+      "title": "Disable {{name}}'s account?",
+      "body": "They can't sign in, and every session ends now. Their records and roles stay, and you can enable the account again.",
+      "submit": "Disable account",
+      "done": "Account disabled. {{name}} was signed out everywhere."
+    },
+    "enable": {
+      "done": "Account enabled. {{name}} can sign in again."
+    },
+    "delete": {
+      "title": "Delete {{name}}'s account?",
+      "body": "They never signed in. Their invite stops working and any school role they hold ends. The account stays in the list as disabled.",
+      "submit": "Delete account",
+      "done": "{{name}}'s account was deleted. Their invite no longer works."
+    },
+    "refusal": {
+      "lastTenantAdmin": "{{name}} is the only tenant admin who can sign in. Make someone else a tenant admin first.",
+      "self": "You can't disable or demote your own account. Ask another tenant admin to do it.",
+      "emailInUse": "This email already has an account. Find the person in the list instead.",
+      "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
+      "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
+      "delegation": {
+        "SELF_MUTATION": "You can't change your own school roles. Ask a tenant admin to do it.",
+        "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only a tenant admin can change it.",
+        "ASSIGNER_NOT_ACTIVE": "Your own role at this school isn't active, so you can't give roles there.",
+        "REACTIVATION_ADMIN_ONLY": "Only a tenant admin can bring back a role that was ended.",
+        "OVERRIDES_ADMIN_ONLY": "Only a tenant admin can change permission overrides.",
+        "other": "A principal can give only junior roles, and only at their own school."
+      },
+      "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again."
+    },
+    "selection": {
+      "changeRole": "Change role",
+      "disable": "Disable",
+      "noneForRole": "None of these can change role. Your own account and disabled accounts are left out.",
+      "noneToDisable": "None of these can be disabled. Your own account and accounts already disabled are left out."
+    },
+    "bulk": {
+      "role": {
+        "title_one": "Change the global role of {{count}} person",
+        "title_other": "Change the global role of {{count}} people",
+        "notice": "Each of them will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
+        "done_one": "Changed the global role of {{count}} person.",
+        "done_other": "Changed the global role of {{count}} people."
+      },
+      "disable": {
+        "title_one": "Disable {{count}} account?",
+        "title_other": "Disable {{count}} accounts?",
+        "body": "They can't sign in, and every session ends now. Their records and roles stay, and you can enable the accounts again.",
+        "submit_one": "Disable {{count}} account",
+        "submit_other": "Disable {{count}} accounts",
+        "done_one": "{{count}} account disabled.",
+        "done_other": "{{count}} accounts disabled."
+      },
+      "notIncluded": "Not included: {{list}}.",
+      "skip": {
+        "self": "your own account",
+        "disabled": "disabled",
+        "sameRole": "already has this role"
+      },
+      "failed_one": "{{count}} person wasn't changed",
+      "failed_other": "{{count}} people weren't changed"
+    },
+    "drawer": {
+      "label": "Person details",
+      "notFound": "We couldn't find this person. They may have been deleted.",
+      "loadFailed": "We couldn't load this person just now. Nothing was changed.",
+      "lastIn": "Last signed in {{date}}",
+      "access": "Access",
+      "change": "Change",
+      "changeGlobalRole": "Change global role",
+      "roles": {
+        "where": "{{school}} · since {{date}}",
+        "none": "No school role yet. Add one so they can work at a school.",
+        "everySchool": "As a tenant admin they reach every school.",
+        "loadFailed": "We couldn't load their school roles.",
+        "changeAt": "Change role at {{school}}",
+        "end": "End…",
+        "endAt": "End roles at {{school}}",
+        "add": "Add a school role",
+        "addTitle": "Add a school role",
+        "addBody": "{{name}} can work at the school in this role from now on.",
+        "school": "School",
+        "role": "Role",
+        "newRole": "New role",
+        "pickSchool": "Choose a school",
+        "pickRole": "Choose a role",
+        "allHeld": "They already hold every role here.",
+        "addSubmit": "Add role",
+        "added": "{{name}} is now {{role}} at {{school}}.",
+        "changeTitle": "Change role at {{school}}",
+        "changeBody": "{{name}} is {{role}} here. Choose the role that replaces it.",
+        "othersStay": "Their other roles here stay: {{roles}}.",
+        "changeSubmit": "Change role",
+        "changed": "{{name}} is now {{role}} at {{school}}.",
+        "endTitle": "End {{roles}} at {{school}}",
+        "endBody": "{{name}} loses every role at {{school}} now. Their records stay.",
+        "reason": "Reason",
+        "reasonHelp": "Kept in the access timeline.",
+        "endSubmit": "End role",
+        "ended": "{{name}}'s roles at {{school}} ended."
+      },
+      "invite": {
+        "title": "Invitations",
+        "resend": "Resend invite",
+        "resendFor": "Resend invite to {{name}}",
+        "sendNew": "Send a new invite",
+        "sendNewFor": "Send a new invite to {{name}}",
+        "none": "No invites on record.",
+        "loadFailed": "We couldn't load their invites.",
+        "lasts": "Lasts until {{date}}",
+        "lapsed": "Lapsed {{date}}",
+        "kind": {
+          "created": "Invite sent",
+          "resent": "Invite resent",
+          "reissued": "New invite sent"
+        }
+      },
+      "devices": {
+        "title": "Devices",
+        "count_one": "Signed in on {{count}} device",
+        "count_other": "Signed in on {{count}} devices",
+        "noneNow": "Not signed in on any device right now.",
+        "on": "{{browser}} on {{os}}",
+        "type": {
+          "desktop": "Computer",
+          "mobile": "Phone",
+          "tablet": "Tablet",
+          "unknown": "Unknown device"
+        },
+        "active": "Active {{date}}",
+        "since": "Signed in {{date}}",
+        "loadFailed": "We couldn't load their devices.",
+        "signOutAll": "Sign out everywhere…",
+        "confirmTitle": "Sign {{name}} out everywhere?",
+        "confirmBody": "They are signed out on every device now and have to sign in again. Unsaved work in an open tab is lost.",
+        "confirmSubmit": "Sign out everywhere",
+        "signedOut_one": "{{name}} was signed out of {{count}} device.",
+        "signedOut_other": "{{name}} was signed out of {{count}} devices.",
+        "signedOutNone": "{{name}} had no open sessions. They have to sign in again on every device."
+      },
+      "timeline": {
+        "title": "Access timeline",
+        "empty": "Nothing has happened to this account yet.",
+        "showOlder": "Show older",
+        "loadFailed": "We couldn't load the timeline.",
+        "olderFailed": "We couldn't load older entries. Try Show older again.",
+        "incomplete": "Some sign-outs could not be read, so a few may be missing here.",
+        "by": "{{what}} by {{name}}",
+        "aRole": "A role",
+        "roleAdded": "{{role}} role added at {{school}}",
+        "roleChanged": "Role at {{school}} changed from {{from}} to {{to}}",
+        "rolesSet": "Roles at {{school}} set to {{roles}}",
+        "rolesUpdated": "Roles at {{school}} updated",
+        "roleEnded": "Roles at {{school}} ended",
+        "roleExpired": "Role at {{school}} expired",
+        "reason": "Reason: {{reason}}",
+        "globalRole": "Global role changed to {{role}}",
+        "created": "Account created",
+        "enabled": "Account enabled",
+        "disabled": "Account disabled",
+        "updated": "Account details changed",
+        "accessRevoked": "Access ended on every device",
+        "otherChange": "Access changed",
+        "emailChanged": "Sign-in email changed",
+        "invitationSent": "Invite sent",
+        "portalProvisioned": "Family portal account created",
+        "employmentChanged": "Employment status changed to {{status}}",
+        "employmentScheduled": "Employment status change to {{status}} scheduled for {{date}}",
+        "staffArchived": "Staff record archived",
+        "signIn": {
+          "success": "Signed in on {{device}}",
+          "failed": "Sign-in failed on {{device}}",
+          "blocked": "Sign-in blocked on {{device}}"
+        },
+        "signedOut_one": "Signed out of {{count}} device",
+        "signedOut_other": "Signed out of {{count}} devices",
+        "afterDisabled": "After the account was disabled",
+        "afterDeleted": "After the account was deleted",
+        "afterRoleChange": "After a global role change"
+      },
+      "account": {
+        "disableNote": "Disabling stops the sign-in and ends every session. Records stay.",
+        "disabledNote": "This account is disabled. Enabling it lets them sign in again.",
+        "disable": "Disable account…",
+        "enable": "Enable account"
+      },
+      "refusal": {
+        "roleGone": "That role had already ended. Their roles are up to date now.",
+        "roleReadForbidden": "You can't see this person's school roles."
+      }
     }
   },
   "headerZone": {
@@ -1661,5 +1884,258 @@
   },
   "searchPlaceholder": "Search settings...",
   "privacyNote": "Only you can see your settings. EdForge keeps your data private, safe, and secure.",
-  "privacyLearnMore": "Learn more"
+  "privacyLearnMore": "Learn more",
+  "listFilters": {
+    "invalid": "Check the filters — one of them isn't valid."
+  },
+  "audit": {
+    "title": "Audit trail",
+    "tabs": {
+      "people": "People",
+      "academics": "Academics"
+    },
+    "toolbar": {
+      "school": "School",
+      "allSchools": "All schools",
+      "person": "Person",
+      "everyone": "Everyone",
+      "unnamed": "Unnamed person",
+      "from": "From",
+      "to": "To",
+      "anyDay": "Any day",
+      "clear": "Clear filters"
+    },
+    "denied": {
+      "title": "You can't open the audit trail",
+      "body": "Only a tenant admin, or a principal for their own school, reads the audit trail."
+    },
+    "people": {
+      "aboutBy": "For {{name}} · by {{actor}}",
+      "aStaffMember": "a staff member",
+      "aStudent": "a student",
+      "schoolNote": "Only changes tied to this school show here. Changes to an account itself are not tied to a school.",
+      "forbidden": "Only a tenant admin, or a principal for their own school, can read the people audit.",
+      "empty": "No access changes recorded yet."
+    },
+    "academics": {
+      "forbidden": "Only school leaders can read this school's academic audit.",
+      "empty": "No academic changes recorded for this school yet.",
+      "action": {
+        "ABSENCE_TEMPLATE_APPROVED": "Absence message template approved",
+        "ABSENCE_TEXT_SENT": "Absence text sent",
+        "ASSESSMENT_DELETED": "Assessment deleted",
+        "ASSESSMENT_UPDATED": "Assessment changed",
+        "CONTACT_LINKED": "Contact linked to a student",
+        "CONTACT_UPDATED": "Contact details changed",
+        "CONTENT_STANDARD_CREATED": "Standard set created",
+        "CONTENT_STANDARD_IMPORTED": "Standard set imported",
+        "CONTENT_STANDARD_UPDATED": "Standard set changed",
+        "COURSE_ACTIVATED": "Course activated",
+        "COURSE_ARCHIVED": "Course archived",
+        "COURSE_DEACTIVATED": "Course deactivated",
+        "COURSE_STANDARDS_MIGRATED": "Course standards moved to a new set",
+        "CURRICULUM_LOCAL_SUBJECT_REPLACED": "Local subject replaced",
+        "EXAM_SCORE_STUDENT_REPAIRED": "Exam score record repaired",
+        "GRADE_FINALIZED": "Grade finalized",
+        "GRADE_RECORDED": "Grade recorded",
+        "GRADE_UNFINALIZED": "Grade reopened",
+        "GRADING_POLICY_CREATED": "Grading policy created",
+        "GRADING_POLICY_DEACTIVATED": "Grading policy deactivated",
+        "GRADING_POLICY_UPDATED": "Grading policy changed",
+        "LEARNING_STANDARDS_IMPORTED": "Learning standards imported",
+        "LEARNING_STANDARD_CREATED": "Learning standard created",
+        "LEARNING_STANDARD_UPDATED": "Learning standard changed",
+        "LEARNING_STANDARD_EQUIVALENCE_CREATED": "Standards linked as equivalent",
+        "LEARNING_STANDARD_EQUIVALENCE_DELETED": "Equivalent standards unlinked",
+        "MESSAGE_CONSENT_RECORDED": "Message consent recorded",
+        "MESSAGING_SETTINGS_UPDATED": "Messaging settings changed",
+        "SCHOOL_ATTENDANCE_RECORDED": "School attendance taken",
+        "SCHOOL_ATTENDANCE_UPDATED": "School attendance corrected",
+        "SECTION_ATTENDANCE_CLEARED": "Classroom attendance cleared",
+        "SECTION_ATTENDANCE_RECORDED": "Classroom attendance taken",
+        "SECTION_ATTENDANCE_UPDATED": "Classroom attendance corrected",
+        "SECTION_CLOSED": "Classroom closed",
+        "SECTION_COUNTER_REPAIRED": "Classroom count repaired",
+        "SECTION_REOPENED": "Classroom reopened",
+        "SECTION_ROLL_NUMBERS_SET": "Roll numbers set",
+        "SECTION_STUDENT_DROPPED": "Student removed from a classroom",
+        "SECTION_STUDENT_ENROLLED": "Student added to a classroom",
+        "SECTION_STUDENT_MOVED": "Student moved to another classroom",
+        "STAFF_MESSAGE_SENT": "Staff message sent",
+        "STUDENT_ADMITTED": "Student admitted",
+        "STUDENT_ENROLLED": "Student enrolled",
+        "STUDENT_GRADUATED": "Student graduated",
+        "STUDENT_MERGED": "Student records merged",
+        "STUDENT_REENROLLED": "Student re-enrolled",
+        "STUDENT_TRANSFERRED_OUT": "Student transferred out",
+        "STUDENT_WITHDRAWN": "Student withdrawn",
+        "TERM_FINALIZED": "Term finalized"
+      },
+      "inPlace": "{{student}} in {{place}}",
+      "entity": {
+        "AbsenceTemplate": "Absence template",
+        "Contact": "Contact",
+        "ContentStandard": "Standard set",
+        "COURSE": "Course",
+        "Course": "Course",
+        "Grade": "Grade",
+        "GradebookEntry": "Gradebook entry",
+        "GradingPolicy": "Grading policy",
+        "LearningStandard": "Learning standard",
+        "LearningStandardEquivalenceAssociation": "Standard equivalence",
+        "MessageConsent": "Message consent",
+        "MessageSend": "Message",
+        "MessagingSettings": "Messaging settings",
+        "Section": "Classroom",
+        "Student": "Student",
+        "StudentAssessment": "Assessment result",
+        "StudentSchoolAssociation": "School enrollment",
+        "StudentSchoolAttendanceEvent": "School attendance",
+        "StudentSectionAssociation": "Classroom enrollment",
+        "StudentSectionAttendanceEvent": "Classroom attendance"
+      }
+    },
+    "school": {
+      "title": "Audit log",
+      "description": "Every configuration change to this school, newest first.",
+      "actionFilter": "Action",
+      "allActions": "All",
+      "actionName": {
+        "create": "Created",
+        "update": "Updated",
+        "delete": "Deleted",
+        "status_change": "Status changed",
+        "version_change": "Version changed",
+        "exam_dates_updated": "Exam dates changed"
+      },
+      "action": {
+        "create": "{{entity}} created",
+        "update": "{{entity}} updated",
+        "delete": "{{entity}} deleted",
+        "status_change": "{{entity}} status changed",
+        "version_change": "{{entity}} version changed",
+        "exam_dates_updated": "{{entity}} exam dates changed"
+      },
+      "entity": {
+        "SCHOOL": "School",
+        "CONFIG": "Configuration",
+        "ACADEMIC_YEAR": "Academic year",
+        "FEE_STRUCTURE": "Fee structure",
+        "GRADING_PERIOD": "Grading period",
+        "CALENDAR": "Calendar",
+        "CALENDAR_BLOCK": "Calendar event",
+        "REPORTING_SNAPSHOT": "Report submission"
+      },
+      "export": "Export",
+      "important": "Marked as an important change",
+      "forbidden": "Only a tenant admin can read this school's audit log.",
+      "empty": "No changes recorded for this school yet.",
+      "latestOnly_one": "Showing the latest {{count}} change.",
+      "latestOnly_other": "Showing the latest {{count}} changes."
+    },
+    "rangeInverted": "The start date is after the end date. Pick a start on or before the end.",
+    "noSchool": "There is no school to show yet.",
+    "emptyFiltered": "No changes match these filters.",
+    "loadFailed": "We couldn't load the audit trail.",
+    "showOlder": "Show older",
+    "noneYet": "No matching changes among the latest entries. Show older to keep looking.",
+    "staleCursor": "The list changed while you were paging.",
+    "startAgain": "Start again from the newest",
+    "olderFailed": "We couldn't load older entries. Try Show older again.",
+    "system": "EdForge",
+    "someone": "someone",
+    "by": "By {{actor}}",
+    "recordBy": "{{record}} · by {{actor}}",
+    "recordOfBy": "{{record}}: {{name}} · by {{actor}}",
+    "reason": "Reason: {{reason}}",
+    "changes": "Changes",
+    "changedTo": "changed to",
+    "moreChanges_one": "Show {{count}} more change",
+    "moreChanges_other": "Show {{count}} more changes",
+    "value": {
+      "empty": "none",
+      "yes": "Yes",
+      "no": "No",
+      "linked": "a linked record",
+      "linkSet": "linked",
+      "linkChanged": "changed"
+    },
+    "csv": {
+      "when": "When",
+      "change": "Change",
+      "by": "By",
+      "details": "Details"
+    },
+    "field": {
+      "role": "Role",
+      "roles": "Roles",
+      "isActive": "Active",
+      "expiresAt": "Ends",
+      "departmentId": "Department",
+      "permissionOverrides": "Permission overrides",
+      "grants": "Access from",
+      "source": "From",
+      "sourceId": "Record",
+      "email": "Email",
+      "firstName": "First name",
+      "middleName": "Middle name",
+      "lastName": "Last name",
+      "globalRole": "Global role",
+      "status": "Status",
+      "staffId": "Staff record",
+      "mfaEnabled": "Two-step sign-in",
+      "employmentStatus": "Employment status",
+      "effectiveDate": "Effective date",
+      "effects": "What changes",
+      "archivedAt": "Archived on",
+      "kind": "Kind",
+      "sessionsRevoked": "Devices signed out",
+      "name": "Name",
+      "code": "Code",
+      "title": "Title",
+      "description": "Description",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "gradeLevel": "Grade level",
+      "letterGradeEarned": "Letter grade",
+      "numericGradeEarned": "Numeric grade",
+      "rollNumber": "Roll number",
+      "sectionId": "Classroom",
+      "courseCode": "Course code",
+      "reason": "Reason"
+    },
+    "enum": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "suspended": "Suspended",
+      "disabled": "Disabled",
+      "invited": "Invited",
+      "expired": "Expired",
+      "on_leave": "On leave",
+      "resigned": "Resigned",
+      "retired": "Retired",
+      "terminated": "Terminated",
+      "draft": "Draft",
+      "published": "Published",
+      "closed": "Closed",
+      "archived": "Archived",
+      "admin": "Set by an admin",
+      "staff": "Staff record",
+      "guardian": "Guardian record",
+      "student": "Student record",
+      "legacy": "Earlier setup",
+      "created": "Invite sent",
+      "resent": "Invite resent",
+      "reissued": "New invite sent",
+      "clear_termination": "Termination cleared",
+      "demote_tenant_admin": "Tenant admin removed",
+      "disable_login": "Login disabled",
+      "enable_login": "Login enabled",
+      "end_assignment": "Assignment ended",
+      "end_sessions": "Signed out everywhere",
+      "keep_grant": "Access kept",
+      "remove_staff_grant": "Staff access removed"
+    }
+  }
 }

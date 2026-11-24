@@ -5,6 +5,7 @@
  * Uses infinite query for cursor-based pagination.
  */
 
+import { useEffect, useMemo } from 'react'
 import { isVersionConflict, onVersionConflict } from '@edforge/ui'
 import { i18n } from '@edforge/i18n'
 import {
@@ -29,9 +30,22 @@ import {
   previewIemisImport,
   startIemisImport,
   getIemisImportJob,
-  createParentAccount,
   createStudentAccount,
-  linkGuardianToUser,
+  repairGuardianLink,
+  getGuardianDirectory,
+  linkSharedContact,
+  previewStudentImport,
+  importStudents,
+  startStudentImport,
+  getStudentImportJob,
+  getStudentImportJobs,
+  getImportMappings,
+  saveImportMapping,
+  getStudentAtSchool,
+  getDuplicateCandidates,
+  mergeStudents,
+  setStudentTestRecord,
+  admitStudent,
   parseApiError,
   type StudentDescriptorPatchInput,
   type StudentFilterDto,
@@ -45,6 +59,32 @@ import {
   type DuplicateCheckParams,
   type DuplicateCheckResult,
 } from '../services/academics.service'
+import type {
+  AdmissionBody,
+  AdmissionResponse,
+  DuplicateCandidateGroup,
+  DuplicateCandidatesResponse,
+  HistoricalStudent,
+  StudentListSort,
+  StudentLoginBody,
+  StudentLoginResult,
+  StudentMergeBody,
+  StudentMergeResult,
+  StudentTestRecordBody,
+  StudentWave1,
+  GenericImportJob,
+  GenericImportJobAck,
+  GenericImportResult,
+  GenericStudentImportBody,
+  ImportMapping,
+  SaveImportMappingBody,
+  SharedContact,
+  SharedContactMember,
+} from '../types/wave1'
+import type { GuardianDirectoryPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
+import { enrollmentKeys } from './useEnrollments'
+import { overviewKeys } from './useAcademicsOverview'
+import { familyKeys } from './useFamily'
 
 // ============================================================================
 // QUERY KEYS
@@ -58,6 +98,14 @@ export const studentKeys = {
   detail: (id: string) => [...studentKeys.details(), id] as const,
   profiles: () => [...studentKeys.all, 'profile'] as const,
   profile: (id: string) => [...studentKeys.profiles(), id] as const,
+  atSchool: (id: string, schoolId: string) => [...studentKeys.detail(id), 'school', schoolId] as const,
+  duplicates: (schoolId: string) => [...studentKeys.all, 'duplicates', schoolId] as const,
+  search: (schoolId: string, term: string) => [...studentKeys.lists(), schoolId, 'search', term] as const,
+  guardians: (schoolId: string) => [...studentKeys.all, 'guardians', schoolId] as const,
+  guardianDirectory: (schoolId: string, query: Omit<GuardianDirectoryQueryDto, 'cursor'>) => [...studentKeys.guardians(schoolId), query] as const,
+  importJobs: (schoolId: string) => [...studentKeys.all, 'import-jobs', schoolId] as const,
+  importJob: (schoolId: string, jobId: string) => [...studentKeys.importJobs(schoolId), jobId] as const,
+  importMappings: (schoolId: string) => [...studentKeys.all, 'import-mappings', schoolId] as const,
 }
 
 // ============================================================================
@@ -67,6 +115,8 @@ export const studentKeys = {
 interface UseStudentsOptions {
   schoolId: string
   filters?: Omit<StudentFilterDto, 'schoolId'>
+  /** The server orders the whole filtered roster before paging. */
+  sort?: StudentListSort
   limit?: number
   enabled?: boolean
 }
@@ -78,17 +128,20 @@ interface UseStudentsOptions {
 export function useStudents({
   schoolId,
   filters = {},
+  sort,
   limit = 20,
   enabled = true,
 }: UseStudentsOptions) {
   return useInfiniteQuery<StudentListResponseDto, Error>({
-    queryKey: [...studentKeys.list({ schoolId, ...filters }), { limit }],
+    queryKey: [...studentKeys.list({ schoolId, ...filters }), { limit, sort }],
     queryFn: async ({ pageParam }) => {
       return getStudents({
         schoolId,
         ...filters,
         limit,
         cursor: pageParam as string | undefined,
+        total: true,
+        sort,
       })
     },
     initialPageParam: undefined as string | undefined,
@@ -122,6 +175,17 @@ export function getTotalFromPages(
   return data.pages[0].total
 }
 
+/** The server's count of student records matching the filters; null when it sends none. */
+export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto, 'schoolId'> = {}) {
+  return useQuery<number | null, Error>({
+    queryKey: [...studentKeys.list({ schoolId, ...filters }), 'total'],
+    queryFn: async () => (await getStudents({ schoolId, ...filters, limit: 1, total: true })).total ?? null,
+    enabled: !!schoolId,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+}
+
 // ============================================================================
 // GET SINGLE STUDENT
 // ============================================================================
@@ -140,6 +204,107 @@ export function useStudent({ studentId, enabled = true }: UseStudentOptions) {
     queryFn: () => getStudent(studentId),
     enabled: enabled && !!studentId,
     staleTime: 5 * 60 * 1000, // 5 minutes
+  })
+}
+
+/** The student as this school sees them; `historical` when the student has left it. */
+export function useStudentAtSchool(studentId: string, schoolId: string | null | undefined, enabled = true) {
+  return useQuery<StudentWave1 | HistoricalStudent, Error>({
+    queryKey: studentKeys.atSchool(studentId, schoolId ?? ''),
+    queryFn: () => getStudentAtSchool(studentId, schoolId as string),
+    enabled: enabled && !!studentId && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+}
+
+/**
+ * The ids of students the server matches for a search, guardian phones
+ * included (the list carries no phones). Asked only when the term has at
+ * least three digits; null otherwise or until the answer arrives.
+ */
+export function useStudentSearchIds(schoolId: string, term: string): ReadonlySet<string> | null {
+  const asks = term.replace(/\D/g, '').length >= 3
+  const query = useQuery<StudentListResponseDto, Error>({
+    queryKey: studentKeys.search(schoolId, term),
+    queryFn: () => getStudents({ schoolId, searchTerm: term, limit: 200 }),
+    enabled: !!schoolId && asks,
+    staleTime: 60 * 1000,
+  })
+  return useMemo(() => (asks && query.data ? new Set(query.data.items.map((s) => s.studentId)) : null), [asks, query.data])
+}
+
+// ============================================================================
+// DUPLICATE CANDIDATES AND MERGE
+// ============================================================================
+
+/** Every group of the school's records that may be the same child (every page). Empty for a reader who can't add students. */
+export function useDuplicateCandidates(schoolId: string, enabled = true) {
+  const query = useInfiniteQuery<DuplicateCandidatesResponse, Error>({
+    queryKey: studentKeys.duplicates(schoolId),
+    queryFn: ({ pageParam }) => getDuplicateCandidates(schoolId, pageParam as string | undefined),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
+    enabled: enabled && !!schoolId,
+    staleTime: 2 * 60 * 1000,
+    retry: false,
+  })
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  const groups = useMemo<DuplicateCandidateGroup[]>(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data])
+  return { groups, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, error: query.error, refetch: query.refetch }
+}
+
+/** What merging would move. Refusals are the caller's to show. */
+export function useMergePreview() {
+  return useMutation<StudentMergeResult, Error, { survivorStudentId: string; body: Omit<StudentMergeBody, 'dryRun'> }>({
+    mutationFn: ({ survivorStudentId, body }) => mergeStudents(survivorStudentId, { ...body, dryRun: true }),
+  })
+}
+
+export function useMergeStudents() {
+  const queryClient = useQueryClient()
+  return useMutation<StudentMergeResult, Error, { survivorStudentId: string; body: Omit<StudentMergeBody, 'dryRun'> }>({
+    mutationFn: ({ survivorStudentId, body }) => mergeStudents(survivorStudentId, { ...body, dryRun: false }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.all })
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: familyKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['sections'] })
+      queryClient.removeQueries({ queryKey: studentKeys.detail(result.duplicateStudentId) })
+    },
+  })
+}
+
+/** Marks or unmarks a test record, which changes the enrolled counts. Refusals are the caller's to show. */
+export function useSetTestRecord() {
+  const queryClient = useQueryClient()
+  return useMutation<StudentWave1, Error, { studentId: string; body: StudentTestRecordBody }>({
+    mutationFn: ({ studentId, body }) => setStudentTestRecord(studentId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.all })
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: overviewKeys.all })
+    },
+  })
+}
+
+// ============================================================================
+// ADMISSION
+// ============================================================================
+
+/** One-call admission. Refusals are the caller's to show. */
+export function useAdmitStudent() {
+  const queryClient = useQueryClient()
+  return useMutation<AdmissionResponse, Error, { schoolId: string; yearId: string; body: AdmissionBody }>({
+    mutationFn: ({ schoolId, yearId, body }) => admitStudent(schoolId, yearId, body),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      if (result.familyId) queryClient.invalidateQueries({ queryKey: familyKeys.all })
+    },
   })
 }
 
@@ -449,97 +614,143 @@ export function useIemisImportJob(jobId: string | null | undefined) {
 }
 
 // ============================================================================
-// GRANT PORTAL ACCESS (Parent Account)
+// GENERIC IMPORT (dry run, import, background job, saved mappings)
 // ============================================================================
 
-interface GrantPortalAccessParams {
-  email: string
-  firstName: string
-  lastName: string
-  phone?: string
-  schoolId: string
-  studentId: string
-  guardianId?: string
+type ImportRows = Omit<GenericStudentImportBody, 'dryRun' | 'background'>
+
+/** Every row's outcome; writes nothing. Refusals are the caller's to show. */
+export function usePreviewStudentImport() {
+  return useMutation<GenericImportResult, Error, ImportRows>({ mutationFn: previewStudentImport })
 }
 
-/**
- * Hook to create a parent portal account and link to guardian.
- * Two-step: (1) create parent account in Identity, (2) link guardian in Academics.
- */
-export function useGrantPortalAccess() {
+/** Import now (small files) or queue a background job (large files, or enrolling). */
+export function useImportStudents() {
   const queryClient = useQueryClient()
-
-  return useMutation<
-    { userId: string; email: string },
-    Error,
-    GrantPortalAccessParams
-  >({
-    mutationFn: async (params) => {
-      // Step 1: Create parent account
-      const result = await createParentAccount(params)
-
-      // Step 2: Link guardian to the new user
-      await linkGuardianToUser(
-        params.studentId,
-        {
-          userId: result.userId,
-          guardianId: params.guardianId,
-          guardianEmail: params.email,
-        },
-        params.schoolId,
-      )
-
-      return { userId: result.userId, email: result.email }
+  return useMutation<GenericImportResult | GenericImportJobAck, Error, ImportRows & { background: boolean }>({
+    mutationFn: ({ background, ...body }) => (background ? startStudentImport(body) : importStudents(body)),
+    onSuccess: (_result, { schoolId }) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: studentKeys.importJobs(schoolId) })
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: studentKeys.profile(variables.studentId),
-      })
-      toast.success('Parent portal account created successfully')
+  })
+}
+
+/** A background import job, polled until it ends; the student list reloads then. */
+export function useStudentImportJob(schoolId: string, jobId: string | null) {
+  const queryClient = useQueryClient()
+  const query = useQuery<GenericImportJob, Error>({
+    queryKey: studentKeys.importJob(schoolId, jobId ?? ''),
+    queryFn: () => getStudentImportJob(jobId as string, schoolId),
+    enabled: !!jobId && !!schoolId,
+    refetchInterval: (q) => (q.state.data?.status === 'succeeded' || q.state.data?.status === 'failed' ? false : 2000),
+    staleTime: 0,
+  })
+  const ended = query.data?.status === 'succeeded' || query.data?.status === 'failed'
+  useEffect(() => {
+    if (!ended) return
+    queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+    queryClient.invalidateQueries({ queryKey: studentKeys.importJobs(schoolId) })
+  }, [ended, queryClient, schoolId])
+  return query
+}
+
+/** The school's latest import jobs, newest first. */
+export function useStudentImportJobs(schoolId: string, limit: number, enabled = true) {
+  return useQuery({
+    queryKey: [...studentKeys.importJobs(schoolId), 'latest', limit],
+    queryFn: () => getStudentImportJobs(schoolId, limit),
+    enabled: enabled && !!schoolId,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useImportMappings(schoolId: string, enabled = true) {
+  return useQuery({
+    queryKey: studentKeys.importMappings(schoolId),
+    queryFn: () => getImportMappings(schoolId),
+    enabled: enabled && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useSaveImportMapping(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<ImportMapping, Error, { source: string; body: SaveImportMappingBody }>({
+    mutationFn: ({ source, body }) => saveImportMapping(schoolId, source, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: studentKeys.importMappings(schoolId) }),
+  })
+}
+
+// ============================================================================
+// GUARDIANS: directory, portal link repair, shared contacts
+// ============================================================================
+
+export const GUARDIAN_PAGE_SIZE = 50
+
+/** The school's guardian directory, a page at a time. */
+export function useGuardianDirectory(schoolId: string, query: Omit<GuardianDirectoryQueryDto, 'cursor' | 'limit'>, enabled = true) {
+  return useInfiniteQuery<GuardianDirectoryPageDto, Error>({
+    queryKey: studentKeys.guardianDirectory(schoolId, query),
+    queryFn: ({ pageParam }) => getGuardianDirectory(schoolId, { ...query, limit: GUARDIAN_PAGE_SIZE, ...(pageParam ? { cursor: pageParam as string } : {}) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
+    enabled: enabled && !!schoolId,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+}
+
+/** How many guardians match, from the server's total. */
+export function useGuardianTotal(schoolId: string, query: Pick<GuardianDirectoryQueryDto, 'linkStatus'>, enabled = true) {
+  return useQuery({
+    queryKey: [...studentKeys.guardianDirectory(schoolId, query), 'total'],
+    queryFn: () => getGuardianDirectory(schoolId, { ...query, limit: 1 }).then((p) => p.total),
+    enabled: enabled && !!schoolId,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+}
+
+/** Link (or make and invite) a guardian's portal account, then reload the student. Refusals are the caller's to show. */
+export function useRepairGuardianLink() {
+  const queryClient = useQueryClient()
+  return useMutation<GuardianLinkResultDto, Error, { studentId: string; guardianId: string; schoolId: string }>({
+    mutationFn: ({ studentId, guardianId, schoolId }) => repairGuardianLink(studentId, guardianId, schoolId),
+    onSettled: (_result, _error, { studentId, schoolId }) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.profile(studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.detail(studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.guardians(schoolId) })
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+  })
+}
+
+/** Link guardian rows of siblings as one person. Refusals are the caller's to show. */
+export function useLinkSharedContact(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<SharedContact, Error, SharedContactMember[]>({
+    mutationFn: (members) => linkSharedContact(schoolId, members),
+    onSuccess: (contact) => {
+      for (const m of contact.members) queryClient.invalidateQueries({ queryKey: studentKeys.profile(m.studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.guardians(schoolId) })
     },
   })
 }
 
 // ============================================================================
-// CREATE STUDENT PORTAL ACCOUNT
+// GIVE A STUDENT A LOGIN
 // ============================================================================
 
-interface CreateStudentAccountParams {
-  email: string
-  firstName: string
-  lastName: string
-  schoolId: string
-  studentId: string
-}
-
-/**
- * Hook to create a student portal account.
- */
+/** Give a student a portal login. Refusals are the caller's to show. */
 export function useCreateStudentAccount() {
   const queryClient = useQueryClient()
 
-  return useMutation<
-    { userId: string; email: string },
-    Error,
-    CreateStudentAccountParams
-  >({
-    mutationFn: async (params) => {
-      const result = await createStudentAccount(params)
-      return { userId: result.userId, email: result.email }
-    },
+  return useMutation<StudentLoginResult, Error, { studentId: string; schoolId: string; body: StudentLoginBody }>({
+    mutationFn: ({ studentId, schoolId, body }) => createStudentAccount(studentId, schoolId, body),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: studentKeys.profile(variables.studentId),
-      })
-      toast.success('Student portal account created successfully')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      queryClient.invalidateQueries({ queryKey: studentKeys.profile(variables.studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.detail(variables.studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
     },
   })
 }

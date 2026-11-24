@@ -13,6 +13,8 @@ export {
   login,
   signInDirect,
   completeNewPassword,
+  confirmTotpCode,
+  mfaCodeErrorOf,
   logout,
   getSession,
   getIdToken,
@@ -46,6 +48,7 @@ export {
 } from './user-mapper'
 
 // Types
+export type { MfaCodeError } from './service'
 export type {
   CognitoIdTokenPayload,
   SchoolAssignment,

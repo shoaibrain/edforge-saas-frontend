@@ -4,8 +4,9 @@
  *
  * Attendance and marks come from what the People tab already loaded; the
  * guardian and the student's other classrooms load once, on open. Remove ends
- * the student's place in this classroom with today's endpoint. Reason chips
- * stay hidden until the server stores a reason (shoaibrain/edforge#1246).
+ * the student's place in this classroom with today's endpoint, and is not
+ * offered without `onRemoved` (a closed classroom). Reason chips stay hidden
+ * until the server stores a reason (shoaibrain/edforge#1246).
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -199,7 +200,8 @@ export function StudentPanel({
   schoolId: string
   thresholds: PeopleThresholds
   onClose: () => void
-  onRemoved: () => void
+  /** Omitted when the student can't be removed here. */
+  onRemoved?: () => void
 }) {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
@@ -252,7 +254,7 @@ export function StudentPanel({
         queryClient.invalidateQueries({ queryKey: sectionKeys.forStudent(row.studentId, section.academicYearId ?? '') }),
       ])
       toast.success(t('classrooms.people.panel.removed', { name: row.name }))
-      onRemoved()
+      onRemoved?.()
     } catch (err) {
       toast.error(t('classrooms.people.panel.removeFailed', { name: row.name, reason: parseApiError(err).message }))
       setBusy(false)
@@ -316,7 +318,7 @@ export function StudentPanel({
         <OtherClassroomsBlock studentId={row.studentId} section={section} schoolId={schoolId} t={t} />
       </Block>
 
-      {removing ? (
+      {removing && onRemoved ? (
         <>
           <div role="group" aria-labelledby="student-panel-remove" className="flex flex-col gap-2.5 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--state-danger-bg)/0.35)] px-5 py-4">
             <p id="student-panel-remove" ref={confirmRef} tabIndex={-1} className="font-semibold text-[rgb(var(--text-primary))] !outline-none">
@@ -356,16 +358,18 @@ export function StudentPanel({
             {t('classrooms.people.panel.reportCard')}
           </Button>
           <span className="flex-1" />
-          <Button
-            ref={removeRef}
-            variant="outline"
-            size="sm"
-            onClick={() => setRemoving(true)}
-            className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))]"
-          >
-            <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('classrooms.people.panel.remove')}
-          </Button>
+          {onRemoved && (
+            <Button
+              ref={removeRef}
+              variant="outline"
+              size="sm"
+              onClick={() => setRemoving(true)}
+              className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))]"
+            >
+              <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('classrooms.people.panel.remove')}
+            </Button>
+          )}
         </div>
       )}
     </aside>

@@ -7,9 +7,8 @@
 
 import { createContext, useContext, useMemo, useCallback, type ReactNode } from 'react'
 import { usePagePreferencesStore } from '../../stores/page-preferences.store'
-import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
-import { can, type Action, type Resource } from '@edforge/abac'
+import { usePermissionCheck, type Action, type Resource } from '@edforge/abac'
 import type { WidgetDefinition, DynamicPageType, PageWidgetConfig } from '../../lib/widget-registry'
 import { getPageConfig, getDefaultWidgetVisibility, getSortedWidgets } from '../../lib/widget-registry'
 
@@ -60,13 +59,13 @@ export function DynamicPageProvider({
   customWidgets,
   children,
 }: DynamicPageProviderProps) {
-  const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const check = usePermissionCheck()
   
   // Permission check helper
   const checkPermission = useCallback((action: Action, resource: Resource) => {
-    return can(user, { action, resource, schoolId: activeSchoolId ?? undefined })
-  }, [user, activeSchoolId])
+    return check({ action, resource, schoolId: activeSchoolId ?? undefined })
+  }, [check, activeSchoolId])
   
   // Get store actions
   const setWidgetVisibility = usePagePreferencesStore((s) => s.setWidgetVisibility)

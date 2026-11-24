@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sortGradeCodes } from '../../schemas/course.form'
-import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, watchList } from './attendance-day'
+import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay } from './attendance-day'
 import type { ClassroomRow } from './classrooms'
 
 const saturdayOff = [6]
@@ -24,29 +24,6 @@ describe('schoolWeek', () => {
   it('follows the school week and weekend', () => {
     expect(schoolWeek([6])).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])
     expect(schoolWeek([0, 6], 'monday')).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])
-  })
-})
-
-describe('watchList', () => {
-  const students = [
-    { studentId: 'a', name: 'Asha', classroom: 'G5', grade: '5' },
-    { studentId: 'b', name: 'Bina', classroom: 'G5', grade: '5' },
-    { studentId: 'c', name: 'Chet', classroom: 'G4', grade: '4' },
-    { studentId: 'a', name: 'Asha', classroom: 'Math', grade: '5' },
-  ]
-  const trends = new Map([
-    ['a', { rate: 80, totalDays: 60, absentDays: 12 }],
-    ['b', { rate: 95, totalDays: 60, absentDays: 3 }],
-    ['c', { rate: 50, totalDays: 4, absentDays: 2 }],
-  ])
-  it('lists students missing 10% or more once, worst first, and leaves the too-new out', () => {
-    const w = watchList(students, trends)
-    expect(w.chronic.map((s) => [s.studentId, s.rate, s.missed])).toEqual([['a', 80, 12]])
-    expect(w.tooNew).toBe(1)
-    expect(w.judged).toBe(2)
-  })
-  it('uses the policy threshold', () => {
-    expect(watchList(students, trends, { chronicThresholdPct: 25 }).chronic).toEqual([])
   })
 })
 

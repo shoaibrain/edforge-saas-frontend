@@ -4,18 +4,21 @@
  * group. Today takes the roll; a past day corrects it; a day the school
  * calendar marks as not a school day reads only. Rows another classroom has
  * already marked as attending (daily presence) take only Tardy or Excused.
+ * Unmarking a saved row clears its mark on the server, after a confirm. A
+ * closed classroom's register reads only.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { toast } from 'sonner'
 import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, LayoutGrid, List, Lock, Search, WifiOff } from 'lucide-react'
 import { Button, DateInput, Input, Select, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { UserAvatar } from '../../../common/UserAvatar'
 import { useSectionRoster } from '../../../../hooks/useSections'
 import { useAttendancePolicy, useCalendarDate, usePresenceLocks } from '../../../../hooks/useAttendance'
-import { useRecordBulkSectionAttendance, useSectionAttendanceRecords } from '../../../../hooks/useSectionAttendance'
+import { useClearSectionAttendance, useRecordBulkSectionAttendance, useSectionAttendanceRecords } from '../../../../hooks/useSectionAttendance'
 import { useOfflineAttendance } from '../../../../hooks/useOfflineAttendance'
 import { EXCUSE_TYPES } from '../../../attendance/roster/excuseTypes'
-import { backendPending } from '../../../../lib/backend-pending'
+import { clearMarkRefusal } from '../../../../lib/grade-refusals'
 import { longDate } from '../../../../lib/school-date'
 import { addDays } from '../../../../lib/progress'
 import {
@@ -68,12 +71,14 @@ export interface TakeAttendanceStepProps {
   today: string
   calendar: string
   canTake: boolean
+  /** A closed classroom (acadSectionClosedLock on): the register reads only. */
+  closed?: boolean
   onBack: () => void
   onDay: (day: string) => void
   t: Translate
 }
 
-export function TakeAttendanceStep({ section, schoolId, day, today, calendar, canTake, onBack, onDay, t }: TakeAttendanceStepProps) {
+export function TakeAttendanceStep({ section, schoolId, day, today, calendar, canTake, closed = false, onBack, onDay, t }: TakeAttendanceStepProps) {
   const sectionId = section.sectionId
   const roster = useSectionRoster({ sectionId, schoolId, enabled: !!schoolId })
   const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
@@ -82,11 +87,12 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
   const daily = policy.data?.effectiveMode === 'daily_presence'
   const locksQuery = usePresenceLocks(daily ? schoolId : undefined, daily ? day : undefined)
   const bulk = useRecordBulkSectionAttendance()
+  const clear = useClearSectionAttendance()
 
   const holiday = calendarDay.data != null && !calendarDay.data.isInstructionalDay
   const holidayReason = calendarDay.data?.calendarEvents?.[0]?.description ?? ''
   const correcting = !holiday && day < today
-  const readOnly = holiday || !canTake
+  const readOnly = holiday || !canTake || closed
 
   const students = useMemo<RollStudent[]>(
     () => (roster.data?.students ?? []).map((s) => ({ studentId: s.studentId, name: s.studentName?.trim() || s.studentNumber || s.studentId, number: s.studentNumber ?? '' })),
@@ -145,6 +151,8 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
   const [sort, setSort] = useState<RollSort>('name')
   const [layout, setLayout] = useState<'list' | 'class'>('list')
   const [leaving, setLeaving] = useState<null | { to: 'back' } | { to: 'day'; day: string }>(null)
+  const [clearing, setClearing] = useState<string[] | null>(null)
+  const [clearBusy, setClearBusy] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
 
   const shown = useMemo(() => sortRoll(filterRoll(students, entries, { search: query, chip }), entries, sort), [students, entries, query, chip, sort])
@@ -201,6 +209,13 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
     }
   }
 
+  const saveMarks = () => {
+    const recs = changedRecords(ids, entries, server)
+    if (recs.length === 0) return
+    offline.persistLocally(recs.map((r) => ({ studentId: r.studentId, status: r.status, notes: r.notes ?? '', excuseReason: r.excuseReason })) as never)
+    void offline.save()
+  }
+
   const save = () => {
     if (readOnly) return
     if (firstNeedsReason) {
@@ -209,12 +224,34 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
     }
     const cleared = clearedOnServer(ids, entries, server)
     if (cleared.length > 0) {
-      backendPending(t('classrooms.progress.roll.clearFeature'), ['DELETE /academics/section-attendance · clear a saved mark'], { everyClick: true })
+      setClearing(cleared)
+      return
     }
-    const recs = changedRecords(ids, entries, server)
-    if (recs.length === 0) return
-    offline.persistLocally(recs.map((r) => ({ studentId: r.studentId, status: r.status, notes: r.notes ?? '', excuseReason: r.excuseReason })) as never)
-    void offline.save()
+    saveMarks()
+  }
+
+  /** Clears the confirmed marks one by one, then saves the rest of the roll. */
+  const clearAndSave = async (studentIds: string[]) => {
+    setClearBusy(true)
+    const failed: Array<{ name: string; text: string }> = []
+    let cleared = 0
+    for (const studentId of studentIds) {
+      try {
+        await clear.mutateAsync({ date: day, sectionId, studentId, schoolId })
+        cleared += 1
+      } catch (err) {
+        const refused = clearMarkRefusal(err, t)
+        if (refused.gone) cleared += 1
+        else failed.push({ name: nameOf(studentId), text: refused.text })
+      }
+    }
+    setClearBusy(false)
+    setClearing(null)
+    if (cleared > 0) toast.success(t('classrooms.progress.roll.cleared', { count: cleared }))
+    if (failed.length > 0) {
+      toast.error(t('classrooms.progress.roll.clearFailed', { count: failed.length, names: failed.map((f) => f.name).join(', ') }), { description: failed[0].text })
+    }
+    saveMarks()
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
@@ -272,8 +309,10 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
           <span><b className="font-semibold">{t('classrooms.progress.roll.holidayTitle')}</b> {holidayReason || t('classrooms.progress.roll.holidayBody')}</span>
         </div>
       )}
-      {!canTake && !holiday && (
-        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.roll.readOnly')}</p>
+      {(closed || !canTake) && !holiday && (
+        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
+          {closed ? t('classrooms.progress.roll.closedReadOnly') : t('classrooms.progress.roll.readOnly')}
+        </p>
       )}
       {lockedShown.length > 0 && !readOnly && (
         <div className="flex items-start gap-3 rounded-xl bg-[rgb(var(--state-info-bg))] px-4 py-3 text-sm text-[rgb(var(--state-info-fg))]">
@@ -407,6 +446,19 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
         confirmText={t('classrooms.progress.roll.leave')}
         cancelText={t('classrooms.progress.roll.stay')}
         variant="destructive"
+      />
+      <ConfirmationDialog
+        open={!!clearing}
+        onClose={() => !clearBusy && setClearing(null)}
+        onConfirm={async () => {
+          if (clearing) await clearAndSave(clearing)
+        }}
+        title={t('classrooms.progress.roll.clearTitle', { count: clearing?.length ?? 0 })}
+        description={t('classrooms.progress.roll.clearBody', { names: (clearing ?? []).map(nameOf).join(', '), date: longDate(day, calendar) })}
+        confirmText={t('classrooms.progress.roll.clearGo')}
+        cancelText={t('classrooms.progress.roll.clearKeep')}
+        variant="destructive"
+        isLoading={clearBusy}
       />
     </div>
   )

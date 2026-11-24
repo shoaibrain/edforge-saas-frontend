@@ -8,8 +8,8 @@
     "addStaff": "Add Staff Member",
     "bulk": {
       "exportSelected": "Export selected",
-      "deleteSelected": "Delete selected",
-      "requiresDelete": "Requires staff delete permission"
+      "deleteSelected": "Archive selected",
+      "requiresDelete": "Requires permission to archive staff"
     }
   },
   "layout": {
@@ -113,17 +113,23 @@
     }
   },
   "bulkDelete": {
-    "title": "Delete {{count}} staff member?",
-    "title_other": "Delete {{count}} staff members?",
-    "description": "This removes their staff records from the roster.",
+    "title": "Archive {{count}} staff member?",
+    "title_other": "Archive {{count}} staff members?",
+    "description": "They leave the staff directory. Nothing is deleted.",
     "fanOutNote": "Each row is a separate request. A failure on one staff member doesn't roll back the others.",
-    "confirm": "Delete {{count}}",
-    "deleting": "Deleting…",
+    "confirm": "Archive {{count}}",
+    "deleting": "Archiving…",
+    "stillEmployed": "Still employed",
+    "terminate": "Also end employment today for the {{count}} still employed",
+    "terminateHelp": "They are marked terminated today: their school roles end and they are signed out everywhere. Otherwise they're left as they are.",
     "toasts": {
-      "success": "Deleted {{count}} staff member",
-      "success_other": "Deleted {{count}} staff members",
-      "allFailed": "No staff deleted — every request failed",
-      "partial": "Deleted {{ok}}; {{failed}} failed"
+      "success": "Archived {{count}} staff member",
+      "success_other": "Archived {{count}} staff members",
+      "archived": "{{count}} archived",
+      "already": "{{count}} already archived",
+      "employed": "{{count}} still employed, left as they are",
+      "self": "{{count}} skipped: you can't end your own employment",
+      "failed": "{{count}} failed"
     }
   },
   "quickAccess": {
@@ -150,6 +156,7 @@
       "activeCount": "{{count}} active",
       "active": "active",
       "noneYet": "none yet",
+      "countedWhenLoaded": "counted once the whole list is loaded",
       "noAccess": "{{count}} no access"
     }
   },
@@ -178,7 +185,7 @@
     "title": "Staff Details",
     "viewFullProfile": "View Full Profile",
     "editStaff": "Edit Staff Member",
-    "deleteStaff": "Delete Staff Member",
+    "deleteStaff": "Archive staff member",
     "since": "Since {{date}}",
     "type": "Type",
     "primary": "Primary"
@@ -429,15 +436,6 @@
     "security": "Security",
     "trainings": "Trainings"
   },
-  "delete": {
-    "title": "Delete Staff Member",
-    "warning": "This action cannot be undone",
-    "confirmation": "You are about to permanently delete the staff record for {{name}}. This will remove all their data and access.",
-    "typeToConfirm": "Type {{email}} to confirm",
-    "emailPlaceholder": "Enter email to confirm",
-    "emailMismatch": "Email doesn't match",
-    "deleting": "Deleting..."
-  },
   "actions": {
     "cancel": "Cancel",
     "save": "Save",
@@ -560,6 +558,21 @@
         "honorary": "Honorary",
         "volunteer": "Volunteer"
       }
+    },
+    "locked": {
+      "role": "Change it in Assignments: a role belongs to a school assignment.",
+      "employmentStatus": "Change it in Employment history, which shows what the change does first."
+    },
+    "notEditable": "These can't be changed here:",
+    "lockedField": {
+      "employmentStatus": "Employment status: change it in Employment history.",
+      "terminationDate": "End date: set when employment ends, in Employment history.",
+      "terminationReason": "End reason: set when employment ends, in Employment history.",
+      "status": "Record status: it follows the employment status, in Employment history.",
+      "role": "Role: it belongs to a school assignment. Change it in Assignments.",
+      "hireDate": "Hire date: set when the staff member was added. A rehire is a status change in Employment history.",
+      "email": "Email: it is their sign-in, so it isn't changed from the staff record.",
+      "userId": "Login: use Give login on their profile."
     }
   },
   "credentials": {
@@ -736,33 +749,14 @@
     }
   },
   "employmentHistory": {
-    "status": {
-      "applied": "Status changed.",
-      "scheduled": "Scheduled for {{date}}.",
-      "invalid": "This change isn't allowed from the current status. Allowed: {{allowed}}.",
-      "pending": "A change is already scheduled for this staff member.",
-      "self": "You can't change your own employment status.",
-      "changed": "This staff member's status changed while you had it open. It has been reloaded."
-    },
     "description": "Track employment status changes over time",
-    "updateTitle": "Update Employment Status",
-    "currentStatus": "Current status: {{status}}",
     "emptyTitle": "No Employment History",
     "emptyDescription": "No employment status changes have been recorded yet. Click \"Update Status\" to record a change.",
     "effective": "Effective {{date}}",
     "recorded": "Recorded {{date}}",
     "fields": {
-      "newStatus": "New Status",
-      "effectiveDate": "Effective Date",
       "notes": "Notes",
       "reasonLabel": "Reason:"
-    },
-    "placeholders": {
-      "selectStatus": "Select status...",
-      "reason": "e.g., End of contract, Promotion, Medical leave"
-    },
-    "toasts": {
-      "updated": "Employment status updated successfully"
     }
   },
   "assignments": {
@@ -851,7 +845,108 @@
     "failedToLoad": "Failed to load staff",
     "tryAgain": "Try Again"
   },
-  "toast": {
-    "deleteSuccess": "Staff member deleted successfully"
+  "lifecycle": {
+    "title": "Change {{name}}'s employment status",
+    "current": "Current status: {{status}}",
+    "fields": {
+      "status": "New status",
+      "date": "From",
+      "reason": "Reason",
+      "notes": "Notes"
+    },
+    "pickStatus": "Choose a status",
+    "noStatus": "No other status is allowed from here.",
+    "reasonHelp": "Kept in the employment history.",
+    "preview": "See what happens",
+    "back": "Back",
+    "applyNow": "Apply now",
+    "schedule": "Schedule for {{date}}",
+    "applyToday": "Apply today instead",
+    "confirmNow": "I understand {{name}} loses this access now.",
+    "confirmOn": "I understand {{name}} loses this access on {{date}}, without another check.",
+    "otherSchool": "another school",
+    "plan": {
+      "title": "What happens",
+      "summary": "{{from}} → {{to}}, from {{date}}",
+      "loading": "Working out what changes…",
+      "failed": "Couldn't work out what this changes.",
+      "retry": "Try again",
+      "empty": "Only the employment status changes. Access stays as it is.",
+      "scheduled": "Nothing changes until {{date}}. The change runs that day by itself."
+    },
+    "effect": {
+      "end_assignment": "{{role}} at {{school}} ends on {{date}}",
+      "remove_staff_grant": "Loses {{role}} access at {{school}}",
+      "keep_grant": "Keeps {{role}} access at {{school}}",
+      "keep_grant_detail": "It isn't part of the job, so it stays.",
+      "disable_login": "Sign-in is turned off",
+      "enable_login": "Sign-in is turned back on",
+      "end_sessions": "Signed out on every device",
+      "demote_tenant_admin": "Stops being a tenant admin",
+      "clear_termination": "The end date and reason are cleared",
+      "clear_termination_detail": "School access comes back only with a new assignment.",
+      "deferred": "Held back for now: this workspace doesn't change accounts from staff status yet."
+    },
+    "done": {
+      "applied": "{{name}} is now {{status}}.",
+      "scheduled": "Scheduled: {{name}} becomes {{status}} on {{date}}."
+    },
+    "schoolRole": {
+      "Principal": "Principal",
+      "VicePrincipal": "Vice principal",
+      "Teacher": "Teacher",
+      "Accountant": "Accountant",
+      "Staff": "Staff",
+      "Counselor": "Counselor",
+      "Nurse": "Nurse",
+      "Student": "Student",
+      "Parent": "Parent"
+    }
+  },
+  "giveLogin": {
+    "action": "Give login",
+    "title": "Give {{name}} a login",
+    "body": "They sign in with {{email}}. If an account in this workspace already uses that email, it is linked to this staff record. Otherwise a new account is made and an invite is emailed.",
+    "roles": "They get the school roles of their current assignments.",
+    "submit": "Give login",
+    "platformAccess": "Platform access",
+    "hasLogin": "Signs in with a linked account.",
+    "noLogin": "No login yet, so they can't sign in.",
+    "done": {
+      "created": "Login created for {{name}}.",
+      "createdNote": "An invite was emailed to {{email}}.",
+      "linked": "{{name}} is linked to their existing account.",
+      "linkedNote": "They sign in as before, now with their staff roles.",
+      "linkedDisabled": "That account is disabled. Enable it in Users & Access before they can sign in."
+    }
+  },
+  "archive": {
+    "title": "Archive {{name}}",
+    "body": "They leave the staff directory. Nothing is deleted: their record, history and school records stay.",
+    "submit": "Archive",
+    "done": "{{name}} is archived.",
+    "doneTerminated": "{{name}} is terminated as of today and archived.",
+    "endFirst": "End employment first",
+    "terminateAndArchive": "Terminate today and archive",
+    "confirm": "I understand {{name}} loses this access today.",
+    "plan": {
+      "title": "{{name}} is still employed",
+      "summary": "Only an ended employment can be archived. Archiving now terminates it today, which does this:"
+    }
+  },
+  "refusal": {
+    "invalid": "That change isn't allowed from {{name}}'s current status. Allowed now: {{allowed}}.",
+    "invalidNone": "That change isn't allowed from {{name}}'s current status.",
+    "unchanged": "{{name}} already has that status. Their record has been reloaded.",
+    "statusChanged": "{{name}}'s status changed while this was open. It has been reloaded.",
+    "pending": "A change is already scheduled for {{name}}. Another can be scheduled once it has run.",
+    "self": "You can't change your own employment status. Ask another tenant admin.",
+    "hasLogin": "{{name}} already has a login. Their record has been reloaded.",
+    "linkedToOther": "{{name}}'s email already signs in as another staff member. Give {{name}} their own email first.",
+    "linkConflict": "This staff record or the account is already linked to someone else. Reload the page and check before trying again.",
+    "notActive": "Only staff who are employed can get a login. Bring {{name}} back to active first.",
+    "emailInUse": "{{name}}'s email is already used by another account, so it can't be linked here.",
+    "notEnded": "{{name}}'s employment hasn't ended. End it first, then archive.",
+    "archived": "{{name}} is already archived. The list has been reloaded."
   }
 }

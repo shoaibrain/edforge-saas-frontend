@@ -1,7 +1,10 @@
 /**
- * The Students tab (/students): one hero band (enrolled by band, here today,
- * what to check), then every student grouped by grade or by linked family.
- * Grade, check, group and status live in the URL; search is page state.
+ * The Students tab (/students): one hero band (enrolled this year by band,
+ * here today, what to check), then every student grouped by grade or by
+ * linked family. With "may be duplicates" picked, the server's candidate
+ * pairs list above the table, each with a merge preview.
+ * Grade, check, group and status live in the URL; search is page state. A
+ * search with digits also asks the server, which matches guardian phones.
  *
  * Replaces the KPI band, the attention drawer and the legacy table, which
  * loaded one page of 50 and counted from it.
@@ -11,16 +14,21 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
 import { Button, Checkbox, Input, Select, cn } from '@edforge/ui'
-import { useResourcePermissions } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { backendPending } from '../../../lib/backend-pending'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { useEnrolledThisYear } from '../../../hooks/useAcademicsOverview'
+import { useStudentSearchIds } from '../../../hooks/useStudents'
+import { useDebounce } from '../../../hooks/useDebounce'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { isPrePrimary } from '../../../lib/school/policy'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import {
+  LOW_ATTENDANCE_THRESHOLD,
+  LOW_ATTENDANCE_WINDOW_DAYS,
   STATUS_FILTERS,
   STUDENT_CHECKS,
   attendanceBand,
@@ -35,6 +43,7 @@ import {
   type StudentGroup,
 } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
+import type { StudentWave1 } from '../../../types/wave1'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianCell } from '../../students/cells/GuardianCell'
@@ -43,6 +52,11 @@ import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { StudentQuickLook, type StudentAction } from './StudentQuickLook'
 import { StudentActionDialog } from './StudentActionDialog'
+import { DuplicateReview } from './DuplicateReview'
+import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
+import { GiveLoginDialog } from '../../students/GiveLoginDialog'
+import { TestRecordDialog } from './TestRecordDialog'
+import { defaultKeep } from '../../../lib/school/merge'
 import { ICON_BUTTON } from '../classrooms/styles'
 
 const CHECK_TONE: Record<StudentCheck, Tone> = { low_attendance: 'red', no_classroom: 'orange', duplicate: 'gold', no_phone: 'gold', test: 'violet' }
@@ -85,10 +99,16 @@ export function StudentsTab() {
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   const data = useStudentsData(schoolId)
+  const enrolled = useEnrolledThisYear(schoolId || null)
   const { students, checksOf, rates, classrooms, familyOf } = data
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [dialog, setDialog] = useState<{ action: StudentAction; student: StudentResponseDto } | null>(null)
+  const [merging, setMerging] = useState<{ students: [MergeStudent, MergeStudent]; keep: string } | null>(null)
+  const [givingLogin, setGivingLogin] = useState<StudentResponseDto | null>(null)
+  const [testRecord, setTestRecord] = useState<StudentWave1 | null>(null)
+  const testRecordsOn = useAcadFlag('acadTestRecords')
+  const phoneMatches = useStudentSearchIds(schoolId, useDebounce(query.trim(), 300))
   const perms = useResourcePermissions('students')
   const schedPerms = useResourcePermissions('scheduling')
   const enabledGrades = useSchoolEnabledGradeOptions(schoolId)
@@ -100,27 +120,30 @@ export function StudentsTab() {
     [navigate],
   )
 
-  const filter = useMemo(() => ({ query, grade: search.grade ?? null, status, check: search.check ?? null }), [query, search.grade, status, search.check])
+  const filter = useMemo(
+    () => ({ query, queryMatches: phoneMatches, grade: search.grade ?? null, status, check: search.check ?? null }),
+    [query, phoneMatches, search.grade, status, search.check],
+  )
   const shown = useMemo(() => filterStudents(students, filter, checksOf), [students, filter, checksOf])
   const anyGrade = useMemo(() => filterStudents(students, filter, checksOf, 'grade'), [students, filter, checksOf])
-  const inStatus = useMemo(() => filterStudents(students, { status }, checksOf), [students, status, checksOf])
   const groups: StudentGroup<StudentResponseDto>[] = useMemo(
     () => (search.group === 'family' ? groupByFamily(shown, familyOf) : groupByGrade(shown)),
     [shown, search.group, familyOf],
   )
 
-  const active = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active'), [students])
   const bands = useMemo(() => {
     const out = { pre: 0, primary: 0, lower: 0, upper: 0 }
-    for (const s of active) {
-      const n = Number(s.currentGradeLevel)
-      if (isPrePrimary(s.currentGradeLevel)) out.pre++
-      else if (n >= 1 && n <= 5) out.primary++
-      else if (n >= 6 && n <= 8) out.lower++
-      else if (n >= 9) out.upper++
+    for (const [grade, count] of Object.entries(enrolled.byGrade)) {
+      const n = Number(grade)
+      if (isPrePrimary(grade)) out.pre += count
+      else if (n >= 1 && n <= 5) out.primary += count
+      else if (n >= 6 && n <= 8) out.lower += count
+      else if (n >= 9) out.upper += count
     }
     return out
-  }, [active])
+  }, [enrolled.byGrade])
+  const enrolledGrades = Object.values(enrolled.byGrade).filter((n) => n > 0).length
+  const enrolledNote = enrolled.total !== null || enrolled.loading ? null : !enrolled.allowed ? 'notAllowed' : !enrolled.yearId ? 'noYear' : 'enrolledFailed'
   const bandText = t('school.students.hero.bands', { primary: bands.pre + bands.primary, lower: bands.lower, upper: bands.upper })
   const counts = checkCounts(students.filter((s) => statusGroup(s.status) === 'active' || statusGroup(s.status) === 'pending'), checksOf)
   if (data.lowAttendanceTotal !== null) counts.low_attendance = Math.max(counts.low_attendance, data.lowAttendanceTotal)
@@ -146,9 +169,15 @@ export function StudentsTab() {
     if (!f) return []
     return students.filter((o) => o.studentId !== s.studentId && familyOf.get(o.studentId)?.familyId === f.familyId && statusGroup(o.status) !== 'left')
   }
-  const otherNumber = (s: StudentResponseDto) => {
+  const otherOf = (s: StudentResponseDto) => {
     const id = data.duplicates.get(s.studentId)?.otherIds.at(0)
-    return id ? students.find((o) => o.studentId === id)?.studentNumber ?? null : null
+    return id ? students.find((o) => o.studentId === id) ?? null : null
+  }
+  const mergeWith = (s: StudentResponseDto) => {
+    const other = otherOf(s)
+    if (!other) return undefined
+    const pair: [MergeStudent, MergeStudent] = [s, other]
+    return () => setMerging({ students: pair, keep: defaultKeep(pair) })
   }
 
   const filterOn = !!(query || search.grade || search.check || search.status)
@@ -185,8 +214,17 @@ export function StudentsTab() {
           return label === `school.students.relationship.${r}` ? r : label
         },
       }),
-      `students-${data.yearName ?? 'export'}.csv`,
+      `students-${data.yearFileLabel ?? 'export'}.csv`,
     )
+
+  const listCount =
+    data.total === null
+      ? null
+      : data.loading.roster
+        ? t('school.students.loadingSome', { loaded: students.length, total: data.total })
+        : shown.length === data.total
+          ? t('school.students.showingAll', { count: data.total })
+          : t('school.students.showingSome', { shown: shown.length, total: data.total })
 
   const marks = data.todayMarks
   const notMarked = marks ? Math.max(0, marks.total - marks.marked) : 0
@@ -197,8 +235,8 @@ export function StudentsTab() {
         label={t('school.students.heroLabel')}
         head={
           <>
-            {data.yearName && <span>{t('school.students.year', { year: data.yearName })}</span>}
-            <span>· {t('school.students.gradeCount', { count: gradeChips.length })}</span>
+            {data.yearLabel && <span>{t('school.students.year', { year: data.yearLabel })}</span>}
+            {enrolled.total !== null && <span>· {t('school.students.gradeCount', { count: enrolledGrades })}</span>}
             <span className="flex-1" />
           </>
         }
@@ -206,18 +244,20 @@ export function StudentsTab() {
         <PulseSection
           tone="violet"
           label={t('school.students.hero.enrolled')}
-          value={data.loading.roster ? '…' : String(active.length)}
-          unit={t('school.students.hero.enrolledUnit')}
-          caption={bandText}
+          value={enrolled.total !== null ? String(enrolled.total) : enrolled.loading ? '…' : '—'}
+          unit={enrolled.total !== null ? t('school.students.hero.enrolledUnit', { count: enrolled.total }) : undefined}
+          caption={enrolled.total !== null ? bandText : enrolledNote && t(`school.students.hero.${enrolledNote}`)}
         >
-          <StackBar
-            label={bandText}
-            parts={[
-              { value: bands.pre + bands.primary, tone: 'done' },
-              { value: bands.lower, tone: 'part' },
-              { value: bands.upper, tone: 'rest' },
-            ]}
-          />
+          {enrolled.total !== null && (
+            <StackBar
+              label={bandText}
+              parts={[
+                { value: bands.pre + bands.primary, tone: 'done' },
+                { value: bands.lower, tone: 'part' },
+                { value: bands.upper, tone: 'rest' },
+              ]}
+            />
+          )}
         </PulseSection>
         <PulseSection
           tone="teal"
@@ -245,7 +285,7 @@ export function StudentsTab() {
           {flags.length > 0 && (
             <div role="group" aria-label={t('school.students.hero.checkFlags')} className="flex flex-wrap gap-2">
               {flags.map((c) => (
-                <Flag key={c} tone={CHECK_TONE[c]} count={counts[c]} label={t(`school.students.check.${c}`)} pressed={search.check === c} onClick={() => setSearch({ check: search.check === c ? undefined : c })} />
+                <Flag key={c} tone={CHECK_TONE[c]} count={counts[c]} label={t(`school.students.check.${c}`, { pct: LOW_ATTENDANCE_THRESHOLD, days: LOW_ATTENDANCE_WINDOW_DAYS })} pressed={search.check === c} onClick={() => setSearch({ check: search.check === c ? undefined : c })} />
               ))}
             </div>
           )}
@@ -288,7 +328,7 @@ export function StudentsTab() {
         {gradeChips.length > 1 && (
           <div role="group" aria-label={t('school.students.gradeFilter')} className="flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={!search.grade} onClick={() => setSearch({ grade: undefined })} className={chip(!search.grade)}>
-              {t('school.students.allGrades')} <b className="font-semibold tabular-nums">{anyGrade.length}</b>
+              <b className="font-semibold tabular-nums">{anyGrade.length}</b> {t(`school.students.allChip.${status}`)}
             </button>
             {gradeChips.map((c) => (
               <button key={c.grade} type="button" aria-pressed={search.grade === c.grade} onClick={() => setSearch({ grade: search.grade === c.grade ? undefined : c.grade })} className={chip(search.grade === c.grade)}>
@@ -298,8 +338,9 @@ export function StudentsTab() {
           </div>
         )}
         <span className="flex-1" />
-        <span className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-          {filterOn ? t('school.students.showingSome', { shown: shown.length, total: inStatus.length }) : t('school.students.showingAll', { count: shown.length })}
+        <span className="text-sm text-[rgb(var(--text-secondary))]">
+          <span aria-live="polite">{listCount}</span>
+          {listCount && <span className="text-[rgb(var(--text-tertiary))]"> · {t('school.students.recordsNote')}</span>}
         </span>
         {filterOn && (
           <Button variant="ghost" size="sm" onClick={showAll}>
@@ -344,6 +385,18 @@ export function StudentsTab() {
             {t('school.students.clear')}
           </Button>
         </div>
+      )}
+
+      {search.check === 'duplicate' && (
+        <DuplicateReview
+          pairs={data.duplicatePairs}
+          loading={data.loading.duplicates}
+          failed={data.duplicatesFailed}
+          onRetry={data.retryDuplicates}
+          canPreview={!!perms.delete}
+          t={t}
+          onPreview={(pair) => setMerging({ students: pair.students, keep: defaultKeep(pair.students) })}
+        />
       )}
 
       {data.loading.roster && students.length === 0 ? (
@@ -417,9 +470,12 @@ export function StudentsTab() {
               classrooms={classrooms ? data.classroomsOf.get(open.studentId) ?? [] : undefined}
               duplicate={data.duplicates.get(open.studentId)}
               siblings={siblingsList(open)}
-              otherNumber={otherNumber(open)}
+              otherNumber={otherOf(open)?.studentNumber ?? null}
               canEdit={perms.edit && !!data.yearId}
               onAction={(action) => setDialog({ action, student: open })}
+              onMerge={perms.delete ? mergeWith(open) : undefined}
+              onGiveLogin={perms.edit ? (person) => setGivingLogin(person) : undefined}
+              onTestRecord={testRecordsOn && perms.delete ? (person) => setTestRecord(person) : undefined}
               onClose={closeQuickLook}
             />
           </div>
@@ -438,6 +494,30 @@ export function StudentsTab() {
           grades={enabledGrades.options.map((o) => o.value)}
           t={t}
           onClose={() => setDialog(null)}
+        />
+      )}
+
+      {merging && <MergePreviewDialog students={merging.students} keep={merging.keep} schoolId={schoolId} t={t} onClose={() => setMerging(null)} />}
+
+      {givingLogin && (
+        <GiveLoginDialog
+          studentId={givingLogin.studentId}
+          name={givingLogin.fullName || `${givingLogin.firstName} ${givingLogin.lastName}`}
+          email={givingLogin.contactInfo?.email}
+          schoolId={schoolId}
+          t={t}
+          onClose={() => setGivingLogin(null)}
+        />
+      )}
+
+      {testRecord && (
+        <TestRecordDialog
+          studentId={testRecord.studentId}
+          name={testRecord.fullName || `${testRecord.firstName} ${testRecord.lastName}`}
+          isTestRecord={!!testRecord.isTestRecord}
+          schoolId={schoolId}
+          t={t}
+          onClose={() => setTestRecord(null)}
         />
       )}
     </div>

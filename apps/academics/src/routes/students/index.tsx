@@ -1,7 +1,8 @@
 /**
  * Students module (/students): the school's students (the default tab), its
- * families (?tab=families) and every movement in and out this year
- * (?tab=enrollments), in components/school/students.
+ * families (?tab=families), the guardian directory (?tab=guardians) and every
+ * movement in and out this year (?tab=enrollments), in
+ * components/school/students.
  */
 
 import { useCallback } from 'react'
@@ -15,10 +16,12 @@ import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
 import { EnrollmentsTab } from '../../components/school/students/EnrollmentsTab'
 import { FamiliesTab } from '../../components/school/students/FamiliesTab'
+import { GuardiansTab } from '../../components/school/students/GuardiansTab'
 import { useFamilies } from '../../hooks/useFamily'
 import type { StudentsModuleSearch } from '../../lib/school/students-search'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
-import { useStudents, getTotalFromPages, flattenStudentPages } from '../../hooks'
+import { useStudentTotal } from '../../hooks/useStudents'
+import { useEnrolledThisYear } from '../../hooks/useAcademicsOverview'
 
 function NoSchoolGuard() {
   const { t } = useAcademicsI18n()
@@ -48,11 +51,8 @@ export function StudentsModule() {
 function StudentsPage({ schoolId }: { schoolId: string }) {
   const { t } = useAcademicsI18n()
   const perms = useResourcePermissions('students')
-  const { data } = useStudents({ schoolId, limit: 200 })
-  const all = flattenStudentPages(data)
-  const loaded = all.filter((s) => s.status === 'active').length
-  const pending = all.filter((s) => s.status === 'pending').length
-  const total = getTotalFromPages(data)
+  const enrolled = useEnrolledThisYear(schoolId)
+  const pending = useStudentTotal(schoolId, { status: 'pending' })
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
@@ -60,9 +60,10 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
 
   const tabs = [
-    { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: total ?? (loaded || undefined) },
+    { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: enrolled.total ?? undefined },
     { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items.length || undefined },
-    { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending || undefined },
+    { id: 'guardians', label: <span className="inline-flex items-center gap-1.5">{t('school.students.guardians.tab')}</span> },
+    { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending.data || undefined },
   ]
 
   return (
@@ -87,7 +88,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
           </div>
         )}
       </div>
-      <div className="min-h-128 p-6" role="tabpanel" aria-label={active === 'enrollments' ? t('school.students.enrollments.tab') : active === 'families' ? t('school.students.families.tab') : t('school.students.tab')}>
+      <div className="min-h-128 p-6" role="tabpanel" aria-label={active === 'students' ? t('school.students.tab') : t(`school.students.${active}.tab`)}>
         <AnimatePresence mode="wait">
           <motion.div key={active} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
             {active === 'enrollments' ? (
@@ -97,6 +98,10 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
             ) : active === 'families' ? (
               <TabErrorBoundary tabName={t('school.students.families.tab')}>
                 <FamiliesTab />
+              </TabErrorBoundary>
+            ) : active === 'guardians' ? (
+              <TabErrorBoundary tabName={t('school.students.guardians.tab')}>
+                <GuardiansTab />
               </TabErrorBoundary>
             ) : (
               <TabErrorBoundary tabName={t('school.students.tab')}>

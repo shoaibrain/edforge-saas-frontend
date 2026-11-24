@@ -88,33 +88,50 @@
     "offline": "You are offline. Viewing cached data.",
     "refresh": "Refresh",
     "kpi": {
-      "studentsEnrolled": "Students enrolled",
-      "activeSections": "Active sections",
+      "enrolledThisYear": "Enrolled this year",
+      "enrolledCaption": "This year ({{year}})",
+      "activeClassrooms": "Active classrooms",
+      "activeClassroomsCaption": "Open this year · same count as Classrooms",
       "todaysAttendance": "Today's attendance",
-      "outstandingFees": "Outstanding fees",
-      "thisAcademicYear": "this academic year",
-      "activeClasses": "active classes",
-      "overdue": "{{amount}} overdue",
+      "takenIn": "Taken in {{taken}} of {{total}} classroom",
+      "takenIn_other": "Taken in {{taken}} of {{total}} classrooms",
+      "takenOf": "{{taken}} of {{total}}",
+      "takenSoFar": "classrooms taken so far",
+      "noClassroomsToday": "No classrooms expected today",
+      "noSchool": "No school",
+      "noSchoolCaption": "A weekend or holiday on the school calendar",
+      "owedNow": "Owed now",
+      "owedOn": "on {{accounts}} of {{total}} accounts",
+      "owedPartial": "Partial total. Open Student accounts.",
+      "noYear": "No current academic year",
+      "loadFailed": "Couldn't load",
       "collected": "{{rate}}% collected",
       "aboveTarget": "+{{diff}}% above target",
       "belowThreshold": "Below threshold",
       "critical": "Critical",
-      "dayAvg": "30-day avg {{avg}}%",
       "region": "Key metrics"
     },
     "alerts": {
       "unableToLoad": "Unable to load alerts",
       "reviewBilling": "Review billing",
       "viewStudents": "View students",
-      "region": "Alerts"
+      "region": "Alerts",
+      "overdueTitle": "Overdue invoices — {{amount}} uncollected",
+      "overdueDescription": "Collection rate is {{rate}}%. Outstanding overdue amount requires follow-up.",
+      "lowAttendance_one": "{{students}} student below {{threshold}}% attendance over the last {{days}} days",
+      "lowAttendance_other": "{{students}} students below {{threshold}}% attendance over the last {{days}} days",
+      "lowAttendanceAtLeast_one": "At least {{students}} student below {{threshold}}% attendance over the last {{days}} days",
+      "lowAttendanceAtLeast_other": "At least {{students}} students below {{threshold}}% attendance over the last {{days}} days",
+      "todayRate": "Today {{rate}}% present",
+      "averageRate": "{{days}}-day average {{rate}}%"
     },
     "attendance": {
       "classroomAttendance": "Classroom attendance",
       "todayRate": "{{rate}}% today",
-      "sectionsTotal": "{{count}} section total",
-      "sectionsTotal_other": "{{count}} sections total",
-      "recorded": "{{taken}}/{{total}} recorded",
-      "overallRate": "{{rate}}% overall",
+      "sectionsTotal": "{{classrooms}} classroom expected today",
+      "sectionsTotal_other": "{{classrooms}} classrooms expected today",
+      "takenOf": "{{taken}} of {{total}} taken",
+      "overallRate": "{{rate}}% present among students marked",
       "section": "Section",
       "students": "Students",
       "recordedCol": "Recorded",
@@ -126,16 +143,19 @@
       "noSectionsToday": "No sections scheduled today",
       "noAcademicYear": "No active academic year.",
       "setupAcademicYear": "Set up an academic year in Settings",
-      "captionPrefix": "Today's classroom attendance status by section."
+      "captionPrefix": "Today's attendance by classroom."
     },
     "trend": {
       "attendanceTrend": "Attendance trend",
       "rollingAverage": "30-day rolling average",
       "actual": "Actual",
-      "target": "{{threshold}}% target",
+      "target": "{{target}}% target",
       "avg": "Avg {{avg}}%",
       "noData": "No attendance data recorded yet",
-      "viewAttendance": "View Attendance"
+      "viewAttendance": "View Attendance",
+      "summary": "Attendance rate ranged from {{min}}% to {{max}}% over the past {{days}} days, with an average of {{avg}}%, compared to the {{target}}% target.",
+      "chartLabel": "Attendance trend over {{days}} days",
+      "present": "{{present}} of {{total}} present"
     },
     "finance": {
       "financialOverview": "Financial overview",
@@ -145,12 +165,20 @@
       "totalInvoiced": "Total invoiced this year",
       "unableToLoad": "Unable to load financial data",
       "retry": "Retry",
-      "viewFinance": "View Finance"
+      "viewFinance": "View Finance",
+      "invoiced": "{{amount}} invoiced"
     },
     "activity": {
       "recentActivity": "Recent activity",
       "viewAll": "View all",
-      "noActivity": "No recent activity"
+      "noActivity": "No recent activity",
+      "today": "Today · {{time}}",
+      "yesterday": "Yesterday · {{time}}",
+      "daysAgo_one": "{{days}} day ago · {{time}}",
+      "daysAgo_other": "{{days}} days ago · {{time}}",
+      "paymentReceived": "Payment received — {{amount}} · {{method}}",
+      "overdue": "Outstanding overdue amount — {{amount}}",
+      "autoDetected": "Auto-detected by system"
     },
     "teacher": {
       "mySections": "My Sections",
@@ -198,6 +226,10 @@
         "finance": "Finance",
         "attendance": "Attendance"
       }
+    },
+    "money": {
+      "lakh": "lakh",
+      "crore": "crore"
     }
   }
 }

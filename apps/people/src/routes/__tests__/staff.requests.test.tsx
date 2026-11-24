@@ -23,7 +23,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsTenantAdmin: () => true }))
 
 vi.mock('../../components/staff', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
@@ -31,7 +31,7 @@ vi.mock('../../components/staff', async (importOriginal) => {
     ...actual,
     CreateUserModal: () => null,
     EditStaffModal: () => null,
-    DeleteConfirmDialog: () => null,
+    ArchiveStaffDialog: () => null,
     StaffDrawer: () => null,
     BulkDeleteStaffModal: () => null,
   }
@@ -109,10 +109,12 @@ describe('People → Staff requests and counts', () => {
     expect(screen.queryByText('stats.tags.allActive')).toBeNull()
   })
 
-  it('marks the roster counts as a lower bound while more staff are on the server', async () => {
+  it('shows no count by role while more staff are on the server, and says why', async () => {
     renderPage()
-    expect(await screen.findByRole('status', { name: 'stats.teachers: 1+' })).toBeTruthy()
-    expect(screen.getByRole('status', { name: 'stats.supportStaff: 1+' })).toBeTruthy()
+    const teachers = await screen.findByRole('status', { name: 'stats.teachers: —' })
+    expect(teachers.textContent).toContain('stats.tags.countedWhenLoaded')
+    expect(screen.getByRole('status', { name: 'stats.supportStaff: —' }).textContent).toContain('stats.tags.countedWhenLoaded')
+    expect(screen.queryByRole('status', { name: /\+$/ })).toBeNull()
   })
 
   it('shows no summary figures when the caller may not read the summary', async () => {

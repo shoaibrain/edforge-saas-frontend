@@ -11,11 +11,12 @@ import { Button } from '@edforge/ui'
 import { SettingsRow } from '@/components/settings/SettingsShared'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
-import { can } from '@edforge/abac'
+import { usePermissionCheck } from '@edforge/abac'
 
 export default function BillingSettingsPage() {
   const { user } = useAuthStore.getState()
   const { activeSchoolId } = useAppStore.getState()
+  const checkPermission = usePermissionCheck()
 
   if (!user) {
     return <Navigate to="/login" />
@@ -25,7 +26,7 @@ export default function BillingSettingsPage() {
     return <AccessDenied message="Only Tenant Administrators can access billing settings." />
   }
 
-  const hasPermission = can(user, {
+  const hasPermission = checkPermission({
     action: 'manage',
     resource: 'settings:tenant',
     schoolId: activeSchoolId ?? undefined,

@@ -23,6 +23,7 @@ import {
   useIssueInvoice,
   useCancelInvoice,
   useAdjustInvoiceCharge,
+  useApplyCreditNote,
   useInvoicePayments,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -48,7 +49,10 @@ import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../..
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { useChargeAdjustmentsEnabled } from '../../../lib/charge-adjustments'
-import { useIsConcessionApprover } from '@edforge/abac'
+import { useIsConcessionApprover, usePermission } from '@edforge/abac'
+import { ApplyCreditNoteDialog } from '../../../components/billing/credit-notes/ApplyCreditNoteDialog'
+import { schoolDateOptions } from '../../../utils/format-date'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
 
 export default function InvoiceDetailPage() {
   const navigate = useNavigate()
@@ -57,7 +61,8 @@ export default function InvoiceDetailPage() {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings)
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const today = useSchoolToday()
 
   const {
     data: invoice,
@@ -72,11 +77,14 @@ export default function InvoiceDetailPage() {
   const adjustMutation = useAdjustInvoiceCharge(schoolId ?? '')
   const adjustmentsOn = useChargeAdjustmentsEnabled()
   const approver = useIsConcessionApprover(schoolId)
+  const canManage = usePermission('manage', 'billing', schoolId ?? undefined)
+  const applyCredit = useApplyCreditNote(schoolId ?? '')
 
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const [adjustOpen, setAdjustOpen] = useState(false)
+  const [applyOpen, setApplyOpen] = useState(false)
   // Per invoice on this page until a success, so a reopened dialog replays.
   const adjustKeyRef = useRef<{ signature: string; key: string } | null>(null)
 
@@ -188,6 +196,9 @@ export default function InvoiceDetailPage() {
         onAdjustCharge={
           adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
         }
+        onApplyCreditNote={
+          adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
+        }
         onRecordPayment={() => setRecordPaymentOpen(true)}
         onSendReminder={() =>
           backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
@@ -278,6 +289,23 @@ export default function InvoiceDetailPage() {
           />
         )}
       </AnimatePresence>
+
+      {applyOpen && schoolId && (
+        <ApplyCreditNoteDialog
+          schoolId={schoolId}
+          target={{ from: 'invoice', invoice }}
+          today={today}
+          dates={schoolDateOptions(settings, i18n.language)}
+          money={format}
+          isPending={applyCredit.isPending}
+          onConfirm={async (request) => {
+            await applyCredit.mutateAsync(request)
+            toast.success(t('creditNotes.apply.success', { amount: format(request.amount), invoice: invoice.invoiceNumber }))
+            setApplyOpen(false)
+          }}
+          onClose={() => setApplyOpen(false)}
+        />
+      )}
 
       {/* Record Payment drawer */}
       {schoolId && (

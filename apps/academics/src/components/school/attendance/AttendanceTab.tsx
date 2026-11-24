@@ -4,8 +4,9 @@
  * at school so far, students missing 10% or more this year), today's
  * classrooms as tiles grouped by status, grade or teacher, and a right
  * column with the watch list, by weekday and by grade. Counting follows the
- * school's attendance policy. Recording happens in each classroom: a tile
- * opens its Take attendance step for the chosen date.
+ * school's attendance policy; the server decides who is chronically absent.
+ * Recording happens in each classroom: a tile opens its Take attendance step
+ * for the chosen date.
  *
  * Replaces the attendance dashboard and its recording drawer. ?mode=report
  * opens the monthly attendance report.
@@ -22,13 +23,13 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
-import { useAttendanceOverview, useAttendancePolicy } from '../../../hooks/useAttendance'
+import { useAttendanceOverview, useAttendancePolicy, useChronicAbsence } from '../../../hooks/useAttendance'
 import { getCalendarDays } from '../../../services/academics.service'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { addDays, fallbackWeekend } from '../../../lib/progress'
 import { atSchool, type CountingPolicy } from '../../../lib/school/attendance'
 import { downloadCsv, gradesLabel, todaySummary } from '../../../lib/school/classrooms'
-import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, watchList, type TileGroup } from '../../../lib/school/attendance-day'
+import { groupTiles, isSchoolDay, ratesByGrade, schoolWeek, stepSchoolDay, type TileGroup } from '../../../lib/school/attendance-day'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
 import { MonthlyReport } from './MonthlyReport'
@@ -49,6 +50,7 @@ interface AttendanceSearch {
 }
 
 const RECENT_DAYS = 18
+const WATCH_SHOWN = 12
 
 function seg(on: boolean): string {
   return cn('inline-flex h-8 items-center rounded-lg px-2.5 text-sm', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')
@@ -104,8 +106,15 @@ export function AttendanceTab() {
   const ids = useMemo(() => [...new Set(students.map((s) => s.studentId))], [students])
   // Wait for every roster, so the student list stops growing and earlier reads are not cancelled.
   const rostersLoaded = data.rows.filter((r) => r.isActive).every((r) => data.rosters.has(r.id))
-  const { trends } = useStudentTrends(schoolId, ids, (year?.startDate ?? day).slice(0, 10), day, rostersLoaded)
-  const watch = watchList(students, trends, policy)
+  const yearStart = (year?.startDate ?? day).slice(0, 10)
+  const { trends } = useStudentTrends(schoolId, ids, yearStart, day, rostersLoaded)
+  const chronic = useChronicAbsence({ schoolId, academicYearId: year?.yearId ?? '', startDate: yearStart, endDate: day, limit: WATCH_SHOWN })
+  const classroomOf = useMemo(() => {
+    const out = new Map<string, string>()
+    for (const s of students) if (!out.has(s.studentId)) out.set(s.studentId, s.classroom)
+    return out
+  }, [students])
+  const chronicPct = chronic.data?.chronicThresholdPct ?? policy?.chronicThresholdPct ?? 10
   const byGrade = ratesByGrade(students, trends, sortGradeCodes)
   const week = schoolWeek(weekend, regional?.weekStartsOn)
   const byWeekday = week.filter((d) => overview.data?.dayOfWeekPattern?.[d]).map((d) => ({ key: d, label: t(`school.attendance.weekday.${d}`), value: Math.round((overview.data?.dayOfWeekPattern?.[d]?.avgRate ?? 0) * 10) / 10 }))
@@ -114,7 +123,7 @@ export function AttendanceTab() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-RECENT_DAYS)
     .map((p) => ({ key: p.date, label: longDate(p.date.slice(0, 10), calendarSystem), value: Math.round(Math.min(100, p.attendanceRate) * 10) / 10 }))
-  const chronicLine = 100 - (policy?.chronicThresholdPct ?? 10)
+  const chronicLine = 100 - chronicPct
 
   const weekdayName = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
   const adShort = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -233,9 +242,13 @@ export function AttendanceTab() {
           caption={school.marked > 0 ? [t('school.attendance.absentNoReason', { count: absentNoReason.length }), t('school.attendance.tardyPresent', { count: tardy })].join(' · ') : undefined}
           action={absentNoReason.length > 0 ? <button type="button" className={GO} aria-expanded={showAbsent} onClick={() => setShowAbsent((v) => !v)}>{t('school.attendance.seeWho')}</button> : undefined}
         />
-        <PulseSection tone="red" label={t('school.attendance.thisYear')} caption={t('school.attendance.sinceJoined', { count: watch.tooNew })}>
+        <PulseSection tone="red" label={t('school.attendance.thisYear')} caption={chronic.data ? t('school.attendance.sinceJoined', { count: chronic.data.tooNewCount }) : undefined}>
           <div className="flex flex-wrap items-center gap-2">
-            <Flag tone="red" count={watch.chronic.length} label={t('school.attendance.missing', { pct: policy?.chronicThresholdPct ?? 10 })} href="#attendance-watch" />
+            {chronic.data ? (
+              <Flag tone="red" count={chronic.data.total} label={t('school.attendance.missing', { pct: chronicPct })} href="#attendance-watch" />
+            ) : (
+              <span className="text-sm text-[rgb(var(--text-tertiary))]">—</span>
+            )}
           </div>
         </PulseSection>
       </PulseBand>
@@ -321,26 +334,43 @@ export function AttendanceTab() {
         <div className="flex min-w-0 flex-col gap-4">
           <section id="attendance-watch" aria-labelledby="attendance-watch-h" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
             <div>
-              <h3 id="attendance-watch-h" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.missing', { pct: policy?.chronicThresholdPct ?? 10 })}</h3>
+              <h3 id="attendance-watch-h" className="text-base font-bold text-[rgb(var(--text-primary))]">{t('school.attendance.missing', { pct: chronicPct })}</h3>
               <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.attendance.watchSub')}</p>
             </div>
-            {watch.chronic.length === 0 ? (
+            {chronic.isError && !chronic.data ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--state-danger-fg))]">
+                <span role="alert">{t('school.attendance.watchFailed')}</span>
+                <Button variant="ghost" size="sm" onClick={() => void chronic.refetch()}>{t('school.attendance.retry')}</Button>
+              </div>
+            ) : !chronic.data ? (
+              <div className="flex flex-col gap-2.5" aria-busy="true">
+                {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+              </div>
+            ) : chronic.data.items.length === 0 ? (
               <p className="text-sm text-[rgb(var(--text-secondary))]">{t('school.attendance.noneMissing')}</p>
             ) : (
               <ul className="flex flex-col gap-2.5">
-                {watch.chronic.slice(0, 12).map((s) => (
+                {chronic.data.items.map((s) => (
                   <li key={s.studentId} className="flex items-center gap-3 text-sm">
-                    <UserAvatar userId={s.studentId} userName={s.name} size="sm" />
+                    <UserAvatar userId={s.studentId} userName={s.studentName} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.name}</b>
-                      <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">{t('school.attendance.watchLine', { classroom: s.classroom, missed: s.missed, days: s.days })}</span>
+                      <b className="block truncate font-semibold text-[rgb(var(--text-primary))]">{s.studentName}</b>
+                      <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">
+                        {t('school.attendance.watchLine', { classroom: classroomOf.get(s.studentId) ?? (s.gradeLevel ? gradesLabel([s.gradeLevel], t) : ''), missed: s.absentDays, days: s.recordedDays })}
+                      </span>
                     </span>
-                    <b className={cn('tabular-nums', s.rate < chronicLine ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{s.rate}%</b>
+                    <b className={cn('tabular-nums', s.attendanceRate < chronicLine ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{Math.round(s.attendanceRate * 10) / 10}%</b>
                   </li>
                 ))}
               </ul>
             )}
-            {watch.tooNew > 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.attendance.tooNew', { count: watch.tooNew })}</p>}
+            {chronic.data && chronic.data.total > chronic.data.items.length && (
+              <p className="text-xs text-[rgb(var(--text-secondary))]">{t('school.attendance.watchMore', { shown: chronic.data.items.length, total: chronic.data.total })}</p>
+            )}
+            {chronic.data?.partial && <p className="text-xs text-[rgb(var(--state-warning-fg))]">{t('school.attendance.watchPartial')}</p>}
+            {chronic.data && chronic.data.tooNewCount > 0 && (
+              <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.attendance.tooNew', { count: chronic.data.tooNewCount, days: chronic.data.minimumRecordedDays })}</p>
+            )}
             <Button
               variant="outline"
               size="sm"

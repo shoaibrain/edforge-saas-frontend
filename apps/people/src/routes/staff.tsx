@@ -4,21 +4,21 @@
  * PageHeader (pagebar, ⑧ AttentionCorner pill in the attention slot) →
  * StatBand → shared DataTable with the unified toolbar (search · role
  * presets · Role facet · Export CSV) and ⑨ SelectionContextBar
- * (Export selected · Delete selected).
+ * (Export selected · Archive selected).
  *
  * StatBand counts come from `GET /staff/summary` (the school's whole staff,
  * not the loaded page). Teachers, Support and the unassigned-department
- * signal have no summary field, so they count the UNFILTERED roster (the
- * People Overview's query). The table runs `useStaffList` with the search and
- * filters; with none applied its key is the roster's, so one request serves
- * both.
+ * signal have no summary field (backend ask B22), so they count the
+ * UNFILTERED roster (the People Overview's query), and Teachers and Support
+ * show only once all of it is loaded. The table runs `useStaffList` with the
+ * search and filters; with none applied its key is the roster's, so one
+ * request serves both.
  */
 
 import { useMemo, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { toast } from 'sonner'
-import { Download, Trash2, UserPlus } from 'lucide-react'
+import { Archive, Download, UserPlus } from 'lucide-react'
+import { localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import {
   Avatar,
@@ -44,21 +44,22 @@ import { avatarUrl } from '@edforge/ui/avatar'
 import type { RowSelectionState } from '@tanstack/react-table'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import type { StaffRole, EmploymentStatus } from '@aibrains/shared-types'
-import { usePermission } from '@edforge/abac'
+import { useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { csvCell } from '@edforge/ui/csv'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
-import { staffKeys, useModalState, useStaffList, useStaffSummary } from '../hooks'
+import { useModalState, useStaffList, useStaffSummary } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
 import {
+  ArchiveStaffDialog,
   BulkDeleteStaffModal,
   CreateUserModal,
   EditStaffModal,
-  DeleteConfirmDialog,
+  EmploymentStatusDialog,
+  GiveLoginDialog,
   StaffTable,
   StaffDrawer,
 } from '../components/staff'
-import { staffService } from '../services/staff.service'
 import { parseApiError } from '../services/people.service'
 
 // ============================================================================
@@ -122,8 +123,8 @@ function exportStaffCsv(rows: StaffResponseDto[], t: Translate) {
 // ============================================================================
 
 export default function StaffPage() {
-  const { t } = useTranslation('people')
-  const queryClient = useQueryClient()
+  const { t, i18n } = useTranslation('people')
+  const count = (n: number) => localDigits(n, i18n?.language)
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
 
@@ -131,6 +132,7 @@ export default function StaffPage() {
   const canCreate = usePermission('create', 'staff')
   const canEdit = usePermission('edit', 'staff')
   const canDelete = usePermission('delete', 'staff')
+  const isTenantAdmin = useIsTenantAdmin()
 
   // Server search: debounced, in the URL (?q=)
   const search = useServerSearch('people.staff')
@@ -184,51 +186,14 @@ export default function StaffPage() {
     partial,
   } = useStaffList(listFilters)
 
-  const staffQueryKey = staffKeys.list(listFilters)
-
-  const { items: allStaff, isLoading: rosterLoading, hasMore: rosterHasMore } = useStaffList(
+  const { items: allStaff, isLoading: rosterLoading, hasMore: rosterHasMore, partial: rosterPartial } = useStaffList(
     schoolId ? { schoolId } : undefined,
   )
+  const rosterComplete = !rosterLoading && !rosterHasMore && !rosterPartial
   const { data: summary } = useStaffSummary(schoolId)
 
-  // Optimistic delete mutation (single-row flow via the drawer)
-  const deleteMutation = useMutation({
-    mutationFn: (staffId: string) => staffService.deleteStaff(staffId),
-    onMutate: async (staffId) => {
-      await queryClient.cancelQueries({ queryKey: ['staff'] })
-      const previousData = queryClient.getQueryData(staffQueryKey)
-      queryClient.setQueryData(staffQueryKey, (old: any) => {
-        if (!old?.pages) return old
-        return {
-          ...old,
-          pages: old.pages.map((page: any) => ({
-            ...page,
-            items: page.items.filter((s: StaffResponseDto) => s.staffId !== staffId),
-          })),
-        }
-      })
-      return { previousData }
-    },
-    onError: (error, _staffId, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(staffQueryKey, context.previousData)
-      }
-      const { message } = parseApiError(error)
-      toast.error(message)
-    },
-    onSuccess: () => {
-      toast.success(t('toast.deleteSuccess'))
-      modal.close()
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['staff'] })
-    },
-  })
-
-  const handleDelete = async () => {
-    if (!modal.data) return
-    await deleteMutation.mutateAsync(modal.data.staffId)
-  }
+  const [endEmploymentFor, setEndEmploymentFor] = useState<StaffResponseDto | null>(null)
+  const [giveLoginFor, setGiveLoginFor] = useState<StaffResponseDto | null>(null)
 
   const stats = useMemo(() => {
     const teachers = allStaff.filter((s) => s.role === 'teacher').length
@@ -241,7 +206,6 @@ export default function StaffPage() {
       unassigned: allStaff.filter((s) => !s.departmentName).length,
     }
   }, [allStaff])
-  const more = rosterHasMore ? '+' : ''
   const noAccess = summary?.byAccessStatus.none ?? 0
   const activeStaff = summary?.byEmploymentStatus.active ?? 0
 
@@ -273,7 +237,7 @@ export default function StaffPage() {
   const metrics: StatMetric[] = [
     {
       label: t('stats.totalStaff'),
-      value: summary ? String(summary.total) : '—',
+      value: summary ? count(summary.total) : '—',
       iconSignature: 'people',
       state: 'normal',
       primary: true,
@@ -285,21 +249,21 @@ export default function StaffPage() {
     },
     {
       label: t('stats.teachers'),
-      value: rosterLoading ? '—' : `${stats.teachers}${more}`,
+      value: rosterComplete ? count(stats.teachers) : '—',
       iconSignature: 'academics',
       state: 'normal',
-      sub: t('stats.tags.active'),
+      sub: rosterComplete ? t('stats.tags.active') : t('stats.tags.countedWhenLoaded'),
     },
     {
       label: t('stats.supportStaff'),
-      value: rosterLoading ? '—' : `${stats.support}${more}`,
+      value: rosterComplete ? count(stats.support) : '—',
       iconSignature: 'staff',
-      state: stats.support > 0 ? 'normal' : 'muted',
-      sub: stats.support > 0 ? t('stats.tags.active') : t('stats.tags.noneYet'),
+      state: rosterComplete && stats.support === 0 ? 'muted' : 'normal',
+      sub: !rosterComplete ? t('stats.tags.countedWhenLoaded') : stats.support > 0 ? t('stats.tags.active') : t('stats.tags.noneYet'),
     },
     {
       label: t('stats.systemAccess'),
-      value: summary ? String(summary.byAccessStatus.active) : '—',
+      value: summary ? count(summary.byAccessStatus.active) : '—',
       iconSignature: 'security',
       state: 'normal',
       sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : undefined,
@@ -331,7 +295,7 @@ export default function StaffPage() {
       {
         id: 'delete',
         label: t('staffDirectory.bulk.deleteSelected'),
-        icon: <Trash2 className="h-3.5 w-3.5" />,
+        icon: <Archive className="h-3.5 w-3.5" />,
         danger: true,
         applicableIds: allIds,
         locked: !canDelete,
@@ -387,6 +351,9 @@ export default function StaffPage() {
   // Drawer state
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedForDrawer, setSelectedForDrawer] = useState<StaffResponseDto | null>(null)
+
+  // The row as last read, so a write made from the drawer shows in it.
+  const drawerStaff = staffMembers.find((s) => s.staffId === selectedForDrawer?.staffId) ?? selectedForDrawer
 
   const handleViewStaff = (staff: StaffResponseDto) => {
     setSelectedForDrawer(staff)
@@ -453,7 +420,7 @@ export default function StaffPage() {
         >
           <PageHeader
             mode="pagebar"
-            attention={<AttentionCornerPill data-testid="attention-pill" />}
+            attention={<AttentionCornerPill data-testid="attention-pill" byDomain formatCount={count} />}
             actions={
               canCreate
                 ? [
@@ -538,9 +505,10 @@ export default function StaffPage() {
       <StaffDrawer
         open={drawerOpen}
         onClose={handleCloseDrawer}
-        staff={selectedForDrawer}
+        staff={drawerStaff}
         onEdit={canEdit ? (s: StaffResponseDto) => modal.openEdit(s) : undefined}
         onDelete={canDelete ? (s: StaffResponseDto) => modal.openDelete(s) : undefined}
+        onGiveLogin={isTenantAdmin ? setGiveLoginFor : undefined}
       />
 
       {/* CREATE USER MODAL */}
@@ -556,14 +524,22 @@ export default function StaffPage() {
         staff={modal.data}
       />
 
-      {/* DELETE CONFIRMATION (single-row, via drawer) */}
-      <DeleteConfirmDialog
-        open={modal.mode === 'delete'}
-        onClose={modal.close}
-        staff={modal.data}
-        onConfirm={handleDelete}
-        isDeleting={deleteMutation.isPending}
-      />
+      {/* ARCHIVE (single-row, via drawer) */}
+      {modal.mode === 'delete' && modal.data && (
+        <ArchiveStaffDialog
+          staff={modal.data}
+          onClose={modal.close}
+          onArchived={handleCloseDrawer}
+          onEndEmployment={(s) => {
+            modal.close()
+            setEndEmploymentFor(s)
+          }}
+        />
+      )}
+
+      {endEmploymentFor && <EmploymentStatusDialog staff={endEmploymentFor} onClose={() => setEndEmploymentFor(null)} />}
+
+      {giveLoginFor && <GiveLoginDialog staff={giveLoginFor} onClose={() => setGiveLoginFor(null)} />}
 
       {/* ⑨ BULK DELETE (selection bar) */}
       <BulkDeleteStaffModal

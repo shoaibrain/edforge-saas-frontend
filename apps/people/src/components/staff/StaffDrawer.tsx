@@ -3,7 +3,7 @@
  *
  * Quick-info slide-over drawer for staff records:
  * - Generated avatar (initials fallback) + full name + staff ID
- * - Three-dot dropdown: View Full Profile, Edit, Delete
+ * - Three-dot dropdown: View Full Profile, Edit, Archive
  * - Employment, contact, assignments in card sections
  * - "View Full Profile" CTA at bottom
  *
@@ -18,7 +18,7 @@ import {
   MoreVertical,
   Eye,
   Pencil,
-  Trash2,
+  Archive,
   User,
   Mail,
   Phone,
@@ -33,12 +33,14 @@ import {
   Building2,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
+import { Avatar, Button, focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffStatusBadge } from './StaffStatusBadge'
 import { getRoleI18nKey } from './StaffRoleBadge'
+import { SchoolDate } from './SchoolDate'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
+import { canGiveLogin } from '../../lib/staff-lifecycle'
 
 // ============================================================================
 // TYPES
@@ -50,6 +52,7 @@ interface StaffDrawerProps {
   staff: StaffResponseDto | null
   onEdit?: (staff: StaffResponseDto) => void
   onDelete?: (staff: StaffResponseDto) => void
+  onGiveLogin?: (staff: StaffResponseDto) => void
 }
 
 // ============================================================================
@@ -122,7 +125,7 @@ function ActionsDropdown({
                   }}
                   className={`flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.5)] transition-colors ${focusRingInset}`}
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Archive className="w-4 h-4" />
                   {t('drawer.deleteStaff')}
                 </button>
               </>
@@ -191,6 +194,7 @@ export function StaffDrawer({
   staff,
   onEdit,
   onDelete,
+  onGiveLogin,
 }: StaffDrawerProps) {
   const { t } = useTranslation('people')
   const navigate = useNavigate()
@@ -355,7 +359,7 @@ export function StaffDrawer({
                         <DetailField
                           icon={Calendar}
                           label={t('fields.hireDate')}
-                          value={formatDate(staff.hireDate)}
+                          value={<SchoolDate value={staff.hireDate} />}
                         />
                         <DetailField
                           icon={Clock}
@@ -463,6 +467,12 @@ export function StaffDrawer({
                           <StatusBadge tone="neutral" size="md">
                             {t('systemAccess.noAccountLinked')}
                           </StatusBadge>
+                        )}
+                        {onGiveLogin && canGiveLogin(staff) && (
+                          <Button variant="outline" size="sm" onClick={() => onGiveLogin(staff)}>
+                            <Key className="h-3.5 w-3.5" />
+                            {t('giveLogin.action')}
+                          </Button>
                         )}
                       </div>
                     </UiSectionCard>

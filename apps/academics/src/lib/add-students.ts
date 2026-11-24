@@ -1,27 +1,17 @@
 /**
- * Who can join a classroom, worked out in the browser from data the page
- * already loads, until the server answers it (shoaibrain/edforge#1246,
- * items 1 and 8). Students outside the course's grades are not listed.
+ * Who can join a classroom, as the server answers it
+ * (`GET /sections/{id}/eligible-students`): the year's students in the
+ * course's grades who are not in it yet, each with the enroll's own reason
+ * when they can't. Students outside the course's grades are not listed.
  *
- * - Can join: active, not here, not in another classroom of this course this
- *   year, and free at this classroom's periods.
+ * - Can join: eligible.
  * - Check first: in another classroom of this course (a move), or in a
- *   classroom that meets at one of this classroom's periods (busy).
- * - Can't join: not active at the school (admission pending, withdrawn, ...).
+ *   classroom that meets at the same time (busy).
+ * - Can't join: not active at the school, or not enrolled for the year.
  */
-import { isGradeInList } from './course-rules'
-import { meetingsOf, overlaps, type SectionLike } from './classroom-rules'
+import { overlaps, type SectionLike } from './classroom-rules'
 import { classroomName } from './people-insights'
-
-export interface CandidateStudent {
-  studentId: string
-  fullName?: string
-  firstName?: string
-  lastName?: string
-  studentNumber?: string
-  currentGradeLevel?: string
-  status?: string
-}
+import type { SectionEligibleStudent } from '../types/wave1'
 
 /** A classroom the student is already in, as the reason they need a check. */
 export interface OtherPlace {
@@ -32,7 +22,7 @@ export interface OtherPlace {
   periodId?: string
 }
 
-export type CandidateReason = 'sameCourse' | 'busy' | 'pending' | 'inactive' | 'withdrawn' | 'graduated' | 'transferred' | 'suspended'
+export type CandidateReason = 'sameCourse' | 'busy' | 'inactive' | 'notEnrolled' | 'withdrawn' | 'graduated' | 'transferred' | 'suspended'
 
 export interface Candidate {
   studentId: string
@@ -58,70 +48,40 @@ export function sameCourseClassrooms<S extends Classroom>(section: SectionLike, 
   return sections.filter((s) => live(s) && s.sectionId !== section.sectionId && s.courseId === section.courseId && overlaps(s, section))
 }
 
-/** Other live classrooms that meet at one of this classroom's periods, with the first shared period. */
-export function sharedTimeClassrooms<S extends Classroom>(
-  section: SectionLike,
-  sections: readonly S[],
-  schoolDays: readonly string[],
-): Array<{ section: S; periodId: string }> {
-  const mine = new Set(meetingsOf(section, schoolDays).map((m) => `${m.dayId}|${m.periodId}`))
-  if (mine.size === 0) return []
-  const out: Array<{ section: S; periodId: string }> = []
-  for (const s of sections) {
-    if (!live(s) || s.sectionId === section.sectionId || s.courseId === section.courseId || !overlaps(s, section)) continue
-    const shared = meetingsOf(s, schoolDays).find((m) => mine.has(`${m.dayId}|${m.periodId}`))
-    if (shared) out.push({ section: s, periodId: shared.periodId })
-  }
-  return out
-}
+/** Enrollment statuses with their own words; any other refusal for the year reads as not enrolled. */
+const ENDED = new Set<CandidateReason>(['withdrawn', 'graduated', 'transferred', 'suspended'])
 
-/** Index the related classrooms' rosters by student. */
-export function placesByStudent(
-  rosters: ReadonlyArray<{ section: Classroom; studentIds: readonly string[]; periodId?: string }>,
-): Map<string, OtherPlace> {
-  const out = new Map<string, OtherPlace>()
-  for (const r of rosters) {
-    const place: OtherPlace = { sectionId: r.section.sectionId, label: classroomTitle(r.section), teacherName: r.section.primaryTeacherName, periodId: r.periodId }
-    for (const id of r.studentIds) if (!out.has(id)) out.set(id, place)
-  }
-  return out
-}
-
-function displayName(s: CandidateStudent): string {
-  return s.fullName?.trim() || [s.firstName, s.lastName].filter(Boolean).join(' ').trim() || s.studentNumber || s.studentId
-}
-
-const NOT_ACTIVE = new Set<CandidateReason>(['pending', 'inactive', 'withdrawn', 'graduated', 'transferred', 'suspended'])
-
-export function groupCandidates(input: {
-  students: readonly CandidateStudent[]
-  /** Empty when the course has no grades: then every grade is listed. */
-  courseGrades: readonly string[]
-  hereIds: ReadonlySet<string>
-  sameCourse: ReadonlyMap<string, OtherPlace>
-  busy: ReadonlyMap<string, OtherPlace>
-}): Candidate[] {
-  const { students, courseGrades, hereIds, sameCourse, busy } = input
-  const seen = new Set<string>()
-  const out: Candidate[] = []
-  for (const s of students) {
-    if (seen.has(s.studentId) || hereIds.has(s.studentId)) continue
-    seen.add(s.studentId)
-    const grade = s.currentGradeLevel ?? ''
-    if (courseGrades.length > 0 && !(grade && isGradeInList(grade, courseGrades))) continue
-    const base = { studentId: s.studentId, name: displayName(s), number: s.studentNumber ?? '', grade }
-    const status = (s.status ?? 'active') as CandidateReason | 'active'
-    if (status !== 'active') {
-      out.push({ ...base, group: 'cant', reason: NOT_ACTIVE.has(status) ? status : 'inactive' })
-    } else if (sameCourse.has(s.studentId)) {
-      out.push({ ...base, group: 'check', reason: 'sameCourse', place: sameCourse.get(s.studentId) })
-    } else if (busy.has(s.studentId)) {
-      out.push({ ...base, group: 'check', reason: 'busy', place: busy.get(s.studentId) })
-    } else {
-      out.push({ ...base, group: 'ready' })
-    }
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name))
+export function candidatesFrom(
+  items: readonly SectionEligibleStudent[],
+  placeOf: (sectionId: string) => Omit<OtherPlace, 'sectionId' | 'periodId'> | undefined,
+): Candidate[] {
+  return items
+    .map((s): Candidate => {
+      const base = {
+        studentId: s.studentId,
+        name: s.studentName?.trim() || s.studentNumber || s.studentId,
+        number: s.studentNumber ?? '',
+        grade: s.currentGradeLevel ?? '',
+      }
+      if (s.eligible) return { ...base, group: 'ready' }
+      const other = s.meta?.sectionId
+      const place: OtherPlace | undefined = other
+        ? { sectionId: other, label: '', ...placeOf(other), periodId: s.meta?.classPeriodId }
+        : undefined
+      switch (s.reason) {
+        case 'SECTION_COURSE_ALREADY_TAKEN':
+          return { ...base, group: 'check', reason: 'sameCourse', place }
+        case 'SECTION_STUDENT_CLASH':
+          return { ...base, group: 'check', reason: 'busy', place }
+        case 'STUDENT_NOT_ENROLLED_FOR_YEAR': {
+          const status = s.enrollmentStatus as CandidateReason
+          return { ...base, group: 'cant', reason: ENDED.has(status) ? status : 'notEnrolled' }
+        }
+        default:
+          return { ...base, group: 'cant', reason: 'inactive' }
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export function matchesSearch(c: Pick<Candidate, 'name' | 'number'>, query: string): boolean {

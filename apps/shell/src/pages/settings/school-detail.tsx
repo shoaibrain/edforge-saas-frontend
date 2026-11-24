@@ -28,7 +28,7 @@ import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/r
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '@/stores/auth.store'
-import { can } from '@edforge/abac'
+import { usePermissionCheck } from '@edforge/abac'
 import { tenantService } from '@/services/tenant.service'
 import { edOrgKeys } from '@/hooks/useEducationOrgs'
 // useBellSchedules / useAcademicSessions / useCalendarStats removed in S0.7 —
@@ -441,13 +441,8 @@ export default function SchoolDetailPage() {
 
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
 
-  const hasPermission = user
-    ? can(user, {
-        action: 'view',
-        resource: 'settings:school',
-        schoolId: schoolId,
-      })
-    : false
+  const checkPermission = usePermissionCheck()
+  const hasPermission = checkPermission({ action: 'view', resource: 'settings:school', schoolId })
 
   // Fetch School Data
   const {

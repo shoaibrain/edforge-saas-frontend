@@ -70,8 +70,10 @@ import {
   RBACSecurityPage,
   PeopleSettingsPage,
   BrandingSettingsPage,
+  AuditTrailPage,
 } from './pages/settings'
 import { validateAccessSearch } from './lib/users-access'
+import { validateAuditSearch } from './lib/audit-trail'
 import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
@@ -566,6 +568,13 @@ const settingsAccessRoute = createRoute({
   validateSearch: validateAccessSearch,
 })
 
+const settingsAuditRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/audit',
+  component: AuditTrailPage,
+  validateSearch: validateAuditSearch,
+})
+
 const settingsSecurityPoliciesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/security-policies',
@@ -937,6 +946,7 @@ const routeTree = rootRoute.addChildren([
       settingsOrgSchoolCreateRoute,
       settingsEdOrgDetailRoute,
       settingsAccessRoute,
+      settingsAuditRoute,
       settingsSecurityPoliciesRoute,
       settingsAuthDebugRoute,
       settingsBrandingRoute,

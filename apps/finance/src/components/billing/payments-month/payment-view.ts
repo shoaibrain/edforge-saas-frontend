@@ -7,6 +7,7 @@ import type { Payment } from '@edforge/types'
 import {
   completedRefunds,
   drawerOn,
+  emptyMethodTotals,
   groupByDay,
   isReceived,
   isVoided,
@@ -33,6 +34,7 @@ export interface PaymentMonth {
 
 export interface PaymentsView {
   months: PaymentMonth[]
+  /** The year's months added up. */
   year: MethodTotals
   picked: PaymentMonth | null
   /** A query is typed: the rows are matches across every payment, whatever the month. */
@@ -64,12 +66,13 @@ export function buildPaymentsView(args: {
   matches: (p: Payment, q: string) => boolean
 }): PaymentsView {
   const { payments, search, calendar, timeZone, schoolToday, twins } = args
-  const { months: byMonth, all } = totalsByMonth(payments, timeZone, calendar)
-  const empty = (): MethodTotals => ({ cash: 0, bank_transfer: 0, cheque: 0, online: 0, kept: 0, count: 0 })
+  const { months: byMonth } = totalsByMonth(payments, timeZone, calendar)
   const months = args.months.map((m) => {
     const key = monthKey(m)
-    return { key, month: m, totals: byMonth.get(key) ?? empty() }
+    return { key, month: m, totals: byMonth.get(key) ?? emptyMethodTotals() }
   })
+  const year = emptyMethodTotals()
+  for (const m of months) for (const field of Object.keys(year) as (keyof MethodTotals)[]) year[field] += m.totals[field]
   const pick = search.month && search.month !== 'all' ? search.month : null
   const picked = pick ? (months.find((m) => m.key === pick) ?? null) : null
 
@@ -96,7 +99,7 @@ export function buildPaymentsView(args: {
   const today = payments.filter((p) => isReceived(p) && groupByDay([p], timeZone)[0]?.day === schoolToday)
   return {
     months,
-    year: all,
+    year,
     picked,
     searching: !!q,
     drawer: drawerOn(schoolToday, payments, timeZone),

@@ -10,12 +10,31 @@ const students = [
   { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [] },
 ]
 
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }) }))
+const rosterArgs = vi.fn()
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
-  useStudents: () => ({ data: { pages: [{ items: students }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage }),
+  useStudents: (args: unknown) => {
+    rosterArgs(args)
+    return { data: { pages: [{ items: students, total: 3 }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage }
+  },
+  useDuplicateCandidates: () => ({
+    groups: [{
+      confidence: 'high',
+      students: [
+        { studentId: 'a', firstName: 'Chandan', lastName: 'Gurung', dateOfBirth: '2015-01-01', currentGradeLevel: '6', status: 'active' },
+        { studentId: 'x', firstName: 'Chandan', lastName: 'Gurung', dateOfBirth: '2015-01-01', currentGradeLevel: '6', status: 'withdrawn' },
+      ],
+      pairs: [{ studentIds: ['a', 'x'], confidence: 'high', reasonCodes: ['name_dob_exact'] }],
+    }],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   flattenStudentPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
+  getTotalFromPages: (d: { pages: { total?: number }[] }) => d.pages[0]?.total,
 }))
-vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083' } }) }))
+vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13' } }) }))
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => ({ todayAttendanceSummary: { present: 61, absent: 1, late: 1, excused: 0, halfDay: 0, totalStudents: 261 } }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: () => ({ sections: [{ sectionId: 's1' }], isLoading: false }),
@@ -32,17 +51,21 @@ vi.mock('@tanstack/react-query', () => ({
 }))
 
 describe('useStudentsData', () => {
-  it('combines the roster with attendance, classrooms, families and today', () => {
+  it('combines the roster (in name order) with attendance, classrooms, families, duplicate candidates and today', () => {
     const { result } = renderHook(() => useStudentsData('school-1'))
     const d = result.current
     expect(d.students).toHaveLength(3)
-    expect(d.yearName).toBe('2083')
+    expect(d.total).toBe(3)
+    expect(d.yearLabel).toBe('2083')
     expect(d.lowAttendanceTotal).toBe(9)
     expect(d.todayMarks).toEqual({ present: 61, absentOrLate: 2, marked: 63, total: 261 })
     expect(d.classrooms?.get('a')).toBe(1)
     expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
-    expect(d.checksOf(students[0] as never)).toEqual(['low_attendance'])
+    expect(rosterArgs).toHaveBeenCalledWith({ schoolId: 'school-1', limit: 200, sort: 'name' })
+    expect(d.duplicates.get('a')).toEqual({ otherIds: ['x'], reasons: ['name_dob_exact'], readmitted: true })
+    expect(d.duplicatePairs.map((p) => p.key)).toEqual(['a|x'])
+    expect(d.checksOf(students[0] as never)).toEqual(['low_attendance', 'duplicate'])
     expect(d.checksOf(students[1] as never)).toEqual(['no_classroom'])
     expect(d.checksOf(students[2] as never)).toEqual(['no_phone', 'test'])
   })

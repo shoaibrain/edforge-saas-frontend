@@ -1,12 +1,14 @@
 /**
- * Everything the Curriculum tabs show, from endpoints that exist today: every
- * course in the school (all pages, active and inactive), this year's
- * classrooms per course with their students, the school's grades, and
- * students per grade. The course list shares its cache with the course pages.
+ * Everything the Curriculum tabs show: every course in the school (all pages,
+ * active and inactive) with the server's count of them, this year's use per
+ * course (GET /courses/usage), this year's classrooms per course, the
+ * school's grades, and students per grade. The course list shares its cache
+ * with the course pages.
  */
 import { useMemo } from 'react'
 import { useTenantContext } from '@edforge/forms'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
+import { useCourseUsage } from '../../../hooks/useCourseRules'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { useAcademicYears } from '../../../hooks/useSchool'
@@ -31,12 +33,19 @@ export interface CourseClassroom {
 export interface CurriculumYear {
   yearId: string
   name: string
+  startDate?: string
+  endDate?: string
 }
 
 export interface CurriculumData {
   year: CurriculumYear | null
   facts: CourseFacts<CourseResponseDto>[]
-  usage: ReadonlyMap<string, CourseUsage>
+  /** The server's count of the school's courses; more than `facts` holds means some pages didn't load. */
+  total: number | undefined
+  /** This year's use per course; null while it loads or when it failed. */
+  usage: ReadonlyMap<string, CourseUsage> | null
+  usageFailed: boolean
+  retryUsage: () => void
   classroomsByCourse: ReadonlyMap<string, CourseClassroom[]>
   schoolGrades: string[]
   gradeLabels: ReadonlyMap<string, string>
@@ -47,14 +56,14 @@ export interface CurriculumData {
 
 export function useCurriculumData(schoolId: string): CurriculumData {
   const archetype = useTenantContext().archetype ?? null
-  const { courses, isLoading: coursesLoading } = useAllSchoolCourses(schoolId)
+  const { courses, total, isLoading: coursesLoading } = useAllSchoolCourses(schoolId)
   const grades = useSchoolEnabledGradeOptions(schoolId)
 
   const yearsQuery = useAcademicYears(schoolId)
   const year = useMemo<CurriculumYear | null>(() => {
     const years = [...(yearsQuery.data ?? [])].sort((a, b) => (b.startDate ?? '').localeCompare(a.startDate ?? ''))
     const pick = years.find((y) => y.isCurrent) ?? years[0]
-    return pick ? { yearId: pick.yearId, name: pick.name } : null
+    return pick ? { yearId: pick.yearId, name: pick.name, startDate: pick.startDate, endDate: pick.endDate } : null
   }, [yearsQuery.data])
 
   const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, year?.yearId)
@@ -64,15 +73,12 @@ export function useCurriculumData(schoolId: string): CurriculumData {
   const gradeLabels = useMemo(() => new Map(grades.options.map((o) => [o.value, o.label])), [grades.options])
   const facts = useMemo(() => courseFacts(courses, grades.isLoading ? [] : schoolGrades), [courses, schoolGrades, grades.isLoading])
 
-  const usage = useMemo(() => {
-    const map = new Map<string, CourseUsage>()
-    for (const s of sections) {
-      if (!s.courseId) continue
-      const u = map.get(s.courseId) ?? { classrooms: 0, students: 0 }
-      map.set(s.courseId, { classrooms: u.classrooms + 1, students: u.students + (s.currentEnrollment ?? 0) })
-    }
-    return map
-  }, [sections])
+  const usageQuery = useCourseUsage(schoolId, year?.yearId)
+  const usage = useMemo<ReadonlyMap<string, CourseUsage> | null>(() => {
+    if (!year && !yearsQuery.isLoading) return new Map()
+    if (!usageQuery.data) return null
+    return new Map(usageQuery.data.items.map((i) => [i.courseId, { classrooms: i.activeSectionCount, students: i.enrolledStudentCount }]))
+  }, [year, yearsQuery.isLoading, usageQuery.data])
 
   const classroomsByCourse = useMemo(() => {
     const map = new Map<string, CourseClassroom[]>()
@@ -96,7 +102,10 @@ export function useCurriculumData(schoolId: string): CurriculumData {
     year,
     classroomsByCourse,
     facts,
+    total,
     usage,
+    usageFailed: usageQuery.isError,
+    retryUsage: () => void usageQuery.refetch(),
     schoolGrades,
     gradeLabels,
     studentsByGrade: overview.enrollmentByGradeLevel,

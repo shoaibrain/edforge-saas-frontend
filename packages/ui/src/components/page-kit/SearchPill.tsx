@@ -12,9 +12,11 @@ export interface SearchPillProps {
   clearLabel?: string
   className?: string
   size?: 'md' | 'sm'
+  /** The longest search the server accepts. */
+  maxLength?: number
 }
 
-export function SearchPill({ value, onChange, placeholder, label, clearLabel = 'Clear search', className, size = 'md' }: SearchPillProps) {
+export function SearchPill({ value, onChange, placeholder, label, clearLabel = 'Clear search', className, size = 'md', maxLength }: SearchPillProps) {
   return (
     <label
       className={cn(
@@ -31,6 +33,7 @@ export function SearchPill({ value, onChange, placeholder, label, clearLabel = '
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        maxLength={maxLength}
         aria-label={label ?? placeholder}
         className="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 [&::-webkit-search-cancel-button]:hidden"
       />

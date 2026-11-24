@@ -7,6 +7,7 @@
  * the archetype. BS conversion is the shared converter; there is no second one.
  */
 import { gregorianToBs, getBsMonthNames } from '@aibrains/shared-types'
+import { localDigits } from '@edforge/date-utils'
 
 export type CalendarKind = 'bs' | 'ad'
 
@@ -79,11 +80,11 @@ export function sameMonth(a: CalendarMonth, b: CalendarMonth): boolean {
   return a.year === b.year && a.month === b.month
 }
 
-/** A day as the school reads it: "Mangsir 10, 2083" on BS, "November 24, 2026" otherwise. */
+/** A day as the school reads it: "10 Mangsir 2083" on BS, "November 24, 2026" otherwise; Nepali digits in Nepali. */
 export function dayLabel(isoDate: string, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
   const day = isoDate.slice(0, 10)
   const bs = kind === 'bs' ? bsOf(day) : null
-  if (bs) return `${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.day}, ${bs.year}`
+  if (bs) return localDigits(`${bs.day} ${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.year}`, locale)
   const at = new Date(`${day}T00:00:00Z`)
   if (Number.isNaN(at.getTime())) return '—'
   return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)

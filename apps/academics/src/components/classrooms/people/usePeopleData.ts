@@ -43,6 +43,8 @@ export interface PeopleData {
   thresholds: PeopleThresholds
   teachers: Teacher[]
   courseGrades: string[]
+  /** A pre-primary classroom: no pass, fail or letter. */
+  unjudged: boolean
   countingPolicy: CountingPolicy
   isLoading: boolean
 }
@@ -59,6 +61,7 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string): Pe
   const gradingPolicies = useGradingPolicies(schoolId)
   const todayRecords = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: today, enabled: !!schoolId })
   const gradebook = useSectionGrades(section.sectionId, { schoolId }, !!schoolId)
+  const unjudged = isPrePrimaryCourse(course.data?.gradeLevels)
 
   const students = useMemo(() => roster.data?.students ?? [], [roster.data])
   const ids = useMemo(() => students.map((s) => s.studentId).sort(), [students])
@@ -88,10 +91,9 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string): Pe
     return {
       ...DEFAULT_THRESHOLDS,
       atRiskPct: attendancePolicy.data?.countingPolicy?.atRiskThresholdPct ?? DEFAULT_THRESHOLDS.atRiskPct,
-      // Pre-primary classrooms are shown with marks but never judged pass or fail.
-      passMark: isPrePrimaryCourse(course.data?.gradeLevels) ? null : passMarkOf(policy),
+      passMark: unjudged ? null : passMarkOf(policy),
     }
-  }, [attendancePolicy.data, gradingPolicies.data, course.data])
+  }, [attendancePolicy.data, gradingPolicies.data, unjudged])
 
   const courseGrades = useMemo(() => course.data?.gradeLevels ?? [], [course.data])
   const records = useMemo(() => todayRecords.data ?? [], [todayRecords.data])
@@ -104,8 +106,9 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string): Pe
         grades: gradebook.data?.grades ?? [],
         courseGrades,
         thresholds,
+        unjudged,
       }),
-    [students, trends, records, gradebook.data, courseGrades, thresholds],
+    [students, trends, records, gradebook.data, courseGrades, thresholds, unjudged],
   )
 
   const teachers = useMemo<Teacher[]>(() => {
@@ -123,6 +126,7 @@ export function usePeopleData(section: SectionResponseDto, schoolId: string): Pe
     thresholds,
     teachers,
     courseGrades,
+    unjudged,
     countingPolicy: attendancePolicy.data?.countingPolicy ?? {},
     isLoading: roster.isLoading,
   }

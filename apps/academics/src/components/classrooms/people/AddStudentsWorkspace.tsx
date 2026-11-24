@@ -1,28 +1,26 @@
 /**
  * AddStudentsWorkspace — the People tab's add mode (?mode=add), in place of
- * the old selector modal. Left: who can join, and why the rest can't yet.
- * Right: this classroom after the change, with the Enroll button.
+ * the old selector modal. Left: who can join, and why the rest can't, as the
+ * server answers it. Right: this classroom after the change, with the Enroll
+ * button.
  *
- * Enrolling uses today's endpoint one student at a time and then gives one
- * summary; students who couldn't join stay ticked with the server's reason.
- * Moving a student from another classroom of the course waits on the backend
- * (shoaibrain/edforge#1246, item 3).
+ * Enrolling is one batch request; students who couldn't join stay ticked with
+ * the server's reason. A student in another classroom of the course can be
+ * moved here in one step.
  */
-import { rosterRefusal } from '../../../lib/roster-errors'
+import { rosterRefusal, rosterRefusalOf } from '../../../lib/roster-errors'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, ArrowRightLeft, ChevronLeft, Search, X } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, Checkbox, Input, cn } from '@edforge/ui'
+import { Button, Checkbox, ErrorState, Input, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { sectionKeys } from '../../../hooks/useSections'
-import { enrollStudentInSection } from '../../../services/academics.service'
-import { classroomBackendPending } from '../../../lib/classroom-checks'
+import { useEnrollSectionStudents, useMoveSectionStudent } from '../../../hooks/useSections'
 import { classroomTitle, matchesSearch, pickAll, seatsLeft, type Candidate } from '../../../lib/add-students'
 import { longDate } from '../../../lib/school-date'
+import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GradeChip, gradeLabel, type Translate } from './PeopleViews'
 import { useAddStudentsData } from './useAddStudentsData'
@@ -73,17 +71,24 @@ function reasonText(c: Candidate, t: Translate, periodName: (id?: string) => str
   }
 }
 
+function Failure({ text }: { text?: string }) {
+  return text ? <span className="block text-xs font-medium text-[rgb(var(--state-danger-fg))]">{text}</span> : null
+}
+
 export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: SectionResponseDto; schoolId: string; onDone: () => void }) {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const { candidates, courseGrades, hereCount, periodName, isLoading } = useAddStudentsData(section, schoolId)
+  const { candidates, courseGrades, hereCount, periodName, classroomName, isLoading, isError, refetch } = useAddStudentsData(section, schoolId)
+  const enrollMany = useEnrollSectionStudents()
+  const move = useMoveSectionStudent()
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [failures, setFailures] = useState<Record<string, string>>({})
   const [partial, setPartial] = useState<{ joined: number; failed: number } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [refused, setRefused] = useState<string | null>(null)
+  const [moving, setMoving] = useState<Candidate | null>(null)
+  const busy = enrollMany.isPending
   const regional = getSchoolContext().resolvedSettings
   const calendar = regional?.calendarSystem ?? 'gregorian'
   const today = schoolToday(regional?.timezone)
@@ -112,28 +117,26 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
       return next
     })
 
+  const refusalContext = { classroomName }
+
   const enroll = async () => {
-    setBusy(true)
     setPartial(null)
+    setRefused(null)
+    let results
+    try {
+      results = await enrollMany.mutateAsync({ sectionId: section.sectionId, schoolId, studentIds: pickedList.map((c) => c.studentId) })
+    } catch (err) {
+      // The classroom itself refused (closed, deleted, out of scope): nobody joined.
+      setRefused(rosterRefusal(err, t, section.maxEnrollment, refusalContext).message)
+      return
+    }
     const failed: Record<string, string> = {}
     let joined = 0
-    for (const c of pickedList) {
-      try {
-        await enrollStudentInSection(section.sectionId, schoolId, c.studentId)
-        joined += 1
-      } catch (err) {
-        const refusal = rosterRefusal(err, t, section.maxEnrollment)
-        if (refusal.alreadyIn) joined += 1
-        else failed[c.studentId] = refusal.message
-      }
+    for (const r of results) {
+      const refusal = r.status === 'refused' ? rosterRefusalOf(r, t, { ...refusalContext, seats: section.maxEnrollment }) : null
+      if (!refusal || refusal.alreadyIn) joined += 1
+      else failed[r.studentId] = refusal.message
     }
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: sectionKeys.roster(section.sectionId) }),
-      queryClient.invalidateQueries({ queryKey: sectionKeys.detail(section.sectionId) }),
-      queryClient.invalidateQueries({ queryKey: sectionKeys.lists() }),
-      queryClient.invalidateQueries({ queryKey: ['students'] }),
-    ])
-    setBusy(false)
     const failedCount = Object.keys(failed).length
     if (failedCount === 0) {
       toast.success(t('classrooms.people.add.joined', { count: joined }))
@@ -143,6 +146,17 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
     setFailures(failed)
     setPicked(new Set(Object.keys(failed)))
     setPartial({ joined, failed: failedCount })
+  }
+
+  const moveHere = async (c: Candidate) => {
+    setMoving(null)
+    if (!c.place) return
+    try {
+      await move.mutateAsync({ fromSectionId: c.place.sectionId, studentId: c.studentId, schoolId, body: { toSectionId: section.sectionId } })
+      toast.success(t('classrooms.people.add.moved', { name: c.name, from: c.place.label || t('classrooms.people.add.otherClassroom') }))
+    } catch (err) {
+      setFailures((prev) => ({ ...prev, [c.studentId]: rosterRefusal(err, t, section.maxEnrollment, refusalContext).message }))
+    }
   }
 
   const here = max ? Math.min(100, (hereCount / max) * 100) : 0
@@ -185,6 +199,17 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
                 <div key={i} className="h-14 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" />
               ))}
             </div>
+          ) : isError ? (
+            <ErrorState
+              size="inline"
+              title={t('classrooms.people.add.loadFailed')}
+              description={t('classrooms.people.add.loadFailedBody')}
+              action={
+                <Button variant="outline" size="sm" onClick={refetch}>
+                  {t('classrooms.people.add.retry')}
+                </Button>
+              }
+            />
           ) : (
             <>
               <section aria-labelledby="add-ready">
@@ -265,13 +290,20 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
                     {check.map((c) => (
                       <li key={c.studentId} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
                         <span className="w-4 flex-none" aria-hidden="true" />
-                        <Who c={c} sub={reasonText(c, t, periodName)} subId={`add-why-${c.studentId}`} />
-                        <GradeChip grade={c.grade} t={t} />
-                        {c.reason === 'sameCourse' ? (
+                        <span className="flex min-w-0 flex-1 items-center gap-3">
+                          <Who c={c} sub={reasonText(c, t, periodName)} subId={`add-why-${c.studentId}`} />
+                        </span>
+                        <span className="flex flex-col items-end gap-0.5">
+                          <GradeChip grade={c.grade} t={t} />
+                          <Failure text={failures[c.studentId]} />
+                        </span>
+                        {c.reason === 'sameCourse' && c.place ? (
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => classroomBackendPending('move', { everyClick: true })}
+                            onClick={() => setMoving(c)}
+                            isLoading={move.isPending && move.variables?.studentId === c.studentId}
+                            disabled={move.isPending}
                             aria-label={t('classrooms.people.add.moveHereFor', { name: c.name })}
                             aria-describedby={`add-why-${c.studentId}`}
                           >
@@ -303,7 +335,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
                         <span className="w-4 flex-none" aria-hidden="true" />
                         <Who c={c} sub={reasonText(c, t, periodName)} />
                         <GradeChip grade={c.grade} t={t} />
-                        {c.reason === 'pending' && (
+                        {c.reason === 'notEnrolled' && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -379,9 +411,7 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
                     <span className="min-w-0 flex-1">
                       <b className="font-semibold text-[rgb(var(--text-primary))]">{c.name}</b>{' '}
                       <span className="text-[rgb(var(--text-tertiary))]">· {gradeLabel(c.grade, t)}</span>
-                      {failures[c.studentId] && (
-                        <span className="block text-xs font-medium text-[rgb(var(--state-danger-fg))]">{failures[c.studentId]}</span>
-                      )}
+                      <Failure text={failures[c.studentId]} />
                     </span>
                     <button
                       type="button"
@@ -397,6 +427,13 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
               </ul>
             )}
           </div>
+
+          {refused && (
+            <p role="alert" className="flex items-start gap-2.5 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--state-danger-bg))] px-5 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+              <span>{refused}</span>
+            </p>
+          )}
 
           {partial && (
             <p role="status" className="flex items-start gap-2.5 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--state-warning-bg))] px-5 py-3 text-sm text-[rgb(var(--state-warning-fg))]">
@@ -415,6 +452,20 @@ export function AddStudentsWorkspace({ section, schoolId, onDone }: { section: S
           </div>
         </aside>
       </div>
+
+      <ConfirmationDialog
+        open={moving !== null}
+        onClose={() => setMoving(null)}
+        onConfirm={() => (moving ? moveHere(moving) : undefined)}
+        title={t('classrooms.people.add.moveTitle', { name: moving?.name ?? '' })}
+        description={t('classrooms.people.add.moveBody', {
+          name: moving?.name ?? '',
+          from: moving?.place?.label || t('classrooms.people.add.otherClassroom'),
+          date: longDate(today, calendar),
+        })}
+        confirmText={t('classrooms.people.add.moveHere')}
+        cancelText={t('classrooms.people.add.moveCancel')}
+      />
     </div>
   )
 }

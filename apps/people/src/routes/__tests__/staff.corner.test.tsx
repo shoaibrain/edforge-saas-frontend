@@ -7,17 +7,20 @@
  *   auto-resolve on rerender when records heal
  * - `[]` while the roster and summary load → quiet all-clear pill
  * - selecting rows morphs the toolbar into the selection bar with the
- *   Export selected / Delete selected actions; Delete is visibly locked
+ *   Export selected / Archive selected actions; Archive is visibly locked
  *   without the staff:delete permission
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 
 // ── Controlled state read by the hoisted mocks at render time ──────────────
 let rosterData: Array<Record<string, unknown>> = []
 let rosterLoading = false
+let rosterHasMore = false
 let summaryData: Record<string, unknown> | undefined
 let canDelete = true
 
@@ -53,8 +56,8 @@ vi.mock('@edforge/i18n', () => ({
         'dataTable.selection.selectAll': `Select all ${params?.count ?? 0}`,
         'dataTable.selection.clear': 'Clear selection',
         'staffDirectory.bulk.exportSelected': 'Export selected',
-        'staffDirectory.bulk.deleteSelected': 'Delete selected',
-        'staffDirectory.bulk.requiresDelete': 'Requires staff delete permission',
+        'staffDirectory.bulk.deleteSelected': 'Archive selected',
+        'staffDirectory.bulk.requiresDelete': 'Requires permission to archive staff',
         'staffDirectory.searchPlaceholder': 'Search by name or email...',
         'staffDirectory.title': 'Staff Directory',
         'quickFilters.all': 'All',
@@ -75,6 +78,7 @@ vi.mock('../../stores/app.store', () => ({
 
 vi.mock('@edforge/abac', () => ({
   usePermission: (action: string) => (action === 'delete' ? canDelete : true),
+  useIsTenantAdmin: () => true,
 }))
 
 vi.mock('../../hooks', () => ({
@@ -85,7 +89,7 @@ vi.mock('../../hooks', () => ({
     error: null,
     refetch: vi.fn(),
     totalLoaded: rosterData.length,
-    hasMore: false,
+    hasMore: rosterHasMore,
     isFetchingNextPage: false,
     loadMore: vi.fn(),
     partial: false,
@@ -109,7 +113,7 @@ vi.mock('../../components/staff', async (importOriginal) => {
     ...actual,
     CreateUserModal: () => null,
     EditStaffModal: () => null,
-    DeleteConfirmDialog: () => null,
+    ArchiveStaffDialog: () => null,
     StaffDrawer: () => null,
     BulkDeleteStaffModal: () => null,
   }
@@ -145,12 +149,16 @@ function renderPage() {
 beforeEach(() => {
   window.localStorage.clear()
   rosterLoading = false
+  rosterHasMore = false
   rosterData = []
   summaryData = undefined
   canDelete = true
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  resetSchoolContext()
+})
 
 describe('Staff Directory — ⑧ Attention Corner', () => {
   it('derives the warn signal from the roster and the info signal from the summary', () => {
@@ -163,7 +171,7 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
     renderPage()
 
     const pill = screen.getByTestId('attention-pill')
-    expect(pill.textContent).toContain('need attention')
+    expect(pill).toHaveTextContent(/^1 capacity\s*1 data quality\s*need attention$/)
 
     fireEvent.click(pill)
     const region = screen.getByRole('region', { name: 'Needs attention' })
@@ -197,7 +205,7 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
 })
 
 describe('Staff Directory — ⑨ Selection Context Bar', () => {
-  it('morphs the toolbar into the bar with Export/Delete on select-all', () => {
+  it('morphs the toolbar into the bar with Export/Archive on select-all', () => {
     rosterData = [makeStaff({ staffId: 'st-1' }), makeStaff({ staffId: 'st-2' })]
     renderPage()
 
@@ -205,12 +213,12 @@ describe('Staff Directory — ⑨ Selection Context Bar', () => {
     const bar = screen.getByRole('toolbar', { name: 'Selection actions' })
     expect(bar.textContent).toContain('2 selected')
     expect(within(bar).getByRole('button', { name: /Export selected/ })).toBeTruthy()
-    expect(within(bar).getByRole('button', { name: /Delete selected/ })).toBeTruthy()
+    expect(within(bar).getByRole('button', { name: /Archive selected/ })).toBeTruthy()
     // The default toolbar (search) is replaced — same footprint, no stacking.
     expect(screen.queryByPlaceholderText('Search by name or email...')).toBeNull()
   })
 
-  it('shows Delete visibly locked without the staff:delete permission', () => {
+  it('shows Archive visibly locked without the staff:delete permission', () => {
     canDelete = false
     rosterData = [makeStaff({ staffId: 'st-1' })]
     renderPage()
@@ -219,8 +227,44 @@ describe('Staff Directory — ⑨ Selection Context Bar', () => {
     const bar = screen.getByRole('toolbar', { name: 'Selection actions' })
     // Locked actions stay visible + focusable (lock glyph + reason tooltip)
     // and carry aria-disabled — the spec's "visible role locks" contract.
-    const deleteBtn = within(bar).getByRole('button', { name: /Delete selected/ })
+    const deleteBtn = within(bar).getByRole('button', { name: /Archive selected/ })
     expect(deleteBtn.getAttribute('aria-disabled')).toBe('true')
-    expect(deleteBtn.getAttribute('title')).toBe('Requires staff delete permission')
+    expect(deleteBtn.getAttribute('title')).toBe('Requires permission to archive staff')
+  })
+})
+
+describe('Staff Directory — counts by role', () => {
+  const tile = (label: string) => screen.getAllByRole('status').find((el) => el.getAttribute('aria-label')?.startsWith(`${label}:`)) as HTMLElement
+
+  it('shows no count by role while more of the roster is still on the server, and says why', () => {
+    rosterHasMore = true
+    rosterData = [makeStaff({ staffId: 'st-1' })]
+    summaryData = makeSummary({ active: 1 })
+    renderPage()
+    for (const label of ['stats.teachers', 'stats.supportStaff']) {
+      expect(tile(label).getAttribute('aria-label')).toBe(`${label}: —`)
+      expect(tile(label).textContent).toContain('stats.tags.countedWhenLoaded')
+      expect(tile(label).textContent).not.toContain('+')
+    }
+  })
+
+  it('counts the whole roster once it is loaded, with none yet for an empty role', () => {
+    rosterData = [makeStaff({ staffId: 'st-1' }), makeStaff({ staffId: 'st-2' })]
+    summaryData = makeSummary({ active: 2 })
+    renderPage()
+    expect(tile('stats.teachers').getAttribute('aria-label')).toBe('stats.teachers: 2')
+    expect(tile('stats.supportStaff').getAttribute('aria-label')).toBe('stats.supportStaff: 0')
+    expect(tile('stats.supportStaff').textContent).toContain('stats.tags.noneYet')
+    expect(tile('stats.supportStaff').textContent).not.toContain('+')
+  })
+})
+
+describe('Staff Directory — dates', () => {
+  it('shows the hire date in Bikram Sambat first, with the Gregorian date beneath', () => {
+    broadcastSchoolChange('school-1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+    rosterData = [makeStaff({ staffId: 'st-1', hireDate: '2026-01-15' })]
+    renderPage()
+    const bs = screen.getByText('2 Magh 2082')
+    expect(bs.nextElementSibling?.textContent).toBe('Jan 15, 2026')
   })
 })

@@ -21,6 +21,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
       return { items: state.agreementItems, isLoading: false, hasMore: false, loadMore: vi.fn() }
     },
     useGradingPeriods: () => ({ data: [] }),
+    useFeeStructures: () => ({ data: [] }),
     useExportInvoicesCsv: () => ({ mutate: vi.fn(), isPending: false }),
   }
 })

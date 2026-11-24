@@ -15,6 +15,7 @@ let outside = 2
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: true }), usePermission: () => true }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch' }))
+vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({ useClassroomStaffWrite: () => () => false }))
 
 vi.mock('../../progress/useProgressData', () => ({
   useProgressData: () => ({

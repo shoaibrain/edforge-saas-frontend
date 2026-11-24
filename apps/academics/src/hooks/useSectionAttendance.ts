@@ -12,12 +12,15 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { i18n } from '@edforge/i18n'
+import { isCode } from '@edforge/api-client/errors'
 import {
   recordSectionAttendance,
   recordBulkSectionAttendance,
   getSectionAttendanceByDate,
   getStudentSectionAttendance,
   updateSectionAttendance,
+  clearSectionAttendance,
   parseApiError,
   type CreateSectionAttendanceParams,
   type BulkSectionAttendanceParams,
@@ -27,6 +30,11 @@ import {
 } from '../services/academics.service'
 import { attendanceKeys } from './useAttendance'
 import { summarizeByBucket } from '../components/attendance/attendanceStatus'
+
+/** A closed classroom refuses every attendance write (409 SECTION_CLOSED), whatever the flag here. */
+function closedText(error: unknown): string | null {
+  return isCode(error, 'SECTION_CLOSED') ? String(i18n.t('academics:classrooms.progress.refusal.sectionClosed')) : null
+}
 
 // ============================================================================
 // QUERY KEYS — sectionId is ALWAYS in the key to prevent cross-section leaks
@@ -87,8 +95,7 @@ export function useRecordSectionAttendance() {
       toast.success('Attendance recorded')
     },
     onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      toast.error(closedText(error) ?? parseApiError(error).message)
     },
   })
 }
@@ -124,8 +131,7 @@ export function useRecordBulkSectionAttendance() {
       }
     },
     onError: (error, variables) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      toast.error(closedText(error) ?? parseApiError(error).message)
       // Revert UI by refetching server state
       queryClient.invalidateQueries({
         queryKey: sectionAttendanceKeys.records(variables.sectionId, variables.schoolId, variables.date),
@@ -168,7 +174,10 @@ export function useUpdateSectionAttendance() {
     },
     onError: (error, variables) => {
       const parsed = parseApiError(error)
-      if (parsed.statusCode === 409) {
+      const closed = closedText(error)
+      if (closed) {
+        toast.error(closed)
+      } else if (parsed.statusCode === 409) {
         toast.error('Someone else updated this record. Refresh to see their changes.')
       } else {
         toast.error(parsed.message)
@@ -205,5 +214,17 @@ export function useStudentSectionAttendance({
     queryFn: () => getStudentSectionAttendance(studentId, { sectionId, schoolId, startDate, endDate }),
     enabled: enabled && !!studentId,
     staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** Clears one saved mark; the caller words the outcome and any refusal. */
+export function useClearSectionAttendance() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, { date: string; sectionId: string; studentId: string; schoolId: string }>({
+    mutationFn: ({ date, sectionId, studentId, schoolId }) => clearSectionAttendance(date, sectionId, studentId, schoolId),
+    onSettled: (_, __, v) => {
+      queryClient.invalidateQueries({ queryKey: sectionAttendanceKeys.records(v.sectionId, v.schoolId, v.date) })
+      queryClient.invalidateQueries({ queryKey: attendanceKeys.all })
+    },
   })
 }

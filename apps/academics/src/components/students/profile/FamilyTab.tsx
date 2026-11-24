@@ -2,7 +2,9 @@
  * FamilyTab Component
  *
  * Displays guardians and emergency contacts in a clean layout.
- * No card wrappers — uses sections with subtle separators.
+ * No card wrappers — uses sections with subtle separators. Each guardian
+ * shows whether their portal account is linked (the server's `linkStatus`),
+ * with one action that links or repairs it.
  */
 
 import { useState } from 'react'
@@ -25,6 +27,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
+import { GuardianLinkBadge } from './GuardianLinkBadge'
 
 // ============================================================================
 // TYPES
@@ -36,8 +39,10 @@ export interface FamilyTabProps {
   schoolId?: string
   onAddGuardian?: () => void
   onEditGuardian?: (guardianId: string) => void
-  onGrantPortalAccess?: (guardian: NonNullable<StudentProfileResponseDto['guardians']>[number]) => void
-  isGrantingAccess?: boolean
+  /** Link the guardian's portal account, or repair a missing or failed link. */
+  onRepairLink?: (guardian: NonNullable<StudentProfileResponseDto['guardians']>[number]) => void
+  /** The guardian whose link is being repaired. */
+  repairingId?: string | null
   canEdit?: boolean
 }
 
@@ -51,14 +56,14 @@ type EmergencyContact = NonNullable<StudentProfileResponseDto['emergencyContacts
 function GuardianRow({
   guardian,
   onEdit,
-  onGrantAccess,
-  isGrantingAccess,
+  onRepairLink,
+  repairing,
   canEdit,
 }: {
   guardian: Guardian
   onEdit?: () => void
-  onGrantAccess?: () => void
-  isGrantingAccess?: boolean
+  onRepairLink?: () => void
+  repairing?: boolean
   canEdit?: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
@@ -66,6 +71,9 @@ function GuardianRow({
 
   // Map relationship keys to i18n keys (backend uses "guardian", i18n uses "legalGuardian")
   const relationshipKey = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
+  const status = guardian.linkStatus
+  // Linked and invited guardians need nothing; without an email there is nothing to link from.
+  const canRepair = canEdit && !!onRepairLink && !!guardian.guardianId && !!guardian.email && status !== 'linked' && status !== 'invited'
 
   return (
     <div className="py-4 first:pt-0 last:pb-0 border-b border-border-tertiary last:border-0">
@@ -88,12 +96,13 @@ function GuardianRow({
           </p>
 
           {/* Permission tags */}
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {guardian.hasPortalAccess && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))] rounded-full">
-                <UserCheck className="w-3 h-3" />
-                {t('guardian.portalAccess')}
-              </span>
+          <div className="flex flex-wrap items-center gap-1.5 mt-2">
+            {status && <GuardianLinkBadge status={status} failureCode={guardian.linkFailureCode} />}
+            {canRepair && (
+              <Button variant="outline" size="sm" onClick={onRepairLink} disabled={repairing}>
+                {repairing ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <KeyRound className="w-3.5 h-3.5 mr-1" />}
+                {t(status === 'failed' ? 'guardian.repair.retry' : status === 'missing' ? 'guardian.repair.repair' : 'guardian.repair.give')}
+              </Button>
             )}
             {guardian.canPickup && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))] rounded-full">
@@ -176,31 +185,11 @@ function GuardianRow({
               </p>
             </div>
           )}
-          {canEdit && (
+          {canEdit && onEdit && (
             <div className="sm:col-span-2 flex items-center gap-2 mt-1">
-              {onEdit && (
-                <Button variant="ghost" size="sm" onClick={onEdit}>
-                  {t('actions.editGuardian')}
-                </Button>
-              )}
-              {/* Not gated on hasPortalAccess: the flag can read true while the
-                  underlying user link is destroyed, and that is exactly the state
-                  the operator needs this control to repair. The grant is idempotent. */}
-              {onGrantAccess && guardian.email && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onGrantAccess}
-                  disabled={isGrantingAccess}
-                >
-                  {isGrantingAccess ? (
-                    <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                  ) : (
-                    <KeyRound className="w-3.5 h-3.5 mr-1" />
-                  )}
-                  {t('actions.grantPortalAccess')}
-                </Button>
-              )}
+              <Button variant="ghost" size="sm" onClick={onEdit}>
+                {t('actions.editGuardian')}
+              </Button>
             </div>
           )}
         </div>
@@ -243,8 +232,8 @@ export function FamilyTab({
   schoolId,
   onAddGuardian,
   onEditGuardian,
-  onGrantPortalAccess,
-  isGrantingAccess,
+  onRepairLink,
+  repairingId,
   canEdit = true,
 }: FamilyTabProps) {
   const { t } = useTranslation('academics')
@@ -308,12 +297,8 @@ export function FamilyTab({
                     ? () => onEditGuardian?.(guardian.guardianId!)
                     : undefined
                 }
-                onGrantAccess={
-                  onGrantPortalAccess
-                    ? () => onGrantPortalAccess(guardian)
-                    : undefined
-                }
-                isGrantingAccess={isGrantingAccess}
+                onRepairLink={onRepairLink ? () => onRepairLink(guardian) : undefined}
+                repairing={!!guardian.guardianId && repairingId === guardian.guardianId}
                 canEdit={canEdit}
               />
             ))}

@@ -1,6 +1,6 @@
 import { getBsMonthName } from '@aibrains/shared-types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatSchoolDateRange } from '@edforge/date-utils'
+import { formatSchoolDateRange, localDigits } from '@edforge/date-utils'
 import { schoolDateOptions } from '../../../utils/format-date'
 import type { StatementPeriod } from './statement-periods'
 
@@ -8,14 +8,14 @@ import type { StatementPeriod } from './statement-periods'
 export function periodName(period: StatementPeriod, language: string): string | null {
   const name = period.name
   if (!name) return null
-  if (name.kind === 'year') return name.name
+  if (name.kind === 'year') return localDigits(name.name, language)
   if (name.kind === 'bsMonth') {
-    return `${getBsMonthName(name.month, language === 'ne' ? 'ne' : 'en')} ${name.year}`
+    return `${getBsMonthName(name.month, language === 'ne' ? 'ne' : 'en')} ${localDigits(name.year, language)}`
   }
   const month = new Intl.DateTimeFormat(language === 'ne' ? 'ne-NP' : 'en-US', { month: 'long' }).format(
     new Date(name.year, name.month - 1, 1),
   )
-  return `${month} ${name.year}`
+  return `${month} ${localDigits(name.year, language)}`
 }
 
 /** "1 Kartik 2083 – 26 Kartik 2083 · Kartik 2083": the dates in the school's calendar, then the month. */

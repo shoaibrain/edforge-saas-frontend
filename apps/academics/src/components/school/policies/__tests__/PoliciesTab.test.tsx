@@ -12,12 +12,10 @@ const navigate = vi.fn((opts: { search?: unknown }) => {
 const update = vi.fn()
 const create = vi.fn()
 const updateService = vi.fn()
-const backendPending = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: true }) }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: true }), useAcadFlag: () => false }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y' } }) }))
 vi.mock('../../../../hooks/useSections', () => ({ useSections: () => ({ data: { pages: [{ items: [], total: 8 }] } }), getSectionTotalFromPages: () => 8 }))
 vi.mock('../../../../services/academics.service', async () => ({
@@ -45,10 +43,11 @@ const standard = {
   categoryWeights: [{ categoryId: 'tests', categoryName: 'Tests', weight: 100 }],
 }
 const draftPolicy = { ...standard, policyId: 'p2', policyName: 'Pre-primary descriptive', isDefault: false }
+let standardOverride: Record<string, unknown> | null = null
 
 vi.mock('../../../../hooks/useGrades', () => ({
   gradeKeys: { policyList: (s: string) => ['grades', 'policies', s] },
-  useGradingPolicies: () => ({ data: [draftPolicy, standard], isLoading: false }),
+  useGradingPolicies: () => ({ data: [draftPolicy, standardOverride ?? standard], isLoading: false }),
   useCreateGradingPolicy: () => ({ mutateAsync: (...a: unknown[]) => create(...a), isPending: false }),
   useUpdateGradingPolicy: () => ({ mutateAsync: (...a: unknown[]) => update(...a), isPending: false }),
 }))
@@ -57,7 +56,8 @@ const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new Qu
 
 beforeEach(() => {
   search = {}
-  ;[navigate, update, create, updateService, backendPending].forEach((f) => f.mockReset())
+  standardOverride = null
+  ;[navigate, update, create, updateService].forEach((f) => f.mockReset())
   navigate.mockImplementation((opts: { search?: unknown }) => {
     if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
   })
@@ -92,6 +92,13 @@ describe('PoliciesTab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Make default' }))
     expect(updateService.mock.calls.map((c) => [c[0], c[2]])).toEqual([['p2', { isDefault: true }]])
   })
+
+  it('a Division policy says so on its card', () => {
+    const division = { ...standard, schemeType: 'division', divisions: [{ label: 'First', minPercentage: 60 }] }
+    standardOverride = division
+    wrap(<PoliciesTab />)
+    expect(within(screen.getAllByRole('article')[0]).getByText('Grades all 8 classrooms · division by aggregate percent · every term')).toBeInTheDocument()
+  })
 })
 
 describe('PolicyEditor', () => {
@@ -112,14 +119,17 @@ describe('PolicyEditor', () => {
     expect(screen.getByRole('switch')).toBeDisabled()
   })
 
-  it('saves the whole policy, and a GPA scale change waits on the backend', async () => {
+  it('saves the whole policy with its GPA scale and scheme', async () => {
     update.mockResolvedValue({})
     search = { mode: 'edit', policy: 'p1' }
     wrap(<PoliciesTab />)
     await userEvent.click(screen.getByRole('button', { name: 'GPA scale' }))
     await userEvent.click(await screen.findByRole('option', { name: '5.0' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save policy' }))
-    expect(backendPending).toHaveBeenCalledWith('GPA scale', ['PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'], { everyClick: true })
-    expect(update.mock.calls[0][0]).toMatchObject({ policyId: 'p1', data: { policyName: 'Standard grading', minimumPassingGrade: 35, dropLowestScores: [] } })
+    expect(update.mock.calls[0][0]).toMatchObject({
+      policyId: 'p1',
+      data: { policyName: 'Standard grading', gpaScale: '5.0', schemeType: 'letter_gpa', minimumPassingGrade: 35, dropLowestScores: [] },
+    })
+    expect(update.mock.calls[0][0].data).not.toHaveProperty('divisions')
   })
 })

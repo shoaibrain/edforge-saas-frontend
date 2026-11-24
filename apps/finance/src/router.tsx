@@ -19,6 +19,7 @@ import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/se
 import InvoicesPage from './routes/billing/invoices/index'
 import InvoiceDetailPage from './routes/billing/invoices/$invoiceId'
 import GenerateInvoicesPage from './routes/billing/invoices/generate'
+import RepeatsPage from './routes/billing/invoices/repeats'
 import PaymentsPage from './routes/billing/payments/index'
 import RecordPaymentPage from './routes/billing/payments/record'
 import FinanceReceiptPage from './routes/billing/payments/receipt'
@@ -27,11 +28,15 @@ import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
 import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
-import { validateAccountsSearch, validateAgreementsSearch, validateFeesSearch, validateOverviewSearch } from './lib/finance'
+import DiscountRulesPage from './routes/configuration/discount-rules'
+import { EditDiscountRulePage, NewDiscountRulePage } from './routes/configuration/discount-rule-form'
+import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
 import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
+import CreditNotesPage from './routes/billing/credit-notes/index'
+import NewCreditNotePage from './routes/billing/credit-notes/new'
 
 // ============================================================================
 // ROOT ROUTE
@@ -93,6 +98,15 @@ const generateInvoicesRoute = createRoute({
         studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
         studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
     }),
+})
+
+// Review repeats: each student and fee billed more than once in the year, and
+// cancelling the unpaid copies. `year` is the academic year id, as on Invoices.
+const repeatsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/invoices/repeats',
+    component: RepeatsPage,
+    validateSearch: validateRepeatsSearch,
 })
 
 // The old Bulk Generate page is now the Batch tab of Generate invoices.
@@ -205,6 +219,21 @@ const agreementDetailRoute = createRoute({
     component: AgreementDetailPage,
 })
 
+// Credit notes: scholarships, grants and fee waivers, and New credit note
+const creditNotesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/credit-notes',
+    component: CreditNotesPage,
+    validateSearch: validateCreditNotesSearch,
+})
+
+const newCreditNoteRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/credit-notes/new',
+    component: NewCreditNotePage,
+    validateSearch: validateNewCreditNoteSearch,
+})
+
 // Configuration > Fee Structures
 const feeStructuresRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -229,6 +258,26 @@ const priceFeeRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/configuration/fee-structures/$feeId/price',
     component: PriceFeePage,
+})
+
+// Configuration > Discount rules: sibling discounts applied by invoice generation
+const discountRulesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/discount-rules',
+    validateSearch: validateDiscountRulesSearch,
+    component: DiscountRulesPage,
+})
+
+const newDiscountRuleRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/discount-rules/new',
+    component: NewDiscountRulePage,
+})
+
+const editDiscountRuleRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/discount-rules/$ruleId/edit',
+    component: EditDiscountRulePage,
 })
 
 // Configuration > Payment Gateways
@@ -283,9 +332,10 @@ const billingAccountsRedirect = createRoute({
 
 const routeTree = rootRoute.addChildren([
     indexRoute,
-    // Both must be before invoiceDetailRoute so they match before /$invoiceId.
+    // These must be before invoiceDetailRoute so they match before /$invoiceId.
     generateInvoicesRoute,
     bulkGenerateRedirect,
+    repeatsRoute,
     invoicesRoute,
     invoiceDetailRoute,
     paymentsRoute,
@@ -297,10 +347,15 @@ const routeTree = rootRoute.addChildren([
     agreementsRoute,
     agreementChangeRoute,
     agreementDetailRoute,
+    creditNotesRoute,
+    newCreditNoteRoute,
     feeStructuresRoute,
     newFeeRoute,
     editFeeRoute,
     priceFeeRoute,
+    discountRulesRoute,
+    newDiscountRuleRoute,
+    editDiscountRuleRoute,
     paymentGatewaysRoute,
     // Legacy redirects
     dashboardRedirect,

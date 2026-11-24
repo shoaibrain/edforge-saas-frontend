@@ -11,7 +11,7 @@ import type { CourseFacts } from '../../../lib/school/curriculum'
 import type { CourseUsage } from './useCurriculumData'
 import { CHECK_ORDER, REQUIREMENT_BADGE, creditText, gradeChipLabel, offeredText, type Translate } from './labels'
 
-export function CourseTile({ facts, usage, t }: { facts: CourseFacts; usage: CourseUsage | undefined; t: Translate }) {
+export function CourseTile({ facts, usage, t }: { facts: CourseFacts; usage: CourseUsage | undefined | null; t: Translate }) {
   const c = facts.course
   const outside = new Set(facts.outside)
   const warn = CHECK_ORDER.filter((k) => facts.checks.includes(k)).map((k) =>

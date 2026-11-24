@@ -294,7 +294,6 @@ export interface SecurityOverview {
   accountLocked: boolean
   failedLoginAttempts: number
   activeSessions: number
-  securityScore: number
   recommendations: string[]
 }
 

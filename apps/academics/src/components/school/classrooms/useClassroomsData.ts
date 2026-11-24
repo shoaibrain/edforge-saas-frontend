@@ -4,6 +4,7 @@
  * grade levels and subjects, teacher names, today's attendance per classroom,
  * and each open classroom's marks for the current term. The roster, grade and
  * attendance reads share their cache keys with the classroom page.
+ * Pre-primary classrooms show marks without pass, fail or letters.
  *
  * Today's state comes from each classroom's own attendance records, not the
  * attendance overview: the overview counts a student's school-day record from

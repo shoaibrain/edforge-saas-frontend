@@ -26,6 +26,7 @@ import {
 } from '../../schemas/edfi-descriptors'
 import { parseApiError } from '../../services/academics.service'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
+import { useYearLabel } from '../../hooks/useYearLabel'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { schoolToday } from '@edforge/date-utils'
@@ -92,6 +93,7 @@ export function EnrollExistingStudentModal({
 
   // Fetch academic years for this school
   const { data: academicYears = [] } = useAcademicYears(schoolId, !!schoolId)
+  const yearLabel = useYearLabel()
   const activeYears = academicYears.filter(
     (y: any) => y.status === 'active' || y.status === 'current'
   )
@@ -233,7 +235,7 @@ export function EnrollExistingStudentModal({
               }
               options={activeYears.map((year: any) => ({
                 value: year.yearId,
-                label: `${year.name || year.yearName || `${year.startYear}-${year.endYear}`}${year.isCurrent ? ' (Current)' : ''}`,
+                label: `${yearLabel({ ...year, name: year.name || year.yearName }) || `${year.startYear}-${year.endYear}`}${year.isCurrent ? ' (Current)' : ''}`,
               }))}
             />
           )}

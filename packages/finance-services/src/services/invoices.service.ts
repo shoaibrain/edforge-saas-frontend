@@ -143,6 +143,35 @@ export async function cancelInvoice(
   )
 }
 
+export interface CancelInvoicesResult {
+  cancelled: string[]
+  failed: { invoiceId: string; error: unknown }[]
+}
+
+/**
+ * Cancel `invoiceIds` one request each, in order, with the same reason. The
+ * server has no bulk cancel for chosen invoices, so a refusal is kept with
+ * its invoice and the rest still run.
+ */
+export async function cancelInvoicesOneByOne(
+  schoolId: string,
+  invoiceIds: readonly string[],
+  reason: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<CancelInvoicesResult> {
+  const result: CancelInvoicesResult = { cancelled: [], failed: [] }
+  for (const invoiceId of invoiceIds) {
+    try {
+      await cancelInvoice(schoolId, invoiceId, reason)
+      result.cancelled.push(invoiceId)
+    } catch (error) {
+      result.failed.push({ invoiceId, error })
+    }
+    onProgress?.(result.cancelled.length + result.failed.length, invoiceIds.length)
+  }
+  return result
+}
+
 /**
  * Lower an issued charge (FIN-5.6). A concession: the server allows it only
  * while charge adjustments are on, and only for the Principal or a TenantAdmin.
@@ -598,6 +627,38 @@ export async function bulkIssueInvoices(
 ): Promise<BulkIssueInvoicesResponse> {
   return apiPost<BulkIssueInvoicesResponse, BulkIssueInvoicesDto>(
     `/finance/schools/${schoolId}/invoices/bulk-issue`,
+    data,
+  )
+}
+
+/**
+ * `POST …/invoices/bulk-cancel-drafts` cancels every draft that matches; it
+ * cannot be given invoice ids. The server treats a missing `dryRun` as true,
+ * so callers always say which they mean.
+ */
+export interface BulkCancelDraftsDto {
+  /** Drafts created at least this many days ago. */
+  olderThanDays?: number
+  /** The year's name, matched exactly against each invoice's `academicYear`. */
+  academicYear?: string
+  dryRun: boolean
+}
+
+export interface BulkCancelDraftsResult {
+  matched: number
+  /** 0 on a dry run; on a real run, drafts issued or changed meanwhile are skipped. */
+  cancelled: number
+  dryRun: boolean
+  /** Up to ten of the matching invoice numbers. */
+  sample: string[]
+}
+
+export async function bulkCancelDrafts(
+  schoolId: string,
+  data: BulkCancelDraftsDto,
+): Promise<BulkCancelDraftsResult> {
+  return apiPost<BulkCancelDraftsResult, BulkCancelDraftsDto>(
+    `/finance/schools/${schoolId}/invoices/bulk-cancel-drafts`,
     data,
   )
 }

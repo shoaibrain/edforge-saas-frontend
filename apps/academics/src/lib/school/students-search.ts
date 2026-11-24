@@ -7,7 +7,7 @@ import { STATUS_FILTERS, STUDENT_CHECKS, type StatusFilter, type StudentCheck } 
  * 4, so grade is read as a string. Anything that does not parse is dropped.
  */
 export interface StudentsModuleSearch {
-  tab?: 'families' | 'enrollments'
+  tab?: 'families' | 'guardians' | 'enrollments'
   grade?: string
   check?: StudentCheck
   group?: 'family'
@@ -21,7 +21,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 
 export function parseStudentsSearch(search: Record<string, unknown>): StudentsModuleSearch {
   return {
-    tab: opt(z.enum(['families', 'enrollments']), search.tab),
+    tab: opt(z.enum(['families', 'guardians', 'enrollments']), search.tab),
     grade: opt(z.coerce.string().min(1).max(20), search.grade),
     check: opt(z.enum(STUDENT_CHECKS as unknown as [StudentCheck, ...StudentCheck[]]), search.check),
     group: opt(z.enum(['family']), search.group),

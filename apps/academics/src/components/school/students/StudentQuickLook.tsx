@@ -1,9 +1,10 @@
 /**
- * The student quick look beside the roster (?sel=<id>): who the child is, a
- * one-line re-admission or duplicate note, the family (primary guardian with
- * call and message, the other guardians as stacked avatars linking to the
- * profile's Family tab, linked siblings) and this year. Esc closes it and
- * returns focus to the row.
+ * The student quick look beside the roster (?sel=<id>): who the child is,
+ * whether they have a login and whether the record is a test record, a
+ * one-line re-admission or duplicate note with a merge preview, the family
+ * (primary guardian with call and message, the other guardians as stacked
+ * avatars linking to the profile's Family tab, linked siblings) and this year.
+ * Esc closes it and returns focus to the row.
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -15,8 +16,10 @@ import { useStudent } from '../../../hooks/useStudents'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
 import { ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
+import type { StudentWave1 } from '../../../types/wave1'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
+import { LoginState } from '../../students/profile/ProfileHeader'
 import { ICON_BUTTON } from '../classrooms/styles'
 import { gradeName } from '../curriculum/labels'
 import type { ClassroomRef } from './useStudentsData'
@@ -72,6 +75,9 @@ export function StudentQuickLook({
   otherNumber,
   canEdit,
   onAction,
+  onMerge,
+  onGiveLogin,
+  onTestRecord,
   onClose,
 }: {
   student: StudentResponseDto
@@ -85,6 +91,11 @@ export function StudentQuickLook({
   otherNumber: string | null
   canEdit: boolean
   onAction: (action: StudentAction) => void
+  /** Opens the merge preview with the record this one may duplicate. */
+  onMerge?: () => void
+  onGiveLogin?: (student: StudentResponseDto) => void
+  /** Marks the record as a test record, or counts it again. */
+  onTestRecord?: (student: StudentWave1) => void
   onClose: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -92,7 +103,9 @@ export function StudentQuickLook({
     heading.current?.focus()
   }, [student.studentId])
   const full = useStudent({ studentId: student.studentId })
-  const person = full.data ?? student
+  const person: StudentWave1 = full.data ?? student
+  const giveLogin = onGiveLogin && person.hasLogin === false ? () => onGiveLogin(person) : undefined
+  const testRecord = onTestRecord ? () => onTestRecord(person) : undefined
   const primary = primaryGuardian(person)
   const stack = guardianStack(person)
   const total = (person.guardians ?? []).length
@@ -131,6 +144,12 @@ export function StudentQuickLook({
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(student.currentGradeLevel, t)}</span>
             <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_BADGE[group])}>{t(`school.students.status.${group}`)}</span>
+            <LoginState hasLogin={person.hasLogin} label={(key) => t(`school.students.login.${key}`)} />
+            {person.isTestRecord && (
+              <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-gold-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">
+                {t('school.students.testRecord.badge')}
+              </span>
+            )}
           </span>
         </div>
         <button type="button" onClick={onClose} aria-label={t('school.students.ql.close')} className={ICON_BUTTON}>
@@ -144,9 +163,11 @@ export function StudentQuickLook({
           <span className="min-w-0 flex-1 truncate">
             <b>{duplicate.readmitted ? t('school.students.ql.readmitted') : t('school.students.ql.duplicate')}</b> {otherNumber ? t('school.students.ql.matches', { id: otherNumber }) : ''}
           </span>
-          <button type="button" className="font-bold underline-offset-2 hover:underline" onClick={() => backendPending(t('school.students.ql.merge'), ['POST /academics/schools/:s/years/:y/students/:id/re-enroll · merge records, test flag (edforge#1258)'], { everyClick: true })}>
-            {t('school.students.ql.merge')}
-          </button>
+          {onMerge && (
+            <button type="button" className="font-bold underline-offset-2 hover:underline" onClick={onMerge}>
+              {t('school.students.ql.previewMerge')}
+            </button>
+          )}
         </div>
       )}
 
@@ -241,13 +262,27 @@ export function StudentQuickLook({
           </Link>
         )}
         <span className="flex-1" />
-        {canEdit && group !== 'left' && (
+        {((group !== 'left' && (canEdit || giveLogin)) || testRecord) && (
           <Menu as="div" className="relative">
             <MenuButton aria-label={t('school.students.ql.more', { name })} className={ICON_BUTTON}>
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </MenuButton>
             <MenuItems anchor="top end" className="z-50 flex min-w-48 flex-col gap-0.5 rounded-xl bg-[rgb(var(--background-secondary))] p-1.5 shadow-lg ring-1 ring-[rgb(var(--border-primary)/0.3)] focus:outline-none">
-              {(['change_grade', 'transfer_out', 'withdraw'] as const).map((a) => (
+              {group !== 'left' && giveLogin && (
+                <MenuItem>
+                  <button type="button" onClick={giveLogin} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
+                    {t('school.students.login.action')}
+                  </button>
+                </MenuItem>
+              )}
+              {testRecord && (
+                <MenuItem>
+                  <button type="button" onClick={testRecord} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
+                    {t(person.isTestRecord ? 'school.students.testRecord.unmark' : 'school.students.testRecord.mark')}
+                  </button>
+                </MenuItem>
+              )}
+              {group !== 'left' && canEdit && (['change_grade', 'transfer_out', 'withdraw'] as const).map((a) => (
                 <MenuItem key={a}>
                   <button
                     type="button"

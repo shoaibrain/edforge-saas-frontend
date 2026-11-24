@@ -60,7 +60,11 @@ export async function downloadAuthenticatedFile(
     }
   }
 
-  const blob = await response.blob()
+  saveFile(await response.blob(), filename)
+}
+
+/** Hand the person a file the app already holds, such as a PDF an API call returned. */
+export function saveFile(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob)
 
   const anchor = document.createElement('a')

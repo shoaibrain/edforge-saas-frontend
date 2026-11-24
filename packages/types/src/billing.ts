@@ -274,6 +274,21 @@ export interface CreateChargeAdjustmentDto {
   idempotencyKey: string
 }
 
+export type {
+  CreditNote,
+  CreditNoteType,
+  CreditNoteStatus,
+  CreateCreditNoteDto,
+  ApplyCreditNoteDto,
+} from '@aibrains/shared-types'
+
+export type {
+  DiscountRule,
+  DiscountCondition,
+  CreateDiscountRuleDto,
+  UpdateDiscountRuleDto,
+} from '@aibrains/shared-types'
+
 export interface Invoice
   extends Pick<
     SharedInvoice,

@@ -2,44 +2,6 @@
  * Things worth a second look. Each is a "may be", shown and filterable,
  * never blocking: only a person cancels an invoice or voids a payment.
  */
-import { normalisePeriodKey } from './periods'
-
-export interface InvoiceForSignals {
-  id: string
-  studentId: string
-  status: string
-  billingPeriod?: string | null
-  lineItems?: readonly { feeStructureId: string }[]
-}
-
-/**
- * Invoices that carry the same fee for the same student and billing period
- * as another non-cancelled invoice. Returns invoice id → the ids it repeats.
- */
-export function sameFeeTwice(invoices: readonly InvoiceForSignals[]): Map<string, string[]> {
-  const groups = new Map<string, string[]>()
-  for (const inv of invoices) {
-    if (inv.status === 'cancelled') continue
-    const period = normalisePeriodKey(inv.billingPeriod ?? '')
-    const fees = new Set((inv.lineItems ?? []).map((l) => l.feeStructureId).filter(Boolean))
-    for (const fee of fees) {
-      const key = `${inv.studentId}|${period}|${fee}`
-      const list = groups.get(key) ?? []
-      list.push(inv.id)
-      groups.set(key, list)
-    }
-  }
-  const out = new Map<string, string[]>()
-  for (const ids of groups.values()) {
-    if (ids.length < 2) continue
-    for (const id of ids) {
-      const others = new Set(out.get(id) ?? [])
-      for (const other of ids) if (other !== id) others.add(other)
-      out.set(id, [...others])
-    }
-  }
-  return out
-}
 
 export interface PaymentForSignals {
   id: string
