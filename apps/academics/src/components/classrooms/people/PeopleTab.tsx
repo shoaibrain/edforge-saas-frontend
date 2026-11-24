@@ -5,14 +5,16 @@
  * grades. Everything shown comes from endpoints that exist today.
  *
  * Opening a student shows the student panel beside the roster
- * (?student=<id>). Add students and Roster PDF turn the tab into their own
- * pages (?mode=add, ?mode=roster). A closed classroom's roster reads only.
+ * (?student=<id>). Add students, Roster PDF and Roll numbers turn the tab into
+ * their own pages (?mode=add, ?mode=roster, ?mode=rolls); Roll numbers waits
+ * for `acadRollNumbers`. A closed classroom's roster reads only.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, BookAlert, ClipboardCheck, LayoutGrid, List, Search, TrendingDown, UserPlus } from 'lucide-react'
+import { AlertTriangle, BookAlert, ClipboardCheck, LayoutGrid, List, ListOrdered, Search, TrendingDown, UserPlus } from 'lucide-react'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { Button, Checkbox, Input, PdfAction, Select, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -26,8 +28,9 @@ import { LIST_COLUMNS, StudentRow, StudentTile, TeachersStrip, gradeLabel } from
 import { StudentPanel } from './StudentPanel'
 import { AddStudentsWorkspace } from './AddStudentsWorkspace'
 import { RosterWorkspace } from './RosterWorkspace'
+import { RollNumbersWorkspace } from './RollNumbersWorkspace'
 
-type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string; mode?: 'add' | 'roster' }
+type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; student?: string; mode?: 'add' | 'roster' | 'rolls' }
 
 const FOCUS_VALUES: PeopleFocus[] = ['today', 'attendance', 'marks', 'grade']
 const SORTS: PeopleSort[] = ['needs', 'name', 'attendance', 'marks', 'newest']
@@ -41,6 +44,9 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   const view = search.roster === 'list' ? 'list' : 'cards'
   const focus = search.focus && FOCUS_VALUES.includes(search.focus) ? search.focus : null
   const grade = search.grade || null
+  const rollNumbersOn = useAcadFlag('acadRollNumbers')
+  const schedPerms = useResourcePermissions('scheduling')
+  const canNumber = rollNumbersOn && schedPerms.edit
 
   const { rows, summary, thresholds, teachers, courseGrades, isLoading } = usePeopleData(section, schoolId)
   const [query, setQuery] = useState('')
@@ -155,6 +161,9 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
   if (search.mode === 'roster') {
     return <RosterWorkspace section={section} schoolId={schoolId} selectedIds={[...selected]} onDone={() => setSearch({ mode: undefined })} />
   }
+  if (search.mode === 'rolls' && canNumber) {
+    return <RollNumbersWorkspace section={section} schoolId={schoolId} onDone={() => setSearch({ mode: undefined })} />
+  }
 
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
@@ -172,6 +181,12 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             </span>
             <span className="flex-1" />
             <PdfAction label={t('classrooms.people.rosterPdf')} onClick={openRoster} />
+            {!closed && canNumber && rows.length > 0 && (
+              <Button variant="outline" onClick={() => setSearch({ mode: 'rolls', student: undefined })}>
+                <ListOrdered className="h-4 w-4" aria-hidden="true" />
+                {t('classrooms.people.rollNumbers')}
+              </Button>
+            )}
             {!closed && (
               <Button onClick={openAdd}>
                 <UserPlus className="h-4 w-4" aria-hidden="true" />

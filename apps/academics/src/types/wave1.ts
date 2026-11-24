@@ -29,6 +29,7 @@ import type {
   SectionResponseDto,
   StudentProfileResponseDto,
   StudentResponseDto,
+  StudentSectionResponseDto,
   StudentStatus,
   UpdateCourseDto,
   UpdateSectionDto,
@@ -520,6 +521,38 @@ export interface StudentMergeResult {
   moved: Record<string, number>
   guardiansAdded: number
   survivorStatus: StudentStatus
+}
+
+// ---------------------------------------------------------------------------
+// Flag-gated student writes: classroom roll numbers (acadRollNumbers) and
+// test records (acadTestRecords)
+// ---------------------------------------------------------------------------
+
+/** One transaction of 100 items: the classroom's roll token, one update per roll, one audit row. */
+export const SECTION_ROLL_NUMBERS_MAX_ITEMS = 98
+
+export const ROLL_NUMBER_MAX_LENGTH = 10
+
+/** `null` clears a roll. A roll is unique among the classroom's current students, ignoring case. */
+export interface RollNumberItem {
+  studentId: string
+  rollNumber: string | null
+}
+
+export interface SectionRollNumbersResponse {
+  sectionId: string
+  updated: number
+  items: RollNumberItem[]
+}
+
+/** The roster's students carry their roll number in the classroom. */
+export type RosterStudentWave1 = StudentSectionResponseDto & { rollNumber?: string }
+
+/** A marked student is left out of the enrolled counts and the official reporting snapshot. */
+export interface StudentTestRecordBody {
+  schoolId: string
+  isTestRecord: boolean
+  reason?: string
 }
 
 // ---------------------------------------------------------------------------

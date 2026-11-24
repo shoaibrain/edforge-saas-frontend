@@ -1972,6 +1972,7 @@
       "students": "Students",
       "seats": "{{count}} of {{max}} seats",
       "rosterPdf": "Roster PDF",
+      "rollNumbers": "Roll numbers",
       "addStudents": "Add students",
       "outsideTitle": "Students not in {{course}}'s grades: {{count}}.",
       "outsideBody": "They joined before grade checks existed, so grade reports place them in the wrong course. Move each to a classroom for their grade, or change the course's grades.",
@@ -2192,6 +2193,43 @@
         "notFound": "This classroom no longer exists.",
         "failed": "The class list couldn’t be made. Try again.",
         "outOfScope": "You can print class lists only for the classrooms you teach or manage."
+      },
+      "rolls": {
+        "title": "Roll numbers",
+        "subtitle": "{{classroom}} · Each student's number in this classroom. No two students can share one.",
+        "note": "Leave a box empty to clear a number. A student who moves to another classroom gets a new number there.",
+        "numberByName": "Number by name",
+        "col": {
+          "roll": "Roll no.",
+          "student": "Student",
+          "grade": "Grade"
+        },
+        "rollFor": "Roll number for {{name}}",
+        "repeated": "Also given to {{names}}",
+        "anotherStudent": "another student",
+        "emptyTitle": "No students yet",
+        "emptyBody": "Add students to this classroom, then number them.",
+        "loadFailed": "Could not load the students.",
+        "retry": "Try again",
+        "unsaved": "{{count}} change not saved",
+        "unsaved_other": "{{count}} changes not saved",
+        "noChanges": "No changes",
+        "repeats": "{{count}} number is given to more than one student",
+        "repeats_other": "{{count}} numbers are given to more than one student",
+        "save": "Save roll numbers",
+        "cancel": "Cancel",
+        "saved": "Roll numbers saved",
+        "refusal": {
+          "disabled": "Roll numbers are not turned on for this school yet. Nothing was saved.",
+          "taken": "Someone gave out these numbers meanwhile. {{list}} We reloaded the list; change them and save again.",
+          "takenBy": "{{roll}} is held by {{names}}.",
+          "changed": "Someone changed this classroom's roll numbers meanwhile. We reloaded the list; check it and save again.",
+          "rosterChanged": "Students joined or left this classroom meanwhile. We reloaded the list; check it and save again.",
+          "closed": "This classroom is closed, so its roll numbers can't change.",
+          "outOfScope": "You can change roll numbers only in the classrooms you teach or manage.",
+          "notFound": "This classroom no longer exists.",
+          "failed": "Could not save the roll numbers. Check your connection and try again."
+        }
       }
     },
     "deleteDialog": {
@@ -4371,7 +4409,9 @@
           "change_grade": "Change grade",
           "transfer_out": "Transfer out",
           "withdraw": "Withdraw"
-        }
+        },
+        "unknownReason": "This reason for leaving is not accepted. Pick one of the reasons shown and try again.",
+        "failed": "Could not save. Check your connection and try again."
       },
       "enrollments": {
         "tab": "Enrollments",
@@ -5062,7 +5102,7 @@
         "becomes": "{{name}} becomes {{status}}",
         "left": "{{name}} is kept as a merged record that points to {{kept}}",
         "off": "Merging is not turned on for this school yet. This preview shows what it would do; nothing has changed.",
-        "confirm": "I checked that {{other}} and {{kept}} are the same child.",
+        "confirm": "I checked that {{other}} and {{kept}} are the same child. {{other}} becomes an inactive record that points to {{kept}}, and a merge can't be undone.",
         "apply": "Merge records",
         "back": "Back",
         "done": "Records merged. {{other}} now points to {{kept}}."
@@ -5105,7 +5145,9 @@
         "sharedSchoolOnly": "Shared guardians are managed by school-wide staff.",
         "contactSplit": "These guardians are already linked to different people. Unlink one of them first.",
         "contactTooMany": "A shared guardian can be linked to at most 20 children.",
-        "contactRepeated": "Each child can bring only one guardian to a shared guardian."
+        "contactRepeated": "Each child can bring only one guardian to a shared guardian.",
+        "testRecordsOff": "Marking test records is not turned on for this school yet.",
+        "testRecordSchoolOnly": "Only school-wide staff can mark test records."
       },
       "guardians": {
         "tab": "Guardians",
@@ -5147,6 +5189,21 @@
         "loadMore": "Show more",
         "showing": "Showing {{count}} guardian",
         "showing_other": "Showing all {{count}} guardians"
+      },
+      "testRecord": {
+        "badge": "Test record",
+        "mark": "Mark as a test record",
+        "unmark": "Not a test record",
+        "markTitle": "Mark {{name}} as a test record?",
+        "markBody": "Use this for practice or sample records. A test record is left out of enrolled counts and official reports; the record and its history stay as they are.",
+        "unmarkTitle": "Count {{name}} again?",
+        "unmarkBody": "{{name}} is a real student. The record counts again in enrolled counts and official reports.",
+        "reason": "Why",
+        "confirmMark": "Mark as test record",
+        "confirmUnmark": "Count again",
+        "cancel": "Cancel",
+        "marked": "{{name}} is a test record now. It's left out of counts.",
+        "unmarked": "{{name}} counts again."
       }
     }
   }

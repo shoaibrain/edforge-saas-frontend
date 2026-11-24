@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { AxiosError, type AxiosResponse } from 'axios'
 import { duplicateIndex, studentChecks, type StudentLike } from '../../../../lib/school/students'
 import { duplicatePairs } from '../../../../lib/school/merge'
 import type { DuplicateCandidateGroup } from '../../../../types/wave1'
@@ -17,6 +18,7 @@ const backendPending = vi.fn()
 const withdraw = vi.fn().mockResolvedValue(undefined)
 const updateEnrollment = vi.fn().mockResolvedValue(undefined)
 const perms = { edit: true, delete: true }
+const flags = new Set<string>()
 let phoneMatches: ReadonlySet<string> | null = null
 const searchTerms: string[] = []
 
@@ -28,14 +30,21 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: perms.edit, delete: perms.delete }) }))
+vi.mock('@edforge/abac', () => ({
+  useResourcePermissions: () => ({ create: true, edit: perms.edit, delete: perms.delete }),
+  useAcadFlag: (flag: string) => flags.has(flag),
+}))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: ['ECD', '3', '6', '7', '8'].map((value) => ({ value, label: value })) }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudent: ({ studentId }: { studentId: string }) => ({
     isLoading: false,
-    data: studentId === '267' ? { ...students[0], hasLogin: false, guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father', isPrimary: true, phone: '+977 9801112223' }, { firstName: 'Gita', lastName: 'Adhikari', relationship: 'mother' }] } : undefined,
+    data: studentId === '267'
+      ? { ...students[0], hasLogin: false, guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father', isPrimary: true, phone: '+977 9801112223' }, { firstName: 'Gita', lastName: 'Adhikari', relationship: 'mother' }] }
+      : studentId === '081'
+        ? { ...students[6], isTestRecord: true }
+        : undefined,
   }),
   useStudentSearchIds: (_school: string, term: string) => {
     searchTerms.push(term)
@@ -47,12 +56,17 @@ vi.mock('../MergePreviewDialog', () => ({
     <div role="dialog" aria-label="Merge preview">{`${pair.map((x) => x.studentId).join(' + ')} keep ${keep}`}</div>
   ),
 }))
+vi.mock('../TestRecordDialog', () => ({
+  TestRecordDialog: ({ studentId, name, isTestRecord }: { studentId: string; name: string; isTestRecord: boolean }) => (
+    <div role="dialog" aria-label="Test record">{`${studentId} ${name} ${isTestRecord ? 'is a test record' : 'counts'}`}</div>
+  ),
+}))
 vi.mock('../../../students/GiveLoginDialog', () => ({
   GiveLoginDialog: ({ studentId, name }: { studentId: string; name: string }) => <div role="dialog" aria-label="Give login">{`${studentId} ${name}`}</div>,
 }))
 vi.mock('../../../../hooks/useEnrollments', () => ({
-  useWithdrawStudent: () => ({ mutateAsync: withdraw, isPending: false }),
-  useUpdateStudentEnrollment: () => ({ mutateAsync: updateEnrollment, isPending: false }),
+  useWithdrawStudent: () => ({ mutate: withdraw, isPending: false }),
+  useUpdateStudentEnrollment: () => ({ mutate: updateEnrollment, isPending: false }),
 }))
 vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
 vi.mock('../../../students/cells/GuardianCell', () => ({ GuardianCell: ({ guardians }: { guardians?: { firstName: string; lastName: string }[] }) => <span>{guardians?.[0] ? `${guardians[0].firstName} ${guardians[0].lastName}` : 'No guardian'}</span> }))
@@ -130,6 +144,7 @@ beforeEach(() => {
   retryDuplicates.mockClear()
   perms.edit = true
   perms.delete = true
+  flags.clear()
   phoneMatches = null
   searchTerms.length = 0
   dupState = { loading: false, failed: false }
@@ -287,7 +302,30 @@ describe('StudentsTab selection and quick look', () => {
     expect(withdraw).toHaveBeenCalledWith({
       schoolId: 'school-1', yearId: 'y83', studentId: '207',
       data: { withdrawalDate: '2026-11-18', reason: 'Moved away', notes: undefined, exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
-    })
+    }, expect.anything())
+  })
+
+  it('a reason outside the exit catalog is refused in place, and the dialog stays open', async () => {
+    withdraw.mockImplementationOnce((_vars: unknown, opts: { onError: (err: unknown) => void }) =>
+      opts.onError(new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 400,
+        data: {
+          statusCode: 400,
+          code: 'EXIT_REASON_UNKNOWN',
+          message: 'exitWithdrawTypeDescriptor is not in the ExitWithdrawTypeDescriptor catalog',
+          meta: { field: 'exitWithdrawTypeDescriptor', value: 'Moved', allowed: ['Graduated', 'Other'] },
+        },
+      } as AxiosResponse)),
+    )
+    search = { sel: '207' }
+    render(<StudentsTab />)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Withdraw' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Stopped coming' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Withdraw' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('This reason for leaving is not accepted. Pick one of the reasons shown and try again.')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('transfer out needs the new school; change grade moves the enrollment', async () => {
@@ -362,5 +400,45 @@ describe('StudentsTab duplicates and logins', () => {
     await waitFor(() => expect(searchTerms.at(-1)).toBe('9841'))
     expect(screen.getByRole('button', { name: 'Quick look at Chandan Gurung' })).toBeInTheDocument()
     expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
+  })
+})
+
+describe('StudentsTab test records', () => {
+  it('keeps the test-record control hidden while acadTestRecords is off', async () => {
+    search = { sel: '207' }
+    render(<StudentsTab />)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    expect(await screen.findByRole('menuitem', { name: 'Withdraw' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Mark as a test record' })).not.toBeInTheDocument()
+  })
+
+  it('with acadTestRecords on, marks a record from the quick look', async () => {
+    flags.add('acadTestRecords')
+    search = { sel: '207' }
+    render(<StudentsTab />)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Mark as a test record' }))
+    expect(screen.getByRole('dialog', { name: 'Test record' })).toHaveTextContent('207 Chandan Gurung counts')
+  })
+
+  it('a test record shows so, and offers to count it again', async () => {
+    flags.add('acadTestRecords')
+    search = { sel: '081' }
+    render(<StudentsTab />)
+    const ql = screen.getByRole('complementary', { name: 'Aastha Gupta' })
+    expect(within(ql).getByText('Test record')).toBeInTheDocument()
+    await userEvent.click(within(ql).getByRole('button', { name: 'More for Aastha Gupta' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Not a test record' }))
+    expect(screen.getByRole('dialog', { name: 'Test record' })).toHaveTextContent('081 Aastha Gupta is a test record')
+  })
+
+  it('needs the permission to remove student records', async () => {
+    flags.add('acadTestRecords')
+    perms.delete = false
+    search = { sel: '207' }
+    render(<StudentsTab />)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    expect(await screen.findByRole('menuitem', { name: 'Withdraw' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Mark as a test record' })).not.toBeInTheDocument()
   })
 })

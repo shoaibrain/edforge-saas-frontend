@@ -152,6 +152,7 @@ import type {
   MoveSectionStudentBody,
   MovementsResponse,
   ReEnrollStudentBody,
+  RollNumberItem,
   ReopenSectionBody,
   SaveImportMappingBody,
   SectionAvailabilityQuery,
@@ -163,6 +164,7 @@ import type {
   SectionIdentifierAvailabilityResponse,
   SectionImpactResponse,
   SectionMoveResponse,
+  SectionRollNumbersResponse,
   SectionRosterPdfQuery,
   SectionWave1,
   SharedContact,
@@ -174,6 +176,7 @@ import type {
   StudentLoginResult,
   StudentMergeBody,
   StudentMergeResult,
+  StudentTestRecordBody,
   StudentWave1,
   UpdateAssessmentBody,
   UpdateCourseBody,
@@ -635,6 +638,15 @@ export async function getDuplicateCandidates(schoolId: string, cursor?: string):
  */
 export async function mergeStudents(survivorStudentId: string, body: StudentMergeBody): Promise<StudentMergeResult> {
   return apiPost<StudentMergeResult>(`/academics/students/${survivorStudentId}/merge`, body)
+}
+
+/**
+ * Mark or unmark a test record. Marking answers 409 TEST_RECORDS_DISABLED while `acadTestRecords` is off;
+ * unmarking is always allowed.
+ * PUT /academics/students/:id/test-record
+ */
+export async function setStudentTestRecord(studentId: string, body: StudentTestRecordBody): Promise<StudentWave1> {
+  return apiPut<StudentWave1>(`/academics/students/${studentId}/test-record`, body)
 }
 
 // ============================================================================
@@ -1159,6 +1171,15 @@ export async function moveSectionStudent(
     `/academics/sections/${fromSectionId}/students/${studentId}/move?schoolId=${schoolId}`,
     body,
   )
+}
+
+/**
+ * Set or clear roll numbers in one classroom, at most SECTION_ROLL_NUMBERS_MAX_ITEMS a request.
+ * Answers 409 ROLL_NUMBERS_DISABLED while `acadRollNumbers` is off.
+ * PUT /academics/sections/:id/roll-numbers?schoolId=
+ */
+export async function setSectionRollNumbers(sectionId: string, schoolId: string, items: RollNumberItem[]): Promise<SectionRollNumbersResponse> {
+  return apiPut<SectionRollNumbersResponse>(`/academics/sections/${sectionId}/roll-numbers?schoolId=${schoolId}`, { items })
 }
 
 /**
