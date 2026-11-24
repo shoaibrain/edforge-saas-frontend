@@ -19,7 +19,7 @@ import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useAllSchoolCourses, useCourseTotal } from '../../../hooks/useCourses'
-import { useYearLabel } from '../../../hooks/useYearLabel'
+import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
 import {
   GRADE_BANDS,
   SUBJECT_GROUPS,
@@ -98,6 +98,7 @@ export function CoursesTab() {
   const canArchive = useAcadFlag('acadCourseArchive')
   const data = useCurriculumData(schoolId)
   const yearName = useYearLabel()(data.year)
+  const yearFile = useYearFileLabel()(data.year)
   const { usage } = data
   const activeTotal = useCourseTotal(schoolId, { isActive: true })
   const inactiveTotal = useCourseTotal(schoolId, { isActive: false })
@@ -173,7 +174,7 @@ export function CoursesTab() {
   const exportRows = (rows: typeof shown) =>
     downloadCoursesCsv(
       rows.map((x) => x.course),
-      `courses-${yearName || 'catalog'}.csv`,
+      `courses-${yearFile || 'catalog'}.csv`,
       {
         headers: {
           code: t('curriculumModule.export.headers.code'),

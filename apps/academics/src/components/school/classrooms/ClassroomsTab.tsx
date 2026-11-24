@@ -22,7 +22,7 @@ import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
-import { useYearLabel } from '../../../hooks/useYearLabel'
+import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
 import { rosterFileName } from '../../../lib/roster'
 import { longDate } from '../../../lib/school-date'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
@@ -101,6 +101,7 @@ export function ClassroomsTab() {
   const data = useClassroomsData(schoolId, search.year)
   const { rows, year, term, today, todayKind, calendarSystem } = data
   const yearName = useYearLabel()(year)
+  const yearFile = useYearFileLabel()(year)
 
   const view = search.view === 'list' ? 'list' : 'class'
   const group: ClassroomGroup = search.group ?? 'teacher'
@@ -168,7 +169,7 @@ export function ClassroomsTab() {
     today: (r: ClassroomRow) => todayText(r.today, t),
     marks: (r: ClassroomRow) => marksText(r, t).text,
   }
-  const exportRows = (list: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(list, csvLabels), `classrooms-${yearName || 'export'}.csv`)
+  const exportRows = (list: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(list, csvLabels), `classrooms-${yearFile || 'export'}.csv`)
 
   const toggle = (id: string) =>
     setSelected((prev) => {

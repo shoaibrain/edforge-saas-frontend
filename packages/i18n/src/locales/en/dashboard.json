@@ -149,11 +149,11 @@
       "attendanceTrend": "Attendance trend",
       "rollingAverage": "30-day rolling average",
       "actual": "Actual",
-      "target": "{{threshold}}% target",
+      "target": "{{target}}% target",
       "avg": "Avg {{avg}}%",
       "noData": "No attendance data recorded yet",
       "viewAttendance": "View Attendance",
-      "summary": "Attendance rate ranged from {{min}}% to {{max}}% over the past {{days}} days, with an average of {{avg}}%, compared to the {{threshold}}% target.",
+      "summary": "Attendance rate ranged from {{min}}% to {{max}}% over the past {{days}} days, with an average of {{avg}}%, compared to the {{target}}% target.",
       "chartLabel": "Attendance trend over {{days}} days",
       "present": "{{present}} of {{total}} present"
     },

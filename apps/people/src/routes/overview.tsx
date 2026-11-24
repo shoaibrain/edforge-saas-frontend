@@ -30,6 +30,7 @@ import {
   WidgetErrorBoundaryV2,
 } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
+import { localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 
@@ -56,7 +57,7 @@ function formatDate(d?: string | Date | null): string {
 // ============================================================================
 
 export function Overview() {
-  const { t } = useTranslation('people')
+  const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
   const modal = useModalState()
@@ -211,7 +212,7 @@ export function Overview() {
         >
           <PageHeader
             mode="pagebar"
-            attention={<AttentionCornerPill data-testid="attention-pill" />}
+            attention={<AttentionCornerPill data-testid="attention-pill" byDomain formatCount={(n) => localDigits(n, i18n?.language)} />}
             actions={[
               {
                 label: t('staffDirectory.title'),

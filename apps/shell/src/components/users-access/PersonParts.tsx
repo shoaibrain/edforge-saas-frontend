@@ -31,7 +31,7 @@ const BADGE: Record<AccountStatus, { pill: string; dot: string }> = {
   disabled: { pill: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]', dot: 'bg-[rgb(var(--text-tertiary))]' },
 }
 
-const CHIP = 'inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium'
+const CHIP = 'inline-flex min-h-6 items-center rounded-full px-2.5 py-1 text-xs font-medium'
 
 /** The person's avatar, name and email, as the button that opens their drawer. */
 export function PersonCell({ user, open, onOpen }: { user: UserListItem; open: boolean; onOpen: (user: UserListItem) => void }) {

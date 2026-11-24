@@ -171,7 +171,7 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
     renderPage()
 
     const pill = screen.getByTestId('attention-pill')
-    expect(pill.textContent).toContain('need attention')
+    expect(pill).toHaveTextContent(/^1 capacity\s*1 data quality\s*need attention$/)
 
     fireEvent.click(pill)
     const region = screen.getByRole('region', { name: 'Needs attention' })

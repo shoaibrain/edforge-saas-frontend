@@ -1,7 +1,8 @@
 /**
  * Home (/home, administrator) with the language set to Nepali: the chart
- * summary, money with its unit words, the fee breakdown, recent activity, the
- * key metrics and the attention pill all read in Nepali, every number in
+ * summary and its target, money with its unit words, the fee breakdown (the
+ * server's "other" bucket included), recent activity, the key metrics with the
+ * year caption and the attention pill all read in Nepali, every number in
  * Devanagari digits. Mocked at the apiGet boundary; money goes through the
  * real formatter.
  */
@@ -95,7 +96,10 @@ const TABLE: Record<string, unknown> = {
     outstanding: 2616000,
     overdue: 50000,
     collectionRate: 12.8,
-    byFeeType: [{ feeType: 'tuition', totalAmount: 3000000, collectedAmount: 384000, invoiceCount: 261 }],
+    byFeeType: [
+      { feeType: 'tuition', totalAmount: 2900000, collectedAmount: 384000, invoiceCount: 261 },
+      { feeType: 'other', totalAmount: 100000, collectedAmount: 0, invoiceCount: 4 },
+    ],
     recentPayments: [{ id: 'pay-1', amount: 5000, gateway: 'cash', status: 'completed', paidAt: '2026-11-23T05:00:00.000Z', createdAt: '2026-11-23T05:00:00.000Z' }],
   },
 }
@@ -127,15 +131,18 @@ describe('Home in Nepali', () => {
   it('reads the chart summary, money, fees, activity and metrics in Nepali, with Devanagari digits', async () => {
     renderHome()
 
-    expect(await screen.findByRole('status', { name: 'यो वर्ष भर्ना भएका: २६१' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('status', { name: 'यो वर्ष भर्ना भएका: २६१' }, { timeout: 10_000 })).toHaveTextContent('यो वर्ष (२०८३)')
     expect(await screen.findByRole('status', { name: 'अहिले बाँकी: रू २६.० लाख' }, { timeout: 10_000 })).toHaveTextContent('२९२ मध्ये १४० खातामा')
 
     const summary = await screen.findByText((text) => text.startsWith('पछिल्ला ३० दिनमा उपस्थिति दर'), {}, { timeout: 10_000 })
-    expect(summary.textContent).toBe('पछिल्ला ३० दिनमा उपस्थिति दर ८०.०% देखि १००.०% सम्म रह्यो, औसत ९०.०% भयो, जबकि लक्ष्य ९०% हो।')
+    expect(summary.textContent).toBe('पछिल्ला ३० दिनमा उपस्थिति दर ८०.०% देखि १००.०% सम्म रह्यो, औसत ९०.०% भयो, जबकि लक्ष्य ८०% हो।')
+    expect(screen.getByText('८०% लक्ष्य')).toBeInTheDocument()
 
     expect(screen.getByText('शिक्षण शुल्क')).toBeInTheDocument()
-    expect(screen.getByText('रू ३०.० लाख बिल गरिएको')).toBeInTheDocument()
-    expect(screen.queryByText(/lakh|crore|invoiced/)).not.toBeInTheDocument()
+    expect(screen.getByText('रू २९.० लाख बिल गरिएको')).toBeInTheDocument()
+    expect(screen.getByText('अन्य शुल्क')).toBeInTheDocument()
+    expect(screen.getByText('रू १.० लाख बिल गरिएको')).toBeInTheDocument()
+    expect(screen.queryByText(/lakh|crore|invoiced|fees/)).not.toBeInTheDocument()
 
     const payment = await screen.findByText('भुक्तानी प्राप्त — रू ५,००० · नगद', {}, { timeout: 10_000 })
     const when = payment.nextElementSibling?.textContent ?? ''

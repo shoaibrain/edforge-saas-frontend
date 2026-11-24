@@ -214,7 +214,7 @@ export function StudentsTab() {
           return label === `school.students.relationship.${r}` ? r : label
         },
       }),
-      `students-${data.yearLabel ?? 'export'}.csv`,
+      `students-${data.yearFileLabel ?? 'export'}.csv`,
     )
 
   const listCount =

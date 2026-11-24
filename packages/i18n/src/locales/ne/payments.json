@@ -641,7 +641,8 @@
       "hostel": "छात्रावास शुल्क",
       "uniform": "पोशाक शुल्क",
       "miscellaneous": "विविध शुल्क",
-      "custom": "अनुकूल शुल्क"
+      "custom": "अनुकूल शुल्क",
+      "other": "अन्य शुल्क"
     },
     "frequencies": {
       "one_time": "एक पटक",
