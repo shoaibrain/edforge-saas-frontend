@@ -10,6 +10,7 @@ import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
 import { usePermissionCheck } from '@edforge/abac'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
+import { schoolsWithRole } from '../lib/school-roles'
 
 function useNavItemVisible(): (item: NavItem) => boolean {
   const user = useAuthStore((s) => s.user)
@@ -27,7 +28,8 @@ function useNavItemVisible(): (item: NavItem) => boolean {
 
       // Check tenant role visibility
       if (item.tenantRoles && item.tenantRoles.length > 0 && !item.tenantRoles.includes(user.globalRole)) {
-        return false
+        const heldAtASchool = item.schoolRoles?.some((role) => schoolsWithRole(user, role).length > 0) ?? false
+        if (!heldAtASchool) return false
       }
 
       // Check school context requirement

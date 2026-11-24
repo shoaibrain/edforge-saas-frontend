@@ -19,6 +19,7 @@ import {
   Avatar,
   Button,
   EmptyState,
+  IconButton,
   InlineAlert,
   PageShell,
   PillSelect,
@@ -293,7 +294,7 @@ export default function PeopleSettingsPage() {
       ) : (
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchPill
-            className="w-full sm:w-80"
+            className="w-full sm:w-auto sm:max-w-xs sm:grow sm:basis-48"
             value={text}
             onChange={setText}
             placeholder={t('usersAccess.toolbar.search')}
@@ -324,15 +325,6 @@ export default function PeopleSettingsPage() {
             options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
             onChange={(v) => setSearch({ school: v || undefined })}
           />
-          <span className="flex-1" />
-          <Button variant="outline" onClick={exportCsv} disabled={users.length === 0}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            {t('usersAccess.toolbar.export')}
-          </Button>
-          <Button onClick={() => setInviting(true)}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            {t('usersAccess.invitePerson.open')}
-          </Button>
           <SegmentedControl
             aria-label={t('usersAccess.toolbar.view')}
             value={view}
@@ -345,6 +337,11 @@ export default function PeopleSettingsPage() {
               { id: 'cards', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.cards')}</span> },
             ]}
           />
+          <IconButton className="ml-auto" variant="outline" icon={Download} label={t('usersAccess.toolbar.export')} onClick={exportCsv} disabled={users.length === 0} />
+          <Button onClick={() => setInviting(true)}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            {t('usersAccess.invitePerson.open')}
+          </Button>
         </div>
       )}
 

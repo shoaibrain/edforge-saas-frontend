@@ -362,17 +362,6 @@ export const passwordChangeSchema = z.object({
 })
 
 // ============================================================================
-// MFA VERIFICATION SCHEMA
-// ============================================================================
-
-export const mfaVerificationSchema = z.object({
-  code: z
-    .string()
-    .length(6, 'Verification code must be 6 digits')
-    .regex(/^\d{6}$/, 'Verification code must contain only numbers'),
-})
-
-// ============================================================================
 // TYPE EXPORTS
 // ============================================================================
 
@@ -394,5 +383,4 @@ export type NotificationChannelsFormValues = z.infer<typeof notificationChannels
 export type NotificationCategoriesFormValues = z.infer<typeof notificationCategoriesSchema>
 export type NotificationSettingsFormValues = z.infer<typeof notificationSettingsSchema>
 export type PasswordChangeFormValues = z.infer<typeof passwordChangeSchema>
-export type MfaVerificationFormValues = z.infer<typeof mfaVerificationSchema>
 

@@ -5,8 +5,9 @@
 
 import { formatSchoolDate } from '@edforge/date-utils'
 import type { ActivityItem, ActivityTone } from '@edforge/ui'
-import type { AbacSchoolRole, AccountStatus, SessionResponseDto, UserTimelineEntryDto } from '@aibrains/shared-types'
+import type { AbacSchoolRole, AccountStatus, PeopleAuditEventDto, SessionResponseDto, UserTimelineEntryDto } from '@aibrains/shared-types'
 import type { UserResponseDto } from '../services/users.service'
+import { formatAuditValue } from './audit-changes'
 import type { SchoolNameOf, Translate } from './users-access'
 
 /** The roles Users & Access gives, most senior first. Student and Parent roles come from their records. */
@@ -58,12 +59,13 @@ function roleLabel(role: unknown, t: Translate): string {
   return typeof role === 'string' && role ? t(`usersAccess.schoolRole.${role}`) : t('usersAccess.drawer.timeline.aRole')
 }
 
-type AuditEntry = Extract<UserTimelineEntryDto, { kind: 'audit' }>
-
-function auditLine(entry: AuditEntry, ctx: TimelineContext): { tone: ActivityTone; what: string; detail?: string } {
+/** A people audit event as one line: what changed, in words, with its crayon. The audit trail page uses it too. */
+export function auditLine(event: PeopleAuditEventDto, ctx: TimelineContext): { tone: ActivityTone; what: string; detail?: string } {
   const { t } = ctx
-  const { action, before, after, subject, reason } = entry.event
+  const { action, before, after, subject, reason } = event
   const school = subject.schoolId ? ctx.schoolName(subject.schoolId) ?? t('usersAccess.chip.otherSchool') : t('usersAccess.chip.otherSchool')
+  const status = (value: unknown) => formatAuditValue('employmentStatus', value, ctx)
+  const because = reason ? t('usersAccess.drawer.timeline.reason', { reason }) : undefined
   if (ROLE_ADDED.has(action)) {
     const added = rolesOf(after).find((r) => !rolesOf(before).includes(r)) ?? after?.role
     return { tone: 'violet', what: t('usersAccess.drawer.timeline.roleAdded', { role: roleLabel(added, t), school }) }
@@ -76,8 +78,7 @@ function auditLine(entry: AuditEntry, ctx: TimelineContext): { tone: ActivityTon
     return { tone: 'violet', what: roles ? t('usersAccess.drawer.timeline.rolesSet', { school, roles }) : t('usersAccess.drawer.timeline.rolesUpdated', { school }) }
   }
   if (ROLE_ENDED.has(action)) {
-    const detail = action === 'ROLE_DEACTIVATED' && reason ? t('usersAccess.drawer.timeline.reason', { reason }) : undefined
-    return { tone: 'gold', what: t('usersAccess.drawer.timeline.roleEnded', { school }), detail }
+    return { tone: 'gold', what: t('usersAccess.drawer.timeline.roleEnded', { school }), detail: action === 'ROLE_DEACTIVATED' ? because : undefined }
   }
   if (action === 'ROLE_EXPIRED') return { tone: 'gold', what: t('usersAccess.drawer.timeline.roleExpired', { school }) }
   if (action === 'USER_GLOBAL_ROLE_CHANGED') {
@@ -89,6 +90,17 @@ function auditLine(entry: AuditEntry, ctx: TimelineContext): { tone: ActivityTon
   if (ACCOUNT_DISABLED.has(action)) return { tone: 'red', what: t('usersAccess.drawer.timeline.disabled') }
   if (action === 'USER_UPDATED') return { tone: 'muted', what: t('usersAccess.drawer.timeline.updated') }
   if (action === 'ACCESS_REVOKED') return { tone: 'gold', what: t('usersAccess.drawer.timeline.accessRevoked') }
+  if (action === 'USER_EMAIL_CHANGED') return { tone: 'muted', what: t('usersAccess.drawer.timeline.emailChanged') }
+  if (action === 'USER_INVITATION_SENT') return { tone: 'teal', what: t('usersAccess.drawer.timeline.invitationSent') }
+  if (action === 'GUARDIAN_PORTAL_PROVISIONED') return { tone: 'teal', what: t('usersAccess.drawer.timeline.portalProvisioned') }
+  if (action === 'STAFF_EMPLOYMENT_CHANGED' || action === 'STAFF_LIFECYCLE_REPAIRED') {
+    return { tone: 'gold', what: t('usersAccess.drawer.timeline.employmentChanged', { status: status(after?.employmentStatus) }), detail: because }
+  }
+  if (action === 'STAFF_EMPLOYMENT_SCHEDULED') {
+    const date = typeof after?.effectiveDate === 'string' ? formatSchoolDate(after.effectiveDate, 'medium', { language: ctx.language }) : ''
+    return { tone: 'gold', what: t('usersAccess.drawer.timeline.employmentScheduled', { status: status(after?.employmentStatus), date }), detail: because }
+  }
+  if (action === 'STAFF_ARCHIVED') return { tone: 'muted', what: t('usersAccess.drawer.timeline.staffArchived') }
   return { tone: 'muted', what: t('usersAccess.drawer.timeline.otherChange') }
 }
 
@@ -117,7 +129,7 @@ export function timelineItems(entries: readonly UserTimelineEntryDto[], ctx: Tim
     switch (entry.kind) {
       case 'audit': {
         if (entry.event.action === 'USER_INVITATION_SENT') return []
-        const line = auditLine(entry, ctx)
+        const line = auditLine(entry.event, ctx)
         return [{ ...base, tone: line.tone, title: by(line.what, entry.actorName, t), detail: line.detail }]
       }
       case 'invitation':

@@ -78,16 +78,20 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
     <div id={PERSON_DRAWER_ID}>
       <QuickLookPanel
         {...panel}
-        title={person.email}
-        status={<AccountPill status={status} t={t} />}
         top={
-          <span className="flex items-center gap-3">
-            <Avatar name={name} src={person.avatarUrl} size="md" aria-hidden />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <h2 className="truncate text-lg font-semibold text-[rgb(var(--text-primary))]">{name}</h2>
+          <>
+            <span className="flex items-center gap-3">
+              <Avatar name={name} src={person.avatarUrl} size="md" aria-hidden />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <h2 className="truncate text-lg font-semibold text-[rgb(var(--text-primary))]">{name}</h2>
+                <span className="truncate text-sm text-[rgb(var(--text-secondary))]">{person.email}</span>
+              </span>
+            </span>
+            <span className="flex flex-wrap items-center gap-2">
+              <AccountPill status={status} t={t} />
               <span className="text-sm text-[rgb(var(--text-secondary))]">{lastIn}</span>
             </span>
-          </span>
+          </>
         }
         footer={<AccountFooter person={person} disabled={status === 'disabled'} isSelf={isSelf} t={t} />}
       >
