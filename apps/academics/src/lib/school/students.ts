@@ -7,6 +7,7 @@
  * Pure, so pages and tests share one implementation.
  */
 import { csvCell } from '@edforge/ui/csv'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { sortGradeCodes } from '../../schemas/course.form'
 import type { DuplicateCandidateGroup, StudentMatchReason } from '../../types/wave1'
 
@@ -213,10 +214,8 @@ export function looksLikeTest(s: StudentLike): boolean {
 // Checks and filters
 // ---------------------------------------------------------------------------
 
-// Home's one definition of low attendance; the shared constants of the same
-// names in packages/config replace these once they land.
-export const LOW_ATTENDANCE_THRESHOLD = 90
-export const LOW_ATTENDANCE_WINDOW_DAYS = 30
+// The app's one definition of low attendance, passed on to the Students tabs.
+export { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
 
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 

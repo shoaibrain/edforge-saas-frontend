@@ -171,13 +171,33 @@ export function AttentionCorner({
   return <AttentionContext.Provider value={value}>{children}</AttentionContext.Provider>
 }
 
+export interface AttentionCornerPillProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+  className?: string
+  /** Count by domain ("● 1 finance ● 1 attendance need attention") instead of by severity, so each count names what it is. */
+  byDomain?: boolean
+  /** Writes a count in the UI language's digits. */
+  formatCount?: (count: number) => string
+}
+
 /** The collapsed control — mounts into the page header's top-left slot. */
-export function AttentionCornerPill({
-  className,
-  ...rest
-}: { className?: string } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'>) {
-  const { open, setOpen, pillRef, labels, counts, total } = useAttentionContext('AttentionCornerPill')
+export function AttentionCornerPill({ className, byDomain = false, formatCount = String, ...rest }: AttentionCornerPillProps) {
+  const { open, setOpen, pillRef, labels, counts, total, visible, ackedSet } = useAttentionContext('AttentionCornerPill')
   const reduce = useReducedMotion()
+
+  // `visible` is severity-ranked, so each domain first appears with its most severe signal.
+  const groups = useMemo(() => {
+    const byName = new Map<string, { key: string; severity: SignalSeverity; count: number; label: string }>()
+    for (const s of visible) {
+      if (ackedSet.has(s.id)) continue
+      const group = byName.get(s.domain)
+      if (group) group.count++
+      else byName.set(s.domain, { key: s.domain, severity: s.severity, count: 1, label: s.domain.toLocaleLowerCase() })
+    }
+    return [...byName.values()]
+  }, [visible, ackedSet])
+  const segments = byDomain
+    ? groups.map((g) => ({ ...g, text: `${formatCount(g.count)} ${g.label}` }))
+    : SEVERITY_ORDER.filter((sev) => counts[sev] > 0).map((sev) => ({ key: sev, severity: sev, text: formatCount(counts[sev]) }))
 
   const base = cn(
     'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-colors',
@@ -220,19 +240,19 @@ export function AttentionCornerPill({
       )}
       {...rest}
     >
-      {SEVERITY_ORDER.filter((sev) => counts[sev] > 0).map((sev) => (
-        <span key={sev} className="inline-flex items-center gap-1.5 tabular-nums">
+      {segments.map((segment) => (
+        <span key={segment.key} className="inline-flex items-center gap-1.5 tabular-nums">
           <motion.span
-            className={cn('h-1.5 w-1.5 rounded-full', SEVERITY_STYLES[sev].dot)}
+            className={cn('h-1.5 w-1.5 rounded-full', SEVERITY_STYLES[segment.severity].dot)}
             animate={
-              sev === 'critical' && !reduce
+              segment.severity === 'critical' && !reduce
                 ? { scale: [1, 1.45, 1], opacity: [1, 0.75, 1] }
                 : undefined
             }
             transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
             aria-hidden="true"
           />
-          {counts[sev]}
+          {segment.text}
         </span>
       ))}
       <span className="font-medium text-[rgb(var(--text-tertiary))]">{labels.needAttention}</span>

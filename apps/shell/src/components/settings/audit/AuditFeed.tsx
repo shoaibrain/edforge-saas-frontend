@@ -7,7 +7,7 @@
 import { readApiError } from '@edforge/api-client/errors'
 import { ActivityTimeline, Button, InlineAlert, type ActivityItem } from '@edforge/ui'
 import { AUDIT_EMPTY_PAGES_FOLLOWED, useFollowEmptyPages } from '@/hooks/useAudit'
-import type { Translate } from '@/lib/users-access'
+import { isFilterRefusal, type Translate } from '@/lib/users-access'
 
 interface AuditQuery {
   data?: { pages: ReadonlyArray<{ items: readonly unknown[] }> }
@@ -30,10 +30,12 @@ export interface AuditFeedProps {
   empty: string
   /** Drops the loaded pages and reads from the newest again. */
   onRestart: () => void
+  /** Offered when the server refuses the filters. */
+  onClearFilters: () => void
   t: Translate
 }
 
-export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, t }: AuditFeedProps) {
+export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, onClearFilters, t }: AuditFeedProps) {
   const trailingEmpty = useFollowEmptyPages(query)
 
   if (query.isPending) {
@@ -44,6 +46,16 @@ export function AuditFeed({ label, query, items, refusalOf, empty, onRestart, t 
   if (query.isError && !query.data) {
     const refusal = refusalOf(query.error)
     if (refusal) return <InlineAlert variant="warning">{refusal}</InlineAlert>
+    if (isFilterRefusal(query.error)) {
+      return (
+        <InlineAlert variant="warning">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            {t('listFilters.invalid')}
+            <Button variant="outline" size="sm" onClick={onClearFilters}>{t('audit.toolbar.clear')}</Button>
+          </span>
+        </InlineAlert>
+      )
+    }
     return (
       <InlineAlert variant="danger">
         <span className="flex flex-wrap items-center justify-between gap-3">

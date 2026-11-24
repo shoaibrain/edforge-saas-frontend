@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
-import { initI18n } from '@edforge/i18n'
+import { i18n, initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import type * as ApiClient from '@edforge/api-client'
@@ -242,6 +242,50 @@ describe('Audit trail — people', () => {
     renderAt('/settings/audit?from=2026-11-24&to=2026-11-01')
     expect(await screen.findByText('The start date is after the end date. Pick a start on or before the end.')).toBeInTheDocument()
     expect(auditCalls('/audit/people')).toEqual([])
+  })
+
+  it('ignores URL values outside the allowed sets instead of breaking the page', async () => {
+    const router = renderAt('/settings/audit?from=garbage&to=2026-11-24&person=bogus&school=school-gone')
+    const feed = await screen.findByRole('region', { name: 'People' })
+    await within(feed).findByText('Principal role added at Hillside School')
+    expect(auditCalls('/audit/people')).toEqual([{ to: '2026-11-24T18:14:59.999Z', limit: 25 }])
+    expect(screen.getByRole('button', { name: 'School: All schools' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Person: Everyone' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/settings/audit')
+  })
+
+  it('asks to check the filters when the server refuses them, and Clear filters drops them', async () => {
+    routes['/audit/people'] = (params) => {
+      if (params?.userId) {
+        throw Object.assign(new Error('Request failed with status code 400'), {
+          response: {
+            status: 400,
+            data: { statusCode: 400, errorCode: 'BAD_REQUEST', message: 'Validation failed', errors: [{ path: ['userId'], message: 'Invalid', code: 'invalid_string' }], timestamp: '2026-11-24T06:00:00.000Z', requestId: 'req-test', path: '/audit/people' },
+          },
+        })
+      }
+      return { items: [roleAdded], hasMore: false }
+    }
+    const router = renderAt(`/settings/audit?person=user:${AVERY_ID}`)
+    expect(await screen.findByText("Check the filters — one of them isn't valid.")).toBeInTheDocument()
+    expect(screen.queryByText("We couldn't load the audit trail.")).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' }).at(-1) as HTMLElement)
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    const feed = await screen.findByRole('region', { name: 'People' })
+    expect(await within(feed).findByText('Principal role added at Hillside School')).toBeInTheDocument()
+  })
+
+  it('writes the date and time of each entry in Nepali when the language is Nepali', async () => {
+    routes['/audit/people'] = () => ({ items: [roleAdded], hasMore: false })
+    await i18n.changeLanguage('ne')
+    try {
+      renderAt('/settings/audit')
+      const when = await screen.findByText((text) => text.startsWith('९ मंसिर २०८३ · '))
+      expect(when.textContent).toContain('११:४५')
+      expect(when.textContent).not.toMatch(/[0-9]/)
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
   it('names a staff member who has no login from their staff record', async () => {

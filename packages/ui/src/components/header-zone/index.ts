@@ -10,6 +10,7 @@ export {
   AttentionCornerPill,
   AttentionCornerShade,
   type AttentionCornerProps,
+  type AttentionCornerPillProps,
 } from './AttentionCorner'
 export {
   SelectionContextBar,

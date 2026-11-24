@@ -5,7 +5,7 @@
  */
 
 import type { PeopleAuditEventDto } from '@aibrains/shared-types'
-import { formatSchoolDate } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import type { ActivityItem, ActivityTone } from '@edforge/ui'
 import type { RecordNameOf } from '@/hooks/useRecordNames'
 import { changesBetween, fromChangeList, humanize, type ChangeContext } from '@/lib/audit-changes'
@@ -27,13 +27,10 @@ export interface AuditItemContext extends ChangeContext {
 
 /** "9 Mangsir 2083 · Nov 24, 2026 · 10:42 AM": the school-calendar date and the time in the school's zone. */
 export function auditWhen(at: string, ctx: Pick<AuditItemContext, 'language' | 'timeZone'>): string {
-  const date = formatSchoolDate(at, 'medium', { language: ctx.language, secondary: true })
-  try {
-    const time = new Intl.DateTimeFormat(ctx.language === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: ctx.timeZone ?? undefined }).format(new Date(at))
-    return `${date} · ${time}`
-  } catch {
-    return date
-  }
+  const options = { language: ctx.language, timeZone: ctx.timeZone }
+  const date = formatSchoolDate(at, 'medium', { ...options, secondary: true })
+  const time = formatSchoolTime(at, options)
+  return time ? `${date} · ${time}` : date
 }
 
 function actorName(kind: 'user' | 'system', userId: string, ctx: AuditItemContext): string {

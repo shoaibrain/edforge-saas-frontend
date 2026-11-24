@@ -156,6 +156,7 @@
       "activeCount": "{{count}} active",
       "active": "active",
       "noneYet": "none yet",
+      "countedWhenLoaded": "counted once the whole list is loaded",
       "noAccess": "{{count}} no access"
     }
   },

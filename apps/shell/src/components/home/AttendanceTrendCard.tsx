@@ -1,7 +1,7 @@
 /**
  * AttendanceTrendCard — V2
  *
- * 30-day attendance rate area chart with 80% threshold reference line,
+ * 30-day attendance rate area chart with the low-attendance threshold line,
  * custom HTML legend, and V2 token-based styling.
  */
 
@@ -18,10 +18,11 @@ import {
   ReferenceLine,
 } from 'recharts'
 import { ArrowRight } from 'lucide-react'
-import type { TrendPoint } from '../../hooks/useHomeData'
-import { ATTENDANCE_THRESHOLD } from '../../hooks/useHomeData'
+import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+import { localDigits, schoolDateParts } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useV2ChartColors } from '@edforge/ui'
+import { formatRate, type TrendPoint } from '../../hooks/useHomeData'
 
 // ============================================================================
 // SKELETON
@@ -47,23 +48,20 @@ function TrendSkeleton() {
 // TOOLTIP
 // ============================================================================
 
-function ChartTooltip({ active, payload }: any) {
+function ChartTooltip({ active, payload }: { active?: boolean; payload?: ReadonlyArray<{ payload: TrendPoint }> }) {
+  const { t, i18n } = useTranslation('dashboard')
   if (!active || !payload?.length) return null
   const point = payload[0].payload
+  const language = i18n.language
+  const day = schoolDateParts(point.date, 'weekday', { language, secondary: true })
   return (
     <div className="rounded-md shadow-lg px-3 py-2 border text-xs bg-[rgb(var(--background-tertiary))] border-[rgb(var(--border-primary)/0.35)]">
-      <p className="text-[rgb(var(--text-tertiary))]">
-        {new Date(point.date).toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        })}
-      </p>
+      <p className="text-[rgb(var(--text-tertiary))]">{day ? [day.primary, day.secondary].filter(Boolean).join(' · ') : point.date}</p>
       <p className="font-semibold mt-0.5 text-[rgb(var(--text-primary))]">
-        {point.rate.toFixed(1)}%
+        {formatRate(point.rate, language)}%
       </p>
       <p className="mt-0.5 text-[rgb(var(--text-tertiary))]">
-        {point.present} of {point.total} present
+        {t('homeV2.trend.present', { present: localDigits(point.present, language), total: localDigits(point.total, language) })}
       </p>
     </div>
   )
@@ -104,13 +102,24 @@ export function AttendanceTrendCard({
   bare,
 }: AttendanceTrendCardProps) {
   const colors = useV2ChartColors()
-  const { t } = useTranslation('dashboard')
+  const { t, i18n } = useTranslation('dashboard')
+  const language = i18n.language
+  const threshold = localDigits(LOW_ATTENDANCE_THRESHOLD, language)
+  const days = localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language)
 
-  const srSummary = useMemo(() => {
-    if (!summary || chartData.length === 0)
-      return 'No attendance trend data available.'
-    return `Attendance rate ranged from ${summary.min.toFixed(1)}% to ${summary.max.toFixed(1)}% over the past 30 days, with an average of ${summary.avg.toFixed(1)}%, compared to the ${ATTENDANCE_THRESHOLD}% target.`
-  }, [summary, chartData])
+  const srSummary = useMemo(
+    () =>
+      summary
+        ? t('homeV2.trend.summary', {
+            min: formatRate(summary.min, language),
+            max: formatRate(summary.max, language),
+            avg: formatRate(summary.avg, language),
+            days,
+            threshold,
+          })
+        : '',
+    [summary, t, language, days, threshold],
+  )
 
   const legend = (
     <div className="flex items-center gap-4">
@@ -131,13 +140,13 @@ export function AttendanceTrendCard({
           }}
         />
         <span className="text-xs text-[rgb(var(--text-disabled))]">
-          {t('homeV2.trend.target', { threshold: ATTENDANCE_THRESHOLD })}
+          {t('homeV2.trend.target', { threshold })}
         </span>
       </div>
       {/* Average */}
       {summary && (
         <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">
-          {t('homeV2.trend.avg', { avg: summary.avg.toFixed(1) })}
+          {t('homeV2.trend.avg', { avg: formatRate(summary.avg, language) })}
         </span>
       )}
     </div>
@@ -158,7 +167,7 @@ export function AttendanceTrendCard({
       ) : (
         <figure
           role="img"
-          aria-label="Attendance trend over 30 days"
+          aria-label={t('homeV2.trend.chartLabel', { days })}
           aria-describedby="home-v2-trend-desc"
         >
           <figcaption id="home-v2-trend-desc" className="sr-only">
@@ -192,11 +201,11 @@ export function AttendanceTrendCard({
                 tick={{ fontSize: 10, fill: colors.tick }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(v: number) => `${v}%`}
+                tickFormatter={(v: number) => `${localDigits(v, language)}%`}
               />
               <Tooltip content={<ChartTooltip />} />
               <ReferenceLine
-                y={ATTENDANCE_THRESHOLD}
+                y={LOW_ATTENDANCE_THRESHOLD}
                 stroke={colors.threshold}
                 strokeDasharray="4 4"
                 strokeWidth={1}

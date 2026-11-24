@@ -26,9 +26,9 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { useCurrency } from '@edforge/types/use-currency'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { useStudentAccountSummary } from '@edforge/finance-services'
-import { academicYearLabel } from '@edforge/date-utils'
+import { academicYearLabel, localDigits } from '@edforge/date-utils'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { useGettingStarted } from '../../hooks/useGettingStarted'
 import { GettingStartedGuide } from './GettingStartedGuide'
@@ -48,7 +48,8 @@ import {
   useRecentActivityItems,
   useOnlineStatus,
   useDayChangeDetection,
-  ATTENDANCE_THRESHOLD,
+  formatRate,
+  useShortMoney,
   type HomeAlert,
 } from '../../hooks/useHomeData'
 import { useHomeStore } from '../../stores/home.store'
@@ -78,11 +79,13 @@ interface AdminCommandCenterProps {
 }
 
 export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
-  const { t } = useTranslation('dashboard')
+  const { t, i18n } = useTranslation('dashboard')
+  const language = i18n.language
+  const count = (n: number) => localDigits(n.toLocaleString('en-US'), language)
   const navigate = useNavigate()
   const settings = useSettings()
   const { availableSchools } = useShell()
-  const { formatShort } = useCurrency(settings)
+  const formatShort = useShortMoney()
   const setActiveAcademicYear = useHomeStore((s) => s.setActiveAcademicYear)
   const gettingStarted = useGettingStarted()
 
@@ -145,13 +148,13 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       : rate != null
         ? {
             ...attendanceBase,
-            value: `${rate.toFixed(1)}%`,
+            value: `${formatRate(rate, language)}%`,
             state: attendanceState,
-            meter: { pct: rate, target: ATTENDANCE_THRESHOLD },
-            sub: today.total > 0 ? t('homeV2.kpi.takenIn', { taken: today.taken, count: today.total }) : undefined,
+            meter: { pct: rate, target: LOW_ATTENDANCE_THRESHOLD },
+            sub: today.total > 0 ? t('homeV2.kpi.takenIn', { count: today.total, taken: count(today.taken), total: count(today.total) }) : undefined,
           }
         : today.status === 'ready' && today.total > 0
-          ? { ...attendanceBase, value: t('homeV2.kpi.takenOf', { taken: today.taken, total: today.total }), sub: t('homeV2.kpi.takenSoFar') }
+          ? { ...attendanceBase, value: t('homeV2.kpi.takenOf', { taken: count(today.taken), total: count(today.total) }), sub: t('homeV2.kpi.takenSoFar') }
           : {
               ...attendanceBase,
               value: '—',
@@ -166,7 +169,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     sub: owed.data
       ? owed.data.truncated
         ? t('homeV2.kpi.owedPartial')
-        : t('homeV2.kpi.owedOn', { count: owed.data.accountsWithBalance, total: owed.data.totalAccounts })
+        : t('homeV2.kpi.owedOn', { count: owed.data.accountsWithBalance, accounts: count(owed.data.accountsWithBalance), total: count(owed.data.totalAccounts) })
       : owed.isError
         ? failed
         : undefined,
@@ -175,7 +178,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const metrics: StatMetric[] = [
     {
       label: t('homeV2.kpi.enrolledThisYear'),
-      value: snapshot.totalEnrolled != null ? snapshot.totalEnrolled.toLocaleString() : '—',
+      value: snapshot.totalEnrolled != null ? count(snapshot.totalEnrolled) : '—',
       iconSignature: 'students',
       state: 'normal',
       primary: true,
@@ -183,7 +186,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     },
     {
       label: t('homeV2.kpi.activeClassrooms'),
-      value: snapshot.activeSections != null ? String(snapshot.activeSections) : '—',
+      value: snapshot.activeSections != null ? count(snapshot.activeSections) : '—',
       iconSignature: 'sections',
       state: 'normal',
       sub: noYear ? noYearSub : snapshot.sectionsFailed ? failed : academicYear ? t('homeV2.kpi.activeClassroomsCaption') : undefined,
@@ -208,7 +211,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     description: a.description,
     fix: {
       label: a.module === 'finance' ? t('homeV2.alerts.reviewBilling') : t('homeV2.alerts.viewStudents'),
-      onAction: () => navigate({ to: a.href as never }),
+      onAction: () => void navigate({ href: a.href }),
     },
   }))
 
@@ -296,7 +299,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               }}
             >
               <div className="flex items-center">
-                <AttentionCornerPill data-testid="attention-pill" />
+                <AttentionCornerPill data-testid="attention-pill" byDomain formatCount={count} />
               </div>
               <AttentionCornerShade className="pt-3" />
             </AttentionCorner>
@@ -337,7 +340,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
                 span={4}
                 metric={
                   financeSummary && !financeLoading && !financeError
-                    ? t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) })
+                    ? t('homeV2.kpi.collected', { rate: formatRate(financeSummary.collectionRate, language) })
                     : undefined
                 }
                 footer={<FinanceSummaryFooter />}
@@ -361,7 +364,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               title={t('homeV2.attendance.classroomAttendance')}
               iconSignature="sections"
               span={canViewBilling ? 8 : 12}
-              metric={rate != null ? t('homeV2.attendance.todayRate', { rate: rate.toFixed(1) }) : undefined}
+              metric={rate != null ? t('homeV2.attendance.todayRate', { rate: formatRate(rate, language) }) : undefined}
             >
               <AttendanceBySectionCard
                 sections={sectionAttendance.sections}

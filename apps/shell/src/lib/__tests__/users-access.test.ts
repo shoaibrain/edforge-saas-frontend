@@ -9,6 +9,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { i18n, initI18n } from '@edforge/i18n'
 import {
   COUNT_PARAMS,
+  USER_SEARCH_MAX_LENGTH,
   accessRefusal,
   accountCensus,
   accountNote,
@@ -17,6 +18,8 @@ import {
   inviteActionOf,
   inviteExpiresAt,
   inviteFailure,
+  isFilterRefusal,
+  knownSchool,
   listParamsOf,
   neverSignedIn,
   roleChips,
@@ -121,6 +124,42 @@ describe('filters → GET /users params', () => {
     expect(hasFilters({ view: 'cards' })).toBe(false)
     expect(hasFilters({ person: 'user-a' })).toBe(false)
     expect(hasFilters({ school: 'school-hill' })).toBe(true)
+  })
+
+  it('sets every dropped value to undefined, so the raw URL value cannot reach GET /users', () => {
+    expect(validateAccessSearch({ account: 'bogus', role: 'Owner', view: 'grid', school: 7, q: 'a' })).toStrictEqual({
+      q: undefined,
+      account: undefined,
+      role: undefined,
+      school: undefined,
+      view: undefined,
+      person: undefined,
+    })
+  })
+
+  it('cuts a long search to the 100 characters GET /users accepts', () => {
+    const q = validateAccessSearch({ q: `  ${'a'.repeat(300)}` }).q
+    expect(q).toBe('a'.repeat(USER_SEARCH_MAX_LENGTH))
+    expect(USER_SEARCH_MAX_LENGTH).toBe(100)
+  })
+
+  it("keeps a school filter only when it is one of the tenant's schools", () => {
+    const schools = [{ id: 'school-hill' }]
+    expect(knownSchool('school-hill', schools)).toBe('school-hill')
+    expect(knownSchool('school-gone', schools)).toBeUndefined()
+    expect(knownSchool(undefined, schools)).toBeUndefined()
+  })
+
+  it('tells a refused filter from an outage', () => {
+    const refused = (status: number, code?: string) =>
+      Object.assign(new Error('refused'), {
+        response: { status, data: { statusCode: status, errorCode: 'BAD_REQUEST', ...(code && { code }), message: 'Validation failed', errors: [{ path: ['search'], message: 'too long', code: 'too_big' }] } },
+      })
+    expect(isFilterRefusal(refused(400))).toBe(true)
+    expect(isFilterRefusal(refused(400, 'VALIDATION_ERROR'))).toBe(true)
+    expect(isFilterRefusal(refused(400, 'INVALID_CURSOR'))).toBe(false)
+    expect(isFilterRefusal(refused(500))).toBe(false)
+    expect(isFilterRefusal(new Error('Network Error'))).toBe(false)
   })
 })
 

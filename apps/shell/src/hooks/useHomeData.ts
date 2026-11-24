@@ -8,17 +8,19 @@
  * console logging for query strategies, fallback states, and data consistency.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDashboardSummary } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import type { DashboardSummary } from '@edforge/types'
-import { addIsoDays, schoolToday } from '@edforge/date-utils'
+import { formatGatewayLabel, type DashboardSummary } from '@edforge/types'
+import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+import { addIsoDays, formatSchoolTime, localDigits, schoolDateParts, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../lib/shell-context'
 import {
   getAcademicsOverview,
   getEnrollmentSummary,
-  getAttendanceAlerts,
+  getLowAttendanceCount,
   getAttendanceTrend,
   getAttendanceOverview,
   getCurrentAcademicYear,
@@ -26,7 +28,7 @@ import {
   getYearClassrooms,
   type AcademicsOverviewResponse,
   type EnrollmentSummaryResponse,
-  type AttendanceAlertItem,
+  type LowAttendanceCount,
   type AttendanceOverviewResponse,
   type DailyAttendanceSummary,
   type SectionCompletionItem,
@@ -34,12 +36,6 @@ import {
 } from '../services/home.service'
 import type { ActivityItem } from '../components/home/RecentActivityFeed'
 import type { SectionAttendanceItem } from '../components/home/AttendanceBySectionCard'
-
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-
-export const ATTENDANCE_THRESHOLD = 80
 
 // ============================================================================
 // DEBUG LOGGING (Ticket 1.2)
@@ -63,18 +59,37 @@ const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 10000)
 // HELPERS
 // ============================================================================
 
-function formatRelativeTime(dateStr: string): string {
-  const date = new Date(dateStr)
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const eventDay = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  const diffDays = Math.floor((today.getTime() - eventDay.getTime()) / (1000 * 60 * 60 * 24))
+type Translate = (key: string, values?: Record<string, unknown>) => string
 
-  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+/** "Today · 8:55 AM", "Yesterday · …", "3 days ago · …", counted in school days. */
+function activityWhen(at: string, t: Translate, language: string, timeZone?: string): string {
+  const time = formatSchoolTime(at, { language, timeZone })
+  const day = schoolDayOf(at, timeZone)
+  if (!day) return time
+  const days = Math.round((Date.parse(schoolToday(timeZone)) - Date.parse(day)) / 86_400_000)
+  if (days <= 0) return t('homeV2.activity.today', { time })
+  if (days === 1) return t('homeV2.activity.yesterday', { time })
+  return t('homeV2.activity.daysAgo', { count: days, days: localDigits(days, language), time })
+}
 
-  if (diffDays === 0) return `Today · ${time}`
-  if (diffDays === 1) return `Yesterday · ${time}`
-  return `${diffDays} days ago · ${time}`
+/**
+ * Money as Home shows it: "NPR 1.5 lakh", or "रू १.५ लाख" in Nepali. The
+ * shared formatter's short form keeps English unit words and Latin digits.
+ */
+export function useShortMoney(): (amount: number) => string {
+  const settings = useSettings()
+  const { t, i18n } = useTranslation('dashboard')
+  const language = i18n.language
+  const { formatShort } = useCurrency(settings, { platformLanguage: language })
+  return useCallback(
+    (amount: number) => localDigits(formatShort(amount).replace(/\b(lakh|crore)$/, (unit) => t(`homeV2.money.${unit}`)), language),
+    [formatShort, t, language],
+  )
+}
+
+/** A percentage with one decimal, in the UI language's digits. */
+export function formatRate(rate: number, language: string): string {
+  return localDigits(rate.toFixed(1), language)
 }
 
 // ============================================================================
@@ -178,11 +193,14 @@ export interface HomeAlert {
   id: string
   severity: 'critical' | 'warning'
   title: string
-  description: string
+  description?: string
   count?: number
   href: string
   module: 'academics' | 'finance'
 }
+
+/** Where "View students" lands: the Students list narrowed to its low-attendance check. */
+const LOW_ATTENDANCE_STUDENTS_HREF = '/academics/students?check=low_attendance'
 
 export function useHomeAlerts(
   schoolId: string | null,
@@ -197,18 +215,20 @@ export function useHomeAlerts(
   enabled: boolean,
 ) {
   const settings = useSettings()
-  const { formatShort } = useCurrency(settings)
+  const { t, i18n } = useTranslation('dashboard')
+  const language = i18n.language
+  const formatShort = useShortMoney()
   const today = schoolToday(settings.timezone)
-  const startDate = addIsoDays(today, -90)
+  const startDate = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
 
   // Attendance data is teacher-driven (only changes when a roll is submitted), so
   // background polling produces network noise without freshness gain. React Query
   // already revalidates whenever the user navigates back to Home after staleTime,
   // and explicit mutations can invalidate this key when needed.
-  const attendanceQuery = useQuery<AttendanceAlertItem[], Error>({
+  const attendanceQuery = useQuery<LowAttendanceCount, Error>({
     queryKey: homeKeys.alerts(schoolId!, academicYearId!),
     queryFn: () =>
-      getAttendanceAlerts(schoolId!, academicYearId!, 90, startDate, today),
+      getLowAttendanceCount(schoolId!, academicYearId!, LOW_ATTENDANCE_THRESHOLD, startDate, today),
     enabled: enabled && !!schoolId && !!academicYearId,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -220,41 +240,40 @@ export function useHomeAlerts(
 
     // Finance overdue alert (show first — critical if overdue > 0)
     if (financeSummary?.overdue != null && financeSummary.overdue > 0) {
-      const overdueAmount = formatShort(financeSummary.overdue)
-      const rate = financeSummary.collectionRate ?? 0
       items.push({
         id: 'finance-overdue',
         severity: 'critical',
-        title: `Overdue invoices — ${overdueAmount} uncollected`,
-        description: `Collection rate is ${rate.toFixed(1)}%. Outstanding overdue amount requires follow-up.`,
+        title: t('homeV2.alerts.overdueTitle', { amount: formatShort(financeSummary.overdue) }),
+        description: t('homeV2.alerts.overdueDescription', { rate: formatRate(financeSummary.collectionRate ?? 0, language) }),
         href: '/finance/billing',
         module: 'finance',
       })
     }
 
-    // Attendance alert
-    if (attendanceQuery.data) {
-      const belowThreshold = attendanceQuery.data.filter(
-        (a) => a.attendanceRate < ATTENDANCE_THRESHOLD,
-      ).length
-
-      if (belowThreshold > 0) {
-        const rateStr = todayAttendanceRate != null ? ` — today ${todayAttendanceRate.toFixed(1)}%` : ''
-        const avgStr = trendAvg != null ? `, 30-day avg ${trendAvg.toFixed(0)}%` : ''
-        items.push({
-          id: 'attendance-critical',
-          severity: 'warning',
-          title: `${belowThreshold} student${belowThreshold !== 1 ? 's' : ''} below ${ATTENDANCE_THRESHOLD}% attendance`,
-          description: `Attendance requires intervention${rateStr}${avgStr}.`,
-          count: belowThreshold,
-          href: '/academics/classrooms?tab=attendance',
-          module: 'academics',
-        })
-      }
+    const low = attendanceQuery.data
+    if (low && low.total > 0) {
+      const context = [
+        todayAttendanceRate != null && t('homeV2.alerts.todayRate', { rate: formatRate(todayAttendanceRate, language) }),
+        trendAvg != null && t('homeV2.alerts.averageRate', { rate: formatRate(trendAvg, language), days: localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language) }),
+      ].filter(Boolean)
+      items.push({
+        id: 'attendance-critical',
+        severity: 'warning',
+        title: t(low.partial ? 'homeV2.alerts.lowAttendanceAtLeast' : 'homeV2.alerts.lowAttendance', {
+          count: low.total,
+          students: localDigits(low.total, language),
+          threshold: localDigits(LOW_ATTENDANCE_THRESHOLD, language),
+          days: localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language),
+        }),
+        description: context.length > 0 ? context.join(' · ') : undefined,
+        count: low.total,
+        href: LOW_ATTENDANCE_STUDENTS_HREF,
+        module: 'academics',
+      })
     }
 
     return items
-  }, [attendanceQuery.data, financeSummary, todayAttendanceRate, trendAvg, formatShort])
+  }, [attendanceQuery.data, financeSummary, todayAttendanceRate, trendAvg, formatShort, t, language])
 
   return {
     alerts,
@@ -280,8 +299,10 @@ export function useHomeAttendanceTrend(
   schoolId: string | null,
   enabled: boolean = true,
 ) {
-  const today = schoolToday(useSettings().timezone)
-  const startDate = addIsoDays(today, -30)
+  const timeZone = useSettings().timezone
+  const language = useTranslation().i18n.language
+  const today = schoolToday(timeZone)
+  const startDate = addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
 
   // 30-day rolling trend; sparse data that doesn't shift within a 5-minute window.
   const query = useQuery<DailyAttendanceSummary[], Error>({
@@ -295,18 +316,15 @@ export function useHomeAttendanceTrend(
 
   const chartData = useMemo<TrendPoint[]>(() => {
     if (!query.data) return []
-    return query.data.map((d) => {
-      const dateObj = new Date(d.date)
-      return {
-        date: d.date,
-        displayDate: `${dateObj.getMonth() + 1}/${dateObj.getDate()}`,
-        rate: d.attendanceRate,
-        present: d.present,
-        absent: d.absent,
-        total: d.totalStudents,
-      }
-    })
-  }, [query.data])
+    return query.data.map((d) => ({
+      date: d.date,
+      displayDate: schoolDateParts(d.date, 'monthDay', { language, timeZone })?.primary ?? d.date,
+      rate: d.attendanceRate,
+      present: d.present,
+      absent: d.absent,
+      total: d.totalStudents,
+    }))
+  }, [query.data, language, timeZone])
 
   const summary = useMemo(() => {
     if (chartData.length === 0) return null
@@ -567,36 +585,38 @@ export function useRecentActivityItems(
   financeLoading: boolean,
 ): { items: ActivityItem[]; isLoading: boolean } {
   const settings = useSettings()
-  const { formatShort } = useCurrency(settings)
+  const { t, i18n } = useTranslation('dashboard')
+  const language = i18n.language
+  const formatShort = useShortMoney()
   const items = useMemo<ActivityItem[]>(() => {
     if (!financeSummary) return []
     const feed: ActivityItem[] = []
 
-    // Add recent payments
     if (financeSummary.recentPayments) {
       for (const p of financeSummary.recentPayments.slice(0, 5)) {
         feed.push({
           id: p.id,
-          text: `Payment received — ${formatShort(p.amount)} ${p.gateway}`,
-          timestamp: formatRelativeTime(p.paidAt || p.createdAt),
+          text: t('homeV2.activity.paymentReceived', {
+            amount: formatShort(p.amount),
+            method: t(`payments:paymentGateways.gatewayLabels.${p.gateway}`, { defaultValue: formatGatewayLabel(p.gateway) }),
+          }),
+          timestamp: activityWhen(p.paidAt || p.createdAt, t, language, settings.timezone),
           type: 'payment',
         })
       }
     }
 
-    // Add overdue alert if applicable
     if (financeSummary.overdue > 0) {
       feed.push({
         id: 'overdue-auto',
-        text: `Outstanding overdue amount — ${formatShort(financeSummary.overdue)}`,
-        timestamp: 'Auto-detected by system',
+        text: t('homeV2.activity.overdue', { amount: formatShort(financeSummary.overdue) }),
+        timestamp: t('homeV2.activity.autoDetected'),
         type: 'overdue',
       })
     }
 
-    // Sort by most recent first (payments have timestamps)
     return feed.slice(0, 5)
-  }, [financeSummary, formatShort])
+  }, [financeSummary, formatShort, t, language, settings.timezone])
 
   return { items, isLoading: financeLoading }
 }

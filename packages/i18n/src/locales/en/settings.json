@@ -1885,6 +1885,9 @@
   "searchPlaceholder": "Search settings...",
   "privacyNote": "Only you can see your settings. EdForge keeps your data private, safe, and secure.",
   "privacyLearnMore": "Learn more",
+  "listFilters": {
+    "invalid": "Check the filters — one of them isn't valid."
+  },
   "audit": {
     "title": "Audit trail",
     "tabs": {

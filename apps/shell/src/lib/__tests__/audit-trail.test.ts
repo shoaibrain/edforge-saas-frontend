@@ -14,7 +14,13 @@ describe('validateAuditSearch', () => {
       from: '2026-11-01',
       to: '2026-11-24',
     })
-    expect(validateAuditSearch({ tab: 'people', school: '', person: 'someone', from: '1 Nov', to: 20261124 })).toEqual({})
+    expect(validateAuditSearch({ tab: 'people', school: '', person: 'someone', from: '1 Nov', to: 20261124 })).toStrictEqual({
+      tab: undefined,
+      school: undefined,
+      person: undefined,
+      from: undefined,
+      to: undefined,
+    })
   })
 })
 

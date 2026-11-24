@@ -14,10 +14,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 
 // ── Controlled state read by the hoisted mocks at render time ──────────────
 let rosterData: Array<Record<string, unknown>> = []
 let rosterLoading = false
+let rosterHasMore = false
 let summaryData: Record<string, unknown> | undefined
 let canDelete = true
 
@@ -86,7 +89,7 @@ vi.mock('../../hooks', () => ({
     error: null,
     refetch: vi.fn(),
     totalLoaded: rosterData.length,
-    hasMore: false,
+    hasMore: rosterHasMore,
     isFetchingNextPage: false,
     loadMore: vi.fn(),
     partial: false,
@@ -146,12 +149,16 @@ function renderPage() {
 beforeEach(() => {
   window.localStorage.clear()
   rosterLoading = false
+  rosterHasMore = false
   rosterData = []
   summaryData = undefined
   canDelete = true
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  resetSchoolContext()
+})
 
 describe('Staff Directory — ⑧ Attention Corner', () => {
   it('derives the warn signal from the roster and the info signal from the summary', () => {
@@ -223,5 +230,41 @@ describe('Staff Directory — ⑨ Selection Context Bar', () => {
     const deleteBtn = within(bar).getByRole('button', { name: /Archive selected/ })
     expect(deleteBtn.getAttribute('aria-disabled')).toBe('true')
     expect(deleteBtn.getAttribute('title')).toBe('Requires permission to archive staff')
+  })
+})
+
+describe('Staff Directory — counts by role', () => {
+  const tile = (label: string) => screen.getAllByRole('status').find((el) => el.getAttribute('aria-label')?.startsWith(`${label}:`)) as HTMLElement
+
+  it('shows no count by role while more of the roster is still on the server, and says why', () => {
+    rosterHasMore = true
+    rosterData = [makeStaff({ staffId: 'st-1' })]
+    summaryData = makeSummary({ active: 1 })
+    renderPage()
+    for (const label of ['stats.teachers', 'stats.supportStaff']) {
+      expect(tile(label).getAttribute('aria-label')).toBe(`${label}: —`)
+      expect(tile(label).textContent).toContain('stats.tags.countedWhenLoaded')
+      expect(tile(label).textContent).not.toContain('+')
+    }
+  })
+
+  it('counts the whole roster once it is loaded, with none yet for an empty role', () => {
+    rosterData = [makeStaff({ staffId: 'st-1' }), makeStaff({ staffId: 'st-2' })]
+    summaryData = makeSummary({ active: 2 })
+    renderPage()
+    expect(tile('stats.teachers').getAttribute('aria-label')).toBe('stats.teachers: 2')
+    expect(tile('stats.supportStaff').getAttribute('aria-label')).toBe('stats.supportStaff: 0')
+    expect(tile('stats.supportStaff').textContent).toContain('stats.tags.noneYet')
+    expect(tile('stats.supportStaff').textContent).not.toContain('+')
+  })
+})
+
+describe('Staff Directory — dates', () => {
+  it('shows the hire date in Bikram Sambat first, with the Gregorian date beneath', () => {
+    broadcastSchoolChange('school-1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+    rosterData = [makeStaff({ staffId: 'st-1', hireDate: '2026-01-15' })]
+    renderPage()
+    const bs = screen.getByText('2 Magh 2082')
+    expect(bs.nextElementSibling?.textContent).toBe('Jan 15, 2026')
   })
 })

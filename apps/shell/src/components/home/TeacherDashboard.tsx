@@ -24,8 +24,8 @@ import {
   useHomeTeacherSections,
   useSectionAttendanceItems,
   useTodayAttendance,
-  ATTENDANCE_THRESHOLD,
 } from '../../hooks/useHomeData'
+import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 import { useTranslation } from '@edforge/i18n'
 
 // ============================================================================
@@ -110,7 +110,7 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
           value: `${todayAttendanceRate.toFixed(1)}%`,
           iconSignature: 'metric_attendance',
           state: attendanceState,
-          meter: { pct: todayAttendanceRate, target: ATTENDANCE_THRESHOLD },
+          meter: { pct: todayAttendanceRate, target: LOW_ATTENDANCE_THRESHOLD },
           sub: t('homeV2.teacher.completionRate'),
         }
       : {

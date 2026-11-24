@@ -20,6 +20,8 @@ export const GLOBAL_ROLE_CHOICES: readonly GlobalRole[] = ['StandardUser', 'Tena
 export const INVITE_VALID_DAYS = 7
 export const LIST_PAGE_LIMIT = 100
 export const COUNT_PAGE_CAP = 5
+/** `GET /users` refuses a longer `search` (userListQuerySchema). */
+export const USER_SEARCH_MAX_LENGTH = 100
 
 // ============================================================================
 // URL STATE AND SERVER PARAMS
@@ -35,16 +37,37 @@ export interface AccessSearch {
   person?: string
 }
 
+/**
+ * Every key is returned, a dropped one as undefined: the router merges the
+ * raw URL params under what this returns, so a value left out would still
+ * reach the page and `GET /users`. Whether `school` is one of the tenant's
+ * schools is only known on the page (`knownSchool`).
+ */
 export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch {
-  const out: AccessSearch = {}
-  const q = normalizeServerSearch(typeof raw.q === 'string' || typeof raw.q === 'number' ? String(raw.q) : '')
-  if (q) out.q = q
-  if (ACCOUNT_STATUSES.includes(raw.account as AccountStatus)) out.account = raw.account as AccountStatus
-  if (GLOBAL_ROLES.includes(raw.role as GlobalRole)) out.role = raw.role as GlobalRole
-  if (typeof raw.school === 'string' && raw.school !== '') out.school = raw.school
-  if (raw.view === 'cards') out.view = 'cards'
-  if (typeof raw.person === 'string' && raw.person !== '') out.person = raw.person
-  return out
+  const text = typeof raw.q === 'string' || typeof raw.q === 'number' ? String(raw.q) : ''
+  return {
+    q: normalizeServerSearch(text.trim().slice(0, USER_SEARCH_MAX_LENGTH)),
+    account: ACCOUNT_STATUSES.includes(raw.account as AccountStatus) ? (raw.account as AccountStatus) : undefined,
+    role: GLOBAL_ROLES.includes(raw.role as GlobalRole) ? (raw.role as GlobalRole) : undefined,
+    school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
+    view: raw.view === 'cards' ? 'cards' : undefined,
+    person: typeof raw.person === 'string' && raw.person !== '' ? raw.person : undefined,
+  }
+}
+
+/** The school filter when it names one of the tenant's schools. */
+export function knownSchool(schoolId: string | undefined, schools: readonly { id: string }[]): string | undefined {
+  return schoolId && schools.some((s) => s.id === schoolId) ? schoolId : undefined
+}
+
+/**
+ * A list read the server refused for its filters: a 400 from the validation
+ * pipe (no domain code) or a `VALIDATION_ERROR`. It is not an outage, so the
+ * page asks for the filters to be checked rather than to try again.
+ */
+export function isFilterRefusal(err: unknown): boolean {
+  const { status, code } = readApiError(err)
+  return status === 400 && (code === undefined || code === 'VALIDATION_ERROR')
 }
 
 export const PERSON_DRAWER_ID = 'person-drawer'

@@ -193,6 +193,23 @@ export function formatSchoolDate(
   return parts.secondary ? `${parts.primary} · ${parts.secondary}` : parts.primary
 }
 
+/** The time of a timestamp in the school's zone, in the UI language: "8:55 AM", "८:५५ पूर्वाह्न". Empty for an unreadable value. */
+export function formatSchoolTime(
+  value: string | Date | null | undefined,
+  options: Pick<SchoolDateOptions, 'timeZone' | 'language'> = {},
+): string {
+  if (value == null || value === '') return ''
+  const at = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(at.getTime())) return ''
+  const locale = nepali(options.language) ? 'ne-NP' : 'en-US'
+  const timeZone = options.timeZone ?? workspace()?.timezone ?? undefined
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
+  } catch {
+    return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(at)
+  }
+}
+
 /** Both ends of a range in the school's calendar; null when either end is empty or unreadable. */
 export function schoolDateRangeParts(
   from: string | Date | null | undefined,

@@ -10,10 +10,11 @@
  * - Owed now ← student-accounts/summary, as on the Finance overview.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
+import { addIsoDays, schoolToday } from '@edforge/date-utils'
 
 vi.setConfig({ testTimeout: 15_000 })
 
@@ -22,9 +23,10 @@ vi.mock('@edforge/api-client', async (importOriginal) => ({
   apiGet: vi.fn(),
 }))
 
+const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
 }))
 
 vi.mock('framer-motion', () => {
@@ -271,5 +273,42 @@ describe('Home: Owed now', () => {
     expect(screen.queryByText('Owed now')).not.toBeInTheDocument()
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/academics/attendance/overview', expect.anything()))
     expect(mockGet).not.toHaveBeenCalledWith('/finance/schools/school-1/student-accounts/summary')
+  })
+})
+
+describe('Home: low attendance and the attention pill', () => {
+  const overdue = { ...(DEFAULTS['/finance/schools/school-1/dashboard/summary'] as object), overdue: 50000 }
+
+  it('counts students below 90% over the last 30 days, says that threshold, and View students opens the Students check', async () => {
+    serve({
+      '/academics/attendance/alerts': { alerts: [{ studentId: 'stu-1' }], totalAtRiskCount: 3, hasMore: true, lastEvaluatedKey: 'next' },
+      '/finance/schools/school-1/dashboard/summary': overdue,
+    })
+    renderHome()
+    await waitFor(() => expect(screen.getByTestId('attention-pill')).toHaveTextContent('1 attendance'), { timeout: 10_000 })
+    const pill = screen.getByTestId('attention-pill')
+    expect(pill).toHaveTextContent('1 finance')
+    expect(pill).toHaveTextContent('need attention')
+    const today = schoolToday('Asia/Kathmandu')
+    expect(mockGet).toHaveBeenCalledWith('/academics/attendance/alerts', {
+      schoolId: 'school-1',
+      academicYearId: 'year-1',
+      threshold: 90,
+      startDate: addIsoDays(today, -30),
+      endDate: today,
+      limit: 1,
+    })
+    fireEvent.click(pill)
+    expect(await screen.findByText('3 students below 90% attendance over the last 30 days')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'View students' }))
+    expect(navigate).toHaveBeenCalledWith({ href: '/academics/students?check=low_attendance' })
+  })
+
+  it('does not present a count the server could not finish as the total', async () => {
+    serve({ '/academics/attendance/alerts': { alerts: [], totalAtRiskCount: 1, hasMore: false, partial: true } })
+    renderHome()
+    await waitFor(() => expect(screen.getByTestId('attention-pill')).toHaveTextContent('1 attendance'), { timeout: 10_000 })
+    fireEvent.click(screen.getByTestId('attention-pill'))
+    expect(await screen.findByText('At least 1 student below 90% attendance over the last 30 days')).toBeInTheDocument()
   })
 })

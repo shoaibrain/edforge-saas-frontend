@@ -13,6 +13,7 @@ import { useParams, Link } from '@tanstack/react-router'
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { Avatar, Tabs, Button } from '@edforge/ui'
@@ -68,6 +69,7 @@ import {
     EmploymentHistory,
     GiveLoginDialog,
     LeaveManagement,
+    SchoolDate,
 } from '../../components/staff'
 import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { AccessChip } from '../../components/staff/AccessChip'
@@ -414,7 +416,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                         </div>
                         <div className="space-y-1">
                             <span className="text-xs text-[rgb(var(--text-tertiary))]">Hire Date</span>
-                            <p className="text-sm text-[rgb(var(--text-secondary))]">{formatDate(staff.hireDate)}</p>
+                            <p className="text-sm text-[rgb(var(--text-secondary))]"><SchoolDate value={staff.hireDate} /></p>
                         </div>
                         {staff.departmentName && (
                             <div className="space-y-1">
@@ -674,7 +676,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                                 <span className="text-sm text-[rgb(var(--text-secondary))]">Last Login</span>
                                 <span className="text-sm text-[rgb(var(--text-primary))]">
                                     {security?.lastLoginAt
-                                        ? new Date(security.lastLoginAt).toLocaleDateString()
+                                        ? formatDate(security.lastLoginAt)
                                         : 'Never'}
                                 </span>
                             </div>
@@ -699,7 +701,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin }: { staff: StaffR
                         </div>
                         <div className="flex items-center justify-between">
                             <span className="text-sm text-[rgb(var(--text-secondary))]">Hired</span>
-                            <span className="text-sm text-[rgb(var(--text-primary))]">{formatDate(staff.hireDate)}</span>
+                            <span className="text-right text-sm text-[rgb(var(--text-primary))]"><SchoolDate value={staff.hireDate} /></span>
                         </div>
                     </div>
                 </div>
@@ -1266,7 +1268,7 @@ function SecurityTab({
     canTerminate?: boolean
     onTerminateAll?: () => void
 }) {
-    const { t } = useTranslation('people')
+    const { t, i18n } = useTranslation('people')
     return (
         <motion.div
             variants={staggerChildren}
@@ -1322,7 +1324,7 @@ function SecurityTab({
                                         </p>
                                         <p className="text-xs text-[rgb(var(--text-secondary))]">
                                             {security?.passwordLastChangedAt
-                                                ? `Changed ${new Date(security.passwordLastChangedAt).toLocaleDateString()}`
+                                                ? `Changed ${formatDate(security.passwordLastChangedAt)}`
                                                 : 'Never changed'}
                                         </p>
                                     </div>
@@ -1417,7 +1419,7 @@ function SecurityTab({
                                         <div className="text-right">
                                             <p className="text-xs text-[rgb(var(--text-tertiary))]">Last active</p>
                                             <p className="text-sm text-[rgb(var(--text-secondary))]">
-                                                {new Date(session.lastActivityAt).toLocaleString()}
+                                                {formatDate(session.lastActivityAt)} · {formatSchoolTime(session.lastActivityAt, { language: i18n.language })}
                                             </p>
                                         </div>
                                     </div>

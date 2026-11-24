@@ -156,6 +156,7 @@
       "activeCount": "{{count}} सक्रिय",
       "active": "सक्रिय",
       "noneYet": "अहिलेसम्म छैन",
+      "countedWhenLoaded": "पूरा सूची लोड भएपछि गनिन्छ",
       "noAccess": "{{count}} पहुँच छैन"
     }
   },
