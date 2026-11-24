@@ -8,7 +8,7 @@
  * - Role assignment management
  */
 
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import { useParams, Link } from '@tanstack/react-router'
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -31,7 +31,6 @@ import {
     Clock,
     MapPin,
     Monitor,
-    MoreVertical,
     Smartphone,
     Tablet,
     Key,
@@ -70,6 +69,7 @@ import {
     GiveLoginDialog,
     LeaveManagement,
     SchoolDate,
+    StaffActionsMenu,
 } from '../../components/staff'
 import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
 import { AccessChip } from '../../components/staff/AccessChip'
@@ -219,61 +219,6 @@ function DeviceIcon({ deviceType }: { deviceType: string }) {
         default:
             return <Monitor className="w-4 h-4" />
     }
-}
-
-function StaffActionsDropdown({ onAssignToSchool, onGiveLogin }: { onAssignToSchool: () => void; onGiveLogin?: () => void }) {
-    const { t } = useTranslation('people')
-    const [open, setOpen] = useState(false)
-    const ref = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-        if (!open) return
-        const handleClickOutside = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) {
-                setOpen(false)
-            }
-        }
-        document.addEventListener('mousedown', handleClickOutside)
-        return () => document.removeEventListener('mousedown', handleClickOutside)
-    }, [open])
-
-    return (
-        <div className="relative" ref={ref}>
-            <button
-                onClick={() => setOpen(!open)}
-                className="p-2 rounded-lg hover:bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] transition-colors"
-                title={t('actions.actions')}
-            >
-                <MoreVertical className="w-5 h-5" />
-            </button>
-            {open && (
-                <div className="absolute right-0 top-full mt-1 w-48 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))] rounded-lg shadow-lg z-50 py-1">
-                    <button
-                        onClick={() => {
-                            onAssignToSchool()
-                            setOpen(false)
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] hover:text-[rgb(var(--text-primary))] transition-colors"
-                    >
-                        <Plus className="w-4 h-4" />
-                        {t('actions.assignToSchool')}
-                    </button>
-                    {onGiveLogin && (
-                        <button
-                            onClick={() => {
-                                onGiveLogin()
-                                setOpen(false)
-                            }}
-                            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-secondary))] hover:text-[rgb(var(--text-primary))] transition-colors"
-                        >
-                            <Key className="w-4 h-4" />
-                            {t('giveLogin.action')}
-                        </button>
-                    )}
-                </div>
-            )}
-        </div>
-    )
 }
 
 // ============================================================================
@@ -1578,7 +1523,13 @@ export default function StaffDetailPage() {
                         </div>
 
                         {/* Actions Menu */}
-                        <StaffActionsDropdown onAssignToSchool={() => setIsAssignModalOpen(true)} onGiveLogin={openGiveLogin} />
+                        <StaffActionsMenu
+                            label={t('actions.actions')}
+                            actions={[
+                                { id: 'assign', label: t('actions.assignToSchool'), icon: Plus, onSelect: () => setIsAssignModalOpen(true) },
+                                ...(openGiveLogin ? [{ id: 'give-login', label: t('giveLogin.action'), icon: Key, onSelect: openGiveLogin }] : []),
+                            ]}
+                        />
                     </div>
 
                     {/* Tabs — left-aligned (shared Tabs primitive) */}

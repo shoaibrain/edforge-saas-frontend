@@ -5,16 +5,15 @@
  * "Update Status" modal. Uses existing backend endpoints.
  */
 
-import { useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useTranslation } from '@edforge/i18n'
-import { useIsTenantAdmin } from '@edforge/abac'
+import { ABACContext, useIsTenantAdmin } from '@edforge/abac'
 import {
   History,
   Plus,
   ArrowRight,
   Calendar,
-  User as UserIcon,
 } from 'lucide-react'
 import type { EmploymentHistoryResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useStaffEmploymentHistory } from '../../hooks'
@@ -52,11 +51,28 @@ const staggerChildren = {
   },
 }
 
+interface KnownPerson {
+  email?: string
+  name?: string
+}
+
+/**
+ * The server records the recorder's email as `changedByName`. Only a name is
+ * shown: the email is matched against the people this page already has.
+ */
+function recorderName(changedBy: string | undefined, known: readonly KnownPerson[]): string | undefined {
+  if (!changedBy) return undefined
+  if (!changedBy.includes('@')) return changedBy
+  const email = changedBy.toLowerCase()
+  const name = known.find((person) => person.email?.toLowerCase() === email)?.name?.trim()
+  return name && !name.includes('@') ? name : undefined
+}
+
 // ============================================================================
 // TIMELINE ENTRY
 // ============================================================================
 
-function TimelineEntry({ entry, isLast }: { entry: EmploymentHistoryResponseDto; isLast: boolean }) {
+function TimelineEntry({ entry, isLast, recordedBy }: { entry: EmploymentHistoryResponseDto; isLast: boolean; recordedBy?: string }) {
   const { t } = useTranslation('people')
   const dotColor = STATUS_TIMELINE_COLORS[entry.newStatus] || 'bg-[rgb(var(--text-tertiary))]'
 
@@ -98,13 +114,11 @@ function TimelineEntry({ entry, isLast }: { entry: EmploymentHistoryResponseDto;
               <Calendar className="w-3 h-3" />
               {t('employmentHistory.effective', { date: formatDate(entry.effectiveDate) })}
             </span>
-            {entry.changedByName && (
-              <span className="flex items-center gap-1">
-                <UserIcon className="w-3 h-3" />
-                {entry.changedByName}
-              </span>
-            )}
-            <span>{t('employmentHistory.recorded', { date: formatDate(entry.createdAt) })}</span>
+            <span>
+              {recordedBy
+                ? t('employmentHistory.recordedBy', { date: formatDate(entry.createdAt), name: recordedBy })
+                : t('employmentHistory.recorded', { date: formatDate(entry.createdAt) })}
+            </span>
           </div>
         </div>
       </div>
@@ -120,7 +134,14 @@ export function EmploymentHistory({ staff }: { staff: StaffResponseDto }) {
   const { t } = useTranslation('people')
   const { data: history, isLoading } = useStaffEmploymentHistory(staff.staffId)
   const canChange = useIsTenantAdmin()
+  const me = useContext(ABACContext)?.user
   const [modalOpen, setModalOpen] = useState(false)
+
+  const newestFirst = useMemo(() => [...(history ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [history])
+  const known: KnownPerson[] = [
+    { email: me?.email, name: me?.name },
+    { email: staff.email, name: `${staff.firstName} ${staff.lastSurname}` },
+  ]
 
   return (
     <motion.div
@@ -159,7 +180,7 @@ export function EmploymentHistory({ staff }: { staff: StaffResponseDto }) {
               </div>
             ))}
           </div>
-        ) : !history || history.length === 0 ? (
+        ) : newestFirst.length === 0 ? (
           <div className="text-center py-16 bg-[rgb(var(--background-secondary))] rounded-xl border-2 border-dashed border-[rgb(var(--border-secondary))]">
             <History className="w-12 h-12 mx-auto mb-4 text-[rgb(var(--text-tertiary))] opacity-40" />
             <h4 className="font-medium text-[rgb(var(--text-secondary))] mb-2">{t('employmentHistory.emptyTitle')}</h4>
@@ -169,11 +190,12 @@ export function EmploymentHistory({ staff }: { staff: StaffResponseDto }) {
           </div>
         ) : (
           <div>
-            {history.map((entry, index) => (
+            {newestFirst.map((entry, index) => (
               <TimelineEntry
                 key={entry.historyId}
                 entry={entry}
-                isLast={index === history.length - 1}
+                isLast={index === newestFirst.length - 1}
+                recordedBy={recorderName(entry.changedByName, known)}
               />
             ))}
           </div>
