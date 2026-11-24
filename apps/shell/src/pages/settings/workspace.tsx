@@ -391,7 +391,6 @@ export default function WorkspaceSettingsPage() {
     queryFn: () => tenantService.getWorkspaceSettings(user!.tenantId),
     enabled: !!user?.tenantId,
     staleTime: 5 * 60 * 1000,
-    retry: 1,
   })
 
   // Update mutation — sends partial settings object. Lock violations come

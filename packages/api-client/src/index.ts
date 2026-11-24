@@ -208,7 +208,7 @@ export async function apiDelete<T>(
 
 // Re-export axios types consumers may need
 export type { AxiosError, AxiosInstance, AxiosRequestConfig }
-export { readApiError, isCode, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
+export { readApiError, isCode, isRefusal, isTransientError, retryTransient, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
 
 const unauthorizedHandlerInstalled = new WeakSet<AxiosInstance>()
 
