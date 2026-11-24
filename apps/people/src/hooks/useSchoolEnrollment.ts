@@ -4,8 +4,8 @@
  * overview show.
  */
 
-import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSchoolToday } from '@edforge/date-utils'
 import { apiGet } from '../lib/api'
 import { useCurrentAcademicYear } from './useAcademicYear'
 
@@ -13,16 +13,9 @@ interface DashboardOverview {
   enrollment: { totalEnrolled: number } | null
 }
 
-function todayISO(): string {
-  const now = new Date()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${m}-${d}`
-}
-
 export function useSchoolEnrolledTotal(schoolId: string | undefined) {
   const { data: year } = useCurrentAcademicYear(schoolId)
-  const date = useMemo(todayISO, [])
+  const date = useSchoolToday()
   return useQuery({
     queryKey: ['people', 'school-enrolled', schoolId, year?.yearId, date],
     queryFn: () =>

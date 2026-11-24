@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { addIsoDays, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useStudentAttendanceSummary, useStudentAttendance } from '../../../hooks/useAttendance'
 import { useStudentGrades, useCurrentAcademicYear } from '../../../hooks'
@@ -204,12 +205,8 @@ function TrendTooltip({ active, payload }: any) {
 
 function AttendanceTrendChart({ studentId }: { studentId: string }) {
   const { t: tAcad } = useTranslation('academics')
-  const thirtyDaysAgo = useMemo(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 30)
-    return d.toISOString().split('T')[0]
-  }, [])
-  const today = useMemo(() => new Date().toISOString().split('T')[0], [])
+  const today = useSchoolToday()
+  const thirtyDaysAgo = addIsoDays(today, -30)
 
   const { data: records, isLoading, error: trendError } = useStudentAttendance({
     studentId,
@@ -231,7 +228,7 @@ function AttendanceTrendChart({ studentId }: { studentId: string }) {
       const rate = totalDays > 0 ? (presentDays / totalDays) * 100 : 0
       return {
         date: record.date,
-        displayDate: new Date(record.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        displayDate: formatSchoolDate(record.date, 'monthDay', { calendar: 'gregorian' }),
         rate: Math.round(rate * 10) / 10,
         present: presentDays,
         total: totalDays,
@@ -308,12 +305,8 @@ function AttendanceTrendChart({ studentId }: { studentId: string }) {
 // ============================================================================
 
 function AttendanceDailyStrip({ studentId }: { studentId: string }) {
-  const thirtyDaysAgo = useMemo(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 30)
-    return d.toISOString().split('T')[0]
-  }, [])
-  const today = useMemo(() => new Date().toISOString().split('T')[0], [])
+  const today = useSchoolToday()
+  const thirtyDaysAgo = addIsoDays(today, -30)
 
   const { data: records } = useStudentAttendance({
     studentId,
@@ -330,14 +323,11 @@ function AttendanceDailyStrip({ studentId }: { studentId: string }) {
       }
     }
     const result: Array<{ date: string; label: string; status: string | null; isWeekend: boolean }> = []
-    const start = new Date(thirtyDaysAgo)
-    const end = new Date(today)
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const iso = d.toISOString().split('T')[0]
-      const dow = d.getDay()
+    for (let iso = thirtyDaysAgo; iso <= today; iso = addIsoDays(iso, 1)) {
+      const dow = new Date(`${iso}T00:00:00Z`).getUTCDay()
       result.push({
         date: iso,
-        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        label: formatSchoolDate(iso, 'monthDay', { calendar: 'gregorian' }),
         status: statusMap.get(iso) || null,
         isWeekend: dow === 0 || dow === 6,
       })

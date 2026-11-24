@@ -19,6 +19,7 @@ import { PortalAttendanceHero } from '../portal-shared/PortalAttendanceHero'
 import { PortalCalendarGrid } from '../portal-shared/PortalCalendarGrid'
 import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from './sections/AttendancePatterns'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // COMPONENT
@@ -169,8 +170,7 @@ function buildHeatmapDays(
 ): HeatmapDay[] {
   const [y, m] = yearMonth.split('-').map(Number)
   const daysInMonth = new Date(y, m, 0).getDate()
-  const today = new Date().toISOString().slice(0, 10)
-  const todayDate = new Date()
+  const today = schoolToday()
 
   const recordMap = new Map<string, string>()
   if (records) {
@@ -186,11 +186,10 @@ function buildHeatmapDays(
 
   const days: HeatmapDay[] = []
   for (let d = 1; d <= daysInMonth; d++) {
-    const dateObj = new Date(y, m - 1, d)
-    const dateStr = dateObj.toISOString().slice(0, 10)
-    const dow = dateObj.getDay()
+    const dateStr = `${yearMonth}-${String(d).padStart(2, '0')}`
+    const dow = new Date(`${dateStr}T00:00:00Z`).getUTCDay()
     const isWeekend = dow === 0 || dow === 6
-    const isFuture = dateObj > todayDate
+    const isFuture = dateStr > today
 
     let status: HeatmapStatus = 'none'
     if (isFuture) status = 'future'

@@ -32,6 +32,7 @@ import { optionValueToI18nKey } from './wizard/staff-wizard.utils'
 import { parseApiError } from '../../services/people.service'
 import { isLifecycleResult } from '../../services/staff.service'
 import { formatDate } from '../../lib/utils'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // CONSTANTS
@@ -109,7 +110,7 @@ function UpdateStatusModal({
     resolver: zodResolver(updateEmploymentStatusSchema),
     defaultValues: {
       employmentStatus: '' as UpdateEmploymentStatusDto['employmentStatus'],
-      effectiveDate: new Date().toISOString().split('T')[0],
+      effectiveDate: schoolToday(),
       reason: '',
       notes: '',
     },

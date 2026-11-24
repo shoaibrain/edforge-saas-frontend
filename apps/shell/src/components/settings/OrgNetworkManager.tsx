@@ -34,6 +34,7 @@ import {
 } from '@/hooks/useEducationOrgs'
 import { useModalState } from '@/hooks/useModalState'
 import { OrgNetworkForm } from './OrgNetworkForm'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // PURPOSE BADGE
@@ -116,7 +117,7 @@ function MemberPanel({ network }: { network: NetworkResponseDto }) {
           networkId: network.id,
           memberEducationOrganizationId: selectedOrgId,
           memberType: selectedOrgType,
-          beginDate: new Date().toISOString().split('T')[0],
+          beginDate: schoolToday(),
         },
       },
       {

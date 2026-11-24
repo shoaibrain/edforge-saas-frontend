@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from "react";
+import { Fragment } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Menu,
@@ -18,7 +18,8 @@ import { Avatar } from "@edforge/ui";
 import { AnimatedIcon } from "@edforge/ui/motion";
 import { normalizePlatformLanguage, useTranslation } from "@edforge/i18n";
 import { getGreeting } from "../../lib/greeting";
-import { adToBS, formatBSLong } from "@edforge/date-utils";
+import { formatSchoolDate, schoolToday } from "@edforge/date-utils";
+import { useSettings } from "../../lib/shell-context";
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { SchoolSwitcher } from "./SchoolSwitcher";
@@ -176,28 +177,17 @@ function AppearanceToggle() {
 
 function HomeTopbarCenter() {
   const user = useAuthStore((s) => s.user);
-  const { t } = useTranslation("dashboard");
+  const { t, i18n } = useTranslation("dashboard");
+  const settings = useSettings();
 
   const firstName = user?.displayName || user?.name?.split(" ")[0];
   const greeting = getGreeting(firstName, t);
 
-  const dateDisplay = useMemo(() => {
-    const now = new Date();
-
-    const bs = adToBS(now);
-    const bsPart = bs ? `${formatBSLong(bs)} BS` : "";
-
-    // Gregorian date
-    const gregPart = now.toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
-
-    const parts = [bsPart, gregPart].filter(Boolean);
-    return parts.join(" · ");
-  }, []);
+  const dateDisplay = formatSchoolDate(schoolToday(settings.timezone), "weekday", {
+    calendar: settings.calendarSystem,
+    language: i18n.language,
+    secondary: true,
+  });
 
   return (
     <div className="flex items-center gap-0 min-w-0">
