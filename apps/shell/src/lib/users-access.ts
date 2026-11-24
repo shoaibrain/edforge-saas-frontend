@@ -3,6 +3,7 @@
  * it sends, the pulse-band counts and what each account row says.
  */
 
+import type { MouseEvent } from 'react'
 import { isCode } from '@edforge/api-client/errors'
 import { normalizeServerSearch } from '@edforge/ui'
 import type { AbacSchoolRole, AccountStatus } from '@aibrains/shared-types'
@@ -27,6 +28,8 @@ export interface AccessSearch {
   role?: GlobalRole
   school?: string
   view?: 'cards'
+  /** The person open in the drawer. */
+  person?: string
 }
 
 export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch {
@@ -37,7 +40,16 @@ export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch
   if (GLOBAL_ROLES.includes(raw.role as GlobalRole)) out.role = raw.role as GlobalRole
   if (typeof raw.school === 'string' && raw.school !== '') out.school = raw.school
   if (raw.view === 'cards') out.view = 'cards'
+  if (typeof raw.person === 'string' && raw.person !== '') out.person = raw.person
   return out
+}
+
+export const PERSON_DRAWER_ID = 'person-drawer'
+
+/** A row or card click opens the drawer, unless it landed on one of the row's own controls. */
+export function openUnlessControl(event: MouseEvent<HTMLElement>, open: () => void) {
+  if ((event.target as HTMLElement).closest('button, a, input, label, [role="menu"], [role="menuitem"]')) return
+  open()
 }
 
 export function hasFilters(search: AccessSearch): boolean {

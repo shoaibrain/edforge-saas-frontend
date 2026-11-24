@@ -108,7 +108,10 @@ describe('filters → GET /users params', () => {
       school: 'school-hill',
       view: 'cards',
     })
+    expect(validateAccessSearch({ person: 'user-a' })).toEqual({ person: 'user-a' })
+    expect(validateAccessSearch({ person: '' })).toEqual({})
     expect(hasFilters({ view: 'cards' })).toBe(false)
+    expect(hasFilters({ person: 'user-a' })).toBe(false)
     expect(hasFilters({ school: 'school-hill' })).toBe(true)
   })
 })
