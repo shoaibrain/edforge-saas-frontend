@@ -80,3 +80,18 @@ export async function getSchoolGrades(schoolId: string): Promise<string[]> {
   const school = await apiGet<{ enabledGradeLevels?: unknown[] }>(`/schools/${schoolId}`)
   return Array.isArray(school.enabledGradeLevels) ? school.enabledGradeLevels.map(String) : []
 }
+
+export interface CloseYearResult {
+  closed: number
+  alreadyClosed: number
+  errors: number
+}
+
+/**
+ * Ends every enrollment still open in the year on its last day. A second run
+ * skips the ones already closed, so it is how errors are retried.
+ * POST /academics/schools/:schoolId/years/:yearId/enrollments/close-year
+ */
+export function closeYearEnrollments(schoolId: string, yearId: string, lastDayOfSchool: string): Promise<CloseYearResult> {
+  return apiPost<CloseYearResult>(`/academics/schools/${schoolId}/years/${yearId}/enrollments/close-year`, { lastDayOfSchool })
+}

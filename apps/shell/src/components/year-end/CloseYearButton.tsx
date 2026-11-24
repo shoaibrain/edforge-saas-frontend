@@ -11,9 +11,10 @@ export interface CloseYearButtonProps {
   schoolId: string
   year: YearOption
   years: readonly YearOption[]
+  calendarSystem: string
 }
 
-export function CloseYearButton({ schoolId, year, years }: CloseYearButtonProps) {
+export function CloseYearButton({ schoolId, year, years, calendarSystem }: CloseYearButtonProps) {
   const { t } = useTranslation('settings')
   const grades = useResourcePermissions('grades', schoolId)
   const enrollment = useResourcePermissions('enrollment', schoolId)
@@ -25,7 +26,17 @@ export function CloseYearButton({ schoolId, year, years }: CloseYearButtonProps)
         <Flag className="h-3.5 w-3.5" aria-hidden="true" />
         {t('yearEnd.open')}
       </Button>
-      {open && <YearEndFlow schoolId={schoolId} year={year} years={years} canPromote={grades.edit} onClose={() => setOpen(false)} />}
+      {open && (
+        <YearEndFlow
+          schoolId={schoolId}
+          year={year}
+          years={years}
+          calendarSystem={calendarSystem}
+          canPromote={grades.edit}
+          canClose={enrollment.edit}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   )
 }

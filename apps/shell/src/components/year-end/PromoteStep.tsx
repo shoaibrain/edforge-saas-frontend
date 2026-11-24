@@ -27,6 +27,7 @@ export interface YearOption {
   id: string
   name: string
   status: string
+  endDate?: string
 }
 
 interface GradeOutcome {
