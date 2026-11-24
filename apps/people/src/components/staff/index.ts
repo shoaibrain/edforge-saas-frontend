@@ -11,6 +11,7 @@ export { BulkDeleteStaffModal, type BulkDeleteStaffModalProps } from './BulkDele
 export { StaffWizard } from './wizard'
 export { StaffTable } from './StaffTable'
 export { StaffDrawer } from './StaffDrawer'
+export { StaffActionsMenu } from './StaffActionsMenu'
 export { StaffStatusBadge } from './StaffStatusBadge'
 export { StaffRoleBadge, getRoleLabel } from './StaffRoleBadge'
 export { StaffRoleChip } from './StaffRoleChip'

@@ -36,6 +36,7 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
   const [step, setStep] = useState<'choose' | 'preview'>('choose')
   const [status, setStatus] = useState<EmploymentStatus | null>(null)
   const [date, setDate] = useState(today)
+  const [dateMissing, setDateMissing] = useState(false)
   const [reason, setReason] = useState('')
   const [notes, setNotes] = useState('')
   const [allowed, setAllowed] = useState(() => allowedNextStatuses(staff.employmentStatus))
@@ -46,6 +47,12 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
   const when = (day: string) => format(day, 'medium', { secondary: true })
   const plan = step === 'preview' ? preview.data : undefined
   const busy = update.isPending
+  // The server's day is UTC's (B25): ahead of UTC, a change dated the school's today comes back scheduled.
+  const warnings = !plan?.scheduled
+    ? []
+    : plan.effectiveDate === today
+      ? [t('lifecycle.plan.serverDayBehind')]
+      : [t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })]
 
   const requestFor = (effectiveDate: string): UpdateEmploymentStatusDto => ({
     employmentStatus: status as EmploymentStatus,
@@ -126,14 +133,18 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
               emptyMessage={t('lifecycle.noStatus')}
               options={allowed.map((s) => ({ value: s, label: statusLabel(t, s) }))}
             />
-            <DateInput
-              id="lifecycle-date"
-              label={t('lifecycle.fields.date')}
-              value={date}
-              onChange={setDate}
-              calendarSystem={calendar}
-              today={today}
-            />
+            <Field label={t('lifecycle.fields.date')} required controlId="lifecycle-date" error={dateMissing ? t('lifecycle.pickDate') : undefined}>
+              <DateInput
+                id="lifecycle-date"
+                value={date}
+                onChange={(day) => {
+                  setDate(day)
+                  setDateMissing(false)
+                }}
+                calendarSystem={calendar}
+                today={today}
+              />
+            </Field>
             <Field label={t('lifecycle.fields.reason')} helperText={t('lifecycle.reasonHelp')}>
               <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} />
             </Field>
@@ -143,7 +154,7 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
           </div>
           <ModalFooter>
             <Button variant="outline" onClick={onClose}>{t('actions.cancel')}</Button>
-            <Button onClick={() => runPreview(date)} disabled={!status || !date}>{t('lifecycle.preview')}</Button>
+            <Button onClick={() => (date ? runPreview(date) : setDateMissing(true))} disabled={!status}>{t('lifecycle.preview')}</Button>
           </ModalFooter>
         </>
       ) : (
@@ -155,7 +166,7 @@ export function EmploymentStatusDialog({ staff, onClose }: EmploymentStatusDialo
           failed={{ message: t('lifecycle.plan.failed'), retryLabel: t('lifecycle.plan.retry'), onRetry: () => runPreview(date) }}
           lines={plan ? planLines(plan, { t, schoolName: (id) => schoolMap.get(id), formatDate: when }) : []}
           empty={t('lifecycle.plan.empty')}
-          warnings={plan?.scheduled ? [t('lifecycle.plan.scheduled', { date: when(plan.effectiveDate) })] : []}
+          warnings={warnings}
           refusal={alert}
           confirm={
             plan && takesAccess(plan)

@@ -51,6 +51,27 @@ describe('Select', () => {
     expect(trigger.textContent).toContain('High School')
   })
 
+  it('closes the moment an option is chosen, so no list is left over the next field', async () => {
+    const user = userEvent.setup()
+    render(<SelectHarness />)
+
+    await user.click(screen.getByRole('button', { name: /School type/ }))
+    await user.click(screen.getByRole('option', { name: /Elementary/ }))
+
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.queryByRole('option')).toBeNull()
+  })
+
+  it('draws the open list on an opaque surface above the fields after it', async () => {
+    const user = userEvent.setup()
+    render(<SelectHarness />)
+
+    await user.click(screen.getByRole('button', { name: /School type/ }))
+    const classes = screen.getByRole('listbox').className.split(/\s+/)
+    expect(classes).toContain('bg-[rgb(var(--background-elevated))]')
+    expect(classes).toContain('z-50')
+  })
+
   it('sizes the dropdown panel to its content, not the trigger width', async () => {
     // Guards the narrow-trigger truncation bug: a fit-content trigger (e.g. the
     // wizard "Address Type" select) must not clip option labels. The panel grows

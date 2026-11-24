@@ -754,6 +754,7 @@
     "emptyDescription": "No employment status changes have been recorded yet. Click \"Update Status\" to record a change.",
     "effective": "Effective {{date}}",
     "recorded": "Recorded {{date}}",
+    "recordedBy": "Recorded {{date}} by {{name}}",
     "fields": {
       "notes": "Notes",
       "reasonLabel": "Reason:"
@@ -855,6 +856,7 @@
       "notes": "Notes"
     },
     "pickStatus": "Choose a status",
+    "pickDate": "Pick the day it starts",
     "noStatus": "No other status is allowed from here.",
     "reasonHelp": "Kept in the employment history.",
     "preview": "See what happens",
@@ -872,7 +874,8 @@
       "failed": "Couldn't work out what this changes.",
       "retry": "Try again",
       "empty": "Only the employment status changes. Access stays as it is.",
-      "scheduled": "Nothing changes until {{date}}. The change runs that day by itself."
+      "scheduled": "Nothing changes until {{date}}. The change runs that day by itself.",
+      "serverDayBehind": "The server's day hasn't turned yet; this will run in a few hours. Pick yesterday to apply now."
     },
     "effect": {
       "end_assignment": "{{role}} at {{school}} ends on {{date}}",

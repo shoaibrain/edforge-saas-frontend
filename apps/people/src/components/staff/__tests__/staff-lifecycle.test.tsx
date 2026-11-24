@@ -140,6 +140,48 @@ describe('EmploymentStatusDialog', () => {
     expect(mock(apiPatch).mock.calls.at(-1)).toEqual(['/staff/staff-1/employment-status', { employmentStatus: 'resigned', effectiveDate: LATER }])
   })
 
+  it('a change the server plans for the school\'s today explains that its day has not turned yet', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ scheduled: true, effects: [{ kind: 'end_sessions' }] }) })
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'Resigned')
+    expect(await within(dialog).findByText("The server's day hasn't turned yet; this will run in a few hours. Pick yesterday to apply now.")).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Nothing changes until/)).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: `Schedule for ${when(TODAY)}` })).toBeInTheDocument()
+  })
+
+  it('closes the status list on choosing, so a click on the date field cannot pick another status', async () => {
+    const user = userEvent.setup()
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
+    const statusField = within(dialog).getByRole('button', { name: /New status/ })
+
+    await user.click(statusField)
+    await user.click(screen.getByRole('option', { name: 'On Leave' }))
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    await user.click(within(dialog).getByLabelText(/From/))
+    expect(statusField).toHaveTextContent('On Leave')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+  })
+
+  it('a cleared date asks for the day it starts instead of doing nothing', async () => {
+    const user = userEvent.setup()
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
+
+    await user.click(within(dialog).getByRole('button', { name: /New status/ }))
+    await user.click(screen.getByRole('option', { name: 'Resigned' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Clear date' }))
+    await user.click(within(dialog).getByRole('button', { name: 'See what happens' }))
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Pick the day it starts')
+    expect(apiPatch).not.toHaveBeenCalled()
+    expect(within(dialog).getByRole('button', { name: 'See what happens' })).toBeInTheDocument()
+  })
+
   it('Back from the preview writes nothing', async () => {
     const user = userEvent.setup()
     mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan() })
