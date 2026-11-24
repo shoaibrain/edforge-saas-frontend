@@ -3,6 +3,7 @@
  * returns in `response.data.code` (finance-errors.ts). Only codes listed
  * here are translated; any other refusal shows the server's own message.
  */
+import { readApiError } from '@edforge/api-client/errors'
 import { extractApiErrorBody, extractApiErrorCode } from './api-validation-errors'
 
 export const FINANCE_ERROR_KEYS: Readonly<Record<string, string>> = {
@@ -74,4 +75,17 @@ export function financeErrorMessage(err: unknown, t: (key: string) => string): s
  */
 export function paidDateRefusal(err: unknown, t: (key: string) => string): string | null {
   return extractApiErrorCode(err) === 'PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF' ? financeErrorMessage(err, t) : null
+}
+
+/** Why one invoice of a cancel run was not cancelled, in plain words. */
+export function cancelRefusal(err: unknown, t: (key: string) => string): string {
+  const known = financeErrorMessage(err, t)
+  if (known) return known
+  const { status, code } = readApiError(err)
+  if (code === 'INVOICE_STATUS_TRANSITION') return t('financeErrors.cancelRefused.statusChanged')
+  if (code === 'ACCOUNT_MISSING_FOR_POSTED_INVOICE') return t('financeErrors.cancelRefused.accountMissing')
+  if (status === 403) return t('financeErrors.cancelRefused.notAllowed')
+  if (status === 404) return t('financeErrors.cancelRefused.gone')
+  if (status === 409) return t('financeErrors.cancelRefused.changed')
+  return t('financeErrors.cancelRefused.failed')
 }

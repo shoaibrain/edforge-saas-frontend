@@ -5,9 +5,9 @@ import { HistoricalRecordBanner } from '../HistoricalRecordBanner'
 import type { HistoricalStudent } from '../../../../types/wave1'
 
 vi.mock('../../../../hooks/useSchool', () => ({
-  useAcademicYears: () => ({ data: [{ yearId: 'ay-82', name: '2082' }, { yearId: 'ay-83', name: '2083' }] }),
+  useAcademicYears: () => ({ data: [{ yearId: 'ay-82', name: '2082' }, { yearId: 'ay-83', name: '2083-academic-year' }] }),
 }))
-vi.mock('@edforge/date-utils', () => ({ useSchoolDate: () => ({ format: (day: string) => `day ${day}` }) }))
+vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), useSchoolDate: () => ({ format: (day: string) => `day ${day}` }) }))
 
 const record: HistoricalStudent = {
   historical: true,

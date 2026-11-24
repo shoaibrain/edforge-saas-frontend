@@ -7,7 +7,9 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button, DateInput, Field, InlineAlert, Input, Modal, ModalFooter, Select } from '@edforge/ui'
+import type { AcademicYearForLabel } from '@edforge/date-utils'
 import { useReEnrollStudent } from '../../../hooks/useEnrollments'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { studentRefusal } from '../../../lib/student-refusals'
 import { gradeName } from '../curriculum/labels'
 
@@ -19,7 +21,7 @@ export interface ReEnrollDialogProps {
   studentId: string
   name: string
   schoolId: string
-  year: { yearId: string; name: string }
+  year: { yearId: string } & AcademicYearForLabel
   grades: readonly string[]
   grade: string
   startDate: string
@@ -32,6 +34,7 @@ export interface ReEnrollDialogProps {
 
 export function ReEnrollDialog({ studentId, name, schoolId, year, grades, grade: initialGrade, startDate, today, calendarSystem, t, onClose, onDone }: ReEnrollDialogProps) {
   const reEnroll = useReEnrollStudent()
+  const yearName = useYearLabel()(year)
   const [grade, setGrade] = useState(initialGrade)
   const [date, setDate] = useState(startDate)
   const [school, setSchool] = useState('')
@@ -43,7 +46,7 @@ export function ReEnrollDialog({ studentId, name, schoolId, year, grades, grade:
       { schoolId, yearId: year.yearId, studentId, body: { gradeLevel: grade, entryDate: date, enrollmentType: 'returning', ...(school.trim() && { previousSchoolName: school.trim() }) } },
       {
         onSuccess: () => {
-          toast.success(t('school.students.reEnroll.done', { name, grade: gradeName(grade, t), year: year.name }))
+          toast.success(t('school.students.reEnroll.done', { name, grade: gradeName(grade, t), year: yearName }))
           onDone(studentId)
         },
         onError: (err) => setRefusal(studentRefusal(err, t).text),
@@ -52,7 +55,7 @@ export function ReEnrollDialog({ studentId, name, schoolId, year, grades, grade:
   }
 
   return (
-    <Modal open onClose={() => !reEnroll.isPending && onClose()} title={t('school.students.reEnroll.title', { name })} description={t('school.students.reEnroll.body', { year: year.name })} size="md">
+    <Modal open onClose={() => !reEnroll.isPending && onClose()} title={t('school.students.reEnroll.title', { name })} description={t('school.students.reEnroll.body', { year: yearName })} size="md">
       <div className="flex flex-col gap-4">
         <Select
           label={t('school.students.csv.grade')}

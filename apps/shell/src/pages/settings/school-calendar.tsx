@@ -97,7 +97,7 @@ function formatDrawerDate(dateStr: string, calendarSystem: string, locale: strin
   const bs = calendarSystem === 'bikram_sambat' ? adToBS(date) : null
   if (bs) {
     const bsMonth = bsMonthNames[bs.month - 1] || ''
-    const bsPrimary = `${dayOfWeek}, ${bsMonth} ${bs.day}, ${bs.year} BS`
+    const bsPrimary = `${dayOfWeek}, ${bs.day} ${bsMonth} ${bs.year} BS`
     const adSecondary = date.toLocaleDateString(isNepali ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     return `${bsPrimary} — ${adSecondary}`
   }

@@ -12,19 +12,22 @@ const SCHOOL = '11111111-1111-1111-1111-111111111111'
 const navigate = vi.fn()
 const createSection = vi.fn()
 const updateSection = vi.fn()
-const backendPending = vi.fn()
 const apiGet = vi.fn()
 const apiPost = vi.fn()
 const never = () => new Promise(() => {})
 
-let closeOn = false
-vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useAcadFlag: () => closeOn }))
+let flags: Record<string, boolean> = {}
+let canDelete = true
+vi.mock('@edforge/abac', async () => ({
+  ...(await vi.importActual<object>('@edforge/abac')),
+  useAcadFlag: (flag: string) => flags[flag] ?? false,
+  useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: canDelete }),
+}))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...args: unknown[]) => backendPending(...args) }))
 vi.mock('../../../../lib/api', () => ({
   api: {},
   apiGet: (...args: unknown[]) => apiGet(...args),
@@ -58,7 +61,7 @@ vi.mock('../../../../hooks/useSections', () => ({
   useUpdateSection: () => ({ mutateAsync: updateSection, isPending: false }),
 }))
 vi.mock('../../../../hooks/useSchool', () => ({
-  useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active' }] }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083-academic-year', isCurrent: true, status: 'active' }] }),
   useGradingPeriods: () => ({ data: [] }),
 }))
 vi.mock('../../../../hooks/useStaff', async () => ({
@@ -125,6 +128,7 @@ const checks = () => screen.getByRole('list', { name: 'Checks' })
 describe('ClassroomFormPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    flags = {}
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
     apiPost.mockResolvedValue({ errors: [], warnings: [] })
     serverReads()
@@ -133,6 +137,8 @@ describe('ClassroomFormPage', () => {
   it('starts in the current year and checks the draft on the server once a course is chosen', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
+    expect(screen.getByRole('button', { name: /Academic year/ })).toHaveTextContent('2083 (current)')
+    expect(document.body).not.toHaveTextContent('academic-year')
     expect(within(checks()).getByText('The year takes new classrooms')).toBeInTheDocument()
     expect(within(checks()).getByText('The school-wide check runs once a course is chosen')).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /Retired course/ })).toBeNull()
@@ -159,7 +165,6 @@ describe('ClassroomFormPage', () => {
       identifier: 'Science 7 A',
       excludeSectionId: undefined,
     })
-    expect(backendPending).not.toHaveBeenCalled()
   })
 
   it('shows a clash only the server knows about and blocks saving into it', async () => {
@@ -434,6 +439,27 @@ describe('ClassroomFormPage', () => {
     expect(await screen.findByText('Discard this classroom?')).toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
   })
+
+  it('has no daily-register toggle while acadRegisterSections is off', () => {
+    render(<ClassroomFormPage mode="create" />)
+    expect(screen.queryByRole('switch', { name: /Daily register/ })).not.toBeInTheDocument()
+  })
+
+  it('with acadRegisterSections on, saves the daily-register toggle', async () => {
+    flags = { acadRegisterSections: true }
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await startScience(user)
+    await choose(user, /^Teacher of record/, 'Anita Gurung')
+    const toggle = screen.getByRole('switch', { name: /Daily register/ })
+    expect(screen.getByText('This classroom takes the daily register.')).toBeInTheDocument()
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await user.click(toggle)
+    await user.click(screen.getByRole('button', { name: 'Suggest free times' }))
+    await user.click(screen.getByRole('button', { name: 'Create classroom' }))
+    await waitFor(() => expect(createSection).toHaveBeenCalledTimes(1))
+    expect(createSection.mock.calls[0][0]).toMatchObject({ courseId: 'c-sci', keepsDailyRegister: true })
+  })
 })
 
 const stored: SectionWave1 = {
@@ -470,6 +496,8 @@ const impact = (over: Record<string, unknown> = {}) => ({
 describe('ClassroomFormPage, edit', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    flags = {}
+    canDelete = true
     updateSection.mockResolvedValue(stored)
     apiPost.mockResolvedValue({ errors: [], warnings: [] })
     serverReads()
@@ -483,7 +511,8 @@ describe('ClassroomFormPage, edit', () => {
     expect(screen.getByRole('textbox', { name: 'Academic year' })).toHaveTextContent('2083')
     expect(screen.getByRole('textbox', { name: 'Runs for' })).toHaveTextContent('Full year')
     expect(screen.queryByRole('button', { name: /^Course/ })).toBeNull()
-    expect(screen.getByText(/Attendance and marks for its 20 students belong to Science 7 in 2083/)).toBeInTheDocument()
+    expect(screen.getByText(/Attendance and marks for its 20 students belong to Science 7 in 2083\./)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('academic-year')
     expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('7A')
     expect(apiGet).not.toHaveBeenCalledWith('/academics/sections/sci-7a/impact', expect.anything())
 
@@ -619,22 +648,62 @@ describe('ClassroomFormPage, edit', () => {
   })
 
   it('hides Close while closing is switched off (acadSectionClosedLock)', () => {
-    closeOn = false
-    render(<ClassroomFormPage mode="edit" section={{ ...stored, currentEnrollment: 0 }} />)
+    render(<ClassroomFormPage mode="edit" section={stored} />)
     expect(screen.queryByRole('button', { name: 'Close classroom' })).not.toBeInTheDocument()
   })
 
-  it('with the flag on, lets a classroom close only once its students have moved', async () => {
-    closeOn = true
+  it('with the flag on, Close opens the classroom’s close step, students and all', async () => {
+    flags = { acadSectionClosedLock: true }
     const user = userEvent.setup()
-    const { unmount } = render(<ClassroomFormPage mode="edit" section={stored} />)
-    expect(screen.getByText(/First move its 20 students to another Science 7 classroom/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Close classroom' })).toBeDisabled()
-    unmount()
-
-    render(<ClassroomFormPage mode="edit" section={{ ...stored, currentEnrollment: 0 }} />)
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    expect(screen.getByText('Ends the classroom on a date and keeps all of its history. You choose where its students go.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Close classroom' }))
-    expect(backendPending).toHaveBeenCalledWith('Close classroom', ['POST /academics/sections/:id/close'], { everyClick: true })
-    closeOn = false
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/sci-7a', search: { mode: 'close' } })
+  })
+
+  it('asks before leaving unsaved changes for the close step', async () => {
+    flags = { acadSectionClosedLock: true }
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    await choose(user, /^Teacher of record/, 'Sita Sharma')
+    await user.click(screen.getByRole('button', { name: 'Close classroom' }))
+    expect(navigate).not.toHaveBeenCalled()
+    await user.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/sci-7a', search: { mode: 'close' } })
+  })
+
+  it('offers no Close to people who may not delete classrooms', () => {
+    flags = { acadSectionClosedLock: true }
+    canDelete = false
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    expect(screen.queryByRole('button', { name: 'Close classroom' })).not.toBeInTheDocument()
+  })
+
+  it('offers no Close on a classroom that is already closed', () => {
+    flags = { acadSectionClosedLock: true }
+    render(<ClassroomFormPage mode="edit" section={{ ...stored, status: 'closed' }} />)
+    expect(screen.queryByRole('button', { name: 'Close classroom' })).not.toBeInTheDocument()
+  })
+
+  it('with acadRegisterSections on, reads the stored toggle and lists a change to it', async () => {
+    flags = { acadRegisterSections: true }
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={{ ...stored, keepsDailyRegister: true }} />)
+    const toggle = screen.getByRole('switch', { name: /Daily register/ })
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await user.click(toggle)
+    expect(changeRow('Daily register')).toHaveTextContent('was Yesnow No')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(updateSection).toHaveBeenCalledTimes(1))
+    expect(updateSection.mock.calls[0][0].data.keepsDailyRegister).toBe(false)
+  })
+
+  it('sends no daily-register value while acadRegisterSections is off', async () => {
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={{ ...stored, keepsDailyRegister: true }} />)
+    await choose(user, /^Teacher of record/, 'Sita Sharma')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(updateSection).toHaveBeenCalledTimes(1))
+    expect(updateSection.mock.calls[0][0].data).not.toHaveProperty('keepsDailyRegister')
   })
 })

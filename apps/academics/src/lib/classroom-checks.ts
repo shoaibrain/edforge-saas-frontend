@@ -6,7 +6,6 @@
  * `classrooms.page.checks`, or the server issue to word, so the list can be
  * tested without translations.
  */
-import { backendPending, type PendingEndpoint } from './backend-pending'
 import type { SectionRuleIssue } from '../types/wave1'
 import {
   TEACHER_LOAD_LIMIT,
@@ -292,20 +291,4 @@ function withServer(checks: ClassroomCheck[], server: ServerSectionRules): Class
   }
   if (issues.length === 0) out.push({ id: 'server', status: 'ok', key: 'serverOk' })
   return out
-}
-
-/** What the classroom pages still wait on from the backend, by feature. */
-export const CLASSROOM_PENDING = {
-  close: {
-    label: 'Close classroom',
-    endpoints: ['POST /academics/sections/:id/close'],
-  },
-} satisfies Record<string, { label: string; endpoints: PendingEndpoint[] }>
-
-export type ClassroomPendingFeature = keyof typeof CLASSROOM_PENDING
-
-export function classroomBackendPending(feature: ClassroomPendingFeature, opts?: { everyClick?: boolean }): void {
-  const { label, endpoints } = CLASSROOM_PENDING[feature]
-  if (opts) backendPending(label, endpoints, opts)
-  else backendPending(label, endpoints)
 }

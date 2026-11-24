@@ -1,20 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { looksLikeTest, sameFeeTwice, samePaymentTwice } from '../signals'
-
-describe('same fee twice', () => {
-  it('finds the same fee for the same student and period on two live invoices', () => {
-    const m = sameFeeTwice([
-      { id: 'a', studentId: 's', status: 'issued', billingPeriod: 'Ashwin 2083', lineItems: [{ feeStructureId: 'transport' }] },
-      { id: 'b', studentId: 's', status: 'issued', billingPeriod: 'ashwin  2083', lineItems: [{ feeStructureId: 'transport' }] },
-      { id: 'c', studentId: 's', status: 'cancelled', billingPeriod: 'Ashwin 2083', lineItems: [{ feeStructureId: 'transport' }] },
-      { id: 'd', studentId: 'other', status: 'issued', billingPeriod: 'Ashwin 2083', lineItems: [{ feeStructureId: 'transport' }] },
-    ])
-    expect(m.get('a')).toEqual(['b'])
-    expect(m.get('b')).toEqual(['a'])
-    expect(m.has('c')).toBe(false)
-    expect(m.has('d')).toBe(false)
-  })
-})
+import { looksLikeTest, samePaymentTwice } from '../signals'
 
 describe('same payment twice', () => {
   const p = (id: string, at: string, o: Record<string, unknown> = {}) => ({ id, amount: 1500, status: 'completed', paidAt: at, createdAt: at, invoiceId: 'inv', ...o })

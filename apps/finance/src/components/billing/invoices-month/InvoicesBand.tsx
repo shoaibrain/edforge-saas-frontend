@@ -75,7 +75,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
       sub: billed > 0 ? `${m.percent}%` : undefined,
       now: m.key === p.currentMonthKey,
       later: m.key > p.currentMonthKey,
-      ariaLabel: k('strip.aria', { month: name, billed: p.money(billed), percent: m.percent }),
+      ariaLabel: k(p.by === 'due' ? 'strip.aria' : 'strip.ariaIssued', { month: name, billed: p.money(billed), percent: m.percent }),
     }
   })
 
@@ -137,7 +137,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
           months={months}
           value={picked?.key ?? null}
           onChange={p.onMonth}
-          label={k('strip.label')}
+          label={p.by === 'due' ? k('strip.label') : k('strip.labelIssued')}
           nowLabel={k('strip.now')}
           accent="gold"
           all={{
@@ -158,7 +158,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
     >
       <PulseSection
         tone="gold"
-        label={picked ? k('due.label', { month: monthName(picked.month, calendar, lang) }) : k('due.labelYear', { year: p.yearName })}
+        label={picked ? k(p.by === 'due' ? 'due.label' : 'due.labelIssued', { month: monthName(picked.month, calendar, lang) }) : k('due.labelYear', { year: p.yearName })}
         value={p.money(f.billed)}
         unit={
           p.loading ? k('counting') : <>
@@ -216,7 +216,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
       <PulseSection tone="orange" label={k('todo.label')} caption={p.loading ? k('counting') : view.drafts + p.sameFeeCount + p.testCount > 0 ? k('todo.caption') : k('todo.none')}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('todo.label')}>
           {view.drafts > 0 && <Flag tone="blue" count={view.drafts} label={k('todo.drafts')} pressed={p.search.flag === 'drafts'} onClick={() => p.onFlag('drafts')} />}
-          {p.sameFeeCount > 0 && <Flag tone="gold" count={p.sameFeeCount} label={k('todo.sameFee')} pressed={p.search.flag === 'same_fee'} onClick={() => p.onFlag('same_fee')} />}
+          {p.sameFeeCount > 0 && <Flag tone="gold" count={p.sameFeeCount} label={k('todo.sameFee', { count: p.sameFeeCount })} pressed={p.search.flag === 'same_fee'} onClick={() => p.onFlag('same_fee')} />}
           {p.testCount > 0 && <Flag tone="violet" count={p.testCount} label={k('todo.test')} pressed={p.search.flag === 'test'} onClick={() => p.onFlag('test')} />}
         </span>
       </PulseSection>

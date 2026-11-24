@@ -45,6 +45,7 @@ import {
   type PeriodKey,
 } from '../../../components/billing/student-account'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
 import { AccountBand } from '../../../components/billing/student-account/AccountBand'
@@ -107,6 +108,7 @@ export default function StudentAccountPage() {
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const { data: academicYear } = useCurrentAcademicYear(schoolId)
+  const { label: yearLabel } = useYearLabel()
 
   const today = useSchoolToday()
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
@@ -231,11 +233,11 @@ export default function StudentAccountPage() {
         figures={figures}
         money={money}
         short={formatCompact}
-        yearName={academicYear?.name}
+        yearName={academicYear ? yearLabel(academicYear) : undefined}
         todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
       />
 
-      {figures && <AccountRepeats repeats={figures.repeats} name={name} money={money} />}
+      {figures && <AccountRepeats repeats={figures.repeats} studentId={studentId} name={name} money={money} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">

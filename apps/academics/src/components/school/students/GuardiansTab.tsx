@@ -1,11 +1,12 @@
 /**
  * The Guardians tab (/students?tab=guardians): the school's guardian
- * directory from the server, one entry per person across their children
- * (gathered by the contact the school linked, else by email or phone). A
- * band counts them and flags links to check; the toolbar searches names,
- * contacts and children on the server and filters by portal link. Contacts
- * are masked for roles that may not see them, and restricted guardians are
- * marked. Pages of 50, with the server's total.
+ * directory from the server, one entry per contact across the children (the
+ * contact the school linked, else email, else phone), so one person shows
+ * twice when their details differ between children. A band counts them and
+ * flags links to check; the toolbar searches names, contacts and children on
+ * the server and filters by portal link. Contacts show as the server sends
+ * them: masked for roles that may not see them in full, with a marker, and
+ * restricted guardians are marked. Pages of 50, with the server's total.
  */
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -159,8 +160,11 @@ function GuardianList({ guardians, t }: { guardians: readonly GuardianDirectoryI
               <td className="max-w-72 px-4 py-3">
                 <span className="flex flex-col gap-1">
                   <b className="font-semibold text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</b>
-                  {!g.contactMasked && (g.phone || g.email) && <span className="text-xs text-[rgb(var(--text-secondary))]">{[g.phone, g.email].filter(Boolean).join(' · ')}</span>}
-                  {!g.contactMasked && !g.phone && !g.email && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.guardians.noContact')}</span>}
+                  {g.phone || g.email ? (
+                    <span className="text-xs text-[rgb(var(--text-secondary))]">{[g.phone, g.email].filter(Boolean).join(' · ')}</span>
+                  ) : (
+                    !g.contactMasked && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.guardians.noContact')}</span>
+                  )}
                   <GuardianContactMarker guardian={g} className="w-fit" />
                 </span>
               </td>

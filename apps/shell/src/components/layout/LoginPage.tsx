@@ -5,17 +5,22 @@
  * Uses Cognito's direct signIn API (no hosted UI redirect).
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate, Link } from '@tanstack/react-router'
 import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react'
 import { LanguageSwitcher } from '@edforge/ui'
-import { signInDirect, completeNewPassword, SESSION_REVOKED_REASON } from '@edforge/auth'
+import { signInDirect, completeNewPassword, confirmTotpCode, mfaCodeErrorOf, SESSION_REVOKED_REASON } from '@edforge/auth'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '../../stores/auth.store'
 
-type AuthView = 'signin' | 'force-new-password'
+type AuthView = 'signin' | 'force-new-password' | 'totp'
+
+interface SignInStepResult {
+  isSignedIn: boolean
+  nextStep?: { signInStep: string }
+}
 
 // Shared input chrome — operator semantic tokens, green keyboard focus ring.
 const AUTH_INPUT =
@@ -39,6 +44,9 @@ export function LoginPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
+
+  const [totpCode, setTotpCode] = useState('')
+  const totpInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('reason') === SESSION_REVOKED_REASON) {
@@ -64,18 +72,7 @@ export function LoginPage() {
     sessionStorage.removeItem('edforge-session-invalidated')
 
     try {
-      const result = await signInDirect(email.trim(), password)
-
-      if (result.isSignedIn) {
-        await useAuthStore.getState().initializeAuth()
-        navigate({ to: '/home', replace: true })
-      } else if (result.nextStep?.signInStep === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') {
-        setView('force-new-password')
-        setIsLoading(false)
-      } else {
-        setError(t('authFailed'))
-        setIsLoading(false)
-      }
+      await continueSignIn(await signInDirect(email.trim(), password))
     } catch (err) {
       const message = err instanceof Error ? err.message : t('loginError')
       // Map Cognito error messages to user-friendly ones
@@ -108,19 +105,54 @@ export function LoginPage() {
     setIsLoading(true)
 
     try {
-      const result = await completeNewPassword(newPassword)
-
-      if (result.isSignedIn) {
-        await useAuthStore.getState().initializeAuth()
-        navigate({ to: '/home', replace: true })
-      } else {
-        setError(t('authFailed'))
-        setIsLoading(false)
-      }
+      await continueSignIn(await completeNewPassword(newPassword))
     } catch (err) {
       const message = err instanceof Error ? err.message : t('newPasswordError', 'Failed to set new password. Please try again.')
       setError(message)
       setIsLoading(false)
+    }
+  }
+
+  const handleTotpCode = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (totpCode.length !== 6) return
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      await continueSignIn(await confirmTotpCode(totpCode))
+    } catch (err) {
+      const kind = mfaCodeErrorOf(err)
+      setIsLoading(false)
+      if (kind === 'signInExpired') {
+        switchView('signin')
+        setPassword('')
+        setError(t('twoStep.signInExpired'))
+        return
+      }
+      setTotpCode('')
+      setError(kind ? t(`twoStep.${kind}`) : t('twoStep.failed'))
+      totpInput.current?.focus()
+    }
+  }
+
+  /** Every sign-in call ends here: signed in, or the next step Cognito asks for. */
+  const continueSignIn = async (result: SignInStepResult) => {
+    if (result.isSignedIn) {
+      await useAuthStore.getState().initializeAuth()
+      navigate({ to: '/home', replace: true })
+      return
+    }
+    setIsLoading(false)
+    const step = result.nextStep?.signInStep
+    if (step === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') {
+      switchView('force-new-password')
+    } else if (step === 'CONFIRM_SIGN_IN_WITH_TOTP_CODE') {
+      switchView('totp')
+    } else {
+      // The pool offers TOTP as an optional second step only, so a setup step or another factor means its settings changed.
+      switchView('signin')
+      setError(step === 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP' ? t('twoStep.setupAtSignIn') : t('twoStep.unsupportedStep'))
     }
   }
 
@@ -131,6 +163,7 @@ export function LoginPage() {
     setNewPassword('')
     setConfirmNewPassword('')
     setShowNewPassword(false)
+    setTotpCode('')
   }
 
   return (
@@ -367,6 +400,85 @@ export function LoginPage() {
                   </form>
 
                   {/* Back to sign in */}
+                  <p className="text-center text-sm mt-6 text-[rgb(var(--text-tertiary))]">
+                    <button
+                      type="button"
+                      onClick={() => switchView('signin')}
+                      className="font-semibold transition-colors hover:underline text-[rgb(var(--action-primary-bg))]"
+                    >
+                      {t('backToSignIn', 'Back to sign in')}
+                    </button>
+                  </p>
+                </motion.div>
+              )}
+              {view === 'totp' && (
+                <motion.div
+                  key="totp"
+                  initial={{ opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <h1 className="text-xl font-semibold mb-1 text-[rgb(var(--text-primary))]">
+                    {t('twoStep.heading')}
+                  </h1>
+                  <p className="text-sm mb-6 text-[rgb(var(--text-tertiary))]">
+                    {t('twoStep.subheading')}
+                  </p>
+
+                  {error && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      role="alert"
+                      className="flex items-start gap-2.5 p-3 mb-5 rounded-xl bg-[rgb(var(--state-danger-bg))] border border-[rgb(var(--state-danger-border))]"
+                    >
+                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-[rgb(var(--state-danger-fg))]" />
+                      <span className="text-sm text-[rgb(var(--state-danger-fg))]">{error}</span>
+                    </motion.div>
+                  )}
+
+                  <form onSubmit={handleTotpCode} className="space-y-4">
+                    <div>
+                      <label htmlFor="totpCode" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
+                        {t('twoStep.code')}
+                      </label>
+                      <input
+                        ref={totpInput}
+                        id="totpCode"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        value={totpCode}
+                        onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        aria-describedby="totpCodeHint"
+                        autoFocus
+                        required
+                        className={`${AUTH_INPUT} tracking-widest`}
+                      />
+                      <p id="totpCodeHint" className="mt-1.5 text-xs text-[rgb(var(--text-tertiary))]">
+                        {t('twoStep.hint')}
+                      </p>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading || totpCode.length !== 6}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]"
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {t('twoStep.verifying')}
+                        </>
+                      ) : (
+                        t('twoStep.verify')
+                      )}
+                    </button>
+                  </form>
+
                   <p className="text-center text-sm mt-6 text-[rgb(var(--text-tertiary))]">
                     <button
                       type="button"

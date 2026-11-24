@@ -11,11 +11,6 @@ import { createBackendPending } from '@edforge/ui'
  * Grep `backendPending(` to find every place to wire once the backend lands.
  */
 export type PendingEndpoint =
-  | 'POST /academics/sections/:id/close'
-  | 'DELETE /academics/section-attendance · clear a saved mark'
-  | 'GET /academics/attendance/overview · academicYearId, meetsToday, policy rates'
-  | 'GET /academics/grades/summary · policy pass mark, termId'
-  | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'
   | 'POST /messages · classroom teachers, guardians of absent students'
   | 'Guardian roles · name another emergency contact (edforge#1261)'
 

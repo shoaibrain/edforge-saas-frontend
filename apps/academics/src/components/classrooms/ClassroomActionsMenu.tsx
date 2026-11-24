@@ -2,7 +2,7 @@
  * The classroom banner's ⋯ menu: Edit classroom, Roster PDF, Close classroom
  * and Delete. Delete is offered only to people who may delete, and works only
  * for a classroom with no students (the server refuses the rest). Deactivate
- * is gone: the update endpoint ignores it.
+ * is gone: the update endpoint ignores it. A closed classroom can't be edited.
  */
 import { useState } from 'react'
 import { Archive, FileDown, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
@@ -16,7 +16,8 @@ export function ClassroomActionsMenu({
   onDelete,
   canDelete,
 }: {
-  onEdit: () => void
+  /** Omitted for a closed classroom. */
+  onEdit?: () => void
   onRosterPdf: () => void
   /** Omitted while closing classrooms is switched off (acadSectionClosedLock). */
   onClose?: () => void
@@ -50,10 +51,12 @@ export function ClassroomActionsMenu({
         <>
           <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} aria-hidden="true" />
           <div className="absolute right-0 z-20 mt-1 w-60 rounded-lg bg-surface-primary border border-border-primary shadow-lg py-1" role="menu" aria-label={t('classrooms.aria.sectionActions')}>
-            <button type="button" role="menuitem" onClick={pick(onEdit)} className={plain}>
-              <Pencil className="w-4 h-4" aria-hidden="true" />
-              {t('classrooms.actions.editSection')}
-            </button>
+            {onEdit && (
+              <button type="button" role="menuitem" onClick={pick(onEdit)} className={plain}>
+                <Pencil className="w-4 h-4" aria-hidden="true" />
+                {t('classrooms.actions.editSection')}
+              </button>
+            )}
             <button type="button" role="menuitem" onClick={pick(onRosterPdf)} className={plain}>
               <FileDown className="w-4 h-4" aria-hidden="true" />
               {t('classrooms.actions.printRoster')}

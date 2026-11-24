@@ -56,7 +56,7 @@ vi.mock('@edforge/finance-services', () => ({
   useActivateAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useFeeStructures: () => ({ data: [] }),
-  useSchoolPaymentHistory: () => ({ data: [] }),
+  usePaymentsOfStudents: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, usePermission: () => true }))

@@ -15,7 +15,14 @@ const navigate = vi.fn((opts: { to?: string; search?: unknown }) => {
 const removeStudent = vi.fn()
 const toastSuccess = vi.fn()
 
+let rollsOn = false
+let canEditClassrooms = true
+
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
+vi.mock('@edforge/abac', () => ({
+  useAcadFlag: (flag: string) => flag === 'acadRollNumbers' && rollsOn,
+  useResourcePermissions: () => ({ view: true, create: true, edit: canEditClassrooms, delete: false }),
+}))
 vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../../services/academics.service', async () => ({
@@ -31,6 +38,14 @@ vi.mock('../RosterWorkspace', () => ({
     </div>
   ),
 }))
+vi.mock('../RollNumbersWorkspace', () => ({
+  RollNumbersWorkspace: ({ onDone }: { onDone: () => void }) => (
+    <div>
+      <h2>Roll numbers page</h2>
+      <button type="button" onClick={onDone}>Done numbering</button>
+    </div>
+  ),
+}))
 vi.mock('../AddStudentsWorkspace', () => ({
   AddStudentsWorkspace: ({ onDone }: { onDone: () => void }) => (
     <div>
@@ -40,9 +55,10 @@ vi.mock('../AddStudentsWorkspace', () => ({
   ),
 }))
 vi.mock('../StudentPanel', () => ({
-  StudentPanel: ({ row, onClose }: { row: { name: string }; onClose: () => void }) => (
+  StudentPanel: ({ row, onClose, onRemoved }: { row: { name: string }; onClose: () => void; onRemoved?: () => void }) => (
     <aside aria-label={`Panel for ${row.name}`}>
       <button type="button" onClick={onClose}>Close panel</button>
+      {onRemoved && <button type="button">Remove from panel</button>}
     </aside>
   ),
 }))
@@ -95,11 +111,11 @@ const section = {
   currentEnrollment: 4,
 } as SectionResponseDto
 
-function renderTab() {
+function renderTab(closed = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const ui = () => (
     <QueryClientProvider client={client}>
-      <PeopleTab section={section} />
+      <PeopleTab section={section} closed={closed} />
     </QueryClientProvider>
   )
   const view = render(ui())
@@ -111,6 +127,8 @@ describe('PeopleTab', () => {
     vi.clearAllMocks()
     search = {}
     taken = true
+    rollsOn = false
+    canEditClassrooms = true
   })
 
   it('shows teachers, seats and one banner for students outside the course grades', async () => {
@@ -251,5 +269,51 @@ describe('PeopleTab', () => {
     await user.click(screen.getByRole('button', { name: 'Roster PDF' }))
     again()
     expect(screen.getByRole('heading', { name: 'Roster page' })).toBeInTheDocument()
+  })
+
+  it('keeps Roll numbers hidden while acadRollNumbers is off, even at ?mode=rolls', () => {
+    search = { mode: 'rolls' }
+    renderTab()
+    expect(screen.queryByRole('button', { name: 'Roll numbers' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Roll numbers page' })).toBeNull()
+    expect(screen.getByText('John Smith')).toBeInTheDocument()
+  })
+
+  it('keeps Roll numbers hidden from someone who cannot edit classrooms', () => {
+    rollsOn = true
+    canEditClassrooms = false
+    renderTab()
+    expect(screen.queryByRole('button', { name: 'Roll numbers' })).toBeNull()
+  })
+
+  it('with acadRollNumbers on, Roll numbers opens the roll-number page in place of the roster', async () => {
+    rollsOn = true
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    await user.click(screen.getByRole('button', { name: 'Roll numbers' }))
+    again()
+    expect(search).toMatchObject({ mode: 'rolls', student: undefined })
+    expect(screen.getByRole('heading', { name: 'Roll numbers page' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Done numbering' }))
+    again()
+    expect(search.mode).toBeUndefined()
+    expect(screen.getByText('John Smith')).toBeInTheDocument()
+  })
+
+  it('reads only for a closed classroom: no Add students, no Remove, and never the add workspace', async () => {
+    search = { mode: 'add' }
+    const user = userEvent.setup()
+    const { again } = renderTab(true)
+    expect(screen.queryByRole('heading', { name: 'Add students workspace' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add students' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Roster PDF/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
+    expect(screen.getByText('Selected: 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove from classroom' })).not.toBeInTheDocument()
+    search = { student: 's2' }
+    again()
+    const panel = screen.getByRole('complementary', { name: 'Panel for Aashiya Khatun' })
+    expect(within(panel).queryByRole('button', { name: 'Remove from panel' })).not.toBeInTheDocument()
   })
 })

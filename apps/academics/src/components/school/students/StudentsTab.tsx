@@ -14,7 +14,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
 import { Button, Checkbox, Input, Select, cn } from '@edforge/ui'
-import { useResourcePermissions } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -41,6 +41,7 @@ import {
   type StudentGroup,
 } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
+import type { StudentWave1 } from '../../../types/wave1'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianCell } from '../../students/cells/GuardianCell'
@@ -52,6 +53,7 @@ import { StudentActionDialog } from './StudentActionDialog'
 import { DuplicateReview } from './DuplicateReview'
 import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
 import { GiveLoginDialog } from '../../students/GiveLoginDialog'
+import { TestRecordDialog } from './TestRecordDialog'
 import { defaultKeep } from '../../../lib/school/merge'
 import { ICON_BUTTON } from '../classrooms/styles'
 
@@ -102,6 +104,8 @@ export function StudentsTab() {
   const [dialog, setDialog] = useState<{ action: StudentAction; student: StudentResponseDto } | null>(null)
   const [merging, setMerging] = useState<{ students: [MergeStudent, MergeStudent]; keep: string } | null>(null)
   const [givingLogin, setGivingLogin] = useState<StudentResponseDto | null>(null)
+  const [testRecord, setTestRecord] = useState<StudentWave1 | null>(null)
+  const testRecordsOn = useAcadFlag('acadTestRecords')
   const phoneMatches = useStudentSearchIds(schoolId, useDebounce(query.trim(), 300))
   const perms = useResourcePermissions('students')
   const schedPerms = useResourcePermissions('scheduling')
@@ -208,7 +212,7 @@ export function StudentsTab() {
           return label === `school.students.relationship.${r}` ? r : label
         },
       }),
-      `students-${data.yearName ?? 'export'}.csv`,
+      `students-${data.yearLabel ?? 'export'}.csv`,
     )
 
   const listCount =
@@ -229,7 +233,7 @@ export function StudentsTab() {
         label={t('school.students.heroLabel')}
         head={
           <>
-            {data.yearName && <span>{t('school.students.year', { year: data.yearName })}</span>}
+            {data.yearLabel && <span>{t('school.students.year', { year: data.yearLabel })}</span>}
             {enrolled.total !== null && <span>· {t('school.students.gradeCount', { count: enrolledGrades })}</span>}
             <span className="flex-1" />
           </>
@@ -322,7 +326,7 @@ export function StudentsTab() {
         {gradeChips.length > 1 && (
           <div role="group" aria-label={t('school.students.gradeFilter')} className="flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={!search.grade} onClick={() => setSearch({ grade: undefined })} className={chip(!search.grade)}>
-              {t('school.students.allGrades')} <b className="font-semibold tabular-nums">{anyGrade.length}</b>
+              <b className="font-semibold tabular-nums">{anyGrade.length}</b> {t(`school.students.allChip.${status}`)}
             </button>
             {gradeChips.map((c) => (
               <button key={c.grade} type="button" aria-pressed={search.grade === c.grade} onClick={() => setSearch({ grade: search.grade === c.grade ? undefined : c.grade })} className={chip(search.grade === c.grade)}>
@@ -332,8 +336,9 @@ export function StudentsTab() {
           </div>
         )}
         <span className="flex-1" />
-        <span className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-          {listCount}
+        <span className="text-sm text-[rgb(var(--text-secondary))]">
+          <span aria-live="polite">{listCount}</span>
+          {listCount && <span className="text-[rgb(var(--text-tertiary))]"> · {t('school.students.recordsNote')}</span>}
         </span>
         {filterOn && (
           <Button variant="ghost" size="sm" onClick={showAll}>
@@ -468,6 +473,7 @@ export function StudentsTab() {
               onAction={(action) => setDialog({ action, student: open })}
               onMerge={perms.delete ? mergeWith(open) : undefined}
               onGiveLogin={perms.edit ? (person) => setGivingLogin(person) : undefined}
+              onTestRecord={testRecordsOn && perms.delete ? (person) => setTestRecord(person) : undefined}
               onClose={closeQuickLook}
             />
           </div>
@@ -499,6 +505,17 @@ export function StudentsTab() {
           schoolId={schoolId}
           t={t}
           onClose={() => setGivingLogin(null)}
+        />
+      )}
+
+      {testRecord && (
+        <TestRecordDialog
+          studentId={testRecord.studentId}
+          name={testRecord.fullName || `${testRecord.firstName} ${testRecord.lastName}`}
+          isTestRecord={!!testRecord.isTestRecord}
+          schoolId={schoolId}
+          t={t}
+          onClose={() => setTestRecord(null)}
         />
       )}
     </div>

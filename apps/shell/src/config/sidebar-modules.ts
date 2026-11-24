@@ -25,6 +25,8 @@ import {
   CreditCard,
   Wallet,
   FileSignature,
+  TicketPercent,
+  BadgePercent,
   type LucideIcon,
   BrickWallShield,
   Calendars,
@@ -38,6 +40,7 @@ import {
   Paintbrush,
   UserCog,
   BarChart3,
+  History,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { GlobalRole, RoleCategory, SchoolRole } from '@edforge/types'
@@ -63,6 +66,9 @@ export interface NavItem {
 
   // Multi-tenant visibility - only show for these global roles
   tenantRoles?: GlobalRole[]
+
+  // Also shown, despite tenantRoles, to a user who holds one of these roles at any school
+  schoolRoles?: SchoolRole[]
 
   // School-specific visibility - requires an active school context
   requiresActiveSchool?: boolean
@@ -347,6 +353,14 @@ const settingsModule: ModuleConfig = {
           tenantRoles: ['TenantAdmin'],
         },
         {
+          id: 'audit-trail',
+          label: 'Audit trail',
+          icon: History,
+          href: '/settings/audit',
+          tenantRoles: ['TenantAdmin'],
+          schoolRoles: ['Principal'],
+        },
+        {
           id: 'branding',
           label: 'Branding',
           icon: Paintbrush,
@@ -461,6 +475,7 @@ const financeModule: ModuleConfig = {
         { id: 'student-accounts', label: 'Student Accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'payments', label: 'Payments', icon: Wallet, href: '/finance/payments', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'agreements', label: 'Agreements', icon: FileSignature, href: '/finance/agreements', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'credit-notes', label: 'Credit Notes', icon: TicketPercent, href: '/finance/credit-notes', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
     {
@@ -468,6 +483,7 @@ const financeModule: ModuleConfig = {
       label: 'CONFIGURATION',
       items: [
         { id: 'fee-structures', label: 'Fee Structures', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'discount-rules', label: 'Discount Rules', icon: BadgePercent, href: '/finance/configuration/discount-rules', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
   ],

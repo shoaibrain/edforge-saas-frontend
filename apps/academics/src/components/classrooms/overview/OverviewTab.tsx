@@ -10,6 +10,7 @@ import { useResourcePermissions, usePermission } from '@edforge/abac'
 import { Button, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { adDate, longDate } from '../../../lib/school-date'
 import { addDays } from '../../../lib/progress'
@@ -27,6 +28,8 @@ export function OverviewTab({ section }: { section: SectionResponseDto }) {
   const sched = useResourcePermissions('scheduling')
   const grades = useResourcePermissions('grades')
   const canTake = usePermission('create', 'attendance')
+  const isOnStaff = useClassroomStaffWrite()
+  const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
   const progress = useProgressData(section, schoolId, undefined)
   const classwork = useClassworkData(section, schoolId)
   const go = (search: Record<string, unknown>) => navigate({ search: search as never })
@@ -43,7 +46,7 @@ export function OverviewTab({ section }: { section: SectionResponseDto }) {
   if (todayDay && !todayDay.taken && canTake) {
     todos.push({ key: 'att', tone: 'blue', icon: ClipboardCheck, title: t('classrooms.ov.todo.attendance'), detail: t('classrooms.ov.todo.attendanceDetail', { count: progress.roster.length }), action: t('classrooms.progress.takeAttendance'), onClick: () => go({ tab: 'progress', mode: 'attendance' }), primary: true })
   }
-  if (marks.blanks > 0 && grades.create && !marks.allFinal) {
+  if (marks.blanks > 0 && (grades.create || onStaff) && !marks.allFinal) {
     todos.push({ key: 'marks', tone: 'orange', icon: PenLine, title: t('classrooms.ov.todo.blanks', { count: marks.blanks }), detail: t('classrooms.ov.todo.blanksDetail', { count: marks.blankStudents }), action: t('classrooms.ov.todo.showBlanks'), onClick: () => go({ tab: 'progress', focus: 'blank', term: progress.termId ?? undefined }) })
   }
   if (people.summary.outsideGrades > 0) {

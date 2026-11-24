@@ -22,6 +22,8 @@ const reorder = vi.fn()
 const createItem = vi.fn()
 const recordBulk = vi.fn()
 let perms = { view: true, create: true, edit: true, delete: true }
+let gradePerms = { view: true, create: true, edit: true, delete: false }
+let staffOf: string | null = null
 let flags: Record<string, boolean> = {}
 const apiGet = vi.fn()
 const apiPost = vi.fn()
@@ -29,7 +31,13 @@ const apiDelete = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => perms, useAcadFlag: (flag: string) => flags[flag] ?? false }))
+vi.mock('@edforge/abac', () => ({
+  useResourcePermissions: (resource: string) => (resource === 'grades' ? gradePerms : perms),
+  useAcadFlag: (flag: string) => flags[flag] ?? false,
+}))
+vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({
+  useClassroomStaffWrite: () => (c: { teacherId: string; coTeacherIds: string[] }) => !!staffOf && (c.teacherId === staffOf || c.coTeacherIds.includes(staffOf)),
+}))
 vi.mock('@edforge/ui', async (importOriginal) => {
   const ui = await importOriginal<typeof UI>()
   return { ...ui, DateInput: ({ label, value, onChange }: { label?: string; value: string; onChange: (v: string) => void }) => <ui.Input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} /> }
@@ -106,6 +114,8 @@ describe('ClassworkTab', () => {
     flags = {}
     perms = { view: true, create: true, edit: true, delete: true }
     apiGet.mockResolvedValue({ items: [] })
+    gradePerms = { view: true, create: true, edit: true, delete: false }
+    staffOf = null
   })
 
   it('groups by topic with empty topics shown, and a ribbon that hides empty tiles', async () => {
@@ -174,6 +184,28 @@ describe('ClassworkTab', () => {
     expect(createItem.mock.calls[0][0]).toMatchObject({ type: 'quiz', title: 'Unit 4 Quiz', possiblePoints: 100, categoryId: 'homework', assessmentCategory: 'formative', status: 'published' })
     await waitFor(() => expect(recordBulk).toHaveBeenCalled())
     expect(recordBulk.mock.calls[0][0]).toMatchObject({ termId: 't3', assignment: { assignmentId: 'new-1', assignmentName: 'Unit 4 Quiz', possiblePoints: 100 }, grades: [{ studentId: 's1' }, { studentId: 's2' }] })
+  })
+
+  it('offers marks only on grades:create, or to staff on this classroom', async () => {
+    gradePerms = { view: true, create: false, edit: true, delete: false }
+    createItem.mockResolvedValue({ itemId: 'new-1' })
+    search = { item: 'q1' }
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    expect(within(screen.getByRole('complementary', { name: 'Chapter 5 Quiz' })).queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+
+    search = { mode: 'new', type: 'quiz' }
+    again()
+    expect(screen.queryByRole('checkbox', { name: /Record marks for this/ })).not.toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: /Title/ }), 'Unit 4 Quiz')
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await waitFor(() => expect(createItem).toHaveBeenCalled())
+    expect(recordBulk).not.toHaveBeenCalled()
+
+    staffOf = 'staff-1'
+    search = { item: 'q1' }
+    again()
+    expect(within(screen.getByRole('complementary', { name: 'Chapter 5 Quiz' })).getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
   })
 })
 

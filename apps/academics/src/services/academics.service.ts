@@ -123,8 +123,16 @@ import type {
 import type {
   AdmissionBody,
   AdmissionResponse,
+  AssessmentChangeResult,
+  AssessmentRef,
+  BulkUnfinalizeBody,
+  BulkUnfinalizeResult,
   CheckSectionRequest,
   CheckSectionResponse,
+  ChronicAbsencePage,
+  CloseSectionBody,
+  CloseSectionResponse,
+  CourseListFilter,
   CourseCodeAvailabilityResponse,
   CourseImpactResponse,
   CourseUsageResponse,
@@ -137,12 +145,15 @@ import type {
   GenericImportResult,
   GenericStudentImportBody,
   GradeLevelRulesResponse,
+  GradingPolicySchemeFields,
   HistoricalStudent,
   ImportMapping,
   ImportMappingList,
   MoveSectionStudentBody,
   MovementsResponse,
   ReEnrollStudentBody,
+  RollNumberItem,
+  ReopenSectionBody,
   SaveImportMappingBody,
   SectionAvailabilityQuery,
   SectionAvailabilityResponse,
@@ -153,7 +164,9 @@ import type {
   SectionIdentifierAvailabilityResponse,
   SectionImpactResponse,
   SectionMoveResponse,
+  SectionRollNumbersResponse,
   SectionRosterPdfQuery,
+  SectionWave1,
   SharedContact,
   SharedContactMember,
   SiblingDismissal,
@@ -163,8 +176,10 @@ import type {
   StudentLoginResult,
   StudentMergeBody,
   StudentMergeResult,
+  StudentTestRecordBody,
   StudentWave1,
   TransferCertificate,
+  UpdateAssessmentBody,
   UpdateCourseBody,
   UpdateSectionBody,
   ValidateCourseRequest,
@@ -626,6 +641,15 @@ export async function mergeStudents(survivorStudentId: string, body: StudentMerg
   return apiPost<StudentMergeResult>(`/academics/students/${survivorStudentId}/merge`, body)
 }
 
+/**
+ * Mark or unmark a test record. Marking answers 409 TEST_RECORDS_DISABLED while `acadTestRecords` is off;
+ * unmarking is always allowed.
+ * PUT /academics/students/:id/test-record
+ */
+export async function setStudentTestRecord(studentId: string, body: StudentTestRecordBody): Promise<StudentWave1> {
+  return apiPut<StudentWave1>(`/academics/students/${studentId}/test-record`, body)
+}
+
 // ============================================================================
 // GENERIC STUDENT IMPORT (template and other files)
 // POST /academics/students/import classifies every row the same way for the
@@ -795,7 +819,7 @@ export async function getMovements(schoolId: string, query: { from: string; to: 
  * GET /academics/courses
  */
 export async function getCourses(
-  params: CourseFilterDto & PaginationQuery
+  params: CourseListFilter & PaginationQuery
 ): Promise<CourseListResponseDto> {
   const queryParams: Record<string, unknown> = {}
 
@@ -808,6 +832,7 @@ export async function getCourses(
   if (params.academicYearId) queryParams.academicYearId = params.academicYearId
   if (params.isActive !== undefined) queryParams.isActive = params.isActive
   if (params.searchTerm) queryParams.search = params.searchTerm
+  if (params.archived) queryParams.archived = params.archived
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
 
@@ -954,8 +979,8 @@ export async function getSections(
 export async function getSection(
   sectionId: string,
   schoolId: string
-): Promise<SectionResponseDto> {
-  return apiGet<SectionResponseDto>(`/academics/sections/${sectionId}`, { schoolId })
+): Promise<SectionWave1> {
+  return apiGet<SectionWave1>(`/academics/sections/${sectionId}`, { schoolId })
 }
 
 /**
@@ -992,6 +1017,23 @@ export async function deleteSection(
   schoolId: string
 ): Promise<void> {
   return apiDelete(`/academics/sections/${sectionId}?schoolId=${schoolId}`)
+}
+
+/**
+ * Close a classroom: move the listed students, end the rest, mark it closed.
+ * A close that stopped part-way is finished by sending it again.
+ * POST /academics/sections/:id/close?schoolId=
+ */
+export async function closeSection(sectionId: string, schoolId: string, body: CloseSectionBody): Promise<CloseSectionResponse> {
+  return apiPost<CloseSectionResponse>(`/academics/sections/${sectionId}/close?schoolId=${schoolId}`, body)
+}
+
+/**
+ * Reopen a closed classroom; memberships ended by the close stay ended.
+ * POST /academics/sections/:id/reopen?schoolId=
+ */
+export async function reopenSection(sectionId: string, schoolId: string, body: ReopenSectionBody = {}): Promise<SectionWave1> {
+  return apiPost<SectionWave1>(`/academics/sections/${sectionId}/reopen?schoolId=${schoolId}`, body)
 }
 
 // ============================================================================
@@ -1130,6 +1172,15 @@ export async function moveSectionStudent(
     `/academics/sections/${fromSectionId}/students/${studentId}/move?schoolId=${schoolId}`,
     body,
   )
+}
+
+/**
+ * Set or clear roll numbers in one classroom, at most SECTION_ROLL_NUMBERS_MAX_ITEMS a request.
+ * Answers 409 ROLL_NUMBERS_DISABLED while `acadRollNumbers` is off.
+ * PUT /academics/sections/:id/roll-numbers?schoolId=
+ */
+export async function setSectionRollNumbers(sectionId: string, schoolId: string, items: RollNumberItem[]): Promise<SectionRollNumbersResponse> {
+  return apiPut<SectionRollNumbersResponse>(`/academics/sections/${sectionId}/roll-numbers?schoolId=${schoolId}`, { items })
 }
 
 /**
@@ -1514,6 +1565,14 @@ export async function updateSectionAttendance(
 }
 
 /**
+ * Clear one student's saved mark for a date, audited
+ * DELETE /academics/section-attendance/:date/:sectionId/:studentId?schoolId=
+ */
+export async function clearSectionAttendance(date: string, sectionId: string, studentId: string, schoolId: string): Promise<void> {
+  await apiDelete(`/academics/section-attendance/${date}/${sectionId}/${studentId}?schoolId=${encodeURIComponent(schoolId)}`)
+}
+
+/**
  * Resolve the effective attendance policy (mode + counting policy) for a school.
  * Mode is the realigned enum (daily_presence | per_section_granular); legacy
  * daily/period/both values are coerced server-side. Source is school override →
@@ -1789,8 +1848,8 @@ export type { AssessmentCategory } from '@aibrains/shared-types'
 export type GradingScaleEntry = GradingScaleEntryDto
 export type CategoryWeight = CategoryWeightDto
 export type GradingPolicyResponse = GradingPolicyResponseDto
-export type CreateGradingPolicyParams = CreateGradingPolicyDto
-export type UpdateGradingPolicyParams = UpdateGradingPolicyDto
+export type CreateGradingPolicyParams = CreateGradingPolicyDto & GradingPolicySchemeFields
+export type UpdateGradingPolicyParams = UpdateGradingPolicyDto & GradingPolicySchemeFields
 
 /**
  * List grading policies for a school
@@ -2028,6 +2087,31 @@ export async function bulkFinalizeGrades(
   data: BulkFinalizeParams
 ): Promise<BulkFinalizeResponse> {
   return apiPost<BulkFinalizeResponse>('/academics/grades/finalize/bulk', data)
+}
+
+/**
+ * Reopen a classroom's finalized grades for a term, audited with the reason
+ * POST /academics/grades/unfinalize/bulk
+ */
+export async function bulkUnfinalizeGrades(data: BulkUnfinalizeBody): Promise<BulkUnfinalizeResult> {
+  return apiPost<BulkUnfinalizeResult>('/academics/grades/unfinalize/bulk', data)
+}
+
+/**
+ * Rename an assessment or change its points on every grade in the classroom term
+ * PATCH /academics/grades/assessments/:assignmentId
+ */
+export async function updateAssessment(assignmentId: string, data: UpdateAssessmentBody): Promise<AssessmentChangeResult> {
+  return apiPatch<AssessmentChangeResult>(`/academics/grades/assessments/${encodeURIComponent(assignmentId)}`, data)
+}
+
+/**
+ * Delete an assessment and its marks from every grade in the classroom term
+ * DELETE /academics/grades/assessments/:assignmentId?schoolId=&sectionId=&courseId=&termId=
+ */
+export async function deleteAssessment(assignmentId: string, ref: AssessmentRef): Promise<AssessmentChangeResult> {
+  const query = new URLSearchParams({ schoolId: ref.schoolId, sectionId: ref.sectionId, courseId: ref.courseId, termId: ref.termId })
+  return apiDelete<AssessmentChangeResult>(`/academics/grades/assessments/${encodeURIComponent(assignmentId)}?${query}`)
 }
 
 // ============================================================================
@@ -2332,6 +2416,17 @@ export async function getAttendanceOverview(
   // Signal lets react-query abort a superseded fetch — rapid date navigation
   // would otherwise stack heavy aggregate requests on the server.
   return apiGet<AttendanceOverviewResponse>('/academics/attendance/overview', params, { signal })
+}
+
+/**
+ * Students chronically absent between two dates, worst first, paged
+ * GET /academics/attendance/chronic?schoolId=&academicYearId=&startDate=&endDate=&limit=&cursor=
+ */
+export async function getChronicAbsence(
+  params: { schoolId: string; academicYearId: string; startDate: string; endDate: string; limit?: number; cursor?: string },
+  signal?: AbortSignal,
+): Promise<ChronicAbsencePage> {
+  return apiGet<ChronicAbsencePage>('/academics/attendance/chronic', params, { signal })
 }
 
 // ============================================================================

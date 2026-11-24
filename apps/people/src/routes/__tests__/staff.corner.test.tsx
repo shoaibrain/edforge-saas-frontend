@@ -7,7 +7,7 @@
  *   auto-resolve on rerender when records heal
  * - `[]` while the roster and summary load → quiet all-clear pill
  * - selecting rows morphs the toolbar into the selection bar with the
- *   Export selected / Delete selected actions; Delete is visibly locked
+ *   Export selected / Archive selected actions; Archive is visibly locked
  *   without the staff:delete permission
  */
 
@@ -53,8 +53,8 @@ vi.mock('@edforge/i18n', () => ({
         'dataTable.selection.selectAll': `Select all ${params?.count ?? 0}`,
         'dataTable.selection.clear': 'Clear selection',
         'staffDirectory.bulk.exportSelected': 'Export selected',
-        'staffDirectory.bulk.deleteSelected': 'Delete selected',
-        'staffDirectory.bulk.requiresDelete': 'Requires staff delete permission',
+        'staffDirectory.bulk.deleteSelected': 'Archive selected',
+        'staffDirectory.bulk.requiresDelete': 'Requires permission to archive staff',
         'staffDirectory.searchPlaceholder': 'Search by name or email...',
         'staffDirectory.title': 'Staff Directory',
         'quickFilters.all': 'All',
@@ -75,6 +75,7 @@ vi.mock('../../stores/app.store', () => ({
 
 vi.mock('@edforge/abac', () => ({
   usePermission: (action: string) => (action === 'delete' ? canDelete : true),
+  useIsTenantAdmin: () => true,
 }))
 
 vi.mock('../../hooks', () => ({
@@ -109,7 +110,7 @@ vi.mock('../../components/staff', async (importOriginal) => {
     ...actual,
     CreateUserModal: () => null,
     EditStaffModal: () => null,
-    DeleteConfirmDialog: () => null,
+    ArchiveStaffDialog: () => null,
     StaffDrawer: () => null,
     BulkDeleteStaffModal: () => null,
   }
@@ -197,7 +198,7 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
 })
 
 describe('Staff Directory — ⑨ Selection Context Bar', () => {
-  it('morphs the toolbar into the bar with Export/Delete on select-all', () => {
+  it('morphs the toolbar into the bar with Export/Archive on select-all', () => {
     rosterData = [makeStaff({ staffId: 'st-1' }), makeStaff({ staffId: 'st-2' })]
     renderPage()
 
@@ -205,12 +206,12 @@ describe('Staff Directory — ⑨ Selection Context Bar', () => {
     const bar = screen.getByRole('toolbar', { name: 'Selection actions' })
     expect(bar.textContent).toContain('2 selected')
     expect(within(bar).getByRole('button', { name: /Export selected/ })).toBeTruthy()
-    expect(within(bar).getByRole('button', { name: /Delete selected/ })).toBeTruthy()
+    expect(within(bar).getByRole('button', { name: /Archive selected/ })).toBeTruthy()
     // The default toolbar (search) is replaced — same footprint, no stacking.
     expect(screen.queryByPlaceholderText('Search by name or email...')).toBeNull()
   })
 
-  it('shows Delete visibly locked without the staff:delete permission', () => {
+  it('shows Archive visibly locked without the staff:delete permission', () => {
     canDelete = false
     rosterData = [makeStaff({ staffId: 'st-1' })]
     renderPage()
@@ -219,8 +220,8 @@ describe('Staff Directory — ⑨ Selection Context Bar', () => {
     const bar = screen.getByRole('toolbar', { name: 'Selection actions' })
     // Locked actions stay visible + focusable (lock glyph + reason tooltip)
     // and carry aria-disabled — the spec's "visible role locks" contract.
-    const deleteBtn = within(bar).getByRole('button', { name: /Delete selected/ })
+    const deleteBtn = within(bar).getByRole('button', { name: /Archive selected/ })
     expect(deleteBtn.getAttribute('aria-disabled')).toBe('true')
-    expect(deleteBtn.getAttribute('title')).toBe('Requires staff delete permission')
+    expect(deleteBtn.getAttribute('title')).toBe('Requires permission to archive staff')
   })
 })

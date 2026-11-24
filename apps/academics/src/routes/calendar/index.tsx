@@ -26,6 +26,7 @@ import {
   useUpdateAcademicYearStatus,
 } from '../../hooks'
 import { useAcademicsI18n } from '../../lib/i18n'
+import { useYearLabel } from '../../hooks/useYearLabel'
 import { useActiveSchoolId } from '../../stores/app.store'
 import type { AcademicYearResponseDto } from '../../services/school.service'
 
@@ -120,6 +121,7 @@ function AcademicYearCard({
 }: AcademicYearCardProps) {
   const { t } = useAcademicsI18n()
   const { rangeParts } = useSchoolDate()
+  const yearLabel = useYearLabel()
   const nextStatus = NEXT_STATUS[year.status]
   const actionLabel = t(actionLabelKey(year.status))
 
@@ -144,7 +146,7 @@ function AcademicYearCard({
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1 min-w-0">
           <h3 className="text-base font-semibold text-text-primary truncate">
-            {year.name}
+            {yearLabel(year)}
           </h3>
           <p className="text-sm text-text-secondary mt-0.5">{range?.primary ?? '—'}</p>
           {range?.secondary && <p className="text-xs text-text-tertiary">{range.secondary}</p>}
@@ -306,6 +308,7 @@ function EmptyState() {
 export function CalendarModule() {
   const { t, formatNumber } = useAcademicsI18n()
   const schoolDate = useSchoolDate()
+  const yearLabel = useYearLabel()
   const activeSchoolId = useActiveSchoolId()
   const schoolId = activeSchoolId ?? ''
 
@@ -339,9 +342,9 @@ export function CalendarModule() {
       total: academicYears.length,
       active: academicYears.filter((y) => y.status === 'active').length,
       planning: academicYears.filter((y) => y.status === 'planning').length,
-      currentName: currentYear?.name ?? t('calendarModule.noneSet'),
+      currentName: yearLabel(currentYear) || t('calendarModule.noneSet'),
     }
-  }, [academicYears, currentYear, t])
+  }, [academicYears, currentYear, t, yearLabel])
 
   // Handlers
   const handleSetCurrent = useCallback((year: AcademicYearResponseDto) => {
@@ -399,7 +402,7 @@ export function CalendarModule() {
             divider={false}
             meta={
               <>
-                {currentYear?.name ? <ContextBarYear>{currentYear.name}</ContextBarYear> : null}
+                {currentYear?.name ? <ContextBarYear>{yearLabel(currentYear)}</ContextBarYear> : null}
                 {currentYear?.name ? <ContextBarSep /> : null}
                 <span>{schoolDate.format(schoolDate.today, 'weekday', { secondary: true })}</span>
               </>
@@ -503,11 +506,11 @@ export function CalendarModule() {
           confirmSetCurrent
             ? currentYear && currentYear.yearId !== confirmSetCurrent.yearId
               ? t('calendarModule.confirm.replaceCurrentDescription', {
-                  currentName: currentYear.name,
-                  nextName: confirmSetCurrent.name,
+                  currentName: yearLabel(currentYear),
+                  nextName: yearLabel(confirmSetCurrent),
                 })
               : t('calendarModule.confirm.setCurrentDescription', {
-                  yearName: confirmSetCurrent.name,
+                  yearName: yearLabel(confirmSetCurrent),
                 })
             : ''
         }
@@ -535,7 +538,7 @@ export function CalendarModule() {
         description={
           confirmAdvanceStatus
             ? t('calendarModule.confirm.advanceDescription', {
-                yearName: confirmAdvanceStatus.name,
+                yearName: yearLabel(confirmAdvanceStatus),
                 fromStatus: t(statusLabelKey(confirmAdvanceStatus.status)).toLowerCase(),
                 toStatus: NEXT_STATUS[confirmAdvanceStatus.status]
                   ? t(statusLabelKey(NEXT_STATUS[confirmAdvanceStatus.status]!)).toLowerCase()

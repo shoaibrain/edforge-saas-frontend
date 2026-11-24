@@ -14,6 +14,8 @@ vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: vi.fn(), apiPost: (...a
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useAcadFlag: (flag: string) => flag === 'acadStudentMerge' && mergeOn }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }))
 
+const CONFIRM = "I checked that Priya Adhikari · S-257 and Priya Adhikari · S-267 are the same child. Priya Adhikari · S-257 becomes an inactive record that points to Priya Adhikari · S-267, and a merge can't be undone."
+
 const envelope = (status: number, data: Record<string, unknown>) =>
   new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, timestamp: '2026-11-24T00:00:00Z', ...data } } as AxiosResponse)
 
@@ -47,6 +49,7 @@ beforeEach(() => {
   apiPost.mockReset()
   onClose.mockReset()
   vi.mocked(toast.success).mockReset()
+  vi.mocked(toast.info).mockReset()
   mergeOn = false
 })
 
@@ -82,16 +85,16 @@ describe('MergePreviewDialog', () => {
     expect(await screen.findByText('Priya Adhikari · S-257 becomes Active')).toBeInTheDocument()
   })
 
-  it('with merging on, Merge waits for the confirm box, then merges without a dry run', async () => {
+  it('with merging on, Merge waits for a confirm that says what happens to the other record, then merges for real', async () => {
     mergeOn = true
     apiPost.mockResolvedValueOnce(PLAN).mockResolvedValueOnce({ ...PLAN, dryRun: false })
     open()
     await preview()
     const merge = await screen.findByRole('button', { name: 'Merge records' })
     expect(merge).toBeDisabled()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'I checked that Priya Adhikari · S-257 and Priya Adhikari · S-267 are the same child.' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: CONFIRM }))
     await userEvent.click(merge)
-    expect(apiPost).toHaveBeenLastCalledWith('/academics/students/new/merge', { schoolId: 'sch-1', duplicateStudentId: 'old' })
+    expect(apiPost).toHaveBeenLastCalledWith('/academics/students/new/merge', { schoolId: 'sch-1', duplicateStudentId: 'old', dryRun: false })
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(toast.success).toHaveBeenCalledWith('Records merged. Priya Adhikari · S-257 now points to Priya Adhikari · S-267.')
   })
@@ -123,5 +126,29 @@ describe('MergePreviewDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Merge records' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Merging is not turned on for this school yet.')
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('a merge refused for its size says how much is too much, and stays open', async () => {
+    mergeOn = true
+    apiPost.mockResolvedValueOnce(PLAN).mockRejectedValueOnce(envelope(409, { code: 'MERGE_TOO_LARGE', message: 'The duplicate has 120 rows to move; one merge moves at most 90', meta: { rows: 120, max: 90 } }))
+    open()
+    await preview()
+    await userEvent.click(await screen.findByRole('checkbox', { name: CONFIRM }))
+    await userEvent.click(screen.getByRole('button', { name: 'Merge records' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The other record has 120 items to move; one merge moves at most 90.')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('a record that changed while merging reloads and closes', async () => {
+    mergeOn = true
+    apiPost
+      .mockResolvedValueOnce(PLAN)
+      .mockRejectedValueOnce(envelope(409, { code: 'MERGE_CHANGED', message: 'One of the records changed while merging; read them again and retry', meta: { survivorStudentId: 'new', duplicateStudentId: 'old' } }))
+    open()
+    await preview()
+    await userEvent.click(await screen.findByRole('checkbox', { name: CONFIRM }))
+    await userEvent.click(screen.getByRole('button', { name: 'Merge records' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(toast.info).toHaveBeenCalledWith('One of the records changed while merging. They have been reloaded; try again.', { id: 'version-conflict' })
   })
 })

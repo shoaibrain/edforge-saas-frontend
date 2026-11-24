@@ -21,7 +21,12 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: true }) }))
+let canCreate = true
+let staffOf: string | null = null
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: canCreate, edit: true }) }))
+vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({
+  useClassroomStaffWrite: () => (c: { teacherId: string; coTeacherIds: string[] }) => !!staffOf && (c.teacherId === staffOf || c.coTeacherIds.includes(staffOf)),
+}))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../Insights', () => ({ Insights: () => <p>Insights view</p> }))
 vi.mock('../../../../hooks/useExams', () => ({
@@ -37,14 +42,27 @@ function row(p: Partial<ClassroomRow> & { id: string; title: string }): Classroo
 const rows = [
   row({ id: 'wau', title: 'World Around Us', grades: ['UKG'], prePrimary: true, enrolled: 17, marks: marks({ assessments: 4, entered: 65, cells: 68, blanks: 3, classAverage: 42.2, belowPass: null, zeroOnEverything: ['s1', 's2'] }) }),
   row({ id: 'ss5', title: 'Social Studies 5B' }),
-  row({ id: 'om', title: 'Opt. Math', grades: ['9', '10'], marks: marks({ assessments: 0, entered: 0, cells: 0, blanks: 0, classAverage: null, status: 'not_started' }) }),
+  row({ id: 'om', title: 'Opt. Math', grades: ['9', '10'], teacherId: 'sk', teacherName: 'Sita Karki', marks: marks({ assessments: 0, entered: 0, cells: 0, blanks: 0, classAverage: null, status: 'not_started' }) }),
   row({ id: 'old', title: 'Closed', isActive: false, marks: null }),
 ]
+
+const termGrade = (studentId: string, pct: number) => ({
+  studentId,
+  numericGrade: pct,
+  letterGrade: '',
+  isFinal: false,
+  updatedAt: '2026-11-01',
+  assignments: [{ assignmentId: 'q1', assignmentName: 'Quiz 1', possiblePoints: 100, earnedPoints: pct }],
+})
+const books = new Map([
+  ['wau', { roster: [{ studentId: 'u1', studentName: 'Ujjwal' }, { studentId: 'u2', studentName: 'Usha' }], grades: [termGrade('u1', 95), termGrade('u2', 20)] }],
+  ['ss5', { roster: [{ studentId: 's1', studentName: 'Asha' }, { studentId: 's2', studentName: 'Bina' }], grades: [termGrade('s1', 95), termGrade('s2', 20)] }],
+])
 
 vi.mock('../../classrooms/useClassroomsData', () => ({
   useClassroomsData: () => ({
     rows,
-    books: new Map(),
+    books,
     periods: [
       { termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2027-01-14', sequence: 1, isCurrent: true, gradesDueDate: '2027-01-14' },
       { termId: 't2', name: 'Second term', startDate: '2027-01-15', endDate: '2027-04-13', sequence: 2, isCurrent: false },
@@ -57,6 +75,7 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
     todayKind: 'school',
     calendarSystem: 'gregorian',
     passMark: 35,
+    prePrimaryUnjudged: true,
     teachers: [{ staffId: 'ra', name: 'Ramesh Adhikari' }],
     courses: [],
     staffName: () => 'Ramesh Adhikari',
@@ -66,6 +85,8 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
 
 beforeEach(() => {
   search = {}
+  canCreate = true
+  staffOf = null
   navigate.mockClear()
 })
 
@@ -107,6 +128,40 @@ describe('GradebookTab', () => {
     render(<GradebookTab />)
     const panel = screen.getByRole('complementary', { name: 'Social Studies 5B' })
     expect(within(panel).getByRole('link', { name: 'Open marks' })).toHaveAttribute('href', '/classrooms/ss5?tab=progress&term=t1&lens=marks&focus=blank')
+  })
+
+  it('the quick panel shows letters with pass and fail for a judged classroom', () => {
+    search = { sel: 'ss5' }
+    render(<GradebookTab />)
+    const panel = screen.getByRole('complementary', { name: 'Social Studies 5B' })
+    expect(within(panel).getByText('A+')).toBeInTheDocument()
+    expect(within(panel).getByText('E')).toBeInTheDocument()
+    expect(within(panel).queryByText('Not judged · pre-primary')).not.toBeInTheDocument()
+  })
+
+  it('the quick panel shows "Not judged" instead of letters while pre-primary is not judged', () => {
+    search = { sel: 'wau' }
+    render(<GradebookTab />)
+    const panel = screen.getByRole('complementary', { name: 'World Around Us' })
+    expect(within(panel).getByText('Not judged · pre-primary')).toBeInTheDocument()
+    expect(within(panel).getByText('Pre-primary marks are shown without letters, pass or fail.')).toBeInTheDocument()
+    expect(within(panel).queryByText('A+')).not.toBeInTheDocument()
+    expect(screen.getByText(/Pre-primary classrooms show marks without letters, pass or fail\./)).toBeInTheDocument()
+  })
+
+  it('without grades:create, Record marks is offered only on a classroom the person teaches, while staff writes are on', () => {
+    canCreate = false
+    search = { sel: 'ss5' }
+    const view = render(<GradebookTab />)
+    expect(within(screen.getByRole('complementary', { name: 'Social Studies 5B' })).queryByRole('link', { name: 'Record marks' })).not.toBeInTheDocument()
+
+    staffOf = 'ra'
+    view.rerender(<GradebookTab />)
+    expect(within(screen.getByRole('complementary', { name: 'Social Studies 5B' })).getByRole('link', { name: 'Record marks' })).toHaveAttribute('href', '/classrooms/ss5?tab=progress&term=t1')
+
+    search = { sel: 'om' }
+    view.rerender(<GradebookTab />)
+    expect(within(screen.getByRole('complementary', { name: 'Opt. Math' })).queryByRole('link', { name: 'Record marks' })).not.toBeInTheDocument()
   })
 
   it('Insights shows the analytics view', async () => {

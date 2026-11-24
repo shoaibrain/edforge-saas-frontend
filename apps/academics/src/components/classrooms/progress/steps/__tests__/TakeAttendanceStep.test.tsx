@@ -29,6 +29,7 @@ vi.mock('../../../../../hooks/useSections', () => ({
 vi.mock('../../../../../hooks/useSectionAttendance', () => ({
   useSectionAttendanceRecords: () => ({ isLoading: false, data: records }),
   useRecordBulkSectionAttendance: () => ({ mutateAsync: vi.fn() }),
+  useClearSectionAttendance: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('../../../../../hooks/useAttendance', () => ({
   useCalendarDate: () => ({ data: calendarDay }),
@@ -41,9 +42,9 @@ vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
 
 const section = { sectionId: 'sec-1', schoolId: SCHOOL } as SectionResponseDto
 
-function Harness({ day = '2026-11-18', canTake = true }: { day?: string; canTake?: boolean }) {
+function Harness({ day = '2026-11-18', canTake = true, closed = false }: { day?: string; canTake?: boolean; closed?: boolean }) {
   const { t } = useAcademicsI18n()
-  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} onBack={vi.fn()} onDay={vi.fn()} t={t} />
+  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={vi.fn()} onDay={vi.fn()} t={t} />
 }
 
 const row = (name: string) => screen.getByRole('radiogroup', { name: `Attendance for ${name}` })
@@ -54,6 +55,17 @@ describe('TakeAttendanceStep', () => {
     records = []
     calendarDay = { isInstructionalDay: true }
     locks = []
+  })
+
+  it('reads only for a closed classroom, and says why', () => {
+    records = [{ studentId: 's1', status: 'present' }]
+    render(<Harness closed />)
+    expect(screen.getByText("This classroom is closed. You can see this day's attendance; it can't change.")).toBeInTheDocument()
+    expect(screen.queryByText(/needs the attendance permission/)).not.toBeInTheDocument()
+    expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Present' })).toBeDisabled()
+    expect(within(row('Aafrin Khatun')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('button', { name: 'Present' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
   })
 
   it('marks the students shown, then saves only the marked rows', async () => {

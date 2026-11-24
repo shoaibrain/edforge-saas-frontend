@@ -1,6 +1,6 @@
 /**
- * G7 pieces of the account page: the repeats warning links to Invoices on
- * those copies; the family card links each sibling's account; previous dues
+ * G7 pieces of the account page: the repeats warning links to Review repeats
+ * for this child; the family card links each sibling's account; previous dues
  * refuse a lowering by someone who is not an approver and ask for a note
  * when the account already has history.
  */
@@ -35,14 +35,14 @@ afterEach(cleanup)
 const money = (n: number) => n.toLocaleString('en-US')
 
 describe('AccountRepeats', () => {
-  it('names the fees and links to Invoices on the same-fee copies of this child', () => {
-    render(<AccountRepeats repeats={{ fees: [{ name: 'Admission Fee' }] as never, count: 4, owed: 73200, invoiceIds: ['a', 'b'] }} name="Aahil Ansari" money={money} />)
+  it('names the fees and links to Review repeats for this child, not the same-fee flag on Invoices', () => {
+    render(<AccountRepeats repeats={{ fees: [{ name: 'Admission Fee' }] as never, count: 4, owed: 73200, invoiceIds: ['a', 'b'] }} studentId="stu-1" name="Aahil Ansari" money={money} />)
     expect(screen.getByText(/accountPage\.repeats\.title/)).toHaveTextContent('Admission Fee')
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/invoices?flag=same_fee&q=Aahil+Ansari')
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/invoices/repeats?studentId=stu-1&studentName=Aahil+Ansari')
   })
 
   it('says nothing when no fee was billed twice', () => {
-    const { container } = render(<AccountRepeats repeats={{ fees: [], count: 0, owed: 0, invoiceIds: [] }} name="x" money={money} />)
+    const { container } = render(<AccountRepeats repeats={{ fees: [], count: 0, owed: 0, invoiceIds: [] }} studentId="stu-1" name="x" money={money} />)
     expect(container).toBeEmptyDOMElement()
   })
 })

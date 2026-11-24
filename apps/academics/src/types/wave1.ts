@@ -3,25 +3,33 @@
  * @aibrains/shared-types 0.105.1 does not carry: course-rules.schema,
  * grade-level-rules.schema, section-rules.schema, the course and section
  * additions, the student, admission, merge and movement schemas, and the
- * student-import, family-search, sibling-dismissal and shared-contact schemas.
+ * student-import, family-search, sibling-dismissal and shared-contact schemas,
+ * the grading-policy scheme on writes, bulk unfinalize, assessment edit and
+ * delete, chronic absence, course archive, and closing and reopening a
+ * classroom.
  *
  * Delete this file when @aibrains/shared-types 0.106.0 is published, and
  * import these types from there instead.
  */
 import type {
   AcademicSubjectDescriptor,
+  CourseFilterDto,
+  CourseResponseDto,
   CourseType,
   CreateEnrollmentDto,
   CreateFamilyDto,
   CreateSectionDto,
   CreateStudentDto,
   CreditType,
+  DivisionBand,
   EnrollmentType,
   FamilyResponseDto,
+  GradingSchemeType,
   GuardianDirectoryItemDto,
   SectionResponseDto,
   StudentProfileResponseDto,
   StudentResponseDto,
+  StudentSectionResponseDto,
   StudentStatus,
   UpdateCourseDto,
   UpdateSectionDto,
@@ -131,8 +139,14 @@ export interface CourseUsageResponse {
   items: CourseUsageItem[]
 }
 
-/** `archived` is left out on purpose: archive is flag-gated and can't be undone once the flag is on. */
-export type UpdateCourseBody = UpdateCourseDto & { isActive?: boolean }
+/** `archived` is refused with COURSE_ARCHIVE_NOT_ENABLED while acadCourseArchive is off on the server. */
+export type UpdateCourseBody = UpdateCourseDto & { isActive?: boolean; archived?: boolean }
+
+/** Archived is apart from isActive: an archived course leaves the lists and takes no new classrooms. */
+export type CourseWave1 = CourseResponseDto & { archived?: boolean; archivedAt?: string }
+
+/** `archived`: 'true' lists only archived courses, 'any' both; absent leaves them out. */
+export type CourseListFilter = CourseFilterDto & { archived?: 'true' | 'any' }
 
 // ---------------------------------------------------------------------------
 // GET /academics/grade-level-rules
@@ -212,6 +226,8 @@ export interface SectionWriteFields {
   educationalEnvironment?: EducationalEnvironment
   /** ISO 639-2, e.g. `eng`, `nep`. */
   instructionLanguage?: string
+  /** Stored always; the school's daily register follows it only under acadRegisterSections. */
+  keepsDailyRegister?: boolean
 }
 
 export type CreateSectionBody = CreateSectionDto & SectionWriteFields
@@ -222,12 +238,47 @@ export type UpdateSectionBody = UpdateSectionDto &
     effectiveDate?: string
   }
 
+export type SectionStatus = 'open' | 'closed'
+export type SectionCloseReason = 'end_of_year' | 'merged' | 'created_by_mistake' | 'other'
+
 /** The section as the server returns it now; `meetings` is empty on classrooms saved with one period for every day. */
 export type SectionWave1 = SectionResponseDto & {
   meetings?: SectionMeeting[]
   staff?: Array<SectionStaff & { beginDate?: string }>
   educationalEnvironment?: EducationalEnvironment
   instructionLanguage?: string
+  keepsDailyRegister?: boolean
+  /** A closed classroom is read-only; apart from isActive (soft delete). */
+  status?: SectionStatus
+  closedAt?: string
+  /** The classroom's last day, when closed. */
+  endDate?: string
+  closeReason?: SectionCloseReason
+}
+
+// ---------------------------------------------------------------------------
+// Close and reopen a classroom (POST /sections/:id/close, /reopen)
+// ---------------------------------------------------------------------------
+
+export interface CloseSectionBody {
+  /** The last day, today or earlier (default today). */
+  endDate?: string
+  reason: SectionCloseReason
+  note?: string
+  /** Students moved to another open classroom of the same course and year first; at most 20 moves of 500. */
+  moves?: Array<{ studentIds: string[]; toSectionId: string }>
+  /** End every other student's place on endDate (default true). */
+  endRemaining?: boolean
+}
+
+export interface CloseSectionResponse {
+  section: SectionWave1
+  moved: number
+  ended: number
+}
+
+export interface ReopenSectionBody {
+  note?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -470,6 +521,38 @@ export interface StudentMergeResult {
   moved: Record<string, number>
   guardiansAdded: number
   survivorStatus: StudentStatus
+}
+
+// ---------------------------------------------------------------------------
+// Flag-gated student writes: classroom roll numbers (acadRollNumbers) and
+// test records (acadTestRecords)
+// ---------------------------------------------------------------------------
+
+/** One transaction of 100 items: the classroom's roll token, one update per roll, one audit row. */
+export const SECTION_ROLL_NUMBERS_MAX_ITEMS = 98
+
+export const ROLL_NUMBER_MAX_LENGTH = 10
+
+/** `null` clears a roll. A roll is unique among the classroom's current students, ignoring case. */
+export interface RollNumberItem {
+  studentId: string
+  rollNumber: string | null
+}
+
+export interface SectionRollNumbersResponse {
+  sectionId: string
+  updated: number
+  items: RollNumberItem[]
+}
+
+/** The roster's students carry their roll number in the classroom. */
+export type RosterStudentWave1 = StudentSectionResponseDto & { rollNumber?: string }
+
+/** A marked student is left out of the enrolled counts and the official reporting snapshot. */
+export interface StudentTestRecordBody {
+  schoolId: string
+  isTestRecord: boolean
+  reason?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -762,6 +845,82 @@ export interface SharedContact {
   members: Array<SharedContactMember & { relationship: string; studentFirstName: string; studentLastName: string }>
   /** Guardian rows this call wrote. */
   updated: number
+}
+
+// ---------------------------------------------------------------------------
+// Grading policy writes: 0.105.1 reads schemeType and divisions but its create
+// and update schemas leave them out
+// ---------------------------------------------------------------------------
+
+export interface GradingPolicySchemeFields {
+  schemeType?: GradingSchemeType
+  /** Bands by aggregate percent, highest first; below the lowest band fails. */
+  divisions?: DivisionBand[]
+}
+
+// ---------------------------------------------------------------------------
+// Grades: reopen a classroom's finalized term, edit or delete an assessment
+// ---------------------------------------------------------------------------
+
+export interface BulkUnfinalizeBody {
+  sectionId: string
+  termId: string
+  schoolId: string
+  /** Kept on each grade's audit row; at most 500 characters. */
+  reason?: string
+}
+
+export interface BulkUnfinalizeResult {
+  unfinalized: number
+  notFinal: number
+  errors: Array<{ studentId: string; courseId: string; error: string }>
+}
+
+/** The classroom term an assessment column belongs to. */
+export interface AssessmentRef {
+  schoolId: string
+  sectionId: string
+  courseId: string
+  termId: string
+}
+
+/** At least one of the name, points or due date; `dueDate: null` clears it. */
+export interface UpdateAssessmentBody extends AssessmentRef {
+  assignmentName?: string
+  possiblePoints?: number
+  dueDate?: string | null
+}
+
+export interface AssessmentChangeResult {
+  assignmentId: string
+  /** Grades renamed, repointed, or with the assessment removed. */
+  changed: number
+  errors: Array<{ studentId: string; error: string }>
+}
+
+// ---------------------------------------------------------------------------
+// Chronic absence (GET /academics/attendance/chronic)
+// ---------------------------------------------------------------------------
+
+export interface ChronicAbsenceStudent {
+  studentId: string
+  studentName: string
+  gradeLevel?: string
+  attendanceRate: number
+  recordedDays: number
+  absentDays: number
+}
+
+/** Worst first. `total` counts every chronic student; students under `minimumRecordedDays` count only in `tooNewCount`. */
+export interface ChronicAbsencePage {
+  items: ChronicAbsenceStudent[]
+  total: number
+  tooNewCount: number
+  chronicThresholdPct: number
+  minimumRecordedDays: number
+  hasMore: boolean
+  lastEvaluatedKey?: string
+  partial?: true
 }
 
 // ---------------------------------------------------------------------------

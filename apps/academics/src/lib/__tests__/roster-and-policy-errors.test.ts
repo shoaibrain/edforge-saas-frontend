@@ -64,6 +64,7 @@ describe('policyErrorMessage', () => {
     expect(policyErrorMessage(err('POLICY_DEFAULT_REQUIRED'), t)).toBe('school.policies.errors.defaultRequired')
     expect(policyErrorMessage(err('POLICY_DEFAULT_INACTIVE'), t)).toBe('school.policies.errors.defaultInactive')
     expect(policyErrorMessage(err('INVALID_GRADING_POLICY_FIELDS', { meta: { fields: ['gpaScale', 'divisions'] } }), t)).toBe('school.policies.errors.invalidFields {"fields":"gpaScale, divisions"}')
+    expect(policyErrorMessage(err('INVALID_GRADING_POLICY_FIELDS', { meta: { fields: [{ field: 'divisions.0.label', message: 'Required' }] } }), t)).toBe('school.policies.errors.invalidFields {"fields":"divisions.0.label"}')
     expect(isPolicyDefaultConflict(err('POLICY_DEFAULT_CONFLICT'))).toBe(true)
     expect(policyErrorMessage(err('OTHER'), t)).toBe('server says')
   })

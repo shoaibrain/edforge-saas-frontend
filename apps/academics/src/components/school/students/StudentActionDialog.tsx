@@ -4,12 +4,15 @@
  * withdraw. Leaving always takes a date and a reason and keeps the student's
  * history; nothing is deleted. Transfer out to another school is a withdrawal
  * with the "transferred" exit type: the transfer endpoint only moves a student
- * between schools of this account. With `acadTransferCertificate` on, a
- * leaver can be given a transfer certificate: its number (unique at the
- * school) and issue date go on the ending enrollment. A refusal shows in place.
+ * between schools of this account. Every exit type sent is a catalog code, so
+ * the server's catalog check (`acadExitReasonCatalog`) accepts it. With
+ * `acadTransferCertificate` on, a leaver can be given a transfer certificate:
+ * its number (unique at the school) and issue date go on the ending
+ * enrollment. A refusal shows in place.
  */
 import { useState } from 'react'
 import { useAcadFlag } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
 import { Button, DateInput, InlineAlert, Input, Modal, ModalFooter, RadioGroup, Select, Textarea } from '@edforge/ui'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useUpdateStudentEnrollment, useWithdrawStudent } from '../../../hooks/useEnrollments'
@@ -68,27 +71,24 @@ export function StudentActionDialog({
   const certificate = certificateOn && leaving && tcNumber.trim() ? { transferCertificateNumber: tcNumber.trim(), issueDate: tcDate } : null
   const ready = (action === 'change_grade' ? grade !== student.currentGradeLevel : action === 'transfer_out' ? !!school.trim() && !!date : !!reason && !!date) && (!certificate || !!tcDate)
 
-  const submit = async () => {
+  const submit = () => {
     if (!ready) return
     setRefusal(null)
     if (action === 'change_grade') {
-      await update.mutateAsync({ schoolId, yearId, studentId: student.studentId, data: { gradeLevel: grade } })
-    } else {
-      const code = action === 'transfer_out' ? 'TransferredToOtherSchool' : LEAVE_REASONS.find((r) => r.key === reason)?.code ?? 'Other'
-      const why = action === 'transfer_out' ? t('school.students.leave.transferReason', { school: school.trim() }) : t(`school.students.leave.reason.${reason}`)
-      try {
-        await withdraw.mutateAsync({
-          schoolId,
-          yearId,
-          studentId: student.studentId,
-          data: { withdrawalDate: date, reason: why, notes: notes.trim() || undefined, exitWithdrawTypeDescriptor: `${EXIT}${code}`, ...(certificate && { transferCertificate: certificate }) },
-        })
-      } catch (err) {
-        setRefusal(contentRefusal(err, t))
-        return
-      }
+      update.mutate({ schoolId, yearId, studentId: student.studentId, data: { gradeLevel: grade } }, { onSuccess: onClose })
+      return
     }
-    onClose()
+    const code = action === 'transfer_out' ? 'TransferredToOtherSchool' : LEAVE_REASONS.find((r) => r.key === reason)?.code ?? 'Other'
+    const why = action === 'transfer_out' ? t('school.students.leave.transferReason', { school: school.trim() }) : t(`school.students.leave.reason.${reason}`)
+    withdraw.mutate(
+      {
+        schoolId,
+        yearId,
+        studentId: student.studentId,
+        data: { withdrawalDate: date, reason: why, notes: notes.trim() || undefined, exitWithdrawTypeDescriptor: `${EXIT}${code}`, ...(certificate && { transferCertificate: certificate }) },
+      },
+      { onSuccess: onClose, onError: (err) => setRefusal(leaveRefusal(err, t)) },
+    )
   }
 
   return (
@@ -146,4 +146,10 @@ export function StudentActionDialog({
       </ModalFooter>
     </Modal>
   )
+}
+
+function leaveRefusal(err: unknown, t: Translate): string {
+  const { code } = readApiError(err)
+  if (code === 'EXIT_REASON_UNKNOWN') return t('school.students.leave.unknownReason')
+  return code ? contentRefusal(err, t) : t('school.students.leave.failed')
 }

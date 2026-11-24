@@ -14,7 +14,10 @@ export function policyErrorMessage(err: unknown, t: T): string {
       return t('school.policies.errors.defaultConflict')
     case 'INVALID_GRADING_POLICY_FIELDS': {
       const meta = payload.meta as { fields?: unknown } | undefined
-      const fields = Array.isArray(meta?.fields) ? (meta.fields as string[]).join(', ') : ''
+      // The server names each field as { field, message }.
+      const fields = Array.isArray(meta?.fields)
+        ? meta.fields.map((f) => (typeof f === 'string' ? f : (f as { field?: string })?.field)).filter(Boolean).join(', ')
+        : ''
       return fields ? t('school.policies.errors.invalidFields', { fields }) : message
     }
     default:

@@ -1,7 +1,9 @@
 {
   "courses": {
     "errors": {
-      "hasActiveSections": "{{count}} classrooms still use this course. Close or move them first."
+      "hasActiveSections": "{{count}} classrooms still use this course. Close or move them first.",
+      "archiveNotEnabled": "Archiving courses isn't switched on for this school yet.",
+      "archived": "This course is archived, so it can't get new classrooms or offerings. Unarchive it first."
     },
     "rule": {
       "codeTaken": "This code is already used in this school.",
@@ -1957,8 +1959,7 @@
       "editLede": "Name, size, teachers, room and timetable can change. Attendance already taken stays with the teacher and periods it was taken under.",
       "close": {
         "title": "Close classroom",
-        "body": "Ends the classroom on a date and keeps all of its history. No students are enrolled.",
-        "blocked": "Ends the classroom on a date and keeps all of its history. First move its {{count}} students to another {{course}} classroom.",
+        "body": "Ends the classroom on a date and keeps all of its history. You choose where its students go.",
         "action": "Close classroom"
       },
       "impact": {
@@ -1966,6 +1967,10 @@
         "summary": "Students {{students}} · Attendance days {{days}} · Marks {{marks}} · Classwork {{classwork}}.",
         "since": "First record on {{date}}.",
         "failed": "Couldn’t load what’s recorded for this classroom."
+      },
+      "register": {
+        "label": "Daily register",
+        "help": "This classroom takes the daily register."
       }
     },
     "people": {
@@ -1979,6 +1984,7 @@
       "students": "Students",
       "seats": "{{count}} of {{max}} seats",
       "rosterPdf": "Roster PDF",
+      "rollNumbers": "Roll numbers",
       "addStudents": "Add students",
       "outsideTitle": "Students not in {{course}}'s grades: {{count}}.",
       "outsideBody": "They joined before grade checks existed, so grade reports place them in the wrong course. Move each to a classroom for their grade, or change the course's grades.",
@@ -2199,6 +2205,43 @@
         "notFound": "This classroom no longer exists.",
         "failed": "The class list couldn’t be made. Try again.",
         "outOfScope": "You can print class lists only for the classrooms you teach or manage."
+      },
+      "rolls": {
+        "title": "Roll numbers",
+        "subtitle": "{{classroom}} · Each student's number in this classroom. No two students can share one.",
+        "note": "Leave a box empty to clear a number. A student who moves to another classroom gets a new number there.",
+        "numberByName": "Number by name",
+        "col": {
+          "roll": "Roll no.",
+          "student": "Student",
+          "grade": "Grade"
+        },
+        "rollFor": "Roll number for {{name}}",
+        "repeated": "Also given to {{names}}",
+        "anotherStudent": "another student",
+        "emptyTitle": "No students yet",
+        "emptyBody": "Add students to this classroom, then number them.",
+        "loadFailed": "Could not load the students.",
+        "retry": "Try again",
+        "unsaved": "{{count}} change not saved",
+        "unsaved_other": "{{count}} changes not saved",
+        "noChanges": "No changes",
+        "repeats": "{{count}} number is given to more than one student",
+        "repeats_other": "{{count}} numbers are given to more than one student",
+        "save": "Save roll numbers",
+        "cancel": "Cancel",
+        "saved": "Roll numbers saved",
+        "refusal": {
+          "disabled": "Roll numbers are not turned on for this school yet. Nothing was saved.",
+          "taken": "Someone gave out these numbers meanwhile. {{list}} We reloaded the list; change them and save again.",
+          "takenBy": "{{roll}} is held by {{names}}.",
+          "changed": "Someone changed this classroom's roll numbers meanwhile. We reloaded the list; check it and save again.",
+          "rosterChanged": "Students joined or left this classroom meanwhile. We reloaded the list; check it and save again.",
+          "closed": "This classroom is closed, so its roll numbers can't change.",
+          "outOfScope": "You can change roll numbers only in the classrooms you teach or manage.",
+          "notFound": "This classroom no longer exists.",
+          "failed": "Could not save the roll numbers. Check your connection and try again."
+        }
       }
     },
     "deleteDialog": {
@@ -2233,7 +2276,8 @@
       "reasons": {
         "endOfYear": "End of the year",
         "merged": "Merged with another classroom",
-        "mistake": "Made by mistake"
+        "mistake": "Made by mistake",
+        "other": "Other"
       },
       "staysTitle": "What stays",
       "stayRecords": "Attendance, marks and classwork stay on each student's record and in reports.",
@@ -2243,7 +2287,23 @@
       "closeOn": "Close classroom on {{date}}",
       "cancel": "Cancel",
       "deleteInstead": "Made by mistake, with no students?",
-      "deleteLink": "Delete it instead"
+      "deleteLink": "Delete it instead",
+      "done": "{{name}} is closed.",
+      "doneCounts": "Moved: {{moved}} · places ended: {{ended}}",
+      "refusedTitle": "The classroom wasn't closed",
+      "refusal": {
+        "endDate": "The last day can be today or an earlier date.",
+        "atCapacity": "That classroom has {{count}} seat free. Pick another or end their place here.",
+        "atCapacity_other": "That classroom has {{count}} seats free. Pick another or end their place here.",
+        "atCapacityIn": "{{classroom}} has {{count}} seat free. Pick another classroom or end their place here.",
+        "atCapacityIn_other": "{{classroom}} has {{count}} seats free. Pick another classroom or end their place here.",
+        "differentCourse": "Students move only to an open classroom of the same course and year. The list is fresh now; choose again.",
+        "rosterChanged": "The students here changed. The list is fresh now; check where they go and close again.",
+        "joined": "{{count}} student joined while it was closing. Close again to move them or end their place.",
+        "joined_other": "{{count}} students joined while it was closing. Close again to move them or end their places.",
+        "unfinished": "The roster changed while closing, so it stopped part-way. Close again to finish.",
+        "stateChanged": "The classroom changed while closing. Try again."
+      }
     },
     "progress": {
       "title": "Progress",
@@ -2252,6 +2312,7 @@
       "recordMarks": "Record marks",
       "takeAttendance": "Take attendance",
       "backToProgress": "Back to progress",
+      "notJudged": "Not judged",
       "lensLabel": "Show",
       "noStudents": "No students in this classroom yet.",
       "noAssessmentsTitle": "No assessments this term yet",
@@ -2303,7 +2364,9 @@
         "finalized": "Finalized",
         "noYear": "Set the school's current academic year to record marks.",
         "noTerms": "This year has no terms, so marks count toward the whole year.",
-        "noPolicy": "No grading policy yet: percentages show without letters or a pass mark."
+        "noPolicy": "No grading policy yet: percentages show without letters or a pass mark.",
+        "notJudged": "Pre-primary isn't judged: marks show without letters, pass or fail.",
+        "unfinalize": "Unfinalize…"
       },
       "lens": {
         "marks": "Marks",
@@ -2410,12 +2473,20 @@
           "failed": "Couldn't save. Try again."
         },
         "offline": "Offline: saved on this device, sends when back online",
-        "clearFeature": "Clearing a saved attendance mark",
         "leaveTitle": "Leave without saving?",
         "leaveBody": "{{count}} change will be lost.",
         "leaveBody_other": "{{count}} changes will be lost.",
         "leave": "Leave",
-        "stay": "Keep editing"
+        "stay": "Keep editing",
+        "clearTitle": "Clear {{count}} saved mark?",
+        "clearTitle_other": "Clear {{count}} saved marks?",
+        "clearBody": "{{names}} will show as not marked on {{date}}. The record keeps the mark that was cleared.",
+        "clearGo": "Clear and save",
+        "clearKeep": "Keep them",
+        "cleared": "Cleared {{count}} mark",
+        "cleared_other": "Cleared {{count}} marks",
+        "clearFailed": "Couldn't clear {{count}}: {{names}}",
+        "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change."
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
@@ -2451,7 +2522,7 @@
         "nameRequired": "Give the assessment a name",
         "pointsRequired": "Enter the points it is out of",
         "fixedLinked": "Name and points come from the classwork item. Changing them after marks are saved waits on the backend.",
-        "fixedExisting": "Renaming an assessment or changing its points after marks are saved waits on the backend.",
+        "fixedExisting": "To rename it or change its points, use ⋯ on its column in the Marks table.",
         "category": "Category",
         "categoryWeight": "{{name}} · {{weight}}% of the term",
         "purpose": "Purpose",
@@ -2501,8 +2572,8 @@
         "what": "What finalizing does",
         "what1": "Each student's {{term}} grade is posted, with the letter from the grading policy, for report cards and results.",
         "what2": "This term's marks lock for this classroom. Attendance is not affected.",
-        "what3": "It can't be undone here yet: reopening a term waits on the backend.",
-        "confirm": "I understand this can't be undone yet",
+        "what3": "You can unfinalize it later from the Marks card; the record keeps the reason.",
+        "confirm": "I've checked the marks and want to post these grades",
         "go": "Finalize for {{count}} student",
         "go_other": "Finalize for {{count}} students",
         "tick": "Tick the box above to finalize.",
@@ -2513,6 +2584,58 @@
         "failed_other": "{{count}} couldn't be finalized:",
         "tryAgain": "Try again",
         "notOpen": "Finalizing opens on {{date}}, three weeks before grades are due (or two before the term ends)."
+      },
+      "unfinalize": {
+        "title": "Unfinalize {{term}}?",
+        "body": "Reopens {{count}} finalized grade in {{classroom}}.",
+        "body_other": "Reopens {{count}} finalized grades in {{classroom}}.",
+        "what1": "Each grade goes back to draft, so it no longer counts as posted on report cards and results.",
+        "what2": "Teachers can record and change this term's marks again.",
+        "what3": "Finalize again when the marks are ready. The record keeps who reopened it and why.",
+        "reason": "Reason",
+        "reasonHelp": "Say why, for the record: for example, a mark was entered wrong.",
+        "reasonRequired": "Give a reason.",
+        "go": "Unfinalize {{term}}",
+        "done": "Reopened {{term}} for {{count}} student",
+        "done_other": "Reopened {{term}} for {{count}} students",
+        "some": "Reopened {{term}} for {{count}} student, not for all",
+        "some_other": "Reopened {{term}} for {{count}} students, not for all",
+        "failed": "Not reopened: {{names}}. Their grades changed meanwhile; try again."
+      },
+      "assessment": {
+        "actions": "Actions for {{name}}",
+        "edit": "Edit…",
+        "delete": "Delete…",
+        "editTitle": "Edit {{name}}",
+        "editBody": "Changes the name or points on every student's grade in this classroom's term.",
+        "pointsHelp": "Saved marks stay as they are; percentages and term grades are worked out again.",
+        "pointsInvalid": "Enter points above 0, up to {{max}}.",
+        "save": "Save changes",
+        "saved": "Saved {{name}}",
+        "deleteTitle": "Delete {{name}}?",
+        "deleteBody": "Deletes it with its {{count}} saved mark in this classroom's term. Term grades are worked out again without it. The record keeps what was deleted.",
+        "deleteBody_other": "Deletes it with its {{count}} saved marks in this classroom's term. Term grades are worked out again without it. The record keeps what was deleted.",
+        "deleteGo": "Delete assessment",
+        "deleted": "Deleted {{name}}",
+        "some": "Changed for {{count}} student, not for all",
+        "some_other": "Changed for {{count}} students, not for all",
+        "failed": "Not changed: {{names}}. Their grades changed meanwhile; try again."
+      },
+      "refusal": {
+        "termFinalized": "This term is finalized for this classroom. Unfinalize it first to make changes.",
+        "gradeFinalized": "Some grades with this assessment are finalized. Unfinalize the term first.",
+        "gradeFinalizedNames": "Grades with this assessment are finalized for {{names}}. Unfinalize the term first.",
+        "courseArchived": "This course is archived, so its marks can't change.",
+        "sectionClosed": "This classroom is closed. Reopen it to make changes.",
+        "otherSection": "This student's grade belongs to another classroom. Only that classroom's staff can change it.",
+        "otherSectionName": "{{name}}'s grade belongs to another classroom. Only that classroom's staff can change it.",
+        "notEnrolled": "Some of these students aren't in this classroom. Only students enrolled here can be marked here.",
+        "notEnrolledNames": "Not in this classroom: {{names}}. Only students enrolled here can be marked here.",
+        "assessmentGone": "This assessment is no longer there; it may have just been deleted. The marks are refreshed.",
+        "pointsBelowMark": "Some saved marks are higher than the new points. Lower those marks first, or keep the points higher.",
+        "pointsBelowMarkNames": "Saved marks are higher than the new points for {{names}}. Lower those marks first, or keep the points higher.",
+        "refRequired": "The classroom, course or term is missing. The marks are refreshed; try again.",
+        "markChanged": "Someone changed this mark since you opened the day. Check it and try again."
       }
     },
     "cw": {
@@ -2688,6 +2811,22 @@
       "glanceClasswork": "items · {{graded}} graded · drafts: {{drafts}}",
       "recent": "Recent classwork",
       "allClasswork": "All classwork"
+    },
+    "closed": {
+      "title": "Closed on {{date}}",
+      "titleNoDate": "This classroom is closed",
+      "body": "Attendance, marks and the roster are read-only. Everything recorded stays.",
+      "status": "Closed",
+      "reopen": "Reopen classroom",
+      "reopenTitle": "Reopen {{name}}?",
+      "reopenBody": "It takes attendance, marks and students again. Students whose place ended when it closed stay out; add them again from People.",
+      "reopenKeep": "Keep it closed",
+      "reopened": "{{name}} is open again.",
+      "refusal": {
+        "notClosed": "It's already open. The page is fresh now.",
+        "stateChanged": "The classroom changed. The page is fresh now; try again.",
+        "notFound": "This classroom is no longer there."
+      }
     }
   },
   "calendarModule": {
@@ -3258,7 +3397,8 @@
         "exam": "Term exam",
         "status": "Status"
       },
-      "footnote": "Marks entered = marks recorded out of students × assessments. Ready to finalize = every weighted category has an assessment, every student is marked or excused, and the grades-due window is open. Averages leave blanks out and use this term only. Pre-primary classrooms show marks without pass or fail.",
+      "footnote": "Marks entered = marks recorded out of students × assessments. Ready to finalize = every weighted category has an assessment, every student is marked or excused, and the grades-due window is open. Averages leave blanks out and use this term only.",
+      "footnotePrePrimary": "Pre-primary classrooms show marks without letters, pass or fail.",
       "noAssessments": "No assessments yet",
       "enteredOf": "{{entered}} of {{cells}}",
       "notJudged": "Not judged · pre-primary",
@@ -3284,7 +3424,7 @@
         "zeroHint": "Check whether these are entry slips, missing work or absences before the term closes.",
         "letters": "Letters so far",
         "average": "classwork average {{avg}}%",
-        "prePrimary": "Pre-primary: letters are shown for reference, not as pass or fail.",
+        "prePrimary": "Pre-primary marks are shown without letters, pass or fail.",
         "assessments": "Assessments",
         "missing": "{{names}} has no assessment yet.",
         "missing_other": "{{names}} have no assessment yet.",
@@ -3313,10 +3453,9 @@
       "allIn": "All in {{name}}",
       "letters": "Letters so far",
       "lettersSub": "Students by their classwork average this term, best letter on the left",
-      "bandToggle": "Which students",
-      "upperCount": "Grades 1 and up · {{count}}",
-      "preCount": "Pre-primary · {{count}}",
       "lettersAria": "Students by letter: {{list}}",
+      "preNoLetters": "{{count}} pre-primary student isn't judged, so has no letter.",
+      "preNoLetters_other": "{{count}} pre-primary students aren't judged, so have no letter.",
       "passLine": "Pass mark {{mark}}%",
       "scatter": "Attendance and marks",
       "scatterSub": "Each dot is a student with marks: days at school this year against classwork average",
@@ -3334,7 +3473,7 @@
       "notJudgedCount_other": "{{count}} · not judged",
       "studentsCount": "{{count}} student",
       "studentsCount_other": "{{count}} students",
-      "noMarksGrades": "No marks yet: {{list}}. Lighter bar: pre-primary, shown without pass or fail.",
+      "noMarksGrades": "No marks yet: {{list}}.",
       "byCategory": "By category",
       "byCategorySub": "Average mark; the chip is the category's weight in the term grade",
       "noCategory": "No category",
@@ -3351,9 +3490,12 @@
       },
       "prePrimary": "pre-primary",
       "belowSub": "Grades 1 and up · each student once",
+      "belowSubAll": "Each student once",
       "noOne": "No one so far",
       "noOneBody": "Only {{count}} student in Grades 1 and up has marks yet, so this fills in as classrooms start marking.",
       "noOneBody_other": "{{count}} students in Grades 1 and up have marks so far; this fills in as classrooms keep marking.",
+      "noOneBodyAll": "Only {{count}} student has marks yet, so this fills in as classrooms start marking.",
+      "noOneBodyAll_other": "{{count}} students have marks so far; this fills in as classrooms keep marking.",
       "zeroTitle": "Zero on every assessment",
       "zeroSub": "{{count}} student · usually an entry slip",
       "zeroSub_other": "{{count}} students · usually an entry slip",
@@ -3454,7 +3596,11 @@
         "categoryDuplicate": "{{name}} is listed twice.",
         "weightInvalid": "{{name}} weight must be 0 to 100.",
         "weightsTotal": "Weights total {{total}}%; they must total 100%.",
-        "dropInvalid": "{{name}}: drop lowest must be a whole number from 0 to 10."
+        "dropInvalid": "{{name}}: drop lowest must be a whole number from 0 to 10.",
+        "divisionsRequired": "Add at least one division, or grade by letter and GPA.",
+        "divisionLabelRequired": "A division has no name.",
+        "divisionMinInvalid": "{{label}} must start at a percent from 0 to 100.",
+        "divisionDuplicate": "Two divisions start at {{min}}%."
       },
       "ng": "NG",
       "gpaScale": "GPA scale",
@@ -3467,7 +3613,8 @@
         "name": "Name and use",
         "scale": "Letter scale",
         "categories": "Categories and weights",
-        "rounding": "Rounding"
+        "rounding": "Rounding",
+        "scheme": "How results are graded"
       },
       "field": {
         "name": "Name",
@@ -3488,7 +3635,8 @@
         "category": "Category",
         "weight": "Weight %",
         "usually": "Usually",
-        "dropLowest": "Drop lowest"
+        "dropLowest": "Drop lowest",
+        "division": "Division"
       },
       "remove": "Remove",
       "fromFor": "{{letter}} from percent",
@@ -3519,6 +3667,7 @@
       "allClassrooms_other": "All {{count}}",
       "noneUntilDefault": "None until it is the default",
       "savedGrades": "Saved term grades keep their letters until marks are recorded again, so check report cards after a change. Finalized grades keep theirs.",
+      "savedGradesRewritten": "Saving rewrites the letter, grade points and pass or fail on every term grade not yet finalized, from this scale. Finalized grades keep theirs.",
       "changes": "Scores that change letter",
       "noChanges": "No score changes letter.",
       "noLetterShort": "no letter",
@@ -3529,7 +3678,24 @@
       "leaveBody": "Your changes to this policy will be lost.",
       "leave": "Leave",
       "keepEditing": "Keep editing",
-      "ngAdd": "Use NG"
+      "rewriteTitle": "Rewrite saved letters?",
+      "rewriteBody": "Saving rewrites the letters on existing results. Every term grade in this school that is not finalized gets its letter, grade points and pass or fail from this scale; finalized grades keep theirs.",
+      "rewriteGo": "Save and rewrite letters",
+      "ngAdd": "Use NG",
+      "scheme": {
+        "letter_gpa": "Letter and GPA",
+        "letter_gpaHelp": "Each subject gets a letter and GPA points from the scale above.",
+        "division": "Division",
+        "divisionHelp": "The term result is a division by aggregate percent. Passing needs every subject passed."
+      },
+      "divisionsTable": "Divisions",
+      "divisionFrom": "{{label}} starts at percent",
+      "removeDivision": "Remove {{label}}",
+      "addDivision": "Add a division",
+      "divisionsHint": "A student gets the highest division whose percent they reach. Below the lowest one, the result is a fail.",
+      "gradesAllDivision": "Grades {{count}} classroom · division by aggregate percent · every term",
+      "gradesAllDivision_other": "Grades all {{count}} classrooms · division by aggregate percent · every term",
+      "notUsedDivision": "Not grading any classroom · division by aggregate percent"
     },
     "attendance": {
       "weekday": {
@@ -3598,13 +3764,17 @@
       "watchSub": "This school year, since each student joined · worst first",
       "noneMissing": "No student has missed that much so far.",
       "watchLine": "{{classroom}} · missed {{missed}} of {{days}} days",
-      "tooNew": "{{count}} student with fewer than 10 school days since joining is not judged yet.",
-      "tooNew_other": "{{count}} students with fewer than 10 school days since joining are not judged yet.",
+      "tooNew": "{{count}} student with fewer than {{days}} school days since joining is not judged yet.",
+      "tooNew_other": "{{count}} students with fewer than {{days}} school days since joining are not judged yet.",
       "textGuardians": "Text guardians of today's absentees",
       "byWeekday": "By weekday",
       "byWeekdaySub": "This school year · the school's week, {{first}} to {{last}}",
       "byGrade": "By grade, this school year",
-      "byGradeSub": "Share of school days at school, each student's own grade"
+      "byGradeSub": "Share of school days at school, each student's own grade",
+      "watchFailed": "Couldn't load who is chronically absent.",
+      "retry": "Try again",
+      "watchMore": "Showing the {{shown}} with the lowest attendance, of {{total}}.",
+      "watchPartial": "Some days couldn't be read, so this list may be short."
     },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",
@@ -3798,7 +3968,8 @@
       "statusOption": {
         "active": "Active",
         "inactive": "Inactive",
-        "all": "All"
+        "all": "All",
+        "archived": "Archived"
       },
       "sortLabel": "Sort courses",
       "sort": {
@@ -4205,6 +4376,30 @@
           "doneOne": "{{name}} is active again.",
           "doneMany": "{{count}} courses are active again."
         }
+      },
+      "archiveCourse": "Archive course",
+      "unarchive": "Unarchive",
+      "archive": {
+        "archive": {
+          "title": "Archive {{name}}?",
+          "body": "Archived courses leave the course list and can't get new classrooms. Their marks, report cards and history stay. You can unarchive it from the Archived filter.",
+          "confirm": "Archive course",
+          "done": "{{name}} is archived."
+        },
+        "unarchive": {
+          "title": "Unarchive {{name}}?",
+          "body": "It goes back to the course list and can get new classrooms again.",
+          "confirm": "Unarchive",
+          "done": "{{name}} is back in the course list."
+        },
+        "checking": "Checking where this course is used…",
+        "checkFailed": "Couldn't check where this course is used. If an active classroom uses it, it won't be archived.",
+        "blocked": "{{count}} active classroom uses this course. Close or move it first, then archive the course.",
+        "blocked_other": "{{count}} active classrooms use this course. Close or move them first, then archive the course.",
+        "unused": "No active classroom uses it.",
+        "refusedTitle": "The course wasn't changed",
+        "none": "No course is archived.",
+        "listFailed": "Couldn't load the archived courses."
       }
     },
     "students": {
@@ -4294,11 +4489,19 @@
       "byFamily": "By family",
       "export": "Export",
       "gradeFilter": "Grade",
-      "allGrades": "All",
-      "showingAll": "Showing all {{count}} student",
-      "showingAll_other": "Showing all {{count}} students",
-      "showingSome": "Showing {{shown}} of {{total}} students",
-      "loadingSome": "Loading {{loaded}} of {{total}} students…",
+      "allChip": {
+        "active_pending": "active or pending",
+        "active": "active",
+        "pending": "pending",
+        "suspended": "suspended",
+        "left": "left",
+        "all": "on file"
+      },
+      "showingAll": "Showing the {{count}} record on file",
+      "showingAll_other": "Showing all {{count}} records on file",
+      "showingSome": "Showing {{shown}} of {{total}} records on file",
+      "loadingSome": "Loading {{loaded}} of {{total}} records on file…",
+      "recordsNote": "Filters count student records, not this year's enrollments",
       "showAll": "Show all",
       "emptyTitle": "No students yet",
       "emptyBody": "Add students one at a time, or import a list.",
@@ -4405,7 +4608,9 @@
           "body": "Give the number of the certificate the school issues. It goes on this enrollment.",
           "number": "Certificate number",
           "issued": "Issued on"
-        }
+        },
+        "unknownReason": "This reason for leaving is not accepted. Pick one of the reasons shown and try again.",
+        "failed": "Could not save. Check your connection and try again."
       },
       "enrollments": {
         "tab": "Enrollments",
@@ -5106,7 +5311,7 @@
         "becomes": "{{name}} becomes {{status}}",
         "left": "{{name}} is kept as a merged record that points to {{kept}}",
         "off": "Merging is not turned on for this school yet. This preview shows what it would do; nothing has changed.",
-        "confirm": "I checked that {{other}} and {{kept}} are the same child.",
+        "confirm": "I checked that {{other}} and {{kept}} are the same child. {{other}} becomes an inactive record that points to {{kept}}, and a merge can't be undone.",
         "apply": "Merge records",
         "back": "Back",
         "done": "Records merged. {{other}} now points to {{kept}}."
@@ -5149,15 +5354,17 @@
         "sharedSchoolOnly": "Shared guardians are managed by school-wide staff.",
         "contactSplit": "These guardians are already linked to different people. Unlink one of them first.",
         "contactTooMany": "A shared guardian can be linked to at most 20 children.",
-        "contactRepeated": "Each child can bring only one guardian to a shared guardian."
+        "contactRepeated": "Each child can bring only one guardian to a shared guardian.",
+        "testRecordsOff": "Marking test records is not turned on for this school yet.",
+        "testRecordSchoolOnly": "Only school-wide staff can mark test records."
       },
       "guardians": {
         "tab": "Guardians",
         "heroLabel": "Guardians at a glance",
         "hero": {
           "guardians": "Guardians",
-          "unit": "people across the students here",
-          "how": "Each person once, however many children they have here",
+          "unit": "listed for the students here",
+          "how": "Grouped by contact, so the same person can show twice if their details differ between children",
           "pick": "Pick one to show those guardians"
         },
         "check": {
@@ -5232,6 +5439,21 @@
         "removeBody": "It leaves the student's documents. The school's stored copy is kept.",
         "remove": "Remove",
         "keep": "Keep"
+      },
+      "testRecord": {
+        "badge": "Test record",
+        "mark": "Mark as a test record",
+        "unmark": "Not a test record",
+        "markTitle": "Mark {{name}} as a test record?",
+        "markBody": "Use this for practice or sample records. A test record is left out of enrolled counts and official reports; the record and its history stay as they are.",
+        "unmarkTitle": "Count {{name}} again?",
+        "unmarkBody": "{{name}} is a real student. The record counts again in enrolled counts and official reports.",
+        "reason": "Why",
+        "confirmMark": "Mark as test record",
+        "confirmUnmark": "Count again",
+        "cancel": "Cancel",
+        "marked": "{{name}} is a test record now. It's left out of counts.",
+        "unmarked": "{{name}} counts again."
       }
     }
   },

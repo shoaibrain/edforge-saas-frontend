@@ -54,7 +54,7 @@ function matchesStatus(row: ClassroomRow, status: StatusFilter = 'active'): bool
   return status === 'active' ? row.isActive : !row.isActive
 }
 
-export function teachesHere(row: ClassroomRow, staffId: string): boolean {
+export function teachesHere(row: Pick<ClassroomRow, 'teacherId' | 'coTeacherIds'>, staffId: string): boolean {
   return row.teacherId === staffId || row.coTeacherIds.includes(staffId)
 }
 

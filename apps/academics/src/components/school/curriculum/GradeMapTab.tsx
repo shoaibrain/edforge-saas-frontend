@@ -15,6 +15,7 @@ import { X } from 'lucide-react'
 import { Button, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import {
   GRADE_BANDS,
   SUBJECT_COLUMNS,
@@ -67,6 +68,7 @@ export function GradeMapTab() {
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as GradeMapSearch
   const data = useCurriculumData(schoolId)
+  const yearLabel = useYearLabel()
   const { archetype, schoolGrades, classroomsByCourse } = data
   const hasStudents = data.studentsByGrade !== null
 
@@ -120,7 +122,7 @@ export function GradeMapTab() {
         label={t('school.curriculum.map.heroLabel')}
         head={
           <>
-            {data.year && <span>{t('school.curriculum.map.year', { year: data.year.name })}</span>}
+            {data.year && <span>{t('school.curriculum.map.year', { year: yearLabel(data.year) })}</span>}
             {hasRules && <span>· {t('school.curriculum.map.rulesFrom')}</span>}
             <span className="flex-1" />
             {hasStudents && <span>{t('school.curriculum.map.studentsToday')}</span>}

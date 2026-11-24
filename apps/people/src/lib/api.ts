@@ -124,12 +124,12 @@ export async function apiPut<T, B = unknown>(url: string, body?: B): Promise<T> 
     return unwrapResponse<T>(response.data)
 }
 
-export async function apiPatch<T, B = unknown>(url: string, body?: B): Promise<T> {
-    const response = await api.patch<T>(url, body)
+export async function apiPatch<T, B = unknown>(url: string, body?: B, config?: AxiosRequestConfig): Promise<T> {
+    const response = await api.patch<T>(url, body, config)
     return unwrapResponse<T>(response.data)
 }
 
-export async function apiDelete<T>(url: string): Promise<T> {
-    const response = await api.delete<T>(url)
+export async function apiDelete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await api.delete<T>(url, config)
     return unwrapResponse<T>(response.data)
 }

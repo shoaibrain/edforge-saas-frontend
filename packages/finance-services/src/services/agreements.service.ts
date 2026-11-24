@@ -64,6 +64,23 @@ export async function getAgreement(
   )
 }
 
+/**
+ * Every agreement naming one student at the school, every version and
+ * status, oldest first; `status` narrows it on the server. Needs
+ * billing:manage, like the school's list.
+ */
+export async function getStudentAgreements(
+  studentId: string,
+  schoolId: string,
+  status?: AgreementStatus,
+): Promise<Agreement[]> {
+  const res = await apiGet<{ items: Agreement[] }>(
+    `/finance/students/${studentId}/agreements`,
+    { schoolId, ...(status ? { status } : {}) },
+  )
+  return Array.isArray(res?.items) ? res.items : []
+}
+
 /** FIN-AG.10 — the agreements that apply to one student, with billed / not yet billed. */
 export async function getStudentAgreementSummary(
   studentId: string,
@@ -146,6 +163,7 @@ export const agreementsService = {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreements,
   getStudentAgreementSummary,
   createAgreement,
   activateAgreement,

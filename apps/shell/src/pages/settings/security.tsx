@@ -1,8 +1,8 @@
 /**
  * Security Settings Page
  *
- * Manage account security settings including password.
- * Integrated with backend Security API and Cognito.
+ * Manage account security settings: password, two-step sign-in (TOTP),
+ * sessions and login history. Integrated with backend Security API and Cognito.
  */
 
 import { useState, useEffect, useMemo } from 'react'
@@ -17,6 +17,7 @@ import {
   EyeOff,
   Key,
   RotateCcw,
+  Smartphone,
   X,
 } from 'lucide-react'
 import {
@@ -28,8 +29,10 @@ import {
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { changePassword } from '@edforge/auth'
-import { Button, Modal, ModalFooter } from '@edforge/ui'
+import { Button, InlineAlert, Modal, ModalFooter } from '@edforge/ui'
 import { TextField } from '@/components/forms/fields'
+import { TwoStepSetupModal } from '@/components/settings/TwoStepSetupModal'
+import { isTotpOn, useDisableTotp, useMfaPreference } from '@/hooks/useMfa'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   passwordChangeSchema,
@@ -366,9 +369,12 @@ function getPasswordLastChangedText(
 
 function SecurityOverviewCard({
   overview,
+  twoStepOn,
   onRetry,
 }: {
   overview?: SecurityOverview
+  /** From Cognito; undefined while it loads or when it could not be read. */
+  twoStepOn?: boolean
   onRetry: () => void
 }) {
   const { t } = useTranslation('settings')
@@ -414,6 +420,13 @@ function SecurityOverviewCard({
 
       <div className="space-y-2">
         <StatusItem label={t('security.password')} value={passwordText} tone={passwordTone} />
+        {twoStepOn !== undefined && (
+          <StatusItem
+            label={t('security.twoStep.title')}
+            value={twoStepOn ? t('security.twoStep.on') : t('security.twoStep.off')}
+            tone={twoStepOn ? 'good' : 'warn'}
+          />
+        )}
         <StatusItem
           label={t('security.sessions')}
           value={t('security.activeSessionsCount', { count: overview.activeSessions })}
@@ -421,11 +434,12 @@ function SecurityOverviewCard({
         />
       </div>
 
-      {/* Filter out recommendations for unreleased features (2FA/MFA) */}
+      {/* The server's two-factor advice reads a flag Cognito never updates, so that one line comes from Cognito instead. */}
       {(() => {
-        const filteredRecs = overview.recommendations?.filter(
-          (rec) => !/two.?factor|2fa|mfa/i.test(rec)
-        ) ?? []
+        const filteredRecs = [
+          ...(twoStepOn === false ? [t('security.twoStep.recommendation')] : []),
+          ...(overview.recommendations?.filter((rec) => !/two.?factor|2fa|mfa/i.test(rec)) ?? []),
+        ]
         return filteredRecs.length > 0 ? (
           <div className="pt-2 border-t border-[rgb(var(--border-secondary))]">
             <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
@@ -454,7 +468,7 @@ function SecurityOverviewCard({
 type SecurityTab = 'password' | 'sessions' | 'loginHistory'
 
 const SECURITY_TABS: Array<{ id: SecurityTab; labelKey: string }> = [
-  { id: 'password', labelKey: 'security.password' },
+  { id: 'password', labelKey: 'security.signInTab' },
   { id: 'sessions', labelKey: 'security.sessions' },
   { id: 'loginHistory', labelKey: 'security.loginHistory' },
 ]
@@ -510,6 +524,23 @@ export default function SecurityPage() {
   const [activeTab, setActiveTab] = useState<SecurityTab>('password')
   const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null)
   const [confirmSignOutOthers, setConfirmSignOutOthers] = useState(false)
+  const [settingUpTwoStep, setSettingUpTwoStep] = useState(false)
+  const [confirmTwoStepOff, setConfirmTwoStepOff] = useState(false)
+
+  const mfa = useMfaPreference()
+  const twoStepOn = mfa.isSuccess ? isTotpOn(mfa.data) : undefined
+  const disableTwoStep = useDisableTotp()
+  const turnOffTwoStep = () =>
+    disableTwoStep.mutate(undefined, {
+      onSuccess: () => {
+        setConfirmTwoStepOff(false)
+        toast.success(t('security.twoStep.turnedOff'))
+      },
+    })
+  const closeTwoStepOff = () => {
+    setConfirmTwoStepOff(false)
+    disableTwoStep.reset()
+  }
 
   const {
     data: securityOverview,
@@ -626,6 +657,7 @@ export default function SecurityPage() {
 
         <SecurityOverviewCard
           overview={showOverviewError ? undefined : securityOverview}
+          twoStepOn={twoStepOn}
           onRetry={refetchOverview}
         />
 
@@ -650,6 +682,34 @@ export default function SecurityPage() {
                     <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(true)}>
                       {t('common.change')}
                     </Button>
+                  }
+                />
+                <SettingsRow
+                  icon={Smartphone}
+                  title={t('security.twoStep.title')}
+                  description={
+                    mfa.isPending
+                      ? t('security.twoStep.checking')
+                      : mfa.isError
+                        ? t('security.twoStep.loadFailed')
+                        : twoStepOn
+                          ? t('security.twoStep.onDescription')
+                          : t('security.twoStep.offDescription')
+                  }
+                  action={
+                    mfa.isPending ? null : mfa.isError ? (
+                      <Button variant="outline" size="sm" onClick={() => void mfa.refetch()}>
+                        {t('security.retry')}
+                      </Button>
+                    ) : twoStepOn ? (
+                      <Button variant="outline" size="sm" onClick={() => setConfirmTwoStepOff(true)}>
+                        {t('security.twoStep.turnOff')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" onClick={() => setSettingUpTwoStep(true)} disabled={!user?.email}>
+                        {t('security.twoStep.turnOn')}
+                      </Button>
+                    )
                   }
                 />
               </motion.div>
@@ -767,6 +827,28 @@ export default function SecurityPage() {
         onClose={() => setShowPasswordModal(false)}
         onSuccess={handlePasswordSuccess}
       />
+
+      {settingUpTwoStep && user?.email && (
+        <TwoStepSetupModal accountName={user.email} onClose={() => setSettingUpTwoStep(false)} />
+      )}
+
+      <Modal
+        open={confirmTwoStepOff}
+        onClose={closeTwoStepOff}
+        title={t('security.twoStep.offConfirmTitle')}
+        description={t('security.twoStep.offConfirmBody')}
+        size="sm"
+      >
+        {disableTwoStep.isError && <InlineAlert variant="danger">{t('security.twoStep.turnOffFailed')}</InlineAlert>}
+        <ModalFooter>
+          <Button variant="outline" onClick={closeTwoStepOff} disabled={disableTwoStep.isPending}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="danger" isLoading={disableTwoStep.isPending} onClick={turnOffTwoStep}>
+            {t('security.twoStep.turnOff')}
+          </Button>
+        </ModalFooter>
+      </Modal>
 
       <Modal
         open={sessionToRevoke !== null}

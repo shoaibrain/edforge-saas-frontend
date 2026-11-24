@@ -44,6 +44,7 @@ import {
   getStudentAtSchool,
   getDuplicateCandidates,
   mergeStudents,
+  setStudentTestRecord,
   admitStudent,
   parseApiError,
   type StudentDescriptorPatchInput,
@@ -69,6 +70,7 @@ import type {
   StudentLoginResult,
   StudentMergeBody,
   StudentMergeResult,
+  StudentTestRecordBody,
   StudentWave1,
   GenericImportJob,
   GenericImportJobAck,
@@ -81,6 +83,7 @@ import type {
 } from '../types/wave1'
 import type { GuardianDirectoryPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
+import { overviewKeys } from './useAcademicsOverview'
 import { familyKeys } from './useFamily'
 
 // ============================================================================
@@ -264,13 +267,26 @@ export function useMergePreview() {
 export function useMergeStudents() {
   const queryClient = useQueryClient()
   return useMutation<StudentMergeResult, Error, { survivorStudentId: string; body: Omit<StudentMergeBody, 'dryRun'> }>({
-    mutationFn: ({ survivorStudentId, body }) => mergeStudents(survivorStudentId, body),
+    mutationFn: ({ survivorStudentId, body }) => mergeStudents(survivorStudentId, { ...body, dryRun: false }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: studentKeys.all })
       queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
       queryClient.invalidateQueries({ queryKey: familyKeys.all })
       queryClient.invalidateQueries({ queryKey: ['sections'] })
       queryClient.removeQueries({ queryKey: studentKeys.detail(result.duplicateStudentId) })
+    },
+  })
+}
+
+/** Marks or unmarks a test record, which changes the enrolled counts. Refusals are the caller's to show. */
+export function useSetTestRecord() {
+  const queryClient = useQueryClient()
+  return useMutation<StudentWave1, Error, { studentId: string; body: StudentTestRecordBody }>({
+    mutationFn: ({ studentId, body }) => setStudentTestRecord(studentId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.all })
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: overviewKeys.all })
     },
   })
 }

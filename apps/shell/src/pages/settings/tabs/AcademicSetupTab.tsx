@@ -1770,7 +1770,7 @@ function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSystem }:
   let bsDateLabel = ''
   if (calendarSystem === 'bikram_sambat' && dateObj) {
     const bs = adToBS(dateObj)
-    if (bs) bsDateLabel = `${BS_MONTH_NAMES_EN[bs.month - 1] || ''} ${bs.day}, ${bs.year} BS`
+    if (bs) bsDateLabel = `${bs.day} ${BS_MONTH_NAMES_EN[bs.month - 1] || ''} ${bs.year} BS`
   }
 
   const colorCfg = (EVENT_TYPE_COLORS as Record<string, { bg: string; dot: string; label: string }>)[effectiveEventType] || EVENT_TYPE_COLORS.other

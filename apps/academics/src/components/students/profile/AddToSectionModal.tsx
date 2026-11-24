@@ -20,6 +20,7 @@ import { rosterRefusal } from '../../../lib/roster-errors'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -42,6 +43,7 @@ export function AddToSectionModal({
   student,
 }: AddToSectionModalProps) {
   const { t } = useAcademicsI18n()
+  const yearLabel = useYearLabel()
   const queryClient = useQueryClient()
   const schoolId = useActiveSchoolId() || ''
   const selectRef = useRef<HTMLButtonElement>(null)
@@ -125,7 +127,7 @@ export function AddToSectionModal({
               <p className="text-xs text-text-tertiary">
                 {t('studentProfile.section.grade', { grade: student.currentGradeLevel })}
                 {student.currentEnrollment &&
-                  ` · ${student.currentEnrollment.academicYearName || t('studentProfile.section.currentYear')}`}
+                  ` · ${yearLabel({ name: student.currentEnrollment.academicYearName }) || t('studentProfile.section.currentYear')}`}
               </p>
             </div>
           </div>

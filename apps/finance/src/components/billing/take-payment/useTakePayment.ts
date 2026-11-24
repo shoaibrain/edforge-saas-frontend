@@ -10,6 +10,7 @@ import {
   useFamiliesMembers,
   useFeeStructures,
   useInvoice,
+  usePaymentsSummary,
   useRecordManualPayment,
   useSchoolFamilies,
   useSchoolPaymentHistory,
@@ -18,7 +19,7 @@ import {
 } from '@edforge/finance-services'
 import { readPaymentTargets, type FeeFrequency, type Invoice, type Payment, type RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
-import { drawerOn, isReceived, paymentDay, paymentMoment, type PaymentMethod, type WhoToken } from '../../../lib/finance'
+import { isReceived, paymentDay, receivedOf, type PaymentMethod, type WhoToken } from '../../../lib/finance'
 import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
@@ -142,11 +143,13 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
   const allocation = allocate(lines, included, amount, method)
   const plan = receiptPlan(lines, allocation.paying)
 
-  const history = useSchoolPaymentHistory(schoolId)
-  const todays = (history.data ?? []).filter((p) => isReceived(p) && paymentDay(p, timeZone) === today)
-  const drawer = drawerOn(today, history.data ?? [], timeZone)
+  const todaySummary = usePaymentsSummary(schoolId, { from: today, to: today })
+  // The payment list has no student or date filter, so "already paid today" still reads every payment, once someone is picked.
+  const history = useSchoolPaymentHistory(schoolId, { enabled: people.length > 0 })
   const ids = new Set(people.map((p) => p.studentId))
-  const paidToday = todays.find((p) => (readPaymentTargets(p) ?? []).some((target) => target.studentId && ids.has(target.studentId)))
+  const paidToday = (history.data ?? []).find(
+    (p) => isReceived(p) && paymentDay(p, timeZone) === today && (readPaymentTargets(p) ?? []).some((target) => target.studentId && ids.has(target.studentId)),
+  )
 
   const record = useRecordManualPayment(schoolId)
   const keys = useRef(new Map<string, string>())
@@ -271,9 +274,12 @@ export function useTakePayment(schoolId: string, search: PaySearch) {
     allocation,
     plan,
     presets: presets(lines, included, children.filter((c) => !left.has(c.studentId))),
-    drawer,
-    todayCount: todays.length,
-    lastAt: todays.map(paymentMoment).filter(Boolean).sort().at(-1),
+    todayTotals: {
+      received: todaySummary.data ? receivedOf(todaySummary.data) : undefined,
+      truncated: !!todaySummary.data?.truncated,
+      failed: todaySummary.isError,
+      retry: () => void todaySummary.refetch(),
+    },
     paidToday,
     blocked,
     busy,
