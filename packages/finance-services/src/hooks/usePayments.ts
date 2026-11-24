@@ -58,6 +58,7 @@ import {
   initiatePayment,
   verifyPayment,
   getInvoicePayments,
+  getSchoolPayments,
   getPayment,
   getPaymentReceipt,
   recordManualPayment,
@@ -74,6 +75,7 @@ import {
 import type { PaymentsSummaryPeriod } from '../services/payments.service'
 import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
+import { drainPages } from '../utils/drain-pages'
 import {
   trackPdfDownloadStarted,
   trackPdfDownloadSucceeded,
@@ -297,6 +299,33 @@ export function useInvoicePayments(schoolId: string, invoiceId: string) {
     queryFn: () => getInvoicePayments(schoolId, invoiceId),
     enabled: !!schoolId && !!invoiceId,
     staleTime: 30 * 1000,
+  })
+}
+
+/**
+ * The payments of a few students, one read per search term through the
+ * payment list's student search (a name or student number, which the server
+ * reads by key) instead of the whole school's list. The list has no studentId
+ * filter yet, so a term may also match other students: callers keep what they
+ * need.
+ */
+export function usePaymentsOfStudents(schoolId: string, terms: readonly string[], options: { enabled?: boolean } = {}) {
+  const sorted = [...new Set(terms)].sort()
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'student-search', schoolId, sorted] as const,
+    queryFn: async () => {
+      const lists = await Promise.all(
+        sorted.map((search) =>
+          drainPages((cursor) => getSchoolPayments(schoolId, { search, limit: 200, ...(cursor ? { cursor } : {}) }), {
+            maxPages: 20,
+            keyOf: (p) => p.id,
+          }),
+        ),
+      )
+      return [...new Map(lists.flat().map((p) => [p.id, p])).values()]
+    },
+    enabled: (options.enabled ?? true) && !!schoolId && sorted.length > 0,
+    staleTime: 60 * 1000,
   })
 }
 

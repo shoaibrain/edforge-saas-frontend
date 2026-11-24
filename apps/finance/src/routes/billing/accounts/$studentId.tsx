@@ -235,7 +235,7 @@ export default function StudentAccountPage() {
         todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
       />
 
-      {figures && <AccountRepeats repeats={figures.repeats} name={name} money={money} />}
+      {figures && <AccountRepeats repeats={figures.repeats} studentId={studentId} name={name} money={money} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">

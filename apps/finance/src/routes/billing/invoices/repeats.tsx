@@ -3,7 +3,8 @@
  * the copy kept, and the unpaid copies that can be cancelled, one request
  * each. Found in the browser from the year's invoices with the rule Needs
  * you, the student account and Bill students use, until the server counts
- * repeats itself (edforge B12). Route: /finance/invoices/repeats.
+ * repeats itself (edforge B12). Route: /finance/invoices/repeats; a student
+ * account links here with `studentId` to show that child only.
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -50,7 +51,11 @@ export default function RepeatsPage() {
     () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
     [structures, today],
   )
-  const review = useMemo(() => reviewRepeats(invoicesQuery.data ?? [], onceFees, approver), [invoicesQuery.data, onceFees, approver])
+  const invoices = useMemo(
+    () => (search.studentId ? (invoicesQuery.data ?? []).filter((i) => i.studentId === search.studentId) : (invoicesQuery.data ?? [])),
+    [invoicesQuery.data, search.studentId],
+  )
+  const review = useMemo(() => reviewRepeats(invoices, onceFees, approver), [invoices, onceFees, approver])
 
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
   const [toCancel, setToCancel] = useState<CopyToCancel[] | null>(null)
@@ -67,8 +72,13 @@ export default function RepeatsPage() {
 
   const setYear = (yearId: string) => {
     setPicked(new Set())
-    void navigate({ to: '/invoices/repeats', search: { year: yearId }, replace: true })
+    void navigate({ to: '/invoices/repeats', search: { ...search, year: yearId }, replace: true })
   }
+  const showEveryone = () => {
+    setPicked(new Set())
+    void navigate({ to: '/invoices/repeats', search: { year: search.year }, replace: true })
+  }
+  const studentName = search.studentName ?? k('student.unnamed')
   const pick = canCancel
     ? (pair: RepeatPair, on: boolean) =>
         setPicked((prev) => {
@@ -124,6 +134,16 @@ export default function RepeatsPage() {
         loading={!ready}
         onCancelAll={canCancel ? () => openCancel(review.cancellable) : undefined}
       />
+      {search.studentId && (
+        <InlineAlert variant="info">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('student.only', { name: studentName })}
+            <button type="button" className="font-semibold underline" onClick={showEveryone}>
+              {k('student.clear')}
+            </button>
+          </span>
+        </InlineAlert>
+      )}
       <InlineAlert variant="info">{k('about')}</InlineAlert>
       {ready && !canCancel && review.cancellable.length > 0 && <InlineAlert variant="warning">{k('noPermission')}</InlineAlert>}
 
@@ -131,7 +151,7 @@ export default function RepeatsPage() {
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p>
       ) : review.pairs.length === 0 ? (
         <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
-          <p>{k('empty', { year: year?.name ?? '' })}</p>
+          <p>{search.studentId ? k('student.empty', { name: studentName, year: year?.name ?? '' }) : k('empty', { year: year?.name ?? '' })}</p>
           <Link to="/invoices" search={{ year: year?.yearId }} className="mt-3 inline-block font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
             {k('backToInvoices')}
           </Link>

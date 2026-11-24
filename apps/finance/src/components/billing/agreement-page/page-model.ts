@@ -1,7 +1,8 @@
 /**
  * The agreement page's own arithmetic: what the standard fees it replaces
- * would cost each child over its term (an estimate until edforge#1488), the
- * payments that landed on the invoices it priced, and the next steps.
+ * would cost each child over its term (an estimate until edforge#1488), how
+ * to read and then pick the payments that landed on the invoices it priced,
+ * and the next steps.
  */
 import type { AgreementDetail, FeeStructure, Payment } from '@edforge/types'
 import { readPaymentTargets } from '@edforge/types'
@@ -72,6 +73,33 @@ export interface AgreementPayment {
   amount: number
   method: string
   studentId?: string
+}
+
+/**
+ * How to find the payments on the agreement's invoices without reading the
+ * school's whole payment list: one payment-list search per billed child, by
+ * student number, else name. The list has no studentId filter (a term may
+ * match other children too; `paymentsOn` keeps only this agreement's
+ * invoices). A term under two letters, or one starting RCP/INV, would not
+ * search by student, so it is not used; such a child counts as `missing`.
+ */
+export function paymentSearchesOf(detail: AgreementDetail | undefined): { terms: string[]; missing: number } {
+  const invoices = detail?.relatedInvoices ?? []
+  if (!detail || invoices.length === 0) return { terms: [], missing: 0 }
+  const billed = invoices.every((i) => i.studentId) ? invoices.map((i) => i.studentId!) : detail.studentIds
+  const usable = (v: string | undefined) => {
+    const term = v?.trim() ?? ''
+    return [...term].length >= 2 && !/^(rcp|inv)/i.test(term) ? term : undefined
+  }
+  const terms = new Set<string>()
+  let missing = 0
+  for (const id of new Set(billed)) {
+    const ref = detail.students?.find((s) => s.studentId === id)
+    const term = usable(ref?.studentNumber) ?? usable(ref?.name)
+    if (term) terms.add(term)
+    else missing++
+  }
+  return { terms: [...terms], missing }
 }
 
 /** Payments that landed on the invoices the agreement priced, newest first; voided ones left out. */

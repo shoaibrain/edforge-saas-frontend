@@ -82,6 +82,7 @@ export {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreements,
   getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
@@ -216,6 +217,7 @@ export {
   useCancelInvoices,
   useAdjustInvoiceCharge,
   useInvoicePayments,
+  usePaymentsOfStudents,
   useRereadInvoice,
   useFamilyOpenInvoices,
   useFamilySummary,
@@ -261,6 +263,7 @@ export {
   useSchoolAgreements,
   useAgreement,
   useAgreementVersions,
+  useStudentAgreements,
   useStudentAgreementSummary,
   useCreateAgreement,
   useActivateAgreement,
@@ -342,6 +345,13 @@ export {
   type LedgerAuditShare,
   type LedgerAuditSubjectType,
 } from './services/ledger-audit.service'
+export {
+  getFinanceAuditEvents,
+  type FinanceAuditEvent,
+  type FinanceAuditEventType,
+  type FinanceAuditQuery,
+} from './services/finance-audit.service'
+export { useExportFinanceAudit, type FinanceAuditExport } from './hooks/useFinanceAudit'
 export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
 export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'

@@ -3,7 +3,8 @@
  * pairs read from the year's invoices; Cancel all lists only the unpaid
  * copies that lose nothing, never one holding a payment; the run sends one
  * cancel per invoice with the reason and reports a refusal by invoice; a
- * pair's box cancels just that pair; without billing edit nothing cancels.
+ * pair's box cancels just that pair; without billing edit nothing cancels;
+ * a student account's link narrows the page to that child.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
@@ -19,6 +20,7 @@ const h = vi.hoisted(() => ({
   refetch: vi.fn(),
   canEdit: true,
   navigate: vi.fn(),
+  search: {} as Record<string, string>,
 }))
 
 vi.mock('@edforge/api-client', () => ({
@@ -47,7 +49,7 @@ vi.mock('../../../../layouts/FinanceLayout', () => ({
 }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => h.navigate,
-  useSearch: () => ({}),
+  useSearch: () => h.search,
   Link: ({ children, to, params }: { children: ReactNode; to: string; params?: Record<string, string> }) => <a href={Object.entries(params ?? {}).reduce((p, [k, v]) => p.replace(`$${k}`, v), to)}>{children}</a>,
 }))
 vi.mock('@edforge/i18n', () => ({
@@ -105,6 +107,7 @@ beforeEach(() => {
   h.invoices = SCHOOL
   h.invoicesError = false
   h.canEdit = true
+  h.search = {}
 })
 afterEach(cleanup)
 
@@ -180,6 +183,24 @@ describe('Review repeats page', () => {
     h.invoices = [inv({ id: 'a1' })]
     renderPage()
     expect(screen.getByText('repeatsPage.empty {"year":"2083"}')).toBeInTheDocument()
+  })
+
+  it('a student account link narrows the page to that child, and Show every student clears it', () => {
+    h.search = { studentId: 'st-a', studentName: 'Bina Rai' }
+    renderPage()
+    expect(screen.getByText('repeatsPage.student.only {"name":"Bina Rai"}')).toBeInTheDocument()
+    const band = screen.getByRole('region', { name: 'repeatsPage.title' })
+    expect(band.textContent).toMatch(/repeatsPage\.band\.students\.unit \{"count":1\}/)
+    expect(band.textContent).toMatch(/repeatsPage\.band\.cancel\.unit \{"count":2\}/)
+    expect(screen.queryByText(/Aarav Shah|Chandra Gurung/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'repeatsPage.student.clear' }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/invoices/repeats', search: { year: undefined }, replace: true })
+  })
+
+  it('says when the child has no repeats this year', () => {
+    h.search = { studentId: 'st-z', studentName: 'Dev Tamang' }
+    renderPage()
+    expect(screen.getByText('repeatsPage.student.empty {"name":"Dev Tamang","year":"2083"}')).toBeInTheDocument()
   })
 
   it('a failed read shows the error, and Try again reads again', () => {

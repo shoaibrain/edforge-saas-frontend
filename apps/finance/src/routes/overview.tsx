@@ -6,11 +6,12 @@
  * agreements in force and By fee come from one server summary of the year.
  * Every other figure is the one Invoices, Payments and Student accounts show,
  * computed from the same loaded data with the same rules, so the pages agree.
- * The URL holds the state (validateOverviewSearch).
+ * The URL holds the state (validateOverviewSearch). Export audit downloads the
+ * school's finance activity log, which spans every page, so it sits here.
  */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus, Wallet } from 'lucide-react'
+import { Download, Plus, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, YearChip, cn } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -29,6 +30,7 @@ import { needsYou } from '../components/overview/needs-you'
 import { ByFee, LateByGrade, NeedsYou } from '../components/overview/OverviewCards'
 import { AgreementsCard, ComingDue, Counter, Latest } from '../components/overview/OverviewSide'
 import { nextBillingDay } from '../components/configuration/fee-form/fee-form-model'
+import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
@@ -48,6 +50,7 @@ export function Overview() {
   const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
   const set = (patch: Partial<OverviewSearch>) => void navigate({ to: '/', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+  const [auditOpen, setAuditOpen] = useState(false)
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
@@ -146,6 +149,10 @@ export function Overview() {
       <span>{k('showing')} <b className="font-semibold text-[rgb(var(--text-primary))]">{periodName}</b></span>
       <span className="flex-1" />
       <span className="ml-auto flex items-center gap-2" role="group" aria-label={k('actions')}>
+        <button type="button" className={cn(ACT, 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]')} onClick={() => setAuditOpen(true)}>
+          <span className={cn(TILE, 'bg-[rgb(var(--crayon-blue-ink))] text-[rgb(var(--crayon-blue-soft))]')}><Download className="h-4 w-4" aria-hidden="true" /></span>
+          {k('audit.action')}
+        </button>
         <Link to="/payments/record" className={cn(ACT, 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]')}>
           <span className={cn(TILE, 'bg-[rgb(var(--crayon-orange-ink))] text-[rgb(var(--crayon-orange-soft))]')}><Wallet className="h-4 w-4" aria-hidden="true" /></span>
           {k('takePayment')}
@@ -192,6 +199,7 @@ export function Overview() {
           <AgreementsCard agreements={agreements ?? []} coverage={server?.agreementCoverage ?? { activeAgreements: 0, studentsCovered: 0 }} today={today} money={money} loading={!ready} />
         </div>
       </div>
+      {auditOpen && <AuditExportDialog schoolId={schoolId} settings={settings} today={today} onClose={() => setAuditOpen(false)} />}
     </div>
   )
 }
