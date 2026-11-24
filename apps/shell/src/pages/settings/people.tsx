@@ -11,7 +11,6 @@ import { Download, LayoutGrid, List, Mail, MailWarning, Search, ShieldAlert, Shi
 import { toast } from 'sonner'
 import type { AccountStatus } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
-import { can } from '@edforge/abac'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import {
@@ -55,7 +54,6 @@ import {
   type Translate,
 } from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
-import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
 
 export default function PeopleSettingsPage() {
@@ -63,13 +61,13 @@ export default function PeopleSettingsPage() {
   const t: Translate = useCallback((key, values) => translate(key, values), [translate])
   const language = i18n.language ?? 'en'
   const user = useAuthStore((s) => s.user)
-  const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const { availableSchools } = useShell()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccessSearch
   const view = search.view === 'cards' ? 'cards' : 'list'
 
-  const hasPermission = user ? can(user, { action: 'view', resource: 'staff', schoolId: activeSchoolId ?? undefined }) : false
+  // GET /users answers only a TenantAdmin
+  const isTenantAdmin = user?.globalRole === 'TenantAdmin'
 
   const setSearch = useCallback(
     (patch: Partial<AccessSearch>) =>
@@ -98,8 +96,8 @@ export default function PeopleSettingsPage() {
     () => listParamsOf({ q: search.q, account: search.account, role: search.role, school: search.school }),
     [search.q, search.account, search.role, search.school],
   )
-  const list = useUsers(params, hasPermission)
-  const census = useAccountCensus(hasPermission)
+  const list = useUsers(params, isTenantAdmin)
+  const census = useAccountCensus(isTenantAdmin)
   const users = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])
 
   const schools = useMemo(() => [...availableSchools].sort((a, b) => a.name.localeCompare(b.name)), [availableSchools])
@@ -129,7 +127,6 @@ export default function PeopleSettingsPage() {
   const [bulkRoleTarget, setBulkRoleTarget] = useState<UserListItem[] | null>(null)
   const [bulkSuspendTarget, setBulkSuspendTarget] = useState<UserListItem[] | null>(null)
   const currentUserId = user?.id ?? ''
-  const isTenantAdmin = user?.globalRole === 'TenantAdmin'
   const selectedUsers = useMemo(() => users.filter((u) => selected.has(u.userId)), [users, selected])
 
   const selectionActions = useMemo<SelectionAction[]>(() => {
@@ -141,8 +138,6 @@ export default function PeopleSettingsPage() {
         label: t('people.selection.changeRole'),
         icon: <UserCog className="h-3.5 w-3.5" />,
         applicableIds: selectedUsers.filter((u) => u.userId !== currentUserId).map((u) => u.userId),
-        locked: !isTenantAdmin,
-        lockedReason: t('people.selection.requiresAdmin'),
         disabledReason: t('people.selection.noneEligibleRole'),
         onAction: (ids) => setBulkRoleTarget(rowsFor(ids)),
       },
@@ -152,19 +147,17 @@ export default function PeopleSettingsPage() {
         icon: <ShieldAlert className="h-3.5 w-3.5" />,
         danger: true,
         applicableIds: selectedUsers.filter((u) => u.userId !== currentUserId && u.status !== 'suspended').map((u) => u.userId),
-        locked: !isTenantAdmin,
-        lockedReason: t('people.selection.requiresAdmin'),
         disabledReason: t('people.selection.noneSuspendable'),
         onAction: (ids) => setBulkSuspendTarget(rowsFor(ids)),
       },
     ]
-  }, [selectedUsers, currentUserId, isTenantAdmin, t])
+  }, [selectedUsers, currentUserId, t])
 
   if (!user) {
     return <Navigate to="/login" />
   }
 
-  if (!hasPermission) {
+  if (!isTenantAdmin) {
     return (
       <PageShell as="div" variant="settings">
         <EmptyState size="page" icon={<ShieldX className="h-6 w-6" aria-hidden="true" />} title={t('usersAccess.denied.title')} description={t('usersAccess.denied.body')} />

@@ -23,8 +23,10 @@ vi.mock('../../../lib/api', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
 
 const admin = { id: 'user-admin', email: 'admin@school.example', globalRole: 'TenantAdmin', assignments: {} }
+const principal = { id: 'user-head', email: 'head@school.example', globalRole: 'StandardUser', assignments: { 'school-hill': 'Principal' } }
+const viewer: { user: Record<string, unknown> } = { user: admin }
 vi.mock('../../../stores/auth.store', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: admin }),
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: viewer.user }),
 }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-hill' }),
@@ -32,7 +34,6 @@ vi.mock('../../../stores/app.store', () => ({
 vi.mock('../../../lib/shell-context', () => ({
   useShell: () => ({ availableSchools: [{ id: 'school-hill', name: 'Hillside School' }] }),
 }))
-vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<object>()), can: () => true }))
 
 import { toast } from 'sonner'
 import { apiGet, apiPost } from '../../../lib/api'
@@ -96,6 +97,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  viewer.user = admin
   broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
   mock(apiGet).mockResolvedValue({ items: ROWS, hasMore: false })
 })
@@ -103,6 +105,14 @@ beforeEach(() => {
 afterEach(() => resetSchoolContext())
 
 describe('Users & Access page', () => {
+  it('is for tenant admins only: a school Principal sees why and the list is never read', async () => {
+    viewer.user = principal
+    renderAt('/settings/access')
+    await screen.findByText("You can't see Users & Access")
+    expect(screen.getByText('Only a tenant admin can see who has an account and change their access.')).toBeInTheDocument()
+    expect(apiGet).not.toHaveBeenCalled()
+  })
+
   it('counts the pulse band from a complete list', async () => {
     renderAt('/settings/access')
     const band = await screen.findByRole('group', { name: 'Accounts at a glance' })

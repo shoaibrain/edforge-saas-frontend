@@ -180,7 +180,8 @@ describe('ABAC Engine', () => {
     it('should return correct actions for Teacher on grades', () => {
       const user = mockUser('StandardUser', { 'school-1': 'Teacher' })
       const perms = getPermissions(user, 'grades', 'school-1')
-      expect(perms).toEqual(expect.arrayContaining(['view', 'create', 'edit']))
+      expect(perms).toEqual(expect.arrayContaining(['view', 'edit']))
+      expect(perms).not.toContain('create')
       expect(perms).not.toContain('delete')
       expect(perms).not.toContain('approve')
     })
@@ -272,6 +273,55 @@ describe('ABAC Engine', () => {
     it('the primary role is always included, even if schoolRoles omits it', () => {
       const user = withRoles('Accountant', ['Teacher'])
       expect(rolesAtSchool(user, 'school-1').sort()).toEqual(['Accountant', 'Teacher'])
+    })
+  })
+
+  // ==========================================================================
+  // The server's resolved permissions (GET /users/me/permissions)
+  // ==========================================================================
+
+  describe('with the server set', () => {
+    const teacher = mockUser('StandardUser', { 'school-1': 'Teacher' })
+
+    it('follows a per-user allow the static matrix does not know', () => {
+      const server = { permissionsBySchool: { 'school-1': ['grades:view', 'grades:edit', 'grades:create'] } }
+      expect(can(teacher, { action: 'create', resource: 'grades', schoolId: 'school-1' })).toBe(false)
+      expect(can(teacher, { action: 'create', resource: 'grades', schoolId: 'school-1' }, server)).toBe(true)
+    })
+
+    it('follows a per-user deny and an expired role', () => {
+      const principal = mockUser('StandardUser', { 'school-1': 'Principal', 'school-2': 'Principal' })
+      const server = { permissionsBySchool: { 'school-1': ['students:view', 'students:edit'] } }
+      expect(can(principal, { action: 'delete', resource: 'students', schoolId: 'school-1' }, server)).toBe(false)
+      expect(can(principal, { action: 'view', resource: 'students', schoolId: 'school-2' }, server)).toBe(false)
+    })
+
+    it('keeps the static matrix for pairs the server does not decide', () => {
+      const server = { permissionsBySchool: { 'school-1': [] } }
+      expect(can(teacher, { action: 'view', resource: 'settings', schoolId: 'school-1' }, server)).toBe(true)
+      expect(can(teacher, { action: 'view', resource: 'classrooms', schoolId: 'school-1' }, server)).toBe(true)
+    })
+
+    it('uses the static matrix while the set is loading or after it failed', () => {
+      for (const server of [undefined, {}, { permissionsBySchool: null }]) {
+        expect(can(teacher, { action: 'view', resource: 'students', schoolId: 'school-1' }, server)).toBe(true)
+        expect(can(teacher, { action: 'create', resource: 'grades', schoolId: 'school-1' }, server)).toBe(false)
+      }
+    })
+
+    it('refuses the finance staff surfaces to a role the server keeps out, even with billing:view', () => {
+      const staff = mockUser('StandardUser', { 'school-1': 'Staff' })
+      const accountant = mockUser('StandardUser', { 'school-1': 'Accountant' })
+      const server = { permissionsBySchool: { 'school-1': ['billing:view'] } }
+      expect(can(staff, { action: 'view', resource: 'billing', schoolId: 'school-1' }, server)).toBe(false)
+      expect(can(accountant, { action: 'view', resource: 'billing', schoolId: 'school-1' }, server)).toBe(true)
+    })
+
+    it('answers for any school when no school is given, and grants everything on full access', () => {
+      const server = { permissionsBySchool: { 'school-1': [], 'school-2': ['courses:view,create'] } }
+      expect(can(teacher, { action: 'create', resource: 'courses' }, server)).toBe(true)
+      expect(getSchoolsWithPermission(teacher, 'create', 'courses', server)).toEqual(['school-2'])
+      expect(can(teacher, { action: 'delete', resource: 'students', schoolId: 'school-1' }, { isFullAccess: true })).toBe(true)
     })
   })
 })

@@ -24,7 +24,8 @@ import type {
   UpdateDepartmentDto,
   CreateAcademicYearDto,
   UpdateAcademicYearDto,
-  UpdateAcademicYearStatusDto
+  UpdateAcademicYearStatusDto,
+  UserPermissionsResponseDto,
 } from '@aibrains/shared-types'
 
 // Local types removed - imported from @edforge/types and @aibrains/shared-types
@@ -62,6 +63,14 @@ export interface UserProfile {
  */
 export async function getCurrentUser(): Promise<UserProfile> {
   return apiGet<UserProfile>('/users/me')
+}
+
+/**
+ * What the signed-in user may do at each school, as the server decides it:
+ * every role held there with its per-user overrides applied, expired roles left out.
+ */
+export async function getMyPermissions(): Promise<UserPermissionsResponseDto> {
+  return apiGet<UserPermissionsResponseDto>('/users/me/permissions')
 }
 
 /**
@@ -909,6 +918,7 @@ export async function getAuditLog(
 export const tenantService = {
   // User
   getCurrentUser,
+  getMyPermissions,
   getUserAssignments,
 
   // Tenant
