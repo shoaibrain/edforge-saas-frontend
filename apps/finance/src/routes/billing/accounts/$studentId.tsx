@@ -9,7 +9,9 @@
  * one key lookup and returns the academics name and grade with it.
  *
  * Search params: `tab` (`ledger` | `invoices`) and `studentName`, which links
- * pass so the page can name a student who has no account here yet.
+ * pass so the page can name a student who has no account here yet. With no
+ * account, the student is looked up: an id that is no student of this school
+ * (404, and no invoices) reads as not found, not as a student without one.
  *
  * Wave 2 (G7): the band ages what is owed and sets this year's billed against
  * collected; fees billed twice are said before anyone takes money; the family
@@ -18,13 +20,15 @@
 
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { AlertTriangle, ArrowLeft } from 'lucide-react'
-import { Avatar, Button, Skeleton, Tabs } from '@edforge/ui'
+import { AlertTriangle, ArrowLeft, UserX } from 'lucide-react'
+import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants } from '@edforge/ui'
+import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import {
   useCurrentAcademicYear,
   useFamilySummary,
   useFeeStructures,
+  useStudent,
   useStudentAccounts,
   useStudentFamily,
   useStudentInvoiceHistory,
@@ -107,6 +111,8 @@ export default function StudentAccountPage() {
 
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
+  const hasAccount = !!accounts.data?.some((a) => a.studentId === studentId)
+  const student = useStudent(schoolId, studentId, { enabled: accounts.isSuccess && !hasAccount })
   const { data: academicYear } = useCurrentAcademicYear(schoolId)
   const { label: yearLabel } = useYearLabel()
 
@@ -167,7 +173,28 @@ export default function StudentAccountPage() {
   )
 
   if (!account) {
-    const name = search.studentName ?? invoices[0]?.studentName ?? t('studentAccount.page.unknownStudent')
+    if (student.isLoading || (student.isError && history.isLoading)) return <PageSkeleton />
+    if (readApiError(student.error).status === 404 && invoices.length === 0) {
+      return (
+        <div className="mx-auto max-w-7xl p-6">
+          <EmptyState
+            size="page"
+            icon={<UserX className="h-6 w-6" aria-hidden="true" />}
+            title={t('studentAccount.page.notFound')}
+            description={t('studentAccount.page.notFoundBody')}
+            action={
+              <Link to="/accounts" className={buttonVariants({ variant: 'outline' })}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                {t('studentAccount.page.back')}
+              </Link>
+            }
+          />
+        </div>
+      )
+    }
+    const found = student.data
+    const foundName = found?.fullName || [found?.firstName, found?.lastName].filter(Boolean).join(' ')
+    const name = search.studentName ?? (foundName || invoices[0]?.studentName) ?? t('studentAccount.page.unknownStudent')
     return (
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />

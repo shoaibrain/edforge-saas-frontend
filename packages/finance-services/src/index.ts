@@ -144,10 +144,11 @@ export {
 export {
   searchStudents,
   listAllStudents,
+  getStudent,
   getStudentFamily,
   getGradeCounts,
 } from './services/students.service'
-export type { StudentSearchResult, GradeCount } from './services/students.service'
+export type { StudentSearchResult, StudentRecord, GradeCount } from './services/students.service'
 
 // Pilot Onboarding Hardening PD.3.1 — opening-balance write
 export { setOpeningBalance } from './services/student-accounts.service'
@@ -251,6 +252,7 @@ export {
   useDownloadInvoicePdf,
   studentKeys,
   useSearchStudents,
+  useStudent,
   useStudentFamily,
   useEnrolledStudents,
   useGradeCounts,

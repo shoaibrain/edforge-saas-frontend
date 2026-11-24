@@ -17,7 +17,7 @@ vi.mock('@edforge/api-client', () => ({
 }))
 
 import { apiGet } from '@edforge/api-client'
-import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
+import { searchStudents, listAllStudents, getStudent, getStudentFamily, getGradeCounts } from '../services/students.service'
 
 const mockApiGet = vi.mocked(apiGet)
 
@@ -68,6 +68,12 @@ describe('students.service route shapes', () => {
 
     expect(students.map((s) => s.studentId)).toEqual(['s1'])
     expect(mockApiGet).toHaveBeenCalledTimes(1)
+  })
+
+  it('getStudent → GET /academics/students/:studentId?schoolId=, without the 403 toast', async () => {
+    mockApiGet.mockResolvedValue({ studentId: STUDENT })
+    await getStudent(STUDENT, SCHOOL)
+    expect(mockApiGet).toHaveBeenCalledWith(`/academics/students/${STUDENT}`, { schoolId: SCHOOL }, { meta: { gracefulDegradation: true } })
   })
 
   it('getStudentFamily → GET /academics/students/:studentId/family?schoolId=', async () => {

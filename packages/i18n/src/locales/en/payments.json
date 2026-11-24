@@ -1111,7 +1111,9 @@
       "unknownStudent": "Student",
       "noAccount": "No account at this school yet.",
       "noAccountBody": "An account opens when the first invoice is issued, and its ledger starts there.",
-      "history": "Account history"
+      "history": "Account history",
+      "notFound": "We couldn't find this account",
+      "notFoundBody": "No student at this school matches this link. It may be mistyped, or the student was removed."
     },
     "owed": {
       "title": "What's owed",

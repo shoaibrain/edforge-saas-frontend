@@ -73,7 +73,7 @@ import {
   downloadReceiptPdf,
 } from '../services/payments.service'
 import type { PaymentsSummaryPeriod } from '../services/payments.service'
-import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
+import { searchStudents, listAllStudents, getStudent, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import { drainPages } from '../utils/drain-pages'
 import {
@@ -942,6 +942,8 @@ export const studentKeys = {
     [...studentKeys.all, 'enrolled', schoolId] as const,
   gradeCounts: (schoolId: string) =>
     [...studentKeys.all, 'gradeCounts', schoolId] as const,
+  one: (schoolId: string, studentId: string) =>
+    [...studentKeys.all, 'one', schoolId, studentId] as const,
   // Family-billing (FB) — student → family group resolution.
   family: (schoolId: string, studentId: string) =>
     [...studentKeys.all, 'studentFamily', schoolId, studentId] as const,
@@ -964,6 +966,17 @@ export function useSearchStudents(schoolId: string, search: string) {
  * schoolId is threaded to getStudentFamily and carried in the queryKey for
  * natural invalidation on school switch.
  */
+/** One student of this school; the caller reads a 404 as "no such student". */
+export function useStudent(schoolId: string, studentId: string, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: studentKeys.one(schoolId, studentId),
+    queryFn: () => getStudent(studentId, schoolId),
+    enabled: !!schoolId && !!studentId && (options.enabled ?? true),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+}
+
 export function useStudentFamily(schoolId: string, studentId: string | null) {
   return useQuery({
     queryKey: studentKeys.family(schoolId, studentId ?? ''),

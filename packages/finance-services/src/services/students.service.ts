@@ -91,6 +91,23 @@ export async function getGradeCounts(schoolId: string): Promise<GradeCount[] | n
   }
 }
 
+export interface StudentRecord {
+  studentId: string
+  firstName?: string
+  lastName?: string
+  fullName?: string
+}
+
+/**
+ * One student of this school. The server answers 404 for an id that is no
+ * student here, and 403 to a reader without students:view, so a missing
+ * permission never reads as a missing student.
+ * GET /academics/students/:studentId?schoolId=
+ */
+export async function getStudent(studentId: string, schoolId: string): Promise<StudentRecord> {
+  return apiGet<StudentRecord>(`/academics/students/${studentId}`, { schoolId }, { meta: { gracefulDegradation: true } })
+}
+
 /**
  * Family-billing (FB) — resolve a student's family group (or null when the
  * student is unaffiliated) plus the sibling set. Cross-domain read against
