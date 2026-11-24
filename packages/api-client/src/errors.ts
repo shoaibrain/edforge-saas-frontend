@@ -55,6 +55,22 @@ export function isCode(err: unknown, ...codes: string[]): boolean {
   return code !== undefined && codes.includes(code)
 }
 
+/** The server refused the caller (HTTP 403): show a role message, not an empty or failed state. */
+export function isRefusal(err: unknown): boolean {
+  return readApiError(err).status === 403
+}
+
+/** A dropped connection, a 5xx, a timeout (408) or a rate limit (429) may pass on a retry; any other 4xx will not. */
+export function isTransientError(err: unknown): boolean {
+  const status = readApiError(err).status
+  return status === undefined || status >= 500 || status === 408 || status === 429
+}
+
+/** A React Query `retry` that tries a transient failure up to `times` more times and never retries a refusal. */
+export function retryTransient(times: number): (failureCount: number, err: unknown) => boolean {
+  return (failureCount, err) => failureCount < times && isTransientError(err)
+}
+
 /**
  * Single-holder writes (current year, default bell schedule, default calendar): the server
  * refuses a write that races another with SINGLE_HOLDER_CONTENDED. Try once more before telling

@@ -69,9 +69,11 @@ vi.mock('../hooks/useGettingStarted', () => ({
 }))
 
 let canViewBilling = true
+let canViewAttendance = true
 vi.mock('@edforge/abac', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  usePermission: (action: string, resource: string) => (action === 'view' && resource === 'billing' ? canViewBilling : true),
+  usePermission: (action: string, resource: string) =>
+    action === 'view' && resource === 'billing' ? canViewBilling : action === 'view' && resource === 'attendance' ? canViewAttendance : true,
 }))
 
 import { apiGet } from '@edforge/api-client'
@@ -145,6 +147,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   canViewBilling = true
+  canViewAttendance = true
   serve()
 })
 
@@ -156,11 +159,17 @@ describe('Home: Enrolled this year', () => {
     expect(mockGet).toHaveBeenCalledWith('/academics/dashboard/overview', { schoolId: 'school-1', academicYearId: 'year-1', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })
   })
 
-  it('falls back to the year\'s enrollment summary, and a failed overview leaves Active classrooms unknown rather than counting a list', async () => {
+  it('falls back to the year\'s enrollment summary, and a refused overview leaves Active classrooms unknown rather than counting a list', async () => {
     serve({ '/academics/dashboard/overview': refusal(403, 'ACADEMIC_AGGREGATES_STAFF_ONLY') })
     renderHome()
     await tile('Enrolled this year: 259')
     expect(mockGet).toHaveBeenCalledWith('/academics/schools/school-1/years/year-1/enrollments/summary')
+    await tileSays('Active classrooms: —', 'Not shown for your role')
+  })
+
+  it('says a failed overview could not load', async () => {
+    serve({ '/academics/dashboard/overview': refusal(500, 'INTERNAL'), '/academics/schools/school-1/years/year-1/enrollments/summary': refusal(500, 'INTERNAL') })
+    renderHome()
     await tileSays('Active classrooms: —', "Couldn't load")
   })
 
@@ -310,5 +319,40 @@ describe('Home: low attendance and the attention pill', () => {
     await waitFor(() => expect(screen.getByTestId('attention-pill')).toHaveTextContent('1 attendance'), { timeout: 10_000 })
     fireEvent.click(screen.getByTestId('attention-pill'))
     expect(await screen.findByText('At least 1 student below 90% attendance over the last 30 days')).toBeInTheDocument()
+  })
+})
+
+describe('Home: academic reads the role is refused (finance roles)', () => {
+  const yearRefused = { '/schools/school-1/academic-years/current': refusal(403, 'FORBIDDEN') }
+
+  it('labels the academic tiles for the role instead of showing a bare dash, and asks for the year once', async () => {
+    canViewAttendance = false
+    serve(yearRefused)
+    renderHome()
+    await tileSays('Enrolled this year: —', 'Not shown for your role')
+    expect(screen.getByRole('status', { name: 'Active classrooms: —' })).toHaveTextContent('Not shown for your role')
+    expect(screen.getByRole('status', { name: "Today's attendance: —" })).toHaveTextContent('Not shown for your role')
+    await tile('Owed now: NPR 2,600,000')
+    expect(mockGet.mock.calls.filter(([url]) => url === '/schools/school-1/academic-years/current')).toHaveLength(1)
+  })
+
+  it('neither asks for nor claims an empty attendance trend when the role cannot read attendance', async () => {
+    canViewAttendance = false
+    serve(yearRefused)
+    renderHome()
+    await tile('Owed now: NPR 2,600,000')
+    expect(screen.queryByText('Attendance trend')).not.toBeInTheDocument()
+    expect(screen.queryByText(/No attendance data recorded yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Classroom attendance')).not.toBeInTheDocument()
+    expect(mockGet).not.toHaveBeenCalledWith('/academics/attendance/trend', expect.anything())
+  })
+
+  it('hides the trend instead of saying nothing was recorded when the server refuses it', async () => {
+    serve({ '/academics/attendance/trend': refusal(403, 'FORBIDDEN') })
+    renderHome()
+    await tile('Enrolled this year: 261')
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/academics/attendance/trend', expect.anything()))
+    await waitFor(() => expect(screen.queryByText('Attendance trend')).not.toBeInTheDocument())
+    expect(screen.queryByText(/No attendance data recorded yet/)).not.toBeInTheDocument()
   })
 })

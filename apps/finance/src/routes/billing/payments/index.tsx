@@ -22,6 +22,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useYearLabel } from '../../../hooks/useYearLabel'
+import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
@@ -171,6 +172,15 @@ export default function PaymentsPage() {
     { id: 'cheque', label: k('methods.cheque') },
     ...(view.methods.online > 0 ? [{ id: 'online' as const, label: k('methods.online') }] : []),
   ]
+
+  if (yearsQuery.isError) {
+    return (
+      <div className="p-6">
+        <h1 className="sr-only">{t('paymentsList.title')}</h1>
+        <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
+      </div>
+    )
+  }
 
   if (!yearsQuery.isLoading && years.length === 0) {
     return (

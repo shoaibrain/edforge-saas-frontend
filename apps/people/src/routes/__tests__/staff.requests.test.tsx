@@ -23,7 +23,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsTenantAdmin: () => true }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
 
 vi.mock('../../components/staff', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()

@@ -16,35 +16,9 @@ import {
   STAFF_ROLE_OPTIONS,
 } from '../staff-wizard.utils'
 import { getRoleI18nKey } from '../../StaffRoleBadge'
-import { AnimatedInput, AnimatedSelect, SectionHeader } from './shared'
+import { useSchools } from '../../../../hooks/useSchools'
+import { AnimatedSelect, SchoolDateField, SectionHeader } from './shared'
 import { schoolToday } from '@edforge/date-utils'
-
-// ============================================================================
-// SCHOOL DATA HOOK
-// ============================================================================
-
-interface SchoolOption {
-  id: string
-  name: string
-  code: string
-  leaName?: string
-}
-
-function useSchools() {
-  return useQuery<SchoolOption[]>({
-    queryKey: ['schools', 'wizard-options'],
-    queryFn: async () => {
-      const response = await apiGet<{ items: Array<{ schoolId: string; name: string; schoolCode: string; localEducationAgencyName?: string }> }>('/schools')
-      return (response.items || []).map((s) => ({
-        id: s.schoolId,
-        name: s.name,
-        code: s.schoolCode,
-        leaName: s.localEducationAgencyName,
-      }))
-    },
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  })
-}
 
 // ============================================================================
 // DEPARTMENT DATA HOOK
@@ -167,7 +141,7 @@ function AdditionalAssignmentDepartmentSelect({
 
 export function AssignmentStep({ data, updateData, errors, clearError }: WizardStepProps) {
   const { t } = useTranslation('people')
-  const { data: schools = [], isLoading: loadingSchools } = useSchools()
+  const { schools, isLoading: loadingSchools } = useSchools()
   const primarySchoolId = (data.primarySchoolId as string) || ''
   const { data: primaryDepartments = [], isLoading: loadingPrimaryDepts } = useDepartments(primarySchoolId || undefined)
   const additionalAssignments = (data.additionalAssignments as AdditionalAssignment[]) || []
@@ -190,8 +164,8 @@ export function AssignmentStep({ data, updateData, errors, clearError }: WizardS
   const schoolOptions = [
     { value: '', label: loadingSchools ? t('wizard.assignment.loadingSchools') : t('wizard.assignment.selectSchool') },
     ...schools.map((s) => ({
-      value: s.id,
-      label: s.leaName ? `${s.name} (${s.leaName})` : s.name,
+      value: s.schoolId,
+      label: s.localEducationAgencyName ? `${s.name} (${s.localEducationAgencyName})` : s.name,
     })),
   ]
 
@@ -274,11 +248,11 @@ export function AssignmentStep({ data, updateData, errors, clearError }: WizardS
               ...primaryDepartments.map((d) => ({ value: d.id, label: `${d.name} (${d.code})` })),
             ]}
           />
-          <AnimatedInput
+          <SchoolDateField
             label={t('fields.beginDate')}
-            type="date"
+            id="staff-primary-begin-date"
             value={effectiveBeginDate}
-            onChange={handleChange('primaryAssignmentBeginDate')}
+            onChange={(day) => updateData({ primaryAssignmentBeginDate: day })}
             helpText={t('wizard.assignment.beginDateHelp')}
           />
         </div>
@@ -333,11 +307,11 @@ export function AssignmentStep({ data, updateData, errors, clearError }: WizardS
                   onChange={(e) => updateAdditionalAssignment(index, 'role', e.target.value)}
                   options={roleOptions}
                 />
-                <AnimatedInput
+                <SchoolDateField
                   label={t('fields.beginDate')}
-                  type="date"
+                  id={`staff-assignment-${index}-begin-date`}
                   value={assignment.beginDate || ''}
-                  onChange={(e) => updateAdditionalAssignment(index, 'beginDate', e.target.value)}
+                  onChange={(day) => updateAdditionalAssignment(index, 'beginDate', day)}
                 />
                 <AdditionalAssignmentDepartmentSelect
                   schoolId={assignment.schoolId}

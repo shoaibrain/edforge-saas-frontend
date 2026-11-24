@@ -248,3 +248,13 @@ export function getAdditionalAssignments(
   if (!assignments?.length) return []
   return assignments.filter((a) => a.schoolId)
 }
+
+/**
+ * Archetypes whose staff records carry the US federal reporting fields
+ * (ethnicity, highly qualified teacher). No V1 archetype does.
+ */
+const US_STAFF_REPORTING_ARCHETYPES: ReadonlySet<string> = new Set(['NAIS_US'])
+
+export function usesUsStaffReporting(archetype: string | null | undefined): boolean {
+  return !!archetype && US_STAFF_REPORTING_ARCHETYPES.has(archetype)
+}

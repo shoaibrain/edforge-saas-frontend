@@ -34,6 +34,7 @@ import { localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 
+import { useIsTenantAdmin } from '@edforge/abac'
 import { useStaffList, useStaffSummary } from '../hooks'
 import { useModalState } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
@@ -65,7 +66,10 @@ export function Overview() {
   const { items: staff, isLoading, hasMore } = useStaffList(
     schoolId ? { schoolId } : undefined,
   )
-  const { data: summary } = useStaffSummary(schoolId)
+  const { data: summary, restricted: summaryRestricted } = useStaffSummary(schoolId)
+  const summarySub = summaryRestricted ? t('stats.tags.notForRole') : undefined
+  // Creating a staff record is TenantAdmin only on the server.
+  const canCreate = useIsTenantAdmin()
 
   const goStaff = () => navigate({ to: '/staff' as string })
 
@@ -161,7 +165,7 @@ export function Overview() {
         ? activeStaff === total
           ? t('stats.tags.allActive')
           : t('stats.tags.activeCount', { count: activeStaff })
-        : undefined,
+        : summarySub,
     },
     {
       label: t('stats.activeTeachers'),
@@ -182,7 +186,7 @@ export function Overview() {
       value: summary ? String(summary.byAccessStatus.active) : '—',
       iconSignature: 'security',
       state: 'normal',
-      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : undefined,
+      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : summarySub,
     },
   ]
 
@@ -219,12 +223,16 @@ export function Overview() {
                 icon: <Users className="h-3.5 w-3.5" />,
                 onClick: goStaff,
               },
-              {
-                label: t('staffDirectory.addStaff'),
-                icon: <UserPlus className="h-3.5 w-3.5" />,
-                primary: true,
-                onClick: () => modal.openCreate(),
-              },
+              ...(canCreate
+                ? [
+                    {
+                      label: t('staffDirectory.addStaff'),
+                      icon: <UserPlus className="h-3.5 w-3.5" />,
+                      primary: true,
+                      onClick: () => modal.openCreate(),
+                    },
+                  ]
+                : []),
             ]}
           />
           <AttentionCornerShade />
@@ -279,9 +287,15 @@ export function Overview() {
             <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-disabled))]">
               {t('overview.breakdown.employmentType')}
             </div>
-            <BarRow label={t('employmentTypes.fullTime')} value={summary?.byEmploymentType.full_time ?? 0} total={total} color="#D85A30" />
-            <BarRow label={t('overview.breakdown.contract')} value={summary?.byEmploymentType.contract ?? 0} total={total} color="#EF9F27" />
-            <BarRow label={t('overview.breakdown.partTime')} value={summary?.byEmploymentType.part_time ?? 0} total={total} color="#378ADD" />
+            {summaryRestricted ? (
+              <div className="text-xs text-[rgb(var(--text-tertiary))]">{summarySub}</div>
+            ) : (
+              <>
+                <BarRow label={t('employmentTypes.fullTime')} value={summary?.byEmploymentType.full_time ?? 0} total={total} color="#D85A30" />
+                <BarRow label={t('overview.breakdown.contract')} value={summary?.byEmploymentType.contract ?? 0} total={total} color="#EF9F27" />
+                <BarRow label={t('overview.breakdown.partTime')} value={summary?.byEmploymentType.part_time ?? 0} total={total} color="#378ADD" />
+              </>
+            )}
 
             <div className="my-2.5 h-px bg-[rgb(var(--border-primary))]" />
 

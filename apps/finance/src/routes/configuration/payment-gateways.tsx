@@ -11,7 +11,9 @@
 import { toast } from 'sonner'
 import type { PaymentGateway } from '@edforge/types'
 import { Loader2, AlertTriangle } from 'lucide-react'
-import { ContextBar } from '@edforge/ui'
+import { ContextBar, InlineAlert } from '@edforge/ui'
+import { usePermission } from '@edforge/abac'
+import { isRefusal } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../stores/app.store'
 import { useGatewayConfigs, useSaveGatewayConfig } from '@edforge/finance-services'
@@ -35,7 +37,10 @@ export default function PaymentGatewaysPage() {
   const today = useSchoolToday()
   const schoolId = useAppStore((s) => s.activeSchoolId)
 
-  const { data: configs, isLoading, isError } = useGatewayConfigs(schoolId ?? '')
+  // Reading and saving gateway settings both need billing:manage on the server.
+  const canManage = usePermission('manage', 'billing', schoolId ?? undefined)
+  const { data: configs, isLoading, isError, error } = useGatewayConfigs(canManage && schoolId ? schoolId : '')
+  const refused = !canManage || isRefusal(error)
   const saveMutation = useSaveGatewayConfig(schoolId ?? '')
 
   const handleSave = async (
@@ -76,7 +81,9 @@ export default function PaymentGatewaysPage() {
           }
         />
 
-        {isLoading ? (
+        {refused ? (
+          <InlineAlert variant="info">{t('paymentGateways.notForRole')}</InlineAlert>
+        ) : isLoading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-6 h-6 text-[rgb(var(--action-secondary-fg))] animate-spin" />
           </div>

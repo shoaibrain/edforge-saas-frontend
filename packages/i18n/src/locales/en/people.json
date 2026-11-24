@@ -157,7 +157,8 @@
       "active": "active",
       "noneYet": "none yet",
       "countedWhenLoaded": "counted once the whole list is loaded",
-      "noAccess": "{{count}} no access"
+      "noAccess": "{{count}} no access",
+      "notForRole": "Not shown for your role"
     }
   },
   "tableHeaders": {
@@ -418,7 +419,6 @@
       "addressCount_other": "{{count}} addresses",
       "contactCount": "{{count}} contact",
       "contactCount_other": "{{count}} contacts",
-      "assigned": "Assigned",
       "userAccountWillBeCreated": "User account will be created",
       "noUserAccount": "No user account",
       "loginSummary": "Login for {{email}} as {{role}}",

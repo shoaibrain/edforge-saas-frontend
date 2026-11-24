@@ -11,7 +11,6 @@ export function useCurrentUserProfile() {
     queryFn: () => usersService.getUser(userId!),
     enabled: !!userId,
     staleTime: 5 * 60 * 1000,
-    retry: 1,
   })
 }
 

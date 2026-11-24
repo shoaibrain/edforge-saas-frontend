@@ -49,12 +49,24 @@ export interface AcademicYearResponse {
 export interface TeacherSectionItem {
   sectionId: string
   sectionNumber: string
+  sectionName?: string | null
   courseName: string | null
   courseCode: string | null
   currentEnrollment: number
   maxEnrollment: number
   locationRoomNumber: string | null
   isActive: boolean
+}
+
+/** The classroom's display name, as the Classrooms list shows it; its course and identifier when it has none. */
+export function classroomName(s: Pick<TeacherSectionItem, 'sectionName' | 'sectionNumber' | 'courseName' | 'courseCode'>): string {
+  return s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim()
+}
+
+export interface SectionRosterResponse {
+  sectionId: string
+  students: Array<{ studentId: string }>
+  totalCount: number
 }
 
 // ============================================================================
@@ -215,4 +227,8 @@ export async function getTeacherSections(
   }
   if (academicYearId) params.academicYearId = academicYearId
   return apiGet<{ items: TeacherSectionItem[] }>('/academics/sections', params)
+}
+
+export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {
+  return apiGet<SectionRosterResponse>(`/academics/sections/${sectionId}/students`, { schoolId })
 }

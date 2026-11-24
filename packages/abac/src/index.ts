@@ -39,3 +39,6 @@ export { useAcadFlag } from './acad-flag'
 
 // Concessions (lowering what a family owes): Principal at the school or TenantAdmin
 export { isConcessionApprover, useIsConcessionApprover, useIsTenantAdmin } from './concession-approver'
+
+// School-wide reads kept to TenantAdmin and the school's Principal or VicePrincipal
+export { isSchoolLead, useIsSchoolLead } from './school-lead'

@@ -17,6 +17,8 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 let staffData: Array<Record<string, unknown>> = []
 let staffLoading = false
 let summaryData: Record<string, unknown> | undefined
+let summaryRestricted = false
+let tenantAdmin = true
 
 function makeSummary(byAccessStatus: Partial<Record<'none' | 'invited' | 'active' | 'disabled', number>> = {}) {
   const access = { none: 0, invited: 0, active: 0, disabled: 0, ...byAccessStatus }
@@ -52,13 +54,15 @@ vi.mock('@edforge/i18n', () => ({
   }),
 }))
 
+vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => tenantAdmin }))
+
 vi.mock('../../stores/app.store', () => ({
   useActiveSchoolId: () => 'school-1',
 }))
 
 vi.mock('../../hooks', () => ({
   useStaffList: () => ({ items: staffData, isLoading: staffLoading, hasMore: false }),
-  useStaffSummary: () => ({ data: summaryData }),
+  useStaffSummary: () => ({ data: summaryData, restricted: summaryRestricted }),
   useModalState: () => ({
     mode: null,
     openCreate: vi.fn(),
@@ -100,6 +104,8 @@ beforeEach(() => {
   staffLoading = false
   staffData = []
   summaryData = undefined
+  summaryRestricted = false
+  tenantAdmin = true
 })
 
 afterEach(cleanup)
@@ -160,5 +166,23 @@ describe('People Overview — ⑧ Attention Corner', () => {
     render(<Overview />)
     expect(screen.getByTestId('attention-pill').textContent).toContain('All clear')
     expect(screen.queryByRole('region', { name: 'Needs attention' })).toBeNull()
+  })
+})
+
+describe('People Overview — role gating', () => {
+  it('offers Add Staff Member only to a TenantAdmin, who alone may create staff', () => {
+    render(<Overview />)
+    expect(screen.getByRole('button', { name: /staffDirectory\.addStaff/ })).toBeTruthy()
+    cleanup()
+    tenantAdmin = false
+    render(<Overview />)
+    expect(screen.queryByRole('button', { name: /staffDirectory\.addStaff/ })).toBeNull()
+  })
+
+  it('labels the summary tiles for the role instead of a failed read', () => {
+    summaryRestricted = true
+    render(<Overview />)
+    expect(screen.getByRole('status', { name: 'stats.totalStaff: —' }).textContent).toContain('stats.tags.notForRole')
+    expect(screen.getByRole('status', { name: 'stats.systemAccess: —' }).textContent).toContain('stats.tags.notForRole')
   })
 })
