@@ -83,11 +83,19 @@ export function QuickLookPanel({ label, title, status, onClose, closeLabel, retu
   )
 }
 
-/** A titled block of detail inside QuickLookPanel. */
-export function QuickLookBlock({ title, children }: { title: string; children: ReactNode }) {
+/** A titled block of detail inside QuickLookPanel, with an optional action beside the title. */
+export function QuickLookBlock({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  const heading = <h3 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{title}</h3>
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{title}</h3>
+      {aside ? (
+        <div className="flex items-center justify-between gap-2">
+          {heading}
+          {aside}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
   )

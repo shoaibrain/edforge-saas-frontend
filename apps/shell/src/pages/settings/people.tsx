@@ -2,7 +2,7 @@
  * Users & Access (/settings/access): a pulse band of account totals, the
  * filters (sent to `GET /users` and kept in the URL), then every person as a
  * list or as cards, with Resend or New invite on rows still waiting
- * to sign in.
+ * to sign in. A row or card opens the person's drawer (`?person=<id>`).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -35,6 +35,7 @@ import { BulkChangeUserRoleModal } from '@/components/people/BulkChangeUserRoleM
 import { BulkSuspendUsersModal } from '@/components/people/BulkSuspendUsersModal'
 import { PeopleCards, PeopleList } from '@/components/users-access/PeopleViews'
 import { PersonActions, type AccountAction } from '@/components/users-access/PersonParts'
+import { PersonDrawer } from '@/components/users-access/PersonDrawer'
 import { ChangeRoleModal, ConfirmActionModal } from '@/components/users-access/UserAccountDialogs'
 import { useAccountCensus, useSendInvitation, useUsers } from '@/hooks/useUsers'
 import { useShell } from '@/lib/shell-context'
@@ -53,7 +54,7 @@ import {
   type AccountCounts,
   type Translate,
 } from '@/lib/users-access'
-import type { UserListItem } from '@/services/users.service'
+import type { UserListItem, UserResponseDto } from '@/services/users.service'
 import { useAuthStore } from '@/stores/auth.store'
 
 export default function PeopleSettingsPage() {
@@ -107,7 +108,7 @@ export default function PeopleSettingsPage() {
   }, [schools])
 
   const invite = useSendInvitation()
-  const sendInvite = (target: UserListItem) => {
+  const sendInvite = (target: Pick<UserResponseDto, 'userId' | 'firstName' | 'lastName' | 'email'>) => {
     const name = personName(target)
     invite.mutateAsync(target.userId).then(
       (result) => toast.success(t('usersAccess.invite.sent', { name, date: formatSchoolDate(result.invitation.expiresAt, 'medium', { language }) })),
@@ -228,7 +229,11 @@ export default function PeopleSettingsPage() {
       onAccountAction={(target, action) => setConfirm({ user: target, action })}
     />
   )
-  const viewProps = { users, t, language, schoolName, actions }
+  const openId = search.person
+  const openPerson = (u: UserListItem) => setSearch({ person: openId === u.userId ? undefined : u.userId })
+  const closePerson = () => setSearch({ person: undefined })
+  const focusPerson = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-person-open="${id}"]`)?.focus())
+  const viewProps = { users, t, language, schoolName, actions, openId, onOpen: openPerson }
 
   const retry = () => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())
   const loadFailure = (
@@ -335,45 +340,68 @@ export default function PeopleSettingsPage() {
         </div>
       )}
 
-      {list.isError && users.length > 0 && loadFailure}
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {list.isError && users.length > 0 && loadFailure}
 
-      {list.isPending ? (
-        <div className="h-96 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
-      ) : users.length === 0 && list.isError ? (
-        loadFailure
-      ) : users.length === 0 ? (
-        <EmptyState
-          className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)]"
-          icon={<Search className="h-6 w-6" aria-hidden="true" />}
-          title={filtered ? t('usersAccess.empty.noMatch') : t('usersAccess.empty.none')}
-          description={filtered ? filterSummary : undefined}
-          action={
-            filtered ? (
-              <Button variant="outline" size="sm" onClick={clearFilters}>
-                {t('usersAccess.empty.clear')}
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : view === 'cards' ? (
-        <PeopleCards {...viewProps} />
-      ) : (
-        <PeopleList {...viewProps} selection={{ selected, onToggle: toggle, onToggleAll: toggleAll }} />
-      )}
+          {list.isPending ? (
+            <div className="h-96 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+          ) : users.length === 0 && list.isError ? (
+            loadFailure
+          ) : users.length === 0 ? (
+            <EmptyState
+              className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)]"
+              icon={<Search className="h-6 w-6" aria-hidden="true" />}
+              title={filtered ? t('usersAccess.empty.noMatch') : t('usersAccess.empty.none')}
+              description={filtered ? filterSummary : undefined}
+              action={
+                filtered ? (
+                  <Button variant="outline" size="sm" onClick={clearFilters}>
+                    {t('usersAccess.empty.clear')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : view === 'cards' ? (
+            <PeopleCards {...viewProps} />
+          ) : (
+            <PeopleList {...viewProps} selection={{ selected, onToggle: toggle, onToggleAll: toggleAll }} />
+          )}
 
-      {users.length > 0 &&
-        (list.hasNextPage ? (
-          <p className="rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-            {t('usersAccess.list.partial', { count: users.length })}{' '}
-            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => void list.fetchNextPage()} isLoading={list.isFetchingNextPage}>
-              {t('usersAccess.list.loadMore')}
-            </Button>
-          </p>
-        ) : (
-          <p className="px-1 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-            {t('usersAccess.list.showing', { count: users.length })}
-          </p>
-        ))}
+          {users.length > 0 &&
+            (list.hasNextPage ? (
+              <p className="rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+                {t('usersAccess.list.partial', { count: users.length })}{' '}
+                <Button variant="link" size="sm" className="h-auto px-0" onClick={() => void list.fetchNextPage()} isLoading={list.isFetchingNextPage}>
+                  {t('usersAccess.list.loadMore')}
+                </Button>
+              </p>
+            ) : (
+              <p className="px-1 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+                {t('usersAccess.list.showing', { count: users.length })}
+              </p>
+            ))}
+        </div>
+
+        {openId && (
+          <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-96 xl:flex-none">
+            <PersonDrawer
+              key={openId}
+              userId={openId}
+              row={users.find((u) => u.userId === openId)}
+              isSelf={openId === currentUserId}
+              schools={schools}
+              schoolName={schoolName}
+              t={t}
+              language={language}
+              sending={sendingId === openId}
+              onResend={sendInvite}
+              onClose={closePerson}
+              returnFocus={() => focusPerson(openId)}
+            />
+          </div>
+        )}
+      </div>
 
       {roleTarget && <ChangeRoleModal user={roleTarget} t={t} onClose={() => setRoleTarget(null)} />}
       {confirm && <ConfirmActionModal user={confirm.user} action={confirm.action} t={t} onClose={() => setConfirm(null)} />}

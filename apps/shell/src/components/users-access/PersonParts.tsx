@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import type { AccountStatus } from '@aibrains/shared-types'
 import { formatSchoolDate, schoolDateParts } from '@edforge/date-utils'
 import { Avatar, Button, cn, focusRing } from '@edforge/ui'
-import { accountNote, inviteActionOf, personName, roleChips, roleChipText, type RoleChip, type SchoolNameOf, type Translate } from '@/lib/users-access'
+import { PERSON_DRAWER_ID, accountNote, inviteActionOf, personName, roleChips, roleChipText, type RoleChip, type SchoolNameOf, type Translate } from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
 
 export type AccountAction = 'activate' | 'deactivate' | 'suspend' | 'delete'
@@ -24,16 +24,24 @@ const BADGE: Record<AccountStatus, { pill: string; dot: string }> = {
 
 const CHIP = 'inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium'
 
-export function PersonCell({ user }: { user: UserListItem }) {
+/** The person's avatar, name and email, as the button that opens their drawer. */
+export function PersonCell({ user, open, onOpen }: { user: UserListItem; open: boolean; onOpen: (user: UserListItem) => void }) {
   const name = personName(user)
   return (
-    <span className="flex min-w-0 items-center gap-3">
+    <button
+      type="button"
+      data-person-open={user.userId}
+      aria-expanded={open}
+      aria-controls={open ? PERSON_DRAWER_ID : undefined}
+      onClick={() => onOpen(user)}
+      className={cn('flex w-full min-w-0 items-center gap-3 rounded-lg text-left', focusRing)}
+    >
       <Avatar name={name} src={user.avatarUrl} size="sm" className="flex-shrink-0" aria-hidden />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
         <span className="truncate text-xs text-[rgb(var(--text-secondary))]" title={user.email}>{user.email}</span>
       </span>
-    </span>
+    </button>
   )
 }
 
@@ -55,15 +63,21 @@ export function SchoolRoleChips({ user, t, schoolName }: { user: UserListItem; t
   )
 }
 
+export function AccountPill({ status, t }: { status: AccountStatus; t: Translate }) {
+  const badge = BADGE[status] ?? BADGE.disabled
+  return (
+    <span className={cn('inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold', badge.pill)}>
+      <i className={cn('block h-1.5 w-1.5 rounded-full', badge.dot)} aria-hidden="true" />
+      {t(`usersAccess.account.${status}`)}
+    </span>
+  )
+}
+
 export function AccountBadge({ user, t, language }: { user: UserListItem; t: Translate; language: string }) {
-  const badge = BADGE[user.accountStatus] ?? BADGE.disabled
   const note = accountNote(user)
   return (
     <span className="flex flex-col items-start gap-1">
-      <span className={cn('inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold', badge.pill)}>
-        <i className={cn('block h-1.5 w-1.5 rounded-full', badge.dot)} aria-hidden="true" />
-        {t(`usersAccess.account.${user.accountStatus}`)}
-      </span>
+      <AccountPill status={user.accountStatus} t={t} />
       <span className="text-xs text-[rgb(var(--text-secondary))]">
         {'date' in note
           ? t(`usersAccess.note.${note.key}`, { date: formatSchoolDate(note.date, 'monthDay', { language }) })
@@ -73,16 +87,21 @@ export function AccountBadge({ user, t, language }: { user: UserListItem; t: Tra
   )
 }
 
-export function LastSignIn({ at, t, language }: { at?: string; t: Translate; language: string }) {
+/** A date BS first with AD beneath (on a Bikram Sambat workspace); nothing for an empty value. */
+export function DateStack({ at, language, className }: { at?: string; language: string; className?: string }) {
   const parts = schoolDateParts(at, 'medium', { secondary: true, language })
-  if (!parts) return <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.lastSignIn.never')}</span>
-  const { primary, secondary } = parts
+  if (!parts) return null
   return (
-    <span className="flex flex-col gap-0.5">
-      <span className="whitespace-nowrap text-[rgb(var(--text-primary))]">{primary}</span>
-      {secondary && <span className="whitespace-nowrap text-xs text-[rgb(var(--text-tertiary))]">{secondary}</span>}
+    <span className={cn('flex flex-col gap-0.5', className)}>
+      <span className="whitespace-nowrap text-[rgb(var(--text-primary))]">{parts.primary}</span>
+      {parts.secondary && <span className="whitespace-nowrap text-xs text-[rgb(var(--text-tertiary))]">{parts.secondary}</span>}
     </span>
   )
+}
+
+export function LastSignIn({ at, t, language }: { at?: string; t: Translate; language: string }) {
+  if (!schoolDateParts(at)) return <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.lastSignIn.never')}</span>
+  return <DateStack at={at} language={language} />
 }
 
 const MENU_ITEM =

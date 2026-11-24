@@ -11,11 +11,22 @@ import { i18n } from '@edforge/i18n'
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import type { AbacSchoolRole } from '@aibrains/shared-types'
 import {
+  assignRole,
+  changeSchoolRole,
+  endSchoolRole,
+  getUser,
+  getUserRoles,
+  getUserTimeline,
+  listInvitations,
   listUsers,
+  listUserSessions,
+  revokeUserSessions,
   sendInvitation,
   updateUser,
   changeGlobalRole,
@@ -23,6 +34,7 @@ import {
   type ListUsersParams,
   type UpdateUserDto,
 } from '@/services/users.service'
+import type { ExtraConfig } from '@/lib/api'
 import { accountCensus, COUNT_PAGE_CAP, COUNT_PARAMS, type AccountCensus } from '@/lib/users-access'
 import type { GlobalRole } from '@edforge/types'
 
@@ -34,7 +46,17 @@ export const userKeys = {
   all: ['users'] as const,
   lists: () => [...userKeys.all, 'list'] as const,
   list: (params: ListUsersParams) => [...userKeys.lists(), params] as const,
+  detail: (userId: string) => [...userKeys.all, 'detail', userId] as const,
+  roles: (userId: string) => [...userKeys.detail(userId), 'roles'] as const,
+  invitations: (userId: string) => [...userKeys.detail(userId), 'invitations'] as const,
+  sessions: (userId: string) => [...userKeys.detail(userId), 'sessions'] as const,
+  timeline: (userId: string) => [...userKeys.detail(userId), 'timeline'] as const,
 }
+
+const TIMELINE_PAGE_LIMIT = 20
+
+/** The drawer shows school-role refusals in place, so the shell's generic 403 toast stays quiet. */
+const REFUSAL_SHOWN: ExtraConfig = { meta: { gracefulDegradation: true } }
 
 // ============================================================================
 // QUERY HOOKS
@@ -63,6 +85,50 @@ export function useAccountCensus(enabled = true): AccountCensus {
     if (enabled && hasNextPage && !isFetchingNextPage && !isError && loaded < COUNT_PAGE_CAP) void fetchNextPage()
   }, [enabled, hasNextPage, isFetchingNextPage, isError, loaded, fetchNextPage])
   return isError ? { kind: 'unavailable' } : accountCensus(data?.pages)
+}
+
+/** One person (`GET /users/:id`); their account status comes from the server. */
+export function useUser(userId: string) {
+  return useQuery({
+    queryKey: userKeys.detail(userId),
+    queryFn: () => getUser(userId),
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useUserRoles(userId: string) {
+  return useQuery({
+    queryKey: userKeys.roles(userId),
+    queryFn: () => getUserRoles(userId),
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useUserInvitations(userId: string) {
+  return useQuery({
+    queryKey: userKeys.invitations(userId),
+    queryFn: () => listInvitations(userId),
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useUserSessions(userId: string) {
+  return useQuery({
+    queryKey: userKeys.sessions(userId),
+    queryFn: () => listUserSessions(userId),
+    staleTime: 30 * 1000,
+  })
+}
+
+/** The access timeline page by page; a page may hold fewer entries than asked while `hasMore`. */
+export function useUserTimeline(userId: string) {
+  return useInfiniteQuery({
+    queryKey: userKeys.timeline(userId),
+    queryFn: ({ pageParam }) => getUserTimeline(userId, { limit: TIMELINE_PAGE_LIMIT, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.lastEvaluatedKey : undefined),
+    staleTime: 30 * 1000,
+  })
 }
 
 // ============================================================================
@@ -95,19 +161,50 @@ export function useChangeGlobalRole() {
   })
 }
 
+/** Toasts are the caller's: the drawer shows its refusals in place. */
 export function useUpdateUserStatus() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: ({ userId, status }: { userId: string; status: UpdateUserDto['status'] }) =>
       updateUser(userId, { status }),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: userKeys.all })
-      toast.success(i18n.t(`settings:usersAccess.toast.status.${variables.status}`))
-    },
-    onError: (error: unknown) => {
-      toast.error(readApiError(error).message)
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
+
+/** School-role writes. Each refreshes the list, the counts and the person; refusals are the caller's. */
+export function useAssignSchoolRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, schoolId, role }: { userId: string; schoolId: string; role: AbacSchoolRole }) =>
+      assignRole(userId, { schoolId, role }, REFUSAL_SHOWN),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
+
+export function useChangeSchoolRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, schoolId, newRole }: { userId: string; schoolId: string; newRole: AbacSchoolRole }) =>
+      changeSchoolRole(userId, schoolId, newRole, REFUSAL_SHOWN),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
+
+export function useEndSchoolRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, schoolId, reason }: { userId: string; schoolId: string; reason: string }) =>
+      endSchoolRole(userId, schoolId, reason, REFUSAL_SHOWN),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
+
+export function useRevokeUserSessions() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) => revokeUserSessions(userId),
+    onSuccess: (_data, userId) => queryClient.invalidateQueries({ queryKey: userKeys.detail(userId) }),
   })
 }
 

@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { AlertTriangle, Loader2, ShieldCheck, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { readApiError } from '@edforge/api-client/errors'
 import { Button, Select } from '@edforge/ui'
 import type { GlobalRole } from '@edforge/types'
 import { useChangeGlobalRole, useDeleteUser, useUpdateUserStatus } from '@/hooks/useUsers'
@@ -89,7 +91,17 @@ export function ConfirmActionModal({ user, action, t, onClose }: { user: UserRes
 
   const handleConfirm = () => {
     if (action === 'delete') deleteMutation.mutate(user.userId, { onSuccess: onClose })
-    else statusMutation.mutate({ userId: user.userId, status: NEXT_STATUS[action] }, { onSuccess: onClose })
+    else
+      statusMutation.mutate(
+        { userId: user.userId, status: NEXT_STATUS[action] },
+        {
+          onSuccess: () => {
+            toast.success(t(`usersAccess.toast.status.${NEXT_STATUS[action]}`))
+            onClose()
+          },
+          onError: (err) => toast.error(readApiError(err).message),
+        },
+      )
   }
 
   return (
