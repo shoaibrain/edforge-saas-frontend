@@ -1,9 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
-
-/** Day ids in JavaScript order (0 = Sunday), as the school configuration stores them. */
-export const DAY_IDS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
-export type DayId = (typeof DAY_IDS)[number]
+import { DAY_IDS, type DayId } from '../lib/classroom-rules'
 
 /** What the academics service assumes when a school has no configuration (sections.service). */
 const SERVER_DEFAULT_DAYS = [1, 2, 3, 4, 5]

@@ -103,8 +103,6 @@ import type {
   SectionResponseDto,
   SectionListResponseDto,
   SectionFilterDto,
-  CreateSectionDto,
-  UpdateSectionDto,
   SectionRosterResponseDto,
   StudentSectionResponseDto,
   CourseOfferingResponseDto,
@@ -120,11 +118,26 @@ import type {
   CreateClassworkItemDto,
 } from '@aibrains/shared-types'
 import type {
+  CheckSectionRequest,
+  CheckSectionResponse,
   CourseCodeAvailabilityResponse,
   CourseImpactResponse,
   CourseUsageResponse,
+  CreateSectionBody,
   GradeLevelRulesResponse,
+  MoveSectionStudentBody,
+  SectionAvailabilityQuery,
+  SectionAvailabilityResponse,
+  SectionBatchEnrollResponse,
+  SectionEligibleStudentsResponse,
+  SectionGradeMismatchReport,
+  SectionIdentifierAvailabilityQuery,
+  SectionIdentifierAvailabilityResponse,
+  SectionImpactResponse,
+  SectionMoveResponse,
+  SectionRosterPdfQuery,
   UpdateCourseBody,
+  UpdateSectionBody,
   ValidateCourseRequest,
   ValidateCourseResponse,
 } from '../types/wave1'
@@ -848,7 +861,7 @@ export async function getSection(
  * POST /academics/sections
  */
 export async function createSection(
-  data: CreateSectionDto
+  data: CreateSectionBody
 ): Promise<SectionResponseDto> {
   return apiPost<SectionResponseDto>('/academics/sections', data)
 }
@@ -860,7 +873,7 @@ export async function createSection(
 export async function updateSection(
   sectionId: string,
   schoolId: string,
-  data: UpdateSectionDto
+  data: UpdateSectionBody
 ): Promise<SectionResponseDto> {
   return apiPatch<SectionResponseDto>(
     `/academics/sections/${sectionId}?schoolId=${schoolId}`,
@@ -937,6 +950,130 @@ export async function getStudentSections(
   academicYearId: string
 ): Promise<StudentSectionResponseDto[]> {
   return apiGet<StudentSectionResponseDto[]>(`/academics/students/${studentId}/sections`, { schoolId, academicYearId })
+}
+
+// ============================================================================
+// SECTION RULES, ROSTER CHANGES AND THE CLASS LIST
+// ============================================================================
+
+/**
+ * Dry run of a create or an edit: every classroom rule, errors and warnings, nothing written.
+ * POST /academics/sections/check
+ */
+export async function checkSection(body: CheckSectionRequest): Promise<CheckSectionResponse> {
+  return apiPost<CheckSectionResponse>('/academics/sections/check', body)
+}
+
+/**
+ * Whether an identifier is free for a course this year, and the next free one.
+ * GET /academics/sections/identifier-availability?schoolId&courseId&academicYearId&identifier&excludeSectionId
+ */
+export async function getSectionIdentifierAvailability(
+  query: SectionIdentifierAvailabilityQuery,
+): Promise<SectionIdentifierAvailabilityResponse> {
+  return apiGet<SectionIdentifierAvailabilityResponse>('/academics/sections/identifier-availability', { ...query })
+}
+
+/**
+ * Busy and free periods across the school week for chosen staff and a room.
+ * GET /academics/sections/availability?schoolId&academicYearId&termId&staffIds=a,b&locationId&excludeSectionId
+ */
+export async function getSectionAvailability(query: SectionAvailabilityQuery): Promise<SectionAvailabilityResponse> {
+  const { staffIds, ...rest } = query
+  return apiGet<SectionAvailabilityResponse>('/academics/sections/availability', {
+    ...rest,
+    staffIds: staffIds?.length ? staffIds.join(',') : undefined,
+  })
+}
+
+/**
+ * Students, attendance days, marks and classwork that belong to a classroom. Slow: load it on demand.
+ * GET /academics/sections/:id/impact?schoolId=
+ */
+export async function getSectionImpact(sectionId: string, schoolId: string): Promise<SectionImpactResponse> {
+  return apiGet<SectionImpactResponse>(`/academics/sections/${sectionId}/impact`, { schoolId })
+}
+
+/**
+ * The year's students in the course's grades who are not in the classroom, each with why they can't join.
+ * GET /academics/sections/:id/eligible-students?schoolId=
+ */
+export async function getSectionEligibleStudents(sectionId: string, schoolId: string): Promise<SectionEligibleStudentsResponse> {
+  return apiGet<SectionEligibleStudentsResponse>(`/academics/sections/${sectionId}/eligible-students`, { schoolId })
+}
+
+/**
+ * Enroll up to 100 students; each is enrolled or refused with its own code.
+ * POST /academics/sections/:id/students/batch?schoolId=
+ */
+export async function enrollStudentsInSection(
+  sectionId: string,
+  schoolId: string,
+  studentIds: string[],
+): Promise<SectionBatchEnrollResponse> {
+  return apiPost<SectionBatchEnrollResponse>(`/academics/sections/${sectionId}/students/batch?schoolId=${schoolId}`, { studentIds })
+}
+
+/**
+ * Move a student to another classroom of the same course and year, in one transaction.
+ * POST /academics/sections/:fromSectionId/students/:studentId/move?schoolId=
+ */
+export async function moveSectionStudent(
+  fromSectionId: string,
+  studentId: string,
+  schoolId: string,
+  body: MoveSectionStudentBody,
+): Promise<SectionMoveResponse> {
+  return apiPost<SectionMoveResponse>(
+    `/academics/sections/${fromSectionId}/students/${studentId}/move?schoolId=${schoolId}`,
+    body,
+  )
+}
+
+/**
+ * Students in classrooms whose course does not include their grade, per classroom.
+ * GET /academics/sections/grade-mismatches?schoolId&academicYearId
+ */
+export async function getSectionGradeMismatches(schoolId: string, academicYearId?: string): Promise<SectionGradeMismatchReport> {
+  return apiGet<SectionGradeMismatchReport>('/academics/sections/grade-mismatches', { schoolId, academicYearId })
+}
+
+/**
+ * The class list as a PDF on the school letterhead.
+ * GET /academics/sections/:id/roster.pdf?schoolId&include&order&students&printedOn
+ *
+ * `Accept: application/pdf` is required, not cosmetic: API Gateway decodes a
+ * Lambda proxy's base64 body only for a binary media type the request accepts.
+ */
+export async function getSectionRosterPdf(sectionId: string, schoolId: string, query: SectionRosterPdfQuery): Promise<Blob> {
+  try {
+    const response = await api.get<Blob>(`/academics/sections/${sectionId}/roster.pdf`, {
+      params: {
+        schoolId,
+        include: query.include?.length ? query.include.join(',') : undefined,
+        order: query.order,
+        students: query.students?.length ? query.students.join(',') : undefined,
+        printedOn: query.printedOn,
+      },
+      responseType: 'blob',
+      headers: { Accept: 'application/pdf' },
+    })
+    return response.data
+  } catch (err) {
+    throw await withJsonErrorBody(err)
+  }
+}
+
+/** A refused blob request carries its error envelope as a Blob; read it back so `readApiError` sees the code. */
+async function withJsonErrorBody(err: unknown): Promise<unknown> {
+  const response = (err as { response?: { data?: unknown } })?.response
+  if (!response || !(response.data instanceof Blob)) return err
+  try {
+    response.data = JSON.parse(await response.data.text())
+  } catch {
+    // Not JSON: keep the transport error as it is.
+  }
+  return err
 }
 
 // ============================================================================
