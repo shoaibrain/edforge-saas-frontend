@@ -9,6 +9,7 @@
  * - ProfileTab: Personal details with sensitive field masking
  * - EnrollmentTab: Enrollment history
  * - FamilyTab: Guardians & emergency contacts
+ * - DocumentsTab: Photo, certificates and other documents
  * - ScheduleTab: (deprecated) Class schedule & attendance summary
  */
 
@@ -57,3 +58,8 @@ export {
   DemographicsTab,
   type DemographicsTabProps,
 } from './DemographicsTab'
+
+export {
+  DocumentsTab,
+  type DocumentsTabProps,
+} from './DocumentsTab'

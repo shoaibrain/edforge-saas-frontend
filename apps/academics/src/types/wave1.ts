@@ -903,3 +903,113 @@ export interface CourseStandardsMigrationResult {
 export interface CourseStandardIds {
   learningStandardIds?: string[]
 }
+
+// ---------------------------------------------------------------------------
+// Student documents (student-document.schema), the transfer certificate on a
+// leaver's enrollment (enrollment.schema), classwork scheduling and classwork
+// files (classwork.schema). Reads are always served; documents wait for
+// `acadStudentDocuments`, the certificate for `acadTransferCertificate`,
+// `scheduledAt` for `acadClassworkSchedule` and files for
+// `acadClassworkAttachments`.
+// ---------------------------------------------------------------------------
+
+/** Both uploads take files up to 20 MB. */
+export const ACADEMIC_FILE_MAX_BYTES = 20 * 1024 * 1024
+
+export const STUDENT_DOCUMENT_TYPES = ['photo', 'birth_certificate', 'transfer_certificate', 'other'] as const
+export type StudentDocumentType = (typeof STUDENT_DOCUMENT_TYPES)[number]
+
+export const STUDENT_DOCUMENT_CONTENT_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] as const
+
+/** A photo is an image and has no number. */
+export interface AddStudentDocumentBody {
+  documentType: StudentDocumentType
+  fileName: string
+  fileType: string
+  fileSize: number
+  /** The certificate's number. */
+  issuerDocumentIdentificationCode?: string
+  documentTitle?: string
+}
+
+export interface StudentDocument {
+  documentId: string
+  studentId: string
+  schoolId: string
+  documentType: StudentDocumentType
+  fileName: string
+  fileType: string
+  fileSize: number
+  issuerDocumentIdentificationCode?: string
+  documentTitle?: string
+  status: 'pending' | 'ready'
+  uploadedAt: string
+  uploadedBy: string
+  /** Signed for ten minutes on the list. */
+  downloadUrl?: string
+}
+
+/** PUT the bytes to `uploadUrl` (same Content-Type) within `uploadExpiresIn` seconds, then complete. */
+export interface AddStudentDocumentResult {
+  document: StudentDocument
+  uploadUrl: string
+  uploadExpiresIn: number
+}
+
+/** Ready documents only, newest first. */
+export interface StudentDocumentList {
+  items: StudentDocument[]
+}
+
+/** The certificate a school issues to a leaver; the number is unique at the school. */
+export interface TransferCertificate {
+  transferCertificateNumber: string
+  issueDate: string
+}
+
+/** On the enrollment a student left with a transfer certificate. */
+export interface EnrollmentTransferCertificate {
+  transferCertificateNumber?: string
+  transferCertificateIssueDate?: string
+}
+
+export const ATTACHMENT_CONTENT_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+] as const
+
+export const CLASSWORK_MAX_ATTACHMENTS = 10
+
+/** A file (signed `downloadUrl` on the list) or a link (`fileUrl`). */
+export interface ClassworkAttachment {
+  attachmentId: string
+  kind?: 'file' | 'link'
+  fileName: string
+  fileType: string
+  fileUrl?: string
+  fileSize?: number
+  downloadUrl?: string
+}
+
+export interface AddClassworkFileBody {
+  kind: 'file'
+  fileName: string
+  fileType: string
+  fileSize: number
+}
+
+export interface AddClassworkAttachmentResult {
+  attachment: ClassworkAttachment
+  uploadUrl?: string
+  uploadExpiresIn?: number
+}
+
+export interface ClassworkAttachmentList {
+  items: ClassworkAttachment[]
+}

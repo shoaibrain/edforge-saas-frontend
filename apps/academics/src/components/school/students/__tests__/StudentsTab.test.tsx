@@ -28,7 +28,7 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: perms.edit, delete: perms.delete }) }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: perms.edit, delete: perms.delete }), useAcadFlag: () => false }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: ['ECD', '3', '6', '7', '8'].map((value) => ({ value, label: value })) }) }))

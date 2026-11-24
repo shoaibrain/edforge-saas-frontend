@@ -24,7 +24,8 @@
     "profile": "Profile",
     "enrollment": "Enrollment",
     "family": "Family",
-    "demographics": "Demographics"
+    "demographics": "Demographics",
+    "documents": "Documents"
   },
   "error": {
     "failedToLoad": "Failed to Load Profile",
@@ -2585,7 +2586,7 @@
       "questionHeading": "Question",
       "noInstructions": "No instructions.",
       "moveTo": "Move to topic",
-      "scheduledNote": "Scheduled items keep their schedule when edited. Changing the time waits on the backend.",
+      "scheduledNote": "Scheduled items keep their schedule when edited.",
       "edit": "Edit",
       "publish": "Publish",
       "unpublish": "Unpublish",
@@ -2618,7 +2619,6 @@
         "instructionsPlaceholder": "What students should do, and how it will be marked",
         "newTopicOption": "New topic…",
         "pointsError": "Enter points from 0 to 10,000",
-        "attachmentsWaiting": "Adding files and links waits on the backend",
         "recordMarks": "Record marks for this",
         "recordMarksHelp": "Adds an empty column to {{term}} in Progress, linked to this item.",
         "recordMarksOff": "Needs points, a current term and a teacher of record.",
@@ -2628,8 +2628,6 @@
         "yourTitle": "Your title",
         "visibilityHelp": "Draft: only teachers see it. Publish: students see it now.",
         "saveDraft": "Save as draft",
-        "schedule": "Schedule…",
-        "scheduleWaiting": "Scheduling waits on the backend",
         "saveChanges": "Save changes",
         "saveAndPublish": "Save and publish",
         "published": "Published {{name}}",
@@ -2638,6 +2636,22 @@
         "saveFailed": "Couldn't save: {{reason}}",
         "linkFailed": "Saved, but the marks column couldn't be added: {{reason}}",
         "leaveBody": "What you typed here will be lost."
+      },
+      "schedule": {
+        "heading": "When students see it",
+        "later": "Publish later",
+        "laterHelp": "Students see it at this time, within five minutes.",
+        "day": "Publish on",
+        "time": "At",
+        "problem": {
+          "missing": "Pick a day and a time.",
+          "past": "Pick a time later than now."
+        },
+        "visibility": "Scheduled: only teachers see it until the publish time.",
+        "action": "Schedule",
+        "scheduled": "Scheduled {{name}} for {{when}}",
+        "at": "{{date}} at {{time}}",
+        "publishes": "Publishes"
       }
     },
     "ov": {
@@ -4385,6 +4399,12 @@
           "change_grade": "Change grade",
           "transfer_out": "Transfer out",
           "withdraw": "Withdraw"
+        },
+        "tc": {
+          "title": "Transfer certificate (optional)",
+          "body": "Give the number of the certificate the school issues. It goes on this enrollment.",
+          "number": "Certificate number",
+          "issued": "Issued on"
         }
       },
       "enrollments": {
@@ -4451,7 +4471,9 @@
         "finish": "Finish admission",
         "remove": "Remove record",
         "removeTitle": "Remove {{name}}?",
-        "removeBody": "Use this for test or mistaken records. The record is marked inactive and leaves the roster and reports."
+        "removeBody": "Use this for test or mistaken records. The record is marked inactive and leaves the roster and reports.",
+        "certificate": "Transfer certificate {{number}}, issued {{date}}",
+        "certificateNoDate": "Transfer certificate {{number}}"
       },
       "add": {
         "title": "Add student",
@@ -4638,7 +4660,13 @@
         "admitAnyway": "Admit as a new child",
         "share": "Same people as {{sibling}}'s guardians",
         "shareSub": "They are linked as one person, so a change to their phone or email reaches both children.",
-        "shareFailed": "The student was admitted, but the guardians couldn't be linked with the sibling's."
+        "shareFailed": "The student was admitted, but the guardians couldn't be linked with the sibling's.",
+        "change": "Change",
+        "choosePhoto": "Choose the photo",
+        "chooseBirth": "Choose the birth certificate",
+        "chooseTc": "Choose the transfer certificate",
+        "docsChosen": "Chosen documents",
+        "docOnAdmit": "Uploads once admitted"
       },
       "welcome": {
         "title": "Welcome, {{name}}!",
@@ -4653,7 +4681,9 @@
         "profileSub": "Documents, health and more",
         "sibling": "Add a brother or sister",
         "siblingSub": "Starts with this family chosen",
-        "another": "Add another student"
+        "another": "Add another student",
+        "documents": "Documents",
+        "documentsLater": "You can add a document again from the student's profile, under Documents."
       },
       "families": {
         "tab": "Families",
@@ -5161,7 +5191,114 @@
         "loadMore": "Show more",
         "showing": "Showing {{count}} guardian",
         "showing_other": "Showing all {{count}} guardians"
+      },
+      "documents": {
+        "heading": "Documents",
+        "body": "The photo, birth certificate, transfer certificate and other papers. Only school staff can open them.",
+        "add": "Add document",
+        "addTitle": "Add a document",
+        "addBody": "The file uploads now and appears in the list once it has been checked.",
+        "kind": "Document",
+        "type": {
+          "photo": "Photo",
+          "birth_certificate": "Birth certificate",
+          "transfer_certificate": "Transfer certificate",
+          "other": "Other document"
+        },
+        "number": "Certificate number (optional)",
+        "numberHelp": "As printed on the certificate.",
+        "title": "What it is (optional)",
+        "file": "File",
+        "photoTypes": "A PNG, JPEG or WebP image up to 20 MB",
+        "fileTypes": "A PDF or an image up to 20 MB",
+        "choose": "Choose file",
+        "chooseAnother": "Choose another",
+        "uploads": "Chosen file",
+        "readyToUpload": "Ready to upload",
+        "upload": "Upload",
+        "cancel": "Cancel",
+        "added": "{{type}} added",
+        "failedTitle": "Couldn't load the documents",
+        "failedBody": "Try again in a moment.",
+        "emptyTitle": "No documents yet",
+        "emptyBody": "Add the photo, birth certificate or transfer certificate when you have them.",
+        "emptyReadBody": "Documents the school adds appear here.",
+        "numbered": "No. {{number}}",
+        "uploadedOn": "Added {{date}}",
+        "download": "Download",
+        "downloadNamed": "Download {{name}}",
+        "removeNamed": "Remove {{name}}",
+        "removeTitle": "Remove {{name}}?",
+        "removeBody": "It leaves the student's documents. The school's stored copy is kept.",
+        "remove": "Remove",
+        "keep": "Keep"
       }
+    }
+  },
+  "content": {
+    "refusal": {
+      "documentsOff": "Student documents are not turned on for this school yet.",
+      "attachmentsOff": "Classwork files are not turned on for this school yet.",
+      "scheduleOff": "Scheduled publishing is not turned on for this school yet. Save it as a draft or publish it now.",
+      "certificateOff": "Transfer certificates are not turned on for this school yet. Leave the certificate number empty to continue.",
+      "studentOutOfScope": "This student is not in your classes or school, so you can't change their documents.",
+      "sectionOutOfScope": "This classroom is outside your access.",
+      "notUploaded": "The file did not finish uploading. Try again.",
+      "mismatch": "The file that arrived is not the one you chose. Try again.",
+      "documentGone": "This document was removed meanwhile.",
+      "attachmentGone": "This file was already removed.",
+      "itemGone": "This classwork item was removed meanwhile.",
+      "changed": "It changed meanwhile. Refresh and try again.",
+      "full": "An item holds up to {{max}} files.",
+      "sectionClosed": "This classroom is closed, so its classwork can't change.",
+      "termFinalized": "This term is finalized, so its classwork can't change.",
+      "schedulePast": "Pick a publish time later than now.",
+      "scheduleRequired": "A scheduled item needs a publish time.",
+      "scheduleStatus": "A scheduled item can't also be a draft or published. Turn off Publish later, or save it as scheduled.",
+      "certificateTaken": "Another student at this school holds this transfer certificate number.",
+      "storage": "The file did not reach storage. Check the connection and try again.",
+      "failed": "Couldn't save. Try again."
+    },
+    "problem": {
+      "empty": "This file is empty.",
+      "type": "This kind of file can't be added. Use {{allowed}}.",
+      "size": "This file is larger than {{max}} MB."
+    },
+    "upload": {
+      "preparing": "Getting ready…",
+      "uploading": "Uploading {{percent}}%",
+      "confirming": "Checking…",
+      "waiting": "Waiting",
+      "done": "Uploaded",
+      "failed": "Didn't upload",
+      "rejected": "Can't be added",
+      "retry": "Try again",
+      "remove": "Remove {{name}}",
+      "progress": "Uploading {{name}}"
+    },
+    "files": {
+      "heading": "Files",
+      "add": "Add files",
+      "choose": "Choose files",
+      "none": "No files.",
+      "failedToLoad": "Couldn't load the files.",
+      "uploads": "Files going up",
+      "limits": "Up to {{max}} files, {{size}} MB each: PDF, Word, Excel, PowerPoint, text or images.",
+      "allowed": "PDF, Word, Excel, PowerPoint, text or an image",
+      "onSave": "Uploads when you save",
+      "someFailed": "{{count}} file didn't upload. Add it again from the item.",
+      "someFailed_other": "{{count}} files didn't upload. Add them again from the item.",
+      "link": "Link",
+      "file": "File",
+      "get": "Download",
+      "open": "Open",
+      "download": "Download {{name}}",
+      "openLink": "Open {{name}}",
+      "removeNamed": "Remove {{name}}",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "Students and teachers will no longer see it on this item.",
+      "remove": "Remove",
+      "keep": "Keep"
     }
   }
 }

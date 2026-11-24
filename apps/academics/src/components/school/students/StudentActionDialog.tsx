@@ -4,12 +4,16 @@
  * withdraw. Leaving always takes a date and a reason and keeps the student's
  * history; nothing is deleted. Transfer out to another school is a withdrawal
  * with the "transferred" exit type: the transfer endpoint only moves a student
- * between schools of this account.
+ * between schools of this account. With `acadTransferCertificate` on, a
+ * leaver can be given a transfer certificate: its number (unique at the
+ * school) and issue date go on the ending enrollment. A refusal shows in place.
  */
 import { useState } from 'react'
-import { Button, DateInput, Input, Modal, ModalFooter, RadioGroup, Select, Textarea } from '@edforge/ui'
+import { useAcadFlag } from '@edforge/abac'
+import { Button, DateInput, InlineAlert, Input, Modal, ModalFooter, RadioGroup, Select, Textarea } from '@edforge/ui'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useUpdateStudentEnrollment, useWithdrawStudent } from '../../../hooks/useEnrollments'
+import { contentRefusal } from '../../../lib/content-refusals'
 import { gradeName } from '../curriculum/labels'
 import type { StudentAction } from './StudentQuickLook'
 
@@ -54,24 +58,35 @@ export function StudentActionDialog({
   const [school, setSchool] = useState('')
   const [notes, setNotes] = useState('')
   const [grade, setGrade] = useState(student.currentGradeLevel)
+  const certificateOn = useAcadFlag('acadTransferCertificate')
+  const [tcNumber, setTcNumber] = useState('')
+  const [tcDate, setTcDate] = useState(today)
+  const [refusal, setRefusal] = useState<string | null>(null)
   const name = student.fullName || `${student.firstName} ${student.lastName}`
   const leaving = action !== 'change_grade'
   const busy = withdraw.isPending || update.isPending
-  const ready = action === 'change_grade' ? grade !== student.currentGradeLevel : action === 'transfer_out' ? !!school.trim() && !!date : !!reason && !!date
+  const certificate = certificateOn && leaving && tcNumber.trim() ? { transferCertificateNumber: tcNumber.trim(), issueDate: tcDate } : null
+  const ready = (action === 'change_grade' ? grade !== student.currentGradeLevel : action === 'transfer_out' ? !!school.trim() && !!date : !!reason && !!date) && (!certificate || !!tcDate)
 
   const submit = async () => {
     if (!ready) return
+    setRefusal(null)
     if (action === 'change_grade') {
       await update.mutateAsync({ schoolId, yearId, studentId: student.studentId, data: { gradeLevel: grade } })
     } else {
       const code = action === 'transfer_out' ? 'TransferredToOtherSchool' : LEAVE_REASONS.find((r) => r.key === reason)?.code ?? 'Other'
       const why = action === 'transfer_out' ? t('school.students.leave.transferReason', { school: school.trim() }) : t(`school.students.leave.reason.${reason}`)
-      await withdraw.mutateAsync({
-        schoolId,
-        yearId,
-        studentId: student.studentId,
-        data: { withdrawalDate: date, reason: why, notes: notes.trim() || undefined, exitWithdrawTypeDescriptor: `${EXIT}${code}` },
-      })
+      try {
+        await withdraw.mutateAsync({
+          schoolId,
+          yearId,
+          studentId: student.studentId,
+          data: { withdrawalDate: date, reason: why, notes: notes.trim() || undefined, exitWithdrawTypeDescriptor: `${EXIT}${code}`, ...(certificate && { transferCertificate: certificate }) },
+        })
+      } catch (err) {
+        setRefusal(contentRefusal(err, t))
+        return
+      }
     }
     onClose()
   }
@@ -106,8 +121,22 @@ export function StudentActionDialog({
               <span className="font-semibold text-[rgb(var(--text-primary))]">{t('school.students.leave.notes')}</span>
               <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
             </label>
+            {certificateOn && (
+              <fieldset className="flex flex-col gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.3)] px-4 pb-4 pt-2">
+                <legend className="px-1 text-sm font-semibold text-[rgb(var(--text-primary))]">{t('school.students.leave.tc.title')}</legend>
+                <p className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.leave.tc.body')}</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-sm">
+                    <span className="font-semibold text-[rgb(var(--text-primary))]">{t('school.students.leave.tc.number')}</span>
+                    <Input value={tcNumber} onChange={(e) => setTcNumber(e.target.value)} maxLength={40} />
+                  </label>
+                  <DateInput label={t('school.students.leave.tc.issued')} value={tcDate} onChange={setTcDate} calendarSystem={calendarSystem} max={today} today={today} />
+                </div>
+              </fieldset>
+            )}
           </>
         )}
+        {refusal && <InlineAlert variant="danger">{refusal}</InlineAlert>}
       </div>
       <ModalFooter>
         <Button type="button" variant="outline" onClick={onClose}>{t('school.students.leave.cancel')}</Button>

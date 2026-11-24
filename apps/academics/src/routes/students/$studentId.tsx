@@ -24,6 +24,7 @@ import {
   Users,
   BarChart3,
   IdCard,
+  FolderOpen,
 } from 'lucide-react'
 import { Button, Tabs, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
@@ -39,6 +40,7 @@ import {
   FamilyTab,
   ProfileTab,
   DemographicsTab,
+  DocumentsTab,
 } from '../../components/students/profile'
 import { EnrollExistingStudentModal } from '../../components/enrollment/EnrollExistingStudentModal'
 import { EditStudentModal } from '../../components/students/EditStudentModal'
@@ -54,13 +56,14 @@ import type { StudentProfileWave1 } from '../../types/wave1'
 // CONSTANTS
 // ============================================================================
 
-type TabId = 'overview' | 'profile' | 'enrollment' | 'family' | 'demographics'
+type TabId = 'overview' | 'profile' | 'enrollment' | 'family' | 'documents' | 'demographics'
 
 const TAB_IDS: { id: TabId; icon: typeof User }[] = [
   { id: 'overview', icon: BarChart3 },
   { id: 'profile', icon: User },
   { id: 'enrollment', icon: GraduationCap },
   { id: 'family', icon: Users },
+  { id: 'documents', icon: FolderOpen },
   { id: 'demographics', icon: IdCard },
 ]
 
@@ -308,6 +311,9 @@ export function StudentProfilePage() {
                   repairingId={linkRepair.repairingId}
                   canEdit={canEdit}
                 />
+              )}
+              {activeTab === 'documents' && (
+                <DocumentsTab studentId={student.studentId} schoolId={schoolId || undefined} canEdit={canEdit} />
               )}
               {activeTab === 'demographics' && (
                 <DemographicsTab student={student} canEdit={canEdit} />

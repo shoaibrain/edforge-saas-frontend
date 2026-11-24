@@ -3,25 +3,36 @@
  * ?mode=edit&item=). The type is locked once created; questions and
  * materials have no due date, points or category. "Record marks for this"
  * adds an empty column to the current term in Progress with the item's id,
- * so the item and its marks are one assessment. Save as draft or Publish;
- * scheduling and attachments wait on the backend.
+ * so the item and its marks are one assessment. Save as draft, Publish, or
+ * pick a publish time (`acadClassworkSchedule`; the server publishes it within
+ * five minutes of that time). Files wait for `acadClassworkAttachments`: on a
+ * new item they upload right after the save.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ArrowLeft, Paperclip } from 'lucide-react'
-import { Button, Checkbox, DateInput, Field, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
+import { ArrowLeft } from 'lucide-react'
+import { useAcadFlag } from '@edforge/abac'
+import { Button, Checkbox, DateInput, Field, Input, RadioGroup, Select, Switch, Textarea, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { classworkKeys } from '../../../hooks/useClasswork'
 import { gradeKeys } from '../../../hooks/useGrades'
+import { useUploadQueue } from '../../../hooks/useUploadQueue'
 import { createClassworkItem, createClassworkTopic, parseApiError, recordBulkGrades, updateClassworkItem } from '../../../services/academics.service'
+import { uploadClassworkFile } from '../../../services/academic-files.service'
+import { contentRefusal } from '../../../lib/content-refusals'
 import { longDate } from '../../../lib/school-date'
 import {
   GRADED,
   TILE,
   createPayload,
   formFromItem,
+  publishTimeText,
+  scheduleChange,
+  scheduleInstant,
+  scheduleParts,
+  scheduleProblem,
   updatePayload,
   validateEditor,
   type ClassworkType,
@@ -29,6 +40,7 @@ import {
   type StreamItem,
 } from '../../../lib/classwork'
 import type { ClassworkData } from './useClassworkData'
+import { ClassworkFiles, DraftClassworkFiles } from './ClassworkFiles'
 import { TypeIcon } from './ClassworkTab'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -67,6 +79,15 @@ export function ClassworkEditor({
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState<null | 'draft' | 'published' | 'save'>(null)
   const [leaving, setLeaving] = useState(false)
+  const scheduleOn = useAcadFlag('acadClassworkSchedule')
+  const filesOn = useAcadFlag('acadClassworkAttachments')
+  const canSchedule = scheduleOn && (!item || item.status !== 'published')
+  const startAt = item?.scheduledAt ? scheduleParts(item.scheduledAt, data.timeZone) : null
+  const [later, setLater] = useState(!!startAt)
+  const [publishDay, setPublishDay] = useState(startAt?.day ?? '')
+  const [publishTime, setPublishTime] = useState(startAt?.time ?? '')
+  const describeUpload = useCallback((err: unknown) => contentRefusal(err, t), [t])
+  const files = useUploadQueue(describeUpload)
 
   useEffect(() => {
     if (!editing) setForm((f) => ({ ...f, categoryId: f.categoryId || blank.categoryId, purpose: f.categoryId ? f.purpose : blank.purpose }))
@@ -74,8 +95,10 @@ export function ClassworkEditor({
 
   const graded = GRADED.includes(form.type)
   const errors = validateEditor(form)
+  const scheduling = canSchedule && later
+  const timeProblem = scheduling ? scheduleProblem(publishDay, publishTime, data.timeZone) : null
   const shownErrors = tried ? errors : {}
-  const dirty = JSON.stringify(form) !== JSON.stringify(start) || !!newTopic.trim()
+  const dirty = JSON.stringify(form) !== JSON.stringify(start) || !!newTopic.trim() || later !== !!startAt || publishDay !== (startAt?.day ?? '') || publishTime !== (startAt?.time ?? '') || files.items.length > 0
   const category = data.categories.find((c) => c.id === form.categoryId)
   const canLink = graded && !editing && Number(form.possiblePoints) > 0 && !!data.termId && !!data.yearId && !!section.courseId && !!section.primaryTeacherId
   const set = <K extends keyof EditorForm>(key: K, value: EditorForm[K]) => setForm((f) => ({ ...f, [key]: value }))
@@ -90,17 +113,20 @@ export function ClassworkEditor({
 
   const submit = async (mode: 'draft' | 'published' | 'save') => {
     setTried(true)
-    if (Object.keys(errors).length > 0) return
+    const schedules = scheduling && mode !== 'draft' && mode !== 'published'
+    if (Object.keys(errors).length > 0 || (schedules && timeProblem)) return
+    const wanted = schedules ? scheduleInstant(publishDay, publishTime, data.timeZone) : null
     setSaving(mode)
     try {
       const topicId = await resolveTopic()
       const f = { ...form, topicId }
       let itemId = item?.itemId
       if (item) {
-        const patch = updatePayload(item, f, mode === 'save' ? undefined : mode, category?.name)
+        const patch = { ...updatePayload(item, f, mode === 'save' ? undefined : mode, category?.name), ...(canSchedule && mode === 'save' ? scheduleChange(item.scheduledAt, wanted) : {}) }
         if (Object.keys(patch).length > 0) await updateClassworkItem(item.itemId, schoolId, section.sectionId, patch)
       } else {
-        const created = await createClassworkItem({ sectionId: section.sectionId, schoolId, ...createPayload(f, mode === 'save' ? 'draft' : mode, category?.name) } as never)
+        const payload = wanted ? { ...createPayload(f, 'scheduled', category?.name), scheduledAt: wanted } : createPayload(f, mode === 'save' ? 'draft' : mode, category?.name)
+        const created = await createClassworkItem({ sectionId: section.sectionId, schoolId, ...payload } as never)
         itemId = created.itemId
         if (recordMarks && canLink && data.roster.length > 0) {
           try {
@@ -129,11 +155,17 @@ export function ClassworkEditor({
           }
         }
       }
+      if (!item && itemId && files.items.length > 0) {
+        const newId = itemId
+        const failed = await files.run(files.items, (file, onProgress) => uploadClassworkFile(newId, schoolId, section.sectionId, file, onProgress))
+        if (failed > 0) toast.error(t('content.files.someFailed', { count: failed }))
+      }
       await queryClient.invalidateQueries({ queryKey: classworkKeys.section(section.sectionId) })
-      toast.success(t(editing ? 'classrooms.cw.editor.updated' : mode === 'published' ? 'classrooms.cw.editor.published' : 'classrooms.cw.editor.drafted', { name: f.title.trim() }))
+      const name = f.title.trim()
+      toast.success(wanted && !editing ? t('classrooms.cw.schedule.scheduled', { name, when: publishTimeText(wanted, data.calendar, data.timeZone, t) }) : t(editing ? 'classrooms.cw.editor.updated' : mode === 'published' ? 'classrooms.cw.editor.published' : 'classrooms.cw.editor.drafted', { name }))
       onDone(itemId)
     } catch (err) {
-      toast.error(t('classrooms.cw.editor.saveFailed', { reason: parseApiError(err).message }))
+      toast.error(t('classrooms.cw.editor.saveFailed', { reason: contentRefusal(err, t) }))
     } finally {
       setSaving(null)
     }
@@ -232,12 +264,37 @@ export function ClassworkEditor({
             </>
           )}
 
-          <p className="flex items-center gap-2.5 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2.5 text-sm text-[rgb(var(--text-secondary))]">
-            <Paperclip className="h-4 w-4" aria-hidden="true" />{t('classrooms.cw.editor.attachmentsWaiting')}
-          </p>
+          {item ? (
+            <ClassworkFiles itemId={item.itemId} schoolId={schoolId} sectionId={section.sectionId} canEdit t={t} />
+          ) : (
+            filesOn && <DraftClassworkFiles queue={files} disabled={!!saving} t={t} />
+          )}
         </section>
 
         <div className="flex flex-col gap-4 xl:w-96 xl:flex-none">
+          {canSchedule && (
+            <section aria-labelledby="cw-when-h" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5 text-sm">
+              <h3 id="cw-when-h" className="text-base font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.cw.schedule.heading')}</h3>
+              <Switch
+                checked={later}
+                onChange={(on) => {
+                  setLater(on)
+                  if (on && !publishDay) setPublishDay(data.today)
+                }}
+                label={t('classrooms.cw.schedule.later')}
+                description={t('classrooms.cw.schedule.laterHelp')}
+              />
+              {later && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                  <DateInput label={t('classrooms.cw.schedule.day')} value={publishDay} onChange={setPublishDay} calendarSystem={data.calendar} today={data.today} />
+                  <Field label={t('classrooms.cw.schedule.time')} optionalText={null}>
+                    <Input type="time" value={publishTime} onChange={(e) => setPublishTime(e.target.value)} />
+                  </Field>
+                  {tried && timeProblem && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))] sm:col-span-2 xl:col-span-1">{t(`classrooms.cw.schedule.problem.${timeProblem}`)}</p>}
+                </div>
+              )}
+            </section>
+          )}
           {graded && !editing && (
             <section aria-labelledby="cw-marks-h" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5 text-sm">
               <h3 id="cw-marks-h" className="text-base font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.cw.marksHeading')}</h3>
@@ -270,19 +327,26 @@ export function ClassworkEditor({
       </div>
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-5 py-3 shadow-lg">
-        <span className="text-xs text-[rgb(var(--text-tertiary))]">{editing ? (item?.status === 'scheduled' ? t('classrooms.cw.scheduledNote') : '') : t('classrooms.cw.editor.visibilityHelp')}</span>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">
+          {editing
+            ? item?.status === 'scheduled' && !canSchedule ? t('classrooms.cw.scheduledNote') : ''
+            : scheduling ? t('classrooms.cw.schedule.visibility') : t('classrooms.cw.editor.visibilityHelp')}
+        </span>
         <span className="flex-1" />
         <Button variant="ghost" onClick={cancel} disabled={!!saving}>{t('classrooms.actions.cancel')}</Button>
         {editing ? (
           <>
-            {item?.status === 'draft' && <Button variant="outline" onClick={() => void submit('published')} isLoading={saving === 'published'} disabled={!!saving}>{t('classrooms.cw.editor.saveAndPublish')}</Button>}
+            {(item?.status === 'draft' || item?.status === 'scheduled') && !scheduling && <Button variant="outline" onClick={() => void submit('published')} isLoading={saving === 'published'} disabled={!!saving}>{t('classrooms.cw.editor.saveAndPublish')}</Button>}
             <Button onClick={() => void submit('save')} isLoading={saving === 'save'} disabled={!!saving}>{t('classrooms.cw.editor.saveChanges')}</Button>
           </>
         ) : (
           <>
             <Button variant="outline" onClick={() => void submit('draft')} isLoading={saving === 'draft'} disabled={!!saving}>{t('classrooms.cw.editor.saveDraft')}</Button>
-            <Button variant="outline" disabled title={t('classrooms.cw.editor.scheduleWaiting')}>{t('classrooms.cw.editor.schedule')}</Button>
-            <Button onClick={() => void submit('published')} isLoading={saving === 'published'} disabled={!!saving}>{t('classrooms.cw.publish')}</Button>
+            {scheduling ? (
+              <Button onClick={() => void submit('save')} isLoading={saving === 'save'} disabled={!!saving}>{t('classrooms.cw.schedule.action')}</Button>
+            ) : (
+              <Button onClick={() => void submit('published')} isLoading={saving === 'published'} disabled={!!saving}>{t('classrooms.cw.publish')}</Button>
+            )}
           </>
         )}
       </div>
