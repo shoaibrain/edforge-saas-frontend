@@ -17,6 +17,8 @@ import { Button, DateInput, EmptyState, InlineAlert, PageShell, PillSelect, Tabs
 import { AuditFeed } from '@/components/settings/audit/AuditFeed'
 import { academicAuditItems, peopleAuditItems, type AuditItemContext } from '@/components/settings/audit/audit-items'
 import { auditKeys, useAcademicAudit, usePeopleAudit, type AcademicAuditFilters, type PeopleAuditFilters } from '@/hooks/useAudit'
+import { useRecordNames } from '@/hooks/useRecordNames'
+import { academicRecordRefs, peopleRecordRefs } from '@/lib/audit-subjects'
 import { dayRangeInstants, personFilter, type AuditSearch, type AuditTab } from '@/lib/audit-trail'
 import { schoolsWithRole } from '@/lib/school-roles'
 import { useShell } from '@/lib/shell-context'
@@ -80,9 +82,14 @@ export default function AuditTrailPage() {
     [tab, peopleEvents, academicEvents],
   )
   const names = useUserDisplayNames(userIds)
+  const recordRefs = useMemo(
+    () => (tab === 'people' ? peopleRecordRefs(peopleEvents) : academicRecordRefs(academicEvents)),
+    [tab, peopleEvents, academicEvents],
+  )
+  const recordName = useRecordNames(recordRefs)
   const ctx: AuditItemContext = useMemo(
-    () => ({ t, language, timeZone, schoolName, nameOf: (userId: string) => names[userId] }),
-    [t, language, timeZone, schoolName, names],
+    () => ({ t, language, timeZone, schoolName, nameOf: (userId: string) => names[userId], recordName }),
+    [t, language, timeZone, schoolName, names, recordName],
   )
 
   if (!user) return <Navigate to="/login" />

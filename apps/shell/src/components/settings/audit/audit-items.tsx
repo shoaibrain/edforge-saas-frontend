@@ -7,7 +7,9 @@
 import type { PeopleAuditEventDto } from '@aibrains/shared-types'
 import { formatSchoolDate } from '@edforge/date-utils'
 import type { ActivityItem, ActivityTone } from '@edforge/ui'
+import type { RecordNameOf } from '@/hooks/useRecordNames'
 import { changesBetween, fromChangeList, humanize, type ChangeContext } from '@/lib/audit-changes'
+import { academicSubjectOf } from '@/lib/audit-subjects'
 import { auditLine } from '@/lib/person-access'
 import type { SchoolNameOf } from '@/lib/users-access'
 import type { AuditLogEntry } from '@/services/tenant.service'
@@ -19,6 +21,8 @@ export interface AuditItemContext extends ChangeContext {
   schoolName: SchoolNameOf
   /** A user's display name, once looked up. */
   nameOf: (userId: string) => string | undefined
+  /** A staff member's, student's, course's or classroom's name, once looked up. */
+  recordName?: RecordNameOf
 }
 
 /** "9 Mangsir 2083 · Nov 24, 2026 · 10:42 AM": the school-calendar date and the time in the school's zone. */
@@ -43,8 +47,8 @@ function actorName(kind: 'user' | 'system', userId: string, ctx: AuditItemContex
 function subjectName(subject: PeopleAuditEventDto['subject'], ctx: AuditItemContext): string {
   const name = subject.userId ? ctx.nameOf(subject.userId) : undefined
   if (name) return name
-  if (subject.staffId) return ctx.t('audit.people.aStaffMember')
-  if (subject.studentId) return ctx.t('audit.people.aStudent')
+  if (subject.staffId) return ctx.recordName?.({ kind: 'staff', id: subject.staffId }) ?? ctx.t('audit.people.aStaffMember')
+  if (subject.studentId) return ctx.recordName?.({ kind: 'student', id: subject.studentId, schoolId: subject.schoolId }) ?? ctx.t('audit.people.aStudent')
   return ctx.t('audit.someone')
 }
 
@@ -76,10 +80,23 @@ export function academicTone(action: string): ActivityTone {
   return 'blue'
 }
 
+/** The student "in" their classroom or course, or the one record the entry is about; undefined until a name is known. */
+function academicSubjectName(event: AcademicAuditEventDto, ctx: AuditItemContext): string | undefined {
+  const { studentId, sectionId, courseId } = academicSubjectOf(event.target)
+  const named = (kind: 'student' | 'section' | 'course', id: string | undefined) =>
+    id ? ctx.recordName?.({ kind, id, schoolId: event.schoolId }) : undefined
+  const student = named('student', studentId)
+  const place = named('section', sectionId) ?? named('course', courseId)
+  if (student && place) return ctx.t('audit.academics.inPlace', { student, place })
+  return student ?? place
+}
+
 export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx: AuditItemContext): ActivityItem[] {
   const { t } = ctx
   return events.map((event) => {
     const record = t(`audit.academics.entity.${event.target.type}`, { defaultValue: humanize(event.target.type) })
+    const name = academicSubjectName(event, ctx)
+    const actor = actorName('user', event.changedBy, ctx)
     const changes = event.changes.length > 0 ? fromChangeList(event.changes) : changesBetween(event.before, event.after)
     return {
       id: event.auditId,
@@ -89,7 +106,7 @@ export function academicAuditItems(events: readonly AcademicAuditEventDto[], ctx
       when: auditWhen(event.changedAt, ctx),
       detail: (
         <AuditDetail
-          lines={[t('audit.recordBy', { record, actor: actorName('user', event.changedBy, ctx) }), event.reason && t('audit.reason', { reason: event.reason })]}
+          lines={[name ? t('audit.recordOfBy', { record, name, actor }) : t('audit.recordBy', { record, actor }), event.reason && t('audit.reason', { reason: event.reason })]}
           changes={changes}
           t={ctx.t}
           language={ctx.language}

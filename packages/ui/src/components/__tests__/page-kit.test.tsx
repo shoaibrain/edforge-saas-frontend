@@ -147,6 +147,17 @@ describe('QuickLookPanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('leads with the top content beside the close button when there is no title', async () => {
+    const onClose = vi.fn()
+    render(<QuickLookPanel label="Person details" onClose={onClose} closeLabel="Close" top={<h2>Avery Example</h2>} />)
+    const panel = screen.getByRole('complementary', { name: 'Person details' })
+    const heading = within(panel).getByRole('heading', { name: 'Avery Example' })
+    const close = within(panel).getByRole('button', { name: 'Close' })
+    expect(heading.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('leaves Esc to a dialog open on top of the page', () => {
     const onClose = vi.fn()
     render(

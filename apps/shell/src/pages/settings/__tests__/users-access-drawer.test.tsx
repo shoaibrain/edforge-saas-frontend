@@ -191,9 +191,13 @@ describe('Users & Access person drawer', () => {
     fireEvent.click(screen.getByText('Avery Example').closest('tr') as HTMLElement)
     const open = await drawer()
     await waitFor(() => expect(router.state.location.search).toEqual({ person: 'user-a' }))
-    expect(within(open).getByText('avery@school.example')).toBeInTheDocument()
-    expect(within(open).getByRole('heading', { name: 'Avery Example' })).toBeInTheDocument()
-    expect(within(open).getByText('Last signed in 9 Mangsir 2083 · Nov 24, 2026')).toBeInTheDocument()
+    const heading = within(open).getByRole('heading', { name: 'Avery Example' })
+    const email = within(open).getByText('avery@school.example')
+    const badge = within(open).getAllByText('Active')[0]
+    const lastIn = within(open).getByText('Last signed in 9 Mangsir 2083 · Nov 24, 2026')
+    for (const [before, after] of [[heading, email], [email, badge], [badge, lastIn]]) {
+      expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
     expect(apiGet).toHaveBeenCalledWith('/users/user-a')
 
     fireEvent.keyDown(document, { key: 'Escape' })

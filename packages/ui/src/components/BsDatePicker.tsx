@@ -291,7 +291,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
 
   if (calendarSystem === 'bikram_sambat') {
     const displayValue = value
-      ? (() => { try { const bs = gregorianToBs(value); return `${getBsMonthName(bs.month, bsLocale)} ${bs.day}, ${bs.year}` } catch { return value } })()
+      ? (() => { try { const bs = gregorianToBs(value); return `${bs.day} ${getBsMonthName(bs.month, bsLocale)} ${bs.year}` } catch { return value } })()
       : ''
 
     return (

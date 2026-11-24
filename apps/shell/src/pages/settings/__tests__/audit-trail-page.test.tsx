@@ -75,6 +75,35 @@ const gradeRecorded = {
   reason: 'Rechecked paper',
 }
 
+const staffScheduled = {
+  auditId: 's1',
+  occurredAt: '2026-11-22T06:00:00.000Z',
+  action: 'STAFF_EMPLOYMENT_SCHEDULED',
+  actor: { userId: ADMIN_ID, kind: 'user' },
+  target: { type: 'STAFF', id: 'staff-no-login' },
+  subject: { staffId: 'staff-no-login' },
+  before: { employmentStatus: 'active' },
+  after: { employmentStatus: 'on_leave', effectiveDate: '2026-12-01' },
+}
+const sectionDropped = (auditId: string) => ({
+  auditId,
+  schoolId: 'school-hill',
+  changedAt: '2026-11-23T06:00:00.000Z',
+  action: 'SECTION_STUDENT_DROPPED',
+  target: { type: 'StudentSectionAssociation', id: 'SEC_ENROLL#school-hill#sec-7b#stu-avery' },
+  changedBy: ADMIN_ID,
+  changes: [],
+})
+const courseArchived = {
+  auditId: 'c1',
+  schoolId: 'school-hill',
+  changedAt: '2026-11-22T06:00:00.000Z',
+  action: 'COURSE_ARCHIVED',
+  target: { type: 'COURSE', id: 'course-math' },
+  changedBy: ADMIN_ID,
+  changes: [],
+}
+
 function refused(status: number, code: string | undefined, path: string) {
   return Object.assign(new Error(`Request failed with status code ${status}`), {
     response: {
@@ -101,6 +130,10 @@ beforeEach(() => {
   mock(apiGet).mockImplementation(async (url: string, params?: Record<string, unknown>) => {
     const name = /^\/users\/(.+)\/display-name$/.exec(url)
     if (name) return { userId: name[1], displayName: NAMES[name[1]] ?? null }
+    if (url === '/staff/staff-no-login') return { staffId: 'staff-no-login', firstName: 'Rowan', lastSurname: 'Example' }
+    if (url === '/academics/students/stu-avery') return { studentId: 'stu-avery', fullName: 'Avery Student' }
+    if (url === '/academics/sections/sec-7b') return { sectionId: 'sec-7b', sectionNumber: '7B', courseName: 'Science' }
+    if (url === '/academics/courses/course-math') throw refused(404, undefined, url)
     const route = routes[url]
     if (route) return route(params)
     throw new Error(`unexpected GET ${url}`)
@@ -211,6 +244,14 @@ describe('Audit trail — people', () => {
     expect(auditCalls('/audit/people')).toEqual([])
   })
 
+  it('names a staff member who has no login from their staff record', async () => {
+    routes['/audit/people'] = () => ({ items: [staffScheduled], hasMore: false })
+    renderAt('/settings/audit')
+    const feed = await screen.findByRole('region', { name: 'People' })
+    expect(await within(feed).findByText('For Rowan Example · by Asha Admin')).toBeInTheDocument()
+    expect(auditCalls('/staff/staff-no-login')).toHaveLength(1)
+  })
+
   it('stays closed to someone who is neither a tenant admin nor a principal', async () => {
     session.user = TEACHER
     renderAt('/settings/audit')
@@ -228,6 +269,24 @@ describe('Audit trail — academics', () => {
     expect(within(feed).getByText('Reason: Rechecked paper')).toBeInTheDocument()
     expect(within(feed).getByRole('list', { name: 'Changes' })).toHaveTextContent('Letter grade: B → changed to A')
     expect(auditCalls('/academics/audit')).toEqual([{ schoolId: 'school-hill', limit: 25 }])
+  })
+
+  it('names the student and classroom an entry is about, reading each record once', async () => {
+    routes['/academics/audit'] = () => ({ items: [sectionDropped('d1'), sectionDropped('d2')], hasMore: false, partial: false })
+    renderAt('/settings/audit?tab=academics')
+    const feed = await screen.findByRole('region', { name: 'Academics' })
+    const lines = await within(feed).findAllByText('Classroom enrollment: Avery Student in 7B Science · by Asha Admin')
+    expect(lines).toHaveLength(2)
+    expect(auditCalls('/academics/students/stu-avery')).toEqual([{ schoolId: 'school-hill' }])
+    expect(auditCalls('/academics/sections/sec-7b')).toEqual([{ schoolId: 'school-hill' }])
+  })
+
+  it('keeps the generic label when a record cannot be read', async () => {
+    routes['/academics/audit'] = () => ({ items: [courseArchived], hasMore: false, partial: false })
+    renderAt('/settings/audit?tab=academics')
+    const feed = await screen.findByRole('region', { name: 'Academics' })
+    await waitFor(() => expect(auditCalls('/academics/courses/course-math')).toHaveLength(1))
+    expect(await within(feed).findByText('Course · by Asha Admin')).toBeInTheDocument()
   })
 
   it('keeps paging a partial page from its cursor', async () => {

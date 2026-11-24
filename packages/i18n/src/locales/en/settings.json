@@ -1531,7 +1531,7 @@
       "role": "Role",
       "school": "School",
       "all": "All",
-      "export": "Export",
+      "export": "Export as CSV",
       "view": "View",
       "list": "List",
       "cards": "Cards"
@@ -1968,6 +1968,7 @@
         "STUDENT_WITHDRAWN": "Student withdrawn",
         "TERM_FINALIZED": "Term finalized"
       },
+      "inPlace": "{{student}} in {{place}}",
       "entity": {
         "AbsenceTemplate": "Absence template",
         "Contact": "Contact",
@@ -2042,6 +2043,7 @@
     "someone": "someone",
     "by": "By {{actor}}",
     "recordBy": "{{record}} · by {{actor}}",
+    "recordOfBy": "{{record}}: {{name}} · by {{actor}}",
     "reason": "Reason: {{reason}}",
     "changes": "Changes",
     "changedTo": "changed to",

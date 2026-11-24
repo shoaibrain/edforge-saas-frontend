@@ -231,6 +231,17 @@ describe('Users & Access page', () => {
     expect(apiPost).toHaveBeenCalledWith('/users/user-c/invitations', {})
   })
 
+  it('keeps the view toggle with the filters, then Export as an icon button and Invite at the end', async () => {
+    renderAt('/settings/access')
+    await screen.findByText('Avery Example')
+    const view = screen.getByRole('group', { name: 'View' })
+    const exportCsv = screen.getByRole('button', { name: 'Export as CSV' })
+    const invite = screen.getByRole('button', { name: 'Invite a person' })
+    expect(exportCsv).toHaveAttribute('title', 'Export as CSV')
+    expect(view.compareDocumentPosition(exportCsv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(exportCsv.compareDocumentPosition(invite) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('shows the same people as cards, and remembers the view in the URL', async () => {
     const router = renderAt('/settings/access')
     await screen.findByText('Avery Example')

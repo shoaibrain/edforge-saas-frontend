@@ -1531,7 +1531,7 @@
       "role": "भूमिका",
       "school": "विद्यालय",
       "all": "सबै",
-      "export": "निर्यात",
+      "export": "CSV मा निर्यात गर्नुहोस्",
       "view": "दृश्य",
       "list": "सूची",
       "cards": "कार्ड"
@@ -1968,6 +1968,7 @@
         "STUDENT_WITHDRAWN": "विद्यार्थीको नाम कटाइयो",
         "TERM_FINALIZED": "सत्र अन्तिम गरियो"
       },
+      "inPlace": "{{place}} मा {{student}}",
       "entity": {
         "AbsenceTemplate": "अनुपस्थिति ढाँचा",
         "Contact": "सम्पर्क व्यक्ति",
@@ -2042,6 +2043,7 @@
     "someone": "कसैले",
     "by": "{{actor}} द्वारा",
     "recordBy": "{{record}} · {{actor}} द्वारा",
+    "recordOfBy": "{{record}}: {{name}} · {{actor}} द्वारा",
     "reason": "कारण: {{reason}}",
     "changes": "परिवर्तनहरू",
     "changedTo": "बाट बदलेर",

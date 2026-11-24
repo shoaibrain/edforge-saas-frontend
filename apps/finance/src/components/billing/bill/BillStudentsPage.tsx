@@ -160,7 +160,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
                 sub={[p.one.grade || p.oneSide.gradeLevel ? gradeLabel(p.one.grade || p.oneSide.gradeLevel || '') : '', family.data?.family ? family.data.family.name : k('account.noFamily')].filter(Boolean).join(' · ')}
                 owes={p.oneSide.owes}
                 late={p.oneSide.lateCount}
-                lastPaid={lastPaidDay ? dayLabel(lastPaidDay, p.calendar, lang).replace(/, \d{4}$/, '') : null}
+                lastPaid={lastPaidDay ? dayLabel(lastPaidDay, p.calendar, lang).replace(/,? \d{4}$/, '') : null}
                 money={money}
               />
             )}
