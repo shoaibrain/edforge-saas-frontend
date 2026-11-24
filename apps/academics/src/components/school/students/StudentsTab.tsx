@@ -1,6 +1,7 @@
 /**
- * The Students tab (/students): one hero band (enrolled by band, here today,
- * what to check), then every student grouped by grade or by linked family.
+ * The Students tab (/students): one hero band (enrolled this year by band,
+ * here today, what to check), then every student grouped by grade or by
+ * linked family.
  * Grade, check, group and status live in the URL; search is page state.
  *
  * Replaces the KPI band, the attention drawer and the legacy table, which
@@ -17,6 +18,7 @@ import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { backendPending } from '../../../lib/backend-pending'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
+import { useEnrolledThisYear } from '../../../hooks/useAcademicsOverview'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { isPrePrimary } from '../../../lib/school/policy'
 import { downloadCsv } from '../../../lib/school/classrooms'
@@ -85,6 +87,7 @@ export function StudentsTab() {
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   const data = useStudentsData(schoolId)
+  const enrolled = useEnrolledThisYear(schoolId || null)
   const { students, checksOf, rates, classrooms, familyOf } = data
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -103,24 +106,24 @@ export function StudentsTab() {
   const filter = useMemo(() => ({ query, grade: search.grade ?? null, status, check: search.check ?? null }), [query, search.grade, status, search.check])
   const shown = useMemo(() => filterStudents(students, filter, checksOf), [students, filter, checksOf])
   const anyGrade = useMemo(() => filterStudents(students, filter, checksOf, 'grade'), [students, filter, checksOf])
-  const inStatus = useMemo(() => filterStudents(students, { status }, checksOf), [students, status, checksOf])
   const groups: StudentGroup<StudentResponseDto>[] = useMemo(
     () => (search.group === 'family' ? groupByFamily(shown, familyOf) : groupByGrade(shown)),
     [shown, search.group, familyOf],
   )
 
-  const active = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active'), [students])
   const bands = useMemo(() => {
     const out = { pre: 0, primary: 0, lower: 0, upper: 0 }
-    for (const s of active) {
-      const n = Number(s.currentGradeLevel)
-      if (isPrePrimary(s.currentGradeLevel)) out.pre++
-      else if (n >= 1 && n <= 5) out.primary++
-      else if (n >= 6 && n <= 8) out.lower++
-      else if (n >= 9) out.upper++
+    for (const [grade, count] of Object.entries(enrolled.byGrade)) {
+      const n = Number(grade)
+      if (isPrePrimary(grade)) out.pre += count
+      else if (n >= 1 && n <= 5) out.primary += count
+      else if (n >= 6 && n <= 8) out.lower += count
+      else if (n >= 9) out.upper += count
     }
     return out
-  }, [active])
+  }, [enrolled.byGrade])
+  const enrolledGrades = Object.values(enrolled.byGrade).filter((n) => n > 0).length
+  const enrolledNote = enrolled.total !== null || enrolled.loading ? null : !enrolled.allowed ? 'notAllowed' : !enrolled.yearId ? 'noYear' : 'enrolledFailed'
   const bandText = t('school.students.hero.bands', { primary: bands.pre + bands.primary, lower: bands.lower, upper: bands.upper })
   const counts = checkCounts(students.filter((s) => statusGroup(s.status) === 'active' || statusGroup(s.status) === 'pending'), checksOf)
   if (data.lowAttendanceTotal !== null) counts.low_attendance = Math.max(counts.low_attendance, data.lowAttendanceTotal)
@@ -188,6 +191,15 @@ export function StudentsTab() {
       `students-${data.yearName ?? 'export'}.csv`,
     )
 
+  const listCount =
+    data.total === null
+      ? null
+      : data.loading.roster
+        ? t('school.students.loadingSome', { loaded: students.length, total: data.total })
+        : shown.length === data.total
+          ? t('school.students.showingAll', { count: data.total })
+          : t('school.students.showingSome', { shown: shown.length, total: data.total })
+
   const marks = data.todayMarks
   const notMarked = marks ? Math.max(0, marks.total - marks.marked) : 0
 
@@ -198,7 +210,7 @@ export function StudentsTab() {
         head={
           <>
             {data.yearName && <span>{t('school.students.year', { year: data.yearName })}</span>}
-            <span>· {t('school.students.gradeCount', { count: gradeChips.length })}</span>
+            {enrolled.total !== null && <span>· {t('school.students.gradeCount', { count: enrolledGrades })}</span>}
             <span className="flex-1" />
           </>
         }
@@ -206,18 +218,20 @@ export function StudentsTab() {
         <PulseSection
           tone="violet"
           label={t('school.students.hero.enrolled')}
-          value={data.loading.roster ? '…' : String(active.length)}
-          unit={t('school.students.hero.enrolledUnit')}
-          caption={bandText}
+          value={enrolled.total !== null ? String(enrolled.total) : enrolled.loading ? '…' : '—'}
+          unit={enrolled.total !== null ? t('school.students.hero.enrolledUnit', { count: enrolled.total }) : undefined}
+          caption={enrolled.total !== null ? bandText : enrolledNote && t(`school.students.hero.${enrolledNote}`)}
         >
-          <StackBar
-            label={bandText}
-            parts={[
-              { value: bands.pre + bands.primary, tone: 'done' },
-              { value: bands.lower, tone: 'part' },
-              { value: bands.upper, tone: 'rest' },
-            ]}
-          />
+          {enrolled.total !== null && (
+            <StackBar
+              label={bandText}
+              parts={[
+                { value: bands.pre + bands.primary, tone: 'done' },
+                { value: bands.lower, tone: 'part' },
+                { value: bands.upper, tone: 'rest' },
+              ]}
+            />
+          )}
         </PulseSection>
         <PulseSection
           tone="teal"
@@ -299,7 +313,7 @@ export function StudentsTab() {
         )}
         <span className="flex-1" />
         <span className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-          {filterOn ? t('school.students.showingSome', { shown: shown.length, total: inStatus.length }) : t('school.students.showingAll', { count: shown.length })}
+          {listCount}
         </span>
         {filterOn && (
           <Button variant="ghost" size="sm" onClick={showAll}>

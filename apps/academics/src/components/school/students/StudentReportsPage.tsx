@@ -304,7 +304,7 @@ function EverydayLists({ schoolId, yearId, yearStart, calendarSystem, t }: { sch
       restricted: t('school.students.report.yes'),
     })
     downloadCsv(csv, 'guardian-contacts.csv')
-    if (withoutPhone > 0) backendPending(t('school.students.report.contacts.title'), ['GET /academics/students · total, sort, guardian phone and search (edforge#1257)'])
+    if (withoutPhone > 0) backendPending(t('school.students.report.contacts.title'), ['GET /academics/students · sort, guardian phone and search (edforge#1257)'])
   }
 
   const makeMoves = () =>

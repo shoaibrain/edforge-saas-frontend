@@ -34,7 +34,7 @@ export type PendingEndpoint =
   | 'PATCH /academics/courses/:id · isActive, requirement, archive (edforge#1254)'
   | 'GET /academics/learning-standards (edforge#1255)'
   | 'GET /academics/grade-level-rules · compulsory subjects per band (edforge#1256)'
-  | 'GET /academics/students · total, sort, guardian phone and search (edforge#1257)'
+  | 'GET /academics/students · sort, guardian phone and search (edforge#1257)'
   | 'POST /academics/schools/:s/years/:y/students/:id/re-enroll · merge records, test flag (edforge#1258)'
   | 'POST /academics/schools/:s/years/:y/admissions · one-call admit (edforge#1259)'
   | 'PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'

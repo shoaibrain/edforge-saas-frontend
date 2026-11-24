@@ -1,18 +1,18 @@
 /**
  * Everything the Students tabs show, from endpoints that exist today: every
- * student in the school (all pages, every status), 30-day attendance for the
- * active ones (50 a call), the low-attendance total, today's marks, how many
- * of this year's classrooms each student is in, and family links when
- * families are on. Counts and checks always cover the whole roster.
+ * student in the school (all pages, every status) with the server's count of
+ * them, 30-day attendance for the active ones (50 a call), the low-attendance
+ * total, today's marks, how many of this year's classrooms each student is in,
+ * and family links when families are on. Checks always cover the whole roster.
  *
- * The list sends no total and no guardian phones (shoaibrain/edforge#1257),
- * so the roster is paged in full and the phone check stays unknown until it does.
+ * The list sends no guardian phones (shoaibrain/edforge#1257), so the phone
+ * check stays unknown until it does.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
-import { flattenStudentPages, useStudents } from '../../../hooks/useStudents'
+import { flattenStudentPages, getTotalFromPages, useStudents } from '../../../hooks/useStudents'
 import { useAllSchoolSections, useBulkSectionRosters } from '../../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
@@ -46,6 +46,8 @@ export interface FamilyEntry {
 
 export interface StudentsData {
   students: StudentResponseDto[]
+  /** The server's count of student records, every status; null until the first page arrives. */
+  total: number | null
   today: string
   yearId: string | null
   yearName: string | null
@@ -98,8 +100,8 @@ export function useStudentsData(schoolId: string): StudentsData {
     if (!summary) return null
     const absentOrLate = (summary.absent ?? 0) + (summary.late ?? 0)
     const marked = summary.totalRecorded ?? (summary.present ?? 0) + absentOrLate + (summary.excused ?? 0) + (summary.halfDay ?? 0)
-    return { present: summary.present ?? 0, absentOrLate, marked, total: summary.totalStudents ?? students.length }
-  }, [summary, students.length])
+    return { present: summary.present ?? 0, absentOrLate, marked, total: summary.totalStudents }
+  }, [summary])
 
   const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, yearId ?? undefined)
   const sectionIds = useMemo(() => sections.map((s) => s.sectionId), [sections])
@@ -171,6 +173,7 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   return {
     students,
+    total: getTotalFromPages(roster.data) ?? null,
     today,
     yearId,
     yearName: year?.name ?? null,

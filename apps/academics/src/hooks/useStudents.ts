@@ -89,6 +89,7 @@ export function useStudents({
         ...filters,
         limit,
         cursor: pageParam as string | undefined,
+        total: true,
       })
     },
     initialPageParam: undefined as string | undefined,
@@ -120,6 +121,17 @@ export function getTotalFromPages(
 ): number | undefined {
   if (!data || data.pages.length === 0) return undefined
   return data.pages[0].total
+}
+
+/** The server's count of student records matching the filters; null when it sends none. */
+export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto, 'schoolId'> = {}) {
+  return useQuery<number | null, Error>({
+    queryKey: [...studentKeys.list({ schoolId, ...filters }), 'total'],
+    queryFn: async () => (await getStudents({ schoolId, ...filters, limit: 1, total: true })).total ?? null,
+    enabled: !!schoolId,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
 }
 
 // ============================================================================
