@@ -2,16 +2,18 @@
  * Users & Access (/settings/access): a pulse band of account totals, the
  * filters (sent to `GET /users` and kept in the URL), then every person as a
  * list or as cards, with Resend or New invite on rows still waiting
- * to sign in. A row or card opens the person's drawer (`?person=<id>`).
+ * to sign in. A row or card opens the person's drawer (`?person=<id>`);
+ * Invite a person creates an account and opens its drawer.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, LayoutGrid, List, Mail, MailWarning, Search, ShieldAlert, ShieldX, UserCheck, UserCog, UserX, Users } from 'lucide-react'
+import { Download, LayoutGrid, List, Mail, MailWarning, Search, ShieldAlert, ShieldX, UserCheck, UserCog, UserPlus, UserX, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import type { AccountStatus } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { readApiError } from '@edforge/api-client/errors'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import {
   Avatar,
@@ -33,6 +35,7 @@ import { csvCell } from '@edforge/ui/csv'
 import type { GlobalRole } from '@edforge/types'
 import { BulkChangeUserRoleModal } from '@/components/people/BulkChangeUserRoleModal'
 import { BulkSuspendUsersModal } from '@/components/people/BulkSuspendUsersModal'
+import { InvitePersonDialog } from '@/components/users-access/InvitePersonDialog'
 import { PeopleCards, PeopleList } from '@/components/users-access/PeopleViews'
 import { PersonActions, type AccountAction } from '@/components/users-access/PersonParts'
 import { PersonDrawer } from '@/components/users-access/PersonDrawer'
@@ -120,6 +123,9 @@ export default function PeopleSettingsPage() {
     )
   }
   const sendingId = invite.isPending ? invite.variables : undefined
+
+  const [inviting, setInviting] = useState(false)
+  const [inviteKeys] = useState(() => new IdempotencyKeys())
 
   const [roleTarget, setRoleTarget] = useState<UserListItem | null>(null)
   const [confirm, setConfirm] = useState<{ user: UserListItem; action: AccountAction } | null>(null)
@@ -325,6 +331,10 @@ export default function PeopleSettingsPage() {
             <Download className="h-4 w-4" aria-hidden="true" />
             {t('usersAccess.toolbar.export')}
           </Button>
+          <Button onClick={() => setInviting(true)}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            {t('usersAccess.invitePerson.open')}
+          </Button>
           <SegmentedControl
             aria-label={t('usersAccess.toolbar.view')}
             value={view}
@@ -403,6 +413,25 @@ export default function PeopleSettingsPage() {
         )}
       </div>
 
+      {inviting && (
+        <InvitePersonDialog
+          schools={schools}
+          keys={inviteKeys}
+          t={t}
+          language={language}
+          onClose={() => setInviting(false)}
+          onInvited={(userId) => {
+            setInviting(false)
+            setSearch({ person: userId })
+          }}
+          onFind={(email) => {
+            setInviting(false)
+            committed.current = email
+            setText(email)
+            setSearch({ q: email, account: undefined, role: undefined, school: undefined, person: undefined })
+          }}
+        />
+      )}
       {roleTarget && <ChangeRoleModal user={roleTarget} t={t} onClose={() => setRoleTarget(null)} />}
       {confirm && <ConfirmActionModal user={confirm.user} action={confirm.action} t={t} onClose={() => setConfirm(null)} />}
 

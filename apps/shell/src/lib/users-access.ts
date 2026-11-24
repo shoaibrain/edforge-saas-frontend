@@ -1,14 +1,15 @@
 /**
  * Users & Access (/settings/access): the URL state, the `GET /users` params
- * it sends, the pulse-band counts and what each account row says.
+ * it sends, the pulse-band counts, what each account row says and how an
+ * invite is refused.
  */
 
 import type { MouseEvent } from 'react'
-import { isCode } from '@edforge/api-client/errors'
+import { isCode, readApiError } from '@edforge/api-client/errors'
 import { normalizeServerSearch } from '@edforge/ui'
 import type { AbacSchoolRole, AccountStatus } from '@aibrains/shared-types'
 import type { GlobalRole } from '@edforge/types'
-import type { ListUsersParams, UserListItem, UserListResponseDto } from '../services/users.service'
+import type { ListUsersParams, UserListItem, UserListResponseDto, UserResponseDto } from '../services/users.service'
 
 export const ACCOUNT_STATUSES: readonly AccountStatus[] = ['active', 'invited', 'expired', 'disabled']
 export const GLOBAL_ROLES: readonly GlobalRole[] = ['TenantAdmin', 'StandardUser']
@@ -169,4 +170,31 @@ export function inviteRefusal(err: unknown): InviteRefusal | null {
   if (isCode(err, 'ACCOUNT_ALREADY_ACTIVE')) return 'alreadyActive'
   if (isCode(err, 'ACCOUNT_DISABLED')) return 'disabled'
   return null
+}
+
+// ============================================================================
+// INVITE A PERSON
+// ============================================================================
+
+export const INVITE_FIELDS = ['email', 'firstName', 'lastName'] as const
+export type InviteField = (typeof INVITE_FIELDS)[number]
+
+export type InviteFailure = { kind: 'emailInUse' | 'keyInvalid' | 'keyReused' } | { kind: 'invalid'; fields: InviteField[] }
+
+/** A refused `POST /users`; null for an error that only needs "try again". A 400 without a code is the validation pipe, naming fields in `errors[].path`. */
+export function inviteFailure(err: unknown): InviteFailure | null {
+  const { code, status, payload } = readApiError(err)
+  if (code === 'EMAIL_IN_USE') return { kind: 'emailInUse' }
+  if (code === 'INVALID_IDEMPOTENCY_KEY') return { kind: 'keyInvalid' }
+  if (code === 'IDEMPOTENCY_KEY_REUSE_WITH_DIFFERENT_BODY') return { kind: 'keyReused' }
+  if (status !== 400) return null
+  const issues: unknown[] = Array.isArray(payload.errors) ? payload.errors : []
+  const named = new Set(issues.map((issue) => (issue as { path?: unknown[] } | null)?.path?.[0]))
+  return { kind: 'invalid', fields: INVITE_FIELDS.filter((field) => named.has(field)) }
+}
+
+/** When a new account's invite stops working: `INVITE_VALID_DAYS` after the server sent it. */
+export function inviteExpiresAt(user: Pick<UserResponseDto, 'lastInvitedAt' | 'createdAt'>, now: number = Date.now()): string {
+  const sentAt = Date.parse(user.lastInvitedAt ?? user.createdAt ?? '')
+  return new Date((Number.isFinite(sentAt) ? sentAt : now) + INVITE_VALID_DAYS * 86_400_000).toISOString()
 }
