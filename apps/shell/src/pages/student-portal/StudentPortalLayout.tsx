@@ -3,16 +3,19 @@
  *
  * Wraps all student portal pages with identity resolution.
  * Provides StudentPortalContext with the resolved studentId and profile
- * so child pages don't need to individually resolve identity.
+ * so child pages don't need to individually resolve identity, and makes
+ * every academics call below it act in the Student role.
  */
 
 import { createContext, useContext } from 'react'
 import { Outlet } from '@tanstack/react-router'
 import { useStudentIdentity } from '../../hooks/useStudentIdentity'
-import { Skeleton } from '@edforge/ui'
+import { Skeleton, Button } from '@edforge/ui'
+import { useTranslation } from '@edforge/i18n'
 import { AlertTriangle } from 'lucide-react'
-import { Button } from '@edforge/ui'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
+import { PortalRoleProvider } from '../../lib/portal-role'
+import { PortalAccessError } from '../portal-shared/PortalAccessError'
 import '../../styles/family-portal.css'
 
 // ============================================================================
@@ -46,7 +49,8 @@ export function useStudentPortal() {
 // ============================================================================
 
 export default function StudentPortalLayout() {
-  const { studentId, studentProfile, isLoading, error } = useStudentIdentity()
+  const { t } = useTranslation('portal')
+  const { studentId, studentProfile, isLoading, error, refetch } = useStudentIdentity()
 
   if (isLoading) {
     return (
@@ -62,34 +66,34 @@ export default function StudentPortalLayout() {
     )
   }
 
-  if (error || !studentId || !studentProfile) {
+  if (error) {
+    return <PortalAccessError error={error} portal="student" onRetry={() => void refetch()} />
+  }
+
+  if (!studentId || !studentProfile) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <div className="min-h-96 flex items-center justify-center p-6">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-amber-600 dark:text-amber-400" />
+          <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-warning-bg))] flex items-center justify-center mx-auto mb-6">
+            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
           </div>
-          <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">
-            Unable to Load Student Profile
-          </h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">
-            We couldn't find your student record. Please contact your school administrator if this issue persists.
-          </p>
-          <Button onClick={() => window.location.href = '/home'}>
-            Go to Home
-          </Button>
+          <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">{t('noStudent.title')}</h1>
+          <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">{t('noStudent.body')}</p>
+          <Button onClick={() => (window.location.href = '/home')}>{t('noStudent.home')}</Button>
         </div>
       </div>
     )
   }
 
   return (
-    <StudentPortalContext.Provider value={{ studentId, studentProfile }}>
-      <div data-family-portal="true">
-        <RouteErrorBoundary>
-          <Outlet />
-        </RouteErrorBoundary>
-      </div>
-    </StudentPortalContext.Provider>
+    <PortalRoleProvider value="Student">
+      <StudentPortalContext.Provider value={{ studentId, studentProfile }}>
+        <div data-family-portal="true">
+          <RouteErrorBoundary>
+            <Outlet />
+          </RouteErrorBoundary>
+        </div>
+      </StudentPortalContext.Provider>
+    </PortalRoleProvider>
   )
 }

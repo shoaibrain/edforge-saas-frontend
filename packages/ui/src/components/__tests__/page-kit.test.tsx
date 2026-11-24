@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 
@@ -16,7 +16,9 @@ import {
   QuickLookBlock,
   QuickLookLine,
   YearChip,
+  ActivityTimeline,
   createBackendPending,
+  type ActivityItem,
   type MonthStripMonth,
 } from '../page-kit'
 import { PdfAction } from '../PdfAction'
@@ -143,6 +145,71 @@ describe('QuickLookPanel', () => {
     render(<QuickLookPanel label="Receipt quick look" title="RCP-1" onClose={onClose} closeLabel="Close quick look" />)
     await userEvent.click(screen.getByRole('button', { name: 'Close quick look' }))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('leads with the top content beside the close button when there is no title', async () => {
+    const onClose = vi.fn()
+    render(<QuickLookPanel label="Person details" onClose={onClose} closeLabel="Close" top={<h2>Avery Example</h2>} />)
+    const panel = screen.getByRole('complementary', { name: 'Person details' })
+    const heading = within(panel).getByRole('heading', { name: 'Avery Example' })
+    const close = within(panel).getByRole('button', { name: 'Close' })
+    expect(heading.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves Esc to a dialog open on top of the page', () => {
+    const onClose = vi.fn()
+    render(
+      <>
+        <QuickLookPanel label="Person details" title="P-1" onClose={onClose} closeLabel="Close" />
+        <div role="dialog" aria-label="Confirm" />
+      </>,
+    )
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('puts a block action beside its title', () => {
+    render(
+      <QuickLookBlock title="Devices" aside={<button type="button">Sign out everywhere…</button>}>
+        <p>Signed in on 2 devices</p>
+      </QuickLookBlock>,
+    )
+    expect(screen.getByRole('heading', { name: 'Devices' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign out everywhere…' })).toBeTruthy()
+  })
+})
+
+describe('ActivityTimeline', () => {
+  const items: ActivityItem[] = [
+    { id: 'e1', kind: 'sign_in', tone: 'blue', title: 'Signed in on Chrome on Windows', when: '9 Mangsir 2083 · Nov 24, 2026' },
+    { id: 'e2', kind: 'audit', tone: 'gold', title: 'Roles at Hillside School ended', when: '8 Mangsir 2083 · Nov 23, 2026', detail: 'Reason: Left the school' },
+  ]
+
+  it('lists each event newest first with its kind, detail and when', () => {
+    render(<ActivityTimeline label="Access timeline" items={items} empty="Nothing yet" showOlderLabel="Show older" />)
+    const list = screen.getByRole('list', { name: 'Access timeline' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((r) => r.getAttribute('data-kind'))).toEqual(['sign_in', 'audit'])
+    expect(within(rows[1]).getByText('Reason: Left the school')).toBeTruthy()
+    expect(within(rows[1]).getByText('8 Mangsir 2083 · Nov 23, 2026')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Show older' })).toBeNull()
+  })
+
+  it('offers Show older while there is more', async () => {
+    const onShowOlder = vi.fn()
+    render(<ActivityTimeline label="Access timeline" items={items} empty="Nothing yet" hasMore onShowOlder={onShowOlder} showOlderLabel="Show older" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Show older' }))
+    expect(onShowOlder).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when there is nothing, but not while older entries may still come', () => {
+    const { rerender } = render(<ActivityTimeline label="Access timeline" items={[]} empty="Nothing yet" showOlderLabel="Show older" />)
+    expect(screen.getByText('Nothing yet')).toBeTruthy()
+    rerender(<ActivityTimeline label="Access timeline" items={[]} empty="Nothing yet" hasMore onShowOlder={vi.fn()} showOlderLabel="Show older" />)
+    expect(screen.queryByText('Nothing yet')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Show older' })).toBeTruthy()
   })
 })
 

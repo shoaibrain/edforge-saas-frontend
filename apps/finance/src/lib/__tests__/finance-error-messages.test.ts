@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import en from '../../../../../packages/i18n/src/locales/en/payments.json'
 import ne from '../../../../../packages/i18n/src/locales/ne/payments.json'
-import { FINANCE_ERROR_KEYS, financeErrorMessage, paidDateRefusal } from '../finance-error-messages'
+import { FINANCE_ERROR_KEYS, cancelRefusal, financeErrorMessage, paidDateRefusal } from '../finance-error-messages'
 
 const refusal = (code: string) => Object.assign(new Error('x'), { response: { status: 400, data: { code, message: 'raw' } } })
 const lookup = (bundle: unknown, key: string): unknown =>
@@ -58,5 +58,24 @@ describe('finance error messages', () => {
   it('the payment forms translate only the paid-date refusal', () => {
     expect(paidDateRefusal(refusal('PAYMENT_PAID_DATE_BEFORE_OPENING_AS_OF'), (k) => k)).toBe('financeErrors.paymentPaidDateBeforeOpeningAsOf')
     expect(paidDateRefusal(refusal('IDEMPOTENCY_KEY_REUSED'), (k) => k)).toBeNull()
+  })
+
+  it('a refused cancel reads in plain words for every documented refusal, in English and Nepali', () => {
+    const envelope = (status: number, code?: string) => Object.assign(new Error('x'), { response: { status, data: { statusCode: status, errorCode: 'X', ...(code ? { code } : {}), message: 'raw' } } })
+    const cases: [unknown, string][] = [
+      [envelope(409, 'INVOICE_HAS_PAYMENTS'), 'financeErrors.invoiceHasPayments'],
+      [envelope(403, 'APPROVER_REQUIRED'), 'financeErrors.approverRequired'],
+      [envelope(400, 'INVOICE_STATUS_TRANSITION'), 'financeErrors.cancelRefused.statusChanged'],
+      [envelope(500, 'ACCOUNT_MISSING_FOR_POSTED_INVOICE'), 'financeErrors.cancelRefused.accountMissing'],
+      [envelope(403, 'FINANCE_STAFF_REQUIRED'), 'financeErrors.cancelRefused.notAllowed'],
+      [envelope(404), 'financeErrors.cancelRefused.gone'],
+      [envelope(409, 'CONCURRENT_UPDATE'), 'financeErrors.cancelRefused.changed'],
+      [new Error('network'), 'financeErrors.cancelRefused.failed'],
+    ]
+    for (const [err, key] of cases) {
+      expect(cancelRefusal(err, (k) => k)).toBe(key)
+      expect(typeof lookup(en, key)).toBe('string')
+      expect(typeof lookup(ne, key)).toBe('string')
+    }
   })
 })

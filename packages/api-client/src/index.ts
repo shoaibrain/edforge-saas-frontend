@@ -20,11 +20,16 @@ import { getIdToken, isSessionRevokedError, onUnauthorized } from '@edforge/auth
 // TYPES
 // ============================================================================
 
+/** Which of the caller's roles at the school an academics request acts in. */
+export type RoleContext = 'Staff' | 'Parent' | 'Student'
+
 export interface ApiRequestMeta {
   /** Skip the global 401 → logout redirect for this request. */
   skipAuthRedirect?: boolean
   /** Skip the global 403 toast for this request. */
   gracefulDegradation?: boolean
+  /** Sent as `X-Role-Context` on academics requests. Without it the server acts as the most senior role held. */
+  roleContext?: RoleContext
 }
 
 export interface ApiResponse<T> {
@@ -79,13 +84,21 @@ export const api: AxiosInstance = axios.create({
 })
 
 // ============================================================================
-// REQUEST INTERCEPTOR — JWT + tenant + correlation ID
+// REQUEST INTERCEPTOR — JWT + tenant + correlation ID + role context
 // ============================================================================
 
+// Only the academics service reads X-Role-Context, and the other services' CORS preflights refuse it.
+const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
+
 api.interceptors.request.use(
-  async (config: InternalAxiosRequestConfig) => {
+  async (config: InternalAxiosRequestConfig & { meta?: ApiRequestMeta }) => {
     const correlationId = crypto.randomUUID()
     config.headers.set('X-Correlation-Id', correlationId)
+
+    const roleContext = config.meta?.roleContext
+    if (roleContext && ACADEMICS_URL.test(config.url ?? '')) {
+      config.headers.set('X-Role-Context', roleContext)
+    }
 
     try {
       const token = await getIdToken()

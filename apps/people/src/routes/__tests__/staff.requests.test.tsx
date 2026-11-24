@@ -23,7 +23,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsTenantAdmin: () => true }))
 
 vi.mock('../../components/staff', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
@@ -31,7 +31,7 @@ vi.mock('../../components/staff', async (importOriginal) => {
     ...actual,
     CreateUserModal: () => null,
     EditStaffModal: () => null,
-    DeleteConfirmDialog: () => null,
+    ArchiveStaffDialog: () => null,
     StaffDrawer: () => null,
     BulkDeleteStaffModal: () => null,
   }

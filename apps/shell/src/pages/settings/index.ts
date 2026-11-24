@@ -23,4 +23,5 @@ export { default as EducationOrgDetailPage } from './education-org-detail'
 
 // Other
 export { default as PeopleSettingsPage } from './people'
+export { default as AuditTrailPage } from './audit'
 

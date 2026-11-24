@@ -44,7 +44,7 @@ import {
 } from '@edforge/ui'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
-import { can } from '@edforge/abac'
+import { usePermissionCheck } from '@edforge/abac'
 import { tenantService } from '@/services/tenant.service'
 import { useTenant } from '@/lib/shell-context'
 import { constrainOptionsByArchetype } from './archetype-options'
@@ -360,6 +360,7 @@ export default function WorkspaceSettingsPage() {
   // All hooks MUST be called before any conditional returns
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const checkPermission = usePermissionCheck()
   const queryClient = useQueryClient()
   const { tenantName, archetype, country, tenantTier, createdAt } = useTenant()
 
@@ -520,7 +521,7 @@ export default function WorkspaceSettingsPage() {
     return <Navigate to="/login" />
   }
 
-  const hasPermission = can(user, {
+  const hasPermission = checkPermission({
     action: 'view',
     resource: 'settings:tenant',
     schoolId: activeSchoolId ?? undefined,
