@@ -15,7 +15,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { Tabs, Button } from '@edforge/ui'
+import { Avatar, Tabs, Button } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import {
     User,
@@ -68,12 +69,12 @@ import {
     LeaveManagement,
 } from '../../components/staff'
 import { getRoleI18nKey } from '../../components/staff/StaffRoleBadge'
+import { AccessChip } from '../../components/staff/AccessChip'
+import { staffAccessOf } from '../../lib/staff-access'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
-import { useRemoveAssignment } from '../../hooks'
-import { getStaffAvatar } from '../../lib/avatar'
+import { useRemoveAssignment, useSchoolEnrolledTotal, useStaffSummary } from '../../hooks'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
-import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 
 // ============================================================================
 // ANIMATION VARIANTS
@@ -638,16 +639,7 @@ function ProfileTab({ staff, security, schoolMap }: { staff: StaffResponseDto; s
                                         {staff.userId ? 'Linked user account for system login' : 'No user account linked — cannot log in'}
                                     </p>
                                 </div>
-                                {staff.userId ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))] ">
-                                        <Key className="w-3 h-3" />
-                                        Active
-                                    </span>
-                                ) : (
-                                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))] ">
-                                        No Account
-                                    </span>
-                                )}
+                                <AccessChip status={staffAccessOf(staff)} />
                             </div>
                         </div>
 
@@ -750,41 +742,8 @@ function OverviewTab({
     const primarySchoolId = staff.primarySchoolId
     const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
 
-    // Current academic year for enrollment queries
-    const { data: currentYear } = useCurrentAcademicYear(primarySchoolId)
-
-    // Enrollment summary for staffing ratio
-    const { data: enrollmentSummary } = useQuery<{ totalEnrolled: number } | null>({
-        queryKey: ['enrollment-summary', primarySchoolId, currentYear?.yearId],
-        queryFn: async () => {
-            try {
-                return await apiGet<{ totalEnrolled: number }>(
-                    `/academics/schools/${primarySchoolId}/years/${currentYear!.yearId}/enrollments/summary`,
-                )
-            } catch {
-                return null
-            }
-        },
-        enabled: !!primarySchoolId && !!currentYear?.yearId,
-        staleTime: 5 * 60 * 1000,
-        retry: false,
-    })
-
-    // Staff count at primary school for staffing ratio
-    const { data: staffAtSchool } = useQuery<number>({
-        queryKey: ['staff-count', primarySchoolId],
-        queryFn: async () => {
-            try {
-                const result = await apiGet<{ items: unknown[] }>('/staff', { schoolId: primarySchoolId, limit: 100 })
-                return result.items?.length ?? 0
-            } catch {
-                return 0
-            }
-        },
-        enabled: !!primarySchoolId,
-        staleTime: 5 * 60 * 1000,
-        retry: false,
-    })
+    const { data: staffSummary } = useStaffSummary(primarySchoolId)
+    const { data: enrolledTotal } = useSchoolEnrolledTotal(primarySchoolId)
 
     // Grade queries for each section (parallel)
     const sectionIds = sections?.map(s => s.sectionId) ?? []
@@ -838,8 +797,8 @@ function OverviewTab({
     const overallLetter = overallAvg !== null ? percentageToLetter(overallAvg) : null
 
     // Staffing ratio
-    const staffCount = staffAtSchool ?? 0
-    const studentCount = enrollmentSummary?.totalEnrolled ?? 0
+    const staffCount = staffSummary?.total ?? 0
+    const studentCount = enrolledTotal ?? 0
     const staffingRatio = staffCount > 0 ? Math.round(studentCount / staffCount) : null
 
     // Active assignments
@@ -1066,8 +1025,10 @@ function AssignmentsTab({
         try {
             await removeAssignment.mutateAsync({ staffId, assignmentId })
             toast.success(t('assignments.toasts.removed'))
-        } catch {
-            toast.error(t('assignments.toasts.removeFailed'))
+        } catch (error) {
+            // Ending an assignment returns 500 until edforge#1527 ships; say so instead of a generic failure.
+            const status = (error as { response?: { status?: number } } | null)?.response?.status
+            toast.error(t(status !== undefined && status >= 500 ? 'assignments.toasts.endFailed' : 'assignments.toasts.removeFailed'))
         } finally {
             setRemovingId(null)
         }
@@ -1604,7 +1565,6 @@ export default function StaffDetailPage() {
     }
 
     const displayName = [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') || t('detail.unknownStaff')
-    const avatarUrl = getStaffAvatar(staff.staffId)
     const roleLabel = (role: string) => t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role })
     const statusDotColor = staff.employmentStatus === 'active' ? 'bg-[rgb(var(--state-success-fg))]'
         : staff.employmentStatus === 'on_leave' ? 'bg-amber-500'
@@ -1619,10 +1579,12 @@ export default function StaffDetailPage() {
                     <div className="flex items-start gap-4 pb-6">
                         {/* Avatar */}
                         <div className="relative flex-shrink-0">
-                            <img
-                                src={avatarUrl}
-                                alt={displayName}
-                                className="w-14 h-14 rounded-xl object-cover ring-2 ring-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))]"
+                            <Avatar
+                                name={displayName}
+                                src={avatarUrl('staff', staff.staffId)}
+                                size="xl"
+                                shape="rounded"
+                                className="w-14 h-14 ring-2"
                             />
                             <div className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[rgb(var(--background-primary))] ${statusDotColor}`} />
                         </div>

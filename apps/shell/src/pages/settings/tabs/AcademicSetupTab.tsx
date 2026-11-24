@@ -8,6 +8,7 @@
  * 4. Bell Schedule
  */
 
+import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client'
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -29,7 +30,7 @@ import {
 import { useBellSchedules, useCreateBellSchedule, useSetDefaultBellSchedule } from '@/hooks/useBellSchedules'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { type DayOfWeek, dayToIndex } from '@/utils/localeDefaults'
-import { adToBS, BS_MONTH_NAMES_EN } from '@edforge/date-utils'
+import { adToBS, BS_MONTH_NAMES_EN, schoolDateRangeParts, schoolToday } from '@edforge/date-utils'
 // Sprint S2.8 — single source of truth for the calendar event-type taxonomy.
 import {
   EVENT_TYPE_COLORS,
@@ -237,7 +238,7 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
   // attendance / grades / report-card tabs re-resolve in the same tick.
   const setCurrentYearMutation = useMutation({
     mutationFn: (yearId: string) =>
-      tenantService.setCurrentAcademicYear(schoolId, yearId),
+      retrySingleHolder(() => tenantService.setCurrentAcademicYear(schoolId, yearId)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['academicYears', schoolId] })
       queryClient.invalidateQueries({ queryKey: ['school', 'current-year', schoolId] })
@@ -248,6 +249,11 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
     // The `Error` type annotation is convenience, not a runtime guarantee.
     // Defensively coerce to a string so the toast never renders "undefined".
     onError: (err: unknown) => {
+      const holderKey = singleHolderMessageKey(err)
+      if (holderKey) {
+        toast.error(t(`common:${holderKey}`))
+        return
+      }
       const fallback = t('academicSetup.toasts.currentSetFailed')
       const msg =
         err && typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
@@ -753,7 +759,7 @@ function YearsStep({
   onSetCurrentYear: (year: any) => void
   setCurrentPending: boolean
 }) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const isBikramSambat = calendarSystem === 'bikram_sambat'
 
   return (
@@ -819,6 +825,7 @@ function YearsStep({
               completed: { bg: 'bg-[rgba(255,255,255,0.06)]', text: 'text-[rgb(var(--text-tertiary))]', label: t('academicSetup.status.completed') },
             }
             const status = statusConfig[year.status] || statusConfig.planning
+            const range = schoolDateRangeParts(year.startDate, year.endDate, 'medium', { calendar: calendarSystem, language: i18n.language, secondary: true })
 
             return (
               <div key={year.id} className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
@@ -835,9 +842,8 @@ function YearsStep({
                         ) : year.name}
                       </div>
                       <div className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
-                        {year.startDate && year.endDate ? (
-                          `${new Date(year.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} – ${new Date(year.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                        ) : t('academicSetup.years.datesNotSet')}
+                        {range ? range.primary : t('academicSetup.years.datesNotSet')}
+                        {range?.secondary && <span className="ml-1.5">· {range.secondary}</span>}
                       </div>
                     </div>
                   </div>
@@ -1352,7 +1358,8 @@ function SessionRowWithExamForm({
     },
     onError: (err: any) => {
       const apiBody = err?.response?.data
-      const errorCode = apiBody?.errorCode ?? apiBody?.response?.errorCode
+      // Sent as `errorCode` by the academic-years service today; `code` is the contract.
+      const errorCode = apiBody?.code ?? apiBody?.errorCode
       if (errorCode === 'EXAM_DATES_OUT_OF_TERM_RANGE') {
         setErrorMessage(
           `Exam dates must be inside the session range (${session.beginDate} – ${session.endDate}).`,
@@ -1535,18 +1542,18 @@ function CalendarMonthGrid({ currentMonth, onMonthChange, dateMap, selectedDate,
   // Compute BS title for Nepal schools
   let bsTitle = ''
   if (isBSCalendar) {
-    try {
-      const startBS = adToBS(new Date(year, month, 8))
-      const endBS = adToBS(new Date(year, month, daysInMonth - 7 > 0 ? daysInMonth - 7 : daysInMonth))
-      const monthNames = BS_MONTH_NAMES_EN
-      if (startBS.month === endBS.month && startBS.year === endBS.year) {
-        bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year}`
-      } else if (startBS.year === endBS.year) {
-        bsTitle = `${monthNames[startBS.month - 1]} – ${monthNames[endBS.month - 1]} ${startBS.year}`
-      } else {
-        bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year} – ${monthNames[endBS.month - 1]} ${endBS.year}`
-      }
-    } catch { /* ignore */ }
+    const startBS = adToBS(new Date(year, month, 8))
+    const endBS = adToBS(new Date(year, month, daysInMonth - 7 > 0 ? daysInMonth - 7 : daysInMonth))
+    const monthNames = BS_MONTH_NAMES_EN
+    if (!startBS || !endBS) {
+      bsTitle = ''
+    } else if (startBS.month === endBS.month && startBS.year === endBS.year) {
+      bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year}`
+    } else if (startBS.year === endBS.year) {
+      bsTitle = `${monthNames[startBS.month - 1]} – ${monthNames[endBS.month - 1]} ${startBS.year}`
+    } else {
+      bsTitle = `${monthNames[startBS.month - 1]} ${startBS.year} – ${monthNames[endBS.month - 1]} ${endBS.year}`
+    }
   }
 
   const cells: { day: number; dateStr: string; entry: any; inRange: boolean; bsDay?: number }[] = []
@@ -1555,10 +1562,7 @@ function CalendarMonthGrid({ currentMonth, onMonthChange, dateMap, selectedDate,
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
     const entry = dateMap.get(dateStr) || null
     const inRange = (!yearStart || dt >= yearStart) && (!yearEnd || dt <= yearEnd)
-    let bsDay: number | undefined
-    if (isBSCalendar) {
-      try { bsDay = adToBS(dt).day } catch { /* ignore */ }
-    }
+    const bsDay = isBSCalendar ? adToBS(dt)?.day : undefined
     cells.push({ day: d, dateStr, entry, inRange, bsDay })
   }
 
@@ -1765,11 +1769,8 @@ function DateEditPanel({ dateEntry, onClose, onSave, isSaving, calendarSystem }:
   // BS date for Nepal schools
   let bsDateLabel = ''
   if (calendarSystem === 'bikram_sambat' && dateObj) {
-    try {
-      const bs = adToBS(dateObj)
-      const monthName = BS_MONTH_NAMES_EN[bs.month - 1] || ''
-      bsDateLabel = `${monthName} ${bs.day}, ${bs.year} BS`
-    } catch { /* ignore */ }
+    const bs = adToBS(dateObj)
+    if (bs) bsDateLabel = `${BS_MONTH_NAMES_EN[bs.month - 1] || ''} ${bs.day}, ${bs.year} BS`
   }
 
   const colorCfg = (EVENT_TYPE_COLORS as Record<string, { bg: string; dot: string; label: string }>)[effectiveEventType] || EVENT_TYPE_COLORS.other
@@ -2516,7 +2517,7 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
     createBellSchedule.mutate({
       bellScheduleName: name,
       dayType,
-      effectiveDate: new Date().toISOString().split('T')[0],
+      effectiveDate: schoolToday(),
       // P1 — auto-promote when there is no *real* default yet. Pre-P1 this
       // checked only `length === 0`, so applying Nepal Standard with a
       // single-period "Regular Day" placeholder already present left the
@@ -2679,7 +2680,7 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
                 createBellSchedule.mutate({
                   bellScheduleName: newName.trim(),
                   dayType: 'regular',
-                  effectiveDate: activeYear?.startDate?.split('T')[0] || new Date().toISOString().split('T')[0],
+                  effectiveDate: activeYear?.startDate?.split('T')[0] || schoolToday(),
                   // P1 — same auto-promote rule as applyTemplate.
                   isDefault: !hasRealDefaultBell,
                   isActive: true,

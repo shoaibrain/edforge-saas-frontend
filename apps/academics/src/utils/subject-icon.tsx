@@ -37,15 +37,3 @@ export function getSubjectIcon(subjectArea?: string): LucideIcon {
   }
   return LayoutGrid
 }
-
-/**
- * V2 capacity bar color based on fill percentage.
- * <33% green, 33-66% orange, >66% red.
- */
-export function getCapacityColorV2(current: number, max: number): string {
-  if (max <= 0) return '#1D9E75'
-  const pct = (current / max) * 100
-  if (pct < 33) return '#1D9E75'
-  if (pct <= 66) return '#EF9F27'
-  return '#E24B4A'
-}

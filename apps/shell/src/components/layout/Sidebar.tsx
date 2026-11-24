@@ -21,7 +21,7 @@ import {
   ArrowLeft,
   type LucideIcon,
 } from 'lucide-react'
-import { AnimatedIcon, resolveAccent, type IconName, type AccentHue } from '@edforge/ui/motion'
+import { AnimatedIcon, resolveAccent, resolveAccentTone, type IconName, type AccentHue } from '@edforge/ui/motion'
 import { useAppStore } from '../../stores/app.store'
 import { useSidebarStore } from '../../stores/sidebar.store'
 import { SIDEBAR_NAV_ICON_SIZE, SIDEBAR_NAV_ICON_SIZE_COLLAPSED } from '../../config/ui-constants'
@@ -85,18 +85,47 @@ const MODULE_HUE: Record<SidebarModule, AccentHue> = {
   'student-portal': 'emerald',
   'parent-portal': 'emerald',
   academics: 'violet',
-  finance: 'teal',
+  finance: 'gold',
   people: 'amber',
-  settings: 'blue',
-  analytics: 'sky',
+  settings: 'slate',
+  analytics: 'teal',
 }
 
-/** Resolve the inline `--accent` value for a nav item (danger items go red). */
-function navAccent(item: NavItem, moduleId: SidebarModule): string {
-  if (item.variant === 'danger') return 'var(--color-danger)'
+// Sidebars that list the modules themselves (each item wears its own module colour).
+const PRIMARY_NAV_MODULES = new Set<SidebarModule>([
+  'home',
+  'home-student',
+  'home-parent',
+  'student-portal',
+  'parent-portal',
+])
+
+/** The accent trio for a nav item: crayon (glow), soft (active pill), ink (active label + icon). */
+function accentVars(name: IconName | undefined, hue?: AccentHue): CSSProperties {
+  const opts = hue ? { accent: hue } : {}
+  return {
+    '--accent': resolveAccent(name, opts),
+    '--accent-soft': resolveAccentTone(name, 'soft', opts),
+    '--accent-ink': resolveAccentTone(name, 'ink', opts),
+  } as CSSProperties
+}
+
+/**
+ * Accent vars for a nav item. Danger items go red. In the primary nav each module
+ * keeps its own colour; inside a module every item shares the module's colour, so
+ * a whole sub-nav answers in one hue (Finance gold, Academics violet).
+ */
+function navAccentVars(item: NavItem, moduleId: SidebarModule): CSSProperties {
+  if (item.variant === 'danger') {
+    return {
+      '--accent': 'var(--color-danger)',
+      '--accent-soft': 'rgb(var(--state-danger-bg))',
+      '--accent-ink': 'rgb(var(--state-danger-fg))',
+    } as CSSProperties
+  }
   const sig = NAV_SIGNATURE[item.id]
-  if (sig) return resolveAccent(sig, {})
-  return resolveAccent(undefined, { accent: MODULE_HUE[moduleId] ?? 'emerald' })
+  if (sig && PRIMARY_NAV_MODULES.has(moduleId)) return accentVars(sig)
+  return accentVars(undefined, MODULE_HUE[moduleId] ?? 'emerald')
 }
 
 // ============================================================================
@@ -121,7 +150,7 @@ function NavIcon({
 
   // In collapsed state the icon container carries the active/hover tint.
   const containerBg = collapsed && isActive
-    ? 'color-mix(in oklch, var(--accent) 16%, transparent)'
+    ? 'var(--accent-soft)'
     : collapsed && isHovered && !isActive
       ? 'var(--shell-ni-hover)'
       : 'transparent'
@@ -171,9 +200,9 @@ function NavItemLink({
   const isDanger = item.variant === 'danger'
   const translatedLabel = tNav(`sidebar.${item.id}`, { defaultValue: item.label })
 
-  const accentValue = navAccent(item, moduleId)
+  const accentStyle = navAccentVars(item, moduleId)
   const sigName = NAV_SIGNATURE[item.id]
-  const activeTextColor = 'color-mix(in oklch, var(--accent) 92%, var(--shell-text-1))'
+  const activeTextColor = 'var(--accent-ink)'
 
   const linkContent = (
     <Link
@@ -183,7 +212,7 @@ function NavItemLink({
       onMouseLeave={() => setIsHovered(false)}
       // ef-motion = the CSS trigger contract; --accent drives icon, glow, pill, label.
       className={cn('block relative ef-motion', isActive && 'is-active')}
-      style={{ '--accent': accentValue } as CSSProperties}
+      style={accentStyle}
     >
       <div
         className={cn(
@@ -198,7 +227,7 @@ function NavItemLink({
             layoutId="sidebar-nav-pill"
             // allow-presentation-style: active nav pill bg is accent-driven (color-mix)
             className="absolute inset-0 rounded-3xl"
-            style={{ background: 'color-mix(in oklch, var(--accent) 14%, transparent)' }}
+            style={{ background: 'var(--accent-soft)' }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
           />
         )}
@@ -375,8 +404,8 @@ function HomeNavButton({
   const sigName: IconName | undefined = showBackMode ? undefined : 'home'
   const label = tNav('home')
 
-  const accentValue = resolveAccent('home', {})
-  const activeTextColor = 'color-mix(in oklch, var(--accent) 92%, var(--shell-text-1))'
+  const accentStyle = accentVars('home')
+  const activeTextColor = 'var(--accent-ink)'
 
   const linkContent = (
     <Link
@@ -385,7 +414,7 @@ function HomeNavButton({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className={cn('block relative ef-motion', isActive && 'is-active')}
-      style={{ '--accent': accentValue } as CSSProperties}
+      style={accentStyle}
     >
       <div
         className={cn(
@@ -400,7 +429,7 @@ function HomeNavButton({
             layoutId="sidebar-nav-pill"
             // allow-presentation-style: active nav pill bg is accent-driven (color-mix)
             className="absolute inset-0 rounded-3xl"
-            style={{ background: 'color-mix(in oklch, var(--accent) 14%, transparent)' }}
+            style={{ background: 'var(--accent-soft)' }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
           />
         )}

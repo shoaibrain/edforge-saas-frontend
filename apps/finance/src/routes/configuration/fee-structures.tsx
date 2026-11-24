@@ -1,535 +1,259 @@
 /**
- * Fee Structures Configuration Page
+ * Fee structures (Wave 3, H4).
  *
- * Admin page for configuring fee types and amounts.
- * Route: /finance/configuration/fee-structures
- *
- * Production fixes:
- *  - Fetches academic years from identity service for academicYearId
- *  - Fetches school gradeRange for dynamic grade level chips
- *  - Improved error handling with specific error messages in toasts
+ * Route: /finance/configuration/fee-structures. The year's price list: what a
+ * year at school costs in each grade, what the fees billed, tidy-up flags;
+ * then the fees grouped by type with a quick look (who pays, this year,
+ * agreements instead, price history; edit, retire, delete, bring back).
+ * New fee and Edit open their own pages (H6). Every fee structure is loaded (all pages) and this year's invoices are read
+ * for what each fee billed, so every count is whole. The URL holds the state
+ * (validateFeesSearch).
  */
+import { useMemo, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { toast } from 'sonner'
+import { Plus } from 'lucide-react'
+import { useTranslation } from '@edforge/i18n'
+import { InlineAlert, PillSelect, SearchPill, Tabs, YearChip, buttonVariants, cn } from '@edforge/ui'
+import { useCurrency } from '@edforge/types/use-currency'
+import { useAcademicYears, useFeeStructures, useSchoolAgreements, useYearInvoices } from '@edforge/finance-services'
+import { useAppStore } from '../../stores/app.store'
+import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
+import { useSchoolToday } from '../../hooks/useSchoolToday'
+import { useSchoolGradeOptions } from '../../hooks/useSchoolGradeOptions'
+import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, usageByFamily, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
+import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
+import { FeesBand } from '../../components/configuration/fees-page/FeesBand'
+import { FeesList } from '../../components/configuration/fees-page/FeesList'
+import { FeeQuickLook, type FeeAction } from '../../components/configuration/fees-page/FeeQuickLook'
+import { FeeActionDialog } from '../../components/configuration/fees-page/FeeActionDialog'
+import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
+import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
+import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
 
-import { useState, useMemo, useEffect, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
-import type { FeeStructure } from "@edforge/types";
-import { useCurrency } from "@edforge/types/use-currency";
-import { useTranslation } from "@edforge/i18n";
-import { useFinanceSettings } from "../../layouts/FinanceLayout";
-import { apiGet } from "@edforge/api-client";
-import type { AxiosError } from "@edforge/api-client";
-import {
-  GRADE_LEVEL_OPTIONS,
-  getGradeLevelsInRange,
-  type GradeLevel,
-} from "@aibrains/shared-types";
-import { Button, PageHeader, StatBand, type StatMetric } from "@edforge/ui";
-import { Plus, AlertTriangle } from "lucide-react";
-import { useAppStore } from "../../stores/app.store";
-import {
-  useFeeStructuresInfinite,
-  buildServerPaginationProps,
-  useCreateFeeStructure,
-  useUpdateFeeStructure,
-  useDeleteFeeStructure,
-} from "@edforge/finance-services";
-import { FeeStructureList } from "../../components/configuration/FeeStructureList";
-import { FeeStructureForm } from "../../components/configuration/FeeStructureForm";
-import type {
-  FeeStructureFormData,
-  AcademicYearOption,
-} from "../../components/configuration/FeeStructureForm";
-import {
-  FinanceInfoBanner,
-  FinanceFilterChips,
-} from "../../components/shared";
+const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
+const CHIP_ON = 'border-transparent bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))] font-semibold'
 
-/* ------------------------------------------------------------------ */
-/*  API response types                                                 */
-/* ------------------------------------------------------------------ */
-
-interface AcademicYearApiItem {
-  yearId?: string;
-  academicYearId?: string;
-  id?: string;
-  name: string;
-  status: string;
-  isCurrent?: boolean;
-}
-
-interface SchoolApiResponse {
-  gradeRange?: { start: string; end: string };
-  /**
-   * P1: school's chosen subset of the global grade-level catalog. Preferred
-   * over `gradeRange` for picking which grade codes a fee structure can be
-   * assigned to. Falls back to `gradeRange`-derived options for legacy rows.
-   */
-  enabledGradeLevels?: string[];
-  [key: string]: unknown;
-}
-
-/* ------------------------------------------------------------------ */
-/*  Constants & Helpers                                                */
-/* ------------------------------------------------------------------ */
-
-function extractApiErrorMessage(error: unknown): string | null {
-  const axiosErr = error as AxiosError<{
-    message?: string;
-    errors?: Array<{ message?: string }>;
-  }>;
-  const data = axiosErr?.response?.data;
-  if (!data) return null;
-  if (data.message) return data.message;
-  if (data.errors?.length) {
-    return data.errors
-      .map((e) => e.message)
-      .filter(Boolean)
-      .join("; ");
-  }
-  return null;
-}
-
-/**
- * Derive the array of grade codes a fee structure can be assigned to for
- * this school. Mirrors the academics-app `useSchoolEnabledGradeOptions`
- * resolution order:
- *   1. Non-empty `enabledGradeLevels` → use it (filtered to known catalog
- *      codes, in canonical order)
- *   2. Else `gradeRange` → derive via shared-types' `getGradeLevelsInRange`
- *   3. Else → full 20-code catalog
- */
-function deriveSchoolGradeCodes(
-  school: SchoolApiResponse | undefined,
-): string[] {
-  const enabled = school?.enabledGradeLevels;
-  if (Array.isArray(enabled) && enabled.length > 0) {
-    const enabledSet = new Set<string>(enabled.map(String));
-    const filtered = GRADE_LEVEL_OPTIONS.map((o) => o.value).filter((v) =>
-      enabledSet.has(v),
-    );
-    if (filtered.length > 0) return filtered;
-  }
-  const range = school?.gradeRange;
-  if (range) {
-    try {
-      const codes = getGradeLevelsInRange(
-        range.start as GradeLevel,
-        range.end as GradeLevel,
-      );
-      if (codes.length > 0) return [...codes];
-    } catch {
-      // fall through
-    }
-  }
-  return GRADE_LEVEL_OPTIONS.map((o) => o.value);
-}
-
-/* ------------------------------------------------------------------ */
-/*  Page Component                                                     */
-/* ------------------------------------------------------------------ */
 
 export default function FeeStructuresPage() {
-  const schoolId = useAppStore((s) => s.activeSchoolId);
-  const settings = useFinanceSettings();
-  const { t, i18n } = useTranslation("payments");
-  const { formatCompact } = useCurrency(settings, {
-    platformLanguage: i18n.language,
-  });
+  const { t, i18n } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`feesPage.${key}`, o)
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as FeesSearch
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const settings = useFinanceSettings()
+  const settingsReady = useFinanceSettingsReady()
+  const today = useSchoolToday()
+  const calendar = calendarKind(settings.calendarSystem)
+  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
+  const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
-  const [showForm, setShowForm] = useState(false);
-  const [editingFee, setEditingFee] = useState<FeeStructure | null>(null);
-  const [deletingFee, setDeletingFee] = useState<FeeStructure | null>(null);
-  const [activeFilter, setActiveFilter] = useState<"" | "active" | "inactive">(
-    "",
-  );
+  const set = (patch: Partial<FeesSearch>) =>
+    void navigate({ to: '/configuration/fee-structures', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
 
-  // Issue #357 — useFeeStructuresInfinite already existed and had no caller,
-  // so this list stopped at the first server page of 50.
-  const {
-    items: feeStructures,
-    isLoading,
-    error: listError,
-    hasMore,
-    loadMore,
-    isFetchingNextPage,
-  } = useFeeStructuresInfinite(schoolId ?? "");
-  const isError = !!listError;
-  const { serverPagination, isFetching } = buildServerPaginationProps({
-    hasMore,
-    loadMore,
-    isFetchingNextPage,
-  });
-  const createMutation = useCreateFeeStructure(schoolId ?? "");
-  const updateMutation = useUpdateFeeStructure(schoolId ?? "");
-  const deleteMutation = useDeleteFeeStructure(schoolId ?? "");
+  const yearsQuery = useAcademicYears(schoolId)
+  const years = yearsQuery.data ?? []
+  const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
+  const feesQuery = useFeeStructures(schoolId)
+  const invoicesQuery = useYearInvoices(schoolId, year?.name)
+  const agreements = useSchoolAgreements(schoolId).data?.items
+  const { gradeCodes } = useSchoolGradeOptions(schoolId)
 
-  const filteredFeeStructures = useMemo(() => {
-    const list = feeStructures ?? [];
-    if (activeFilter === "active")
-      return list.filter((f) => f.isActive !== false);
-    if (activeFilter === "inactive")
-      return list.filter((f) => f.isActive === false);
-    return list;
-  }, [feeStructures, activeFilter]);
+  const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price'> } | null>(null)
 
-  const kpi = useMemo(() => {
-    const list = feeStructures ?? [];
-    const totalStructures = list.length;
-    const autoApplyCount = list.filter((f) => f.autoApplyOnEnrollment).length;
-    const feeTypes = new Set(list.map((f) => f.feeType)).size;
-    const maxFee = list.reduce((max, f) => Math.max(max, f.amount || 0), 0);
-    return { totalStructures, autoApplyCount, feeTypes, maxFee };
-  }, [feeStructures]);
+  const ready = settingsReady && feesQuery.isSuccess && (invoicesQuery.isSuccess || !year)
+  const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
+  const short = (n: number) => (ready ? formatCompact(n) : '—')
 
-  // Fetch academic years for the school
-  const { data: academicYearsRaw } = useQuery({
-    queryKey: ["academicYears", schoolId],
-    queryFn: () =>
-      apiGet<{ items: AcademicYearApiItem[] } | AcademicYearApiItem[]>(
-        `/schools/${schoolId}/academic-years`,
-      ),
-    enabled: !!schoolId,
-    staleTime: 10 * 60 * 1000,
-  });
+  const yearFees = useMemo(() => {
+    const all = Array.isArray(feesQuery.data) ? feesQuery.data : []
+    return year ? all.filter((f) => f.academicYearId === year.yearId || (!f.academicYearId && f.academicYear === year.name)) : all
+  }, [feesQuery.data, year])
+  const entries = useMemo(() => catalogEntries(yearFees, usageByFamily(invoicesQuery.data ?? [], yearFees)), [yearFees, invoicesQuery.data])
+  const view = useMemo(() => buildFeesView({ entries, grades: gradeCodes, search }), [entries, gradeCodes, search])
+  const selected = search.sel ? view.all.find((e) => e.fee.id === search.sel) : undefined
 
-  const academicYears: AcademicYearOption[] = useMemo(() => {
-    const items = Array.isArray(academicYearsRaw)
-      ? academicYearsRaw
-      : (academicYearsRaw?.items ?? []);
-    return items.map((ay) => ({
-      id: ay.yearId || ay.academicYearId || ay.id || "",
-      name: ay.name,
-      status: ay.status,
-      isCurrent: ay.isCurrent,
-    }));
-  }, [academicYearsRaw]);
-
-  // Fetch school details for grade range
-  const { data: schoolData } = useQuery({
-    queryKey: ["school", schoolId],
-    queryFn: () => apiGet<SchoolApiResponse>(`/schools/${schoolId}`),
-    enabled: !!schoolId,
-    staleTime: 10 * 60 * 1000,
-  });
-
-  const gradeOptions = useMemo(
-    () => deriveSchoolGradeCodes(schoolData),
-    [schoolData],
-  );
-
-  /**
-   * When editing, surface any codes the saved fee structure references that
-   * aren't in the school's current `enabledGradeLevels` / `gradeRange` so the
-   * operator can SEE them in the picker (and choose to drop them) rather
-   * than have them silently disappear from the UI and get clobbered by the
-   * "All Grades" toggle. Matches the academics `extraOpt` pattern in
-   * EditStudentModal — see CLAUDE.md P3 architectural decision #2
-   * ("permissive on out-of-range data").
-   */
-  const editGradeOptions = useMemo(() => {
-    if (!editingFee?.gradeLevels?.length) return gradeOptions;
-    const inDerived = new Set(gradeOptions);
-    const extras = editingFee.gradeLevels.filter((g) => !inDerived.has(g));
-    return extras.length > 0 ? [...gradeOptions, ...extras] : gradeOptions;
-  }, [gradeOptions, editingFee]);
-
-  // Resolve academic year name from ID
-  const getAcademicYearName = (yearId: string): string => {
-    const year = academicYears.find((y) => y.id === yearId);
-    return year?.name ?? "";
-  };
-
-  const handleCreate = async (data: FeeStructureFormData) => {
-    try {
-      await createMutation.mutateAsync({
-        name: data.name,
-        description: data.description,
-        feeType: data.feeType,
-        amount: data.amount,
-        currency: settings.currency,
-        taxRate: data.taxRate || 0,
-        taxType: data.taxType || "none",
-        frequency: data.frequency,
-        gradeLevels: data.gradeLevels ?? [],
-        autoApplyOnEnrollment: data.autoApplyOnEnrollment,
-        proRateOnMidTermEntry: data.proRateOnMidTermEntry,
-        effectiveFrom: data.effectiveFrom,
-        effectiveTo: data.effectiveTo || undefined,
-        academicYear: getAcademicYearName(data.academicYearId),
-        academicYearId: data.academicYearId,
-      });
-      toast.success(t("feeStructure.created"));
-      setShowForm(false);
-    } catch (error) {
-      const msg = extractApiErrorMessage(error);
-      toast.error(msg || t("feeStructure.createFailed"));
-    }
-  };
-
-  const handleUpdate = async (data: FeeStructureFormData) => {
-    if (!editingFee) return;
-    try {
-      await updateMutation.mutateAsync({
-        id: editingFee.id,
-        data: {
-          name: data.name,
-          description: data.description,
-          amount: data.amount,
-          taxRate: data.taxRate || 0,
-          taxType: data.taxType || "none",
-          frequency: data.frequency,
-          gradeLevels: data.gradeLevels ?? [],
-          effectiveFrom: data.effectiveFrom,
-          effectiveTo: data.effectiveTo || undefined,
-        },
-      });
-      toast.success(t("feeStructure.updated"));
-      setEditingFee(null);
-    } catch (error) {
-      const msg = extractApiErrorMessage(error);
-      toast.error(msg || t("feeStructure.updateFailed"));
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!deletingFee) return;
-    try {
-      await deleteMutation.mutateAsync(deletingFee.id);
-      toast.success(t("feeStructure.deleted"));
-      setDeletingFee(null);
-    } catch (error) {
-      const msg = extractApiErrorMessage(error);
-      toast.error(msg || t("feeStructure.deleteFailed"));
-    }
-  };
-
-  if (!schoolId) {
-    return (
-      <div className="max-w-3xl mx-auto px-6 py-8 text-center text-[rgb(var(--text-tertiary))]">
-        {t("feeStructure.selectSchool")}
-      </div>
-    );
+  const inForce = useMemo(() => (agreements ?? []).filter((a) => a.status === 'active' && a.effectiveFrom <= today && a.effectiveTo >= today), [agreements, today])
+  const agreementsFor = (row: CatalogEntry) => {
+    const list = inForce.filter((a) => a.coveredFeeTypes.includes(row.fee.feeType))
+    return { count: list.length, children: new Set(list.flatMap((a) => a.studentIds)).size }
   }
 
-  if (isError) {
+  const chip: FeeChip = search.chip ?? 'in_use'
+  const searching = !!search.q?.trim()
+  const filtered = searching || !!search.flag || !!search.grade || !!search.type || chip !== 'in_use'
+  const showing = searching ? k('showing.search') : search.flag ? k('showing.flag', { what: k(`flags.short.${search.flag}`) }) : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
+  const per: SheetPer = search.per ?? 'year'
+  const printSheet = () => {
+    const opened = printFeeSchedule({
+      title: k('sheet.printTitle', { year: year?.name ?? '' }),
+      subtitle: k('sheet.printSub', { date: dayLabel(today, calendar, lang), per: k(`sheet.${per}`).toLowerCase() }),
+      model: sheetModel(view, gradeCodes, per, (e) => `${money(perBill(e.fee))} ${k(`per.${e.fee.frequency}`)}`),
+      grades: gradeCodes,
+      gradeLabel,
+      money,
+      labels: { fee: k('table.fee'), perYear: (a) => k('sheet.perYear', { amount: a }), none: k('sheet.none'), total: k(`sheet.total.${per}`), optIn: k('sheet.optIn'), group: (g) => k(`groups.${g}`), note: k('sheet.note') },
+    })
+    if (!opened) toast.error(k('sheet.popup'))
+  }
+  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
+
+
+  if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
+  if (feesQuery.isError || invoicesQuery.isError) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="text-center py-16">
-          <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-[rgb(var(--state-danger-fg))] opacity-60" />
-          <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
-            {t("feeStructure.loadFailed")}
-          </p>
-          <p className="text-xs text-[rgb(var(--text-tertiary))] mt-1">
-            {t("feeStructure.connectionRetry")}
-          </p>
-        </div>
+      <div className="p-6">
+        <h1 className="sr-only">{k('title')}</h1>
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('empty.error')}
+            <button type="button" className="font-semibold underline" onClick={() => { void feesQuery.refetch(); void invoicesQuery.refetch() }}>{k('empty.retry')}</button>
+          </span>
+        </InlineAlert>
       </div>
-    );
+    )
   }
 
-
-  // ── StatBand metrics (calm) ──────────────────────────────────────────────
-  const metrics: StatMetric[] = [
-    {
-      label: t("feeStructure.stats.totalStructures"),
-      value: String(kpi.totalStructures),
-      iconSignature: "finance",
-      state: "normal",
-      primary: true,
-    },
-    {
-      label: t("feeStructure.stats.autoApply"),
-      value: String(kpi.autoApplyCount),
-      iconSignature: "overview",
-      state: "normal",
-    },
-    {
-      label: t("feeStructure.stats.feeTypes"),
-      value: String(kpi.feeTypes),
-      iconSignature: "finance_receipt",
-      state: "normal",
-    },
-    {
-      label: t("feeStructure.stats.maxFee"),
-      value: formatCompact(kpi.maxFee),
-      iconSignature: "fees",
-      state: "normal",
-    },
-  ];
+  const head = (
+    <>
+      {years.length > 0 && (
+        <YearChip
+          years={years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))}
+          value={year?.yearId ?? ''}
+          onChange={(yearId) => set({ year: yearId, sel: undefined, grade: undefined })}
+          hue="gold"
+          labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
+        />
+      )}
+      <span><b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b>{year ? ` · ${k('year.for', { year: year.name })}` : ''}</span>
+      <span className="flex-1" />
+      <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {k('newFee')}
+      </button>
+    </>
+  )
 
   return (
-    <div className="p-6 space-y-5">
-      {/* Screen-reader page heading (breadcrumb names the page visually) */}
-      <h1 className="sr-only">{t("feeStructure.title")}</h1>
-
-      {/* ---- Page header (pagebar) ---- */}
-      <PageHeader
-        mode="pagebar"
-        actions={[
-          {
-            label: t("feeStructure.addFee"),
-            icon: <Plus className="h-3.5 w-3.5" />,
-            primary: true,
-            onClick: () => setShowForm(true),
-          },
-        ]}
+    <div className="flex flex-col gap-5 p-6">
+      <h1 className="sr-only">{k('title')}</h1>
+      <FeesBand
+        view={view}
+        search={search}
+        head={head}
+        money={money}
+        short={short}
+        gradeLabel={gradeLabel}
+        loading={!ready}
+        onGrade={(grade) => set({ grade: search.grade === grade ? undefined : grade, sel: undefined })}
+        onFlag={(flag: FeeFlag) => set({ flag: search.flag === flag ? undefined : flag, q: undefined, sel: undefined, type: undefined, grade: undefined })}
       />
 
-      {/* Info Banner */}
-      <FinanceInfoBanner
-        variant="info"
-        message={t("feeStructure.autoApplyBanner")}
-      />
-
-      {/* ---- StatBand — KPI summary ---- */}
-      <StatBand metrics={metrics} ariaLabel={t("feeStructure.kpi.region")} />
-
-      {/* Filter Chips */}
-      <FinanceFilterChips
-        options={[
-          { label: t("feeStructure.filters.all"), value: "" },
-          { label: t("feeStructure.filters.active"), value: "active" },
-          { label: t("feeStructure.filters.inactive"), value: "inactive" },
-        ]}
-        value={activeFilter}
-        onChange={(v) => setActiveFilter(v as "" | "active" | "inactive")}
-        accentColor="#7F77DD"
-      />
-
-      {/* List */}
-      <FeeStructureList
-        feeStructures={filteredFeeStructures}
-        isLoading={isLoading}
-        isFetching={isFetching}
-        serverPagination={serverPagination}
-        onEdit={(fee) => setEditingFee(fee)}
-        onDelete={(fee) => setDeletingFee(fee)}
-      />
-
-      {/* Create form modal */}
-      {showForm && (
-        <FeeStructureForm
-          academicYears={academicYears}
-          gradeOptions={gradeOptions}
-          onSubmit={handleCreate}
-          onClose={() => setShowForm(false)}
-          isSubmitting={createMutation.isPending}
-          currency={settings.currency}
-          calendarSystem={settings.calendarSystem}
-          enableDualDateDisplay={settings.enableDualDateDisplay}
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchPill className="w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
+        <PillSelect
+          label={k('toolbar.type')}
+          value={search.type ?? ''}
+          active={!!search.type}
+          options={[{ value: '', label: k('toolbar.anyType') }, ...FEE_GROUPS.map((g) => ({ value: g, label: k(`groups.${g}`) }))]}
+          onChange={(v) => set({ type: (v || undefined) as FeesSearch['type'], sel: undefined })}
         />
+        <PillSelect
+          label={k('toolbar.grade')}
+          value={search.grade ?? ''}
+          active={!!search.grade}
+          options={[{ value: '', label: k('toolbar.anyGrade') }, ...gradeCodes.map((g) => ({ value: g, label: gradeLabel(g) }))]}
+          onChange={(v) => set({ grade: v || undefined, sel: undefined })}
+        />
+        <span className="flex-1" />
+        <Tabs
+          variant="segmented"
+          aria-label={k('toolbar.view')}
+          value={search.view ?? 'list'}
+          onChange={(v) => set({ view: v === 'sheet' ? 'sheet' : undefined, sel: undefined })}
+          tabs={[{ id: 'list', label: k('toolbar.byFee') }, { id: 'sheet', label: k('toolbar.sheet') }]}
+        />
+      </div>
+
+      {search.view === 'sheet' ? (
+        ready ? (
+          <FeesSheet view={view} grades={gradeCodes} per={per} onPer={(p) => set({ per: p === 'year' ? undefined : p })} gradeLabel={gradeLabel} money={money} selectedGrade={search.grade} onPrint={printSheet} />
+        ) : (
+          <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
+        )
+      ) : (
+      <>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label={k('chips.label')} className="flex flex-wrap gap-2">
+          {FEE_CHIPS.map((c) => {
+            const on = !searching && !search.flag && chip === c
+            return (
+              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ chip: c === 'in_use' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? view.chips[c] : '—'}</b>
+              </button>
+            )
+          })}
+        </div>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>
+      </div>
+
+      {!ready ? (
+        <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
+      ) : (
+        <div className={cn(selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
+          <FeesList
+            groups={view.groups}
+            grades={gradeCodes}
+            calendar={calendar}
+            lang={lang}
+            money={money}
+            short={short}
+            gradeLabel={gradeLabel}
+            selectedId={search.sel}
+            compact={!!selected}
+            onOpen={(row) => set({ sel: row.fee.id })}
+            emptyText={view.all.length === 0 ? k('empty.none', { year: year?.name ?? '' }) : k('empty.filtered')}
+            onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, type: undefined, chip: 'all' }) : undefined}
+          />
+          {selected && (
+            <div className="xl:sticky xl:top-4">
+              <FeeQuickLook
+                key={selected.fee.id}
+                row={selected}
+                schoolId={schoolId}
+                grades={gradeCodes}
+                agreements={agreementsFor(selected)}
+                calendar={calendar}
+                lang={lang}
+                money={money}
+                gradeLabel={gradeLabel}
+                onClose={() => set({ sel: undefined })}
+                returnFocus={() => focusRow(selected.fee.id)}
+                onAction={(a) => (a === 'edit' || a === 'price' ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: selected.fee.id } }) : setAction({ row: selected, action: a }))}
+              />
+            </div>
+          )}
+        </div>
+      )}
+      </>
       )}
 
-      {/* Edit form modal */}
-      {editingFee && (
-        <FeeStructureForm
-          feeStructure={editingFee}
-          academicYears={academicYears}
-          gradeOptions={editGradeOptions}
-          onSubmit={handleUpdate}
-          onClose={() => setEditingFee(null)}
-          isSubmitting={updateMutation.isPending}
-          currency={settings.currency}
-          calendarSystem={settings.calendarSystem}
-          enableDualDateDisplay={settings.enableDualDateDisplay}
-        />
-      )}
-
-      {/* Styled delete confirmation dialog */}
-      {deletingFee && (
-        <DeleteConfirmDialog
-          feeName={deletingFee.name}
-          isPending={deleteMutation.isPending}
-          onConfirm={handleDelete}
-          onCancel={() => setDeletingFee(null)}
+      {action && (
+        <FeeActionDialog
+          row={action.row}
+          action={action.action}
+          schoolId={schoolId}
+          money={money}
+          onClose={() => setAction(null)}
+          onDone={() => {
+            setAction(null)
+            if (action.action === 'delete') set({ sel: undefined })
+          }}
         />
       )}
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Delete Confirm Dialog                                              */
-/* ------------------------------------------------------------------ */
-
-function DeleteConfirmDialog({
-  feeName,
-  isPending,
-  onConfirm,
-  onCancel,
-}: {
-  feeName: string;
-  isPending: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const { t } = useTranslation("payments");
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isPending) onCancel();
-    },
-    [onCancel, isPending],
-  );
-
-  useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
-
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget && !isPending) onCancel();
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]"
-      onClick={handleBackdropClick}
-    >
-      <div
-        className="w-full max-w-sm mx-4 p-6 bg-[rgb(var(--background-primary))] rounded-2xl shadow-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delete-fee-title"
-      >
-        {/* Warning icon */}
-        <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]">
-          <AlertTriangle className="w-6 h-6 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]" />
-        </div>
-
-        <h3
-          id="delete-fee-title"
-          className="text-lg font-semibold text-[rgb(var(--text-primary))] text-center"
-        >
-          {t("feeStructure.deleteTitle")}
-        </h3>
-
-        <p className="text-sm text-[rgb(var(--text-tertiary))] mt-2 text-center">
-          {t("feeStructure.deleteMessage", { feeName })}
-        </p>
-
-        <div className="flex gap-3 mt-6">
-          <Button
-            variant="outline"
-            onClick={onCancel}
-            disabled={isPending}
-            className="flex-1"
-          >
-            {t("actions.cancel")}
-          </Button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isPending}
-            className="flex-1 py-2 rounded-xl bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending
-              ? t("feeStructure.deleting")
-              : t("feeStructure.confirmDelete")}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  )
 }

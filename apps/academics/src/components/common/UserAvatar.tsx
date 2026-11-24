@@ -1,29 +1,25 @@
 /**
  * UserAvatar Component
  *
- * Unified avatar component with DiceBear integration and initials fallback.
- * Students use 'avataaars' style, staff use 'lorelei' style.
+ * Unified avatar component: a picture from the same-origin avatar route, seeded by an opaque id,
+ * with an initials fallback. Students use 'adventurer', staff use 'lorelei'.
+ * Without an id (or seed) it shows initials; a name never seeds an avatar.
  */
 
 import { useState } from 'react'
-import { getStudentAvatar, getStaffAvatar } from '../../lib/avatar'
+import { avatarUrl as buildAvatarUrl } from '@edforge/ui/avatar'
 
 interface UserAvatarProps {
   userId: string
   userName: string
   role?: 'student' | 'staff'
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
-  /**
-   * Explicit avatar seed. Overrides the role-default seed (student → userId,
-   * staff → userName). Use a collision-resistant value for guardians, whose
-   * `guardianId` is optional and whose names repeat within an archetype
-   * (e.g. `${guardianId ?? firstName + '|' + lastName + '|' + relationship}`).
-   */
+  /** Explicit avatar id (a UUID). Overrides `userId`. Never a name. */
   seed?: string
 }
 
-const SIZES = { sm: 24, md: 32, lg: 40 }
+const SIZES = { sm: 24, md: 32, lg: 40, xl: 56 }
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/)
@@ -48,15 +44,13 @@ function getInitialsBgColor(name: string): string {
 }
 
 export function UserAvatar({ userId, userName, role = 'student', size = 'md', className = '', seed }: UserAvatarProps) {
-  const [imgError, setImgError] = useState(false)
+  const [failedUrl, setFailedUrl] = useState<string>()
   const px = SIZES[size]
-  const avatarUrl = role === 'staff'
-    ? getStaffAvatar(seed ?? userName, { size: px })
-    : getStudentAvatar(seed ?? userId, { size: px })
+  const avatarUrl = buildAvatarUrl(role === 'staff' ? 'staff' : 'student', seed || userId)
   const initials = getInitials(userName)
   const bgColor = getInitialsBgColor(userName)
 
-  if (imgError || !avatarUrl) {
+  if (!avatarUrl || failedUrl === avatarUrl) {
     return (
       <div
         // allow-presentation-style: avatar font-size scales with the px size prop
@@ -75,7 +69,9 @@ export function UserAvatar({ userId, userName, role = 'student', size = 'md', cl
       alt={userName}
       className={`rounded-full flex-shrink-0 ${className}`}
       style={{ width: px, height: px }}
-      onError={() => setImgError(true)}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailedUrl(avatarUrl)}
     />
   )
 }

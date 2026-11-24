@@ -3,16 +3,19 @@
  *
  * PageHeader (pagebar, date-only — People isn't academic-year scoped, with the
  * ⑧ AttentionCorner pill in the attention slot) → StatBand → WidgetCard grid.
- * Signals derive from the same live `useStaffList` data the page already
- * renders (header-zone-spec §7b): unassigned-department (warn, Capacity) and
- * no-system-access (info, Data quality) — both auto-resolve as records are
- * fixed. Reuses the inline StaffRow/BarRow bodies, framed by WidgetCard.
+ * Total, System access, the employment-type bars and the no-system-access
+ * signal (info, Data quality) come from `GET /staff/summary`, the school's
+ * whole staff. Teachers, Support, departments and the unassigned-department
+ * signal (warn, Capacity) have no summary field and count the loaded
+ * `useStaffList` roster. Signals auto-resolve as records are fixed. Reuses
+ * the inline StaffRow/BarRow bodies, framed by WidgetCard.
  */
 
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Users, UserPlus, ChevronRight } from 'lucide-react'
 import {
+  Avatar,
   AttentionCorner,
   AttentionCornerPill,
   AttentionCornerShade,
@@ -26,15 +29,16 @@ import {
   WidgetCard,
   WidgetErrorBoundaryV2,
 } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 
-import { useStaffList } from '../hooks'
+import { useStaffList, useStaffSummary } from '../hooks'
 import { useModalState } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
-import { getStaffAvatar } from '../lib/avatar'
 import { StaffRoleChip } from '../components/staff/StaffRoleChip'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
+import { ACCESS_LABEL_KEY, staffAccessOf } from '../lib/staff-access'
 import { CreateUserModal } from '../components/staff'
 
 // ============================================================================
@@ -57,34 +61,23 @@ export function Overview() {
   const schoolId = useActiveSchoolId()
   const modal = useModalState()
 
-  const { items: staff, isLoading } = useStaffList(
+  const { items: staff, isLoading, hasMore } = useStaffList(
     schoolId ? { schoolId } : undefined,
   )
+  const { data: summary } = useStaffSummary(schoolId)
 
   const goStaff = () => navigate({ to: '/staff' as string })
 
-  // Derived stats
   const stats = useMemo(() => {
     const teachers = staff.filter((s) => s.role === 'teacher')
-    const principals = staff.filter(
-      (s) => s.role === 'principal' || s.role === 'vice_principal',
-    )
     const support = staff.filter(
       (s) =>
         s.role === 'support_staff' ||
         s.role === 'admin_staff' ||
         s.role === 'it_staff',
     )
-    const withAccess = staff.filter((s) => !!s.userId)
-    const noAccess = staff.length - withAccess.length
     const unassigned = staff.filter((s) => !s.departmentName).length
 
-    // Employment type counts
-    const fullTime = staff.filter((s) => s.employmentStatus === 'active').length
-    const contract = staff.filter((s) => s.employmentStatus === 'on_leave').length
-    const partTime = staff.length - fullTime - contract
-
-    // Department breakdown
     const deptMap = new Map<string, number>()
     for (const s of staff) {
       const dept = s.departmentName || t('common.unassigned')
@@ -93,19 +86,16 @@ export function Overview() {
     const departments = Array.from(deptMap.entries()).sort((a, b) => b[1] - a[1])
 
     return {
-      total: staff.length,
       teachers: teachers.length,
-      principals: principals.length,
       support: support.length,
-      withAccess: withAccess.length,
-      noAccess,
       unassigned,
-      fullTime,
-      contract,
-      partTime,
       departments,
     }
   }, [staff, t])
+  const more = hasMore ? '+' : ''
+  const total = summary?.total ?? 0
+  const noAccess = summary?.byAccessStatus.none ?? 0
+  const activeStaff = summary?.byEmploymentStatus.active ?? 0
 
   // Activity feed — derive from staff creation dates
   const activityFeed = useMemo(() => {
@@ -132,64 +122,66 @@ export function Overview() {
   }, [staff, t])
 
   // ── ⑧ Attention Corner signals (spec §7b) ─────────────────────────────────
-  // Derived from the same staff query on every render, so assigning the
-  // department or provisioning access auto-resolves the signal. `[]` while
-  // the query loads.
+  // Derived on every render (department from the roster, access from the
+  // summary), so assigning the department or provisioning access
+  // auto-resolves the signal. None while the data loads.
   const { acked, ack, unack } = useSignalAcks()
   const signals: Signal[] = []
-  if (!isLoading) {
-    if (stats.unassigned > 0) {
-      signals.push({
-        id: 'people.unassignedDepartment',
-        severity: 'warn',
-        domain: t('headerZone.domains.capacity'),
-        title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
-        description: t('overview.signals.unassignedDescription'),
-        fix: { label: t('overview.signals.openDirectory'), onAction: goStaff },
-      })
-    }
-    if (stats.noAccess > 0) {
-      signals.push({
-        id: 'people.noSystemAccess',
-        severity: 'info',
-        domain: t('headerZone.domains.dataQuality'),
-        title: t('overview.signals.noAccessTitle', { count: stats.noAccess }),
-        description: t('overview.signals.noAccessDescription'),
-        fix: { label: t('overview.signals.openDirectory'), onAction: goStaff },
-      })
-    }
+  if (!isLoading && stats.unassigned > 0) {
+    signals.push({
+      id: 'people.unassignedDepartment',
+      severity: 'warn',
+      domain: t('headerZone.domains.capacity'),
+      title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
+      description: t('overview.signals.unassignedDescription'),
+      fix: { label: t('overview.signals.openDirectory'), onAction: goStaff },
+    })
+  }
+  if (noAccess > 0) {
+    signals.push({
+      id: 'people.noSystemAccess',
+      severity: 'info',
+      domain: t('headerZone.domains.dataQuality'),
+      title: t('overview.signals.noAccessTitle', { count: noAccess }),
+      description: t('overview.signals.noAccessDescription'),
+      fix: { label: t('overview.signals.openDirectory'), onAction: goStaff },
+    })
   }
 
   // ── StatBand metrics (calm; attention only via state) ────────────────────
   const metrics: StatMetric[] = [
     {
       label: t('stats.totalStaff'),
-      value: isLoading ? '—' : String(stats.total),
+      value: summary ? String(total) : '—',
       iconSignature: 'people',
       state: 'normal',
       primary: true,
-      sub: t('overview.stats.thisMonth', { count: 1 }),
+      sub: summary
+        ? activeStaff === total
+          ? t('stats.tags.allActive')
+          : t('stats.tags.activeCount', { count: activeStaff })
+        : undefined,
     },
     {
       label: t('stats.activeTeachers'),
-      value: isLoading ? '—' : String(stats.teachers),
+      value: isLoading ? '—' : `${stats.teachers}${more}`,
       iconSignature: 'academics',
       state: 'normal',
       sub: t('overview.stats.fullTimeContract'),
     },
     {
       label: t('stats.supportStaff'),
-      value: isLoading ? '—' : String(stats.support),
+      value: isLoading ? '—' : `${stats.support}${more}`,
       iconSignature: 'staff',
       state: stats.support > 0 ? 'normal' : 'muted',
       sub: stats.support > 0 ? t('stats.tags.active') : t('overview.stats.noneOnboarded'),
     },
     {
       label: t('stats.systemAccess'),
-      value: isLoading ? '—' : String(stats.withAccess),
+      value: summary ? String(summary.byAccessStatus.active) : '—',
       iconSignature: 'security',
       state: 'normal',
-      sub: t('stats.tags.noAccess', { count: stats.noAccess }),
+      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : undefined,
     },
   ]
 
@@ -286,9 +278,9 @@ export function Overview() {
             <div className="mb-2 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-disabled))]">
               {t('overview.breakdown.employmentType')}
             </div>
-            <BarRow label={t('employmentTypes.fullTime')} value={stats.fullTime} total={stats.total} color="#D85A30" />
-            <BarRow label={t('overview.breakdown.contract')} value={stats.contract} total={stats.total} color="#EF9F27" />
-            <BarRow label={t('overview.breakdown.partTime')} value={stats.partTime} total={stats.total} color="#378ADD" />
+            <BarRow label={t('employmentTypes.fullTime')} value={summary?.byEmploymentType.full_time ?? 0} total={total} color="#D85A30" />
+            <BarRow label={t('overview.breakdown.contract')} value={summary?.byEmploymentType.contract ?? 0} total={total} color="#EF9F27" />
+            <BarRow label={t('overview.breakdown.partTime')} value={summary?.byEmploymentType.part_time ?? 0} total={total} color="#378ADD" />
 
             <div className="my-2.5 h-px bg-[rgb(var(--border-primary))]" />
 
@@ -301,7 +293,7 @@ export function Overview() {
               </div>
             ) : (
               stats.departments.slice(0, 4).map(([dept, count]) => (
-                <BarRow key={dept} label={dept} value={count} total={stats.total} color="#7F77DD" showCount />
+                <BarRow key={dept} label={dept} value={count} total={staff.length} color="#7F77DD" showCount />
               ))
             )}
           </WidgetErrorBoundaryV2>
@@ -379,18 +371,14 @@ export function Overview() {
 
 function StaffRow({ staff: s }: { staff: StaffResponseDto }) {
   const { t } = useTranslation('people')
+  const access = staffAccessOf(s)
   const roleLabel = s.role
     ? t(`roles.${getRoleI18nKey(s.role)}`, { defaultValue: s.role })
     : t('overview.activity.staffFallback')
 
   return (
     <div className="flex items-center gap-2.5 border-b border-[rgb(var(--border-primary))] py-2">
-      <img
-        src={getStaffAvatar(s.staffId)}
-        alt={`${s.firstName} ${s.lastSurname}`}
-        className="h-8 w-8 flex-shrink-0 rounded-full object-cover"
-        loading="lazy"
-      />
+      <Avatar name={`${s.firstName} ${s.lastSurname}`} src={avatarUrl('staff', s.staffId)} size="sm" className="flex-shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-[rgb(var(--text-primary))]">
           {s.firstName} {s.lastSurname}
@@ -402,8 +390,8 @@ function StaffRow({ staff: s }: { staff: StaffResponseDto }) {
       <div className="flex items-center gap-1.5">
         <StaffRoleChip role={s.role} />
         <div
-          className={`h-1.5 w-1.5 rounded-full ${s.userId ? 'bg-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--text-tertiary))]'}`}
-          title={s.userId ? t('systemAccess.active') : t('systemAccess.noAccess')}
+          className={`h-1.5 w-1.5 rounded-full ${access === 'active' ? 'bg-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--text-tertiary))]'}`}
+          title={t(ACCESS_LABEL_KEY[access])}
         />
       </div>
     </div>

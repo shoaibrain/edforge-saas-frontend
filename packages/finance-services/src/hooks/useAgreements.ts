@@ -10,21 +10,29 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type {
   Agreement,
+  AgreementDetail,
+  StudentAgreementSummary,
   AgreementVersion,
   AgreementStatus,
   CreateAgreementDto,
   ActivateAgreementDto,
   CancelAgreementDto,
+  UpdateAgreementDto,
+  AgreementListItem,
+  AgreementListSummary,
 } from '@edforge/types'
+import { drainPages } from '../utils/drain-pages'
 import {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
 } from '../services/agreements.service'
-import type { AgreementListParams } from '../services/agreements.service'
+import type { AgreementListParams, AgreementListResponse } from '../services/agreements.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 
 // ============================================================================
@@ -34,12 +42,14 @@ import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 export const agreementKeys = {
   all: ['agreements'] as const,
   lists: (schoolId: string) => [...agreementKeys.all, 'list', schoolId] as const,
-  list: (schoolId: string, status?: AgreementStatus) =>
-    [...agreementKeys.lists(schoolId), status ?? 'all'] as const,
+  list: (schoolId: string, status?: AgreementStatus, search?: string) =>
+    [...agreementKeys.lists(schoolId), status ?? 'all', search ?? ''] as const,
   detail: (schoolId: string, agreementId: string) =>
     [...agreementKeys.all, 'detail', schoolId, agreementId] as const,
   versions: (schoolId: string, agreementId: string) =>
     [...agreementKeys.all, 'versions', schoolId, agreementId] as const,
+  studentSummary: (schoolId: string, studentId: string) =>
+    [...agreementKeys.all, 'student-summary', schoolId, studentId] as const,
 }
 
 // ============================================================================
@@ -52,21 +62,23 @@ export const agreementKeys = {
  */
 export function useAgreements(
   schoolId: string,
-  filters?: { status?: AgreementStatus },
+  filters?: { status?: AgreementStatus; search?: string },
   options: { enabled?: boolean } = {},
 ) {
-  return useFinancePaginatedQuery<Agreement, { status?: AgreementStatus }>({
-    queryKey: agreementKeys.list(schoolId, filters?.status),
+  const result = useFinancePaginatedQuery<Agreement, { status?: AgreementStatus; search?: string }>({
+    queryKey: agreementKeys.list(schoolId, filters?.status, filters?.search),
     queryFn: (params) =>
       getAgreements(schoolId, params as AgreementListParams),
     filters: filters ?? {},
     limit: 50,
     enabled: (options.enabled ?? true) && !!schoolId,
   })
+  const firstPage = result.firstPage as AgreementListResponse | undefined
+  return { ...result, summary: firstPage?.summary }
 }
 
 export function useAgreement(schoolId: string, agreementId: string) {
-  return useQuery<Agreement>({
+  return useQuery<AgreementDetail>({
     queryKey: agreementKeys.detail(schoolId, agreementId),
     queryFn: () => getAgreement(schoolId, agreementId),
     enabled: !!schoolId && !!agreementId,
@@ -79,6 +91,15 @@ export function useAgreementVersions(schoolId: string, agreementId: string) {
     queryKey: agreementKeys.versions(schoolId, agreementId),
     queryFn: () => getAgreementVersions(schoolId, agreementId),
     enabled: !!schoolId && !!agreementId,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useStudentAgreementSummary(schoolId: string, studentId: string) {
+  return useQuery<StudentAgreementSummary>({
+    queryKey: agreementKeys.studentSummary(schoolId, studentId),
+    queryFn: () => getStudentAgreementSummary(studentId, schoolId),
+    enabled: !!schoolId && !!studentId,
     staleTime: 30 * 1000,
   })
 }
@@ -142,5 +163,48 @@ export function useCancelAgreement(schoolId: string) {
         queryKey: agreementKeys.versions(schoolId, agreementId),
       })
     },
+  })
+}
+
+/** Change an agreement's terms: on an active one the server writes version N+1 and supersedes it. */
+export function useUpdateAgreement(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
+    mutationFn: ({ agreementId, data }) => updateAgreement(schoolId, agreementId, data),
+    onSuccess: (result, { agreementId }) => {
+      queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })
+      for (const id of new Set([agreementId, result.id])) {
+        queryClient.invalidateQueries({ queryKey: agreementKeys.detail(schoolId, id) })
+        queryClient.invalidateQueries({ queryKey: agreementKeys.versions(schoolId, id) })
+      }
+      // Children added or taken out: their agreement summaries (account page, clash check) change too.
+      queryClient.invalidateQueries({ queryKey: [...agreementKeys.all, 'student-summary', schoolId] })
+    },
+  })
+}
+
+/**
+ * Every agreement of the school, drained page by page, with the server's
+ * counts from the first page. The Agreements page counts its band and chips
+ * from this until the backend sends a summary (edforge#1486). It sits under
+ * the list key, so every agreement mutation refreshes it.
+ */
+export function useSchoolAgreements(schoolId: string) {
+  return useQuery({
+    queryKey: [...agreementKeys.lists(schoolId), 'whole-school'] as const,
+    queryFn: async () => {
+      let summary: AgreementListSummary | undefined
+      const items = await drainPages(
+        async (cursor) => {
+          const page = await getAgreements(schoolId, { limit: 50, ...(cursor ? { cursor } : {}) })
+          if (!summary && page.summary) summary = page.summary
+          return page
+        },
+        { maxPages: 60, keyOf: (a) => a.id },
+      )
+      return { items: items as AgreementListItem[], summary }
+    },
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
   })
 }

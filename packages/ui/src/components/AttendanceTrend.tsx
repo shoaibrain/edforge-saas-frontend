@@ -48,19 +48,20 @@ export interface AttendanceTrendProps {
 // THRESHOLDS — 90%-at-risk model (matches AttendanceDonutRing)
 // ============================================================================
 
-const DANGER = '#E24B4A'
-const WARNING = '#EF9F27'
-const GOOD = '#1D9E75'
+// Crayons draw the spark, bar and caret; inks carry the value text.
+const DANGER = { mark: 'rgb(var(--crayon-red))', ink: 'rgb(var(--state-danger-fg))' }
+const WARNING = { mark: 'rgb(var(--crayon-gold))', ink: 'rgb(var(--state-warning-fg))' }
+const GOOD = { mark: 'rgb(var(--crayon-teal))', ink: 'rgb(var(--state-success-fg))' }
 
-function thresholdColor(rate: number): string {
+function thresholdTone(rate: number): { mark: string; ink: string } {
   if (rate < 80) return DANGER
   if (rate < 90) return WARNING
   return GOOD
 }
 
 const CARET: Record<AttendanceTrendDirection, { color: string; path: string; label: string }> = {
-  improving: { color: GOOD, path: 'M1 7l3.5-4 3.5 4', label: 'improving' },
-  declining: { color: DANGER, path: 'M1 3l3.5 4 3.5-4', label: 'declining' },
+  improving: { color: GOOD.mark, path: 'M1 7l3.5-4 3.5 4', label: 'improving' },
+  declining: { color: DANGER.mark, path: 'M1 3l3.5 4 3.5-4', label: 'declining' },
   stable: { color: 'rgb(var(--text-tertiary))', path: 'M1 5h7', label: 'stable' },
 }
 
@@ -111,7 +112,7 @@ export function AttendanceTrend({
     )
   }
 
-  const color = thresholdColor(effRate)
+  const tone = thresholdTone(effRate)
   const caret = trend ? CARET[trend] : null
   const ariaLabel = `Attendance ${Math.round(effRate)} percent${trend ? `, trend ${caret!.label}` : ''}`
 
@@ -123,9 +124,9 @@ export function AttendanceTrend({
       aria-label={ariaLabel}
     >
       {hasSeries ? (
-        <Spark series={clean} color={color} width={width} height={height} />
+        <Spark series={clean} color={tone.mark} width={width} height={height} />
       ) : (
-        <Bar rate={effRate} color={color} width={width} height={height} />
+        <Bar rate={effRate} color={tone.mark} width={width} height={height} />
       )}
 
       {showValue && (
@@ -133,7 +134,7 @@ export function AttendanceTrend({
           <span
             // allow-presentation-style: value color is the attendance threshold tier
             className="text-xs font-semibold tabular-nums"
-            style={{ color }}
+            style={{ color: tone.ink }}
           >
             {formatPct(effRate, locale)}
           </span>
@@ -142,7 +143,8 @@ export function AttendanceTrend({
               <path
                 d={caret.path}
                 fill="none"
-                stroke={caret.color}
+                // allow-presentation-style: SVG strokes need inline style for CSS vars
+                style={{ stroke: caret.color }}
                 strokeWidth="1.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -187,13 +189,14 @@ function Spark({
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block flex-shrink-0" aria-hidden="true">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
+          {/* allow-presentation-style: SVG paint needs inline style for CSS vars */}
+          <stop offset="0%" style={{ stopColor: color, stopOpacity: 0.28 }} />
+          <stop offset="100%" style={{ stopColor: color, stopOpacity: 0 }} />
         </linearGradient>
       </defs>
       <path d={area} fill={`url(#${gradId})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={x(series.length - 1).toFixed(1)} cy={y(series[series.length - 1]).toFixed(1)} r="2.2" fill={color} />
+      <path d={line} fill="none" style={{ stroke: color }} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={x(series.length - 1).toFixed(1)} cy={y(series[series.length - 1]).toFixed(1)} r="2.2" style={{ fill: color }} />
     </svg>
   )
 }

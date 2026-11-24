@@ -10,6 +10,8 @@
  * - /classrooms/$sectionId/edit → Section edit page
  * - /classrooms/report-card → Report card page
  * - /curriculum → Curriculum module (courses, grade levels, standards)
+ * - /curriculum/create → Add course page
+ * - /curriculum/$courseId/edit → Edit course page
  * - /students → Students module
  *
  * Legacy routes (/scheduling, /grades, /attendance, etc.) redirect to /classrooms.
@@ -27,24 +29,28 @@ import { z } from 'zod'
 import { AcademicsLayout } from './layouts/AcademicsLayout'
 import { Overview } from './routes/overview'
 import { StudentsModule } from './routes/students'
+import { parseStudentsSearch } from './lib/school/students-search'
 import { StudentProfilePage } from './routes/students/$studentId'
+import { AddStudentPage } from './components/school/students/AddStudentPage'
+import { ImportStudentsPage } from './components/school/students/ImportStudentsPage'
+import { StudentReportsPage } from './components/school/students/StudentReportsPage'
 import { TeachersModule } from './routes/teachers'
 import { EnrollmentModule } from './routes/enrollment'
-import { StudentProfilesModule } from './routes/students/profiles'
-import { IemisImport } from './components/students/iemis/IemisImport'
-import { GovernmentReportsExport } from './components/reports/GovernmentReportsExport'
 import { CalendarModule } from './routes/calendar'
-import { SectionRosterPage } from './routes/sections/roster'
-import { BulkRosteringPage } from './routes/rostering'
 import { CurriculumModule } from './routes/curriculum'
+import { parseCurriculumSearch } from './lib/school/curriculum-search'
 import { ExamsModule } from './routes/exams'
 import { ExamDetailModule } from './routes/exams/$examId'
 import { CourseDetailPage } from './routes/curriculum/$courseId'
+import { CourseCreatePage } from './routes/curriculum/create'
+import { CourseEditPage } from './routes/curriculum/$courseId.edit'
 import { ReportCardPage } from './routes/grades/report-card'
 
 // Classrooms — consolidated Scheduling + Grades + Attendance
 import { ClassroomsModule } from './routes/classrooms'
+import { parseClassroomsSearch } from './lib/school/classrooms-search'
 import { ClassroomDetailPage } from './routes/classrooms/$sectionId'
+import { parseClassroomSearch } from './lib/classroom-search'
 import { SectionCreatePage } from './routes/classrooms/create'
 import { SectionEditPage } from './routes/classrooms/$sectionId.edit'
 
@@ -76,21 +82,35 @@ const studentsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students',
     component: StudentsModule,
+    validateSearch: parseStudentsSearch,
+})
+
+const studentNewRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/new',
+    component: AddStudentPage,
+    validateSearch: (search: Record<string, unknown>) => ({
+        finish: z.string().uuid().optional().catch(undefined).parse(search.finish),
+        sibling: z.string().uuid().optional().catch(undefined).parse(search.sibling),
+    }),
+})
+
+const studentImportRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/import',
+    component: ImportStudentsPage,
+})
+
+const studentReportsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/reports',
+    component: StudentReportsPage,
 })
 
 const studentEnrollmentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/enrollment',
     component: EnrollmentModule,
-    validateSearch: (search: Record<string, unknown>) => {
-        // Backward compat: legacy deep links use ?tab=new | ?tab=records
-        let tab = search.tab
-        if (tab === 'new') tab = 'registration'
-        if (tab === 'records') tab = 'dashboard'
-        return {
-            tab: z.enum(['registration', 'dashboard']).optional().catch(undefined).parse(tab),
-        }
-    },
 })
 
 const studentProfileRoute = createRoute({
@@ -106,27 +126,31 @@ const studentProfileRoute = createRoute({
     }),
 })
 
+// Kept as a redirect so the path doesn't fall through to /students/$studentId.
 const studentProfilesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/profiles',
-    component: StudentProfilesModule,
+    beforeLoad: () => {
+        throw redirect({ to: '/students' })
+    },
 })
 
-// Phase 3.1 — IEMIS bulk import flow (PABSON pilot / Saraswati day-1).
-// Full-page route instead of a modal because import findings can span
-// 100+ rows and operators often side-by-side with the source xlsx.
+// The old register import moved into Import students.
 const studentIemisImportRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/students/import/iemis',
-    component: IemisImport,
+    beforeLoad: () => {
+        throw redirect({ to: '/students/import' })
+    },
 })
 
-// Government Reports — CEHRD IEMIS Flash I/II export (the export counterpart
-// to the IEMIS import flow). Full-page route; history + pre-flight can be long.
+// The old official-returns page moved into Students › Reports.
 const reportsGovernmentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/reports/government',
-    component: GovernmentReportsExport,
+    beforeLoad: () => {
+        throw redirect({ to: '/students/reports' })
+    },
 })
 
 // Teachers
@@ -159,19 +183,7 @@ const classroomsIndexRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/',
     component: ClassroomsModule,
-    validateSearch: (search: Record<string, unknown>) => {
-        // Backward compat: map removed tab IDs to their replacements
-        let tab = search.tab
-        if (tab === 'my-classes') tab = 'overview'
-
-        return {
-            tab: z
-                .enum(['overview', 'gradebook', 'policies', 'attendance'])
-                .optional()
-                .catch(undefined)
-                .parse(tab),
-        }
-    },
+    validateSearch: parseClassroomsSearch,
 })
 
 // Create: /classrooms/create
@@ -193,24 +205,14 @@ const classroomDetailRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/$sectionId',
     component: ClassroomDetailPage,
-    validateSearch: (search: Record<string, unknown>) => ({
-        tab: z
-            .enum(['classwork', 'people', 'progress', 'grades', 'attendance'])
-            .optional()
-            .catch(undefined)
-            .parse(search.tab),
-        view: z
-            .enum(['overview', 'gradebook', 'attendance'])
-            .optional()
-            .catch(undefined)
-            .parse(search.view),
-    }),
+    validateSearch: parseClassroomSearch,
 })
 
-// Edit: /classrooms/$sectionId/edit
+// Edit: /classrooms/$sectionId/edit. A sibling of the detail route, not its child: the edit page
+// replaces the detail page instead of rendering under it.
 const classroomEditRoute = createRoute({
-    getParentRoute: () => classroomDetailRoute,
-    path: '/edit',
+    getParentRoute: () => classroomsLayoutRoute,
+    path: '/$sectionId/edit',
     component: SectionEditPage,
 })
 
@@ -231,7 +233,7 @@ const schedulingDetailRedirectRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/scheduling/$sectionId',
     beforeLoad: ({ params }) => {
-        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: { tab: undefined, view: undefined } })
+        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: {} })
     },
     component: () => null,
 })
@@ -338,18 +340,22 @@ const standardsRedirectRoute = createRoute({
     component: () => null,
 })
 
-// Section roster management
-const sectionRosterRoute = createRoute({
+const sectionRosterRedirectRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/sections/$sectionId/roster',
-    component: SectionRosterPage,
+    beforeLoad: ({ params }) => {
+        throw redirect({ to: '/classrooms/$sectionId', params: { sectionId: params.sectionId }, search: { tab: 'people' } })
+    },
+    component: () => null,
 })
 
-// Bulk rostering matrix
-const rosteringRoute = createRoute({
+const rosteringRedirectRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/rostering',
-    component: BulkRosteringPage,
+    beforeLoad: () => {
+        throw redirect({ to: '/classrooms', search: { tab: undefined } })
+    },
+    component: () => null,
 })
 
 // Curriculum - Consolidated view of courses, grade levels, and standards
@@ -357,13 +363,7 @@ const curriculumRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/curriculum',
     component: CurriculumModule,
-    validateSearch: (search: Record<string, unknown>) => ({
-        tab: z
-            .enum(['courses', 'grade-levels', 'standards'])
-            .optional()
-            .catch(undefined)
-            .parse(search.tab),
-    }),
+    validateSearch: parseCurriculumSearch,
 })
 
 // Course detail - individual course view
@@ -380,6 +380,20 @@ const courseDetailRoute = createRoute({
     }),
 })
 
+// Add course - full page (replaces the drawer's create mode)
+const courseCreateRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/curriculum/create',
+    component: CourseCreatePage,
+})
+
+// Edit course - full page (replaces the drawer's edit mode)
+const courseEditRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/curriculum/$courseId/edit',
+    component: CourseEditPage,
+})
+
 // ============================================================================
 // ROUTE TREE
 // ============================================================================
@@ -387,6 +401,9 @@ const courseDetailRoute = createRoute({
 const routeTree = rootRoute.addChildren([
     indexRoute,
     studentsRoute,
+    studentNewRoute,
+    studentImportRoute,
+    studentReportsRoute,
     studentEnrollmentRoute,
     studentProfileRoute,
     studentProfilesRoute,
@@ -399,9 +416,8 @@ const routeTree = rootRoute.addChildren([
         classroomsIndexRoute,
         classroomsCreateRoute,
         reportCardRoute,
-        classroomDetailRoute.addChildren([
-            classroomEditRoute,
-        ]),
+        classroomEditRoute,
+        classroomDetailRoute,
     ]),
     // Legacy redirects
     schedulingRedirectRoute,
@@ -418,11 +434,13 @@ const routeTree = rootRoute.addChildren([
     gradeLevelsRedirectRoute,
     coursesRedirectRoute,
     standardsRedirectRoute,
+    sectionRosterRedirectRoute,
+    rosteringRedirectRoute,
     // Other routes
-    sectionRosterRoute,
-    rosteringRoute,
     curriculumRoute,
+    courseCreateRoute,
     courseDetailRoute,
+    courseEditRoute,
 ])
 
 /**

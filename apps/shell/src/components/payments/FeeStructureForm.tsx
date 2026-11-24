@@ -11,6 +11,7 @@ import type { FeeStructure, FeeType, FeeFrequency, TaxType } from '@edforge/type
 import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import { X } from 'lucide-react'
+import { schoolToday } from '@edforge/date-utils'
 
 const FEE_TYPES: FeeType[] = [
   'tuition', 'admission', 'exam', 'transport', 'library',
@@ -80,7 +81,7 @@ export function FeeStructureForm({
           taxRate: 0,
           taxType: 'none',
           amount: 0,
-          effectiveFrom: new Date().toISOString().split('T')[0],
+          effectiveFrom: schoolToday(),
           academicYear,
         },
   })

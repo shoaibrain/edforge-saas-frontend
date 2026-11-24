@@ -1,0 +1,275 @@
+/**
+ * The student quick look beside the roster (?sel=<id>): who the child is, a
+ * one-line re-admission or duplicate note, the family (primary guardian with
+ * call and message, the other guardians as stacked avatars linking to the
+ * profile's Family tab, linked siblings) and this year. Esc closes it and
+ * returns focus to the row.
+ */
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
+import { AlertTriangle, ChevronRight, MessageSquare, MoreHorizontal, Phone, X } from 'lucide-react'
+import { cn } from '@edforge/ui'
+import type { StudentResponseDto } from '@aibrains/shared-types'
+import { useStudent } from '../../../hooks/useStudents'
+import { backendPending } from '../../../lib/backend-pending'
+import { longDate } from '../../../lib/school-date'
+import { ageOn, attendanceBand, guardianStack, initials, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
+import { UserAvatar } from '../../common/UserAvatar'
+import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
+import { ICON_BUTTON } from '../classrooms/styles'
+import { gradeName } from '../curriculum/labels'
+import type { ClassroomRef } from './useStudentsData'
+
+type Translate = (key: string, values?: Record<string, unknown>) => string
+
+export type StudentAction = 'change_grade' | 'transfer_out' | 'withdraw'
+
+const BUTTON = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const OUTLINE = cn(BUTTON, 'border border-[rgb(var(--border-primary)/0.5)] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')
+const GHOST = cn(BUTTON, 'text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]')
+const AV = 'grid h-6 w-6 place-items-center rounded-full text-2xs font-bold ring-2 ring-[rgb(var(--background-secondary))]'
+const HUES = ['bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]']
+
+const STATUS_BADGE = {
+  active: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  pending: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  suspended: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
+  left: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+} as const
+
+function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2.5 border-b border-[rgb(var(--border-secondary))] px-5 py-4">
+      <div className="flex items-center gap-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{title}</h3>
+        <span className="flex-1" />
+        {aside}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function Line({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 text-sm">
+      <span className="text-[rgb(var(--text-secondary))]">{label}</span>
+      <b className="text-right font-semibold text-[rgb(var(--text-primary))]">{children}</b>
+    </div>
+  )
+}
+
+export function StudentQuickLook({
+  student,
+  t,
+  today,
+  calendarSystem,
+  rate,
+  classrooms,
+  duplicate,
+  siblings,
+  otherNumber,
+  canEdit,
+  onAction,
+  onClose,
+}: {
+  student: StudentResponseDto
+  t: Translate
+  today: string
+  calendarSystem: string
+  rate: number | undefined
+  classrooms: readonly ClassroomRef[] | undefined
+  duplicate: DuplicateMatch | undefined
+  siblings: readonly StudentResponseDto[]
+  otherNumber: string | null
+  canEdit: boolean
+  onAction: (action: StudentAction) => void
+  onClose: () => void
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    heading.current?.focus()
+  }, [student.studentId])
+  const full = useStudent({ studentId: student.studentId })
+  const person = full.data ?? student
+  const primary = primaryGuardian(person)
+  const stack = guardianStack(person)
+  const total = (person.guardians ?? []).length
+  const own = (primary as { phone?: string } | null)?.phone
+  const backup = own ? null : (person.guardians ?? []).find((g) => g !== primary && (g as { phone?: string }).phone) ?? null
+  const phone = own || (backup as { phone?: string } | null)?.phone
+  const caller = backup ?? primary
+  const name = student.fullName || `${student.firstName} ${student.lastName}`
+  const age = ageOn(student.dateOfBirth, today)
+  const group = statusGroup(student.status)
+  const band = attendanceBand(rate)
+  const params = { studentId: student.studentId }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return
+    e.stopPropagation()
+    onClose()
+  }
+  const gender = student.gender ? t(`school.students.gender.${student.gender}`) : null
+
+  return (
+    <aside
+      id="student-quick-look"
+      aria-labelledby="student-quick-look-name"
+      onKeyDown={onKeyDown}
+      className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg xl:max-h-[calc(100vh-var(--shell-topbar-h,4rem)-3rem)] xl:overflow-y-auto"
+    >
+      <div className="flex items-start gap-3.5 border-b border-[rgb(var(--border-secondary))] px-5 pb-4 pt-5">
+        <UserAvatar userId={student.studentId} userName={name} role="student" size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 id="student-quick-look-name" ref={heading} tabIndex={-1} className="text-lg font-bold text-[rgb(var(--text-primary))] !outline-none">
+            {name}
+          </h2>
+          <span className="truncate text-sm text-[rgb(var(--text-tertiary))]">
+            {[student.studentNumber, gender, age === null ? null : t('school.students.ql.age', { count: age })].filter(Boolean).join(' · ')}
+          </span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(student.currentGradeLevel, t)}</span>
+            <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_BADGE[group])}>{t(`school.students.status.${group}`)}</span>
+          </span>
+        </div>
+        <button type="button" onClick={onClose} aria-label={t('school.students.ql.close')} className={ICON_BUTTON}>
+          <X className="h-4.5 w-4.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      {duplicate && (
+        <div className="mx-5 mt-3 flex items-center gap-2 rounded-full bg-[rgb(var(--state-warning-bg))] px-3 py-1.5 text-xs text-[rgb(var(--state-warning-fg))]" role="note">
+          <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">
+            <b>{duplicate.readmitted ? t('school.students.ql.readmitted') : t('school.students.ql.duplicate')}</b> {otherNumber ? t('school.students.ql.matches', { id: otherNumber }) : ''}
+          </span>
+          <button type="button" className="font-bold underline-offset-2 hover:underline" onClick={() => backendPending(t('school.students.ql.merge'), ['POST /academics/schools/:s/years/:y/students/:id/re-enroll · merge records, test flag (edforge#1258)'], { everyClick: true })}>
+            {t('school.students.ql.merge')}
+          </button>
+        </div>
+      )}
+
+      <Block
+        title={t('school.students.ql.family')}
+        aside={
+          total > 0 ? (
+            <Link
+              to="/students/$studentId"
+              params={params}
+              search={{ tab: 'family' }}
+              aria-label={t('school.students.ql.allGuardians', { count: total })}
+              className="inline-flex h-8 items-center rounded-full bg-[rgb(var(--background-primary))] pl-1 pr-2 text-xs text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]"
+            >
+              <span className="flex -space-x-2" aria-hidden="true">
+                {stack.shown.map((g, i) => (
+                  <span key={`${g.firstName}-${i}`} className={cn(AV, HUES.at(i % HUES.length))}>{initials(g)}</span>
+                ))}
+              </span>
+              <b className="ml-2 font-semibold text-[rgb(var(--text-primary))]">{t('school.students.ql.guardianCount', { count: total })}</b>
+              <ChevronRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : undefined
+        }
+      >
+        {primary ? (
+          <div className="flex items-start gap-3 rounded-xl bg-[rgb(var(--background-primary))] p-3">
+            <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-full text-sm font-bold', HUES.at(0))} aria-hidden="true">{initials(primary)}</span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-sm">
+                <b className="font-semibold text-[rgb(var(--text-primary))]">{primary.firstName} {primary.lastName}</b>{' '}
+                <span className="text-xs text-[rgb(var(--text-tertiary))]">{relationship(primary.relationship, t)}</span>
+              </span>
+              <span className={cn('text-sm tabular-nums', phone ? 'text-[rgb(var(--text-secondary))]' : 'text-xs font-semibold text-[rgb(var(--state-warning-fg))]')}>
+                {full.isLoading ? '…' : backup && phone ? t('school.students.ql.phoneVia', { phone, name: `${backup.firstName} ${backup.lastName}`, relationship: relationship(backup.relationship, t) }) : phone || t('school.students.ql.noPhone')}
+              </span>
+              <span className="mt-1 flex flex-wrap gap-1.5">
+                <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-teal-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.students.ql.primaryEmergency')}</span>
+                {primary.canPickup !== false && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.ql.pickup')}</span>}
+                <GuardianContactMarker guardian={primary} />
+                {backup && phone && <GuardianContactMarker guardian={backup} />}
+              </span>
+            </div>
+            <div className="flex gap-1">
+              {phone && (
+                <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} aria-label={t('school.students.ql.call', { name: `${caller?.firstName ?? ''} ${caller?.lastName ?? ''}` })} className={ICON_BUTTON}>
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+              <button
+                type="button"
+                aria-label={t('school.students.ql.message', { name: `${primary.firstName} ${primary.lastName}` })}
+                className={ICON_BUTTON}
+                onClick={() => backendPending(t('school.students.ql.messageTitle'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })}
+              >
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.ql.noGuardian')}</p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="min-w-0 flex-1 text-[rgb(var(--text-tertiary))]">
+            {siblings.length > 0 ? t('school.students.ql.siblings', { names: siblings.map((s) => `${s.firstName} (${gradeName(s.currentGradeLevel, t)})`).join(', ') }) : t('school.students.ql.noSiblings')}
+          </span>
+          <Link to="/students/$studentId" params={params} search={{ tab: 'family' }} className="font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+            {t('school.students.ql.openFamily')}
+          </Link>
+        </div>
+      </Block>
+
+      <Block title={t('school.students.ql.thisYear')}>
+        <Line label={t('school.students.col.attendance')}>
+          {rate === undefined ? '—' : `${Math.round(rate)}%`}
+          {band !== 'none' && <span className="ml-1.5 text-xs font-medium text-[rgb(var(--text-tertiary))]">{t(`school.students.band.${band}`)}</span>}
+        </Line>
+        <Line label={t('school.students.col.classrooms')}>
+          {classrooms === undefined ? '…' : classrooms.length === 0 ? t('school.students.noClassroom') : classrooms.map((c) => c.title).join(', ')}
+        </Line>
+        {student.enrollmentDate && <Line label={t('school.students.ql.enrolled')}>{longDate(student.enrollmentDate, calendarSystem)}</Line>}
+        <Line label={t('school.students.ql.reportingId')}>{student.emisStudentId || <span className="font-medium text-[rgb(var(--text-tertiary))]">{t('school.students.ql.notIssued')}</span>}</Line>
+      </Block>
+
+      <div className="flex items-center gap-2 px-5 py-4">
+        <Link to="/students/$studentId" params={params} search={{ tab: undefined }} className={OUTLINE}>
+          {t('school.students.ql.openProfile')}
+        </Link>
+        {canEdit && (
+          <Link to="/students/$studentId" params={params} search={{ tab: 'profile' }} className={GHOST}>
+            {t('school.students.ql.edit')}
+          </Link>
+        )}
+        <span className="flex-1" />
+        {canEdit && group !== 'left' && (
+          <Menu as="div" className="relative">
+            <MenuButton aria-label={t('school.students.ql.more', { name })} className={ICON_BUTTON}>
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </MenuButton>
+            <MenuItems anchor="top end" className="z-50 flex min-w-48 flex-col gap-0.5 rounded-xl bg-[rgb(var(--background-secondary))] p-1.5 shadow-lg ring-1 ring-[rgb(var(--border-primary)/0.3)] focus:outline-none">
+              {(['change_grade', 'transfer_out', 'withdraw'] as const).map((a) => (
+                <MenuItem key={a}>
+                  <button
+                    type="button"
+                    onClick={() => onAction(a)}
+                    className={cn(
+                      'flex h-9 items-center rounded-lg px-2.5 text-left text-sm data-[focus]:bg-[rgb(var(--background-tertiary))]',
+                      a === 'withdraw' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]',
+                    )}
+                  >
+                    {t(`school.students.action.${a}`)}
+                  </button>
+                </MenuItem>
+              ))}
+            </MenuItems>
+          </Menu>
+        )}
+      </div>
+    </aside>
+  )
+}
+
+function relationship(r: string, t: Translate): string {
+  const label = t(`school.students.relationship.${r}`)
+  return label === `school.students.relationship.${r}` ? r : label
+}

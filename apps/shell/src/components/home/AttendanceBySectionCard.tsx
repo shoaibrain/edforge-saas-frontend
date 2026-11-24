@@ -41,7 +41,7 @@ interface AttendanceBySectionCardProps {
 
 // Ticket 2.2: color coding for attendance rate
 function getRateColor(rate: number): string {
-  if (rate >= 90) return '#1D9E75'
+  if (rate >= 90) return 'rgb(var(--state-success-fg))'
   if (rate >= 75) return 'rgb(var(--state-warning-fg))'
   return 'rgb(var(--state-danger-fg))'
 }
@@ -108,7 +108,7 @@ export function AttendanceBySectionCard({
       navigate({
         to: '/academics/$',
         params: { _splat: `classrooms/${sectionId}` },
-        search: { tab: 'progress', view: 'attendance' },
+        search: { tab: 'progress', mode: 'attendance' },
       })
     },
     [navigate],
@@ -157,7 +157,7 @@ export function AttendanceBySectionCard({
           </p>
           <a
             href="/settings/organization"
-            className="text-xs font-medium transition-opacity hover:opacity-80 text-[#1D9E75]"
+            className="text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
           >
             {t('homeV2.attendance.setupAcademicYear')}
           </a>
@@ -232,7 +232,7 @@ export function AttendanceBySectionCard({
                     tabIndex={0}
                     role="link"
                     style={{ cursor: 'pointer' }}
-                    className="transition-colors hover:bg-[rgb(var(--background-tertiary))] focus-visible:bg-[rgb(var(--background-tertiary))] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1D9E75]"
+                    className="transition-colors hover:bg-[rgb(var(--background-tertiary))] focus-visible:bg-[rgb(var(--background-tertiary))] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[rgb(var(--border-focus))]"
                   >
                     <td
                       className="py-2.5 px-2"

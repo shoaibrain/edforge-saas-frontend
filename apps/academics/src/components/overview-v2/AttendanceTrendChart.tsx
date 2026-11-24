@@ -20,7 +20,6 @@ import {
 import { ArrowRight } from 'lucide-react'
 import { useV2ChartColors } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useAppStore } from '../../stores/app.store'
 import type { AttendanceTrendPoint } from '../../hooks/useAcademicsOverview'
 
 const THRESHOLD = 80
@@ -101,8 +100,7 @@ export function AttendanceTrendChart({
   bare,
 }: AttendanceTrendChartProps) {
   const { t } = useTranslation('academics')
-  const resolvedTheme = useAppStore((s) => s.theme) === 'dark' ? 'dark' : 'light'
-  const colors = useV2ChartColors(resolvedTheme as 'dark' | 'light')
+  const colors = useV2ChartColors()
 
   const srSummary = useMemo(() => {
     if (!summary || chartData.length === 0) return t('moduleOverview.attendanceTrend.srNoData')
@@ -117,15 +115,15 @@ export function AttendanceTrendChart({
   const legend = (
     <div className="flex items-center gap-4">
       <div className="flex items-center gap-1.5">
-        <div className="rounded-sm w-2 h-0.5 bg-[rgb(var(--accent-enrollment))]" />
+        <div className="rounded-sm w-2 h-0.5 bg-[rgb(var(--crayon-teal))]" />
         <span className="text-xs text-[rgb(var(--text-disabled))]">{t('moduleOverview.attendanceTrend.actual')}</span>
       </div>
       <div className="flex items-center gap-1.5">
-        <div style={{ width: 8, height: 0, borderTop: '1px dashed rgba(239, 159, 39, 0.6)' }} />
+        <div style={{ width: 8, height: 0, borderTop: `1px dashed ${colors.threshold}` }} />
         <span className="text-xs text-[rgb(var(--text-disabled))]">{t('moduleOverview.attendanceTrend.target', { value: THRESHOLD })}</span>
       </div>
       {summary && (
-        <span className="text-xs font-semibold text-[rgb(var(--accent-enrollment-text))]">
+        <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">
           {t('moduleOverview.attendanceTrend.average', { value: summary.avg.toFixed(1) })}
         </span>
       )}

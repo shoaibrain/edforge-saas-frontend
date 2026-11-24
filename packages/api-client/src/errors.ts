@@ -1,0 +1,78 @@
+/**
+ * Reader for the backend error envelope, shared by every app.
+ *
+ * Errors cross the wire as
+ *   { statusCode, errorCode, code?, message, errors?, details?, ...payload, timestamp, requestId, path }
+ * `code` is the domain code the service threw (`INVALID_EMPLOYMENT_TRANSITION`, …) and the
+ * payload keys (`allowed`, `params`, `meta`, `fields`, …) sit at the top level. `errorCode` is
+ * only the HTTP status name: never branch on it.
+ *
+ * This module has no side effects, so apps that keep their own axios instance can import it.
+ */
+
+export interface ApiErrorInfo {
+  /** HTTP status, or undefined for a network error. */
+  status?: number
+  /** Domain error code, when the server sent one. */
+  code?: string
+  /** The server's message, or the transport error's message. */
+  message: string
+  /** Every top-level body key other than the envelope's own. */
+  payload: Record<string, unknown>
+}
+
+const ENVELOPE_KEYS = new Set(['statusCode', 'errorCode', 'code', 'message', 'error', 'timestamp', 'requestId', 'path'])
+
+interface ErrorLike {
+  message?: unknown
+  response?: { status?: unknown; data?: unknown }
+}
+
+function messageOf(value: unknown): string | undefined {
+  if (typeof value === 'string' && value.trim() !== '') return value
+  if (Array.isArray(value)) {
+    const first = value.find((v) => typeof v === 'string' && v.trim() !== '')
+    if (typeof first === 'string') return first
+  }
+  return undefined
+}
+
+export function readApiError(err: unknown): ApiErrorInfo {
+  const e = (err ?? {}) as ErrorLike
+  const status = typeof e.response?.status === 'number' ? e.response.status : undefined
+  const data = e.response?.data && typeof e.response.data === 'object' ? (e.response.data as Record<string, unknown>) : {}
+  const payload: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(data)) {
+    if (!ENVELOPE_KEYS.has(key)) payload[key] = value
+  }
+  const code = typeof data.code === 'string' && data.code !== '' ? data.code : undefined
+  const message = messageOf(data.message) ?? messageOf(e.message) ?? 'An unexpected error occurred'
+  return { status, code, message, payload }
+}
+
+export function isCode(err: unknown, ...codes: string[]): boolean {
+  const code = readApiError(err).code
+  return code !== undefined && codes.includes(code)
+}
+
+/**
+ * Single-holder writes (current year, default bell schedule, default calendar): the server
+ * refuses a write that races another with SINGLE_HOLDER_CONTENDED. Try once more before telling
+ * the user.
+ */
+export async function retrySingleHolder<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write()
+  } catch (err) {
+    if (isCode(err, 'SINGLE_HOLDER_CONTENDED')) return write()
+    throw err
+  }
+}
+
+/** The copy key for a single-holder refusal, or undefined for any other error. */
+export function singleHolderMessageKey(err: unknown): 'holder.contended' | 'holder.tooMany' | undefined {
+  const code = readApiError(err).code
+  if (code === 'SINGLE_HOLDER_CONTENDED') return 'holder.contended'
+  if (code === 'SINGLE_HOLDER_TOO_MANY') return 'holder.tooMany'
+  return undefined
+}

@@ -19,6 +19,7 @@ import { apiGet, apiPost } from '@edforge/api-client'
 import {
   getInvoiceProvenance,
   generateInvoice,
+  issueInvoice,
 } from '../services/invoices.service'
 
 const mockApiGet = vi.mocked(apiGet)
@@ -63,6 +64,23 @@ describe('invoices.service family-billing route shapes', () => {
       `/finance/schools/${SCHOOL}/invoices`,
       { ...GENERATE_BODY, overrideAgreement: true },
       KEYED,
+    )
+  })
+
+  it('generateInvoice (overrideAgreement + reason) → sends the trimmed overrideReason (FIN-AG.6)', async () => {
+    await generateInvoice(SCHOOL, GENERATE_BODY, { overrideAgreement: true, overrideReason: '  Parent asked for catalog billing  ' })
+    expect(mockApiPost).toHaveBeenCalledWith(
+      `/finance/schools/${SCHOOL}/invoices`,
+      { ...GENERATE_BODY, overrideAgreement: true, overrideReason: 'Parent asked for catalog billing' },
+      KEYED,
+    )
+  })
+
+  it('issueInvoice (override) → POST .../issue with { overrideAgreement, overrideReason } (FIN-AG.7)', async () => {
+    await issueInvoice(SCHOOL, 'inv-1', { overrideAgreement: true, overrideReason: 'Agreed with the family' })
+    expect(mockApiPost).toHaveBeenCalledWith(
+      `/finance/schools/${SCHOOL}/invoices/inv-1/issue`,
+      { overrideAgreement: true, overrideReason: 'Agreed with the family' },
     )
   })
 

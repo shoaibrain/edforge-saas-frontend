@@ -156,7 +156,7 @@ export function GatewayConfigCard({ gateway, config, onSave, isSaving }: Gateway
               <input
                 type="checkbox"
                 {...register('isTestMode')}
-                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-amber-600 focus:ring-amber-500"
+                className="w-4 h-4 rounded border-[rgb(var(--border-primary))] text-[rgb(var(--action-primary-bg))] focus:ring-[rgb(var(--border-focus))]"
               />
               <span className="text-sm text-[rgb(var(--text-primary))]">{t('gateway.testMode')}</span>
             </label>

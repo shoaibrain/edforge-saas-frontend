@@ -4,8 +4,12 @@
  * Shown when the single-generate path returns 409 `AGREEMENT_ACTIVE`: an active
  * agreement already covers the student for the requested fee types. Surfaces
  * the agreement id, a link to the existing agreement-priced invoice, and the
- * covered fee types. Operators with `billing:manage` may override and bill from
- * the fee catalog anyway; others see a permission note.
+ * covered fee types. When the term is not yet priced, operators with
+ * `billing:manage` may override and bill from the fee catalog anyway; others
+ * see a permission note. When the 409 names an existing invoice the term is
+ * already priced, and an override would bill the covered fees twice (FIN-AG.0),
+ * so only "View existing invoice" and "Keep agreement" are offered, with a
+ * pointer to bill uncovered fees on a separate invoice.
  *
  * Mirrors the CancelInvoiceDialog / BulkIssueConfirmModal idiom in
  * routes/billing/invoices/index.tsx (fixed overlay + framer-motion card + Esc
@@ -13,7 +17,7 @@
  * reports agreement-blocked students as skipped in its result.
  */
 
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, ExternalLink, Loader2, ShieldCheck } from 'lucide-react'
@@ -23,18 +27,24 @@ import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { FeeTypeChip } from '../shared'
 
+export const OVERRIDE_REASON_MIN_LENGTH = 10
+export const OVERRIDE_REASON_MAX_LENGTH = 500
+
 export interface AgreementActiveDialogProps {
   schoolId: string
   agreementId: string
   /**
-   * Present on the read-time 409; absent on the lock-backstop
-   * (concurrent-generate) 409. When absent, the "View existing invoice"
-   * link is hidden — the override action stays available either way.
+   * Present on the read-time 409 (the term is already priced); absent on the
+   * lock-backstop (concurrent-generate) 409. Present: no override is offered.
    */
   existingInvoiceId?: string
   coveredFeeTypes: string[]
-  /** Retry the generate with `overrideAgreement: true` (only wired when the operator can manage). */
-  onOverride: () => void
+  /**
+   * Retry with `overrideAgreement: true` and the typed reason (only wired when
+   * the operator can manage). FIN-AG.6: the server refuses a reason under
+   * OVERRIDE_REASON_MIN_LENGTH characters.
+   */
+  onOverride: (reason: string) => void
   isOverriding: boolean
   onClose: () => void
 }
@@ -50,6 +60,12 @@ export function AgreementActiveDialog({
 }: AgreementActiveDialogProps) {
   const { t } = useTranslation('payments')
   const canManage = usePermission('manage', 'billing', schoolId)
+  const alreadyPriced = !!existingInvoiceId
+  const [reason, setReason] = useState('')
+  const [reasonTouched, setReasonTouched] = useState(false)
+  const reasonId = useId()
+  const reasonOk = reason.trim().length >= OVERRIDE_REASON_MIN_LENGTH
+  const offerOverride = canManage && !alreadyPriced
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -83,10 +99,10 @@ export function AgreementActiveDialog({
               id="agreement-active-title"
               className="text-base font-semibold text-[rgb(var(--text-primary))]"
             >
-              {t('agreement.overrideTitle')}
+              {t(alreadyPriced ? 'agreement.alreadyPricedTitle' : 'agreement.overrideTitle')}
             </h3>
             <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
-              {t('agreement.overrideDescription')}
+              {t(alreadyPriced ? 'agreement.alreadyPricedDescription' : 'agreement.overrideDescription')}
             </p>
           </div>
         </div>
@@ -125,21 +141,41 @@ export function AgreementActiveDialog({
           )}
         </div>
 
-        {!canManage && (
+        {alreadyPriced && (
+          <p className="mb-4 text-xs text-[rgb(var(--text-secondary))]">
+            {t('agreement.alreadyPricedGuidance')}
+          </p>
+        )}
+
+        {!canManage && !alreadyPriced && (
           <div className="mb-4 flex items-start gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] p-3 text-xs text-[rgb(var(--text-secondary))]">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--text-tertiary))]" />
             <span>{t('agreement.overrideRequiresManage')}</span>
           </div>
         )}
 
+        {offerOverride && (
+          <OverrideReasonField
+            id={reasonId}
+            value={reason}
+            onChange={setReason}
+            onBlur={() => setReasonTouched(true)}
+            showError={reasonTouched && !reasonOk}
+            disabled={isOverriding}
+          />
+        )}
+
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isOverriding}>
             {t('agreement.keepAgreement')}
           </Button>
-          {canManage && (
+          {offerOverride && (
             <Button
-              onClick={onOverride}
-              disabled={isOverriding}
+              onClick={() => {
+                setReasonTouched(true)
+                if (reasonOk) onOverride(reason.trim())
+              }}
+              disabled={isOverriding || !reasonOk}
               className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
             >
               {isOverriding ? (
@@ -150,6 +186,51 @@ export function AgreementActiveDialog({
           )}
         </div>
       </motion.div>
+    </div>
+  )
+}
+
+/** The required override reason (FIN-AG.6), shared by the generate and issue overrides. */
+export function OverrideReasonField({
+  id,
+  value,
+  onChange,
+  onBlur,
+  showError,
+  disabled,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+  onBlur: () => void
+  showError: boolean
+  disabled?: boolean
+}) {
+  const { t } = useTranslation('payments')
+  return (
+    <div className="mb-4 space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium text-[rgb(var(--text-primary))]">
+        {t('agreement.overrideReasonLabel')}
+      </label>
+      <textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        disabled={disabled}
+        maxLength={OVERRIDE_REASON_MAX_LENGTH}
+        rows={3}
+        placeholder={t('agreement.overrideReasonPlaceholder')}
+        aria-invalid={showError || undefined}
+        aria-describedby={`${id}-hint`}
+        className="w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--action-primary-bg)/0.4)]"
+      />
+      <p
+        id={`${id}-hint`}
+        className={showError ? 'text-xs text-[rgb(var(--state-error-fg))]' : 'text-xs text-[rgb(var(--text-tertiary))]'}
+      >
+        {showError ? t('agreement.overrideReasonTooShort') : t('agreement.overrideReasonHint')}
+      </p>
     </div>
   )
 }

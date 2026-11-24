@@ -32,7 +32,7 @@ export const CategoryBar = forwardRef<HTMLDivElement, CategoryBarProps>(
             className="h-full rounded-full v2-bar-fill"
             style={{
               width: `${clampedFill}%`,
-              background: color || '#1D9E75',
+              background: color || 'rgb(var(--crayon-teal))',
               '--v2-bar-fill-duration': '600ms',
             } as React.CSSProperties}
           />

@@ -1,7 +1,8 @@
 /**
  * A payment spread over several invoices and/or previous balances: one row
- * per share, with the invoice as it stands now (number, what it still owes,
- * status) read live. Previous-balance rows have no live figure.
+ * per share, named by the payment's targets, with the invoice as it stands
+ * now (what it still owes, status) read live. Previous-balance rows have no
+ * live figure.
  */
 
 import { Link } from '@tanstack/react-router'
@@ -10,19 +11,22 @@ import { cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useInvoice } from '@edforge/finance-services'
 import { FinanceStatusChip } from '../../shared'
+import type { ResolvedSettings } from '@edforge/config/resolved-settings'
+import { formatDateDual } from '../../../utils/format-date'
 import type { ReceiptShareRow } from './receipt-shape'
 
 interface ReceiptSharesCardProps {
   rows: ReceiptShareRow[]
   total: number
   schoolId: string
+  settings: ResolvedSettings
   format: (amount: number) => string
 }
 
 const HEAD =
   'px-4 py-2.5 text-left text-2xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-secondary))] border-b border-[rgb(var(--border-primary))] whitespace-nowrap'
 
-export function ReceiptSharesCard({ rows, total, schoolId, format }: ReceiptSharesCardProps) {
+export function ReceiptSharesCard({ rows, total, schoolId, settings, format }: ReceiptSharesCardProps) {
   const { t } = useTranslation('payments')
   return (
     <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
@@ -49,21 +53,28 @@ export function ReceiptSharesCard({ rows, total, schoolId, format }: ReceiptShar
                 <tr key={`share-${idx}`}>
                   <td className="px-4 py-3">
                     <span className="block text-sm font-semibold text-[rgb(var(--text-primary))]">
-                      {row.kind === 'previous' ? t('recordPayment.allocation.previousBalance') : row.line}
+                      {row.kind === 'previous'
+                        ? row.asOf
+                          ? t('paymentTargets.previousBalanceAsOf', { date: formatDateDual(row.asOf, settings) })
+                          : t('recordPayment.allocation.previousBalance')
+                        : row.invoiceNumber}
                     </span>
-                    {row.kind === 'previous' && row.line && (
-                      row.studentId ? (
+                    {(() => {
+                      const who = row.studentName
+                      if (!who) return null
+                      return row.studentId ? (
                         <Link
                           to="/accounts/$studentId"
                           params={{ studentId: row.studentId }}
+                          search={row.studentName ? { studentName: row.studentName } : undefined}
                           className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-success-fg))] hover:underline"
                         >
-                          {row.line}
+                          {who}
                         </Link>
                       ) : (
-                        <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">{row.line}</span>
+                        <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">{who}</span>
                       )
-                    )}
+                    })()}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums text-[rgb(var(--state-success-fg))]">
                     {format(row.amount)}
@@ -101,6 +112,8 @@ function InvoiceShareRow({
   format: (amount: number) => string
 }) {
   const { data: invoice } = useInvoice(schoolId, invoiceId)
+  const studentName = row.studentName ?? invoice?.studentName
+  const studentId = row.studentId ?? invoice?.studentId
   return (
     <tr>
       <td className="px-4 py-3">
@@ -109,16 +122,16 @@ function InvoiceShareRow({
           params={{ invoiceId }}
           className="font-mono text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
         >
-          {invoice?.invoiceNumber ?? row.line ?? invoiceId}
+          {invoice?.invoiceNumber ?? row.invoiceNumber ?? invoiceId}
         </Link>
-        {invoice?.studentName && (
+        {studentName && studentId && (
           <Link
             to="/accounts/$studentId"
-            params={{ studentId: invoice.studentId }}
-            search={{ studentName: invoice.studentName }}
+            params={{ studentId }}
+            search={{ studentName }}
             className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-success-fg))] hover:underline"
           >
-            {invoice.studentName}
+            {studentName}
           </Link>
         )}
       </td>

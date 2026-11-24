@@ -168,8 +168,6 @@ Tenant resolution supports both subdomain and path-based routing:
 - **Subdomain**: `tenant1.edforge.app`
 - **Path-based**: `edforge.app/tenant/tenant1`
 
-The Shell's `tenant-resolver` runtime plugin handles dynamic module URL resolution based on tenant configuration.
-
 ## ABAC (Attribute-Based Access Control)
 
 The `@edforge/abac` package provides:

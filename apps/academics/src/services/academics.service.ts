@@ -5,6 +5,7 @@
  * Uses types from @aibrains/shared-types (single source of truth).
  */
 
+import { readApiError } from '@edforge/api-client/errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
 import type {
@@ -87,7 +88,6 @@ export type {
 import type {
   AttendancePolicyResponseDto,
   PresenceLockResponseDto,
-  IemisAttendanceExportResponseDto,
   StudentResponseDto,
   StudentListResponseDto,
   StudentProfileResponseDto,
@@ -107,6 +107,7 @@ import type {
   CreateSectionDto,
   UpdateSectionDto,
   SectionRosterResponseDto,
+  StudentSectionResponseDto,
   CourseOfferingResponseDto,
   CourseOfferingListResponseDto,
   CourseOfferingFilterDto,
@@ -132,6 +133,10 @@ export interface ParsedApiError {
   fieldErrors?: Record<string, string>
   isRetryable: boolean
   statusCode?: number
+  /** Domain error code from the envelope (`code`), when the server sent one. */
+  code?: string
+  /** Top-level payload keys sent with the code (`allowed`, `params`, `meta`, …). */
+  payload: Record<string, unknown>
 }
 
 /**
@@ -178,6 +183,11 @@ function formatFieldPath(path: (string | number)[]): string {
  * Supports Sprint Alaska ErrorResponseDto with errors[] and details.validationErrors[]
  */
 export function parseApiError(error: unknown): ParsedApiError {
+  const { code, payload } = readApiError(error)
+  return { ...parseApiErrorMessage(error), code, payload }
+}
+
+function parseApiErrorMessage(error: unknown): Omit<ParsedApiError, 'code' | 'payload'> {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status
     const data = error.response?.data as ApiErrorResponse | undefined
@@ -855,11 +865,25 @@ export async function enrollStudentInSection(
 export async function removeStudentFromSection(
   sectionId: string,
   schoolId: string,
-  studentId: string
+  studentId: string,
+  drop?: { reason?: string; endDate?: string },
 ): Promise<void> {
   return apiDelete(
-    `/academics/sections/${sectionId}/students/${studentId}?schoolId=${schoolId}`
+    `/academics/sections/${sectionId}/students/${studentId}?schoolId=${schoolId}`,
+    drop,
   )
+}
+
+/**
+ * The classrooms a student is in for one academic year. The year is required:
+ * the server matches enrollments by a key that starts with it.
+ */
+export async function getStudentSections(
+  studentId: string,
+  schoolId: string,
+  academicYearId: string
+): Promise<StudentSectionResponseDto[]> {
+  return apiGet<StudentSectionResponseDto[]>(`/academics/students/${studentId}/sections`, { schoolId, academicYearId })
 }
 
 // ============================================================================
@@ -1223,19 +1247,51 @@ export async function getPresenceLocks(
   return apiGet<PresenceLockResponseDto>('/academics/attendance/presence-locks', { schoolId, date })
 }
 
+/** One student's month (shared-types `monthlyAttendanceReportRowSchema`, 0.106, not yet published). */
+export interface MonthlyAttendanceReportRow {
+  studentId: string
+  studentName?: string
+  gradeLevel?: string
+  presentDays: number
+  absentDays: number
+  excusedDays: number
+  totalSchoolDays: number
+  schoolDays: number
+  reportingId: string
+  reportingGradeLevel?: string
+}
+
+export interface MonthlyAttendanceReport {
+  schoolId: string
+  academicYearId: string
+  calendarSystem: string
+  calendarMonth: string
+  startDate: string
+  endDate: string
+  generatedAt: string
+  throughDate: string
+  schoolDays: number
+  missingClassroomDays: Array<{ date: string; sectionIds: string[] }>
+  excludedTestRecords: number
+  reportingIdMissingCount: number
+  reportingGradeUnmappedCount: number
+  rowCount: number
+  rows: MonthlyAttendanceReportRow[]
+  file?: { templateId: string; fileName: string; contentType: 'text/csv'; content: string }
+}
+
 /**
- * IEMiS monthly attendance export (Layer 4). POST because it recomputes + persists
- * the monthly aggregate, then returns IEMiS Flash II rows. academicYearId enriches
- * each row with the student's school-local grade.
- * POST /academics/attendance/iemis-export?schoolId=&yearMonth=YYYY-MM&academicYearId=
+ * GET /academics/attendance/monthly-report. `calendarMonth` is a month of the school's own
+ * calendar (`2083-08` is Mangsir 2083 for a BS school). `format: 'auto'` adds the file in the
+ * template the platform picks for the school's archetype and records the download.
  */
-export async function exportIemisAttendance(
+export async function getMonthlyAttendanceReport(
   schoolId: string,
-  yearMonth: string,
   academicYearId: string,
-): Promise<IemisAttendanceExportResponseDto> {
-  const qs = new URLSearchParams({ schoolId, yearMonth, academicYearId }).toString()
-  return apiPost<IemisAttendanceExportResponseDto>(`/academics/attendance/iemis-export?${qs}`)
+  calendarMonth: string,
+  format: 'json' | 'auto' = 'json',
+): Promise<MonthlyAttendanceReport> {
+  return apiGet<MonthlyAttendanceReport>('/academics/attendance/monthly-report', { schoolId, academicYearId, calendarMonth, format })
 }
 
 // ============================================================================
@@ -1245,6 +1301,8 @@ export async function exportIemisAttendance(
 export interface EnrollmentFilterParams {
   gradeLevel?: string
   status?: string
+  /** Student name or student number (≥ 2 characters). */
+  search?: string
   limit?: number
   cursor?: string
 }
@@ -1253,6 +1311,8 @@ export interface EnrollmentListResponse {
   items: EnrollmentResponseDto[]
   hasMore: boolean
   lastEvaluatedKey?: string
+  /** The server's read budget ran out before the page filled (Sprint 11 Phase 2). */
+  partial?: boolean
   total?: number
 }
 
@@ -1304,6 +1364,7 @@ export async function getEnrollments(
   const queryParams: Record<string, unknown> = {}
   if (params?.gradeLevel) queryParams.gradeLevel = params.gradeLevel
   if (params?.status) queryParams.status = params.status
+  if (params?.search) queryParams.search = params.search
   if (params?.limit) queryParams.limit = params.limit
   if (params?.cursor) queryParams.cursor = params.cursor
   return apiGet<EnrollmentListResponse>(
@@ -1327,7 +1388,7 @@ export async function getEnrollmentSummary(
 
 /**
  * Withdraw a student from enrollment
- * POST /academics/schools/:schoolId/years/:yearId/enrollments/:studentId/withdraw
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw
  */
 export async function withdrawStudent(
   schoolId: string,
@@ -1336,14 +1397,14 @@ export async function withdrawStudent(
   data: WithdrawStudentParams
 ): Promise<void> {
   return apiPost(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/${studentId}/withdraw`,
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/withdraw`,
     data
   )
 }
 
 /**
  * Transfer a student to another school
- * POST /academics/schools/:schoolId/years/:yearId/enrollments/:studentId/transfer
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/transfer
  */
 export async function transferStudent(
   schoolId: string,
@@ -1352,8 +1413,25 @@ export async function transferStudent(
   data: TransferStudentParams
 ): Promise<void> {
   return apiPost(
-    `/academics/schools/${schoolId}/years/${yearId}/enrollments/${studentId}/transfer`,
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/transfer`,
     data
+  )
+}
+
+/**
+ * Change a student's enrollment this year (grade level, notes). The backend
+ * also updates the student's current grade.
+ * PATCH /academics/schools/:schoolId/years/:yearId/students/:studentId/enrollment
+ */
+export async function updateStudentEnrollment(
+  schoolId: string,
+  yearId: string,
+  studentId: string,
+  data: { gradeLevel?: string; notes?: string },
+): Promise<EnrollmentResponseDto> {
+  return apiPatch<EnrollmentResponseDto>(
+    `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/enrollment`,
+    data,
   )
 }
 
@@ -1481,6 +1559,7 @@ export interface AssignmentInfo {
   assessmentCategory?: AssessmentCategory
   possiblePoints: number
   earnedPoints?: number
+  dueDate?: string
 }
 
 export interface RecordGradeParams {
@@ -1500,6 +1579,8 @@ export interface BulkGradeRecord {
   studentId: string
   studentName?: string
   earnedPoints?: number
+  isMissing?: boolean
+  isExcused?: boolean
 }
 
 export interface RecordBulkGradesParams {
@@ -1530,6 +1611,9 @@ export interface GradeRecord {
     assessmentCategory?: AssessmentCategory
     possiblePoints: number
     earnedPoints?: number
+    isMissing?: boolean
+    isExcused?: boolean
+    dueDate?: string
     gradedAt: string
   }>
   numericGrade: number
@@ -1785,6 +1869,23 @@ export async function getCalendarDate(
   }
 }
 
+/**
+ * The school calendar's days in a range (inclusive)
+ * GET /schools/:schoolId/calendar-dates?startDate&endDate
+ */
+export async function getCalendarDays(
+  schoolId: string,
+  startDate: string,
+  endDate: string
+): Promise<CalendarDateInfo[]> {
+  const result = await apiGet<{ items: CalendarDateInfo[] }>(`/schools/${schoolId}/calendar-dates`, {
+    startDate,
+    endDate,
+    limit: 100,
+  })
+  return result.items ?? []
+}
+
 // ============================================================================
 // ATTENDANCE TREND (Sprint 5)
 // ============================================================================
@@ -1870,6 +1971,25 @@ export async function getAttendanceAlerts(
   )
   // Backend returns { alerts, totalAtRiskCount } — unwrap to array
   return Array.isArray(res) ? res : res.alerts
+}
+
+/**
+ * The alerts read with its total. The alert list is capped server-side (top 20),
+ * so counts use `totalAtRiskCount` (shoaibrain/edforge#1257).
+ */
+export async function getAttendanceAlertSummary(
+  schoolId: string,
+  academicYearId: string,
+  threshold: number,
+  startDate: string,
+  endDate: string,
+): Promise<{ alerts: AttendanceAlert[]; total: number }> {
+  const res = await apiGet<{ alerts: AttendanceAlert[]; totalAtRiskCount: number } | AttendanceAlert[]>(
+    '/academics/attendance/alerts',
+    { schoolId, academicYearId, threshold, startDate, endDate },
+  )
+  if (Array.isArray(res)) return { alerts: res, total: res.length }
+  return { alerts: res.alerts ?? [], total: res.totalAtRiskCount ?? res.alerts?.length ?? 0 }
 }
 
 export interface StudentAttendanceTrend {

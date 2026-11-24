@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from "react";
+import { Fragment } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Menu,
@@ -10,6 +10,7 @@ import {
 import { motion } from "framer-motion";
 import { User, Settings, LogOut, Sun, Moon, Languages } from "lucide-react";
 import { useAuthStore } from "../../stores/auth.store";
+import { useCurrentUserAvatar } from "../../hooks/useCurrentUserAvatar";
 import { useThemeStore } from "../../stores/theme.store";
 import { useHomeStore } from "../../stores/home.store";
 import { useAppStore } from "../../stores/app.store";
@@ -17,7 +18,8 @@ import { Avatar } from "@edforge/ui";
 import { AnimatedIcon } from "@edforge/ui/motion";
 import { normalizePlatformLanguage, useTranslation } from "@edforge/i18n";
 import { getGreeting } from "../../lib/greeting";
-import { adToBS, formatBSLong } from "@edforge/date-utils";
+import { formatSchoolDate, schoolToday } from "@edforge/date-utils";
+import { useSettings } from "../../lib/shell-context";
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { SchoolSwitcher } from "./SchoolSwitcher";
@@ -175,34 +177,17 @@ function AppearanceToggle() {
 
 function HomeTopbarCenter() {
   const user = useAuthStore((s) => s.user);
-  const { t } = useTranslation("dashboard");
+  const { t, i18n } = useTranslation("dashboard");
+  const settings = useSettings();
 
   const firstName = user?.displayName || user?.name?.split(" ")[0];
   const greeting = getGreeting(firstName, t);
 
-  const dateDisplay = useMemo(() => {
-    const now = new Date();
-
-    // BS date
-    let bsPart = "";
-    try {
-      const bs = adToBS(now);
-      bsPart = `${formatBSLong(bs)} BS`;
-    } catch {
-      // Fallback: skip BS date if conversion fails
-    }
-
-    // Gregorian date
-    const gregPart = now.toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
-
-    const parts = [bsPart, gregPart].filter(Boolean);
-    return parts.join(" · ");
-  }, []);
+  const dateDisplay = formatSchoolDate(schoolToday(settings.timezone), "weekday", {
+    calendar: settings.calendarSystem,
+    language: i18n.language,
+    secondary: true,
+  });
 
   return (
     <div className="flex items-center gap-0 min-w-0">
@@ -232,6 +217,7 @@ function UserMenu() {
   const navigate = useNavigate();
   const { t: tNav } = useTranslation("nav");
   const { resolvedTheme } = useThemeStore();
+  const avatarSrc = useCurrentUserAvatar();
 
   if (!user) return null;
 
@@ -239,7 +225,7 @@ function UserMenu() {
     <Menu as="div" className="relative">
       <MenuButton className="flex items-center rounded-full hover:ring-[rgb(var(--border-focus)/0.50)] transition-all duration-200 ml-1 flex-shrink-0">
         <div className="w-8 h-8 rounded-full overflow-hidden">
-          <Avatar name={user.name} size="sm" shape="circle" />
+          <Avatar name={user.name} src={avatarSrc} size="sm" shape="circle" />
         </div>
       </MenuButton>
 
@@ -256,7 +242,7 @@ function UserMenu() {
           {/* User Info */}
           <div className="px-4 py-4 border-b border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-tertiary))]">
             <div className="flex items-center gap-3">
-              <Avatar name={user.name} size="lg" shape="rounded" />
+              <Avatar name={user.name} src={avatarSrc} size="lg" shape="rounded" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-[rgb(var(--text-primary))] truncate">
                   {user.displayName || user.name}

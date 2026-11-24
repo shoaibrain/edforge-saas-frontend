@@ -170,6 +170,110 @@ export function payment(overrides: Dict = {}): Dict {
   }
 }
 
+/**
+ * Every payment shape the list and receipt pages render, with the server's
+ * resolved `targets` (Sprint 11 Phase 1). `legacy: true` drops `targets` and
+ * `studentId`, as an older API answers.
+ */
+export function paymentShapes({ legacy = false }: { legacy?: boolean } = {}): Record<string, Dict> {
+  const shape = (overrides: Dict): Dict => {
+    const row = payment(overrides)
+    if (legacy) {
+      delete row.targets
+      delete row.studentId
+    }
+    return row
+  }
+  const aarav = { studentId: 'stu-aarav', studentName: 'Aarav Sharma' }
+  const sita = { studentId: 'stu-sita', studentName: 'Sita Sharma' }
+  return {
+    plain: shape({
+      id: 'pay-plain',
+      receiptNumber: 'RCT-2082-0001',
+      studentId: aarav.studentId,
+      targets: [{ kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 5000 }],
+    }),
+    previousOnly: shape({
+      id: 'pay-prev',
+      receiptNumber: 'RCT-2082-0002',
+      invoiceId: null,
+      amount: 1200,
+      studentId: sita.studentId,
+      studentAccountId: 'acct-sita',
+      studentName: legacy ? undefined : sita.studentName,
+      invoiceNumber: legacy ? undefined : null,
+      applications: [{ targetType: 'opening_balance', studentId: sita.studentId, amount: 1200 }],
+      targets: [{ kind: 'previous_balance', ...sita, asOf: '2026-04-14', amount: 1200 }],
+    }),
+    mixed: shape({
+      id: 'pay-mixed',
+      receiptNumber: 'RCT-2082-0003',
+      invoiceId: 'inv-1',
+      amount: 3000,
+      studentId: aarav.studentId,
+      invoiceNumber: legacy ? 'INV-2082-0001' : null,
+      applications: [
+        { targetType: 'invoice', invoiceId: 'inv-1', amount: 2000 },
+        { targetType: 'opening_balance', amount: 1000 },
+      ],
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 2000 },
+        { kind: 'previous_balance', ...aarav, asOf: '2026-04-14', amount: 1000 },
+      ],
+    }),
+    family: shape({
+      id: 'pay-family',
+      receiptNumber: 'RCT-2082-0004',
+      invoiceId: null,
+      studentAccountId: null,
+      amount: 9000,
+      familyId: 'fam-sharma',
+      studentName: legacy ? undefined : 'Aarav Sharma, Sita Sharma',
+      invoiceNumber: legacy ? undefined : null,
+      applications: [
+        { targetType: 'invoice', invoiceId: 'inv-1', amount: 5000 },
+        { targetType: 'invoice', invoiceId: 'inv-2', amount: 4000 },
+      ],
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 5000 },
+        { kind: 'invoice', invoiceId: 'inv-2', invoiceNumber: 'INV-2082-0002', ...sita, amount: 4000 },
+      ],
+    }),
+    voided: shape({
+      id: 'pay-voided',
+      receiptNumber: 'RCT-2082-0005',
+      status: 'cancelled',
+      invoiceId: null,
+      amount: 800,
+      studentId: sita.studentId,
+      studentAccountId: 'acct-sita',
+      studentName: legacy ? undefined : sita.studentName,
+      invoiceNumber: legacy ? undefined : null,
+      metadata: { voidReason: 'Duplicate entry' },
+      applications: [{ targetType: 'opening_balance', studentId: sita.studentId, amount: 800 }],
+      targets: [{ kind: 'previous_balance', ...sita, asOf: '2026-04-14', amount: 800 }],
+    }),
+    refunded: shape({
+      id: 'pay-refunded',
+      receiptNumber: 'RCT-2082-0006',
+      status: 'refunded',
+      studentId: aarav.studentId,
+      refunds: [
+        {
+          id: 'ref-1',
+          paymentId: 'pay-refunded',
+          amount: 5000,
+          reason: 'Overpaid',
+          status: 'completed',
+          refundedAt: NOW,
+          createdAt: NOW,
+        },
+      ],
+      targets: [{ kind: 'invoice', invoiceId: 'inv-1', invoiceNumber: 'INV-2082-0001', ...aarav, amount: 5000 }],
+    }),
+  }
+}
+
 /** Bare InvoiceProvenance for GET .../invoices/:id/provenance. */
 export function provenance(overrides: Dict = {}): Dict {
   return {
@@ -243,6 +347,25 @@ export function studentFamily(overrides: Dict = {}): Dict {
     siblings: [
       { studentId: 'stu-bhavna', studentName: 'Bhavna Poudel', gradeLevel: '9', status: 'active' },
     ],
+    ...overrides,
+  }
+}
+
+/** GET /finance/schools/:sid/payments/summary (FIN-8.9). */
+export function paymentsSummary(overrides: Dict = {}): Dict {
+  return {
+    schoolId: SCHOOL_ID,
+    completed: { count: 12, amount: 96000 },
+    partiallyRefunded: { count: 1, amount: 8000, refundedAmount: 2000, netAmount: 6000 },
+    refunded: { count: 1, amount: 5000 },
+    voided: { count: 2, amount: 7000 },
+    pending: { count: 0, amount: 0 },
+    failed: { count: 0, amount: 0 },
+    netCollected: 102000,
+    totalRefunded: 7000,
+    totalCount: 16,
+    generatedAt: NOW,
+    truncated: false,
     ...overrides,
   }
 }
@@ -326,6 +449,8 @@ export interface FinanceMockOptions {
   generateResponse?: 'ok' | 'agreement_active' | 'agreement_active_no_existing'
   provenanceBody?: Dict
   dashboard?: Dict
+  /** GET /student-accounts/summary (dashboard "Account balances"). */
+  studentAccountsSummary?: Dict
   studentFamilyBody?: Dict
   familyOpenInvoicesBody?: Dict
   feeStructures?: Dict[]
@@ -333,6 +458,17 @@ export interface FinanceMockOptions {
   manualPaymentResult?: Dict
   /** Payments list rows (GET /payments) and GET /finance/payments/:id by id. */
   payments?: Dict[]
+  /**
+   * Rows per server page of GET /payments (default: every row in one page).
+   * The mock filters by `search` and `status` BEFORE paging, as the server
+   * does (Sprint 11 Phase 2), so a match on the last page comes back first.
+   */
+  paymentsPageSize?: number
+  /**
+   * GET /payments/summary (FIN-8.9): a body (default `paymentsSummary()`), or
+   * 'missing' for an API without the route (403 Missing Authentication Token).
+   */
+  paymentsSummary?: Dict | 'missing'
   /** Answer to POST /payments/:id/refund (FIN-5.8). Default 201. */
   refundAnswer?: { status: number; body: Dict }
   /** Answer to POST /invoices/:id/adjustments (FIN-5.9). Default 201 with the invoice. */
@@ -367,6 +503,20 @@ const DEFAULT_CONFLICTS = [
 // ---------------------------------------------------------------------------
 // mockFinanceApi
 // ---------------------------------------------------------------------------
+
+/** The server's payment search: student names, receipt and invoice numbers, any case. */
+function matchesPaymentSearch(p: Dict, term: string | null): boolean {
+  if (!term || term.trim().length < 2) return true
+  const needle = term.trim().toLowerCase()
+  const targets = (p.targets as Dict[] | undefined) ?? []
+  const haystack = [
+    p.receiptNumber,
+    p.studentName,
+    p.invoiceNumber,
+    ...targets.flatMap((t) => [t.studentName, t.invoiceNumber]),
+  ]
+  return haystack.some((v) => typeof v === 'string' && v.toLowerCase().includes(needle))
+}
 
 /**
  * Install the finance + supporting academics mocks. Call AFTER the shell
@@ -498,6 +648,21 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     route.fulfill(json(opts.dashboard ?? dashboardSummary())),
   )
 
+  await page.route('**/api/finance/schools/*/student-accounts/summary**', (route) =>
+    route.fulfill(
+      json(
+        opts.studentAccountsSummary ?? {
+          totalAccounts: 20,
+          accountsWithBalance: 7,
+          accountsFullyPaid: 10,
+          totalOutstanding: 210000,
+          totalPaid: 320000,
+          truncated: false,
+        },
+      ),
+    ),
+  )
+
   // ── Finance: family open invoices ──────────────────────────────────────────
   await page.route('**/api/finance/schools/*/families/*/open-invoices**', (route) =>
     route.fulfill(json(opts.familyOpenInvoicesBody ?? familyOpenInvoices())),
@@ -537,8 +702,24 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       const answer = opts.refundAnswer ?? { status: 201, body: { id: 'ref-1', status: 'completed' } }
       return route.fulfill(json(answer.body, answer.status))
     }
-    return route.fulfill(json({ items: opts.payments ?? [], hasMore: false }))
+    const params = new URL(req.url()).searchParams
+    const rows = (opts.payments ?? []).filter(
+      (p) => matchesPaymentSearch(p, params.get('search')) && (!params.get('status') || p.status === params.get('status')),
+    )
+    const size = opts.paymentsPageSize ?? (rows.length || 1)
+    const start = Number(params.get('cursor') ?? 0)
+    const end = start + size
+    return route.fulfill(
+      json({ items: rows.slice(start, end), hasMore: end < rows.length, ...(end < rows.length && { lastEvaluatedKey: String(end) }) }),
+    )
   })
+
+  // Registered after the payments family so it wins for /payments/summary.
+  await page.route('**/api/finance/schools/*/payments/summary**', (route) =>
+    opts.paymentsSummary === 'missing'
+      ? route.fulfill(json({ message: 'Missing Authentication Token' }, 403))
+      : route.fulfill(json(opts.paymentsSummary ?? paymentsSummary())),
+  )
 
   // ── Finance: one payment + its receipt (GET /finance/payments/:id[/receipt])
   await page.route('**/api/finance/payments/*', (route) => {
@@ -547,7 +728,8 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
     return route.fulfill(json(listed ?? recordedPayment ?? payment({ id })))
   })
   await page.route('**/api/finance/payments/*/receipt?**', (route) => {
-    const paid = recordedPayment ?? payment()
+    const id = new URL(route.request().url()).pathname.split('/').slice(-2)[0]
+    const paid = opts.payments?.find((p) => p.id === id) ?? recordedPayment ?? payment()
     const apps = (paid.applications as Dict[] | undefined) ?? []
     const lineItems = apps.length
       ? apps.map((a) => ({
@@ -579,6 +761,7 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
         grandTotal: paid.amount,
         taxBreakdown: { taxableAmount: paid.amount, taxAmount: 0 },
         paidBy: 'E2E Accountant',
+        status: paid.status,
       }),
     )
   })
@@ -703,6 +886,9 @@ export async function mockFinanceApi(page: Page, opts: FinanceMockOptions = {}):
       const status = url.searchParams.get('status')
       const billingSource = url.searchParams.get('billingSource')
       let items = invoices
+      // Take a payment reads each child's own invoices.
+      const studentId = url.searchParams.get('studentId')
+      if (studentId) items = items.filter((i) => i.studentId === studentId)
       if (status) items = items.filter((i) => i.status === status)
       if (billingSource === 'agreement') items = items.filter((i) => i.feeOverrideMode === 'agreement')
       if (billingSource === 'standard') items = items.filter((i) => i.feeOverrideMode !== 'agreement')

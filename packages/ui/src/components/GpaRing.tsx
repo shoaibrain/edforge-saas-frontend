@@ -77,7 +77,8 @@ export const GpaRing = forwardRef<SVGSVGElement, GpaRingProps>(
           cy={center}
           r={radius}
           fill="none"
-          stroke={hasValue ? 'rgb(var(--border-primary) / 0.35)' : 'rgb(var(--border-primary) / 0.35)'}
+          // allow-presentation-style: SVG strokes need inline style for CSS vars
+          style={{ stroke: 'rgb(var(--border-primary) / 0.35)' }}
           strokeWidth={config.stroke}
           strokeDasharray={hasValue ? 'none' : '4 6'}
           opacity={0.6}
@@ -90,7 +91,8 @@ export const GpaRing = forwardRef<SVGSVGElement, GpaRingProps>(
             cy={center}
             r={radius}
             fill="none"
-            stroke="#1D9E75"
+            // allow-presentation-style: SVG strokes need inline style for CSS vars
+            style={{ stroke: 'rgb(var(--crayon-teal))' }}
             strokeWidth={config.stroke}
             strokeLinecap="round"
             strokeDasharray={circumference}

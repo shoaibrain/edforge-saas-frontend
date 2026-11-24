@@ -21,11 +21,12 @@ import {
   type DataTableLabels,
   type TablePreset,
 } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffRoleChip } from './StaffRoleChip'
 import { getStatusI18nKey } from './StaffStatusBadge'
 import { AccessChip } from './AccessChip'
-import { getStaffAvatar } from '../../lib/avatar'
+import { staffAccessOf } from '../../lib/staff-access'
 import { formatDate } from '../../lib/utils'
 
 // ============================================================================
@@ -50,6 +51,8 @@ interface StaffTableProps {
   hasMore?: boolean
   isFetchingMore?: boolean
   onLoadMore?: () => void
+  /** The server stopped the search at its read budget (last page `partial`). */
+  partial?: boolean
   /** ⑨ Selection Context Bar node — morphs the toolbar in place on selection.
    *  Row ids are staffIds, so the page can map its selection state to rows. */
   selectionBar?: ReactNode
@@ -77,6 +80,7 @@ export function StaffTable({
   hasMore,
   isFetchingMore,
   onLoadMore,
+  partial,
   selectionBar,
   rowSelection,
   onRowSelectionChange,
@@ -115,6 +119,8 @@ export function StaffTable({
       xlsxUnavailable: t('dataTable.xlsxUnavailable'),
       filterAriaLabel: (title) => t('dataTable.filterAriaLabel', { title }),
       clearFilter: t('dataTable.clearFilter'),
+      partialSearch: t('dataTable.partialSearch'),
+      continueSearching: t('dataTable.continueSearching'),
     }),
     [t],
   )
@@ -132,7 +138,7 @@ export function StaffTable({
           return (
             <IdentityCell
               name={`${s.firstName} ${s.lastSurname}`}
-              avatarSrc={getStaffAvatar(s.staffId)}
+              avatarSrc={avatarUrl('staff', s.staffId)}
               secondary={s.email}
             />
           )
@@ -183,11 +189,11 @@ export function StaffTable({
       },
       {
         id: 'systemAccess',
-        accessorFn: (row) => (row.userId ? 'active' : 'none'),
+        accessorFn: (row) => staffAccessOf(row),
         header: t('tableHeaders.systemAccess'),
         size: 130,
         enableSorting: false,
-        cell: ({ row }) => <AccessChip hasAccess={!!row.original.userId} />,
+        cell: ({ row }) => <AccessChip status={staffAccessOf(row.original)} />,
       },
       {
         id: 'actions',
@@ -212,7 +218,7 @@ export function StaffTable({
   )
 
   const serverPagination = onLoadMore
-    ? { hasMore: Boolean(hasMore), isFetching: Boolean(isFetchingMore), onLoadMore }
+    ? { hasMore: Boolean(hasMore), isFetching: Boolean(isFetchingMore), onLoadMore, partial }
     : undefined
 
   return (
@@ -222,7 +228,6 @@ export function StaffTable({
       getRowId={(s) => s.staffId}
       isLoading={isLoading}
       tableId="people.staff"
-      enableSorting={true}
       enableRowSelection
       searchPlaceholder={searchPlaceholder}
       searchValue={searchValue}

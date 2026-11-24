@@ -36,4 +36,10 @@ describe('mf-shared — governance-body archetype registry singleton', () => {
       expect(cfg['@edforge/config'], 'bare @edforge/config key is a no-op (no "." export) — remove it').toBeUndefined()
     }
   })
+
+  it('shares zod within the ~3.24.4 bug fence the package pins use', () => {
+    for (const role of ['host', 'remote'] as const) {
+      expect(getMFSharedConfig(role).zod.requiredVersion).toBe('~3.24.4')
+    }
+  })
 })

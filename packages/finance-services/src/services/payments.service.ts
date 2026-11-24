@@ -19,14 +19,20 @@ import type {
   Refund,
   DashboardSummary,
   FamilyOpenInvoicesResponse,
+  FamilySummaryResponse,
+  PaymentsSummary,
+  PaymentsSummaryBucket,
 } from '@edforge/types'
 import type { FinanceListQueryParams } from '../types/pagination'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-response'
+import { isUnsupportedRoute } from './billing-resolution.service'
 
 export type SchoolPaymentListParams = FinanceListQueryParams & {
   status?: string
   gateway?: string
+  gradeLevel?: string
+  search?: string
 }
 
 // ============================================================================
@@ -149,6 +155,16 @@ export async function getFamilyOpenInvoices(
   )
 }
 
+/** A family's members with their balances, and its agreement in force. */
+export async function getFamilySummary(
+  schoolId: string,
+  familyId: string,
+): Promise<FamilySummaryResponse> {
+  return apiGet<FamilySummaryResponse>(
+    `/finance/schools/${schoolId}/families/${familyId}/summary`,
+  )
+}
+
 export async function voidPayment(
   schoolId: string,
   paymentId: string,
@@ -183,6 +199,83 @@ export async function getDashboardSummary(
     `/finance/schools/${schoolId}/dashboard/summary`,
     filters as Record<string, unknown>,
   )
+}
+
+// ============================================================================
+// PAYMENTS SUMMARY (FIN-8.9)
+// ============================================================================
+
+export interface PaymentsSummaryPeriod {
+  from?: string
+  to?: string
+}
+
+function isNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v)
+}
+
+function bucketOf(v: unknown): PaymentsSummaryBucket | null {
+  const b = v as Partial<PaymentsSummaryBucket> | null | undefined
+  return b && isNum(b.count) && isNum(b.amount) ? { count: b.count, amount: b.amount } : null
+}
+
+/** A body that is not a payments summary reads as null. */
+export function parsePaymentsSummary(body: unknown): PaymentsSummary | null {
+  const b = body as Record<string, unknown> | null | undefined
+  if (!b || typeof b !== 'object') return null
+  const completed = bucketOf(b.completed)
+  const refunded = bucketOf(b.refunded)
+  const voided = bucketOf(b.voided)
+  const partialRaw = b.partiallyRefunded as Record<string, unknown> | undefined
+  const partial = bucketOf(partialRaw)
+  if (!completed || !refunded || !voided || !partial) return null
+  if (!isNum(b.netCollected) || !isNum(b.totalRefunded) || !isNum(b.totalCount)) return null
+  const zero = { count: 0, amount: 0 }
+  return {
+    schoolId: typeof b.schoolId === 'string' ? b.schoolId : '',
+    ...(typeof b.from === 'string' ? { from: b.from } : {}),
+    ...(typeof b.to === 'string' ? { to: b.to } : {}),
+    completed,
+    partiallyRefunded: {
+      ...partial,
+      refundedAmount: isNum(partialRaw?.refundedAmount) ? partialRaw.refundedAmount : 0,
+      netAmount: isNum(partialRaw?.netAmount) ? partialRaw.netAmount : partial.amount,
+    },
+    refunded,
+    voided,
+    pending: bucketOf(b.pending) ?? zero,
+    failed: bucketOf(b.failed) ?? zero,
+    netCollected: b.netCollected,
+    totalRefunded: b.totalRefunded,
+    totalCount: b.totalCount,
+    generatedAt: typeof b.generatedAt === 'string' ? b.generatedAt : '',
+    truncated: b.truncated === true,
+  }
+}
+
+/**
+ * `GET /finance/schools/:schoolId/payments/summary?from=&to=`. Null when the
+ * API has no such route yet (an older backend answers 403 "Missing
+ * Authentication Token") or answers with something that is not a summary.
+ */
+export async function getPaymentsSummary(
+  schoolId: string,
+  period: PaymentsSummaryPeriod = {},
+): Promise<PaymentsSummary | null> {
+  const params: Record<string, unknown> = {}
+  if (period.from) params.from = period.from
+  if (period.to) params.to = period.to
+  try {
+    const body = await apiGet<unknown>(
+      `/finance/schools/${schoolId}/payments/summary`,
+      params,
+      { meta: { gracefulDegradation: true } },
+    )
+    return parsePaymentsSummary(body)
+  } catch (err) {
+    if (isUnsupportedRoute(err)) return null
+    throw err
+  }
 }
 
 // ============================================================================
@@ -261,9 +354,11 @@ export const paymentsService = {
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
+  getFamilySummary,
   voidPayment,
   createRefund,
   getDashboardSummary,
+  getPaymentsSummary,
   exportInvoicesCsv,
   exportPaymentsCsv,
   downloadReceiptPdf,

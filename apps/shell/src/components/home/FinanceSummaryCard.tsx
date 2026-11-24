@@ -34,7 +34,7 @@ export function FinanceSummaryFooter() {
     <Link
       to="/finance/$"
       params={{ _splat: '' }}
-      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[#1D9E75]"
+      className="inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
     >
       {t('homeV2.finance.viewFinance')}
       <ArrowRight className="w-3 h-3" />
@@ -149,13 +149,13 @@ export function FinanceSummaryCard({
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">
                   {t('homeV2.finance.collected')}
                 </span>
-                <span className="text-xs font-medium text-[#1D9E75]">
+                <span className="text-xs font-medium text-[rgb(var(--crayon-teal-ink))]">
                   {formatShort(totalCollected)}
                 </span>
               </div>
               <AnimatedBar
                 percentage={collectedPct}
-                color="#1D9E75"
+                color="rgb(var(--crayon-teal))"
                 label={`Collected: ${formatShort(totalCollected)}`}
               />
             </div>
@@ -172,7 +172,7 @@ export function FinanceSummaryCard({
               </div>
               <AnimatedBar
                 percentage={outstandingPct}
-                color="rgb(var(--state-warning-fg))"
+                color="rgb(var(--crayon-gold))"
                 label={`Outstanding: ${formatShort(outstanding)}`}
               />
             </div>
@@ -189,7 +189,7 @@ export function FinanceSummaryCard({
               </div>
               <AnimatedBar
                 percentage={overduePct}
-                color="rgb(var(--state-danger-fg))"
+                color="rgb(var(--crayon-red))"
                 label={`Overdue: ${formatShort(overdue)}`}
               />
             </div>
@@ -202,10 +202,10 @@ export function FinanceSummaryCard({
               <>
                 {Object.entries(byFeeType).map(([type, breakdown]) => (
                   <div key={type} className="flex items-center justify-between">
-                    <span className="text-xs text-[rgb(var(--text-disabled))]">
+                    <span className="text-xs text-[rgb(var(--text-tertiary))]">
                       {formatFeeType(type)}
                     </span>
-                    <span className="text-xs text-[rgb(var(--text-tertiary))]">
+                    <span className="text-xs text-[rgb(var(--text-secondary))]">
                       {formatShort(breakdown.totalAmount)} invoiced
                     </span>
                   </div>
@@ -216,10 +216,10 @@ export function FinanceSummaryCard({
 
             {/* Total invoiced */}
             <div className="flex items-baseline justify-between pt-1">
-              <span className="text-xs text-[rgb(var(--text-disabled))]">
+              <span className="text-xs text-[rgb(var(--text-tertiary))]">
                 {t('homeV2.finance.totalInvoiced')}
               </span>
-              <span className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]">
+              <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">
                 {formatShort(totalInvoiced)}
               </span>
             </div>

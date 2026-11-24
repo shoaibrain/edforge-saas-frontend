@@ -34,5 +34,7 @@ export {
 } from './hooks'
 
 
+export { useAcadFlag } from './acad-flag'
+
 // Concessions (lowering what a family owes): Principal at the school or TenantAdmin
-export { isConcessionApprover, useIsConcessionApprover } from './concession-approver'
+export { isConcessionApprover, useIsConcessionApprover, useIsTenantAdmin } from './concession-approver'

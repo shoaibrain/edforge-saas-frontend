@@ -1,6 +1,6 @@
 /**
- * The account page's side column: the previous balance (when one was set),
- * the student, and the account record.
+ * The account page's side column: the family (when there is one), the
+ * previous balance (when one was set), the agreements that apply to the student, the student, and the account record.
  */
 
 import type { ReactNode } from 'react'
@@ -10,8 +10,13 @@ import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentAccount } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
+import { formatSchoolDate } from '@edforge/date-utils'
+import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
+import { avatarUrl } from '@edforge/ui/avatar'
+import { AccountAgreementCard } from './AccountAgreementCard'
+import { AccountFamily } from './AccountFamily'
+import type { FamilySummaryResponse } from '@edforge/types'
 
 function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -35,24 +40,29 @@ function Kv({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function AccountAside({
+  schoolId,
   account,
   previous,
   name,
   settings,
   format,
+  family,
 }: {
+  schoolId: string
   account: StudentAccount
   previous: PreviousBalance | null
   name: string
   settings: ResolvedSettings
   format: (amount: number) => string
+  family?: FamilySummaryResponse | null
 }) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const settled = previous ? Math.max(0, previous.amount - previous.remaining) : 0
   const settledPct = previous && previous.amount > 0 ? Math.min(100, (settled / previous.amount) * 100) : 0
 
   return (
     <div className="flex flex-col gap-4">
+      {family && <AccountFamily summary={family} studentId={account.studentId} money={format} />}
       {previous && (
         <Card
           title={t('studentAccount.aside.previousBalance')}
@@ -98,9 +108,11 @@ export function AccountAside({
         </Card>
       )}
 
+      <AccountAgreementCard schoolId={schoolId} studentId={account.studentId} settings={settings} format={format} />
+
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">
-          <Avatar name={name} size="sm" />
+          <Avatar name={name} src={avatarUrl('student', account.studentId)} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</p>
             {account.gradeLevel && (
@@ -121,8 +133,8 @@ export function AccountAside({
 
       <Card title={t('studentAccount.aside.account')}>
         <dl>
-          <Kv label={t('studentAccount.aside.opened')}>{formatDate(account.createdAt, settings)}</Kv>
-          <Kv label={t('studentAccount.aside.updated')}>{formatDate(account.updatedAt, settings)}</Kv>
+          <Kv label={t('studentAccount.aside.opened')}>{formatSchoolDate(account.createdAt, 'medium', schoolDateOptions(settings, i18n.language))}</Kv>
+          <Kv label={t('studentAccount.aside.updated')}>{formatSchoolDate(account.updatedAt, 'medium', schoolDateOptions(settings, i18n.language))}</Kv>
           <Kv label={t('studentAccount.aside.accountId')}>
             <UuidBadge value={account.id} />
           </Kv>

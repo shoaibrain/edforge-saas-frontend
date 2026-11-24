@@ -26,6 +26,8 @@ export {
   getBulkPreview,
   getBulkPreviewByGrade,
   invoicesService,
+  STATEMENT_PDF_MAX_LINES,
+  StatementTooLongError,
 } from './services/invoices.service'
 export type {
   InvoiceListParams,
@@ -58,28 +60,35 @@ export {
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
+  getFamilySummary,
   voidPayment,
   createRefund,
   getDashboardSummary,
+  getPaymentsSummary,
+  parsePaymentsSummary,
   exportInvoicesCsv,
   exportPaymentsCsv,
   paymentsService,
 } from './services/payments.service'
+export type { PaymentsSummaryPeriod } from './services/payments.service'
 
 // Family-billing (FB) — agreements service
 export {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
   agreementsService,
 } from './services/agreements.service'
-export type { AgreementListParams } from './services/agreements.service'
+export type { AgreementListParams, AgreementListResponse } from './services/agreements.service'
 
 export {
   getFeeStructures,
+  getFeeStructureVersions,
   getFeeStructure,
   createFeeStructure,
   updateFeeStructure,
@@ -119,6 +128,7 @@ export {
   feeStructureKeys,
   useFeeStructures,
   useFeeStructuresInfinite,
+  useFeeStructureVersions,
   useCreateFeeStructure,
   useUpdateFeeStructure,
   useDeleteFeeStructure,
@@ -134,10 +144,12 @@ export type {
   InvoicePreview,
   InvoicePreviewLine,
   InvoicePreviewBlocker,
+  InvoicePreviewNotice,
 } from './services/billing-resolution.service'
 export { useStudentBillableFees, useInvoicePreview } from './hooks/useBillingResolution'
 export {
   useStudentPayables,
+  useStudentsPayables,
   loadStudentPayables,
   PAYABLE_INVOICE_STATUSES,
   type StudentPayables,
@@ -161,6 +173,7 @@ export {
   useInvoicePayments,
   useRereadInvoice,
   useFamilyOpenInvoices,
+  useFamilySummary,
   useInitiatePayment,
   useVerifyPayment,
   usePayment,
@@ -183,6 +196,7 @@ export {
   useBulkIssueInvoices,
   useIssueInvoicesInChunks,
   useDashboardSummary,
+  usePaymentsSummary,
   useExportInvoicesCsv,
   useExportPaymentsCsv,
   useDownloadReceiptPdf,
@@ -198,11 +212,14 @@ export {
 export {
   agreementKeys,
   useAgreements,
+  useSchoolAgreements,
   useAgreement,
   useAgreementVersions,
+  useStudentAgreementSummary,
   useCreateAgreement,
   useActivateAgreement,
   useCancelAgreement,
+  useUpdateAgreement,
 } from './hooks/useAgreements'
 
 export {
@@ -226,32 +243,14 @@ export {
 // PDF error-toast helper (M1.11)
 export { usePdfErrorToast, type PdfDocType } from './hooks/usePdfErrorToast'
 
-// D1–D4 async-bulk-job framework (PR #339 backend)
-export {
-  bulkSendReceipts,
-  bulkSendInvoiceReminders,
-  bulkSendStatements,
-  bulkAdjustBalances,
-  getAsyncBulkJob,
-} from './services/async-bulk-jobs.service'
-export type { AsyncJobDomain } from './services/async-bulk-jobs.service'
+// Bulk invoice-generate job poller (GET /finance/jobs/:jobId)
+export { getInvoiceGenerateJob } from './services/async-bulk-jobs.service'
 export type {
   AsyncBulkJobAck,
   AsyncBulkJobFailure,
   AsyncBulkJobResult,
   AsyncBulkJobStatus,
-  BulkAdjustBalanceDto,
-  BulkSendReceiptDto,
-  BulkSendReminderDto,
-  BulkSendStatementDto,
 } from './types/async-jobs'
-export {
-  useAsyncBulkJob,
-  useBulkAdjustBalances,
-  useBulkSendInvoiceReminders,
-  useBulkSendReceipts,
-  useBulkSendStatements,
-} from './hooks/useAsyncBulkJob'
 
 // Sprint F.5/F.6 — bulk-PDF-export (F.3 worker + F.4 controller).
 // Frontend triggers via `useBulkInvoicePdfExport` then polls a single
@@ -301,3 +300,7 @@ export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
 export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
 export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
+
+// Whole-list reads and school calendar data for the redesigned Finance pages
+export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
+export { financeYearKeys, useYearInvoices, useSchoolOpenInvoices, useSchoolStudentAccounts, useSchoolPaymentHistory, useGradingPeriods, useSchoolFamilies, useFamiliesMembers } from './hooks/useFinanceYear'

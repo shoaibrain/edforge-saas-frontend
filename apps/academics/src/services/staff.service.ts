@@ -10,7 +10,7 @@
  */
 
 import { apiGet } from '../lib/api'
-import type { StaffResponseDto, StaffListResponseDto } from '@aibrains/shared-types'
+import type { StaffResponseDto, StaffListResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 
 // Re-export types for convenience
 export type { StaffResponseDto, StaffListResponseDto } from '@aibrains/shared-types'
@@ -42,6 +42,41 @@ export async function getSchoolStaff(
   }
 
   return result as StaffListResponseDto
+}
+
+export interface SchoolStaffPageParams {
+  /** First name, last name or email (≥ 2 characters). */
+  search?: string
+  role?: string
+  employmentStatus?: string
+  limit?: number
+  cursor?: string
+}
+
+/**
+ * One page of a school's staff directory, searched and filtered on the server:
+ * the same source as People → Staff.
+ * GET /staff?schoolId=&search=&role=&employmentStatus=&limit=&cursor=
+ */
+export async function getSchoolStaffPage(
+  schoolId: string,
+  params: SchoolStaffPageParams,
+): Promise<StaffListResponseDto> {
+  const query: Record<string, unknown> = { schoolId }
+  if (params.search) query.search = params.search
+  if (params.role) query.role = params.role
+  if (params.employmentStatus) query.employmentStatus = params.employmentStatus
+  if (params.limit) query.limit = params.limit
+  if (params.cursor) query.cursor = params.cursor
+  return apiGet<StaffListResponseDto>('/staff', query)
+}
+
+/**
+ * The school's directory counts, over the same people as its staff list.
+ * GET /staff/summary?schoolId= (TenantAdmin, or the school's Principal/VicePrincipal)
+ */
+export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
+  return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
 }
 
 /**

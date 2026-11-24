@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
+import { initI18n } from '@edforge/i18n'
 import { formatDate, formatDateDual, formatDateTime, formatTime, tenantIsoDay } from './format-date'
 import { bsSubOf } from '../components/billing/invoice-detail/invoice-detail-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -160,5 +161,29 @@ describe('formatDate of a timestamp is the tenant day (FIN-8.6)', () => {
   it('moves 20:00 UTC on the 12th to the 13th for a Kathmandu tenant', () => {
     const settings: ResolvedSettings = { ...BASE_SETTINGS, timezone: 'Asia/Kathmandu', dateFormat: 'DD/MM/YYYY' }
     expect(formatDate('2026-11-12T20:00:00Z', settings)).toBe('13/11/2026')
+  })
+})
+
+describe('a date outside the BS range is never shown as a BS date (FIN-AG.13)', () => {
+  const pabson: ResolvedSettings = {
+    ...BASE_SETTINGS,
+    dateFormat: 'YYYY-MM-DD',
+    calendarSystem: 'bikram_sambat',
+    enableDualDateDisplay: true,
+  }
+
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+
+  it.each(['2083-07-23', '1900-01-01', '2034-04-15'])('%s shows the AD date and the marker', (iso) => {
+    const shown = formatDateDual(iso, pabson)
+    expect(shown).toBe(`${iso} (BS: outside the supported calendar range)`)
+    expect(shown).not.toContain('2000/01/01')
+    expect(bsSubOf(iso, pabson)).toBe('BS: outside the supported calendar range')
+  })
+
+  it('still converts the last supported day', () => {
+    expect(formatDateDual('2034-04-14', pabson)).toMatch(/^2034-04-14 \(BS: 2090\/\d{2}\/\d{2}\)$/)
   })
 })

@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS, type ResolvedSettings } from '@edforge/config/resolved-settings'
+import {
+  addIsoDays,
+  formatSchoolDate,
+  formatSchoolDateRange,
+  isoDateInTimeZone,
+  schoolDateRangeParts,
+  schoolDayOf,
+  schoolToday,
+} from './school-date'
+import { useSchoolToday } from './hooks/useSchoolToday'
+
+// 20:30 on Monday 23 November in Chicago is already 08:15 on Tuesday 24 November in Kathmandu.
+const US_EVENING = new Date('2026-11-24T02:30:00Z')
+
+const PABSON: ResolvedSettings = {
+  ...SYSTEM_DEFAULTS,
+  timezone: 'Asia/Kathmandu',
+  calendarSystem: 'bikram_sambat',
+  dateFormat: 'DD/MM/YYYY',
+  locale: 'ne-NP',
+}
+
+const originalTz = process.env.TZ
+
+beforeEach(() => {
+  process.env.TZ = 'America/Chicago'
+  resetSchoolContext()
+})
+
+afterEach(() => {
+  process.env.TZ = originalTz
+  resetSchoolContext()
+})
+
+describe('the school today', () => {
+  it('is the school day, not the viewer day, for a US-evening viewer of a Kathmandu school', () => {
+    expect(isoDateInTimeZone('Asia/Kathmandu', US_EVENING)).toBe('2026-11-24')
+    expect(isoDateInTimeZone('America/Chicago', US_EVENING)).toBe('2026-11-23')
+  })
+
+  it('reads the workspace time zone when none is passed', () => {
+    broadcastSchoolChange('s1', 'active', PABSON)
+    expect(schoolToday(undefined, US_EVENING)).toBe('2026-11-24')
+  })
+
+  it('falls back to the device day without a usable zone', () => {
+    expect(schoolToday(undefined, US_EVENING)).toBe('2026-11-23')
+    expect(isoDateInTimeZone('Not/AZone', US_EVENING)).toBe('2026-11-23')
+  })
+
+  it('before 05:45 the UTC date is still yesterday in Nepal', () => {
+    expect(isoDateInTimeZone('Asia/Kathmandu', new Date('2026-11-12T18:14:00Z'))).toBe('2026-11-12')
+    expect(isoDateInTimeZone('Asia/Kathmandu', new Date('2026-11-12T18:15:00Z'))).toBe('2026-11-13')
+  })
+
+  it('uses the current time by default', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-31T20:00:00Z'))
+    try {
+      expect(schoolToday('Asia/Kathmandu')).toBe('2027-01-01')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('moves days without time-zone arithmetic', () => {
+    expect(addIsoDays('2026-03-08', 1)).toBe('2026-03-09')
+    expect(addIsoDays('2026-11-24', -30)).toBe('2026-10-25')
+    expect(addIsoDays('2026-03-01', -1)).toBe('2026-02-28')
+    expect(addIsoDays('2026-12-31', 1)).toBe('2027-01-01')
+  })
+
+  it('follows a settings broadcast in the hook', () => {
+    const { result } = renderHook(() => useSchoolToday())
+    act(() => broadcastSchoolChange('s1', 'active', { ...PABSON, timezone: 'Pacific/Kiritimati' }))
+    expect(result.current).toBe(isoDateInTimeZone('Pacific/Kiritimati'))
+  })
+})
+
+describe('date-only values', () => {
+  it('keep their calendar day west of UTC', () => {
+    expect(schoolDayOf('2013-05-10')).toBe('2013-05-10')
+    expect(formatSchoolDate('2013-05-10', 'long', { calendar: 'gregorian' })).toBe('May 10, 2013')
+    expect(formatSchoolDate('2026-09-23', 'long', { calendar: 'gregorian' })).toBe('September 23, 2026')
+  })
+
+  it('a timestamp is the day it falls on in the school zone', () => {
+    expect(schoolDayOf('2026-11-24T02:30:00Z', 'Asia/Kathmandu')).toBe('2026-11-24')
+    expect(schoolDayOf('2026-11-24T02:30:00Z', 'America/Chicago')).toBe('2026-11-23')
+  })
+
+  it('a date sent as a UTC-midnight instant keeps its date', () => {
+    expect(schoolDayOf('2013-05-10T00:00:00.000Z', 'America/Chicago')).toBe('2013-05-10')
+    expect(formatSchoolDate('2026-09-23T00:00:00Z', 'long', { calendar: 'gregorian' })).toBe('September 23, 2026')
+  })
+
+  it('an empty or unreadable value is a dash', () => {
+    expect(formatSchoolDate(null)).toBe('—')
+    expect(formatSchoolDate('not a date')).toBe('—')
+  })
+})
+
+describe('formatSchoolDate', () => {
+  it('prints Bikram Sambat first with the Gregorian day after it', () => {
+    const options = { calendar: 'bikram_sambat', secondary: true }
+    expect(formatSchoolDate('2026-11-24', 'weekday', options)).toBe('Tuesday, 9 Mangsir 2083 · Nov 24')
+    expect(formatSchoolDate('2026-11-24', 'long', options)).toBe('9 Mangsir 2083 · Nov 24, 2026')
+    expect(formatSchoolDate('2026-11-24', 'numeric', { ...options, dateFormat: 'DD/MM/YYYY' })).toBe('2083/08/09 · 24/11/2026')
+    expect(formatSchoolDate('2026-11-24', 'monthDay', { calendar: 'bikram_sambat' })).toBe('9 Mangsir')
+  })
+
+  it('prints a Gregorian school in its own format', () => {
+    const options = { calendar: 'gregorian', dateFormat: 'MM/DD/YYYY', secondary: true }
+    expect(formatSchoolDate('2026-11-24', 'weekday', options)).toBe('Tuesday, November 24, 2026')
+    expect(formatSchoolDate('2026-11-24', 'medium', options)).toBe('Nov 24, 2026')
+    expect(formatSchoolDate('2026-11-24', 'numeric', options)).toBe('11/24/2026')
+  })
+
+  it('takes the calendar and format from the workspace', () => {
+    broadcastSchoolChange('s1', 'active', PABSON)
+    expect(formatSchoolDate('2026-04-14', 'long')).toBe('1 Baishakh 2083')
+    expect(formatSchoolDate('2026-11-24T02:30:00Z', 'long')).toBe('9 Mangsir 2083')
+  })
+
+  it('prints Nepali month names and digits in the Nepali UI', () => {
+    expect(formatSchoolDate('2026-11-24', 'long', { calendar: 'bikram_sambat', language: 'ne' })).toBe('९ मंसिर २०८३')
+  })
+
+  it('names the calendar of a date outside the Bikram Sambat range', () => {
+    expect(formatSchoolDate('1900-01-01', 'medium', { calendar: 'bikram_sambat' })).toBe('Jan 1, 1900 AD')
+  })
+})
+
+describe('formatSchoolDateRange', () => {
+  it('shows an academic year in Bikram Sambat with the Gregorian range second', () => {
+    expect(schoolDateRangeParts('2026-04-14', '2027-04-13', 'long', { calendar: 'bikram_sambat', secondary: true })).toEqual({
+      primary: '1 Baishakh 2083 – 29 Chaitra 2083',
+      secondary: 'Apr 14, 2026 – Apr 13, 2027',
+    })
+    expect(formatSchoolDateRange('2026-04-14', '2027-04-13', 'medium', { calendar: 'gregorian' })).toBe('Apr 14, 2026 – Apr 13, 2027')
+    expect(formatSchoolDateRange('2026-04-14', null)).toBe('—')
+  })
+})

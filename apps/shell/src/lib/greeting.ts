@@ -59,31 +59,6 @@ export function formatCurrentDate(locale = 'en-US'): string {
 }
 
 /**
- * Format a date relative to today.
- * When a translation function is provided, uses i18n keys for "Today"/"Tomorrow"/"Yesterday".
- */
-export function formatRelativeDate(date: Date, t?: TFunction, locale = 'en-US'): string {
-  const today = new Date()
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const yesterday = new Date(today)
-  yesterday.setDate(yesterday.getDate() - 1)
-
-  const isToday = date.toDateString() === today.toDateString()
-  const isTomorrow = date.toDateString() === tomorrow.toDateString()
-  const isYesterday = date.toDateString() === yesterday.toDateString()
-
-  if (isToday) return t ? t('today') : 'Today'
-  if (isTomorrow) return t ? t('tomorrow') : 'Tomorrow'
-  if (isYesterday) return t ? t('yesterday') : 'Yesterday'
-
-  return date.toLocaleDateString(locale, {
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-/**
  * Format time in 12-hour format
  */
 export function formatTime(date: Date, locale = 'en-US'): string {

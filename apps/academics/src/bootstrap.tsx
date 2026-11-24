@@ -6,27 +6,20 @@
  *
  * Note: StrictMode and QueryClientProvider are handled by the Shell.
  * MFE modules should not wrap in their own providers.
+ *
+ * The Shell also owns the only <Toaster>. `sonner` is a shared singleton, so
+ * every mounted Toaster draws every toast; a second one here would render each
+ * toast twice and give screen readers two live regions.
  */
 
 import { RouterProvider } from '@tanstack/react-router'
-import { Toaster } from 'sonner'
+import { installUnauthorizedHandler } from '@edforge/api-client'
 import { router } from './router'
 
+installUnauthorizedHandler()
+
 export function AcademicsModule() {
-  return (
-    <>
-      <RouterProvider router={router} />
-      <Toaster
-        position="bottom-right"
-        richColors
-        closeButton
-        toastOptions={{
-          duration: 4000,
-          className: 'font-sans',
-        }}
-      />
-    </>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default AcademicsModule

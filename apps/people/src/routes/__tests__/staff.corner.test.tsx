@@ -2,9 +2,10 @@
  * Staff Directory — ⑧ Attention Corner + ⑨ Selection Context Bar (T5.2)
  *
  * Verifies the migrated page:
- * - corner signals derive from the UNFILTERED roster query (same ids as the
- *   Overview) and auto-resolve on rerender when records heal
- * - `[]` while the roster loads → quiet all-clear pill
+ * - corner signals use the same ids as the Overview: unassigned-department
+ *   from the UNFILTERED roster, no-system-access from the staff summary; both
+ *   auto-resolve on rerender when records heal
+ * - `[]` while the roster and summary load → quiet all-clear pill
  * - selecting rows morphs the toolbar into the selection bar with the
  *   Export selected / Delete selected actions; Delete is visibly locked
  *   without the staff:delete permission
@@ -17,8 +18,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 // ── Controlled state read by the hoisted mocks at render time ──────────────
 let rosterData: Array<Record<string, unknown>> = []
 let rosterLoading = false
-let pageData: Array<Record<string, unknown>> = []
+let summaryData: Record<string, unknown> | undefined
 let canDelete = true
+
+function makeSummary(byAccessStatus: Partial<Record<'none' | 'invited' | 'active' | 'disabled', number>> = {}) {
+  const access = { none: 0, invited: 0, active: 0, disabled: 0, ...byAccessStatus }
+  const total = access.none + access.invited + access.active + access.disabled
+  return {
+    schoolId: 'school-1',
+    total,
+    byEmploymentStatus: { active: total, on_leave: 0, suspended: 0, terminated: 0, retired: 0, resigned: 0 },
+    byEmploymentType: { full_time: total, part_time: 0, contract: 0, temporary: 0, volunteer: 0 },
+    byAccessStatus: access,
+  }
+}
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -65,18 +78,19 @@ vi.mock('@edforge/abac', () => ({
 }))
 
 vi.mock('../../hooks', () => ({
-  useStaffList: () => ({ items: rosterData, isLoading: rosterLoading }),
-  usePaginatedQuery: () => ({
-    items: pageData,
-    isLoading: false,
+  staffKeys: { list: (filters?: Record<string, unknown>) => ['staff', 'list', { ...filters }] },
+  useStaffList: () => ({
+    items: rosterData,
+    isLoading: rosterLoading,
     error: null,
     refetch: vi.fn(),
-    totalLoaded: pageData.length,
+    totalLoaded: rosterData.length,
     hasMore: false,
     isFetchingNextPage: false,
     loadMore: vi.fn(),
+    partial: false,
   }),
-  useDebounce: (v: unknown) => v,
+  useStaffSummary: () => ({ data: summaryData }),
   useModalState: () => ({
     mode: null,
     data: null,
@@ -101,10 +115,6 @@ vi.mock('../../components/staff', async (importOriginal) => {
   }
 })
 
-vi.mock('../../lib/avatar', () => ({
-  getStaffAvatar: () => '',
-}))
-
 import StaffPage from '../staff'
 
 function makeStaff(overrides: Record<string, unknown>) {
@@ -116,6 +126,7 @@ function makeStaff(overrides: Record<string, unknown>) {
     role: 'teacher',
     employmentStatus: 'active',
     userId: 'user-1',
+    accessStatus: 'active',
     departmentName: 'Science',
     hireDate: '2026-01-15',
     ...overrides,
@@ -135,20 +146,20 @@ beforeEach(() => {
   window.localStorage.clear()
   rosterLoading = false
   rosterData = []
-  pageData = []
+  summaryData = undefined
   canDelete = true
 })
 
 afterEach(cleanup)
 
 describe('Staff Directory — ⑧ Attention Corner', () => {
-  it('derives warn + info signals from the unfiltered roster', () => {
+  it('derives the warn signal from the roster and the info signal from the summary', () => {
     rosterData = [
       makeStaff({ staffId: 'st-1' }),
       makeStaff({ staffId: 'st-2', departmentName: undefined }),
-      makeStaff({ staffId: 'st-3', userId: undefined }),
+      makeStaff({ staffId: 'st-3', userId: undefined, accessStatus: 'none' }),
     ]
-    pageData = rosterData
+    summaryData = makeSummary({ active: 2, none: 1 })
     renderPage()
 
     const pill = screen.getByTestId('attention-pill')
@@ -162,12 +173,14 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
     expect(region.textContent).toContain('Data quality')
   })
 
-  it('auto-resolves on rerender when the roster heals', () => {
-    rosterData = [makeStaff({ staffId: 'st-1', departmentName: undefined })]
+  it('auto-resolves on rerender when the records heal', () => {
+    rosterData = [makeStaff({ staffId: 'st-1', departmentName: undefined, accessStatus: 'none' })]
+    summaryData = makeSummary({ none: 1 })
     const { rerender } = renderPage()
     expect(screen.getByTestId('attention-pill').textContent).toContain('need attention')
 
     rosterData = [makeStaff({ staffId: 'st-1' })]
+    summaryData = makeSummary({ active: 1 })
     rerender(
       <QueryClientProvider client={new QueryClient()}>
         <StaffPage />
@@ -176,7 +189,7 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
     expect(screen.getByTestId('attention-pill').textContent).toContain('All clear')
   })
 
-  it('emits no signals while the roster query loads', () => {
+  it('emits no signals while the roster and summary load', () => {
     rosterLoading = true
     renderPage()
     expect(screen.getByTestId('attention-pill').textContent).toContain('All clear')
@@ -186,7 +199,6 @@ describe('Staff Directory — ⑧ Attention Corner', () => {
 describe('Staff Directory — ⑨ Selection Context Bar', () => {
   it('morphs the toolbar into the bar with Export/Delete on select-all', () => {
     rosterData = [makeStaff({ staffId: 'st-1' }), makeStaff({ staffId: 'st-2' })]
-    pageData = rosterData
     renderPage()
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }))
@@ -201,7 +213,6 @@ describe('Staff Directory — ⑨ Selection Context Bar', () => {
   it('shows Delete visibly locked without the staff:delete permission', () => {
     canDelete = false
     rosterData = [makeStaff({ staffId: 'st-1' })]
-    pageData = rosterData
     renderPage()
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }))

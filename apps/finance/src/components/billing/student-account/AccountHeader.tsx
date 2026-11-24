@@ -1,19 +1,22 @@
 /**
  * Account page header: who, which grade, since when, a link to the student's
- * profile, and the actions — Download statement, Record payment, and a menu
- * with Copy link.
+ * profile, the family with what each child owes, and the actions — Statement
+ * PDF, Take a payment, Bill, and a menu with Set previous dues and Copy link.
  */
 
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Link2, Wallet } from 'lucide-react'
+import { ArrowUpRight, Link2, Pencil, Receipt, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, buttonVariants, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
+import type { FamilySummaryResponse } from '@edforge/types'
+import { formatSchoolDate } from '@edforge/date-utils'
+import { schoolDateOptions } from '../../../utils/format-date'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { StatementDownload } from './StatementDownload'
 import type { PeriodKey } from './statement-periods'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 function Dot() {
   return <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
@@ -31,6 +34,9 @@ export interface AccountHeaderProps {
   canCollect: boolean
   statementPeriod?: { key: PeriodKey; from: string; to: string }
   settings: ResolvedSettings
+  family?: FamilySummaryResponse | null
+  money?: (n: number) => string
+  onSetDues?: () => void
 }
 
 export function AccountHeader({
@@ -43,8 +49,11 @@ export function AccountHeader({
   canCollect,
   statementPeriod,
   settings,
+  family,
+  money,
+  onSetDues,
 }: AccountHeaderProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
 
   const copyLink = () => {
     const copied = navigator.clipboard?.writeText(window.location.href)
@@ -58,12 +67,14 @@ export function AccountHeader({
     )
   }
   const menu: ActionsMenuItem[] = [
+    ...(onSetDues ? [{ label: t('accountPage.dues.menu'), icon: <Pencil className="h-4 w-4" />, onClick: onSetDues }] : []),
     { label: t('studentAccount.page.copyLink'), icon: <Link2 className="h-4 w-4" />, onClick: copyLink },
   ]
+  const siblings = (family?.members ?? []).filter((m) => m.studentId !== studentId)
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar name={name} size="lg" />
+      <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
       <div className="min-w-64 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
@@ -78,7 +89,7 @@ export function AccountHeader({
           {openedAt && (
             <>
               <Dot />
-              <span>{t('studentAccount.page.opened', { date: formatDate(openedAt, settings) })}</span>
+              <span>{t('studentAccount.page.opened', { date: formatSchoolDate(openedAt, 'medium', schoolDateOptions(settings, i18n.language)) })}</span>
             </>
           )}
           <Dot />
@@ -90,6 +101,16 @@ export function AccountHeader({
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
+        {family && siblings.length > 0 && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-[rgb(var(--text-secondary))]">
+            <span>{t('accountPage.family.with', { name: family.familyName })}</span>
+            {siblings.map((m) => (
+              <Link key={m.studentId} to="/accounts/$studentId" params={{ studentId: m.studentId }} className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
+                {m.studentName.split(' ')[0]} {money && m.balance > 0 ? money(m.balance) : ''}
+              </Link>
+            ))}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -108,9 +129,13 @@ export function AccountHeader({
             className={cn(buttonVariants({ size: 'md' }))}
           >
             <Wallet className="h-4 w-4" aria-hidden="true" />
-            {t('studentAccount.page.recordPayment')}
+            {t('accountPage.pay')}
           </Link>
         )}
+        <Link to="/invoices/generate" search={{ studentId, studentName: name }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+          <Receipt className="h-4 w-4" aria-hidden="true" />
+          {t('accountPage.bill')}
+        </Link>
         <ActionsMenu items={menu} label={t('studentAccount.page.moreActions')} />
       </div>
     </div>

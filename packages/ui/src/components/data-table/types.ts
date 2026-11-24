@@ -140,6 +140,17 @@ export interface ServerPaginationConfig {
   onLoadMore: () => void
   /** Optional hint from the server for the total known count. */
   serverTotalHint?: number
+  /**
+   * Set when the last page load failed. Skipping empty pages stops instead
+   * of retrying.
+   */
+  error?: unknown
+  /**
+   * The server's read budget ran out before it filled the page (`partial`
+   * on the last list response). The footer offers "Continue searching",
+   * which calls `onLoadMore`; empty pages are not skipped automatically.
+   */
+  partial?: boolean
 }
 
 // ============================================================================
@@ -194,6 +205,10 @@ export interface DataTableLabels {
   statusLabel?: string
   /** Footer hint in a FilterSelect menu, e.g. "16 results". Optional (as above). */
   facetTotal?: (total: number) => string
+  /** Footer note when the server stopped a search early (`partial`). Optional (as above). */
+  partialSearch?: string
+  /** Footer button that reads the next page of a `partial` search. Optional (as above). */
+  continueSearching?: string
 }
 
 export type DataTableLabelsInput = Partial<DataTableLabels>
@@ -235,6 +250,8 @@ export interface DataTableProps<TData> {
   serverPagination?: ServerPaginationConfig
   /** Convenience alias for `pagination.pageSizeOptions`; matches the prototype. */
   pageSizes?: number[]
+  /** Called when the operator picks a page size, so a server-paginated page can request that many rows. */
+  onPageSizeChange?: (pageSize: number) => void
 
   // -- Sorting --
   enableSorting?: boolean
@@ -272,6 +289,8 @@ export interface DataTableProps<TData> {
   /**
    * Controlled search. Provide `onSearchChange` (and `searchValue`) to wire the
    * toolbar search to a server-side store; omit for client-side global filter.
+   * Required with `serverPagination`: a server table never filters its rows
+   * on the client (see `useServerSearch`).
    */
   searchValue?: string
   onSearchChange?: (value: string) => void

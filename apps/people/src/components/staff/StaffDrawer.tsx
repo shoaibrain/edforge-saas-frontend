@@ -2,12 +2,12 @@
  * StaffDrawer Component
  *
  * Quick-info slide-over drawer for staff records:
- * - DiceBear avatar + full name + staff ID
+ * - Generated avatar (initials fallback) + full name + staff ID
  * - Three-dot dropdown: View Full Profile, Edit, Delete
  * - Employment, contact, assignments in card sections
  * - "View Full Profile" CTA at bottom
  *
- * Follows the StudentDrawer pattern from the academics app.
+ * Drawer layout shared with the academics student quick profile.
  */
 
 import { useState, useEffect, useRef } from 'react'
@@ -33,11 +33,11 @@ import {
   Building2,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
+import { Avatar, focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffStatusBadge } from './StaffStatusBadge'
 import { getRoleI18nKey } from './StaffRoleBadge'
-import { getStaffAvatar } from '../../lib/avatar'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 
 // ============================================================================
@@ -298,13 +298,13 @@ export function StaffDrawer({
                   {/* Hero identity section */}
                   <div className="px-6 py-5 bg-surface-secondary/40 border-b border-border-secondary">
                     <div className="flex items-center gap-4">
-                      <div className="flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden bg-surface-tertiary shadow-md ring-1 ring-[rgb(var(--border-secondary))]">
-                        <img
-                          src={getStaffAvatar(staff.staffId, { size: 80 })}
-                          alt={`${staff.firstName} ${staff.lastSurname}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                      <Avatar
+                        name={`${staff.firstName} ${staff.lastSurname}`}
+                        src={avatarUrl('staff', staff.staffId)}
+                        size="xl"
+                        shape="rounded"
+                        className="flex-shrink-0 w-14 h-14 shadow-md"
+                      />
                       <div className="flex-1 min-w-0">
                         <h3 className="text-lg font-bold text-text-primary truncate">
                           {staff.firstName} {staff.lastSurname}

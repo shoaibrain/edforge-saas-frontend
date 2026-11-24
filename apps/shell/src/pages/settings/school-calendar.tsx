@@ -94,14 +94,12 @@ function formatDrawerDate(dateStr: string, calendarSystem: string, locale: strin
   const dayOfWeek = dayNames[date.getDay()]
   const bsMonthNames = isNepali ? BS_MONTH_NAMES_NE : BS_MONTH_NAMES_EN
 
-  if (calendarSystem === 'bikram_sambat') {
-    try {
-      const bs = adToBS(date)
-      const bsMonth = bsMonthNames[bs.month - 1] || ''
-      const bsPrimary = `${dayOfWeek}, ${bsMonth} ${bs.day}, ${bs.year} BS`
-      const adSecondary = date.toLocaleDateString(isNepali ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-      return `${bsPrimary} — ${adSecondary}`
-    } catch { /* ignore conversion errors */ }
+  const bs = calendarSystem === 'bikram_sambat' ? adToBS(date) : null
+  if (bs) {
+    const bsMonth = bsMonthNames[bs.month - 1] || ''
+    const bsPrimary = `${dayOfWeek}, ${bsMonth} ${bs.day}, ${bs.year} BS`
+    const adSecondary = date.toLocaleDateString(isNepali ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    return `${bsPrimary} — ${adSecondary}`
   }
 
   const formatted = date.toLocaleDateString(isNepali ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })

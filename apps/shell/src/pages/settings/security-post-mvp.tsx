@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import { TextField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
@@ -33,12 +34,14 @@ import {
   type MfaVerificationFormValues,
 } from '@/schemas/person.schema'
 import { SettingsAlert, fadeInUp } from '@/components/settings/SettingsShared'
-import {
-  usersService,
-  type LoginHistoryEntry,
-  type MfaSetupResponse,
-  type UserSession,
-} from '@/services/users.service'
+import { startTotpSetup, confirmTotpSetup } from '@edforge/auth'
+import { type LoginHistoryEntry, type UserSession } from '@/services/users.service'
+
+interface MfaSetupResponse {
+  secretKey: string
+  qrCodeUrl: string
+  backupCodes: string[]
+}
 
 // ============================================================================
 // DEVICE ICON HELPER
@@ -85,23 +88,19 @@ export function MfaSetupModal({ isOpen, onClose, onSuccess }: MfaSetupModalProps
   } = methods
 
   const setupMutation = useMutation({
-    mutationFn: () => usersService.initiateMfaSetup(user!.id),
-    onSuccess: (data) => {
-      setSetupData(data)
+    mutationFn: () => startTotpSetup(user!.email),
+    onSuccess: ({ secret }) => {
+      // Cognito returns an otpauth:// URI, not an image; the QR rendering comes with the P1-7 design.
+      setSetupData({ secretKey: secret, qrCodeUrl: '', backupCodes: [] })
       setStep('verify')
     },
   })
 
   const verifyMutation = useMutation({
-    mutationFn: (data: MfaVerificationFormValues) => usersService.verifyAndEnableMfa(user!.id, data),
-    onSuccess: (data: { success: boolean; backupCodes?: string[] }) => {
-      if (data.backupCodes && data.backupCodes.length > 0 && setupData) {
-        setSetupData({ ...setupData, backupCodes: data.backupCodes })
-        setStep('backup')
-      } else {
-        onSuccess()
-        handleClose()
-      }
+    mutationFn: (data: MfaVerificationFormValues) => confirmTotpSetup(data.code),
+    onSuccess: () => {
+      onSuccess()
+      handleClose()
     },
   })
 
@@ -310,6 +309,7 @@ export interface SessionCardProps {
 }
 
 export function SessionCard({ session, onRevoke, isRevoking }: SessionCardProps) {
+  const { t } = useTranslation('settings')
   const Icon = getDeviceIcon(session.deviceType)
 
   return (
@@ -358,6 +358,7 @@ export function SessionCard({ session, onRevoke, isRevoking }: SessionCardProps)
             size="sm"
             onClick={() => onRevoke(session.sessionId)}
             disabled={isRevoking}
+            aria-label={t('security.revokeSession')}
             className="text-[rgb(var(--state-danger-fg))] hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)]0/10"
           >
             <LogOut className="w-4 h-4" />

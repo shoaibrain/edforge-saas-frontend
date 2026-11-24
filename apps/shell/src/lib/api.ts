@@ -8,6 +8,7 @@
  */
 
 import { toast } from 'sonner'
+import { clearPersistedAuth, isSessionRevokedError, isSigningOut, SESSION_REVOKED_REASON } from '@edforge/auth'
 import {
   api,
   apiGet,
@@ -40,10 +41,17 @@ api.interceptors.response.use(
     const meta = (error.config as AxiosRequestConfig & { meta?: ApiRequestMeta })?.meta
 
     // Handle authentication errors
+    if (status === 401 && isSigningOut()) {
+      return Promise.reject(error)
+    }
     if (status === 401 && !isRedirecting) {
-      if (meta?.skipAuthRedirect) {
+      const revoked = isSessionRevokedError(error)
+      if (meta?.skipAuthRedirect && !revoked) {
         return Promise.reject(error)
       }
+      // Read before clearing auth state: ProtectedLayout then navigates to /login on its own, and the
+      // revoked redirect below must still run so the login page can say why.
+      const alreadyOnLogin = window.location.pathname === '/login'
 
       // Import auth store and signOut dynamically to avoid circular dependency
       const { useAuthStore } = await import('../stores/auth.store')
@@ -62,10 +70,7 @@ api.interceptors.response.use(
         error: 'Session expired. Please log in again.',
       })
 
-      // Clear persisted auth cookie
-      if (typeof document !== 'undefined') {
-        document.cookie = 'edforge-auth=; path=/; max-age=0'
-      }
+      clearPersistedAuth()
 
       // Sign out from Cognito (local only)
       try {
@@ -74,14 +79,14 @@ api.interceptors.response.use(
         console.warn('[API] Failed to sign out from Cognito:', signOutError)
       }
 
-      if (window.location.pathname === '/login') {
+      if (alreadyOnLogin) {
         return Promise.reject(error)
       }
 
       isRedirecting = true
       console.warn('[API] Authentication error - redirecting to login')
 
-      window.location.href = '/login'
+      window.location.href = revoked ? `/login?reason=${SESSION_REVOKED_REASON}` : '/login'
 
       setTimeout(() => {
         isRedirecting = false

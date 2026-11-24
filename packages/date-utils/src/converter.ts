@@ -67,32 +67,33 @@ function safeGetBsMonthDays(year: number, month: number): number {
 // ============================================================================
 
 /**
- * Convert AD (Gregorian) date to BS (Bikram Sambat) date.
- *
- * @param adDate - JavaScript Date object or ISO date string (YYYY-MM-DD)
- * @returns BSDate object { year, month, day }
- */
-/**
  * The calendar day to convert, as `YYYY-MM-DD`.
  *
  * A caller may hand this a date-only string, a `Date`, or a full timestamp.
  * The timestamp case used to be broken: the value was passed through
  * unchanged and then had `T12:00:00` appended, producing nonsense like
  * `2026-09-06T13:05:05.566ZT12:00:00`. `gregorianToBs` threw on it and the
- * catch below clamped to BS 2000/01/01 — so an invoice created today showed
- * a Bikram Sambat date 83 years out, beside a correct AD date. Timestamps
- * now resolve to their LOCAL calendar day, which is the day the AD date
- * rendered next to them shows.
+ * conversion failed — so an invoice created today showed a Bikram Sambat
+ * date 83 years out, beside a correct AD date. Timestamps now resolve to
+ * their LOCAL calendar day, which is the day the AD date rendered next to
+ * them shows.
  */
 function toIsoDay(adDate: Date | string): string {
   if (typeof adDate !== 'string') return dateToIsoLocal(adDate)
   if (/^\d{4}-\d{2}-\d{2}$/.test(adDate)) return adDate
   const parsed = new Date(adDate)
-  // Unparseable input keeps falling through to the clamp, as before.
   return Number.isNaN(parsed.getTime()) ? adDate : dateToIsoLocal(parsed)
 }
 
-export function adToBS(adDate: Date | string): BSDate {
+/**
+ * Convert an AD (Gregorian) date to Bikram Sambat.
+ *
+ * Returns `null` for a date outside the supported BS range (BS 2000–2090,
+ * AD 1943-04-14..2034-04-14) or an unparseable input. It never invents a
+ * BS date: a clamp to BS 2000/01/01 once showed mis-typed agreement dates
+ * as a plausible-looking day 83 years earlier.
+ */
+export function adToBS(adDate: Date | string): BSDate | null {
   const isoString = toIsoDay(adDate)
 
   // `+ 'T12:00:00'` keeps the parsed Date safely mid-day in every real
@@ -101,8 +102,7 @@ export function adToBS(adDate: Date | string): BSDate {
   try {
     return gregorianToBs(`${isoString}T12:00:00`)
   } catch {
-    // Pre-epoch / invalid input: preserve the legacy clamp behavior.
-    return { year: 2000, month: 1, day: 1 }
+    return null
   }
 }
 
@@ -165,8 +165,8 @@ export function formatDate(
 
   const { calendar = 'ad', format = 'numeric' } = options
 
-  if (calendar === 'bs') {
-    const bs = adToBS(d)
+  const bs = calendar === 'bs' ? adToBS(d) : null
+  if (bs) {
     switch (format) {
       case 'long':
         return formatBSLong(bs)
@@ -179,7 +179,13 @@ export function formatDate(
     }
   }
 
-  // AD formatting
+  const ad = formatAD(d, format)
+  // A BS display of a date outside the BS range names its calendar, so the
+  // AD figures are not read as a BS date.
+  return calendar === 'bs' ? `${ad} AD` : ad
+}
+
+function formatAD(d: Date, format: 'short' | 'medium' | 'long' | 'numeric'): string {
   switch (format) {
     case 'long':
       return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -198,17 +204,19 @@ export function formatDate(
 // ============================================================================
 
 /**
- * Convert ISO date string to formatted BS string.
+ * Convert ISO date string to formatted BS string; `null` outside the BS range.
  */
-export function toBSString(isoDate: string): string {
-  return formatBSDate(adToBS(isoDate))
+export function toBSString(isoDate: string): string | null {
+  const bs = adToBS(isoDate)
+  return bs ? formatBSDate(bs) : null
 }
 
 /**
- * Convert ISO date string to short BS format for chart axes.
+ * Convert ISO date string to short BS format for chart axes; `null` outside the BS range.
  */
-export function toBSShort(isoDate: string): string {
-  return formatBSShort(adToBS(isoDate))
+export function toBSShort(isoDate: string): string | null {
+  const bs = adToBS(isoDate)
+  return bs ? formatBSShort(bs) : null
 }
 
 // ============================================================================

@@ -22,6 +22,7 @@ import type { DataTableDensity, PaginationConfig } from '../types'
 import {
   readPersistedTableState,
   usePersistTableState,
+  writePersistedTableState,
 } from './useTablePersistence'
 
 interface UseDataTableOptions<TData> {
@@ -49,6 +50,15 @@ interface UseDataTableOptions<TData> {
 
   // Persistence + initial values
   tableId?: string
+  /**
+   * The table is given `serverPagination`. Its rows are then never filtered
+   * on the client (`manualFiltering`): the server applies search and
+   * filters, and filtering the loaded pages would hide rows the server has
+   * not sent yet. Search text and column filters are neither restored nor
+   * saved: restored on a later visit, they hide rows behind a filter the
+   * operator did not just type.
+   */
+  serverPaginated?: boolean
   defaultSort?: SortingState
   initialDensity?: DataTableDensity
 }
@@ -57,6 +67,18 @@ export interface UseDataTableResult<TData> {
   table: Table<TData>
   density: DataTableDensity
   setDensity: (next: DataTableDensity) => void
+}
+
+function columnHasSearchableValue<TData>(
+  data: TData[],
+  accessorFn: ((row: TData, index: number) => unknown) | undefined
+): boolean {
+  if (!accessorFn) return false
+  for (let i = 0; i < data.length; i++) {
+    const value = accessorFn(data[i], i)
+    if (typeof value === 'string' || typeof value === 'number') return true
+  }
+  return false
 }
 
 export function useDataTable<TData>(
@@ -77,6 +99,7 @@ export function useDataTable<TData>(
     initialColumnVisibility = {},
     pagination,
     tableId,
+    serverPaginated = false,
     defaultSort,
     initialDensity = 'comfortable',
   } = options
@@ -85,7 +108,19 @@ export function useDataTable<TData>(
   // tableId changes mid-life (very rare; would mean the same component is
   // being repurposed for a different table).
   const persisted = useMemo(
-    () => readPersistedTableState(tableId),
+    () => {
+      const state = readPersistedTableState(tableId)
+      // Migration: drop a search or filter saved before server tables stopped saving them.
+      if (serverPaginated && tableId && state && (state.globalFilter !== undefined || state.columnFilters !== undefined)) {
+        const rest = { ...state }
+        delete rest.globalFilter
+        delete rest.columnFilters
+        writePersistedTableState(tableId, rest)
+        return rest
+      }
+      return state
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per tableId, as before
     [tableId]
   )
 
@@ -100,7 +135,8 @@ export function useDataTable<TData>(
   )
   const [expanded, setExpanded] = useState<ExpandedState>({})
   // Search text is controlled here so it can persist per tableId (survives
-  // reload / route re-entry) alongside the column filters.
+  // reload / route re-entry) alongside the column filters. Server-paginated
+  // tables never restore it (see `serverPaginated`).
   const [globalFilter, setGlobalFilter] = useState<string>(
     persisted?.globalFilter ?? ''
   )
@@ -182,6 +218,7 @@ export function useDataTable<TData>(
     ...(enableExpanding && { getExpandedRowModel: getExpandedRowModel() }),
 
     // Feature flags
+    manualFiltering: serverPaginated,
     enableSorting,
     enableColumnFilters,
     enableRowSelection,
@@ -219,6 +256,11 @@ export function useDataTable<TData>(
 
     // Global filter for search
     enableGlobalFilter: true,
+    // TanStack's default decides from the FIRST loaded row only: if that row's
+    // value is empty (a previous-balance payment has no studentName), the
+    // column drops out of search for every row. Any loaded string/number
+    // value makes the column searchable.
+    getColumnCanGlobalFilter: (column) => columnHasSearchableValue(data, column.accessorFn),
   })
 
   // Debounced write of the slice of state we care to persist.
@@ -226,9 +268,8 @@ export function useDataTable<TData>(
     density,
     columnVisibility,
     pageSize: pageState.pageSize,
-    columnFilters,
     sorting,
-    globalFilter,
+    ...(serverPaginated ? {} : { columnFilters, globalFilter }),
   })
 
   return { table, density, setDensity }

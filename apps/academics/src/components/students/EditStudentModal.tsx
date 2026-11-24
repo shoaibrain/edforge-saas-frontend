@@ -36,17 +36,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
-
-/** The school's calendar day (YYYY-MM-DD) in its own time zone; the device's day when unknown. */
-function schoolToday(timeZone: string | undefined): string {
-  try {
-    if (timeZone) return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-  } catch {
-    /* fall through */
-  }
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
+import { schoolToday } from '@edforge/date-utils'
 
 /** The refusal the opening-balance PUT answered with, if any. */
 function refusalOf(error: unknown): { code?: string; params?: Record<string, unknown> } {
@@ -305,7 +295,7 @@ export function EditStudentModal({
       billingAccount?.openingBalance !== undefined &&
       newAmount < billingAccount.openingBalance
     ) {
-      setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+      setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower previous dues.' })
       return
     }
     if (financialChanged && historyConfirm && !data.openingBalanceNote?.trim()) {
@@ -381,7 +371,7 @@ export function EditStudentModal({
           switch (code) {
             case 'IDEMPOTENCY_KEY_REUSED':
               openingKeyRef.current = null
-              setOpeningError('The previous balance could not be saved. Try again.')
+              setOpeningError('The previous dues could not be saved. Try again.')
               return
             case 'OPENING_BALANCE_HAS_HISTORY':
               setHistoryConfirm(true)
@@ -400,13 +390,13 @@ export function EditStudentModal({
               return
             }
             case 'APPROVER_REQUIRED':
-              setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower a previous balance.' })
+              setError('openingBalance', { message: 'Only a Principal or a tenant administrator can lower previous dues.' })
               return
             case 'OPENING_BALANCE_ASOF_FUTURE':
               setError('openingBalanceAsOf', { message: "The as-of date can't be after the school's today." })
               return
           }
-          setOpeningError('The previous balance could not be saved. Try again.')
+          setOpeningError('The previous dues could not be saved. Try again.')
           return
         }
         openingKeyRef.current = null
@@ -605,7 +595,7 @@ export function EditStudentModal({
               )}
               {!approver && billingAccount?.openingBalance !== undefined && (
                 <p className="text-xs text-text-tertiary">
-                  Only a Principal or a tenant administrator can lower a previous balance.
+                  Only a Principal or a tenant administrator can lower previous dues.
                 </p>
               )}
               <Field

@@ -10,7 +10,7 @@
  */
 
 import { apiGet, apiPost } from '@edforge/api-client'
-import type { GenerateInvoiceDto } from '@edforge/types'
+import type { GenerateInvoiceDto, InvoiceBlocker, InvoiceNotice } from '@edforge/types'
 
 export interface BillableFee {
   feeStructureId: string
@@ -44,13 +44,7 @@ export interface InvoicePreviewLine {
   suppressed?: boolean
 }
 
-export interface InvoicePreviewBlocker {
-  code: 'DUPLICATE_PERIOD' | 'DUPLICATE_ONE_TIME' | 'AGREEMENT_ACTIVE' | 'NOT_APPLICABLE' | 'DISCOUNT_EXCEEDS_LINE'
-  message: string
-  invoiceId?: string
-  invoiceNumber?: string
-  feeStructureIds?: string[]
-}
+export type InvoicePreviewBlocker = InvoiceBlocker
 
 export interface InvoicePreview {
   lines: InvoicePreviewLine[]
@@ -60,7 +54,11 @@ export interface InvoicePreview {
   total: number
   balanceBroughtForward?: number
   blockers: InvoicePreviewBlocker[]
+  /** Things the operator should know that do not stop the invoice. Absent when there are none. */
+  notices?: InvoicePreviewNotice[]
 }
+
+export type InvoicePreviewNotice = InvoiceNotice
 
 /** True when the server has no such route yet (an older backend). */
 export function isUnsupportedRoute(err: unknown): boolean {

@@ -5,6 +5,8 @@
  * academic years and grading periods (terms).
  */
 
+import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client/errors'
+import { i18n } from '@edforge/i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -91,7 +93,7 @@ export function useCurrentAcademicYear(schoolId: string, enabled = true) {
     refetchOnWindowFocus: false,
     // Don't retry on 404 — new schools won't have a current academic year yet
     retry: (failureCount, error) => {
-      if (error?.message?.includes('404') || error?.message?.includes('not found')) return false
+      if ((error as { response?: { status?: number } } | null)?.response?.status === 404) return false
       return failureCount < 2
     },
   })
@@ -131,7 +133,7 @@ export function useSetCurrentAcademicYear() {
     { schoolId: string; yearId: string }
   >({
     mutationFn: ({ schoolId, yearId }) =>
-      setCurrentAcademicYear(schoolId, yearId),
+      retrySingleHolder(() => setCurrentAcademicYear(schoolId, yearId)),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: schoolKeys.academicYears(variables.schoolId),
@@ -142,8 +144,8 @@ export function useSetCurrentAcademicYear() {
       toast.success('Academic year set as current')
     },
     onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      const holderKey = singleHolderMessageKey(error)
+      toast.error(holderKey ? String(i18n.t(`common:${holderKey}`)) : parseApiError(error).message)
     },
   })
 }

@@ -1,488 +1,157 @@
 /**
- * User Account Management Page
- *
- * Full-featured user management with DataTable, stat cards,
- * role/status filters, and action modals (change role, enable/disable, delete).
+ * Users & Access (/settings/access): a pulse band of account totals, the
+ * filters (sent to `GET /users` and kept in the URL), then every person as a
+ * list or as cards, with Resend or New invite on rows still waiting
+ * to sign in.
  */
 
-import { useState, useMemo, useCallback } from 'react'
-import { Navigate } from '@tanstack/react-router'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Users,
-  ShieldX,
-  Search,
-  Shield,
-  ShieldCheck,
-  UserCog,
-  Trash2,
-  MoreHorizontal,
-  UserCheck,
-  UserX,
-  AlertTriangle,
-  X,
-  Loader2,
-  CheckCircle2,
-  Clock,
-  ShieldAlert,
-} from 'lucide-react'
-import type { RowSelectionState } from '@tanstack/react-table'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
+import { Download, LayoutGrid, List, Mail, MailWarning, Search, ShieldAlert, ShieldX, UserCheck, UserCog, UserX, Users } from 'lucide-react'
+import { toast } from 'sonner'
+import type { AccountStatus } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Select, TanstackDataTable, createActionsColumn, createSelectColumn, SelectionContextBar, type SelectionAction, type ColumnDef } from '@edforge/ui'
+import { can } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
+import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  InlineAlert,
+  PageShell,
+  PillSelect,
+  SearchPill,
+  SegmentedControl,
+  SelectionContextBar,
+  StatBand,
+  SERVER_SEARCH_DEBOUNCE_MS,
+  normalizeServerSearch,
+  type SelectionAction,
+  type StatMetric,
+} from '@edforge/ui'
+import { csvCell } from '@edforge/ui/csv'
+import type { GlobalRole } from '@edforge/types'
 import { BulkChangeUserRoleModal } from '@/components/people/BulkChangeUserRoleModal'
 import { BulkSuspendUsersModal } from '@/components/people/BulkSuspendUsersModal'
-import { useAuthStore } from '@/stores/auth.store'
-import { useAppStore } from '@/stores/app.store'
-import { can } from '@edforge/abac'
-import { useUsers, useChangeGlobalRole, useUpdateUserStatus, useDeleteUser } from '@/hooks/useUsers'
-import type { UserResponseDto, ListUsersParams } from '@/services/users.service'
-import type { GlobalRole } from '@edforge/types'
+import { PeopleCards, PeopleList } from '@/components/users-access/PeopleViews'
+import { PersonActions, type AccountAction } from '@/components/users-access/PersonParts'
+import { ChangeRoleModal, ConfirmActionModal } from '@/components/users-access/UserAccountDialogs'
+import { useAccountCensus, useSendInvitation, useUsers } from '@/hooks/useUsers'
+import { useShell } from '@/lib/shell-context'
 import {
-  SettingsPageHeader,
-  fadeInUp,
-  staggerChildren,
-} from '@/components/settings/SettingsShared'
-
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-
-const ROLE_OPTIONS: { value: GlobalRole; label: string }[] = [
-  { value: 'TenantAdmin', label: 'Tenant Admin' },
-  { value: 'StandardUser', label: 'Standard User' },
-]
-
-const STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-  { value: 'suspended', label: 'Suspended' },
-  { value: 'pending', label: 'Pending' },
-]
-
-// ============================================================================
-// HELPERS
-// ============================================================================
-
-function getStatusBadge(status: string) {
-  switch (status) {
-    case 'active':
-      return { bg: 'bg-[rgb(var(--state-success-bg)/0.18)] ', text: 'text-[rgb(var(--state-success-fg))] ', icon: CheckCircle2 }
-    case 'inactive':
-      return { bg: 'bg-[rgb(var(--background-tertiary))] dark:bg-[rgb(var(--background-tertiary))]0/20', text: 'text-[rgb(var(--text-secondary))] ', icon: UserX }
-    case 'suspended':
-      return { bg: 'bg-[rgb(var(--state-danger-bg)/0.18)] dark:bg-[rgb(var(--state-danger-bg)/0.18)]0/20', text: 'text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]', icon: ShieldAlert }
-    case 'pending':
-      return { bg: 'bg-amber-100 dark:bg-amber-500/20', text: 'text-amber-700 dark:text-amber-400', icon: Clock }
-    default:
-      return { bg: 'bg-[rgb(var(--background-tertiary))] dark:bg-[rgb(var(--background-tertiary))]0/20', text: 'text-[rgb(var(--text-secondary))] ', icon: Clock }
-  }
-}
-
-function getRoleBadge(role: string) {
-  if (role === 'TenantAdmin') {
-    return { bg: 'bg-violet-100 dark:bg-violet-500/20', text: 'text-violet-700 dark:text-violet-400' }
-  }
-  return { bg: 'bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--state-info-bg)/0.18)]0/20', text: 'text-[rgb(var(--state-info-fg))] dark:text-[rgb(var(--state-info-fg))]' }
-}
-
-// ============================================================================
-// STAT CARD
-// ============================================================================
-
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  color,
-}: {
-  label: string
-  value: number
-  icon: typeof Users
-  color: string
-}) {
-  return (
-    <motion.div
-      variants={fadeInUp}
-      className="bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))] rounded-xl p-4"
-    >
-      <div className="flex items-center gap-3">
-        <div className={`p-2.5 rounded-lg ${color}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-        <div>
-          <p className="text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</p>
-          <p className="text-xl font-bold text-[rgb(var(--text-primary))]">{value}</p>
-        </div>
-      </div>
-    </motion.div>
-  )
-}
-
-// ============================================================================
-// CHANGE ROLE MODAL
-// ============================================================================
-
-function ChangeRoleModal({
-  user,
-  onClose,
-}: {
-  user: UserResponseDto
-  onClose: () => void
-}) {
-  const [newRole, setNewRole] = useState<GlobalRole>(user.globalRole)
-  const mutation = useChangeGlobalRole()
-
-  const handleSubmit = async () => {
-    if (newRole === user.globalRole) return
-    await mutation.mutateAsync({ userId: user.userId, newRole })
-    onClose()
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl border border-[rgb(var(--border-primary))] shadow-xl w-full max-w-md mx-4 p-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-[rgb(var(--text-primary))]">Change Role</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-4">
-          Change role for <strong>{user.firstName} {user.lastName}</strong>
-        </p>
-
-        <Select
-          aria-label="Role"
-          className="w-full mb-6"
-          value={newRole}
-          onChange={(v) => { if (v) setNewRole(v as GlobalRole) }}
-          options={ROLE_OPTIONS}
-        />
-
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={mutation.isPending || newRole === user.globalRole}
-            isLoading={mutation.isPending}
-          >
-            <ShieldCheck className="w-4 h-4 mr-1.5" />
-            Update Role
-          </Button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
-
-// ============================================================================
-// CONFIRM ACTION MODAL
-// ============================================================================
-
-type ConfirmAction = 'activate' | 'deactivate' | 'suspend' | 'delete'
-
-const ACTION_CONFIG: Record<ConfirmAction, { title: string; description: string; buttonLabel: string; color: string }> = {
-  activate: {
-    title: 'Activate User',
-    description: 'This will restore the user\'s access to the platform.',
-    buttonLabel: 'Activate',
-    color: 'bg-[rgb(var(--state-success-fg))] hover:bg-[rgb(var(--state-success-fg))]',
-  },
-  deactivate: {
-    title: 'Deactivate User',
-    description: 'This will revoke the user\'s access. They can be reactivated later.',
-    buttonLabel: 'Deactivate',
-    color: 'bg-amber-500 hover:bg-amber-600',
-  },
-  suspend: {
-    title: 'Suspend User',
-    description: 'This will immediately revoke all access and active sessions.',
-    buttonLabel: 'Suspend',
-    color: 'bg-[rgb(var(--state-danger-bg)/0.18)]0 hover:bg-[rgb(var(--action-danger-bg))]',
-  },
-  delete: {
-    title: 'Delete User',
-    description: 'This action cannot be easily undone. The user will be permanently removed.',
-    buttonLabel: 'Delete',
-    color: 'bg-[rgb(var(--action-danger-bg))] hover:brightness-95',
-  },
-}
-
-function ConfirmActionModal({
-  user,
-  action,
-  onClose,
-}: {
-  user: UserResponseDto
-  action: ConfirmAction
-  onClose: () => void
-}) {
-  const statusMutation = useUpdateUserStatus()
-  const deleteMutation = useDeleteUser()
-  const config = ACTION_CONFIG[action]
-
-  const isPending = statusMutation.isPending || deleteMutation.isPending
-
-  const handleConfirm = async () => {
-    if (action === 'delete') {
-      await deleteMutation.mutateAsync(user.userId)
-    } else {
-      const statusMap: Record<string, 'active' | 'inactive' | 'suspended'> = {
-        activate: 'active',
-        deactivate: 'inactive',
-        suspend: 'suspended',
-      }
-      await statusMutation.mutateAsync({ userId: user.userId, status: statusMap[action] })
-    }
-    onClose()
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl border border-[rgb(var(--border-primary))] shadow-xl w-full max-w-md mx-4 p-6"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] dark:bg-[rgb(var(--state-danger-bg)/0.18)]0/20">
-            <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]" />
-          </div>
-          <h3 className="text-lg font-semibold text-[rgb(var(--text-primary))]">{config.title}</h3>
-        </div>
-
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-2">
-          User: <strong>{user.firstName} {user.lastName}</strong> ({user.email})
-        </p>
-        <p className="text-sm text-[rgb(var(--text-tertiary))] mb-6">{config.description}</p>
-
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} disabled={isPending}>Cancel</Button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={isPending}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] rounded-lg transition-colors disabled:opacity-50 ${config.color}`}
-          >
-            {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-            {config.buttonLabel}
-          </button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
-
-// ============================================================================
-// ACTIONS DROPDOWN
-// ============================================================================
-
-function UserActionsDropdown({
-  user,
-  currentUserId,
-  onChangeRole,
-  onAction,
-}: {
-  user: UserResponseDto
-  currentUserId: string
-  onChangeRole: (user: UserResponseDto) => void
-  onAction: (user: UserResponseDto, action: ConfirmAction) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const isSelf = user.userId === currentUserId
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="p-1.5 rounded-lg text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-      >
-        <MoreHorizontal className="w-4 h-4" />
-      </button>
-
-      <AnimatePresence>
-        {open && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              className="absolute right-0 top-full mt-1 z-50 w-48 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg shadow-lg py-1"
-            >
-              <button
-                type="button"
-                onClick={() => { onChangeRole(user); setOpen(false) }}
-                disabled={isSelf}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <UserCog className="w-4 h-4" />
-                Change Role
-              </button>
-
-              {user.status !== 'active' && (
-                <button
-                  type="button"
-                  onClick={() => { onAction(user, 'activate'); setOpen(false) }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[rgb(var(--state-success-fg))]  hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-                >
-                  <UserCheck className="w-4 h-4" />
-                  Activate
-                </button>
-              )}
-
-              {user.status === 'active' && !isSelf && (
-                <button
-                  type="button"
-                  onClick={() => { onAction(user, 'deactivate'); setOpen(false) }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-                >
-                  <UserX className="w-4 h-4" />
-                  Deactivate
-                </button>
-              )}
-
-              {user.status !== 'suspended' && !isSelf && (
-                <button
-                  type="button"
-                  onClick={() => { onAction(user, 'suspend'); setOpen(false) }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-                >
-                  <ShieldAlert className="w-4 h-4" />
-                  Suspend
-                </button>
-              )}
-
-              <div className="my-1 border-t border-[rgb(var(--border-secondary))]" />
-
-              <button
-                type="button"
-                onClick={() => { onAction(user, 'delete'); setOpen(false) }}
-                disabled={isSelf}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)] dark:hover:bg-[rgb(var(--state-danger-bg)/0.18)]0/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-                Delete User
-              </button>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-// ============================================================================
-// MAIN PAGE
-// ============================================================================
+  ACCOUNT_STATUSES,
+  COUNT_PAGE_CAP,
+  GLOBAL_ROLES,
+  LIST_PAGE_LIMIT,
+  hasFilters,
+  inviteRefusal,
+  listParamsOf,
+  personName,
+  roleChipText,
+  roleChips,
+  type AccessSearch,
+  type AccountCounts,
+  type Translate,
+} from '@/lib/users-access'
+import type { UserListItem } from '@/services/users.service'
+import { useAppStore } from '@/stores/app.store'
+import { useAuthStore } from '@/stores/auth.store'
 
 export default function PeopleSettingsPage() {
-  const { t } = useTranslation('settings')
-  const { user } = useAuthStore.getState()
-  const { activeSchoolId } = useAppStore.getState()
+  const { t: translate, i18n } = useTranslation('settings')
+  const t: Translate = useCallback((key, values) => translate(key, values), [translate])
+  const language = i18n.language ?? 'en'
+  const user = useAuthStore((s) => s.user)
+  const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const { availableSchools } = useShell()
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as AccessSearch
+  const view = search.view === 'cards' ? 'cards' : 'list'
 
-  const [searchQuery, setSearchQuery] = useState('')
-  const [roleFilter, setRoleFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const hasPermission = user ? can(user, { action: 'view', resource: 'staff', schoolId: activeSchoolId ?? undefined }) : false
 
-  const [roleModalUser, setRoleModalUser] = useState<UserResponseDto | null>(null)
-  const [confirmModal, setConfirmModal] = useState<{ user: UserResponseDto; action: ConfirmAction } | null>(null)
+  const setSearch = useCallback(
+    (patch: Partial<AccessSearch>) =>
+      void navigate({ to: '/settings/access', search: ((prev: AccessSearch) => ({ ...prev, ...patch })) as never, replace: true }),
+    [navigate],
+  )
 
-  const hasPermission = user
-    ? can(user, {
-        action: 'view',
-        resource: 'staff',
-        schoolId: activeSchoolId ?? undefined,
-      })
-    : false
+  const [text, setText] = useState(search.q ?? '')
+  const committed = useRef(search.q)
+  useEffect(() => {
+    if (search.q === committed.current) return
+    committed.current = search.q
+    setText(search.q ?? '')
+  }, [search.q])
+  useEffect(() => {
+    const term = normalizeServerSearch(text)
+    if (term === committed.current) return
+    const timer = setTimeout(() => {
+      committed.current = term
+      setSearch({ q: term })
+    }, SERVER_SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [text, setSearch])
 
-  // Build query params
-  const queryParams: ListUsersParams = useMemo(() => {
-    const params: ListUsersParams = { limit: 100 }
-    if (searchQuery.trim()) params.search = searchQuery.trim()
-    if (roleFilter) params.globalRole = roleFilter
-    if (statusFilter) params.status = statusFilter
-    return params
-  }, [searchQuery, roleFilter, statusFilter])
+  const params = useMemo(
+    () => listParamsOf({ q: search.q, account: search.account, role: search.role, school: search.school }),
+    [search.q, search.account, search.role, search.school],
+  )
+  const list = useUsers(params, hasPermission)
+  const census = useAccountCensus(hasPermission)
+  const users = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])
 
-  const { data, isLoading } = useUsers(queryParams, !!hasPermission)
+  const schools = useMemo(() => [...availableSchools].sort((a, b) => a.name.localeCompare(b.name)), [availableSchools])
+  const schoolName = useMemo(() => {
+    const names = new Map(schools.map((s) => [s.id, s.name]))
+    return (schoolId: string) => names.get(schoolId)
+  }, [schools])
 
-  const users = useMemo(() => data?.items || [], [data])
+  const invite = useSendInvitation()
+  const sendInvite = (target: UserListItem) => {
+    const name = personName(target)
+    invite.mutateAsync(target.userId).then(
+      (result) => toast.success(t('usersAccess.invite.sent', { name, date: formatSchoolDate(result.invitation.expiresAt, 'medium', { language }) })),
+      (err: unknown) => {
+        const refusal = inviteRefusal(err)
+        if (refusal) toast.warning(t(`usersAccess.invite.${refusal}`, { name: target.firstName || name }))
+        else toast.error(readApiError(err).message)
+      },
+    )
+  }
+  const sendingId = invite.isPending ? invite.variables : undefined
 
-  // Compute stats from data
-  const stats = useMemo(() => {
-    const all = data?.items || []
-    return {
-      total: all.length,
-      active: all.filter((u) => u.status === 'active').length,
-      suspended: all.filter((u) => u.status === 'suspended').length,
-      pending: all.filter((u) => u.status === 'pending').length,
-    }
-  }, [data])
+  const [roleTarget, setRoleTarget] = useState<UserListItem | null>(null)
+  const [confirm, setConfirm] = useState<{ user: UserListItem; action: AccountAction } | null>(null)
 
-  const handleChangeRole = useCallback((u: UserResponseDto) => setRoleModalUser(u), [])
-  const handleAction = useCallback((u: UserResponseDto, action: ConfirmAction) => setConfirmModal({ user: u, action }), [])
-
-  // Lifted selection + bulk-target state so the modals can clear selection
-  // after a successful apply.
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const [bulkChangeRoleTarget, setBulkChangeRoleTarget] = useState<UserResponseDto[] | null>(null)
-  const [bulkSuspendTarget, setBulkSuspendTarget] = useState<UserResponseDto[] | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [bulkRoleTarget, setBulkRoleTarget] = useState<UserListItem[] | null>(null)
+  const [bulkSuspendTarget, setBulkSuspendTarget] = useState<UserListItem[] | null>(null)
   const currentUserId = user?.id ?? ''
-
-  // ── ⑨ Selection Context Bar — retires the legacy floating pill.
-  // Change role + Suspend open the real modals (#233 + #234). Applicability
-  // mirrors the modals' own eligibility guards up front (self excluded from
-  // both; already-suspended rows excluded from Suspend — target-role skips
-  // stay inside BulkChangeUserRoleModal because the target is picked there).
-  // Both actions render locked (visible, not hidden) for non-TenantAdmin
-  // roles — global role/status changes are a tenant-admin capability.
-  // The earlier `Re-invite` placeholder was dropped — its backend slice
-  // (#235) isn't built, and a toast for an unsupported flow confuses
-  // operators. Re-add here once the backend lands.
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
-  const selectedUsers = useMemo(() => {
-    const ids = new Set(Object.keys(rowSelection).filter((id) => rowSelection[id]))
-    return users.filter((u) => ids.has(u.userId))
-  }, [rowSelection, users])
+  const selectedUsers = useMemo(() => users.filter((u) => selected.has(u.userId)), [users, selected])
 
   const selectionActions = useMemo<SelectionAction[]>(() => {
     const byId = new Map(selectedUsers.map((u) => [u.userId, u]))
-    const rowsFor = (ids: string[]) =>
-      ids.map((id) => byId.get(id)).filter((u): u is UserResponseDto => !!u)
-    const roleChangeIds = selectedUsers
-      .filter((u) => u.userId !== currentUserId)
-      .map((u) => u.userId)
-    const suspendableIds = selectedUsers
-      .filter((u) => u.userId !== currentUserId && u.status !== 'suspended')
-      .map((u) => u.userId)
+    const rowsFor = (ids: string[]) => ids.map((id) => byId.get(id)).filter((u): u is UserListItem => !!u)
     return [
       {
         id: 'change-role',
         label: t('people.selection.changeRole'),
         icon: <UserCog className="h-3.5 w-3.5" />,
-        applicableIds: roleChangeIds,
+        applicableIds: selectedUsers.filter((u) => u.userId !== currentUserId).map((u) => u.userId),
         locked: !isTenantAdmin,
         lockedReason: t('people.selection.requiresAdmin'),
         disabledReason: t('people.selection.noneEligibleRole'),
-        onAction: (ids) => setBulkChangeRoleTarget(rowsFor(ids)),
+        onAction: (ids) => setBulkRoleTarget(rowsFor(ids)),
       },
       {
         id: 'suspend',
         label: t('people.selection.suspend'),
         icon: <ShieldAlert className="h-3.5 w-3.5" />,
         danger: true,
-        applicableIds: suspendableIds,
+        applicableIds: selectedUsers.filter((u) => u.userId !== currentUserId && u.status !== 'suspended').map((u) => u.userId),
         locked: !isTenantAdmin,
         lockedReason: t('people.selection.requiresAdmin'),
         disabledReason: t('people.selection.noneSuspendable'),
@@ -491,284 +160,245 @@ export default function PeopleSettingsPage() {
     ]
   }, [selectedUsers, currentUserId, isTenantAdmin, t])
 
-  // Table columns
-  const columns: ColumnDef<UserResponseDto, unknown>[] = useMemo(() => [
-    createSelectColumn<UserResponseDto>(),
-    {
-      id: 'name',
-      accessorFn: (u) => `${u.firstName} ${u.lastName}`,
-      header: 'Name',
-      cell: ({ row }) => {
-        const u = row.original
-        return (
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--action-primary-bg))]/20 flex items-center justify-center text-[rgb(var(--action-secondary-fg))]  text-xs font-semibold shrink-0">
-              {u.firstName?.[0] || ''}{u.lastName?.[0] || ''}
-            </div>
-            <div className="min-w-0">
-              <p className="font-medium text-[rgb(var(--text-primary))] truncate">{u.firstName} {u.lastName}</p>
-              <p className="text-xs text-[rgb(var(--text-tertiary))] truncate">{u.email}</p>
-            </div>
-          </div>
-        )
-      },
-    },
-    {
-      accessorKey: 'globalRole',
-      header: 'Role',
-      size: 140,
-      cell: ({ row }) => {
-        const u = row.original
-        const badge = getRoleBadge(u.globalRole)
-        return (
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${badge.bg} ${badge.text}`}>
-            <Shield className="w-3 h-3" />
-            {u.globalRole === 'TenantAdmin' ? 'Admin' : 'User'}
-          </span>
-        )
-      },
-    },
-    {
-      accessorKey: 'status',
-      header: 'Status',
-      size: 120,
-      cell: ({ row }) => {
-        const u = row.original
-        const badge = getStatusBadge(u.status)
-        const StatusIcon = badge.icon
-        return (
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${badge.bg} ${badge.text}`}>
-            <StatusIcon className="w-3 h-3" />
-            {u.status.charAt(0).toUpperCase() + u.status.slice(1)}
-          </span>
-        )
-      },
-    },
-    {
-      accessorKey: 'lastLoginAt',
-      header: 'Last Login',
-      size: 140,
-      cell: ({ row }) => {
-        const u = row.original
-        return (
-          <span className="text-xs text-[rgb(var(--text-secondary))]">
-            {u.lastLoginAt
-              ? new Date(u.lastLoginAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-              : 'Never'}
-          </span>
-        )
-      },
-    },
-    {
-      accessorKey: 'mfaEnabled',
-      header: 'MFA',
-      size: 60,
-      cell: ({ row }) => {
-        const u = row.original
-        return (
-          <span className={`text-xs font-medium ${u.mfaEnabled ? 'text-[rgb(var(--state-success-fg))] ' : 'text-[rgb(var(--text-tertiary))]'}`}>
-            {u.mfaEnabled ? 'On' : 'Off'}
-          </span>
-        )
-      },
-    },
-    createActionsColumn<UserResponseDto>({
-      cell: ({ row }) => (
-        <UserActionsDropdown
-          user={row.original}
-          currentUserId={user?.id ?? ''}
-          onChangeRole={handleChangeRole}
-          onAction={handleAction}
-        />
-      ),
-    }),
-  ], [user?.id, handleChangeRole, handleAction])
-
   if (!user) {
     return <Navigate to="/login" />
   }
 
   if (!hasPermission) {
-    return <AccessDenied message="You don't have permission to view access policy settings." />
+    return (
+      <PageShell as="div" variant="settings">
+        <EmptyState size="page" icon={<ShieldX className="h-6 w-6" aria-hidden="true" />} title={t('usersAccess.denied.title')} description={t('usersAccess.denied.body')} />
+      </PageShell>
+    )
   }
 
-  const singleUser = selectedUsers.length === 1 ? selectedUsers[0] : null
-  const selectionBar = (
-    <SelectionContextBar
-      selectedCount={selectedUsers.length}
-      totalCount={users.length}
-      onClear={() => setRowSelection({})}
-      onSelectAll={() =>
-        setRowSelection(Object.fromEntries(users.map((u) => [u.userId, true])))
-      }
-      actions={selectionActions}
-      aria-label={t('headerZone.selection.aria')}
-      labels={{
-        selected: (count) => t('headerZone.selection.selected', { count }),
-        selectAll: (total) => t('headerZone.selection.selectAll', { count: total }),
-        clear: t('headerZone.selection.clear'),
-      }}
-      peek={
-        singleUser ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--state-info-bg)/0.18)] text-xs font-semibold text-[rgb(var(--action-secondary-fg))]">
-              {singleUser.firstName?.[0] || ''}{singleUser.lastName?.[0] || ''}
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">
-                {singleUser.firstName} {singleUser.lastName}
-              </div>
-              <div className="truncate text-2xs text-[rgb(var(--text-tertiary))]">
-                {singleUser.email} · {singleUser.globalRole === 'TenantAdmin' ? 'Admin' : 'User'}
-              </div>
-            </div>
-          </div>
-        ) : undefined
-      }
+  const shown = (key: keyof AccountCounts) => (census.kind === 'counted' ? String(census.counts[key]) : census.kind === 'loading' ? '…' : '—')
+  const metrics: StatMetric[] = [
+    { label: t('usersAccess.pulse.people'), value: shown('people'), icon: <Users className="h-4 w-4" aria-hidden="true" />, hue: 'teal', sub: t('usersAccess.pulse.peopleSub') },
+    { label: t('usersAccess.pulse.active'), value: shown('active'), icon: <UserCheck className="h-4 w-4" aria-hidden="true" />, hue: 'teal', sub: t('usersAccess.pulse.activeSub') },
+    { label: t('usersAccess.pulse.invited'), value: shown('invited'), icon: <Mail className="h-4 w-4" aria-hidden="true" />, hue: 'blue', sub: t('usersAccess.pulse.invitedSub') },
+    { label: t('usersAccess.pulse.expired'), value: shown('expired'), icon: <MailWarning className="h-4 w-4" aria-hidden="true" />, hue: 'gold', sub: t('usersAccess.pulse.expiredSub') },
+    { label: t('usersAccess.pulse.disabled'), value: shown('disabled'), icon: <UserX className="h-4 w-4" aria-hidden="true" />, state: 'muted', sub: t('usersAccess.pulse.disabledSub') },
+  ]
+
+  const filtered = hasFilters(search)
+  const clearFilters = () => {
+    committed.current = undefined
+    setText('')
+    setSearch({ q: undefined, account: undefined, role: undefined, school: undefined })
+  }
+  const filterSummary = [
+    search.q && `${t('usersAccess.toolbar.searchShort')} · “${search.q}”`,
+    search.account && `${t('usersAccess.toolbar.account')} · ${t(`usersAccess.account.${search.account}`)}`,
+    search.role && `${t('usersAccess.toolbar.role')} · ${t(`usersAccess.globalRole.${search.role}`)}`,
+    search.school && `${t('usersAccess.toolbar.school')} · ${schoolName(search.school) ?? t('usersAccess.chip.otherSchool')}`,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+  const toggle = (userId: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(userId)) next.delete(userId)
+      else next.add(userId)
+      return next
+    })
+  const toggleAll = () => setSelected(users.every((u) => selected.has(u.userId)) ? new Set() : new Set(users.map((u) => u.userId)))
+
+  const exportCsv = () => {
+    const head = (['name', 'email', 'globalRole', 'schoolRoles', 'account', 'lastSignIn'] as const).map((k) => t(`usersAccess.csv.${k}`))
+    const body = users.map((u) => [
+      personName(u),
+      u.email,
+      t(`usersAccess.globalRole.${u.globalRole}`),
+      roleChips(u).map((c) => roleChipText(c, t, schoolName)).join('; '),
+      t(`usersAccess.account.${u.accountStatus}`),
+      u.lastLoginAt ? formatSchoolDate(u.lastLoginAt, 'medium', { language }) : '',
+    ])
+    const csv = [head, ...body].map((row) => row.map(csvCell).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `users-${schoolToday()}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const actions = (u: UserListItem) => (
+    <PersonActions
+      user={u}
+      isSelf={u.userId === currentUserId}
+      sending={sendingId === u.userId}
+      t={t}
+      onInvite={sendInvite}
+      onChangeRole={setRoleTarget}
+      onAccountAction={(target, action) => setConfirm({ user: target, action })}
     />
   )
+  const viewProps = { users, t, language, schoolName, actions }
+
+  const retry = () => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())
+  const loadFailure = (
+    <InlineAlert variant="danger">
+      <span className="flex flex-wrap items-center justify-between gap-3">
+        {t('usersAccess.error.load')}
+        <Button variant="outline" size="sm" onClick={retry}>{t('usersAccess.error.retry')}</Button>
+      </span>
+    </InlineAlert>
+  )
+
+  const single = selectedUsers.length === 1 ? selectedUsers[0] : null
+  const selecting = view === 'list' && selectedUsers.length > 0
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8">
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={staggerChildren}
-        className="space-y-6"
-      >
-        <SettingsPageHeader
-          title="User Accounts"
-          description="Manage user accounts, roles, and access across your organization"
-          icon={Users}
+    <PageShell as="div" variant="settings" className="flex flex-col gap-5">
+      <h1 className="sr-only">{t('usersAccess.title')}</h1>
+
+      <div className="flex flex-col gap-2">
+        <StatBand metrics={metrics} ariaLabel={t('usersAccess.pulse.label')} />
+        {census.kind === 'capped' && (
+          <p className="px-1 text-xs text-[rgb(var(--text-tertiary))]">{t('usersAccess.pulse.capped', { cap: COUNT_PAGE_CAP * LIST_PAGE_LIMIT })}</p>
+        )}
+      </div>
+
+      {selecting ? (
+        <SelectionContextBar
+          selectedCount={selectedUsers.length}
+          totalCount={users.length}
+          onClear={() => setSelected(new Set())}
+          onSelectAll={() => setSelected(new Set(users.map((u) => u.userId)))}
+          actions={selectionActions}
+          aria-label={t('headerZone.selection.aria')}
+          labels={{
+            selected: (count) => t('headerZone.selection.selected', { count }),
+            selectAll: (total) => t('headerZone.selection.selectAll', { count: total }),
+            clear: t('headerZone.selection.clear'),
+          }}
+          peek={
+            single ? (
+              <span className="flex min-w-0 items-center gap-2">
+                <Avatar name={personName(single)} src={single.avatarUrl} size="sm" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-[rgb(var(--text-primary))]">{personName(single)}</span>
+                  <span className="block truncate text-2xs text-[rgb(var(--text-tertiary))]">
+                    {single.email} · {t(`usersAccess.globalRole.${single.globalRole}`)}
+                  </span>
+                </span>
+              </span>
+            ) : undefined
+          }
         />
-
-        {/* Stat Cards */}
-        <motion.div variants={fadeInUp} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Total Users" value={stats.total} icon={Users} color="bg-[rgb(var(--state-info-bg)/0.18)] dark:bg-[rgb(var(--action-primary-bg))]/20 text-[rgb(var(--action-secondary-fg))] " />
-          <StatCard label="Active" value={stats.active} icon={UserCheck} color="bg-[rgb(var(--state-success-bg)/0.18)]  text-[rgb(var(--state-success-fg))] " />
-          <StatCard label="Suspended" value={stats.suspended} icon={ShieldAlert} color="bg-[rgb(var(--state-danger-bg)/0.18)] dark:bg-[rgb(var(--state-danger-bg)/0.18)]0/20 text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]" />
-          <StatCard label="Pending" value={stats.pending} icon={Clock} color="bg-amber-100 dark:bg-amber-500/20 text-[rgb(var(--state-warning-fg))]" />
-        </motion.div>
-
-        {/* Filters */}
-        <motion.div variants={fadeInUp} className="flex items-center gap-3 flex-wrap">
-          <div className="relative flex-1 min-w-52 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[rgb(var(--text-tertiary))]" />
-            <input
-              type="text"
-              placeholder="Search by name or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-secondary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-            />
-          </div>
-
-          <Select
-            aria-label="Filter by role"
-            className="w-44"
-            value={roleFilter}
-            onChange={(v) => setRoleFilter(v ?? '')}
-            options={[{ value: '', label: 'All Roles' }, ...ROLE_OPTIONS]}
+      ) : (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SearchPill
+            className="w-full sm:w-80"
+            value={text}
+            onChange={setText}
+            placeholder={t('usersAccess.toolbar.search')}
+            label={t('usersAccess.toolbar.searchLabel')}
+            clearLabel={t('usersAccess.toolbar.clearSearch')}
           />
-
-          <Select
-            aria-label="Filter by status"
-            className="w-44"
-            value={statusFilter}
-            onChange={(v) => setStatusFilter(v ?? '')}
-            options={[{ value: '', label: 'All Statuses' }, ...STATUS_OPTIONS]}
+          <PillSelect
+            label={t('usersAccess.toolbar.account')}
+            value={search.account ?? ''}
+            active={!!search.account}
+            hue="teal"
+            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...ACCOUNT_STATUSES.map((s) => ({ value: s, label: t(`usersAccess.account.${s}`) }))]}
+            onChange={(v) => setSearch({ account: (v || undefined) as AccountStatus | undefined })}
           />
-        </motion.div>
-
-        {/* Data Table — search / role / status drive the server query
-            (`useUsers({ search, globalRole, status })`) so they stay above
-            the table as page-level filters; only persistence, density, bulk,
-            and Export come from the shared DataTable. */}
-        <motion.div variants={fadeInUp}>
-          <TanstackDataTable
-            columns={columns}
-            data={users}
-            getRowId={(u) => u.userId}
-            isLoading={isLoading}
-            tableId="shell.people"
-            enableSorting={true}
-            enableRowSelection
-            enableColumnVisibility
-            rowSelection={rowSelection}
-            onRowSelectionChange={setRowSelection}
-            pagination={{ pageSize: 20 }}
-            pageSizes={[10, 20, 50]}
-            defaultSort={[{ id: 'name', desc: false }]}
-            selectionBar={selectionBar}
-            exportOptions={{ filename: 'users', formats: ['csv'] }}
-            maxHeight="calc(100vh - 18rem)"
-            emptyState={{
-              icon: <Users className="w-10 h-10" />,
-              title: 'No users found',
-              description: searchQuery || roleFilter || statusFilter
-                ? 'Try adjusting your search or filters.'
-                : 'Users will appear here once they are added to this workspace.',
+          <PillSelect
+            label={t('usersAccess.toolbar.role')}
+            value={search.role ?? ''}
+            active={!!search.role}
+            hue="teal"
+            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...GLOBAL_ROLES.map((r) => ({ value: r, label: t(`usersAccess.globalRole.${r}`) }))]}
+            onChange={(v) => setSearch({ role: (v || undefined) as GlobalRole | undefined })}
+          />
+          <PillSelect
+            label={t('usersAccess.toolbar.school')}
+            value={search.school ?? ''}
+            active={!!search.school}
+            hue="teal"
+            options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
+            onChange={(v) => setSearch({ school: v || undefined })}
+          />
+          <span className="flex-1" />
+          <Button variant="outline" onClick={exportCsv} disabled={users.length === 0}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t('usersAccess.toolbar.export')}
+          </Button>
+          <SegmentedControl
+            aria-label={t('usersAccess.toolbar.view')}
+            value={view}
+            onChange={(v) => {
+              setSelected(new Set())
+              setSearch({ view: v === 'cards' ? 'cards' : undefined })
             }}
+            tabs={[
+              { id: 'list', label: <span className="inline-flex items-center gap-1.5"><List className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.list')}</span> },
+              { id: 'cards', label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />{t('usersAccess.toolbar.cards')}</span> },
+            ]}
           />
-        </motion.div>
-      </motion.div>
-
-      {/* Change Role Modal */}
-      {roleModalUser && (
-        <ChangeRoleModal
-          user={roleModalUser}
-          onClose={() => setRoleModalUser(null)}
-        />
+        </div>
       )}
 
-      {/* Confirm Action Modal */}
-      {confirmModal && (
-        <ConfirmActionModal
-          user={confirmModal.user}
-          action={confirmModal.action}
-          onClose={() => setConfirmModal(null)}
+      {list.isError && users.length > 0 && loadFailure}
+
+      {list.isPending ? (
+        <div className="h-96 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+      ) : users.length === 0 && list.isError ? (
+        loadFailure
+      ) : users.length === 0 ? (
+        <EmptyState
+          className="rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)]"
+          icon={<Search className="h-6 w-6" aria-hidden="true" />}
+          title={filtered ? t('usersAccess.empty.noMatch') : t('usersAccess.empty.none')}
+          description={filtered ? filterSummary : undefined}
+          action={
+            filtered ? (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                {t('usersAccess.empty.clear')}
+              </Button>
+            ) : undefined
+          }
         />
+      ) : view === 'cards' ? (
+        <PeopleCards {...viewProps} />
+      ) : (
+        <PeopleList {...viewProps} selection={{ selected, onToggle: toggle, onToggleAll: toggleAll }} />
       )}
 
-      {/* Bulk Change Role Modal (#233) */}
+      {users.length > 0 &&
+        (list.hasNextPage ? (
+          <p className="rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+            {t('usersAccess.list.partial', { count: users.length })}{' '}
+            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => void list.fetchNextPage()} isLoading={list.isFetchingNextPage}>
+              {t('usersAccess.list.loadMore')}
+            </Button>
+          </p>
+        ) : (
+          <p className="px-1 text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+            {t('usersAccess.list.showing', { count: users.length })}
+          </p>
+        ))}
+
+      {roleTarget && <ChangeRoleModal user={roleTarget} t={t} onClose={() => setRoleTarget(null)} />}
+      {confirm && <ConfirmActionModal user={confirm.user} action={confirm.action} t={t} onClose={() => setConfirm(null)} />}
+
       <BulkChangeUserRoleModal
-        open={!!bulkChangeRoleTarget}
-        users={bulkChangeRoleTarget ?? []}
+        open={!!bulkRoleTarget}
+        users={bulkRoleTarget ?? []}
         currentUserId={currentUserId}
-        onClose={() => setBulkChangeRoleTarget(null)}
-        onComplete={() => setRowSelection({})}
+        onClose={() => setBulkRoleTarget(null)}
+        onComplete={() => setSelected(new Set())}
       />
-
-      {/* Bulk Suspend Modal (#234) */}
       <BulkSuspendUsersModal
         open={!!bulkSuspendTarget}
         users={bulkSuspendTarget ?? []}
         currentUserId={currentUserId}
         onClose={() => setBulkSuspendTarget(null)}
-        onComplete={() => setRowSelection({})}
+        onComplete={() => setSelected(new Set())}
       />
-    </div>
-  )
-}
-
-// ============================================================================
-// ACCESS DENIED
-// ============================================================================
-
-function AccessDenied({ message }: { message: string }) {
-  return (
-    <div className="max-w-3xl mx-auto px-6 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center py-16"
-      >
-        <div className="p-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]0/10 inline-flex mb-4">
-          <ShieldX className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" />
-        </div>
-        <h2 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">Access Denied</h2>
-        <p className="text-[rgb(var(--text-tertiary))]">{message}</p>
-      </motion.div>
-    </div>
+    </PageShell>
   )
 }

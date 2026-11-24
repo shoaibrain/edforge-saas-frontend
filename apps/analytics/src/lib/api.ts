@@ -7,6 +7,7 @@
  * Module-Federation singleton hazards with axios + Amplify.
  */
 
+import { isSigningOut, onUnauthorized } from '@edforge/auth'
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
@@ -46,21 +47,17 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 )
 
-let isRedirecting = false
-
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const status = error.response?.status
 
-    if (status === 401 && !isRedirecting) {
-      if (window.location.pathname === '/login') return Promise.reject(error)
-      isRedirecting = true
-      window.location.href = '/login'
-      setTimeout(() => { isRedirecting = false }, 2000)
+    if (status === 401) {
+      await onUnauthorized(error)
+      return Promise.reject(error)
     }
 
-    if (status === 403 && !isRedirecting) {
+    if (status === 403 && !isSigningOut()) {
       const errorData = error.response?.data as Record<string, unknown> | undefined
       const message = (errorData?.message as string) || "You don't have permission to view this data"
       const method = error.config?.method?.toUpperCase()

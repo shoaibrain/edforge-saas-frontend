@@ -20,7 +20,7 @@ import {
 // `subjectArea` is the Ed-Fi Core rollup. It is no longer operator-entered —
 // the form derives it from the granular `academicSubject` (the Edge field)
 // before submit (see deriveSubjectAreaFromAcademicSubject). These constants stay
-// because read surfaces (CourseTable, CourseDrawer detail, ClassroomCard) still
+// because read surfaces (the course detail page) still
 // render the stored rollup + colours.
 export const SUBJECT_AREA_OPTIONS = [
   { value: 'mathematics', label: 'Mathematics' },
@@ -95,33 +95,8 @@ export function deriveSubjectAreaFromAcademicSubject(
 }
 
 // ============================================================================
-// COURSE CODE GENERATION
+// GRADE ORDER
 // ============================================================================
-
-// Granular academicSubject → 3-letter course-code prefix. Same drift-guard
-// shape as ACADEMIC_SUBJECT_TO_SUBJECT_AREA above: a `Record<…>` so a new
-// descriptor in shared-types fails tsc until a prefix is chosen. Aligned with
-// the pilot mnemonics (ENG/MAT/NEP/SCI/SOC) and the backend PABSON seed catalog.
-export const ACADEMIC_SUBJECT_TO_CODE_PREFIX: Record<AcademicSubjectDescriptor, string> = {
-  mathematics: 'MAT',
-  science: 'SCI',
-  english: 'ENG',
-  nepali: 'NEP',
-  social_studies: 'SOC',
-  environment_population_health: 'EPH',
-  health_physical_creative_arts: 'HPE',
-  local_subject: 'LOC',
-  optional_mathematics: 'OMA',
-  optional_computer_science: 'CMP',
-  optional_economics: 'ECO',
-  accounting: 'ACC',
-  physics: 'PHY',
-  chemistry: 'CHE',
-  biology: 'BIO',
-}
-
-// courseCode max length (mirrors the schema cap below).
-const COURSE_CODE_MAX = 20
 
 function gradeOrderIndex(code: string): number {
   const i = GRADE_LEVEL_OPTIONS.findIndex((o) => o.value === code)
@@ -138,55 +113,6 @@ export function sortGradeCodes(codes: string[]): string[] {
   return [...new Set(codes)].sort((a, b) => gradeOrderIndex(a) - gradeOrderIndex(b))
 }
 
-/**
- * Build the grade-band suffix: the course's grade codes, canonically sorted and
- * concatenated (numeric as-is, early-childhood codes uppercased). Unknown codes
- * are dropped.
- *   [9,10] → "910"   [8] → "8"   [6,7] → "67"   [4,5] → "45"   [1,2,3] → "123"   [PG] → "PG"
- */
-export function gradeBandToken(gradeLevels: string[]): string {
-  return sortGradeCodes(gradeLevels)
-    .filter((c) => gradeOrderIndex(c) !== Number.MAX_SAFE_INTEGER)
-    .map((c) => c.toUpperCase())
-    .join('')
-}
-
-/**
- * Suggest a course code from the granular subject + grade levels, e.g.
- * ('english', ['9','10']) → "ENG-910". Returns '' when either input is missing
- * (caller decides whether to write). Output satisfies /^[A-Z0-9_-]+$/ by
- * construction and is capped at COURSE_CODE_MAX.
- */
-export function generateCourseCode(
-  academicSubject: AcademicSubjectDescriptor | undefined | null,
-  gradeLevels: string[],
-): string {
-  if (!academicSubject || !gradeLevels || gradeLevels.length === 0) return ''
-  const prefix = ACADEMIC_SUBJECT_TO_CODE_PREFIX[academicSubject]
-  if (!prefix) return ''
-  const band = gradeBandToken(gradeLevels)
-  return (band ? `${prefix}-${band}` : prefix).slice(0, COURSE_CODE_MAX)
-}
-
-/**
- * Ensure `base` doesn't collide with `existingCodes` (case-insensitive). On
- * collision, append -2, -3, … while respecting the 20-char cap. This is a
- * best-effort client guard over the loaded catalog; the backend 409 on create
- * is the authoritative uniqueness check.
- */
-export function dedupeCourseCode(base: string, existingCodes: Iterable<string>): string {
-  if (!base) return base
-  const taken = new Set<string>()
-  for (const c of existingCodes) taken.add(c.trim().toUpperCase())
-  if (!taken.has(base.toUpperCase())) return base
-  for (let n = 2; n < 100; n++) {
-    const suffix = `-${n}`
-    const candidate = `${base.slice(0, COURSE_CODE_MAX - suffix.length)}${suffix}`
-    if (!taken.has(candidate.toUpperCase())) return candidate
-  }
-  return base
-}
-
 export const COURSE_TYPE_OPTIONS = [
   { value: 'required', label: 'Required' },
   { value: 'elective', label: 'Elective' },
@@ -197,6 +123,14 @@ export const COURSE_TYPE_OPTIONS = [
   { value: 'ib', label: 'IB' },
   { value: 'dual_enrollment', label: 'Dual Enrollment' },
   { value: 'vocational', label: 'Vocational' },
+] as const
+
+export const CURRICULUM_OPTIONS = [
+  { value: 'CDC_NCF_2076', label: 'CDC National Curriculum Framework 2076' },
+  { value: 'CAMBRIDGE_IGCSE', label: 'Cambridge IGCSE' },
+  { value: 'IB_MYP', label: 'IB Middle Years Programme' },
+  { value: 'TEKS', label: 'TEKS' },
+  { value: 'CCSS', label: 'Common Core (CCSS)' },
 ] as const
 
 export const CREDIT_TYPE_OPTIONS = [
@@ -306,8 +240,23 @@ export const courseFormSchema = z.object({
   description: z.string().max(2000, 'Description must not exceed 2000 characters').optional().or(z.literal('')),
   objectives: z.array(z.string().max(500)).max(20).optional(),
 
-  // Prerequisites (text input for MVP)
-  prerequisites: z.array(z.string()).max(10).optional(),
+  // Curriculum and the CDC/NEB code (optional; the curriculum defaults from the archetype)
+  curriculumRef: z.enum(['CDC_NCF_2076', 'CAMBRIDGE_IGCSE', 'IB_MYP', 'TEKS', 'CCSS']).optional(),
+  stateSubjectCode: z.string().max(20, 'Use at most 20 characters').optional().or(z.literal('')),
+
+  // Materials
+  textbooks: z
+    .array(
+      z.object({
+        type: z.enum(['textbook', 'workbook', 'digital', 'other']),
+        title: z.string().min(1, 'Give the material a title').max(255),
+        author: z.string().max(255).optional(),
+        isbn: z.string().max(17, 'An ISBN has at most 17 characters').optional(),
+        isRequired: z.boolean().default(true),
+      }),
+    )
+    .max(20)
+    .optional(),
 
   // Scheduling
   periodsPerWeek: z
@@ -333,7 +282,9 @@ export const defaultCourseFormData: Partial<CourseFormData> = {
   gradeLevels: [],
   description: '',
   objectives: [],
-  prerequisites: [],
+  curriculumRef: undefined,
+  stateSubjectCode: '',
+  textbooks: [],
   periodsPerWeek: undefined,
 }
 

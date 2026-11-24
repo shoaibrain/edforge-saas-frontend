@@ -1,6 +1,6 @@
 import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
 import { useFinanceSettingsStatus } from '../layouts/settings-status'
-import { schoolIsoDate } from '../utils/school-date'
+import { isoDateInTimeZone } from '@edforge/date-utils'
 
 /** The school's time zone, or undefined while it is not known (still loading, or the load failed). */
 export function useSchoolTimeZone(): string | undefined {
@@ -16,5 +16,5 @@ export function useSchoolTimeZone(): string | undefined {
  * yesterday in Nepal before 05:45, so the browser's own day stands in.
  */
 export function useSchoolToday(): string {
-  return schoolIsoDate(useSchoolTimeZone())
+  return isoDateInTimeZone(useSchoolTimeZone())
 }

@@ -21,6 +21,7 @@ export function AccountOwedCard({
   note,
   settings,
   format,
+  repeatIds,
 }: {
   items: OwedItem[]
   /** The account's balance, to say so if the open items add up differently. */
@@ -31,6 +32,8 @@ export function AccountOwedCard({
   note?: string
   settings: ResolvedSettings
   format: (amount: number) => string
+  /** Invoices that are extra copies of a fee billed more than once. */
+  repeatIds?: ReadonlySet<string>
 }) {
   const { t } = useTranslation('payments')
   const [shown, setShown] = useState(STEP)
@@ -39,6 +42,7 @@ export function AccountOwedCard({
 
   return (
     <section
+      id="account-owed"
       aria-labelledby="account-owed-title"
       className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]"
     >
@@ -81,7 +85,7 @@ export function AccountOwedCard({
           <ul>
             {items.slice(0, shown).map((item) => (
               <li key={item.key} className="border-t border-[rgb(var(--border-primary))] px-4 py-3 first:border-t-0">
-                <OwedItemLine item={item} format={format} settings={settings} note={note} showTotal />
+                <OwedItemLine item={item} format={format} settings={settings} note={note} showTotal repeat={!!item.invoiceId && !!repeatIds?.has(item.invoiceId)} />
               </li>
             ))}
           </ul>

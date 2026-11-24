@@ -5,7 +5,7 @@
  */
 
 import { api, apiGet, apiPost, apiPatch, apiPostWithStatus } from '@edforge/api-client'
-import type { InvoicePreviewLine } from './billing-resolution.service'
+import type { InvoicePreviewBlocker, InvoicePreviewLine, InvoicePreviewNotice } from './billing-resolution.service'
 import type {
   CreateChargeAdjustmentDto,
   Invoice,
@@ -87,12 +87,13 @@ export async function getInvoiceProvenance(
 export async function generateInvoice(
   schoolId: string,
   data: GenerateInvoiceDto,
-  opts?: { overrideAgreement?: boolean; idempotencyKey?: string },
+  opts?: { overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string },
 ): Promise<Invoice> {
+  // FIN-AG.6 — the server refuses an override without a reason of 10+ characters.
   const body = opts?.overrideAgreement
-    ? { ...data, overrideAgreement: true }
+    ? { ...data, overrideAgreement: true, ...(opts.overrideReason ? { overrideReason: opts.overrideReason.trim() } : {}) }
     : data
-  return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean }>(
+  return apiPost<Invoice, GenerateInvoiceDto & { overrideAgreement?: boolean; overrideReason?: string }>(
     `/finance/schools/${schoolId}/invoices`,
     body,
     { headers: { 'Idempotency-Key': opts?.idempotencyKey ?? crypto.randomUUID() } },
@@ -110,13 +111,20 @@ export async function updateInvoice(
   )
 }
 
+/**
+ * FIN-AG.7 — a draft an active agreement now covers is refused with 409
+ * `AGREEMENT_COVERS_DRAFT`; `opts.overrideAgreement` with a reason issues it anyway.
+ */
 export async function issueInvoice(
   schoolId: string,
   invoiceId: string,
+  opts?: { overrideAgreement?: boolean; overrideReason?: string },
 ): Promise<Invoice> {
-  return apiPost<Invoice, undefined>(
+  return apiPost<Invoice, { overrideAgreement: true; overrideReason?: string } | undefined>(
     `/finance/schools/${schoolId}/invoices/${invoiceId}/issue`,
-    undefined as any,
+    opts?.overrideAgreement
+      ? { overrideAgreement: true, overrideReason: opts.overrideReason?.trim() }
+      : (undefined as any),
   )
 }
 
@@ -157,7 +165,7 @@ export async function adjustInvoiceCharge(
 /**
  * List student billing accounts. `studentId` resolves one student's account
  * at this school by key (and comes back with the academics name and grade);
- * `searchTerm` only filters the page already fetched.
+ * `search` matches student names and numbers across every account.
  */
 export async function getStudentAccounts(
   schoolId: string,
@@ -376,6 +384,10 @@ export interface BulkPreviewResponse {
     duplicateInvoice?: { invoiceId: string; invoiceNumber: string }
     lines?: InvoicePreviewLine[]
     total?: number
+    /** With `detail=lines`: what the one-student preview would say, e.g. ALREADY_PRICED_BY_AGREEMENT. */
+    notices?: InvoicePreviewNotice[]
+    /** With `detail=lines`: what stops a fee, e.g. FEE_PRICED_BY_AGREEMENT. */
+    blockers?: InvoicePreviewBlocker[]
   }>
   /** With `detail=lines`: the batch as the server will bill it. */
   totals?: { invoices: number; students: number; total: number }
@@ -719,6 +731,25 @@ export async function getAccountStatement(
 }
 
 /**
+ * Most lines the server renders into one statement PDF. The server's 422
+ * carries the value it enforces (`maxLines`); this copy lets the statement bar
+ * warn before asking.
+ */
+export const STATEMENT_PDF_MAX_LINES = 1000
+
+/** The server refused the PDF (422 `STATEMENT_TOO_LONG`): the period has too many lines. */
+export class StatementTooLongError extends Error {
+  constructor(
+    message: string,
+    readonly lineCount: number,
+    readonly maxLines: number,
+  ) {
+    super(message)
+    this.name = 'StatementTooLongError'
+  }
+}
+
+/**
  * The same statement as a PDF.
  *
  * `Accept: application/pdf` is required, not cosmetic: API Gateway only
@@ -745,11 +776,19 @@ export async function downloadStatementPdf(
     if (error?.response?.data instanceof Blob) {
       const text = await error.response.data.text()
       let parsedMessage: string | undefined
+      let parsed: any
       try {
-        const parsed = JSON.parse(text)
+        parsed = JSON.parse(text)
         if (typeof parsed?.message === 'string') parsedMessage = parsed.message
       } catch {
         // not JSON
+      }
+      if (parsed?.code === 'STATEMENT_TOO_LONG') {
+        throw new StatementTooLongError(
+          parsedMessage ?? 'Statement too long for a PDF',
+          Number(parsed.lineCount),
+          Number(parsed.maxLines) || STATEMENT_PDF_MAX_LINES,
+        )
       }
       throw new Error(parsedMessage || text || 'Failed to download statement PDF')
     }

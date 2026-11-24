@@ -3,10 +3,10 @@
  *
  * Modal for creating a new user.
  * Form fields, validation, and submit logic unchanged.
- * DiceBear avatar behavior communicated via info strip.
+ * The avatar behaviour (generated once the account exists) is explained in an info strip.
  */
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { UserPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { createUserSchema, type CreateUserDto } from '@aibrains/shared-types'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { Modal, ModalFooter, Button } from '../ui'
 import { TextField, SelectField } from '@edforge/forms'
 import { peopleService, parseApiError } from '../../services/people.service'
@@ -48,6 +49,7 @@ function getAvatarGradient(firstLetter: string): string[] {
 export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
   const { t } = useTranslation('people')
   const queryClient = useQueryClient()
+  const [idempotency] = useState(() => new IdempotencyKeys())
 
   const methods = useForm<CreateUserDto>({
     resolver: zodResolver(createUserSchema),
@@ -79,14 +81,16 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
   }, [open, reset])
 
   const createMutation = useMutation({
-    mutationFn: (data: CreateUserDto) => peopleService.createUser(data),
-    onSuccess: () => {
+    mutationFn: (data: CreateUserDto) => peopleService.createUser(data, { idempotencyKey: idempotency.keyFor(data) }),
+    onSuccess: (_user, data) => {
+      idempotency.settle(data)
       toast.success(t('quickAdd.toasts.created'))
       queryClient.invalidateQueries({ queryKey: ['users'] })
       queryClient.invalidateQueries({ queryKey: ['staff'] })
       onClose()
     },
-    onError: (error) => {
+    onError: (error, data) => {
+      idempotency.settle(data, error)
       const parsed = parseApiError(error)
       if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {

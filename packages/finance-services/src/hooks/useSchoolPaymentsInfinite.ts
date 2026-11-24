@@ -16,7 +16,8 @@ interface UseSchoolPaymentsInfiniteOptions {
 export function useSchoolPaymentsInfinite(
   schoolId: string,
   // Sprint B.2 — gradeLevel routes through GSI14 on the backend.
-  filters?: { status?: string; gateway?: string; gradeLevel?: string },
+  // `search` (≥ 2 characters): student names, receipt and invoice numbers.
+  filters?: { status?: string; gateway?: string; gradeLevel?: string; search?: string },
   options: UseSchoolPaymentsInfiniteOptions = {},
 ) {
   const { limit = DEFAULT_LIMIT } = options

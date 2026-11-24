@@ -1,6 +1,6 @@
-// Family-billing agreement detail (FB-2.8): versions crash-regression,
-// activate lifecycle (happy / 409 conflict listing / terminal overlap), and
-// the cancel body contract ({ version, reason }).
+// Family-billing agreement detail (FB-2.8, Wave 2 G2/G3): versions
+// crash-regression, Approve and start (happy / 409 conflict listing /
+// terminal overlap), and End agreement's cancel body ({ version, reason }).
 
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, agreement, SCHOOL_ID } from '../../fixtures/finance'
@@ -43,12 +43,11 @@ test.describe('Agreement detail', () => {
 
     await expect(page.getByRole('heading', { name: 'Thapa Brothers 2082' })).toBeVisible()
     // Version list rendered from the unwrapped items — newest first, current
-    // tagged. Scoped to the versions aside (the header meta also says
-    // "Version 2").
-    const versionsCard = page.locator('aside', { hasText: 'Versions' })
-    await expect(versionsCard.getByText('Version 2')).toBeVisible()
-    await expect(versionsCard.getByText('Version 1')).toBeVisible()
-    await expect(versionsCard.getByText('Current', { exact: true })).toBeVisible()
+    // tagged (the header also says "Version 2", so count both).
+    await expect(page.getByText('Versions', { exact: true })).toBeVisible()
+    await expect(page.getByText('Version 1')).toBeVisible()
+    expect(await page.getByText('Version 2').count()).toBeGreaterThan(0)
+    await expect(page.getByText('Current', { exact: true })).toBeVisible()
     // Neither the finance error boundary nor the not-found state fired.
     await expect(page.getByText('Something went wrong')).toHaveCount(0)
     await expect(page.getByText('Agreement not found in this school.')).toHaveCount(0)
@@ -58,7 +57,7 @@ test.describe('Agreement detail', () => {
     const captured = await mockFinanceApi(page, { agreements: [draft()] })
     await page.goto('/finance/agreements/agr-2')
 
-    await page.getByRole('button', { name: 'Activate', exact: true }).click()
+    await page.getByRole('button', { name: 'Approve and start', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('Activate agreement')).toBeVisible()
     await dialog.getByRole('button', { name: 'Activate', exact: true }).click()
@@ -83,7 +82,7 @@ test.describe('Agreement detail', () => {
     })
     await page.goto('/finance/agreements/agr-2')
 
-    await page.getByRole('button', { name: 'Activate', exact: true }).click()
+    await page.getByRole('button', { name: 'Approve and start', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'Activate', exact: true }).click()
 
@@ -107,7 +106,7 @@ test.describe('Agreement detail', () => {
     await mockFinanceApi(page, { agreements: [draft()], activateResponse: 'overlap' })
     await page.goto('/finance/agreements/agr-2')
 
-    await page.getByRole('button', { name: 'Activate', exact: true }).click()
+    await page.getByRole('button', { name: 'Approve and start', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'Activate', exact: true }).click()
 
@@ -118,7 +117,7 @@ test.describe('Agreement detail', () => {
     await expect(dialog.getByRole('button', { name: 'Activate', exact: true })).toHaveCount(0)
   })
 
-  test('cancel posts { version, reason } to the cancel route', async ({ page }) => {
+  test('End agreement, made by mistake, posts { version, reason } to the cancel route', async ({ page }) => {
     const captured = await mockFinanceApi(page, {
       agreements: [
         agreement({ id: 'agr-1', status: 'active', version: 3, statusHistory: [{ from: 'draft', to: 'active', changedAt: NOW, changedBy: 'e2e' }] }),
@@ -126,12 +125,15 @@ test.describe('Agreement detail', () => {
     })
     await page.goto('/finance/agreements/agr-1')
 
-    await page.getByRole('button', { name: 'Cancel agreement', exact: true }).click()
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'End agreement' }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByPlaceholder('Why is this agreement being cancelled?').fill('Family left the school')
+    // It priced no invoice, so "Made by mistake" is open and needs nothing settled.
+    await dialog.getByRole('radio', { name: /Made by mistake/ }).click()
+    await dialog.getByRole('button', { name: 'Family left the school' }).click()
     await dialog.getByRole('button', { name: 'Cancel agreement', exact: true }).click()
 
-    await expect(page.getByText('Agreement cancelled')).toBeVisible()
+    await expect(page.getByText('Agreement ended')).toBeVisible()
 
     const write = captured.writes.find((w) =>
       new URL(w.url).pathname.endsWith(`/finance/schools/${SCHOOL_ID}/agreements/agr-1/cancel`),

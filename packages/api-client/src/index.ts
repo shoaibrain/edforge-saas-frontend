@@ -14,7 +14,7 @@ import axios, {
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios'
-import { getIdToken } from '@edforge/auth'
+import { getIdToken, isSessionRevokedError, onUnauthorized } from '@edforge/auth'
 
 // ============================================================================
 // TYPES
@@ -195,3 +195,26 @@ export async function apiDelete<T>(
 
 // Re-export axios types consumers may need
 export type { AxiosError, AxiosInstance, AxiosRequestConfig }
+export { readApiError, isCode, retrySingleHolder, singleHolderMessageKey, type ApiErrorInfo } from './errors'
+
+const unauthorizedHandlerInstalled = new WeakSet<AxiosInstance>()
+
+/**
+ * Signs the user out on a 401, as the shell does. A remote that bundles this package without
+ * Module Federation sharing it (finance, and academics through finance-services) gets its own
+ * `api` instance, so it calls this when it loads. Safe to call more than once.
+ */
+export function installUnauthorizedHandler(instance: AxiosInstance = api): void {
+  if (unauthorizedHandlerInstalled.has(instance)) return
+  unauthorizedHandlerInstalled.add(instance)
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error: unknown) => {
+      const err = error as { response?: { status?: number }; config?: { meta?: ApiRequestMeta } } | null
+      if (err?.response?.status === 401 && (!err.config?.meta?.skipAuthRedirect || isSessionRevokedError(error))) {
+        await onUnauthorized(error)
+      }
+      return Promise.reject(error)
+    },
+  )
+}

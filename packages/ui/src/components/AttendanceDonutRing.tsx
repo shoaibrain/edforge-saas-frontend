@@ -35,10 +35,11 @@ export interface AttendanceDonutRingProps {
 // COLOR THRESHOLDS
 // ============================================================================
 
-function getAttendanceColor(rate: number): string {
-  if (rate < 80) return '#E24B4A'
-  if (rate < 90) return '#EF9F27'
-  return '#1D9E75'
+// Crayons draw the arc; inks carry the label so it stays readable on white.
+function getAttendanceTone(rate: number): { mark: string; ink: string } {
+  if (rate < 80) return { mark: 'rgb(var(--crayon-red))', ink: 'rgb(var(--state-danger-fg))' }
+  if (rate < 90) return { mark: 'rgb(var(--crayon-gold))', ink: 'rgb(var(--state-warning-fg))' }
+  return { mark: 'rgb(var(--crayon-teal))', ink: 'rgb(var(--state-success-fg))' }
 }
 
 // ============================================================================
@@ -54,7 +55,7 @@ export function AttendanceDonutRing({
   className,
   style,
 }: AttendanceDonutRingProps) {
-  const color = getAttendanceColor(rate)
+  const tone = getAttendanceTone(rate)
   const half = size / 2
   const radius = half - strokeWidth / 2
   const circumference = 2 * Math.PI * radius
@@ -79,7 +80,8 @@ export function AttendanceDonutRing({
           cy={half}
           r={radius}
           fill="none"
-          stroke="rgb(var(--border-primary) / 0.35)"
+          // allow-presentation-style: SVG strokes need inline style for CSS vars
+          style={{ stroke: 'rgb(var(--border-primary) / 0.35)' }}
           strokeWidth={strokeWidth}
         />
         {/* Progress arc */}
@@ -88,13 +90,12 @@ export function AttendanceDonutRing({
           cy={half}
           r={radius}
           fill="none"
-          stroke={color}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           transform={`rotate(-90 ${half} ${half})`}
-          style={{ transition: 'stroke-dashoffset 0.4s ease-out, stroke 0.3s ease' }}
+          style={{ stroke: tone.mark, transition: 'stroke-dashoffset 0.4s ease-out, stroke 0.3s ease' }}
         />
       </svg>
 
@@ -102,7 +103,7 @@ export function AttendanceDonutRing({
         <span
           // allow-presentation-style: label size scales with the ring diameter; color is the rate tier
           className="absolute inset-0 flex items-center justify-center font-semibold"
-          style={{ fontSize: computedLabelSize, color }}
+          style={{ fontSize: computedLabelSize, color: tone.ink }}
         >
           {Math.round(clampedRate)}%
         </span>

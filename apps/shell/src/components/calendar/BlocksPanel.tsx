@@ -109,14 +109,8 @@ const FILTER_OPTIONS: { value: CalendarBlockDescriptor | 'all'; label: string }[
 function formatDate(isoDate: string, calendarSystem: 'gregorian' | 'bikram_sambat'): string {
   if (!isoDate) return ''
   const d = new Date(isoDate + 'T12:00:00')
-  if (calendarSystem === 'bikram_sambat') {
-    try {
-      const bs = adToBS(d)
-      return `${BS_MONTH_NAMES[bs.month - 1] ?? bs.month} ${bs.day}, ${bs.year}`
-    } catch {
-      /* fall through to AD */
-    }
-  }
+  const bs = calendarSystem === 'bikram_sambat' ? adToBS(d) : null
+  if (bs) return `${BS_MONTH_NAMES[bs.month - 1] ?? bs.month} ${bs.day}, ${bs.year}`
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 

@@ -55,7 +55,6 @@ import {
   getCapacityLabel,
   getCapacityTextColor,
 } from '../../schemas/section.form'
-import { CourseDrawer, type DrawerMode } from '../../components/curriculum/CourseDrawer'
 import { useAcademicsI18n } from '../../lib/i18n'
 import type { CourseResponseDto, SectionResponseDto } from '@aibrains/shared-types'
 
@@ -580,10 +579,6 @@ export function CourseDetailPage() {
     [navigate, courseId],
   )
 
-  // Course drawer for editing
-  const [courseDrawerOpen, setCourseDrawerOpen] = useState(false)
-  const [courseDrawerMode, setCourseDrawerMode] = useState<DrawerMode>('edit')
-
 
   // Validate courseId
   const isValidId = useMemo(() => {
@@ -662,8 +657,8 @@ export function CourseDetailPage() {
         <div className="px-6 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-gradient-to-br from-[rgb(var(--state-danger-bg)/0.18)] to-[rgb(var(--state-danger-bg)/0.10)]">
-                <BookOpen className="w-6 h-6 text-[rgb(var(--state-danger-fg))] " />
+              <div className="p-3 rounded-xl bg-[rgb(var(--area-academics-soft))]">
+                <BookOpen className="w-6 h-6 text-[rgb(var(--area-academics-ink))]" />
               </div>
               <div>
                 <div className="flex items-center gap-3">
@@ -712,7 +707,7 @@ export function CourseDetailPage() {
               </div>
               {coursePerms.edit && (
                 <ActionsDropdown
-                  onEdit={() => setCourseDrawerOpen(true)}
+                  onEdit={() => navigate({ to: '/curriculum/$courseId/edit', params: { courseId: course.courseId } })}
                   onToggleActive={handleToggleActive}
                   isActive={course.isActive}
                 />
@@ -762,15 +757,6 @@ export function CourseDetailPage() {
           </motion.div>
         </AnimatePresence>
       </div>
-
-      {/* Edit Course Drawer */}
-      <CourseDrawer
-        open={courseDrawerOpen}
-        onClose={() => setCourseDrawerOpen(false)}
-        mode={courseDrawerMode}
-        course={course}
-        onModeChange={setCourseDrawerMode}
-      />
 
     </div>
   )

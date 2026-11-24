@@ -45,7 +45,6 @@ import { LandingPageV2 } from './components/landing-v2'
 
 import HomePage from './pages/HomePage'
 import SettingsPage from './pages/SettingsPage'
-import { AuthDebugPage } from './pages/settings'
 import StudentPortalLayout from './pages/student-portal/StudentPortalLayout'
 import StudentGradesPage from './pages/student-portal/StudentGradesPage'
 import StudentAttendancePage from './pages/student-portal/StudentAttendancePage'
@@ -72,6 +71,7 @@ import {
   PeopleSettingsPage,
   BrandingSettingsPage,
 } from './pages/settings'
+import { validateAccessSearch } from './lib/users-access'
 import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
@@ -156,7 +156,12 @@ function RootLayout() {
   return (
     <ShellProvider>
       <ThemeSync />
-      <Toaster position="bottom-right" richColors closeButton />
+      <Toaster
+        position="bottom-right"
+        richColors
+        closeButton
+        toastOptions={{ duration: 4000, className: 'font-sans' }}
+      />
       <Suspense fallback={<LoadingScreen />}>
         <Outlet />
       </Suspense>
@@ -177,7 +182,7 @@ function ProtectedLayout() {
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
 
-  // The cookie-rehydrated isAuthenticated:true passes beforeLoad at t0;
+  // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
@@ -543,7 +548,9 @@ const settingsNotificationsRoute = createRoute({
 const settingsGeneralRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/general',
-  component: PreferencesPage, // General maps to Preferences (legacy)
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/preferences' })
+  },
 })
 
 const settingsWorkspaceRoute = createRoute({
@@ -555,7 +562,8 @@ const settingsWorkspaceRoute = createRoute({
 const settingsAccessRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/access',
-  component: PeopleSettingsPage, // Legacy route
+  component: PeopleSettingsPage,
+  validateSearch: validateAccessSearch,
 })
 
 const settingsSecurityPoliciesRoute = createRoute({
@@ -567,10 +575,22 @@ const settingsSecurityPoliciesRoute = createRoute({
   }),
 })
 
+const AuthDebugPage = import.meta.env.DEV ? lazy(() => import('./pages/settings/auth-debug')) : null
+
 const settingsAuthDebugRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/auth-debug',
-  component: AuthDebugPage,
+  beforeLoad: () => {
+    if (!AuthDebugPage) {
+      throw redirect({ to: '/settings' })
+    }
+  },
+  component: () =>
+    AuthDebugPage ? (
+      <Suspense fallback={<LoadingScreen />}>
+        <AuthDebugPage />
+      </Suspense>
+    ) : null,
 })
 
 // Sprint M2 — Branding read. M3 will extend the same route into a
@@ -704,6 +724,14 @@ const financeRoute = createRoute({
 // ============================================================================
 // PEOPLE ROUTES
 // ============================================================================
+
+const peopleNewRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/people/new',
+  beforeLoad: () => {
+    throw redirect({ to: '/academics/$', params: { _splat: 'students/new' } })
+  },
+})
 
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -915,6 +943,7 @@ const routeTree = rootRoute.addChildren([
     ]),
     academicsRoute,
     financeRoute,
+    peopleNewRoute,
     peopleRoute,
     analyticsRoute,
     paymentCallbackRoute,

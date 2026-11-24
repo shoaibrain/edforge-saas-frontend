@@ -1,53 +1,111 @@
 /**
- * Agreement Detail Page (FB-2.8)
+ * Agreement page (FB-2.8, redesigned).
  *
  * Route: /finance/agreements/:agreementId (finance router basepath `/finance`).
- * Shows the agreement terms (fixed_total allocation vs per_student lines),
- * status history, and the version list. Header actions Activate / Cancel are
- * gated by lifecycle status and confirmed via dialogs.
+ * Leads with the money (agreed, billed, collected, outstanding, not yet
+ * billed: the agreement's share of each invoice), then one row per covered
+ * student with links to their account, profile, invoice and Record payment,
+ * the invoices the agreement priced, and one history list. A draft, cancelled,
+ * expired or superseded agreement carries a banner saying what that means.
  *
  * Activation may 409 with CONFLICTING_OPEN_INVOICES — the dialog surfaces the
  * conflict and offers an "acknowledge & activate" retry that resends with
- * acknowledgeOpenInvoices: true. AGREEMENT_OVERLAP is unresolvable and surfaces
- * as a terminal error.
+ * acknowledgeOpenInvoices: true. AGREEMENT_DATE_WARNING (a date more than 2
+ * years from today) is confirmed the same way, with acknowledgeDateWarning:
+ * true; acknowledgements accumulate across retries. AGREEMENT_OVERLAP is
+ * unresolvable and surfaces as a terminal error, and a date refusal (e.g.
+ * AGREEMENT_ALREADY_ENDED) is shown translated. An active agreement ends
+ * through End agreement (settle first, then end); a draft is cancelled.
  */
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
-import { Button, Skeleton, StatusBadge } from '@edforge/ui'
+import { Avatar, Button, Skeleton, Textarea } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { ArrowLeft, AlertTriangle, Loader2, X, Check } from 'lucide-react'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { ArrowLeft, AlertTriangle, Loader2, X, Check, Ban, Copy, FileText } from 'lucide-react'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import type { Agreement, AgreementVersion } from '@edforge/types'
+import type { AgreementDetail } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import {
   useAgreement,
   useAgreementVersions,
   useActivateAgreement,
   useCancelAgreement,
+  useAcademicYears,
+  useFeeStructures,
+  useSchoolPaymentHistory,
 } from '@edforge/finance-services'
+import { avatarUrl } from '@edforge/ui/avatar'
+import { calendarKind, dayLabel, standingOf, termOnYear } from '../../../lib/finance'
+import { backendPending } from '../../../lib/backend-pending'
+import { formatDateDual } from '../../../utils/format-date'
+import { gradeLabelOf } from '../../../components/billing/generate-invoice/labels'
+import { PILL, standingLabel } from '../../../components/billing/agreements-list/standing-label'
+import { AgreementBand } from '../../../components/billing/agreement-page/AgreementBand'
+import { AgreementChildren } from '../../../components/billing/agreement-page/AgreementChildren'
+import { AgreementReplaces } from '../../../components/billing/agreement-page/AgreementReplaces'
+import { AgreementNext, AgreementPayments } from '../../../components/billing/agreement-page/AgreementSideCards'
+import { nextSteps, pageStandard, paymentsOn } from '../../../components/billing/agreement-page/page-model'
+import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
+import { useIsTenantAdmin } from '@edforge/abac'
+import { buttonVariants, cn } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDateDual } from '../../../utils/format-date'
-import { FinanceStatusChip } from '../../../components/shared'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { ActionsMenu, type ActionsMenuItem } from '../../../components/shared'
 import { feeTypeLabel } from '../../../components/shared/fee-types'
 import { extractApiMessage } from '../../../lib/api-validation-errors'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import {
+  agreementDateRefusalFromError,
+  agreementDateWarningsFromError,
   conflictKindFromError,
   openInvoiceConflictsFromError,
+  type AgreementDateWarning,
   type ConflictKind,
   type OpenInvoiceConflict,
 } from '../../../lib/agreement-errors'
+import { AGREEMENT_MAX_TERM_DAYS } from '@aibrains/shared-types'
+import {
+  AgreementHistoryCard,
+  AgreementInvoicesCard,
+  AgreementNotesCard,
+  AgreementPayerCard,
+  AgreementStatusBanner,
+  AgreementTermsCard,
+} from '../../../components/billing/agreement-detail/AgreementDetailSections'
+import {
+  activationOf,
+  agreementTotals,
+  billedInvoices,
+  lateSummary,
+} from '../../../components/billing/agreement-detail/agreement-figures'
+
+/** A cancellation always says why; the history shows it. */
+const MIN_CANCEL_REASON = 5
+
+interface ActivateAcknowledgements {
+  acknowledgeOpenInvoices?: boolean
+  acknowledgeDateWarning?: boolean
+}
 
 export default function AgreementDetailPage() {
   const navigate = useNavigate()
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
+  const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const today = useSchoolToday()
+  const feeQuery = useFeeStructures(schoolId ?? '')
+  const feeStructures = Array.isArray(feeQuery.data) ? feeQuery.data : []
+  const paymentHistory = useSchoolPaymentHistory(schoolId ?? '')
+  const yearStart = (useAcademicYears(schoolId ?? '').data ?? []).find((y) => y.isCurrent)?.startDate?.slice(0, 10)
+  const gradeLabel = (code: string | undefined) => (code ? gradeLabelOf(code, t) : '')
+  const pg = (key: string, o?: Record<string, unknown>) => t(`agreementPage.${key}`, o)
 
   const {
     data: agreement,
@@ -56,20 +114,23 @@ export default function AgreementDetailPage() {
     error,
     refetch,
   } = useAgreement(schoolId ?? '', agreementId)
-  const { data: versions } = useAgreementVersions(schoolId ?? '', agreementId)
+  const { data: versionsData } = useAgreementVersions(schoolId ?? '', agreementId)
+  const versions = Array.isArray(versionsData) ? versionsData : []
 
   const activateMutation = useActivateAgreement(schoolId ?? '')
+  const isTenantAdmin = useIsTenantAdmin()
   const cancelMutation = useCancelAgreement(schoolId ?? '')
 
   const [showActivate, setShowActivate] = useState(false)
   const [showCancel, setShowCancel] = useState(false)
+  const [showEnd, setShowEnd] = useState(false)
 
-  const handleActivate = async (acknowledgeOpenInvoices?: boolean) => {
+  const handleActivate = async (acks: ActivateAcknowledgements) => {
     if (!agreement) return
     try {
       await activateMutation.mutateAsync({
         agreementId,
-        data: { version: agreement.version, acknowledgeOpenInvoices },
+        data: { version: agreement.version, ...acks },
       })
       toast.success(t('agreement.activateDialog.success'))
       setShowActivate(false)
@@ -79,7 +140,12 @@ export default function AgreementDetailPage() {
       // errors toast + close.
       const kind = conflictKindFromError(err)
       if (kind) throw err
-      toast.error(extractApiMessage(err) ?? t('agreement.activateDialog.failed'))
+      const refusal = agreementDateRefusalFromError(err)
+      toast.error(
+        refusal
+          ? t(refusal.key, { max: AGREEMENT_MAX_TERM_DAYS })
+          : (financeErrorMessage(err, t) ?? extractApiMessage(err) ?? t('agreement.activateDialog.failed')),
+      )
       setShowActivate(false)
     }
   }
@@ -96,6 +162,33 @@ export default function AgreementDetailPage() {
     } catch (err) {
       toast.error(extractApiMessage(err) ?? t('agreement.cancelDialog.failed'))
     }
+  }
+
+  const handleEnd = async (req: EndAgreementRequest) => {
+    if (!agreement) return
+    if (req.plan.action === 'pending') {
+      backendPending(t('agreementEnd.pending'), ['POST /finance/schools/:s/agreements/:id/end · end on a date, paid-ahead refund or keep (edforge#1493)'], { everyClick: true })
+      return
+    }
+    try {
+      await cancelMutation.mutateAsync({ agreementId, data: { version: agreement.version, reason: req.reason } })
+      toast.success(t('agreementEnd.success'))
+      setShowEnd(false)
+    } catch (err) {
+      toast.error(extractApiMessage(err) ?? t('agreementEnd.failed'))
+    }
+  }
+
+  const copyId = () => {
+    const copied = navigator.clipboard?.writeText(agreementId)
+    if (!copied) {
+      toast.error(t('agreement.page.menu.copyFailed'))
+      return
+    }
+    copied.then(
+      () => toast.success(t('agreement.page.menu.idCopied')),
+      () => toast.error(t('agreement.page.menu.copyFailed')),
+    )
   }
 
   if (isLoading || isPending) {
@@ -140,82 +233,129 @@ export default function AgreementDetailPage() {
     )
   }
 
-  const canActivate = agreement.status === 'draft'
-  const canCancel =
-    agreement.status === 'draft' || agreement.status === 'active'
+  const detail = agreement as AgreementDetail
+  const isDraft = detail.status === 'draft'
+  const canActivate = isDraft
+  const totals = agreementTotals(detail)
+  const everInForce =
+    detail.status === 'active' || detail.status === 'expired' || detail.status === 'superseded'
+    || !!activationOf(detail) || billedInvoices(detail.relatedInvoices ?? []).length > 0
+  const showMoney = !isDraft && everInForce && totals !== null
+  const ended = detail.status === 'cancelled' || detail.status === 'expired' || detail.status === 'superseded'
+  const calendar = calendarKind(settings.calendarSystem)
+  const standard = pageStandard(detail, feeStructures, calendar)
+  const standingNow = standingOf({ ...detail, figures: undefined }, today)
+  const pill = standingLabel(
+    { standing: { ...standingNow, behind: (totals?.outstanding ?? 0) > 0 && lateSummary(detail.relatedInvoices ?? []).count > 0, notBilledYet: standingNow.standing === 'in_force' && (totals?.billed ?? 0) === 0 } } as never,
+    (key, o) => t(`agreementsList.${key}`, o),
+  )
+  const termYear = termOnYear(detail.effectiveFrom, detail.effectiveTo, yearStart ?? detail.effectiveFrom, calendar, today)
+  const payments = paymentsOn(detail, paymentHistory.data ?? [])
+  const steps = nextSteps(detail, standard, today)
+  const owing = standard.children.find((c) => c.owed > 0)
+  const owedTotal = standard.children.reduce((n, c) => n + c.owed, 0)
+  const money = (n: number) => formatWhole(n)
+  const takePayment = (studentId?: string, studentName?: string) =>
+    void navigate({ to: '/payments/record', search: studentId ? { studentId, studentName } : {} })
+
+  const menu: ActionsMenuItem[] = [
+    { label: t('agreement.page.menu.copyId'), icon: <Copy className="h-4 w-4" />, onClick: copyId },
+    ...(detail.status === 'active'
+      ? [{ label: pg('actions.end'), icon: <Ban className="h-4 w-4" />, danger: true, onClick: () => setShowEnd(true) }]
+      : []),
+  ]
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6">
-      <button
-        onClick={() => navigate({ to: '/agreements' })}
-        className="flex items-center gap-1.5 text-sm text-[rgb(var(--text-secondary))] transition-colors hover:text-[rgb(var(--text-primary))]"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('agreement.detail.back')}
-      </button>
+    <div className="mx-auto max-w-7xl space-y-4 p-6">
+      <nav aria-label={t('agreementPage.back')} className="text-sm text-[rgb(var(--text-secondary))] print:hidden">
+        <Link to="/agreements" className="inline-flex items-center gap-1.5 font-medium hover:text-[rgb(var(--text-primary))]">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t('agreementPage.back')}
+        </Link>
+      </nav>
 
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold text-[rgb(var(--text-primary))]">
-              {agreement.title}
-            </h2>
-            <FinanceStatusChip status={agreement.status} />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
-            <span>
-              <UuidBadge value={agreement.id} />
-            </span>
-            <span>{t('agreement.version', { version: agreement.version })}</span>
-            <span>
-              {t('agreement.effectivePeriod', {
-                from: formatDateDual(agreement.effectiveFrom, settings),
-                to: formatDateDual(agreement.effectiveTo, settings),
-              })}
-            </span>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[1_1_520px] items-center gap-3.5">
+          <span className="flex flex-none -space-x-3">
+            {standard.children.slice(0, 3).map((c) => (
+              <Avatar key={c.studentId} name={c.name || '?'} src={avatarUrl('student', c.studentId)} size="lg" className="ring-2 ring-[rgb(var(--background-primary))]" />
+            ))}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className={cn('text-2xl font-bold tracking-tight', ended ? 'text-[rgb(var(--text-secondary))]' : 'text-[rgb(var(--text-primary))]')}>{detail.title}</h1>
+              <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-bold', PILL[pill.tone])}>{pill.text}</span>
+              {detail.termsVersion !== undefined && (
+                <span className="inline-flex h-6 items-center rounded-full bg-[rgb(var(--crayon-violet-soft))] px-2.5 text-xs font-bold text-[rgb(var(--crayon-violet-ink))]">{t('agreementPage.version', { version: detail.termsVersion })}</span>
+              )}
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[rgb(var(--text-secondary))]">
+              <span>{[t('agreementPage.paidBy', { name: detail.payer.name }), detail.payer.phone].filter(Boolean).join(' · ')}</span>
+              <span>{t(`agreement.type.${detail.agreementType}`)} · {pg('children', { count: detail.studentIds.length })}</span>
+              <span>{t('agreementPage.replaces', { fees: detail.coveredFeeTypes.map((ft) => feeTypeLabel(t, ft)).join(', ') })}</span>
+              {detail.approvedBy && detail.approvedAt && (
+                <span>{t('agreementPage.approvedBy', { name: detail.actorNames?.[detail.approvedBy] ?? detail.approvedBy, date: dayLabel(detail.approvedAt, calendar, lang) })}</span>
+              )}
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {canActivate && (
-            <Button onClick={() => setShowActivate(true)}>
-              {t('agreement.activate')}
-            </Button>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {!ended && owedTotal > 0 && (
+            <Button onClick={() => takePayment(owing?.studentId, owing?.name)}>{t('agreementPage.actions.pay')}</Button>
           )}
-          {canCancel && (
+          {detail.agreementChainId && billedInvoices(detail.relatedInvoices ?? []).length > 0 && (
+            <Link to="/invoices" search={{ agreementChainId: detail.agreementChainId, agreementTitle: detail.title }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              {t('agreementPage.actions.invoices')}
+            </Link>
+          )}
+          {(detail.status === 'active' || isDraft) && (
+            <Link to="/agreements/$agreementId/change" params={{ agreementId: detail.id }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+              {pg('actions.change')}
+            </Link>
+          )}
+          <Button variant="outline" onClick={() => backendPending(t('agreementPage.actions.letterPending'), ['GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'])}>
+            {t('agreementPage.actions.letter')}
+          </Button>
+          {isDraft && (
             <Button variant="outline" onClick={() => setShowCancel(true)}>
-              {t('agreement.cancel')}
+              {t('agreement.page.menu.cancelDraft')}
             </Button>
           )}
+          {canActivate && (
+            <Button onClick={() => setShowActivate(true)} disabled={!isTenantAdmin} title={isTenantAdmin ? undefined : t('agreement.tenantAdminOnly')} aria-describedby={isTenantAdmin ? undefined : 'activate-tenant-admin-only'}>
+              {t('agreementPage.actions.activate')}
+            </Button>
+          )}
+          {canActivate && !isTenantAdmin && (
+            <span id="activate-tenant-admin-only" className="text-xs text-[rgb(var(--text-tertiary))]">
+              {t('agreement.tenantAdminOnly')}
+            </span>
+          )}
+          <ActionsMenu items={menu} label={t('agreementPage.actions.more')} />
         </div>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="min-w-0 space-y-4">
-          <AgreementSummaryCard agreement={agreement} t={t} />
-          <AgreementTermsCard agreement={agreement} format={format} t={t} />
-          {agreement.notes && (
-            <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3">
-              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-                {t('agreement.detail.notes')}
-              </h3>
-              <p className="text-sm leading-relaxed text-[rgb(var(--text-secondary))]">
-                {agreement.notes}
-              </p>
-            </section>
+      <AgreementStatusBanner detail={detail} versions={versions} totals={totals} settings={settings} format={format} />
+
+      <AgreementBand detail={detail} term={termYear} standing={standingNow.standing} ending={standingNow.ending} totals={showMoney ? totals : null} standard={standard} calendar={calendar} lang={lang} today={today} money={money} />
+
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <AgreementChildren standard={standard} students={detail.students} money={money} showProgress={showMoney} onTake={takePayment} />
+          {detail.coveredFeeTypes.length > 0 && <AgreementReplaces standard={standard} money={money} gradeLabel={gradeLabel} />}
+          {detail.relatedInvoices && (everInForce || detail.relatedInvoices.length > 0) && (
+            <AgreementInvoicesCard detail={detail} settings={settings} format={format} />
           )}
-          <AgreementStatusHistoryCard
-            agreement={agreement}
-            settings={settings}
-            t={t}
-          />
+          <AgreementHistoryCard detail={detail} settings={settings} />
         </div>
-        <AgreementVersionsCard
-          versions={versions ?? []}
-          currentVersion={agreement.version}
-          settings={settings}
-          t={t}
-        />
+        <div className="flex max-w-full flex-[1_1_320px] flex-col gap-4">
+          <AgreementNext steps={steps} money={money} calendar={calendar} lang={lang} />
+          {everInForce && <AgreementPayments payments={payments} money={money} calendar={calendar} lang={lang} />}
+          <AgreementPayerCard detail={detail} />
+          <AgreementTermsCard detail={detail} versions={versions} settings={settings} />
+          {detail.notes && <AgreementNotesCard notes={detail.notes} />}
+        </div>
       </div>
 
       <AnimatePresence>
@@ -229,284 +369,30 @@ export default function AgreementDetailPage() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {showCancel && (
+        {showCancel && isDraft && (
           <CancelAgreementDialog
-            title={agreement.title}
+            detail={detail}
             isPending={cancelMutation.isPending}
             onConfirm={handleCancel}
             onClose={() => setShowCancel(false)}
           />
         )}
       </AnimatePresence>
+
+      {showEnd && (
+        <EndAgreementDialog
+          detail={detail}
+          today={today}
+          calendar={calendar}
+          calendarSystem={settings.calendarSystem}
+          lang={lang}
+          money={money}
+          isPending={cancelMutation.isPending}
+          onEnd={(req) => void handleEnd(req)}
+          onClose={() => setShowEnd(false)}
+        />
+      )}
     </div>
-  )
-}
-
-// ============================================================================
-// SUMMARY / PAYER / MEMBERS
-// ============================================================================
-
-function AgreementSummaryCard({
-  agreement,
-  t,
-}: {
-  agreement: Agreement
-  t: (k: string, o?: Record<string, unknown>) => string
-}) {
-  return (
-    <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-        <Field label={t('agreement.payer')}>
-          <span className="text-[rgb(var(--text-primary))]">
-            {agreement.payer.name}
-          </span>
-          {agreement.payer.phone && (
-            <span className="block text-xs text-[rgb(var(--text-tertiary))]">
-              {agreement.payer.phone}
-            </span>
-          )}
-          {agreement.payer.email && (
-            <span className="block text-xs text-[rgb(var(--text-tertiary))]">
-              {agreement.payer.email}
-            </span>
-          )}
-        </Field>
-        <Field label={t('agreement.list.type')}>
-          <span className="text-[rgb(var(--text-primary))]">
-            {t(`agreement.type.${agreement.agreementType}`)}
-          </span>
-        </Field>
-        <Field label={t('agreement.billingFrequency')}>
-          <span className="text-[rgb(var(--text-primary))]">
-            {t(`agreement.wizard.frequency.${agreement.billingFrequency}`, {
-              defaultValue: agreement.billingFrequency,
-            })}
-          </span>
-        </Field>
-        <Field label={t('agreement.coveredFeeTypes')}>
-          <span className="text-[rgb(var(--text-primary))]">
-            {agreement.coveredFeeTypes
-              .map((ft) => feeTypeLabel(t, ft))
-              .join(', ') || '—'}
-          </span>
-        </Field>
-        <Field label={t('agreement.students')}>
-          <span className="text-[rgb(var(--text-primary))]">
-            {t('agreement.list.studentCount', {
-              count: agreement.studentIds.length,
-            })}
-          </span>
-        </Field>
-      </dl>
-    </section>
-  )
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="min-w-0">
-      <dt className="mb-0.5 text-xs font-medium uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-        {label}
-      </dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </div>
-  )
-}
-
-// ============================================================================
-// TERMS
-// ============================================================================
-
-function AgreementTermsCard({
-  agreement,
-  format,
-  t,
-}: {
-  agreement: Agreement
-  format: (n: number, o?: { decimals?: number }) => string
-  t: (k: string, o?: Record<string, unknown>) => string
-}) {
-  const { terms } = agreement
-  return (
-    <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
-      <h3 className="mb-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
-        {t('agreement.detail.terms')}
-      </h3>
-      {terms.agreementType === 'fixed_total' ? (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-lg bg-[rgb(var(--background-secondary))] px-3 py-2">
-            <span className="text-sm text-[rgb(var(--text-secondary))]">
-              {t('agreement.detail.totalAmount')}
-            </span>
-            <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-              {format(terms.totalAmount, { decimals: 0 })}
-            </span>
-          </div>
-          <div>
-            <h4 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-              {t('agreement.detail.allocation')}
-            </h4>
-            <ul className="divide-y divide-[rgb(var(--border-primary))]">
-              {terms.allocation.map((a) => (
-                <li
-                  key={a.studentId}
-                  className="flex items-center justify-between py-1.5 text-sm"
-                >
-                  <span className="text-[rgb(var(--text-secondary))]">
-                    <UuidBadge value={a.studentId} />
-                  </span>
-                  <span className="font-medium text-[rgb(var(--text-primary))]">
-                    {format(a.amount, { decimals: 0 })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <h4 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
-            {t('agreement.detail.perStudentLines')}
-          </h4>
-          <ul className="divide-y divide-[rgb(var(--border-primary))]">
-            {terms.lines.map((line, i) => (
-              <li
-                key={`${line.studentId}-${i}`}
-                className="flex items-center justify-between py-1.5 text-sm"
-              >
-                <span className="min-w-0 text-[rgb(var(--text-secondary))]">
-                  <UuidBadge value={line.studentId} />
-                  {line.feeType && (
-                    <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">
-                      {feeTypeLabel(t, line.feeType)}
-                    </span>
-                  )}
-                </span>
-                <span className="font-medium text-[rgb(var(--text-primary))]">
-                  {format(line.amount, { decimals: 0 })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  )
-}
-
-// ============================================================================
-// STATUS HISTORY
-// ============================================================================
-
-function AgreementStatusHistoryCard({
-  agreement,
-  settings,
-  t,
-}: {
-  agreement: Agreement
-  settings: Parameters<typeof formatDateDual>[1]
-  t: (k: string, o?: Record<string, unknown>) => string
-}) {
-  const history = agreement.statusHistory ?? []
-  return (
-    <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
-      <h3 className="mb-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
-        {t('agreement.detail.statusHistory')}
-      </h3>
-      {history.length === 0 ? (
-        <p className="text-xs text-[rgb(var(--text-tertiary))]">
-          {t('agreement.detail.noStatusHistory')}
-        </p>
-      ) : (
-        <ol className="space-y-2.5">
-          {history.map((h, i) => (
-            <li key={`${h.changedAt}-${i}`} className="flex items-start gap-2.5">
-              <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-[rgb(var(--accent-strong))]" />
-              <div className="min-w-0 text-sm">
-                <span className="text-[rgb(var(--text-primary))]">
-                  {t('agreement.detail.transition', {
-                    from: t(`status.${h.from}`, { defaultValue: h.from }),
-                    to: t(`status.${h.to}`, { defaultValue: h.to }),
-                  })}
-                </span>
-                <span className="ml-2 text-xs text-[rgb(var(--text-tertiary))]">
-                  {formatDateDual(h.changedAt, settings)}
-                </span>
-                {h.reason && (
-                  <p className="text-xs text-[rgb(var(--text-tertiary))]">
-                    {h.reason}
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  )
-}
-
-// ============================================================================
-// VERSIONS
-// ============================================================================
-
-function AgreementVersionsCard({
-  versions,
-  currentVersion,
-  settings,
-  t,
-}: {
-  versions: AgreementVersion[]
-  currentVersion: number
-  settings: Parameters<typeof formatDateDual>[1]
-  t: (k: string, o?: Record<string, unknown>) => string
-}) {
-  const sorted = (Array.isArray(versions) ? [...versions] : []).sort(
-    (a, b) => b.version - a.version,
-  )
-  return (
-    <aside className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
-      <h3 className="mb-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
-        {t('agreement.detail.versions')}
-      </h3>
-      {sorted.length === 0 ? (
-        <p className="text-xs text-[rgb(var(--text-tertiary))]">
-          {t('agreement.detail.noVersions')}
-        </p>
-      ) : (
-        <ul className="space-y-2">
-          {sorted.map((v) => (
-            <li
-              key={v.version}
-              className="flex items-center justify-between rounded-lg bg-[rgb(var(--background-secondary))] px-3 py-2 text-sm"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-[rgb(var(--text-primary))]">
-                    {t('agreement.version', { version: v.version })}
-                  </span>
-                  {v.version === currentVersion && (
-                    <StatusBadge tone="info" size="sm">
-                      {t('agreement.detail.currentVersion')}
-                    </StatusBadge>
-                  )}
-                </div>
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {formatDateDual(v.effectiveFrom, settings)}
-                </span>
-              </div>
-              <FinanceStatusChip status={v.status} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </aside>
   )
 }
 
@@ -520,7 +406,7 @@ function ActivateAgreementDialog({
   onClose,
 }: {
   isPending: boolean
-  onActivate: (acknowledgeOpenInvoices?: boolean) => Promise<void>
+  onActivate: (acks: ActivateAcknowledgements) => Promise<void>
   onClose: () => void
 }) {
   const { t } = useTranslation('payments')
@@ -530,15 +416,21 @@ function ActivateAgreementDialog({
   const [openInvoiceConflicts, setOpenInvoiceConflicts] = useState<
     OpenInvoiceConflict[]
   >([])
+  const [dateWarnings, setDateWarnings] = useState<AgreementDateWarning[]>([])
+  const [acks, setAcks] = useState<ActivateAcknowledgements>({})
 
-  const run = async (ack?: boolean) => {
+  const run = async (next: ActivateAcknowledgements) => {
+    setAcks(next)
     try {
-      await onActivate(ack)
+      await onActivate(next)
     } catch (err) {
       const kind = conflictKindFromError(err)
       setConflict(kind)
       if (kind === 'openInvoices') {
         setOpenInvoiceConflicts(openInvoiceConflictsFromError(err))
+      }
+      if (kind === 'dateWarning') {
+        setDateWarnings(agreementDateWarningsFromError(err))
       }
     }
   }
@@ -578,6 +470,11 @@ function ActivateAgreementDialog({
                     <span className="font-medium text-[rgb(var(--text-primary))]">
                       {c.invoiceNumber}
                     </span>
+                    {c.isDraft && (
+                      <span className="ml-2 rounded bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-secondary))]">
+                        {t('agreement.conflict.draft')}
+                      </span>
+                    )}
                     {c.matchedFeeTypes.length > 0 && (
                       <span className="ml-2 text-[rgb(var(--text-tertiary))]">
                         {c.matchedFeeTypes
@@ -595,6 +492,23 @@ function ActivateAgreementDialog({
           )}
         </div>
       )}
+      {conflict === 'dateWarning' && (
+        <div className="mb-4 rounded-lg border border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg)/0.14)] px-3 py-2 text-sm text-[rgb(var(--text-secondary))]">
+          {t('agreement.wizard.terms.dateWarning')}
+          {dateWarnings.length > 0 && (
+            <ul className="mt-2 space-y-1 border-t border-[rgb(var(--state-warning-border)/0.4)] pt-2 text-xs">
+              {dateWarnings.map((w) => (
+                <li key={w.field}>
+                  <span className="font-medium text-[rgb(var(--text-primary))]">
+                    {t(`agreement.wizard.terms.${w.field}`)}
+                  </span>{' '}
+                  {formatDateDual(w.date, settings)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {conflict === 'overlap' && (
         <div className="mb-4 rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
           {t('agreement.conflict.overlap')}
@@ -606,12 +520,17 @@ function ActivateAgreementDialog({
           {t('actions.cancel')}
         </Button>
         {conflict === 'overlap' ? null : conflict === 'openInvoices' ? (
-          <Button onClick={() => void run(true)} disabled={isPending}>
+          <Button onClick={() => void run({ ...acks, acknowledgeOpenInvoices: true })} disabled={isPending}>
             {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
             {t('agreement.conflict.acknowledge')}
           </Button>
+        ) : conflict === 'dateWarning' ? (
+          <Button onClick={() => void run({ ...acks, acknowledgeDateWarning: true })} disabled={isPending}>
+            {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {t('agreement.activateDialog.confirmDates')}
+          </Button>
         ) : (
-          <Button onClick={() => void run(false)} disabled={isPending}>
+          <Button onClick={() => void run({ acknowledgeOpenInvoices: false })} disabled={isPending}>
             {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
             {t('agreement.activateDialog.confirm')}
           </Button>
@@ -621,73 +540,91 @@ function ActivateAgreementDialog({
   )
 }
 
+
 // ============================================================================
-// CANCEL DIALOG
+// CANCEL DRAFT DIALOG — a draft priced nothing, so cancelling it only asks why
 // ============================================================================
 
 function CancelAgreementDialog({
-  title,
+  detail,
   isPending,
   onConfirm,
   onClose,
 }: {
-  title: string
+  detail: AgreementDetail
   isPending: boolean
   onConfirm: (reason: string) => void
   onClose: () => void
 }) {
   const { t } = useTranslation('payments')
   const [reason, setReason] = useState('')
+  const [tried, setTried] = useState(false)
+  const reasonOk = reason.trim().length >= MIN_CANCEL_REASON
 
   return (
     <DialogShell titleId="cancel-agreement-title">
-      <div className="mb-4 flex items-start gap-3">
+      <div className="mb-3 flex items-start gap-3">
         <div className="rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] p-2">
           <AlertTriangle className="h-5 w-5 text-[rgb(var(--state-danger-fg))]" />
         </div>
-        <div>
-          <h3
-            id="cancel-agreement-title"
-            className="text-base font-semibold text-[rgb(var(--text-primary))]"
-          >
-            {t('agreement.cancelDialog.title')}
-          </h3>
-          <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">
-            {title} — {t('agreement.cancelDialog.description')}
-          </p>
-        </div>
+        <h3
+          id="cancel-agreement-title"
+          className="self-center text-base font-semibold text-[rgb(var(--text-primary))]"
+        >
+          {t('agreement.page.cancelDialog.titleDraft', { title: detail.title })}
+        </h3>
       </div>
 
+      <ul className="mb-4 list-disc space-y-1 pl-5 text-sm text-[rgb(var(--text-secondary))]">
+        <li>{t('agreement.page.cancelDialog.draftNothing')}</li>
+        <li>{t('agreement.page.cancelDialog.noUndo')}</li>
+      </ul>
+
       <div className="mb-4">
-        <label className="mb-1 block text-sm font-medium text-[rgb(var(--text-secondary))]">
-          {t('agreement.cancelDialog.reason')}
+        <label htmlFor="cancel-agreement-reason" className="mb-1 block text-sm font-medium text-[rgb(var(--text-secondary))]">
+          {t('agreement.page.cancelDialog.reasonLabel')}
+          <span className="text-[rgb(var(--state-danger-fg))]" aria-hidden="true"> *</span>
+          <span className="ml-1 font-normal text-[rgb(var(--text-tertiary))]">{t('agreement.page.cancelDialog.reasonHint')}</span>
         </label>
-        <textarea
+        <Textarea
+          id="cancel-agreement-reason"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t('agreement.cancelDialog.reasonPlaceholder')}
           maxLength={500}
           rows={3}
-          className="w-full resize-none rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
+          required
+          aria-required="true"
+          aria-invalid={tried && !reasonOk}
+          aria-describedby="cancel-agreement-reason-error"
           autoFocus
         />
+        {!reasonOk && (
+          <p id="cancel-agreement-reason-error" className={cn('mt-1 text-xs', tried ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-tertiary))]')}>
+            {t('agreement.page.cancelDialog.reasonRequired', { min: MIN_CANCEL_REASON })}
+          </p>
+        )}
       </div>
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onClose} disabled={isPending}>
-          {t('agreement.cancelDialog.keep')}
+          {t('agreement.page.cancelDialog.keepDraft')}
         </Button>
         <Button
-          onClick={() => onConfirm(reason.trim())}
-          disabled={isPending}
-          className="bg-[rgb(var(--action-danger-bg))] text-[rgb(var(--action-primary-fg))] hover:brightness-95"
+          type="button"
+          variant="danger"
+          onClick={() => {
+            setTried(true)
+            if (reasonOk) onConfirm(reason.trim())
+          }}
+          disabled={isPending || !reasonOk}
         >
           {isPending ? (
             <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
           ) : (
             <X className="mr-1.5 h-4 w-4" />
           )}
-          {t('agreement.cancelDialog.confirm')}
+          {t('agreement.page.menu.cancelDraft')}
         </Button>
       </div>
     </DialogShell>
@@ -720,21 +657,22 @@ function DialogShell({
 
 function AgreementDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6" aria-busy="true">
+    <div className="mx-auto max-w-7xl space-y-4 p-6" aria-busy="true">
       <Skeleton className="h-4 w-32" />
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <Skeleton className="h-7 w-64" />
-          <Skeleton className="h-4 w-48" />
-        </div>
-        <Skeleton className="h-10 w-40" />
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-80" />
+        <Skeleton className="h-4 w-96" />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="space-y-4">
-          <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-24 w-full" />
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <Skeleton className="h-40 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
-        <Skeleton className="h-40 w-full" />
+        <div className="flex flex-[1_1_300px] flex-col gap-4">
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-56 w-full" />
+        </div>
       </div>
     </div>
   )

@@ -38,6 +38,7 @@ import {
   getStudentAccountSummary,
   getAccountStatement,
   downloadStatementPdf,
+  StatementTooLongError,
 } from '../services/invoices.service'
 import { ledgerAuditKeys } from './useLedgerAudit'
 import type {
@@ -58,13 +59,16 @@ import {
   getPaymentReceipt,
   recordManualPayment,
   getFamilyOpenInvoices,
+  getFamilySummary,
   voidPayment,
   createRefund,
   getDashboardSummary,
+  getPaymentsSummary,
   exportInvoicesCsv,
   exportPaymentsCsv,
   downloadReceiptPdf,
 } from '../services/payments.service'
+import type { PaymentsSummaryPeriod } from '../services/payments.service'
 import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import {
@@ -102,6 +106,8 @@ export const paymentKeys = {
     [...paymentKeys.all, 'history', schoolId, invoiceId] as const,
 
   // Family-billing (FB) — open invoices across a family's students.
+  familySummary: (schoolId: string, familyId: string) =>
+    [...paymentKeys.all, 'family-summary', schoolId, familyId] as const,
   familyOpenInvoices: (schoolId: string, familyId: string) =>
     [...paymentKeys.all, 'family-open-invoices', schoolId, familyId] as const,
 
@@ -115,6 +121,9 @@ export const paymentKeys = {
   // School-wide payments
   schoolPayments: (schoolId: string, filters?: Record<string, unknown>) =>
     [...paymentKeys.all, 'school', schoolId, filters] as const,
+  // Under `all`: every mutation that changes a payment invalidates `all`.
+  paymentsSummary: (schoolId: string, period?: PaymentsSummaryPeriod) =>
+    [...paymentKeys.all, 'payments-summary', schoolId, period ?? {}] as const,
 
   // Student accounts
   studentAccounts: (schoolId: string) =>
@@ -147,6 +156,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -197,17 +207,17 @@ export function useGenerateInvoice(schoolId: string) {
   return useMutation<
     Awaited<ReturnType<typeof generateInvoice>>,
     Error,
-    { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } | GenerateInvoiceDto
+    { data: GenerateInvoiceDto; overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string } | GenerateInvoiceDto
   >({
     mutationFn: (input) => {
       const isWrapped = (
         v: unknown,
-      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean; idempotencyKey?: string } =>
+      ): v is { data: GenerateInvoiceDto; overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string } =>
         !!v && typeof v === 'object' && 'data' in (v as Record<string, unknown>)
-      const { data, overrideAgreement, idempotencyKey } = isWrapped(input)
-        ? { data: input.data, overrideAgreement: input.overrideAgreement, idempotencyKey: input.idempotencyKey }
-        : { data: input, overrideAgreement: undefined, idempotencyKey: undefined }
-      return generateInvoice(schoolId, data, { overrideAgreement, idempotencyKey })
+      const { data, overrideAgreement, overrideReason, idempotencyKey } = isWrapped(input)
+        ? input
+        : { data: input, overrideAgreement: undefined, overrideReason: undefined, idempotencyKey: undefined }
+      return generateInvoice(schoolId, data, { overrideAgreement, overrideReason, idempotencyKey })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...paymentKeys.all, 'studentPayables', schoolId] })
@@ -222,7 +232,10 @@ export function useIssueInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (invoiceId: string) => issueInvoice(schoolId, invoiceId),
+    mutationFn: (input: string | { invoiceId: string; overrideAgreement?: boolean; overrideReason?: string }) =>
+      typeof input === 'string'
+        ? issueInvoice(schoolId, input)
+        : issueInvoice(schoolId, input.invoiceId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
@@ -304,6 +317,15 @@ export function useFamilyOpenInvoices(
   })
 }
 
+export function useFamilySummary(schoolId: string, familyId: string | null | undefined) {
+  return useQuery({
+    queryKey: paymentKeys.familySummary(schoolId, familyId ?? ''),
+    queryFn: () => getFamilySummary(schoolId, familyId!),
+    enabled: !!schoolId && !!familyId,
+    staleTime: 30 * 1000,
+  })
+}
+
 // ============================================================================
 // PAYMENT INITIATION
 // ============================================================================
@@ -376,7 +398,7 @@ export function usePayment(paymentId: string | null, schoolId: string | null) {
 
 export function useStudentAccounts(
   schoolId: string,
-  filters?: { studentId?: string; searchTerm?: string; hasOutstandingBalance?: boolean },
+  filters?: { studentId?: string; search?: string; hasOutstandingBalance?: boolean },
 ) {
   const paginated = useStudentAccountsInfinite(schoolId, filters)
   return {
@@ -386,6 +408,7 @@ export function useStudentAccounts(
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -481,10 +504,8 @@ export function useDownloadStatementPdf() {
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'statement', schoolId: vars.schoolId, error })
-      showPdfError(error, 'statement')
-      throw error instanceof Error
-        ? error
-        : new Error('Failed to download statement PDF')
+      // The statement bar explains this one in place and offers shorter periods.
+      if (!(error instanceof StatementTooLongError)) showPdfError(error, 'statement')
     },
   })
 }
@@ -501,6 +522,7 @@ export function useStudentLedger(schoolId: string, accountId: string) {
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -516,7 +538,7 @@ export function useSchoolPayments(
   schoolId: string,
   // Sprint B.2 — gradeLevel filter routes the backend through GSI14;
   // sparse on unresolved-snapshot rows.
-  params?: { status?: string; gateway?: string; gradeLevel?: string },
+  params?: { status?: string; gateway?: string; gradeLevel?: string; search?: string },
 ) {
   const paginated = useSchoolPaymentsInfinite(schoolId, params)
   return {
@@ -526,6 +548,7 @@ export function useSchoolPayments(
     refetch: paginated.refetch,
     hasMore: paginated.hasMore,
     loadMore: paginated.loadMore,
+    partial: paginated.partial,
     isFetchingNextPage: paginated.isFetchingNextPage,
     totalLoaded: paginated.totalLoaded,
   }
@@ -784,6 +807,35 @@ export function useDashboardSummary(
     queryFn: () => getDashboardSummary(schoolId, filters),
     enabled: !!schoolId,
     staleTime: 60 * 1000,
+  })
+}
+
+// ============================================================================
+// PAYMENTS SUMMARY (FIN-8.9)
+// ============================================================================
+
+function httpStatusOf(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null)?.response?.status
+}
+
+/**
+ * School-wide payment totals for the Payments page tiles. `data` is null when
+ * the API has no summary route yet; the page then falls back to its rows.
+ */
+export function usePaymentsSummary(schoolId: string, period?: PaymentsSummaryPeriod) {
+  const from = period?.from || undefined
+  const to = period?.to || undefined
+  const key = { ...(from ? { from } : {}), ...(to ? { to } : {}) }
+  return useQuery({
+    queryKey: paymentKeys.paymentsSummary(schoolId, key),
+    queryFn: () => getPaymentsSummary(schoolId, key),
+    enabled: !!schoolId,
+    staleTime: 30 * 1000,
+    retry: (count, error) => {
+      const status = httpStatusOf(error)
+      if (status !== undefined && status >= 400 && status < 500) return false
+      return count < 2
+    },
   })
 }
 

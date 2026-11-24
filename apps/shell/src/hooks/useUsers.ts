@@ -5,20 +5,25 @@
  * Follows the query key factory pattern used across the Shell.
  */
 
+import { useEffect } from 'react'
+import { readApiError } from '@edforge/api-client'
+import { i18n } from '@edforge/i18n'
 import {
-  useQuery,
+  useInfiniteQuery,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   listUsers,
+  sendInvitation,
   updateUser,
   changeGlobalRole,
   deleteUser,
   type ListUsersParams,
   type UpdateUserDto,
 } from '@/services/users.service'
+import { accountCensus, COUNT_PAGE_CAP, COUNT_PARAMS, type AccountCensus } from '@/lib/users-access'
 import type { GlobalRole } from '@edforge/types'
 
 // ============================================================================
@@ -35,18 +40,44 @@ export const userKeys = {
 // QUERY HOOKS
 // ============================================================================
 
-export function useUsers(params: ListUsersParams = {}, enabled = true) {
-  return useQuery({
+/** Users page by page; every filter is applied by the server. A `partial` page means keep paging. */
+export function useUsers(params: Omit<ListUsersParams, 'cursor'> = {}, enabled = true) {
+  return useInfiniteQuery({
     queryKey: userKeys.list(params),
-    queryFn: () => listUsers(params),
+    queryFn: ({ pageParam }) => listUsers({ ...params, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => (lastPage.hasMore || lastPage.partial ? lastPage.lastEvaluatedKey : undefined),
     enabled,
     staleTime: 30 * 1000,
   })
 }
 
+/**
+ * The pulse-band totals: reads the unfiltered list on, up to the page cap.
+ * The unfiltered table shares this query, so one read serves both.
+ */
+export function useAccountCensus(enabled = true): AccountCensus {
+  const { data, hasNextPage, isFetchingNextPage, isError, fetchNextPage } = useUsers(COUNT_PARAMS, enabled)
+  const loaded = data?.pages.length ?? 0
+  useEffect(() => {
+    if (enabled && hasNextPage && !isFetchingNextPage && !isError && loaded < COUNT_PAGE_CAP) void fetchNextPage()
+  }, [enabled, hasNextPage, isFetchingNextPage, isError, loaded, fetchNextPage])
+  return isError ? { kind: 'unavailable' } : accountCensus(data?.pages)
+}
+
 // ============================================================================
 // MUTATION HOOKS
 // ============================================================================
+
+/** Toasts are the caller's: they name the person and map the refusals. */
+export function useSendInvitation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (userId: string) => sendInvitation(userId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
 
 export function useChangeGlobalRole() {
   const queryClient = useQueryClient()
@@ -54,12 +85,12 @@ export function useChangeGlobalRole() {
   return useMutation({
     mutationFn: ({ userId, newRole }: { userId: string; newRole: GlobalRole }) =>
       changeGlobalRole(userId, newRole),
-    onSuccess: (_data, variables) => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: userKeys.all })
-      toast.success(`Role changed to ${variables.newRole}`)
+      toast.success(i18n.t(data.sessionsRevoked > 0 ? 'settings:people.role.changedSignedOut' : 'settings:people.role.changed'))
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Failed to change role')
+    onError: (error: unknown) => {
+      toast.error(readApiError(error).message)
     },
   })
 }
@@ -72,10 +103,10 @@ export function useUpdateUserStatus() {
       updateUser(userId, { status }),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: userKeys.all })
-      toast.success(`User status changed to ${variables.status}`)
+      toast.success(i18n.t(`settings:usersAccess.toast.status.${variables.status}`))
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Failed to update user status')
+    onError: (error: unknown) => {
+      toast.error(readApiError(error).message)
     },
   })
 }
@@ -87,10 +118,10 @@ export function useDeleteUser() {
     mutationFn: (userId: string) => deleteUser(userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.all })
-      toast.success('User deleted successfully')
+      toast.success(i18n.t('settings:usersAccess.toast.deleted'))
     },
-    onError: (error: any) => {
-      toast.error(error?.message || 'Failed to delete user')
+    onError: (error: unknown) => {
+      toast.error(readApiError(error).message)
     },
   })
 }

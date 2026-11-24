@@ -5,6 +5,8 @@
  * Uses types from @aibrains/shared-types (single source of truth).
  */
 
+import { readApiError } from '@edforge/api-client/errors'
+import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import axios from 'axios'
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
 import type { AssignRoleDto } from '@aibrains/shared-types'
@@ -43,6 +45,10 @@ export interface ParsedApiError {
   fieldErrors?: Record<string, string>
   isRetryable: boolean
   statusCode?: number
+  /** Domain error code from the envelope (`code`), when the server sent one. */
+  code?: string
+  /** Top-level payload keys sent with the code (`allowed`, `params`, `meta`, …). */
+  payload: Record<string, unknown>
 }
 
 /**
@@ -62,6 +68,11 @@ interface ApiErrorResponse {
  * Handles all HTTP status codes with appropriate messages
  */
 export function parseApiError(error: unknown): ParsedApiError {
+  const { code, payload } = readApiError(error)
+  return { ...parseApiErrorMessage(error), code, payload }
+}
+
+function parseApiErrorMessage(error: unknown): Omit<ParsedApiError, 'code' | 'payload'> {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status
     const data = error.response?.data as ApiErrorResponse | undefined
@@ -203,10 +214,14 @@ export async function listUsers(
 
 /**
  * Create a new user
- * POST /users
+ * POST /users (optional Idempotency-Key: a retry with the same key and body gets the first answer)
  */
-export async function createUser(data: CreateUserDto): Promise<UserResponseDto> {
-  return apiPost<UserResponseDto>('/users', data)
+export async function createUser(
+  data: CreateUserDto,
+  opts?: { idempotencyKey?: string }
+): Promise<UserResponseDto> {
+  const config = opts?.idempotencyKey ? { headers: { [IDEMPOTENCY_HEADER]: opts.idempotencyKey } } : undefined
+  return apiPost<UserResponseDto>('/users', data, config)
 }
 
 /**

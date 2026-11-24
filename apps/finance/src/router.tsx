@@ -15,6 +15,7 @@ import {
 import { MfeNotFoundBoundary } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
+import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
 import InvoicesPage from './routes/billing/invoices/index'
 import InvoiceDetailPage from './routes/billing/invoices/$invoiceId'
 import GenerateInvoicesPage from './routes/billing/invoices/generate'
@@ -24,10 +25,13 @@ import FinanceReceiptPage from './routes/billing/payments/receipt'
 import StudentAccountsPage from './routes/billing/accounts/index'
 import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
+import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
+import { validateAccountsSearch, validateAgreementsSearch, validateFeesSearch, validateOverviewSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
-import CreateAgreementPage from './routes/billing/agreements/create'
+import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
+import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
 // ============================================================================
 // ROOT ROUTE
@@ -49,23 +53,18 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
+    validateSearch: validateOverviewSearch,
     component: Overview,
 })
 
-const INVOICE_STATUSES = ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const
-
-// Invoices List. `status` opens the list filtered, e.g. to the drafts a batch made.
+// Invoices List: the year by month. The URL holds the view (`validateInvoicesSearch`);
+// `status`, `agreementChainId` and `agreementTitle` keep the links batch results
+// and agreement pages already send.
 const invoicesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/invoices',
     component: InvoicesPage,
-    validateSearch: (
-        search: Record<string, unknown>,
-    ): { status?: (typeof INVOICE_STATUSES)[number] } => ({
-        status: (INVOICE_STATUSES as readonly unknown[]).includes(search.status)
-            ? (search.status as (typeof INVOICE_STATUSES)[number])
-            : undefined,
-    }),
+    validateSearch: validateInvoicesSearch,
 })
 
 // Invoice Detail. `generated` is set by Generate invoices so the page opens
@@ -108,6 +107,7 @@ const paymentsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments',
     component: PaymentsPage,
+    validateSearch: validatePaymentsSearch,
 })
 
 // Record Payment
@@ -119,9 +119,10 @@ const recordPaymentRoute = createRoute({
     // payment drawer); `invoiceId` + `amount` pay one known invoice.
     validateSearch: (
         search: Record<string, unknown>,
-    ): { studentId?: string; studentName?: string; invoiceId?: string; amount?: string } => ({
+    ): { studentId?: string; studentName?: string; familyId?: string; invoiceId?: string; amount?: string } => ({
         studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
         studentName: typeof search.studentName === 'string' ? search.studentName : undefined,
+        familyId: typeof search.familyId === 'string' ? search.familyId : undefined,
         invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
         amount:
             typeof search.amount === 'string' || typeof search.amount === 'number'
@@ -151,6 +152,7 @@ const accountsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/accounts',
     component: StudentAccountsPage,
+    validateSearch: validateAccountsSearch,
 })
 
 // One student's account, keyed by the student: every page that links here
@@ -173,6 +175,7 @@ const agreementsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/agreements',
     component: AgreementsListPage,
+    validateSearch: validateAgreementsSearch,
 })
 
 // Create Agreement wizard (FB-2.9). MUST precede the $agreementId route so
@@ -182,6 +185,17 @@ const createAgreementRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/agreements/create',
     component: CreateAgreementPage,
+    // "New agreement for these students" (cancelled and expired agreement pages) prefills the form.
+    validateSearch: (search: Record<string, unknown>): CreateAgreementSearch => ({
+        from: typeof search.from === 'string' && search.from ? search.from : undefined,
+    }),
+})
+
+// Change terms (Wave 2, G5): version N+1 of an agreement.
+const agreementChangeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/agreements/$agreementId/change',
+    component: ChangeTermsPage,
 })
 
 // Agreement Detail (FB-2.8)
@@ -195,7 +209,26 @@ const agreementDetailRoute = createRoute({
 const feeStructuresRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/configuration/fee-structures',
+    validateSearch: validateFeesSearch,
     component: FeeStructuresPage,
+})
+
+const newFeeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/fee-structures/new',
+    component: NewFeePage,
+})
+
+const editFeeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/fee-structures/$feeId/edit',
+    component: EditFeePage,
+})
+
+const priceFeeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/fee-structures/$feeId/price',
+    component: PriceFeePage,
 })
 
 // Configuration > Payment Gateways
@@ -262,8 +295,12 @@ const routeTree = rootRoute.addChildren([
     accountDetailRoute,
     createAgreementRoute,  // Must be before agreementDetailRoute so /agreements/create matches before /$agreementId
     agreementsRoute,
+    agreementChangeRoute,
     agreementDetailRoute,
     feeStructuresRoute,
+    newFeeRoute,
+    editFeeRoute,
+    priceFeeRoute,
     paymentGatewaysRoute,
     // Legacy redirects
     dashboardRedirect,

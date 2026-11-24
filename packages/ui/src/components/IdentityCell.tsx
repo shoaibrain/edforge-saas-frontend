@@ -6,17 +6,10 @@
  * future consumers). Composes the existing `<Avatar>` primitive so it
  * inherits initials fallback, ring, and size variants for free.
  *
- * **Two ways to source the avatar:**
- * 1. Pass `avatarSrc` — the caller controls the URL. Use this when
- *    you've already generated a DiceBear `data:` URI locally (e.g.
- *    academics' offline-resilient `getStudentAvatar` from
- *    `apps/academics/src/lib/avatar.ts`). The URI flows through
- *    `<Avatar src={avatarSrc}>` so the existing image-error → initials
- *    fallback still applies.
- * 2. Omit `avatarSrc` — `<Avatar>` derives a DiceBear URL from `name`
- *    using `@edforge/ui`'s built-in `getUserAvatar` helper. Network-
- *    dependent (api.dicebear.com), which is fine for surfaces that
- *    aren't bound by the offline-school constraint.
+ * **Avatar source:** pass `avatarSrc`, the same-origin URL that
+ * `avatarUrl(kind, id)` from `@edforge/ui/avatar` builds from an opaque id.
+ * Without it the cell shows initials. The URL flows through
+ * `<Avatar src={avatarSrc}>`, so the image-error → initials fallback applies.
  *
  * **Why not just `<Avatar>` + ad-hoc layout?**
  * The cell layout — name on top, optional secondary (email / ID /
@@ -34,8 +27,8 @@ export interface IdentityCellProps {
   /** Primary name. Required (display copy + accessibility). */
   name: string
   /**
-   * Optional custom avatar URL. When omitted, `<Avatar>` derives a
-   * DiceBear URL from `name`. See file-level docstring for the trade-off.
+   * Optional avatar URL (see the file-level docstring). When
+   * omitted, the cell shows initials.
    */
   avatarSrc?: string
   /** Avatar size — defaults to 'sm' (32px) for table rows. */

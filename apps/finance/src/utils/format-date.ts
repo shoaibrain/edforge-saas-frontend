@@ -7,9 +7,9 @@
  * en-GB / DD/MM/YYYY behavior for backward compatibility.
  */
 
-import { toBSString } from '@edforge/date-utils'
+import { isoDateInTimeZone, toBSString, type SchoolDateOptions } from '@edforge/date-utils'
+import { i18n } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { schoolIsoDate } from './school-date'
 
 // ============================================================================
 // INTERNAL HELPERS
@@ -79,7 +79,12 @@ function isDateOnly(dateStr: string): boolean {
  * Bikram Sambat date names the same day as the Gregorian date shown beside it.
  */
 export function tenantIsoDay(dateStr: string, settings: ResolvedSettings): string {
-  return isDateOnly(dateStr) ? dateStr : schoolIsoDate(settings.timezone, parseDate(dateStr))
+  return isDateOnly(dateStr) ? dateStr : isoDateInTimeZone(settings.timezone, parseDate(dateStr))
+}
+
+/** The tenant's calendar, zone and date format for the shared school-date formatter. */
+export function schoolDateOptions(settings: ResolvedSettings, language?: string): SchoolDateOptions {
+  return { calendar: settings.calendarSystem, timeZone: settings.timezone, dateFormat: settings.dateFormat, language }
 }
 
 /**
@@ -138,6 +143,14 @@ export function formatTime(
 }
 
 /**
+ * Shown in place of a BS date when the AD date is outside the BS calendar's
+ * range, so an implausible date reads as one instead of as a real BS day.
+ */
+export function bsOutOfRangeMarker(): string {
+  return i18n.t('dates.outsideBsRange', { ns: 'payments' })
+}
+
+/**
  * Format an AD date string with optional dual AD + BS display.
  *
  * With settings: only appends BS when calendarSystem === 'bikram_sambat'
@@ -158,10 +171,18 @@ export function formatDateDual(
   const showDual = settings.calendarSystem === 'bikram_sambat' && settings.enableDualDateDisplay
   if (!showDual) return adStr
 
-  try {
-    const bsStr = toBSString(tenantIsoDay(dateStr, settings))
-    return `${adStr} (BS: ${bsStr})`
-  } catch {
-    return adStr
-  }
+  const bsStr = toBSString(tenantIsoDay(dateStr, settings))
+  return bsStr ? `${adStr} (BS: ${bsStr})` : `${adStr} (${bsOutOfRangeMarker()})`
+}
+
+/** AD and BS together whatever the tenant's dual-display setting, for agreement terms. */
+export function formatDateAdBs(
+  dateStr: string | null | undefined,
+  settings: ResolvedSettings,
+): string {
+  if (!dateStr) return '—'
+  const adStr = formatDate(dateStr, settings)
+  if (adStr === '—') return adStr
+  const bsStr = toBSString(tenantIsoDay(dateStr, settings))
+  return bsStr ? `${adStr} (BS: ${bsStr})` : `${adStr} (${bsOutOfRangeMarker()})`
 }

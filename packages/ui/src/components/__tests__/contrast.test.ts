@@ -159,8 +159,46 @@ function collectSupportedMatrixFailures(): ContrastFailure[] {
       }
     }
 
-    // StatBand `live` accent (border-focus) used as a UI element on the band surface.
-    const statBandUiPairs = [['border-focus', 'background-secondary']] as const
+    // Chips, alerts, inverse surfaces and crayon / accent inks used as text.
+    const chipTextPairs = [
+      ['text-secondary', 'background-tertiary'],
+      ['text-inverted', 'background-inverse'],
+      ['state-success-fg', 'state-success-bg'],
+      ['state-warning-fg', 'state-warning-bg'],
+      ['state-danger-fg', 'state-danger-bg'],
+      ['state-info-fg', 'state-info-bg'],
+      ...(['teal', 'orange', 'violet', 'gold', 'blue', 'red'] as const).flatMap((hue) => [
+        [`crayon-${hue}-ink`, `crayon-${hue}-soft`],
+        [`crayon-${hue}-ink`, 'background-secondary'],
+      ]),
+      ['accent-academics-text', 'background-secondary'],
+      ['accent-finance-text', 'background-secondary'],
+      ['accent-attendance-text', 'background-secondary'],
+      ['accent-enrollment-text', 'background-secondary'],
+      ['accent-coral-text', 'background-secondary'],
+      ['accent-reports-text', 'background-secondary'],
+    ]
+    for (const [fg, bg] of chipTextPairs) {
+      const value = Number(ratio(tokens[fg], tokens[bg]))
+      if (value < 4.5) {
+        failures.push({
+          theme,
+          kind: 'text',
+          pair: `${fg} on ${bg}`,
+          ratio: value.toFixed(2),
+          required: 4.5,
+        })
+      }
+    }
+
+    // StatBand `live` accent (border-focus) used as a UI element on the band surface;
+    // the focus ring must also hold on the canvas and on inset surfaces.
+    const statBandUiPairs = [
+      ['border-focus', 'background-secondary'],
+      ['border-focus', 'background-primary'],
+      ['border-focus', 'background-tertiary'],
+      ['border-primary', 'background-secondary'],
+    ] as const
     for (const [fg, bg] of statBandUiPairs) {
       const value = Number(ratio(tokens[fg], tokens[bg]))
       if (value < 3) {
@@ -218,6 +256,16 @@ describe('design token contrast baseline', () => {
     for (const token of requiredAliases) {
       expect(rootTokens[token], `missing light ${token}`).toBeDefined()
       expect(themes.dark[token], `missing dark ${token}`).toBeDefined()
+    }
+  })
+
+  it('gives every crayon hue a soft, crayon and ink value of its own in dark', () => {
+    const hues = ['teal', 'orange', 'violet', 'gold', 'blue', 'red']
+    for (const hue of hues) {
+      for (const part of [`crayon-${hue}-soft`, `crayon-${hue}`, `crayon-${hue}-ink`]) {
+        expect(rootTokens[part], `missing light ${part}`).toBeDefined()
+        expect(darkOverrides[part], `missing dark ${part}`).toBeDefined()
+      }
     }
   })
 })

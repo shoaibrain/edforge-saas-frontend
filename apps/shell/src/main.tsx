@@ -38,8 +38,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
-      <Analytics />
-      <SpeedInsights />
+      {/* In dev both load debug scripts from va.vercel-scripts.com, which the e2e host allowlist rejects. */}
+      {import.meta.env.PROD && <Analytics />}
+      {import.meta.env.PROD && <SpeedInsights />}
     </QueryClientProvider>
   </StrictMode>
 )

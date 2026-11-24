@@ -17,7 +17,8 @@ import { useAppStore } from '../../stores/app.store'
 import { useGatewayConfigs, useSaveGatewayConfig } from '@edforge/finance-services'
 import { GatewayConfigCard } from '../../components/configuration/GatewayConfigCard'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
-import { formatDate } from '../../utils/format-date'
+import { formatSchoolDate } from '@edforge/date-utils'
+import { useSchoolToday } from '../../hooks/useSchoolToday'
 
 // Gateways to show in the admin UI (in display order)
 const GATEWAYS: PaymentGateway[] = [
@@ -29,8 +30,9 @@ const GATEWAYS: PaymentGateway[] = [
 ]
 
 export default function PaymentGatewaysPage() {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const settings = useFinanceSettings()
+  const today = useSchoolToday()
   const schoolId = useAppStore((s) => s.activeSchoolId)
 
   const { data: configs, isLoading, isError } = useGatewayConfigs(schoolId ?? '')
@@ -68,11 +70,7 @@ export default function PaymentGatewaysPage() {
       <div className="space-y-6">
         <h1 className="sr-only">{t('paymentGateways.title')}</h1>
         <ContextBar
-          meta={
-            <span>
-              {formatDate(new Date().toISOString(), settings)}
-            </span>
-          }
+          meta={<span>{formatSchoolDate(today, 'weekday', { calendar: settings.calendarSystem, language: i18n.language, secondary: true })}</span>}
           description={
             <span>{t('paymentGateways.description')}</span>
           }

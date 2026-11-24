@@ -25,7 +25,16 @@ vi.mock('@edforge/finance-services', () => ({
     return { data: h.statement, isLoading: false, isError: false, refetch: vi.fn() }
   },
   useDownloadStatementPdf: () => ({ mutate: vi.fn(), isPending: false }),
+  useStudentAgreementSummary: () => ({ data: undefined }),
+  useFeeStructures: () => ({ data: [] }),
+  useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
+  useFamilySummary: () => ({ data: undefined }),
+  useSetOpeningBalance: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  STATEMENT_PDF_MAX_LINES: 1000,
+  StatementTooLongError: class extends Error {},
 }))
+
+vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
 
 vi.mock('../../../../stores/app.store', () => ({
   useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-a' }),
@@ -69,7 +78,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 
 vi.mock('@edforge/types/use-currency', () => ({
-  useCurrency: () => ({ format: (n: number) => n.toFixed(2) }),
+  useCurrency: () => ({ format: (n: number) => n.toFixed(2), formatCompact: (n: number) => String(n) }),
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))

@@ -8,6 +8,9 @@ const signInDirect = vi.fn()
 const completeNewPassword = vi.fn()
 const initializeAuth = vi.fn()
 const authState = { isAuthenticated: false, initializeAuth }
+const toastInfo = vi.fn()
+
+vi.mock('sonner', () => ({ toast: { info: (...args: unknown[]) => toastInfo(...args) } }))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -22,6 +25,7 @@ vi.mock('@edforge/auth', async () => {
   const email = await vi.importActual<Record<string, unknown>>('@edforge/auth/email')
   return {
     ...email,
+    SESSION_REVOKED_REASON: 'revoked',
     signInDirect: (...args: unknown[]) => signInDirect(...args),
     completeNewPassword: (...args: unknown[]) => completeNewPassword(...args),
   }
@@ -82,7 +86,9 @@ beforeEach(() => {
   completeNewPassword.mockReset()
   initializeAuth.mockReset().mockResolvedValue(undefined)
   navigate.mockReset()
+  toastInfo.mockReset()
   authState.isAuthenticated = false
+  window.history.replaceState(null, '', '/login')
 })
 
 afterEach(() => cleanup())
@@ -117,6 +123,19 @@ describe('LoginPage — rendering', () => {
     expect(password()).toHaveAttribute('type', 'text')
     await user.click(screen.getByRole('button', { name: 'Hide password' }))
     expect(password()).toHaveAttribute('type', 'password')
+  })
+})
+
+describe('LoginPage — session revoked', () => {
+  it('explains a revoked session once when redirected with ?reason=revoked', () => {
+    window.history.replaceState(null, '', '/login?reason=revoked')
+    render(<LoginPage />)
+    expect(toastInfo).toHaveBeenCalledWith('session.revoked', { id: 'session-revoked' })
+  })
+
+  it('stays quiet on a plain visit', () => {
+    render(<LoginPage />)
+    expect(toastInfo).not.toHaveBeenCalled()
   })
 })
 

@@ -1,469 +1,241 @@
 /**
- * Admin Student Accounts Page
+ * Student accounts (Wave 2, G6).
  *
- * Student billing accounts with balances. An expanded row shows what is
- * overdue and the next things to collect; everything else is on the
- * account's own page (`/accounts/$studentId`), which every row links to.
- * Route: /finance/accounts
+ * Route: /finance/accounts. A band (owed now by how late, previous dues
+ * apart; owed by grade; to-do flags), the chips Owes · Late · Previous dues ·
+ * On an agreement · Nothing owed · All, search, grade and sort, a row per
+ * child and a quick look. Every account, every open invoice and this year's
+ * invoices are loaded and read here until the server filters, sorts and ages accounts
+ * (edforge#1494, edforge#1495); the family view waits on edforge#1496.
+ * The URL holds the state (validateAccountsSearch).
  */
-
-import { useState, useMemo } from 'react'
-import { ArrowUpRight, Users, Mail, Pencil } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { useMemo, useRef } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import {
-  TanstackDataTable,
-  createExpandColumn,
-  createSelectColumn,
-  IdentityCell,
-  SelectionContextBar,
-  type SelectionAction,
-  type ColumnDef,
-  StatBand,
-  type StatMetric,
-} from '@edforge/ui'
-import { UuidBadge } from '@edforge/archetype'
-import { useAppStore } from '../../../stores/app.store'
-import {
-  useStudentAccounts,
-  useStudentAccountSummary,
-  buildServerPaginationProps,
-} from '@edforge/finance-services'
-import type { StudentAccount } from '@edforge/types'
+import { InlineAlert, PillSelect, SearchPill, Tabs, buttonVariants, cn } from '@edforge/ui'
+import { useAcademicYears, useFeeStructures, useSchoolAgreements, useSchoolOpenInvoices, useSchoolStudentAccounts, useStudentAccountSummary, useYearInvoices } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
-import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDate } from '../../../utils/format-date'
-import { notifyComingSoon } from '../../../components/shared'
-import { AccountOwedPanel } from '../../../components/billing/student-account'
-import { BulkSendStatementsDrawer } from '../../../components/billing/BulkSendStatementsDrawer'
-import { BulkAdjustBalanceDrawer } from '../../../components/billing/BulkAdjustBalanceDrawer'
-import type { RowSelectionState } from '@tanstack/react-table'
+import { csvCell } from '@edforge/ui/csv'
+import { useAppStore } from '../../../stores/app.store'
+import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
+import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { ACCOUNT_CHIPS, calendarKind, dayLabel, withPageReset, type AccountsSearch, type PageSize } from '../../../lib/finance'
+import { backendPending } from '../../../lib/backend-pending'
+import { gradeLabelOf } from '../../../components/billing/generate-invoice/labels'
+import { compareGrades } from '../../../components/billing/generate-invoice/selection'
+import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
+import { AccountsBand } from '../../../components/billing/accounts-list/AccountsBand'
+import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
+import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
+import { buildAccountRows, buildAccountsView, type AccountChip, type AccountFlag, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 
-type Translate = (key: string, options?: Record<string, unknown>) => string
-
-// ============================================================================
-// AVATAR HELPER
-// ============================================================================
-
-function getAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`
-}
-
-// ============================================================================
-// COLUMN DEFINITIONS
-// ============================================================================
-
-// Bucket a numeric balance into the facet keys we expose in the dropdown.
-function balanceBucket(balance: number): 'zero' | 'low' | 'mid' | 'high' {
-  if (balance <= 0) return 'zero'
-  if (balance < 500) return 'low'
-  if (balance < 2000) return 'mid'
-  return 'high'
-}
-
-const BALANCE_OPTIONS: Array<{ value: string; label?: string; labelKey?: string }> = [
-  { value: 'zero', labelKey: 'studentAccount.balanceBuckets.noBalance' },
-  { value: 'low', label: '< 500' },
-  { value: 'mid', label: '500-2,000' },
-  { value: 'high', label: '2,000+' },
-]
-
-function buildColumns(
-  format: (amount: number) => string,
-  settings: ReturnType<typeof useFinanceSettings>,
-  t: Translate,
-): ColumnDef<StudentAccount, unknown>[] {
-  return [
-  // The table's default minimum column width (80px) would widen these, and
-  // the open-account column, past their own sizes; the row then overflows
-  // the list at laptop widths.
-  { ...createSelectColumn<StudentAccount>(), minSize: 48 },
-  { ...createExpandColumn<StudentAccount>(), minSize: 40 },
-  {
-    accessorKey: 'studentName',
-    header: t('studentAccount.columns.studentName'),
-    size: 280,
-    cell: ({ row }) => {
-      const account = row.original
-      return (
-        <IdentityCell
-          // `studentFullName` is the academics-resolved name (includes the
-          // middle name); `studentName` is the account's own snapshot and
-          // the only thing available when academics is unreachable.
-          name={account.studentFullName ?? account.studentName ?? ''}
-          avatarSrc={getAvatarUrl(account.studentId)}
-          fallback={<UuidBadge value={account.studentId ?? ''} />}
-        />
-      )
-    },
-  },
-  {
-    accessorKey: 'gradeLevel',
-    header: t('studentAccount.columns.grade'),
-    size: 90,
-    enableSorting: false,
-    cell: ({ row }) => {
-      // School's local grade code verbatim (PG / UKG / 9), matching the
-      // Academics roster chip. Sparse by design — an em-dash when academics
-      // enrichment is unavailable, rather than implying "no grade".
-      const grade = row.original.gradeLevel
-      if (!grade) {
-        return <span className="text-xs text-[rgb(var(--text-tertiary))]">—</span>
-      }
-      return (
-        <span className="inline-grid h-6 min-w-8 place-items-center rounded-[7px] bg-[rgb(var(--accent-academics)/0.12)] px-2 text-xs font-semibold tabular-nums text-[rgb(var(--accent-academics-text))]">
-          {grade}
-        </span>
-      )
-    },
-  },
-  {
-    accessorKey: 'balance',
-    header: t('studentAccount.columns.balance'),
-    meta: { align: 'right' as const },
-    cell: ({ row }) => {
-      const account = row.original
-      return (
-        <span className={account.balance > 0 ? 'text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--state-success-fg))] '}>
-          {format(account.balance)}
-        </span>
-      )
-    },
-  },
-  // Hidden column that the Balance facet filters against — derives a stable
-  // bucket key from the numeric balance so the dropdown options stay finite.
-  {
-    id: 'balanceBucket',
-    accessorFn: (row) => balanceBucket(row.balance),
-    header: t('studentAccount.columns.balanceBucket'),
-    enableHiding: true,
-    enableSorting: false,
-    filterFn: 'arrIncludesSome',
-    cell: () => null,
-    meta: {
-      hideable: true,
-    },
-  },
-  {
-    accessorKey: 'totalPaid',
-    header: t('studentAccount.totalPaid'),
-    meta: { align: 'right' as const },
-    cell: ({ row }) => (
-      <span className="text-[rgb(var(--text-secondary))]">
-        {format(row.original.totalPaid)}
-      </span>
-    ),
-  },
-  {
-    accessorKey: 'lastPaymentDate',
-    header: t('studentAccount.lastPayment'),
-    cell: ({ row }) => (
-      <span className="text-[rgb(var(--text-secondary))]">
-        {row.original.lastPaymentDate ? formatDate(row.original.lastPaymentDate, settings) : t('studentAccount.never')}
-      </span>
-    ),
-  },
-  // `actions` is the id CSV export leaves out.
-  {
-    id: 'actions',
-    header: () => <span className="sr-only">{t('studentAccount.row.openAccount')}</span>,
-    size: 48,
-    minSize: 48,
-    enableSorting: false,
-    enableHiding: false,
-    cell: ({ row }) => {
-      const account = row.original
-      const name = account.studentFullName ?? account.studentName ?? ''
-      return (
-        <Link
-          to="/accounts/$studentId"
-          params={{ studentId: account.studentId }}
-          search={{ studentName: name }}
-          aria-label={t('studentAccount.row.openAccountFor', { name })}
-          title={t('studentAccount.row.openAccount')}
-          onClick={(e) => e.stopPropagation()}
-          className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] transition-colors hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]"
-        >
-          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      )
-    },
-  },
-]
-}
-
-// ============================================================================
-// MAIN PAGE
-// ============================================================================
+const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
+const CHIP_ON = 'border-transparent bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))] font-semibold'
+const ONCE = new Set(['one_time', 'annual'])
 
 export default function StudentAccountsPage() {
-  const { t } = useTranslation('payments')
-  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const { t, i18n } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as AccountsSearch
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
-  const { format, formatCompact } = useCurrency(settings)
-  const columns = useMemo(() => buildColumns(format, settings, t), [format, settings, t])
+  const settingsReady = useFinanceSettingsReady()
+  const today = useSchoolToday()
+  const calendar = calendarKind(settings.calendarSystem)
+  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
+  const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
-  const {
-    data: accounts,
-    isLoading,
-    hasMore,
-    loadMore,
-    isFetchingNextPage,
-  } = useStudentAccounts(schoolId ?? '')
+  const set = (patch: Partial<AccountsSearch>) =>
+    void navigate({ to: '/accounts', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
+  const listTop = useRef<HTMLDivElement>(null)
 
-  // Issue #357 — the hook has always been cursor-paginated; the page just
-  // never passed the controls on, so the table stopped at the first server
-  // page and stated that page's size as the total.
-  const { serverPagination, isFetching } = buildServerPaginationProps({
-    hasMore,
-    loadMore,
-    isFetchingNextPage,
-  })
+  const accountsQuery = useSchoolStudentAccounts(schoolId)
+  const summary = useStudentAccountSummary(schoolId).data
+  const year = (useAcademicYears(schoolId).data ?? []).find((y) => y.isCurrent)
+  const invoicesQuery = useYearInvoices(schoolId, year?.name)
+  const openQuery = useSchoolOpenInvoices(schoolId)
+  const agreements = useSchoolAgreements(schoolId).data?.items
+  const structures = useFeeStructures(schoolId).data
 
+  // Ages and Late read every open invoice; repeats and paid this year read this year's: no count shows until both are in.
+  const ready = settingsReady && accountsQuery.isSuccess && openQuery.isSuccess && (invoicesQuery.isSuccess || !year)
+  // Paisa only where there are any (57,388.87, not 57,389).
+  const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
+  const short = (n: number) => (ready ? formatCompact(n) : '—')
 
-  const accountList: StudentAccount[] = useMemo(() => accounts ?? [], [accounts])
+  const onAgreement = useMemo(
+    () => new Set((agreements ?? []).filter((a) => a.status === 'active' && a.effectiveTo >= today && a.effectiveFrom <= today).flatMap((a) => a.studentIds)),
+    [agreements, today],
+  )
+  const onceFees = useMemo(
+    () => new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => ONCE.has(r.fee.frequency)).flatMap((r) => r.copyIds)),
+    [structures, today],
+  )
+  const rows = useMemo(
+    () => buildAccountRows({ accounts: accountsQuery.data ?? [], openInvoices: openQuery.data ?? [], invoices: invoicesQuery.data ?? [], onAgreement, onceFees, today }),
+    [accountsQuery.data, openQuery.data, invoicesQuery.data, onAgreement, onceFees, today],
+  )
+  const view = useMemo(
+    () => buildAccountsView({ all: rows, search, gradeLabel, compareGrades }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- gradeLabel follows t
+    [rows, search, t],
+  )
+  // The summary scans every account on the server; prefer it for the headline when it is whole.
+  const band = summary && !summary.truncated
+    ? { ...view.band, owed: summary.totalOutstanding, owing: summary.accountsWithBalance, accounts: summary.totalAccounts }
+    : view.band
 
-  // School-wide totals come from the summary endpoint, NOT the loaded rows:
-  // the list is cursor-paginated, so row-derived figures describe only the
-  // pages fetched so far and climb as the operator pages ("50+" → "607").
-  // The row-derived values stay as the fallback for the window before the
-  // summary resolves, and if it fails outright — a partial number beats an
-  // empty header, and `isPartial` marks it as such.
-  const { data: summary } = useStudentAccountSummary(schoolId ?? '')
+  const selected = search.sel ? view.all.find((r) => r.account.studentId === search.sel) : undefined
+  const chip: AccountChip = search.chip ?? 'owes'
+  const searching = !!search.q?.trim()
+  const filtered = searching || !!search.flag || !!search.grade || chip !== 'owes'
+  const showing = searching
+    ? k('showing.search')
+    : search.flag ? k('showing.flag', { what: k(`todo.${search.flag}`) }) : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
+  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
 
-  const kpi = useMemo(() => {
-    if (summary) {
-      return {
-        totalStudents: summary.totalAccounts,
-        totalOutstanding: summary.totalOutstanding,
-        fullyPaidCount: summary.accountsFullyPaid,
-        overdueCount: summary.accountsWithBalance,
-        isPartial: summary.truncated,
-      }
-    }
-    return {
-      totalStudents: accountList.length,
-      totalOutstanding: accountList.reduce(
-        (sum, a) => sum + (a.balance > 0 ? a.balance : 0),
-        0,
-      ),
-      fullyPaidCount: accountList.filter((a) => a.balance <= 0 && a.totalPaid > 0)
-        .length,
-      overdueCount: accountList.filter((a) => a.balance > 0).length,
-      isPartial: true,
-    }
-  }, [summary, accountList])
+  const exportRows = () => {
+    const head = ['Student', 'Grade', 'Owed', 'Late', 'Oldest days late', 'Previous dues', 'Paid this year', 'Last payment']
+    const cells = view.rows.map((r) => [r.name, r.grade ?? '', r.owed, r.age.late, r.age.oldestDaysLate, r.previous, r.paidYear, r.account.lastPaymentDate ?? ''])
+    const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `student-accounts-${today}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
-  // The tiles read school-wide totals, so the lower-bound marker must track
-  // the SUMMARY's completeness, not the list's `hasMore`. Keying it off the
-  // list would append "+" to an exact figure — "607+" — which is a worse lie
-  // than the "50+" it replaced. `isPartial` is true only while the summary
-  // is still loading (tiles fall back to loaded rows) or when the server
-  // flagged its scan as truncated.
-  const countSuffix = kpi.isPartial ? '+' : ''
-
-  // Both bulk actions drive real drawers backed by the D1–D4 finance
-  // async-job framework (PR #339): D3 send-statement (#231) and D4
-  // adjust-balance (#232).
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const [bulkStatementsTarget, setBulkStatementsTarget] = useState<StudentAccount[] | null>(null)
-  const [bulkAdjustTarget, setBulkAdjustTarget] = useState<StudentAccount[] | null>(null)
-
-  // ── ⑨ Selection Context Bar — retires the legacy floating pill. Accounts
-  // have no disqualifying state today, so both actions apply to the full
-  // selection; handlers still receive `applicableIds` and map them back to
-  // rows for the existing D3/D4 drawers.
-  const selectedAccounts = useMemo(() => {
-    const ids = new Set(Object.keys(rowSelection).filter((id) => rowSelection[id]))
-    return accountList.filter((a) => ids.has(a.id))
-  }, [rowSelection, accountList])
-
-  const selectionActions = useMemo<SelectionAction[]>(() => {
-    // No `rowsFor` helper while both actions are gated behind
-    // notifyComingSoon — restore it with the drawer wiring (D3/D4).
-    const allIds = selectedAccounts.map((a) => a.id)
-    return [
-      {
-        id: 'send-statement',
-        label: t('studentAccount.actions.sendStatement'),
-        icon: <Mail className="h-3.5 w-3.5" />,
-        applicableIds: allIds,
-        // D3 backend not built — see notifyComingSoon. Restore the
-        // `setBulkStatementsTarget(<selected rows>)` call when it ships.
-        onAction: () =>
-          notifyComingSoon(
-            t('asyncJobs.comingSoon.title'),
-            t('asyncJobs.comingSoon.body', {
-              feature: t('studentAccount.actions.sendStatement'),
-            }),
-          ),
-      },
-      {
-        id: 'adjust-balance',
-        label: t('studentAccount.actions.adjustBalance'),
-        icon: <Pencil className="h-3.5 w-3.5" />,
-        applicableIds: allIds,
-        // D4 backend not built — see notifyComingSoon. Restore the
-        // `setBulkAdjustTarget(<selected rows>)` call when it ships.
-        onAction: () =>
-          notifyComingSoon(
-            t('asyncJobs.comingSoon.title'),
-            t('asyncJobs.comingSoon.body', {
-              feature: t('studentAccount.actions.adjustBalance'),
-            }),
-          ),
-      },
-    ]
-  }, [selectedAccounts, t])
-
-  if (!schoolId) {
+  if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
+  if (accountsQuery.isError || invoicesQuery.isError || openQuery.isError) {
     return (
-      <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">
-        {t('studentAccount.selectSchool')}
+      <div className="p-6">
+        <h1 className="sr-only">{k('title')}</h1>
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('empty.error')}
+            <button type="button" className="font-semibold underline" onClick={() => { void accountsQuery.refetch(); void invoicesQuery.refetch(); void openQuery.refetch() }}>{k('empty.retry')}</button>
+          </span>
+        </InlineAlert>
       </div>
     )
   }
 
-
-  // ── StatBand metrics (calm; the numbers carry the signal) ────────────────
-  const metrics: StatMetric[] = [
-    {
-      label: t('studentAccount.summary.totalStudents'),
-      value: `${kpi.totalStudents}${countSuffix}`,
-      iconSignature: 'students',
-      state: 'normal',
-      primary: true,
-      sub: t('studentAccount.summary.accounts', { count: kpi.totalStudents }),
-    },
-    {
-      label: t('studentAccount.summary.outstanding'),
-      value: `${formatCompact(kpi.totalOutstanding)}${countSuffix}`,
-      iconSignature: 'finance_receipt',
-      state: 'normal',
-      sub: t('studentAccount.summary.withBalanceCount', { count: kpi.overdueCount }),
-    },
-    {
-      label: t('studentAccount.summary.fullyPaid'),
-      value: `${kpi.fullyPaidCount}${countSuffix}`,
-      iconSignature: 'finance',
-      state: 'normal',
-      sub: t('studentAccount.summary.noBalance'),
-    },
-    {
-      label: t('studentAccount.summary.withBalance'),
-      value: `${kpi.overdueCount}${countSuffix}`,
-      iconSignature: 'atrisk',
-      state: 'normal',
-      sub: t('studentAccount.summary.withBalanceCount', { count: kpi.overdueCount }),
-    },
-  ]
-
-  const singleAccount = selectedAccounts.length === 1 ? selectedAccounts[0] : null
-  const selectionBar = (
-    <SelectionContextBar
-      selectedCount={selectedAccounts.length}
-      totalCount={accountList.length}
-      onClear={() => setRowSelection({})}
-      onSelectAll={() =>
-        setRowSelection(Object.fromEntries(accountList.map((a) => [a.id, true])))
-      }
-      actions={selectionActions}
-      aria-label={t('headerZone.selection.aria')}
-      labels={{
-        selected: (count) => t('headerZone.selection.selected', { count }),
-        selectAll: (total) => t('headerZone.selection.selectAll', { count: total }),
-        clear: t('headerZone.selection.clear'),
-      }}
-      peek={
-        singleAccount ? (
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">
-              {singleAccount.studentName ?? singleAccount.studentId}
-            </div>
-            <div
-              className={`truncate text-2xs ${
-                singleAccount.balance > 0
-                  ? 'text-[rgb(var(--state-danger-fg))]'
-                  : 'text-[rgb(var(--state-success-fg))]'
-              }`}
-            >
-              {format(singleAccount.balance)}
-            </div>
-          </div>
-        ) : undefined
-      }
-    />
-  )
-
   return (
-    <div className="p-6 space-y-5">
-      {/* Screen-reader page heading (breadcrumb names the page visually) */}
-      <h1 className="sr-only">{t('studentAccount.pageTitle')}</h1>
-
-      {/* ---- StatBand — KPI summary ---- */}
-      <StatBand metrics={metrics} ariaLabel={t('studentAccount.kpi.region')} />
-
-      {/* Data Table */}
-      <TanstackDataTable<StudentAccount>
-        columns={columns}
-        data={accountList}
-        getRowId={(row) => row.id}
-        isLoading={isLoading}
-        isFetching={isFetching}
-        serverPagination={serverPagination}
-        tableId="finance.accounts"
-        searchPlaceholder={t('studentAccount.searchPlaceholder')}
-        enableSorting={true}
-        enableRowSelection
-        rowSelection={rowSelection}
-        onRowSelectionChange={setRowSelection}
-        enableExpanding={true}
-        enableColumnVisibility
-        pagination={{ pageSize: 20 }}
-        pageSizes={[10, 20, 50]}
-        defaultSort={[{ id: 'balance', desc: true }]}
-        facets={[
-          {
-            columnId: 'balanceBucket',
-            title: t('studentAccount.columns.balance'),
-            options: BALANCE_OPTIONS.map((option) => ({
-              value: option.value,
-              label: option.labelKey ? t(option.labelKey) : option.label ?? option.value,
-            })),
-          },
-        ]}
-        initialColumnVisibility={{ balanceBucket: false }}
-        selectionBar={selectionBar}
-        exportOptions={{ filename: 'student-accounts', formats: ['csv'] }}
-        renderSubComponent={({ row }) => (
-          <AccountOwedPanel account={row.original} schoolId={schoolId} />
-        )}
-        emptyState={{
-          icon: <Users className="w-10 h-10" />,
-          title: t('studentAccount.empty.noAccounts'),
-          description: t('studentAccount.empty.noAccountsDescription'),
-        }}
-        maxHeight="calc(100vh - 18rem)"
-        className="min-h-96"
+    <div className="flex flex-col gap-5 p-6">
+      <h1 className="sr-only">{k('title')}</h1>
+      <AccountsBand
+        view={{ ...view, band }}
+        search={search}
+        todayLabel={dayLabel(today, calendar, lang)}
+        money={money}
+        short={short}
+        gradeLabel={gradeLabel}
+        loading={!ready}
+        onFlag={(flag: AccountFlag) => set({ flag: search.flag === flag ? undefined : flag, q: undefined, sel: undefined })}
+        onGrade={(grade) => set({ grade: search.grade === grade ? undefined : grade, sel: undefined })}
+        actions={
+          <span className="flex gap-2">
+            <button type="button" onClick={exportRows} disabled={!ready} className={buttonVariants({ variant: 'outline' })}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {k('export')}
+            </button>
+            <Link to="/payments/record" className={buttonVariants()}>{k('pay')}</Link>
+          </span>
+        }
       />
 
-      {/* Bulk Send Statements Drawer (#231 — D3) */}
-      <BulkSendStatementsDrawer
-        open={!!bulkStatementsTarget}
-        accounts={bulkStatementsTarget ?? []}
-        schoolId={schoolId ?? ''}
-        onClose={() => setBulkStatementsTarget(null)}
-        onComplete={() => setRowSelection({})}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchPill className="w-80" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={k('toolbar.search')} />
+        <PillSelect
+          label={k('toolbar.grade')}
+          value={search.grade ?? ''}
+          active={!!search.grade}
+          options={[{ value: '', label: k('toolbar.anyGrade') }, ...view.grades.map((g) => ({ value: g, label: gradeLabel(g) }))]}
+          onChange={(v) => set({ grade: v || undefined })}
+        />
+        <PillSelect
+          label={k('toolbar.sort')}
+          value={search.sort ?? ''}
+          options={[
+            { value: '', label: k('toolbar.sortOwed') },
+            { value: 'late', label: k('toolbar.sortLate') },
+            { value: 'name', label: k('toolbar.sortName') },
+            { value: 'last', label: k('toolbar.sortLast') },
+          ]}
+          onChange={(v) => set({ sort: (v || undefined) as AccountsSearch['sort'] })}
+        />
+        <span className="flex-1" />
+        <Tabs
+          variant="segmented"
+          aria-label={k('toolbar.view')}
+          value="children"
+          onChange={(v) => { if (v === 'families') backendPending(k('toolbar.families'), ['GET /finance/schools/:s/families/accounts · accounts by family in one call (edforge#1496)'], { everyClick: true }) }}
+          tabs={[{ id: 'children', label: k('toolbar.children') }, { id: 'families', label: k('toolbar.families') }]}
+        />
+      </div>
 
-      {/* Bulk Adjust Balance Drawer (#232 — D4) */}
-      <BulkAdjustBalanceDrawer
-        open={!!bulkAdjustTarget}
-        accounts={bulkAdjustTarget ?? []}
-        schoolId={schoolId ?? ''}
-        onClose={() => setBulkAdjustTarget(null)}
-        onComplete={() => setRowSelection({})}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label={k('chips.label')} className="flex flex-wrap gap-2">
+          {ACCOUNT_CHIPS.map((c) => {
+            const on = !searching && !search.flag && chip === c
+            return (
+              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ chip: c === 'owes' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? view.chips[c] : '—'}</b>
+              </button>
+            )
+          })}
+        </div>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>
+      </div>
+
+      {!ready ? (
+        <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
+      ) : (
+        <div ref={listTop} className={cn('scroll-mt-4', selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
+          <AccountsList
+            rows={view.rows}
+            compact={!!selected}
+            calendar={calendar}
+            lang={lang}
+            money={money}
+            gradeLabel={gradeLabel}
+            selectedId={search.sel}
+            onOpen={(r: AccountRow) => set({ sel: r.account.studentId })}
+            page={search.page}
+            size={search.size ?? 50}
+            onPage={(page) => {
+              set({ page: page > 1 ? page : undefined, sel: search.sel })
+              listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+            }}
+            onSize={(size) => set({ size: size === 50 ? undefined : (size as PageSize) })}
+            emptyText={view.all.length === 0 ? k('empty.none') : k('empty.filtered')}
+            onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, chip: 'all' }) : undefined}
+          />
+          {selected && (
+            <div className="xl:sticky xl:top-4">
+              <AccountQuickLook
+                key={selected.account.studentId}
+                row={selected}
+                schoolId={schoolId}
+                today={today}
+                calendar={calendar}
+                lang={lang}
+                money={money}
+                gradeLabel={gradeLabel}
+                onClose={() => set({ sel: undefined })}
+                returnFocus={() => focusRow(selected.account.studentId)}
+                onPay={() => void navigate({ to: '/payments/record', search: { studentId: selected.account.studentId, studentName: selected.name } })}
+                onOpen={() => void navigate({ to: '/accounts/$studentId', params: { studentId: selected.account.studentId } })}
+              />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

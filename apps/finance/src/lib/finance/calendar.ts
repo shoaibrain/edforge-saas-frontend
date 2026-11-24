@@ -1,0 +1,97 @@
+/**
+ * School-calendar months: the axis Invoices and Payments are read on.
+ *
+ * A school on the Bikram Sambat calendar reads its year in BS months
+ * (Baishakh…Chaitra); any other school reads Gregorian months. The choice
+ * comes from WorkspaceSettings (`calendarSystem`), never from the country or
+ * the archetype. BS conversion is the shared converter; there is no second one.
+ */
+import { gregorianToBs, getBsMonthNames } from '@aibrains/shared-types'
+
+export type CalendarKind = 'bs' | 'ad'
+
+export interface CalendarMonth {
+  year: number
+  /** 1–12 in the school's calendar. */
+  month: number
+}
+
+const AD_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export function calendarKind(calendarSystem: string | null | undefined): CalendarKind {
+  return calendarSystem === 'bikram_sambat' ? 'bs' : 'ad'
+}
+
+/** The calendar month an ISO date (YYYY-MM-DD, or a datetime's date part) falls in. */
+/** The BS date of a day, or null when it can't be read or is outside the converter's range (BS 2000–2090). */
+export function bsOf(isoDate: string): { year: number; month: number; day: number } | null {
+  try {
+    const bs = gregorianToBs(isoDate.slice(0, 10))
+    return Number.isFinite(bs.year) && Number.isFinite(bs.month) ? bs : null
+  } catch {
+    return null
+  }
+}
+
+export function monthOf(isoDate: string, kind: CalendarKind): CalendarMonth {
+  const day = isoDate.slice(0, 10)
+  if (kind === 'bs') {
+    const bs = bsOf(day)
+    if (bs) return { year: bs.year, month: bs.month }
+  }
+  return { year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) }
+}
+
+/** A sortable key, "2083-08". */
+export function monthKey(m: CalendarMonth): string {
+  return `${m.year}-${String(m.month).padStart(2, '0')}`
+}
+
+export function parseMonthKey(key: string): CalendarMonth | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(key)
+  if (!match) return null
+  const month = Number(match[2])
+  return month >= 1 && month <= 12 ? { year: Number(match[1]), month } : null
+}
+
+export function monthName(m: CalendarMonth, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
+  if (kind === 'bs') return getBsMonthNames(locale)[m.month - 1] ?? String(m.month)
+  if (locale === 'ne') return new Intl.DateTimeFormat('ne-NP', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(m.year, m.month - 1, 1)))
+  return AD_MONTHS_EN[m.month - 1] ?? String(m.month)
+}
+
+export function nextMonth(m: CalendarMonth): CalendarMonth {
+  return m.month === 12 ? { year: m.year + 1, month: 1 } : { year: m.year, month: m.month + 1 }
+}
+
+/** The twelve months of a school year, starting at the month its first day falls in. */
+export function yearMonths(yearStartIso: string, kind: CalendarKind): CalendarMonth[] {
+  const months: CalendarMonth[] = []
+  let m = monthOf(yearStartIso, kind)
+  for (let i = 0; i < 12; i++) {
+    months.push(m)
+    m = nextMonth(m)
+  }
+  return months
+}
+
+export function sameMonth(a: CalendarMonth, b: CalendarMonth): boolean {
+  return a.year === b.year && a.month === b.month
+}
+
+/** A day as the school reads it: "Mangsir 10, 2083" on BS, "November 24, 2026" otherwise. */
+export function dayLabel(isoDate: string, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
+  const day = isoDate.slice(0, 10)
+  const bs = kind === 'bs' ? bsOf(day) : null
+  if (bs) return `${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.day}, ${bs.year}`
+  const at = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(at.getTime())) return '—'
+  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)
+}
+
+/** The Gregorian day in short, for the line under a BS date: "Nov 24". */
+export function adShort(isoDate: string, locale: 'en' | 'ne' = 'en'): string {
+  const at = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)
+  if (Number.isNaN(at.getTime())) return ''
+  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(at)
+}

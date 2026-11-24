@@ -76,6 +76,11 @@
     }
   },
   "security": {
+    "passwordErrors": {
+      "wrongCurrent": "Your current password is wrong.",
+      "policy": "The new password doesn't meet the rules.",
+      "limit": "Too many attempts. Try again later."
+    },
     "title": "Security",
     "description": "Manage your password, MFA, and active sessions",
     "changePassword": "Change Password",
@@ -114,6 +119,11 @@
     "sessionRevokeError": "Couldn't sign out that session. Please try again.",
     "otherDevicesSignedOut": "Signed out {{count}} other session.",
     "otherDevicesSignedOut_other": "Signed out {{count}} other sessions.",
+    "signOutSessionConfirmTitle": "Sign out this device?",
+    "signOutSessionConfirmBody": "It will need to sign in again.",
+    "signOutOthersConfirmTitle": "Sign out other devices?",
+    "signOutOthersConfirmBody": "Every other device will need to sign in again. This one stays signed in.",
+    "signOutConfirm": "Sign out",
     "noLoginHistory": "No login history yet.",
     "loginHistoryError": "Couldn't load your login history.",
     "loadMore": "Load more",
@@ -479,6 +489,10 @@
       "statusUpdated": "School status updated to {{status}}",
       "statusFailed": "Failed to update school status"
     }
+  },
+  "gradeLevels": {
+    "intro": "Pick the grade levels this school actually runs. The arrow shows how each code is reported. Codes are globally curated and cannot be added per-school — if you need a new one, contact platform support.",
+    "reportedAs": "Reported as {{name}}"
   },
   "schoolConfiguration": {
     "lockedTooltip": "Locked during active academic year",
@@ -1457,14 +1471,177 @@
     "description": "Manage roles and permissions"
   },
   "people": {
-    "title": "People Management",
-    "description": "Manage staff access and roles",
+    "role": {
+      "changed": "Role changed.",
+      "changedSignedOut": "Role changed. They were signed out and must sign in again."
+    },
     "selection": {
       "changeRole": "Change role",
       "suspend": "Suspend",
       "requiresAdmin": "Requires Tenant Admin",
       "noneEligibleRole": "You can't change your own role.",
       "noneSuspendable": "No selected users can be suspended — already-suspended users and your own account are skipped."
+    }
+  },
+  "usersAccess": {
+    "title": "Users & Access",
+    "pulse": {
+      "label": "Accounts at a glance",
+      "people": "People",
+      "peopleSub": "with an account",
+      "active": "Active",
+      "activeSub": "have signed in",
+      "invited": "Invited",
+      "invitedSub": "waiting to sign in",
+      "expired": "Invite expired",
+      "expiredSub": "need a new invite",
+      "disabled": "Disabled",
+      "disabledSub": "cannot sign in",
+      "capped": "This workspace has more than {{cap}} people. Totals will show once the server can count them."
+    },
+    "toolbar": {
+      "search": "Search name or email",
+      "searchLabel": "Search people",
+      "clearSearch": "Clear search",
+      "searchShort": "Search",
+      "account": "Account",
+      "role": "Role",
+      "school": "School",
+      "all": "All",
+      "export": "Export",
+      "view": "View",
+      "list": "List",
+      "cards": "Cards"
+    },
+    "account": {
+      "active": "Active",
+      "invited": "Invited",
+      "expired": "Invite expired",
+      "disabled": "Disabled"
+    },
+    "note": {
+      "invited": "Sent {{date}} · lasts 7 days",
+      "invitedUndated": "Waiting to sign in",
+      "expired": "Lapsed {{date}}",
+      "expiredUndated": "Needs a new invite",
+      "active": "Signed in",
+      "disabled": "Can't sign in"
+    },
+    "globalRole": {
+      "TenantAdmin": "Tenant admin",
+      "StandardUser": "Standard user"
+    },
+    "schoolRole": {
+      "Principal": "Principal",
+      "VicePrincipal": "Vice principal",
+      "Teacher": "Teacher",
+      "Accountant": "Accountant",
+      "Staff": "Staff",
+      "Counselor": "Counselor",
+      "Nurse": "Nurse",
+      "Student": "Student",
+      "Parent": "Parent"
+    },
+    "chip": {
+      "role": "{{school}} · {{role}}",
+      "everySchool": "Every school",
+      "noSchoolRole": "No school role yet",
+      "otherSchool": "Another school"
+    },
+    "col": {
+      "person": "Person",
+      "globalRole": "Global role",
+      "schoolRoles": "School roles",
+      "account": "Account",
+      "lastSignIn": "Last sign-in",
+      "actions": "Actions"
+    },
+    "lastSignIn": {
+      "never": "Never signed in"
+    },
+    "list": {
+      "label": "People",
+      "selectAll": "Select everyone shown",
+      "select": "Select {{name}}",
+      "showing_one": "Showing {{count}} person",
+      "showing_other": "Showing {{count}} people",
+      "partial_one": "Showing {{count}} person so far. The rest are still on the server.",
+      "partial_other": "Showing {{count}} people so far. The rest are still on the server.",
+      "loadMore": "Load more"
+    },
+    "actions": {
+      "resend": "Resend",
+      "sendNew": "New invite",
+      "moreFor": "More actions for {{name}}",
+      "changeRole": "Change role",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "suspend": "Suspend",
+      "delete": "Delete user"
+    },
+    "invite": {
+      "sent": "Invite sent to {{name}}. It lasts until {{date}}.",
+      "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
+      "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite."
+    },
+    "empty": {
+      "noMatch": "No one matches these filters",
+      "none": "No one has an account here yet.",
+      "clear": "Clear filters"
+    },
+    "error": {
+      "load": "We couldn't load people just now. Nothing was changed.",
+      "retry": "Try again"
+    },
+    "denied": {
+      "title": "You can't see Users & Access",
+      "body": "Only a tenant admin can see who has an account and change their access."
+    },
+    "csv": {
+      "name": "Name",
+      "email": "Email",
+      "globalRole": "Global role",
+      "schoolRoles": "School roles",
+      "account": "Account",
+      "lastSignIn": "Last sign-in"
+    },
+    "dialog": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "changeRole": {
+        "title": "Change role",
+        "body": "Change the global role of {{name}}.",
+        "role": "Global role",
+        "submit": "Update role"
+      },
+      "activate": {
+        "title": "Activate account",
+        "body": "They can sign in again.",
+        "submit": "Activate"
+      },
+      "deactivate": {
+        "title": "Deactivate account",
+        "body": "They can no longer sign in. You can activate the account again later.",
+        "submit": "Deactivate"
+      },
+      "suspend": {
+        "title": "Suspend account",
+        "body": "They are signed out everywhere and can't sign in until the account is activated.",
+        "submit": "Suspend"
+      },
+      "delete": {
+        "title": "Delete user",
+        "body": "Their account is disabled and every school role ends. This is hard to undo.",
+        "submit": "Delete"
+      }
+    },
+    "toast": {
+      "status": {
+        "active": "Account activated.",
+        "inactive": "Account deactivated.",
+        "suspended": "Account suspended."
+      },
+      "deleted": "User deleted."
     }
   },
   "headerZone": {

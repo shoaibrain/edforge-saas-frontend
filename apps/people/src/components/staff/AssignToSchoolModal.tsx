@@ -25,6 +25,7 @@ import { STAFF_ROLE_OPTIONS } from './wizard/staff-wizard.utils'
 import { useDepartments } from './wizard/steps/AssignmentStep'
 import { getRoleI18nKey } from './StaffRoleBadge'
 import { parseApiError } from '../../services/people.service'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // TYPES
@@ -59,7 +60,7 @@ export function AssignToSchoolModal({
       role: '' as AssignStaffToSchoolDto['role'],
       departmentId: '',
       isPrimary: false,
-      beginDate: new Date().toISOString().split('T')[0],
+      beginDate: schoolToday(),
       positionTitle: '',
       fullTimeEquivalency: 1.0,
     },
@@ -85,7 +86,7 @@ export function AssignToSchoolModal({
         role: '' as AssignStaffToSchoolDto['role'],
         departmentId: '',
         isPrimary: false,
-        beginDate: new Date().toISOString().split('T')[0],
+        beginDate: schoolToday(),
         positionTitle: '',
         fullTimeEquivalency: 1.0,
       })

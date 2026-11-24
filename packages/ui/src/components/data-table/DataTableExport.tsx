@@ -3,6 +3,7 @@ import { Popover, PopoverButton, PopoverPanel, Transition } from '@headlessui/re
 import { Download } from 'lucide-react'
 import type { Cell, Table } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
+import { csvCell } from '../../csv'
 import { DEFAULT_DATA_TABLE_LABELS } from './labels'
 import type {
   DataTableExportFormat,
@@ -133,13 +134,6 @@ function stringifyCell<TData>(cell: Cell<TData, unknown>): string {
   } catch {
     return String(value)
   }
-}
-
-function csvCell(input: string): string {
-  if (input == null) return ''
-  const needsQuote = /[",\n\r]/.test(input)
-  const escaped = input.replace(/"/g, '""')
-  return needsQuote ? `"${escaped}"` : escaped
 }
 
 function downloadBlob(content: string, filename: string, mime: string): void {

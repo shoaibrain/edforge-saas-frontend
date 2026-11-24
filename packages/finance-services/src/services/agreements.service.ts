@@ -9,20 +9,26 @@
  * byte-identical to the backend controller + API Gateway spec.
  */
 
-import { apiGet, apiPost } from '@edforge/api-client'
+import { apiGet, apiPatch, apiPost } from '@edforge/api-client'
 import type {
   Agreement,
+  AgreementDetail,
+  AgreementListSummary,
+  StudentAgreementSummary,
   AgreementVersion,
   AgreementStatus,
   CreateAgreementDto,
   ActivateAgreementDto,
   CancelAgreementDto,
+  UpdateAgreementDto,
 } from '@edforge/types'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-response'
 
 export interface AgreementListParams {
   status?: AgreementStatus
+  /** Student name (≥ 2 characters). */
+  search?: string
   limit?: number
   cursor?: string
 }
@@ -31,24 +37,43 @@ export interface AgreementListParams {
 // QUERIES
 // ============================================================================
 
+export type AgreementListResponse = FinancePaginatedResponse<Agreement> & {
+  /** FIN-AG.14 — absent on servers that predate it. */
+  summary?: AgreementListSummary
+}
+
 export async function getAgreements(
   schoolId: string,
   params?: AgreementListParams,
-): Promise<FinancePaginatedResponse<Agreement>> {
-  const response = await apiGet<FinancePaginatedResponse<Agreement> | Agreement[]>(
+): Promise<AgreementListResponse> {
+  const response = await apiGet<AgreementListResponse | Agreement[]>(
     `/finance/schools/${schoolId}/agreements`,
     params as Record<string, unknown>,
   )
-  return normalizeFinanceListResponse(response)
+  const page: AgreementListResponse = normalizeFinanceListResponse(response)
+  if (!Array.isArray(response) && response?.summary) page.summary = response.summary
+  return page
 }
 
 export async function getAgreement(
   schoolId: string,
   agreementId: string,
-): Promise<Agreement> {
-  return apiGet<Agreement>(
+): Promise<AgreementDetail> {
+  return apiGet<AgreementDetail>(
     `/finance/schools/${schoolId}/agreements/${agreementId}`,
   )
+}
+
+/** FIN-AG.10 — the agreements that apply to one student, with billed / not yet billed. */
+export async function getStudentAgreementSummary(
+  studentId: string,
+  schoolId: string,
+): Promise<StudentAgreementSummary> {
+  const res = await apiGet<StudentAgreementSummary>(
+    `/finance/students/${studentId}/agreements/summary`,
+    { schoolId },
+  )
+  return { items: Array.isArray(res?.items) ? res.items : [] }
 }
 
 export async function getAgreementVersions(
@@ -106,11 +131,24 @@ export async function cancelAgreement(
   )
 }
 
+export async function updateAgreement(
+  schoolId: string,
+  agreementId: string,
+  data: UpdateAgreementDto,
+): Promise<Agreement> {
+  return apiPatch<Agreement, UpdateAgreementDto>(
+    `/finance/schools/${schoolId}/agreements/${agreementId}`,
+    data,
+  )
+}
+
 export const agreementsService = {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  updateAgreement,
 }

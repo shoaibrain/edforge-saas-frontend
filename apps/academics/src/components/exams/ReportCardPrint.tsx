@@ -264,7 +264,7 @@ export function buildReportCardHtml(
 </head>
 <body>
   <div class="no-print">
-    <button onclick="window.print()">${esc(labels.printSavePdf)}</button>
+    <button type="button" data-print>${esc(labels.printSavePdf)}</button>
   </div>
   <div class="card">
     <div class="head">
@@ -322,11 +322,13 @@ export function openReportCardPrint(
   win.document.write(buildReportCardHtml(card, exam, schoolName, options))
   win.document.close()
   // Print once the new document has laid out. The window stays open so the
-  // operator can cancel / re-print / Save-as-PDF.
+  // operator can cancel / re-print / Save-as-PDF. Every script runs from
+  // here: the popup inherits this page's CSP, which has no inline script.
   const print = () => {
     win.focus()
     win.print()
   }
+  win.document.querySelector('[data-print]')?.addEventListener('click', print)
   if (win.document.readyState === 'complete') print()
   else win.onload = print
   return true

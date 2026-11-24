@@ -319,4 +319,20 @@ describe('serverGradeCheck', () => {
     expect(grade).toMatchObject({ rosterCount: 2, serverCount: 2, invoices: 2 })
     expect(grade.students.some((s) => s.offRoster)).toBe(false)
   })
+
+  it('carries the agreement notice and the agreement-priced fee blocker per student', () => {
+    const grade = serverGradeCheck({
+      grade: '2',
+      students: [student('b1', '2'), student('b2', '2')],
+      preview: preview({
+        studentCount: 2,
+        students: [
+          row('b1', { notices: [{ code: 'ALREADY_PRICED_BY_AGREEMENT', message: 'skipped' }] }),
+          row('b2', { blockers: [{ code: 'FEE_PRICED_BY_AGREEMENT', message: 'priced', invoiceId: 'i7', invoiceNumber: 'INV-7' }] }),
+        ],
+      }),
+    })!
+    expect(grade.students.find((s) => s.studentId === 'b1')?.alreadyPricedByAgreement).toBe(true)
+    expect(grade.students.find((s) => s.studentId === 'b2')?.feePricedByAgreement).toEqual({ invoiceId: 'i7', invoiceNumber: 'INV-7' })
+  })
 })

@@ -5,6 +5,15 @@ import { getMFSharedConfig } from '@edforge/config/mf-shared'
 
 export default defineConfig({
   plugins: [pluginReact()],
+  output: {
+    minify: {
+      jsOptions: {
+        minimizerOptions: {
+          compress: { pure_funcs: ['console.log', 'console.info', 'console.debug'] },
+        },
+      },
+    },
+  },
   server: {
     port: 3002,
     cors: true,
@@ -35,7 +44,6 @@ export default defineConfig({
           filename: 'remoteEntry.js',
           exposes: {
             './StudentsModule': './src/routes/students/index.tsx',
-            './AttendanceModule': './src/routes/attendance/index.tsx',
             './EnrollmentModule': './src/routes/enrollment/index.tsx',
             './AcademicsModule': './src/bootstrap.tsx',
           },

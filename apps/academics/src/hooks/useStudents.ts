@@ -5,6 +5,8 @@
  * Uses infinite query for cursor-based pagination.
  */
 
+import { isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { i18n } from '@edforge/i18n'
 import {
   useQuery,
   useInfiniteQuery,
@@ -23,7 +25,6 @@ import {
   deleteStudent,
   createEnrollment,
   checkDuplicateStudents,
-  importStudentsCsv,
   importStudentsIemis,
   previewIemisImport,
   startIemisImport,
@@ -43,7 +44,6 @@ import {
   type EnrollmentResponseDto,
   type DuplicateCheckParams,
   type DuplicateCheckResult,
-  type CsvImportResult,
 } from '../services/academics.service'
 
 // ============================================================================
@@ -82,7 +82,7 @@ export function useStudents({
   enabled = true,
 }: UseStudentsOptions) {
   return useInfiniteQuery<StudentListResponseDto, Error>({
-    queryKey: studentKeys.list({ schoolId, ...filters }),
+    queryKey: [...studentKeys.list({ schoolId, ...filters }), { limit }],
     queryFn: async ({ pageParam }) => {
       return getStudents({
         schoolId,
@@ -201,7 +201,15 @@ export function useUpdateStudent() {
 
       if (!variables.silent) toast.success('Student updated successfully')
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      if (isVersionConflict(error)) {
+        void onVersionConflict(
+          queryClient,
+          [studentKeys.detail(variables.studentId), studentKeys.profile(variables.studentId)],
+          i18n.t('common:conflict.reloaded'),
+        )
+        return
+      }
       const parsed = parseApiError(error)
       toast.error(parsed.message)
     },
@@ -333,38 +341,6 @@ export function useDeleteStudent() {
 export function useCheckDuplicate() {
   return useMutation<DuplicateCheckResult, Error, DuplicateCheckParams>({
     mutationFn: (data) => checkDuplicateStudents(data),
-  })
-}
-
-// ============================================================================
-// CSV IMPORT (Sprint 4)
-// ============================================================================
-
-/**
- * Hook to import students from CSV data
- */
-export function useImportStudentsCsv() {
-  const queryClient = useQueryClient()
-
-  return useMutation<
-    CsvImportResult,
-    Error,
-    { students: Record<string, unknown>[]; schoolId: string }
-  >({
-    mutationFn: (data) => importStudentsCsv(data),
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
-      if (result.imported > 0) {
-        toast.success(`Imported ${result.imported} student${result.imported !== 1 ? 's' : ''} successfully`)
-      }
-      if (result.errors.length > 0) {
-        toast.warning(`${result.errors.length} row${result.errors.length !== 1 ? 's' : ''} had errors`)
-      }
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
   })
 }
 

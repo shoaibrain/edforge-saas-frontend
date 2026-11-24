@@ -21,13 +21,24 @@ import {
 } from 'lucide-react'
 import { Button, DateInput, PdfAction, SegmentedControl, Select, Skeleton, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
+import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
+import { formatSchoolDate, formatSchoolDateRange } from '@edforge/date-utils'
+import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
-import { ledgerFigures, ledgerRows, rowsByDay, type LedgerGroup, type LedgerKind, type LedgerRow } from './ledger-rows'
+import {
+  ledgerFigures,
+  ledgerRows,
+  rowsByDay,
+  statementBreakdown,
+  type LedgerGroup,
+  type LedgerKind,
+  type LedgerRow,
+  type StatementBreakdown,
+} from './ledger-rows'
 import type { PeriodKey, StatementPeriod } from './statement-periods'
 import { periodName } from './period-label'
+import { StatementTooLong, statementTooLong } from './StatementTooLong'
 
 const STEP = 25
 type Filter = 'all' | LedgerGroup
@@ -46,6 +57,10 @@ const KIND_ICON: Record<LedgerKind, { icon: ReactNode; tone: string }> = {
 
 function signed(amount: number, format: (n: number) => string): string {
   return `${amount < 0 ? '−' : '+'}${format(Math.abs(amount))}`
+}
+
+function signedOrZero(amount: number, format: (n: number) => string): string {
+  return amount === 0 ? format(0) : signed(amount, format)
 }
 
 export interface AccountLedgerProps {
@@ -83,10 +98,12 @@ export function AccountLedger({
   const valid = !!period.from && !!period.to && period.from <= period.to
   const statementQuery = useAccountStatement(schoolId, accountId, period, { enabled: valid })
   const statement = valid ? statementQuery.data : undefined
+  const tooLong = valid ? statementTooLong(period, download, statement?.lines.length, STATEMENT_PDF_MAX_LINES) : null
 
   const allRows = statement ? ledgerRows(statement.lines) : []
   const rows = filter === 'all' ? allRows : allRows.filter((row) => row.group === filter)
   const figures = statement ? ledgerFigures(statement.lines) : null
+  const breakdown = statement ? statementBreakdown(statement) : null
   const chosen = periods.find((p) => p.key === periodKey)
   const name = chosen ? periodName(chosen, i18n.language) : null
 
@@ -132,10 +149,23 @@ export function AccountLedger({
           doneLabel={t('pdf.downloaded')}
           pending={download.isPending}
           failed={download.isError}
-          disabled={!valid}
+          disabled={!valid || !!tooLong}
           onClick={() => download.mutate({ schoolId, accountId, from: period.from, to: period.to, studentName })}
         />
       </div>
+
+      {tooLong && (
+        <div className="border-b border-[rgb(var(--border-primary))] px-4 py-3">
+          <StatementTooLong
+            {...tooLong}
+            presets={periods.map((p) => p.key).filter((k) => k !== periodKey && k !== 'all')}
+            onChoose={(key) => {
+              resetPaging()
+              onPeriodKeyChange(key)
+            }}
+          />
+        </div>
+      )}
 
       {periodKey === 'custom' && (
         <div className="flex flex-wrap items-end gap-3 border-b border-[rgb(var(--border-primary))] px-4 py-3">
@@ -190,14 +220,14 @@ export function AccountLedger({
             )}
             <Figure
               label={t('studentAccount.ledger.charges')}
-              value={format(figures.charges)}
-              detail={figures.takenOff > 0 ? t('studentAccount.ledger.afterTakenOff', { amount: format(figures.takenOff) }) : undefined}
+              value={format(breakdown ? breakdown.charges : figures.charges)}
+              detail={!breakdown && figures.takenOff > 0 ? t('studentAccount.ledger.afterTakenOff', { amount: format(figures.takenOff) }) : undefined}
             />
             <Op>−</Op>
             <Figure
               label={t('studentAccount.ledger.payments')}
-              value={format(figures.payments)}
-              detail={figures.returned > 0 ? t('studentAccount.ledger.afterReturned', { amount: format(figures.returned) }) : undefined}
+              value={format(breakdown ? breakdown.payments : figures.payments)}
+              detail={!breakdown && figures.returned > 0 ? t('studentAccount.ledger.afterReturned', { amount: format(figures.returned) }) : undefined}
             />
             <Op>=</Op>
             <Figure label={t('studentAccount.ledger.balance')} value={format(statement.closingBalance)} />
@@ -205,10 +235,12 @@ export function AccountLedger({
             <span className="text-xs text-[rgb(var(--text-tertiary))]">
               {periodKey === 'all'
                 ? t('studentAccount.ledger.periods.allSub')
-                : `${formatDate(statement.periodFrom, settings)} – ${formatDate(statement.periodTo, settings)}`}
+                : formatSchoolDateRange(statement.periodFrom, statement.periodTo, 'medium', schoolDateOptions(settings, i18n.language))}
               {periodKey !== 'custom' && periodKey !== 'all' && name ? ` · ${name}` : ''}
             </span>
           </div>
+
+          {breakdown && <BreakdownLines breakdown={breakdown} format={format} />}
 
           {statement.truncated && (
             <p role="status" className="border-b border-[rgb(var(--border-primary))] bg-[rgb(var(--state-warning-bg))] px-4 py-2.5 text-sm text-[rgb(var(--state-warning-fg))]">
@@ -271,7 +303,7 @@ export function AccountLedger({
                 {periodKey !== 'all' && (
                   <>
                     <span className="text-sm text-[rgb(var(--text-secondary))]">
-                      {t('studentAccount.ledger.broughtForwardBefore', { date: formatDate(statement.periodFrom, settings) })}
+                      {t('studentAccount.ledger.broughtForwardBefore', { date: formatSchoolDate(statement.periodFrom, 'medium', schoolDateOptions(settings, i18n.language)) })}
                     </span>
                     <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
                       {format(statement.previousBalance)}
@@ -282,6 +314,42 @@ export function AccountLedger({
             </>
           )}
         </>
+      )}
+    </div>
+  )
+}
+
+/** The server's split of the period's charges and payments (FIN-8.1). */
+function BreakdownLines({ breakdown, format }: { breakdown: StatementBreakdown; format: (n: number) => string }) {
+  const { t } = useTranslation('payments')
+  const b = breakdown
+  return (
+    <div
+      role="group"
+      aria-label={t('studentAccount.ledger.breakdown.title')}
+      data-testid="ledger-breakdown"
+      className="flex flex-col gap-1 border-b border-[rgb(var(--border-primary))] px-4 py-2.5 text-xs text-[rgb(var(--text-secondary))]"
+    >
+      <p className="flex flex-wrap gap-x-3 gap-y-1">
+        <span className="font-semibold text-[rgb(var(--text-primary))]">{t('studentAccount.ledger.charges')}</span>
+        <Figure label={t('studentAccount.ledger.breakdown.grossCharges')} value={format(b.grossCharges)} />
+        <Figure label={t('studentAccount.ledger.breakdown.adjustments')} value={signedOrZero(b.adjustments, format)} />
+        <Figure label={t('studentAccount.ledger.breakdown.writeOffs')} value={signedOrZero(b.writeOffs, format)} />
+      </p>
+      <p className="flex flex-wrap gap-x-3 gap-y-1">
+        <span className="font-semibold text-[rgb(var(--text-primary))]">{t('studentAccount.ledger.payments')}</span>
+        <Figure label={t('studentAccount.ledger.breakdown.grossReceipts')} value={format(b.grossReceipts)} />
+        <Figure label={t('studentAccount.ledger.breakdown.voids')} value={signedOrZero(b.voids, format)} />
+        <Figure label={t('studentAccount.ledger.breakdown.refunds')} value={signedOrZero(b.refunds, format)} />
+      </p>
+      {b.creditAdjustments !== 0 && (
+        <p className="flex flex-wrap gap-x-3 gap-y-1" data-testid="ledger-credit-adjustments">
+          <Figure
+            label={t('studentAccount.ledger.breakdown.creditAdjustments')}
+            value={format(b.creditAdjustments)}
+            detail={t('studentAccount.ledger.breakdown.creditAdjustmentsNote')}
+          />
+        </p>
       )}
     </div>
   )

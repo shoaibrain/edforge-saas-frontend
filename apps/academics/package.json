@@ -11,10 +11,9 @@
     "lint": "eslint src/"
   },
   "dependencies": {
-    "@aibrains/shared-types": "^0.86.0",
-    "@dicebear/collection": "9.4.2",
-    "@dicebear/core": "^9.4.2",
+    "@aibrains/shared-types": "^0.105.1",
     "@edforge/abac": "workspace:*",
+    "@edforge/api-client": "workspace:*",
     "@edforge/archetype": "workspace:*",
     "@edforge/auth": "workspace:*",
     "@edforge/date-utils": "workspace:*",

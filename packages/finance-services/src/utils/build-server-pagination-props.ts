@@ -4,6 +4,10 @@ export interface FinanceServerPaginationConfig {
   onLoadMore: () => void
   isFetching: boolean
   serverTotalHint?: number
+  /** The last page load failed (see @edforge/ui ServerPaginationConfig.error). */
+  error?: unknown
+  /** The server stopped a search at its read budget (see @edforge/ui ServerPaginationConfig.partial). */
+  partial?: boolean
 }
 
 export interface FinancePaginationControls {
@@ -12,6 +16,10 @@ export interface FinancePaginationControls {
   isFetchingNextPage: boolean
   /** Initial page load — surfaces as table isFetching overlay. */
   isLoading?: boolean
+  /** The query's error, so automatic page loading stops instead of retrying. */
+  error?: unknown
+  /** useFinancePaginatedQuery.partial */
+  partial?: boolean
 }
 
 /**
@@ -26,6 +34,8 @@ export function buildServerPaginationProps(
       hasMore: controls.hasMore,
       onLoadMore: controls.loadMore,
       isFetching,
+      ...(controls.error != null && { error: controls.error }),
+      ...(controls.partial && { partial: true }),
     },
     isFetching,
   }

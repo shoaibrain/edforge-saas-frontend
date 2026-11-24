@@ -8,6 +8,7 @@
 import { useMemo, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { usePermission } from '@edforge/abac'
+import { addIsoDays, schoolToday, useSchoolToday } from '@edforge/date-utils'
 import {
   getDashboardOverview,
   getEnrollmentSummary,
@@ -60,25 +61,6 @@ export const overviewKeys = {
 // HELPERS
 // ============================================================================
 
-/** Get today's date as YYYY-MM-DD in local timezone */
-export function getTodayISO(): string {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-/** Get a date N days ago as YYYY-MM-DD */
-export function getDaysAgoISO(days: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
 /** Compute days between two ISO date strings */
 function daysBetween(dateA: string, dateB: string): number {
   const a = new Date(dateA)
@@ -108,7 +90,7 @@ export function useAcademicsOverview(
   schoolId: string | null,
   academicYearId: string | undefined
 ): AcademicsOverviewData {
-  const today = useMemo(() => getTodayISO(), [])
+  const today = useSchoolToday()
   const enabled = !!schoolId && !!academicYearId
 
   // ABAC: skip enrollment API if user lacks enrollment:view permission
@@ -386,8 +368,8 @@ export function useAttendanceTrendData(
   schoolId: string | null,
   enabled: boolean = true
 ) {
-  const today = useMemo(() => getTodayISO(), [])
-  const startDate = useMemo(() => getDaysAgoISO(30), [])
+  const today = useSchoolToday()
+  const startDate = addIsoDays(today, -30)
 
   const { data, isLoading, isError } = useQuery<DailyAttendanceSummary[], Error>({
     queryKey: [...overviewKeys.all, 'trend', schoolId, startDate, today],
@@ -446,8 +428,8 @@ function useAttendanceAlertItems(
   academicYearId: string | undefined,
   enabled: boolean
 ): { alerts: AcademicAlert[]; rawStudents: AttendanceAlert[]; isLoading: boolean } {
-  const today = useMemo(() => getTodayISO(), [])
-  const startDate = useMemo(() => getDaysAgoISO(90), [])
+  const today = useSchoolToday()
+  const startDate = addIsoDays(today, -90)
 
   const { data, isLoading } = useQuery<AttendanceAlert[], Error>({
     queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId],
@@ -520,7 +502,7 @@ function useGradingDeadlineAlerts(
 
   const alerts = useMemo<AcademicAlert[]>(() => {
     if (!periods) return []
-    const today = getTodayISO()
+    const today = schoolToday()
     const items: AcademicAlert[] = []
 
     for (const period of periods) {
@@ -656,7 +638,7 @@ export function useAcademicCalendarContext(
 
     if (!currentYear || isLoading) return nullResult
 
-    const today = getTodayISO()
+    const today = schoolToday()
 
     // Find current term
     let currentTerm: GradingPeriodResponseDto | null = null

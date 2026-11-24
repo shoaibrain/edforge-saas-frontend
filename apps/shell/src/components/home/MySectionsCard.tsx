@@ -111,7 +111,7 @@ export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProp
                   <Link
                     to="/academics/$"
                     params={{ _splat: `classrooms/${section.sectionId}?tab=gradebook` }}
-                    className="p-1.5 rounded-md transition-opacity hover:opacity-70 text-[#7F77DD]"
+                    className="p-1.5 rounded-md transition-opacity hover:opacity-70 text-[rgb(var(--crayon-violet-ink))]"
                     title={t('homeV2.teacher.enterGrades')}
                     aria-label={`Enter grades for ${section.courseName || section.sectionNumber}`}
                   >
@@ -149,7 +149,7 @@ export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProp
         <Link
           to="/academics/$"
           params={{ _splat: 'classrooms' }}
-          className="flex items-center gap-1 text-xs font-medium transition-opacity hover:opacity-80 text-[#1D9E75]"
+          className="flex items-center gap-1 text-xs font-medium transition-opacity hover:opacity-80 text-[rgb(var(--crayon-teal-ink))]"
         >
           {t('homeV2.teacher.viewAll')}
           <ArrowRight className="w-3 h-3" />

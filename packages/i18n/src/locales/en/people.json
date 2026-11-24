@@ -21,7 +21,6 @@
   },
   "overview": {
     "stats": {
-      "thisMonth": "{{count}} this month",
       "fullTimeContract": "full-time / contract",
       "noneOnboarded": "none onboarded"
     },
@@ -103,6 +102,8 @@
     "xlsxUnavailable": "XLSX export ships in a follow-up",
     "filterAriaLabel": "{{title}} filter",
     "clearFilter": "Clear filter",
+    "partialSearch": "Showing matches from the records searched so far; more may exist.",
+    "continueSearching": "Continue searching",
     "moreFilters": "More filters",
     "selection": {
       "aria": "Selection actions",
@@ -146,6 +147,7 @@
     "systemAccess": "System Access",
     "tags": {
       "allActive": "all active",
+      "activeCount": "{{count}} active",
       "active": "active",
       "noneYet": "none yet",
       "noAccess": "{{count}} no access"
@@ -162,6 +164,9 @@
   "systemAccess": {
     "active": "Active",
     "noAccess": "No Access",
+    "invited": "Invited",
+    "disabled": "Disabled",
+    "unknown": "Unknown",
     "linkedAccount": "Linked User Account",
     "noAccountLinked": "No user account linked"
   },
@@ -482,7 +487,7 @@
     "title": "Quick Add User",
     "description": "Create user account only",
     "menuLabel": "Quick add user account",
-    "avatarHint": "A DiceBear avatar will be auto-generated from the staff member's name after creation.",
+    "avatarHint": "A generated avatar is assigned once the account is created; until then, initials show.",
     "systemRole": "System Role",
     "createUser": "Create user",
     "sections": {
@@ -731,6 +736,14 @@
     }
   },
   "employmentHistory": {
+    "status": {
+      "applied": "Status changed.",
+      "scheduled": "Scheduled for {{date}}.",
+      "invalid": "This change isn't allowed from the current status. Allowed: {{allowed}}.",
+      "pending": "A change is already scheduled for this staff member.",
+      "self": "You can't change your own employment status.",
+      "changed": "This staff member's status changed while you had it open. It has been reloaded."
+    },
     "description": "Track employment status changes over time",
     "updateTitle": "Update Employment Status",
     "currentStatus": "Current status: {{status}}",
@@ -782,6 +795,7 @@
       "positionTitle": "e.g., Lead Teacher"
     },
     "toasts": {
+      "endFailed": "Ending this assignment isn't working right now. It's a known issue being fixed; nothing was changed.",
       "created": "School assignment created successfully",
       "updated": "Assignment updated successfully",
       "removed": "Assignment removed successfully",

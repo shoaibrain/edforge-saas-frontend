@@ -34,8 +34,10 @@ import type {
   ApproveLeaveDto,
   RejectLeaveDto,
   CancelLeaveDto,
+  StaffSummaryDto,
 } from '@aibrains/shared-types'
-import { staffService } from '../services/staff.service'
+import { isCode } from '@edforge/api-client/errors'
+import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
 import { usePaginatedQuery, type PaginatedResponse } from './usePaginatedQuery'
 
 // ============================================================================
@@ -47,6 +49,8 @@ export const staffKeys = {
   lists: () => [...staffKeys.all, 'list'] as const,
   list: (filters?: Partial<StaffFilterDto>) =>
     [...staffKeys.lists(), { ...filters }] as const,
+  summaries: () => [...staffKeys.all, 'summary'] as const,
+  summary: (schoolId: string) => [...staffKeys.summaries(), schoolId] as const,
   details: () => [...staffKeys.all, 'detail'] as const,
   detail: (id: string) => [...staffKeys.details(), id] as const,
   assignments: (id: string) =>
@@ -81,9 +85,25 @@ export function useStaffList(filters?: Partial<Omit<StaffFilterDto, 'limit' | 'c
         items: response.items,
         lastEvaluatedKey: response.lastEvaluatedKey,
         hasMore: response.hasMore,
+        partial: response.partial,
       } as PaginatedResponse<StaffResponseDto>
     },
     limit: 20,
+  })
+}
+
+/**
+ * The school's directory counts (`GET /staff/summary`), over the same people
+ * as the school's staff list. TenantAdmin and the school's leaders only; any
+ * other caller gets STAFF_SUMMARY_RESTRICTED, which is not retried.
+ */
+export function useStaffSummary(schoolId: string | null | undefined) {
+  return useQuery<StaffSummaryDto, Error>({
+    queryKey: staffKeys.summary(schoolId ?? ''),
+    queryFn: () => staffService.getStaffSummary(schoolId!),
+    enabled: !!schoolId,
+    staleTime: 30_000,
+    retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
   })
 }
 
@@ -141,6 +161,7 @@ export function useCreateStaff() {
     mutationFn: (data) => staffService.createStaff(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
     },
   })
 }
@@ -155,6 +176,7 @@ export function useCreateStaffWithUser() {
     mutationFn: (data) => staffService.createStaffWithUser(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
       queryClient.invalidateQueries({ queryKey: ['users'] })
     },
   })
@@ -175,6 +197,7 @@ export function useUpdateStaff() {
     onSuccess: (_, { staffId }) => {
       queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
       queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
     },
   })
 }
@@ -189,6 +212,7 @@ export function useDeleteStaff() {
     mutationFn: (staffId) => staffService.deleteStaff(staffId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
     },
   })
 }
@@ -256,7 +280,7 @@ export function useUpdateEmploymentStatus() {
   const queryClient = useQueryClient()
 
   return useMutation<
-    StaffResponseDto,
+    EmploymentStatusChangeResult,
     Error,
     { staffId: string; data: UpdateEmploymentStatusDto }
   >({
@@ -266,6 +290,7 @@ export function useUpdateEmploymentStatus() {
       queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
       queryClient.invalidateQueries({ queryKey: staffKeys.history(staffId) })
       queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
     },
   })
 }

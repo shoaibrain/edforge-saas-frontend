@@ -169,4 +169,28 @@ describe('StatBand', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('only one is allowed'))
     warn.mockRestore()
   })
+  it('colours the icon chip at rest from hue, or from the icon signature', () => {
+    render(
+      <StatBand
+        metrics={[
+          { label: 'Total', value: '9', icon, hue: 'gold' },
+          { label: 'Courses', value: '4', iconSignature: 'curriculum' },
+          { label: 'At-risk', value: '0', iconSignature: 'atrisk' },
+          { label: 'Plain', value: '1', icon },
+        ]}
+      />,
+    )
+    const chip = (name: string) => screen.getByRole('status', { name }).querySelector('.rounded-lg') as HTMLElement
+    expect(chip('Total: 9').className).toContain('--crayon-gold-soft')
+    expect(chip('Courses: 4').className).toContain('--crayon-teal-soft')
+    expect(chip('At-risk: 0').className).toContain('--background-tertiary')
+    expect(chip('Plain: 1').className).toContain('--background-tertiary')
+  })
+
+  it('lets an attention state override the at-rest hue', () => {
+    render(<StatBand metrics={[{ label: 'Due', value: '5', icon, hue: 'gold', state: 'critical' }]} />)
+    const chip = screen.getByRole('status', { name: 'Due: 5' }).querySelector('.rounded-lg') as HTMLElement
+    expect(chip.className).toContain('--state-danger-bg')
+    expect(chip.className).not.toContain('--crayon-gold-soft')
+  })
 })

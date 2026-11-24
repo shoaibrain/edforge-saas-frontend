@@ -31,6 +31,8 @@ import type {
   ApproveLeaveDto,
   RejectLeaveDto,
   CancelLeaveDto,
+  StaffLifecycleResultDto,
+  StaffSummaryDto,
 } from '@aibrains/shared-types'
 
 // Re-export types for convenience
@@ -129,6 +131,14 @@ export async function listStaff(
 }
 
 /**
+ * Directory counts for a school: by employment status, employment type and access status.
+ * GET /staff/summary?schoolId= (TenantAdmin, or the school's Principal/VicePrincipal)
+ */
+export async function getStaffSummary(schoolId: string): Promise<StaffSummaryDto> {
+  return apiGet<StaffSummaryDto>('/staff/summary', { schoolId })
+}
+
+/**
  * Search staff by term (name, email)
  * GET /staff/search/:term
  */
@@ -203,14 +213,20 @@ export async function removeAssignment(
 // ============================================================================
 
 /**
- * Update employment status (creates history entry)
- * POST /staff/:staffId/employment-status
+ * PATCH /staff/:staffId/employment-status. An applied change returns the staff record; a
+ * planned (dry run) or future-dated change returns `{ outcome, plan }`.
  */
+export type EmploymentStatusChangeResult = StaffResponseDto | StaffLifecycleResultDto
+
+export function isLifecycleResult(result: EmploymentStatusChangeResult): result is StaffLifecycleResultDto {
+  return typeof (result as Partial<StaffLifecycleResultDto>).outcome === 'string'
+}
+
 export async function updateEmploymentStatus(
   staffId: string,
   data: UpdateEmploymentStatusDto,
-): Promise<StaffResponseDto> {
-  return apiPost<StaffResponseDto>(`/staff/${staffId}/employment-status`, data)
+): Promise<EmploymentStatusChangeResult> {
+  return apiPatch<EmploymentStatusChangeResult>(`/staff/${staffId}/employment-status`, data)
 }
 
 /**
@@ -392,6 +408,7 @@ export const staffService = {
   updateStaff,
   deleteStaff,
   listStaff,
+  getStaffSummary,
   searchStaff,
   getStaffByEmail,
   // Assignments

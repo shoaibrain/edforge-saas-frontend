@@ -35,6 +35,8 @@ export const DEFAULT_DATA_TABLE_LABELS: DataTableLabels = {
   clearFilter: 'Clear filter',
   statusLabel: 'Status',
   facetTotal: (total) => `${total} results`,
+  partialSearch: 'Showing matches from the records searched so far; more may exist.',
+  continueSearching: 'Continue searching',
 }
 
 export function resolveDataTableLabels(

@@ -47,14 +47,17 @@ export function DateDisplay({
     const useBS = calendar === 'bs' || (calendar === 'auto' && i18n.language === 'ne')
     const monthNames = i18n.language === 'ne' ? BS_MONTH_NAMES_NE : BS_MONTH_NAMES_EN
 
+    const bsDate = showDual || useBS ? adToBS(d) : null
+
     if (showDual) {
-      const bs = formatBSDate(adToBS(d))
       const ad = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+      if (!bsDate) return ad
+      const bs = formatBSDate(bsDate)
       return useBS ? `${bs} (${ad})` : `${ad} (${bs})`
     }
 
-    if (useBS) {
-      const bs = adToBS(d)
+    if (bsDate) {
+      const bs = bsDate
       switch (format) {
         case 'long':
           return formatBSLong(bs, monthNames)
@@ -67,19 +70,24 @@ export function DateDisplay({
       }
     }
 
-    // AD formatting
-    switch (format) {
-      case 'long':
-        return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-      case 'medium':
-        return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
-      case 'short':
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-      case 'numeric':
-      default:
-        return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' })
-    }
+    const ad = formatAD(d, format)
+    // A BS display of a date outside the BS range names its calendar.
+    return useBS ? `${ad} AD` : ad
   }, [date, format, showDual, calendar, i18n.language])
 
   return <span className={className}>{display}</span>
+}
+
+function formatAD(d: Date, format: 'short' | 'medium' | 'long' | 'numeric'): string {
+  switch (format) {
+    case 'long':
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    case 'medium':
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+    case 'short':
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    case 'numeric':
+    default:
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' })
+  }
 }

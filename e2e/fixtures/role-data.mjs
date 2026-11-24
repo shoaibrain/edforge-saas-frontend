@@ -6,13 +6,14 @@
  *   - Playwright fixtures (e2e/fixtures/roles.ts, network.ts)
  *   - Node scripts (scripts/e2e/write-auth-states.mjs, mock-api-server.mjs)
  *
- * The cookie payloads mirror the Zustand persist contracts:
- *   - `edforge-auth`  → apps/shell/src/stores/auth.store.ts (partialize:
- *     { user, isAuthenticated, tenantName, tenantTier })
- *   - `edforge-app`   → app store ({ activeSchoolId, activeSchoolStatus,
+ * The seeded payloads mirror the Zustand persist contracts:
+ *   - `edforge-auth`  localStorage → apps/shell/src/stores/auth.store.ts
+ *     (PersistedAuth: { isAuthenticated, user: { id, tenantId, globalRole } };
+ *     name and assignments come from the mocked /users/me)
+ *   - `edforge-app`   cookie → app store ({ activeSchoolId, activeSchoolStatus,
  *     sidebarCollapsed, theme })
  *
- * IMPORTANT: the seeded cookie only satisfies the frontend's UI-state trust.
+ * IMPORTANT: the seeded state only satisfies the frontend's UI-state trust.
  * Real API calls carry no Cognito JWT and would 401 (which invalidates the
  * session via apps/shell/src/lib/api.ts) — always pair a seeded session with
  * the mocked API layer (e2e/fixtures/network.ts or scripts/e2e/mock-api-server.mjs).
@@ -76,21 +77,19 @@ function buildUser(role) {
 /** role → UserIdentity-shaped object (matches packages/types/src/auth.ts). */
 export const ROLE_USERS = Object.fromEntries(E2E_ROLES.map((r) => [r, buildUser(r)]))
 
-/** Encoded `edforge-auth` cookie value for a role. */
-export function buildAuthCookieValue(role) {
+export const AUTH_STORAGE_KEY = 'edforge-auth'
+
+/** The `edforge-auth` localStorage value for a role. */
+export function buildAuthStorageValue(role) {
   const user = ROLE_USERS[role]
   if (!user) throw new Error(`Unknown E2E role: ${role}`)
-  return encodeURIComponent(
-    JSON.stringify({
-      state: {
-        user,
-        isAuthenticated: true,
-        tenantName: E2E_TENANT.tenantName,
-        tenantTier: E2E_TENANT.tenantTier,
-      },
-      version: 0,
-    }),
-  )
+  return JSON.stringify({
+    state: {
+      user: { id: user.id, tenantId: user.tenantId, globalRole: user.globalRole },
+      isAuthenticated: true,
+    },
+    version: 0,
+  })
 }
 
 /** Encoded `edforge-app` cookie value (active school + UI prefs). */
@@ -109,14 +108,22 @@ export function buildAppCookieValue({ theme = 'light' } = {}) {
 }
 
 /**
- * Playwright `addCookies`-shaped cookie list for a role, scoped by target URL
- * (works for localhost dev servers AND Vercel Previews).
+ * Playwright `addCookies`-shaped cookie list (the app store's cookie), scoped
+ * by target URL (works for localhost dev servers AND Vercel Previews). The
+ * auth snapshot is localStorage: seed it with `authStorageInitScript`.
  */
 export function cookiesForRole(role, baseURL, { theme = 'light' } = {}) {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60
+  return [{ name: 'edforge-app', value: buildAppCookieValue({ theme }), url: baseURL, sameSite: 'Lax', expires }]
+}
+
+/** `page.addInitScript` arguments that seed the role's auth snapshot before app scripts run. */
+export function authStorageInitScript(role) {
   return [
-    { name: 'edforge-auth', value: buildAuthCookieValue(role), url: baseURL, sameSite: 'Lax', expires },
-    { name: 'edforge-app', value: buildAppCookieValue({ theme }), url: baseURL, sameSite: 'Lax', expires },
+    ([key, value]) => {
+      localStorage.setItem(key, value)
+    },
+    [AUTH_STORAGE_KEY, buildAuthStorageValue(role)],
   ]
 }
 
@@ -126,32 +133,29 @@ export function cookiesForRole(role, baseURL, { theme = 'light' } = {}) {
  * storageState requires domain+path (unlike addCookies' url shorthand).
  */
 export function storageStateForRole(role, baseURL = 'http://localhost:3000', { theme = 'light' } = {}) {
-  const { hostname } = new URL(baseURL)
+  const { hostname, origin } = new URL(baseURL)
   const expires = Math.floor(Date.now() / 1000) + 24 * 60 * 60
   const common = { domain: hostname, path: '/', httpOnly: false, secure: false, sameSite: 'Lax', expires }
   return {
-    cookies: [
-      { name: 'edforge-auth', value: buildAuthCookieValue(role), ...common },
-      { name: 'edforge-app', value: buildAppCookieValue({ theme }), ...common },
-    ],
-    origins: [],
+    cookies: [{ name: 'edforge-app', value: buildAppCookieValue({ theme }), ...common }],
+    origins: [{ origin, localStorage: [{ name: AUTH_STORAGE_KEY, value: buildAuthStorageValue(role) }] }],
   }
 }
 
 /**
  * Browser-side snippet that swaps the session to another role WITHOUT
  * restarting the MCP server. Paste-run via the MCP `browser_evaluate` tool,
- * then reload. Works because the auth cookies are JS-written (not httpOnly).
+ * then reload. Works because the auth snapshot and app cookie are JS-written.
  *
  * Keeps the session-invalidated flag SET: it is the auth store's "don't
  * re-derive from Amplify" seam — without it, initializeAuth() nulls the
  * seeded user after mount (no real Cognito session exists in E2E).
  */
 export function roleSwitchSnippet(role) {
-  const auth = buildAuthCookieValue(role)
+  const auth = JSON.stringify(buildAuthStorageValue(role))
   const app = buildAppCookieValue({})
   return (
-    `document.cookie = 'edforge-auth=${auth}; path=/; max-age=86400; SameSite=Lax'; ` +
+    `localStorage.setItem('${AUTH_STORAGE_KEY}', ${auth}); ` +
     `document.cookie = 'edforge-app=${app}; path=/; max-age=86400; SameSite=Lax'; ` +
     `sessionStorage.setItem('edforge-session-invalidated', 'true'); location.href = '/home';`
   )

@@ -3,7 +3,10 @@
  * Adapted from apps/shell/src/hooks/usePaginatedQuery.ts (do not import from shell).
  */
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { i18n } from '@edforge/i18n'
+import { isCode } from '@edforge/api-client/errors'
 import { useMemo, useCallback } from 'react'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { flattenFinancePages } from '../utils/flatten-finance-pages'
@@ -26,6 +29,10 @@ export interface UseFinancePaginatedQueryResult<T> {
   error: Error | null
   refetch: () => void
   totalLoaded: number
+  /** The last page read stopped at the server's search budget (see FinancePaginatedResponse.partial). */
+  partial: boolean
+  /** The first page as the server sent it, for list-level fields such as a summary. */
+  firstPage?: FinancePaginatedResponse<T>
 }
 
 export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>({
@@ -36,14 +43,29 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
   enabled = true,
   staleTime = 30_000,
 }: UseFinancePaginatedQueryOptions<T, TFilters>): UseFinancePaginatedQueryResult<T> {
+  const queryClient = useQueryClient()
+  /** A cursor the server no longer accepts (INVALID_CURSOR): start the list again from page one. */
+  const withCursorReset = async <R,>(pageParam: unknown, load: () => Promise<R>): Promise<R> => {
+    try {
+      return await load()
+    } catch (err) {
+      if (pageParam && isCode(err, 'INVALID_CURSOR')) {
+        toast.info(i18n.t('common:list.cursorReset'), { id: 'cursor-reset' })
+        queueMicrotask(() => void queryClient.resetQueries({ queryKey, exact: true }))
+      }
+      throw err
+    }
+  }
   const query = useInfiniteQuery({
     queryKey,
     queryFn: async ({ pageParam }) =>
-      queryFn({
-        ...filters,
-        limit,
-        cursor: pageParam as string | undefined,
-      }),
+      withCursorReset(pageParam, () =>
+        queryFn({
+          ...filters,
+          limit,
+          cursor: pageParam as string | undefined,
+        }),
+      ),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => {
       if (lastPage.hasMore && lastPage.lastEvaluatedKey) {
@@ -75,5 +97,7 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     error: query.error ?? null,
     refetch: query.refetch,
     totalLoaded: items.length,
+    partial: query.data?.pages.at(-1)?.partial === true,
+    firstPage: query.data?.pages[0],
   }
 }

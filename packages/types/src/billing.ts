@@ -11,6 +11,21 @@
  * - Line-item-level tax & discount for Nepal PAN/VAT compliance
  */
 
+import type {
+  AgreementAuditAction,
+  BillingAgreement,
+  BillingAgreementListCounts,
+  Invoice as SharedInvoice,
+} from '@aibrains/shared-types'
+
+export type {
+  AgreementAuditAction,
+  AgreementDateRefusalCode,
+  InvoiceBlocker,
+  InvoiceBlockerCode,
+  InvoiceNotice,
+} from '@aibrains/shared-types'
+
 // ============================================================================
 // FEE STRUCTURE
 // ============================================================================
@@ -82,6 +97,8 @@ export interface CreateFeeStructureDto {
   proRateOnMidTermEntry?: boolean
   effectiveFrom: string
   effectiveTo?: string
+  /** Who the fee is for (empty = everyone). */
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
 }
 
 export interface UpdateFeeStructureDto {
@@ -93,8 +110,13 @@ export interface UpdateFeeStructureDto {
   frequency?: FeeFrequency
   gradeLevels?: string[]
   isActive?: boolean
+  autoApplyOnEnrollment?: boolean
+  proRateOnMidTermEntry?: boolean
   effectiveFrom?: string
   effectiveTo?: string
+  enrollmentTypes?: Array<'new_admission' | 'transfer' | 'returning' | 're_enrollment'>
+  /** Why a fee was retired or repriced; kept in the audit trail. */
+  reason?: string
 }
 
 // ============================================================================
@@ -210,6 +232,8 @@ export interface InvoiceLineItem {
   suppressedFeeStructureIds?: string[]
   /** Discount-rule id that produced this line's discount, when rule-driven. */
   discountRuleId?: string
+  /** A one-off line typed in at billing, not from the fee catalog. */
+  isCustom?: boolean
 }
 
 /**
@@ -250,7 +274,11 @@ export interface CreateChargeAdjustmentDto {
   idempotencyKey: string
 }
 
-export interface Invoice {
+export interface Invoice
+  extends Pick<
+    SharedInvoice,
+    'agreementTermsVersion' | 'agreementTermsHash' | 'agreementApprovedBy' | 'agreementApprovedAt'
+  > {
   id: string
   invoiceNumber: string // Human-readable sequential number
   studentAccountId: string
@@ -342,6 +370,10 @@ export interface InvoiceFilterDto {
    * backend accepts exactly these two values (anything else is a 400).
    */
   billingSource?: 'standard' | 'agreement'
+  /** FIN-AG — invoices priced by any version of this agreement chain. */
+  agreementChainId?: string
+  /** Student name or invoice number (≥ 2 characters; Sprint 11 Phase 2). */
+  search?: string
   /** Server-side cursor pagination — prefer over deprecated page/pageSize. */
   limit?: number
   cursor?: string
@@ -362,7 +394,7 @@ export interface UpdateInvoiceDto {
 // STUDENT ACCOUNT LEDGER
 // ============================================================================
 
-export type LedgerEntryType = 'invoice' | 'payment' | 'refund' | 'adjustment' | 'write_off'
+export type LedgerEntryType = 'invoice' | 'payment' | 'refund' | 'adjustment' | 'write_off' | 'discount'
 
 export interface StudentLedgerEntry {
   id: string
@@ -440,7 +472,7 @@ export interface AgreementStatusHistoryEntry {
  * A family-billing agreement. Versioned: activating a new version supersedes
  * the prior one (`versionParentId` chains the lineage). No `isActive`.
  */
-export interface Agreement {
+export interface Agreement extends Pick<BillingAgreement, 'termsVersion'> {
   id: string
   schoolId: string
   familyId?: string
@@ -458,11 +490,117 @@ export interface Agreement {
   version: number
   versionParentId?: string
   approvedBy?: string
+  /** FIN-AG.9 — when `approvedBy` approved these terms. */
+  approvedAt?: string
   notes?: string
   statusHistory: AgreementStatusHistoryEntry[]
   createdBy: string
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * FIN-AG.15 — a covered student as resolved by the server through the student
+ * directory. `resolved: false` means the id did not resolve; the UI must not
+ * invent a name for it.
+ */
+export interface AgreementStudentRef {
+  studentId: string
+  name?: string
+  studentNumber?: string
+  gradeLevel?: string
+  resolved: boolean
+  /** true when the school roster lists the student today. */
+  atSchool?: boolean
+  /** This student's share and what the chain billed and collected of it (absent on older servers). */
+  progress?: AgreementStudentProgress
+}
+
+/** A covered student's share; paid and outstanding are pro-rated to the agreement lines of each invoice. */
+export interface AgreementStudentProgress {
+  allocation: number
+  billed: number
+  paid: number
+  outstanding: number
+  notYetBilled: number
+  invoiceCount: number
+}
+
+/** FIN-AG.15 — an invoice issued under this agreement's chain. */
+export interface AgreementRelatedInvoice {
+  invoiceId: string
+  invoiceNumber: string
+  studentId?: string
+  status: string
+  isOverdue?: boolean
+  /** The invoice's grand total, every line. */
+  amount: number
+  issuedDate: string
+  dueDate?: string
+  /** What the invoice still owes, every line. */
+  amountDue?: number
+  /** The lines this agreement priced; the rest of the invoice bills at standard rates. */
+  agreementShare?: number
+}
+
+/** FIN-AG.12 — one durable audit row of the agreement lifecycle. */
+export interface AgreementAuditEntry {
+  action: AgreementAuditAction
+  actor: string
+  at: string
+  reason?: string
+  termsHash?: string
+}
+
+/** The detail read (GET .../agreements/:id); the extras are absent on older servers. */
+export interface AgreementDetail extends Agreement {
+  /** The version chain id (`versionParentId ?? id`); filters invoices priced by any version. */
+  agreementChainId?: string
+  students?: AgreementStudentRef[]
+  relatedInvoices?: AgreementRelatedInvoice[]
+  auditTrail?: AgreementAuditEntry[]
+  /** Display names for `createdBy`, `approvedBy` and `statusHistory[].changedBy`; an id the server cannot name is absent. */
+  actorNames?: Record<string, string>
+}
+
+/** A list row: the agreement plus its students' names and its invoices' figures (both absent on older servers). */
+export interface AgreementListItem extends Agreement {
+  studentNames?: Array<{ studentId: string; name?: string }>
+  /** The agreement's share of the invoices its chain priced; absent until it has priced one. */
+  figures?: { billed: number; collected: number; outstanding: number; lateInvoiceCount: number }
+}
+
+/** FIN-AG.14 — server-side counts on the agreements list response (`asOf` is not read). */
+export type AgreementListSummary = Pick<
+  BillingAgreementListCounts,
+  'activeCount' | 'draftCount' | 'studentsCovered'
+>
+
+/**
+ * FIN-AG.10 — one agreement as it applies to one student
+ * (GET /finance/students/:studentId/agreements/summary). Billed / not yet
+ * billed are derived from invoices; none of them is a posting.
+ */
+export interface StudentAgreementSummaryItem {
+  agreementId: string
+  agreementChainId?: string
+  title: string
+  status: AgreementStatus
+  termsVersion?: number
+  effectiveFrom: string
+  effectiveTo: string
+  coveredFeeTypes: string[]
+  allocation: number
+  billed: number
+  /** The part of `billed` paid; absent on older servers. */
+  paid?: number
+  /** The part of `billed` still owed; absent on older servers. */
+  outstanding?: number
+  notYetBilled: number
+}
+
+export interface StudentAgreementSummary {
+  items: StudentAgreementSummaryItem[]
 }
 
 /** Version history for an agreement (GET .../agreements/:id/versions). */
@@ -486,6 +624,29 @@ export interface CreateAgreementDto {
   effectiveFrom: string
   effectiveTo: string
   notes?: string
+  /** The operator acknowledged that a date is more than 2 years from the school's today. */
+  acknowledgeDateWarning?: boolean
+}
+
+/**
+ * Body for PATCH .../agreements/:id. A financial change to an active agreement
+ * creates version N+1 and supersedes it; a draft edits in place.
+ * `agreementType` and `terms` travel together.
+ */
+export interface UpdateAgreementDto {
+  version: number
+  familyId?: string | null
+  title?: string
+  payer?: AgreementPayer
+  studentIds?: string[]
+  agreementType?: AgreementType
+  terms?: AgreementTerms
+  coveredFeeTypes?: string[]
+  billingFrequency?: string
+  currency?: string
+  effectiveFrom?: string
+  effectiveTo?: string
+  notes?: string
 }
 
 /** Body for POST .../agreements/:id/activate. */
@@ -493,6 +654,8 @@ export interface ActivateAgreementDto {
   version: number
   /** Acknowledge (and proceed past) an open-invoice conflict on activation. */
   acknowledgeOpenInvoices?: boolean
+  /** Proceed past the AGREEMENT_DATE_WARNING 409 (a date more than 2 years from today). */
+  acknowledgeDateWarning?: boolean
 }
 
 /** Body for POST .../agreements/:id/cancel. */
@@ -610,6 +773,19 @@ export interface AccountStatement {
   lines: StatementLine[]
   periodCharges: number
   periodPayments: number
+  /**
+   * FIN-8.1 breakdown, signed as on the ledger (absent from an older API):
+   * periodCharges = grossCharges + adjustments + writeOffs;
+   * periodPayments = grossReceipts + creditAdjustments + voids + refunds.
+   */
+  grossCharges?: number
+  adjustments?: number
+  writeOffs?: number
+  grossReceipts?: number
+  /** Credit-side adjustments (≥ 0), e.g. a legacy previous-dues reduction. Absent = 0. */
+  creditAdjustments?: number
+  voids?: number
+  refunds?: number
   closingBalance: number
   /** Unsettled portion of the pre-EdForge carry-forward, when the account has one. */
   openingBalanceRemaining?: number

@@ -1,65 +1,7 @@
 /**
- * Section Form Schema
- *
- * Frontend-specific Zod schema for section create/edit forms.
- * Uses z.coerce.number() for HTML number inputs.
+ * Classroom capacity helpers shared by the classroom list, cards and rosters.
+ * The create and edit form schema lives in classroom.form.ts.
  */
-
-import { z } from 'zod'
-
-// ============================================================================
-// FORM SCHEMA
-// ============================================================================
-
-export const sectionFormSchema = z.object({
-  // Section Identity
-  courseId: z.string().min(1, 'Please select a course'),
-  sectionNumber: z
-    .string()
-    .min(1, 'Section number is required')
-    .max(20, 'Section number must not exceed 20 characters'),
-  sectionName: z.string().max(100).optional(),
-
-  // Teacher Assignment
-  primaryTeacherId: z.string().min(1, 'Please assign a primary teacher'),
-  coTeacherIds: z.array(z.string()).max(5).optional(),
-
-  // Logistics
-  maxEnrollment: z.coerce
-    .number({ invalid_type_error: 'Enter a valid number' })
-    .int('Must be a whole number')
-    .min(1, 'At least 1 student')
-    .max(500, 'Cannot exceed 500'),
-
-  // Academic Session
-  academicYearId: z.string().min(1, 'Please select an academic year'),
-  termId: z.string().optional(),
-
-  // Master Schedule references (Sprint 3)
-  courseOfferingId: z.string().optional(),
-  classPeriodId: z.string().optional(),
-  locationId: z.string().optional(),
-})
-
-export type SectionFormData = z.infer<typeof sectionFormSchema>
-
-// ============================================================================
-// DEFAULTS
-// ============================================================================
-
-export const defaultSectionFormData: Partial<SectionFormData> = {
-  courseId: '',
-  sectionNumber: '',
-  sectionName: '',
-  primaryTeacherId: '',
-  coTeacherIds: [],
-  maxEnrollment: 30,
-  academicYearId: '',
-  termId: '',
-  courseOfferingId: '',
-  classPeriodId: '',
-  locationId: '',
-}
 
 // ============================================================================
 // CAPACITY HELPERS

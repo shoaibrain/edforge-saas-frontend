@@ -15,9 +15,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@edforge/api-client', () => ({
   apiGet: vi.fn(() => Promise.resolve({ items: [], hasMore: false })),
   apiPost: vi.fn(() => Promise.resolve({})),
+  apiPatch: vi.fn(() => Promise.resolve({})),
 }))
 
-import { apiGet, apiPost } from '@edforge/api-client'
+import { apiGet, apiPatch, apiPost } from '@edforge/api-client'
 import {
   getAgreements,
   getAgreement,
@@ -25,6 +26,8 @@ import {
   createAgreement,
   activateAgreement,
   cancelAgreement,
+  getStudentAgreementSummary,
+  updateAgreement,
 } from '../services/agreements.service'
 
 const mockApiGet = vi.mocked(apiGet)
@@ -137,5 +140,34 @@ describe('agreements.service route shapes', () => {
       `/finance/schools/${SCHOOL}/agreements/${AGREEMENT}/cancel`,
       { version: 2, reason: 'Family withdrew' },
     )
+  })
+
+  it('getStudentAgreementSummary → GET /finance/students/:studentId/agreements/summary?schoolId=', async () => {
+    mockApiGet.mockResolvedValueOnce({ items: [{ agreementId: AGREEMENT }] })
+    const res = await getStudentAgreementSummary('stu-1', SCHOOL)
+    expect(mockApiGet).toHaveBeenCalledWith(
+      '/finance/students/stu-1/agreements/summary',
+      { schoolId: SCHOOL },
+    )
+    expect(res.items).toHaveLength(1)
+  })
+
+  it('getStudentAgreementSummary tolerates a body without items', async () => {
+    mockApiGet.mockResolvedValueOnce({})
+    expect((await getStudentAgreementSummary('stu-1', SCHOOL)).items).toEqual([])
+  })
+
+  it('getAgreements keeps the server summary when present', async () => {
+    const summary = { activeCount: 2, draftCount: 1, studentsCovered: 5 }
+    mockApiGet.mockResolvedValueOnce({ items: [], hasMore: false, summary })
+    expect((await getAgreements(SCHOOL)).summary).toEqual(summary)
+    mockApiGet.mockResolvedValueOnce({ items: [], hasMore: false })
+    expect((await getAgreements(SCHOOL)).summary).toBeUndefined()
+  })
+
+  it('updateAgreement PATCHes the agreement with its version', async () => {
+    const body = { version: 3, agreementType: 'fixed_total' as const, terms: { agreementType: 'fixed_total' as const, totalAmount: 100, allocation: [{ studentId: 's', amount: 100 }] } }
+    await updateAgreement(SCHOOL, AGREEMENT, body)
+    expect(vi.mocked(apiPatch)).toHaveBeenCalledWith('/finance/schools/sch-1/agreements/agr-1', body)
   })
 })

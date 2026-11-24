@@ -21,8 +21,9 @@ import { AlertCircle, Eye, EyeOff, Lock } from 'lucide-react'
 import { z } from 'zod'
 import { Button, LanguageSwitcher } from '@edforge/ui'
 import { FormProvider, TextField, useForm, useWatch, zodResolver } from '@edforge/forms'
-import { completeNewPassword, isValidEmail, normalizeEmail, signInDirect } from '@edforge/auth'
+import { completeNewPassword, isValidEmail, normalizeEmail, SESSION_REVOKED_REASON, signInDirect } from '@edforge/auth'
 import { useTranslation } from '@edforge/i18n'
+import { toast } from 'sonner'
 import { useAuthStore } from '../../stores/auth.store'
 import { getTimeOfDay, type TimeOfDay } from '../../lib/greeting'
 import { PASSWORD_RULES, passwordMeetsPolicy } from '../../lib/auth/password-policy'
@@ -99,6 +100,12 @@ export function LoginPage() {
   const [shakeSignal, setShakeSignal] = useState(0)
   const [showPassword, setShowPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('reason') === SESSION_REVOKED_REASON) {
+      toast.info(t('session.revoked'), { id: 'session-revoked' })
+    }
+  }, [t])
 
   // Redirect if already authenticated (also completes a successful sign-in).
   useEffect(() => {

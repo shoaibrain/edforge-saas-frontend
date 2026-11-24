@@ -5,6 +5,7 @@ import {
   type LocaleCode,
 } from '@edforge/i18n'
 import enAcademics from '@edforge/i18n/locales/en/academics.json'
+import { isIsoDay } from '@edforge/date-utils'
 import type { DataTableExportFormat, DataTableLabels } from '@edforge/ui'
 import type { AttendanceStatus } from '../services/academics.service'
 
@@ -91,6 +92,8 @@ export function useAcademicsI18n() {
       },
     ) => {
       if (!value) return DATE_FALLBACK
+      // A date-only value is a calendar day: read in UTC it never shows the day before west of UTC.
+      if (isIsoDay(value)) return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))
       const date = value instanceof Date ? value : new Date(value)
       if (Number.isNaN(date.getTime())) return DATE_FALLBACK
       return new Intl.DateTimeFormat(locale, options).format(date)
@@ -166,6 +169,8 @@ export function useAcademicsI18n() {
       xlsxUnavailable: t('dataTable.xlsxUnavailable'),
       filterAriaLabel: (title) => t('dataTable.filterAriaLabel', { title }),
       clearFilter: t('dataTable.clearFilter'),
+      partialSearch: t('dataTable.partialSearch'),
+      continueSearching: t('dataTable.continueSearching'),
     }),
     [t],
   )

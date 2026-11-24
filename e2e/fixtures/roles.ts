@@ -1,10 +1,11 @@
 /**
  * Role session fixture — seeds an authenticated EdForge session for any of the
- * 10 E2E roles (TenantAdmin + 9 school roles) via the proven cookie-seeding
- * mechanism (see pabson-tenant.ts / attendance.ts).
+ * 10 E2E roles (TenantAdmin + 9 school roles): the auth snapshot in
+ * localStorage and the app store's cookie (see pabson-tenant.ts / attendance.ts).
  *
- * Cookies are scoped to the run's target origin (PLAYWRIGHT_BASE_URL), so the
- * same fixture works against localhost dev servers and Vercel Previews.
+ * The cookie is scoped to the run's target origin (PLAYWRIGHT_BASE_URL), and the
+ * init script runs on whatever origin loads, so the same fixture works against
+ * localhost dev servers and Vercel Previews.
  *
  * A seeded session only satisfies frontend UI-state trust — pair it with
  * `mockShellApi` (network.ts) so no real API call can 401 and invalidate the
@@ -12,7 +13,7 @@
  */
 
 import type { Page } from '@playwright/test'
-import { cookiesForRole, roleSlug, E2E_ROLES, E2E_TENANT, ROLE_USERS } from './role-data.mjs'
+import { authStorageInitScript, cookiesForRole, roleSlug, E2E_ROLES, E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 
 export { collectConsoleErrors, expectNoConsoleErrors } from './pabson-tenant'
@@ -31,11 +32,12 @@ export async function seedRoleSession(
   opts: SeedSessionOptions = {},
 ): Promise<void> {
   await page.context().addCookies(cookiesForRole(role, TARGET_URL, opts))
+  await page.addInitScript(...authStorageInitScript(role))
   // Without a real Cognito session, the auth store's initializeAuth() would
   // re-derive auth from Amplify after mount and null out the seeded user
   // (clobbering the sidebar/ABAC context). The session-invalidated flag is the
   // store's own "don't re-derive" seam (auth.store.ts) — setting it preserves
-  // the cookie-persisted state for the whole test. Nothing else reads the flag
+  // the persisted state for the whole test. Nothing else reads the flag
   // except the login page (which clears it).
   await page.addInitScript(() => {
     sessionStorage.setItem('edforge-session-invalidated', 'true')

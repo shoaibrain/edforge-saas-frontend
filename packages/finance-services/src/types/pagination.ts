@@ -3,11 +3,16 @@
  * Backend query param: `cursor` (base64 JSON). Response field: `lastEvaluatedKey`.
  */
 
-/** Backend finance list pagination shape: { items, hasMore, lastEvaluatedKey? } */
+/** Backend finance list pagination shape: { items, hasMore, lastEvaluatedKey?, partial? } */
 export interface FinancePaginatedResponse<T> {
   items: T[]
   hasMore: boolean
   lastEvaluatedKey?: string
+  /**
+   * The server's read budget ran out before `limit` rows matched the search
+   * or filters; the cursor continues the search (Sprint 11 Phase 2).
+   */
+  partial?: boolean
 }
 
 export interface FinanceListQueryParams {
@@ -19,14 +24,10 @@ export interface StudentAccountListParams extends FinanceListQueryParams {
   /**
    * Resolve one student's account by key. The backend answers this with a
    * single GetItem — independent of page size and alphabetical position —
-   * so prefer it over `searchTerm` whenever the caller holds a studentId.
+   * so prefer it over `search` whenever the caller holds a studentId.
    */
   studentId?: string
-  /**
-   * Partial name match, applied by the backend only to the rows in the
-   * CURRENT page. It cannot find a student beyond the page already fetched,
-   * so it is a browse aid, not a lookup.
-   */
-  searchTerm?: string
+  /** Student name or student number; the server searches every account (≥ 2 characters). */
+  search?: string
   hasOutstandingBalance?: boolean
 }

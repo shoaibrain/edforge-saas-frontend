@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDashboardSummary } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { DashboardSummary } from '@edforge/types'
+import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import { useSettings } from '../lib/shell-context'
 import {
   getAcademicsOverview,
@@ -60,23 +61,6 @@ const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 10000)
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-function getTodayISO(): string {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-function getDaysAgoISO(days: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
 
 function formatRelativeTime(dateStr: string): string {
   const date = new Date(dateStr)
@@ -147,7 +131,7 @@ export function useAcademicsSnapshot(
   schoolId: string | null,
   academicYearId: string | undefined,
 ) {
-  const today = useMemo(() => getTodayISO(), [])
+  const today = schoolToday(useSettings().timezone)
   const enabled = !!schoolId && !!academicYearId
 
   // Primary: unified dashboard overview endpoint.
@@ -302,8 +286,8 @@ export function useHomeAlerts(
 ) {
   const settings = useSettings()
   const { formatShort } = useCurrency(settings)
-  const today = useMemo(() => getTodayISO(), [])
-  const startDate = useMemo(() => getDaysAgoISO(90), [])
+  const today = schoolToday(settings.timezone)
+  const startDate = addIsoDays(today, -90)
 
   // Attendance data is teacher-driven (only changes when a roll is submitted), so
   // background polling produces network noise without freshness gain. React Query
@@ -384,8 +368,8 @@ export function useHomeAttendanceTrend(
   schoolId: string | null,
   enabled: boolean = true,
 ) {
-  const today = useMemo(() => getTodayISO(), [])
-  const startDate = useMemo(() => getDaysAgoISO(30), [])
+  const today = schoolToday(useSettings().timezone)
+  const startDate = addIsoDays(today, -30)
 
   // 30-day rolling trend; sparse data that doesn't shift within a 5-minute window.
   const query = useQuery<DailyAttendanceSummary[], Error>({
@@ -528,7 +512,7 @@ export function useSectionAttendanceItems(
   schoolId: string | null,
   academicYearId: string | undefined,
 ): { sections: SectionAttendanceItem[]; isLoading: boolean } {
-  const today = useMemo(() => getTodayISO(), [])
+  const today = schoolToday(useSettings().timezone)
   const enabled = !!schoolId && !!academicYearId
 
   const overview = useQuery<AttendanceOverviewResponse, Error>({
@@ -656,11 +640,12 @@ export function useOnlineStatus() {
 
 export function useDayChangeDetection() {
   const queryClient = useQueryClient()
-  const cachedDateRef = useRef(getTodayISO())
+  const timeZone = useSettings().timezone
+  const cachedDateRef = useRef(schoolToday(timeZone))
 
   useEffect(() => {
     const interval = setInterval(() => {
-      const current = getTodayISO()
+      const current = schoolToday(timeZone)
       if (current !== cachedDateRef.current) {
         debugLog('day-change', `Day changed: ${cachedDateRef.current} → ${current}`)
         cachedDateRef.current = current
@@ -670,5 +655,5 @@ export function useDayChangeDetection() {
     }, 60_000) // Check every 60 seconds
 
     return () => clearInterval(interval)
-  }, [queryClient])
+  }, [queryClient, timeZone])
 }

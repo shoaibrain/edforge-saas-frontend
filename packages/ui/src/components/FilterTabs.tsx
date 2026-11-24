@@ -87,7 +87,7 @@ export const FilterTabs = forwardRef<HTMLDivElement, FilterTabsProps>(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
                 focusRing,
                 isActive
-                  ? 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--text-inverted))] shadow-sm'
+                  ? 'bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] shadow-sm'
                   : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]'
               )}
             >
@@ -97,7 +97,7 @@ export const FilterTabs = forwardRef<HTMLDivElement, FilterTabsProps>(
                   className={cn(
                     'text-xs px-1.5 py-0.5 rounded-full leading-none font-semibold',
                     isActive
-                      ? 'bg-[rgb(var(--background-primary)/0.18)] text-[rgb(var(--text-inverted))]'
+                      ? 'bg-[rgb(var(--action-primary-fg)/0.18)] text-[rgb(var(--action-primary-fg))]'
                       : 'bg-[rgb(var(--background-elevated))] text-[rgb(var(--text-tertiary))]'
                   )}
                 >

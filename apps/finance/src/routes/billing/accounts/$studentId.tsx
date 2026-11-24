@@ -10,6 +10,10 @@
  *
  * Search params: `tab` (`ledger` | `invoices`) and `studentName`, which links
  * pass so the page can name a student who has no account here yet.
+ *
+ * Wave 2 (G7): the band ages what is owed and sets this year's billed against
+ * collected; fees billed twice are said before anyone takes money; the family
+ * shows with each child's balance; Set previous dues lives in the menu.
  */
 
 import { useState } from 'react'
@@ -19,7 +23,10 @@ import { Avatar, Button, Skeleton, Tabs } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import {
   useCurrentAcademicYear,
+  useFamilySummary,
+  useFeeStructures,
   useStudentAccounts,
+  useStudentFamily,
   useStudentInvoiceHistory,
 } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -31,15 +38,20 @@ import {
   AccountInvoices,
   AccountLedger,
   AccountOwedCard,
-  AccountSummaryBand,
   openInvoicesOf,
-  owedBreakdown,
   owedItems,
   previousBalanceOf,
   statementPeriods,
   type PeriodKey,
 } from '../../../components/billing/student-account'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { calendarKind, dayLabel } from '../../../lib/finance'
+import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
+import { AccountBand } from '../../../components/billing/student-account/AccountBand'
+import { AccountRepeats } from '../../../components/billing/student-account/AccountRepeats'
+import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
+import { accountFigures } from '../../../components/billing/student-account/account-model'
+import { avatarUrl } from '@edforge/ui/avatar'
 
 type AccountTab = 'ledger' | 'invoices'
 
@@ -77,13 +89,20 @@ function PageSkeleton() {
 }
 
 export default function StudentAccountPage() {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const navigate = useNavigate()
   const { studentId } = useParams({ strict: false }) as { studentId: string }
   const search = useSearch({ strict: false }) as { tab?: AccountTab; studentName?: string }
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
+  const { format, formatCompact } = useCurrency(settings)
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  // Paisa only where there are any.
+  const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
+  const structures = useFeeStructures(schoolId).data
+  const studentFamily = useStudentFamily(schoolId, studentId).data
+  const family = useFamilySummary(schoolId, studentFamily?.family?.id).data ?? null
+  const [settingDues, setSettingDues] = useState(false)
 
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
@@ -91,7 +110,9 @@ export default function StudentAccountPage() {
 
   const today = useSchoolToday()
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
-  const [periodKey, setPeriodKey] = useState<PeriodKey>('thisMonth')
+  // The ledger opens on this year; a month alone often reads empty.
+  const [picked, setPeriodKey] = useState<PeriodKey | null>(null)
+  const periodKey: PeriodKey = picked ?? (periods.some((p) => p.key === 'academicYear') ? 'academicYear' : 'thisMonth')
   // Set from the shown period when the cashier switches to a custom one.
   const [custom, setCustom] = useState({ from: '', to: '' })
   const preset = periods.find((p) => p.key === periodKey) ?? periods[0]
@@ -149,7 +170,7 @@ export default function StudentAccountPage() {
       <div className="mx-auto max-w-7xl space-y-4 p-6">
         <BackLink />
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={name} size="lg" />
+          <Avatar name={name} src={avatarUrl('student', studentId)} size="lg" />
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         </div>
         <section className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-6">
@@ -180,7 +201,11 @@ export default function StudentAccountPage() {
   const previous = previousBalanceOf(account)
   const open = openInvoicesOf(invoices, schoolId)
   const items = history.isSuccess ? owedItems(open, previous) : []
-  const breakdown = history.isSuccess ? owedBreakdown(open, previous) : null
+  const onceFees = new Set(collapseFees((Array.isArray(structures) ? structures : []).filter((f) => f.isActive !== false), today).filter((r) => r.fee.frequency === 'one_time' || r.fee.frequency === 'annual').flatMap((r) => r.copyIds))
+  const figures = history.isSuccess
+    ? accountFigures({ invoices, previousDues: previous?.remaining ?? 0, lastPaymentDate: account.lastPaymentDate, balance: account.balance, yearName: academicYear?.name, onceFees, today })
+    : null
+  const repeatIds = new Set(figures?.repeats.invoiceIds ?? [])
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-6">
@@ -196,9 +221,21 @@ export default function StudentAccountPage() {
         canCollect={account.balance > 0}
         statementPeriod={{ key: activeKey, from: period.from, to: period.to }}
         settings={settings}
+        family={family}
+        money={money}
+        onSetDues={() => setSettingDues(true)}
       />
 
-      <AccountSummaryBand account={account} breakdown={breakdown} settings={settings} format={format} />
+      <AccountBand
+        account={account}
+        figures={figures}
+        money={money}
+        short={formatCompact}
+        yearName={academicYear?.name}
+        todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
+      />
+
+      {figures && <AccountRepeats repeats={figures.repeats} name={name} money={money} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
@@ -210,7 +247,8 @@ export default function StudentAccountPage() {
             onRetry={() => void history.refetch()}
             note={previous?.note}
             settings={settings}
-            format={format}
+            format={money}
+            repeatIds={repeatIds}
           />
 
           <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
@@ -251,8 +289,12 @@ export default function StudentAccountPage() {
           </section>
         </div>
 
-        <AccountAside account={account} previous={previous} name={name} settings={settings} format={format} />
+        <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} family={family} />
       </div>
+
+      {settingDues && (
+        <PreviousDuesDialog account={account} schoolId={schoolId} today={today} calendarSystem={settings.calendarSystem} money={money} onClose={() => setSettingDues(false)} />
+      )}
     </div>
   )
 }

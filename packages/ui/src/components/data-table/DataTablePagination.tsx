@@ -3,6 +3,7 @@ import type { Table } from '@tanstack/react-table'
 import { cn, focusRingInset } from '../../utils'
 import { DEFAULT_DATA_TABLE_LABELS } from './labels'
 import type { DataTableLabels, ServerPaginationConfig } from './types'
+import { SKIP_EMPTY_PAGES_MAX } from './hooks/useSkipEmptyPages'
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>
@@ -14,6 +15,7 @@ interface DataTablePaginationProps<TData> {
    * been exhausted client-side. See `ServerPaginationConfig` for details.
    */
   serverPagination?: ServerPaginationConfig
+  onPageSizeChange?: (pageSize: number) => void
   labels?: DataTableLabels
 }
 
@@ -22,6 +24,7 @@ export function DataTablePagination<TData>({
   totalCount,
   pageSizeOptions = [10, 20, 50, 100],
   serverPagination,
+  onPageSizeChange,
   labels,
 }: DataTablePaginationProps<TData>) {
   const resolvedLabels = labels ?? DEFAULT_DATA_TABLE_LABELS
@@ -50,17 +53,50 @@ export function DataTablePagination<TData>({
   //
   // `loadedAt` gates the effect until the rows have actually arrived; the
   // fetching flag alone can still read false on the render that schedules it.
-  const pendingAdvance = useRef<{ from: number; loadedAt: number } | null>(null)
+  //
+  // A fetch that lands no rows (an empty server page with hasMore) asks for
+  // the next page again, up to SKIP_EMPTY_PAGES_MAX times, then gives Next back.
+  // A `partial` page is not skipped: each read spends the server's search
+  // budget, so the operator chooses to continue.
+  const sourceData = table.options.data
+  const pendingAdvance = useRef<{
+    from: number
+    loadedAt: number
+    data: unknown[]
+    started: boolean
+    emptyPages: number
+  } | null>(null)
   useEffect(() => {
     const pending = pendingAdvance.current
-    if (!pending || serverPagination?.isFetching) return
-    if (loadedRows <= pending.loadedAt) return
+    if (!pending) return
+    if (serverPagination?.isFetching) {
+      pending.started = true
+      return
+    }
+    if (loadedRows <= pending.loadedAt) {
+      // `data` is a new array once a page lands, even an empty one.
+      if (!pending.started && pending.data === sourceData) return
+      pending.started = false
+      pending.data = sourceData
+      if (
+        serverPagination?.hasMore &&
+        !serverPagination.error &&
+        !serverPagination.partial &&
+        pending.emptyPages < SKIP_EMPTY_PAGES_MAX
+      ) {
+        pending.emptyPages += 1
+        serverPagination.onLoadMore()
+      } else {
+        pendingAdvance.current = null
+      }
+      return
+    }
     pendingAdvance.current = null
     const target = Math.floor(pending.from / pageSize)
     if (target * pageSize < loadedRows) {
       table.setPageIndex(target)
     }
-  }, [serverPagination?.isFetching, loadedRows, pageSize, table])
+  }, [serverPagination, serverPagination?.isFetching, sourceData, loadedRows, pageSize, table])
 
   const serverHasMore = serverPagination?.hasMore ?? false
   const canClientNext = table.getCanNextPage()
@@ -73,7 +109,7 @@ export function DataTablePagination<TData>({
     }
     if (serverHasMore && serverPagination && !serverPagination.isFetching) {
       // Schedule the move for when the fetched rows land.
-      pendingAdvance.current = { from: end, loadedAt: loadedRows }
+      pendingAdvance.current = { from: end, loadedAt: loadedRows, data: sourceData, started: false, emptyPages: 0 }
       serverPagination.onLoadMore()
     }
   }
@@ -86,16 +122,31 @@ export function DataTablePagination<TData>({
 
   return (
     <div className="flex items-center justify-between px-4 py-2.5 border-t border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-tertiary)/0.25)]">
-      <span className="text-xs text-[rgb(var(--text-secondary))]">
+      <span role="status" aria-live="polite" className="text-xs text-[rgb(var(--text-secondary))]">
         {resolvedLabels.paginationShowing(start, end, totalDisplay)}
+        {serverPagination?.partial && serverHasMore && (
+          <span className="block text-[rgb(var(--state-warning-fg))]" data-testid="data-table-partial-search">
+            {resolvedLabels.partialSearch ?? DEFAULT_DATA_TABLE_LABELS.partialSearch}{' '}
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={serverPagination.isFetching}
+              className={cn('font-medium underline underline-offset-2 rounded-sm disabled:opacity-60', focusRingInset)}
+            >
+              {resolvedLabels.continueSearching ?? DEFAULT_DATA_TABLE_LABELS.continueSearching}
+            </button>
+          </span>
+        )}
       </span>
       <div className="flex items-center gap-1">
         {/* Page size selector */}
         <select
           value={pageSize}
           onChange={(e) => {
-            table.setPageSize(Number(e.target.value))
+            const next = Number(e.target.value)
+            table.setPageSize(next)
             table.setPageIndex(0)
+            onPageSizeChange?.(next)
           }}
           className={cn(
             'mr-3 px-2 py-1 text-xs border border-[rgb(var(--border-primary)/0.6)] rounded-md bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',

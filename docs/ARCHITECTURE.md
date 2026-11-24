@@ -96,16 +96,6 @@ The Shell owns tenant state and passes it to remotes through context (`ShellProv
 - Tenant and school data fetched through `tenantService` (`apps/shell/src/services/tenant.service.ts`)
 - Active school selection stored in Shell state and shared with remotes
 
-### Tenant-Aware Remote Resolution
-
-`apps/shell/src/federation/tenant-resolver.ts` defines a runtime plugin that resolves remote URLs by:
-
-1. `window.__EDFORGE_CONFIG__` (runtime injection for production or container deployments)
-2. Local dev defaults (static localhost ports)
-3. Build-time `VITE_*` URLs (CI/legacy fallback)
-
-This plugin is available to register with the Module Federation runtime when tenant-specific remotes are required.
-
 ## Authentication & Authorization
 
 - Auth is initialized in the Shell using `@edforge/auth` (Cognito via Amplify).
@@ -129,7 +119,6 @@ During development, the Shell proxies `/api` calls to `VITE_API_URL` (defaulting
 - `apps/*/rsbuild.config.ts` — remote Module Federation configs
 - `apps/shell/src/router.tsx` — route composition and lazy remote loading
 - `apps/shell/src/lib/shell-context.tsx` — shared Shell context & ABAC
-- `apps/shell/src/federation/tenant-resolver.ts` — tenant-aware remote resolution
 - `docker/nginx/nginx.conf` — dev proxy for shell/remotes
 
 ## Deployment

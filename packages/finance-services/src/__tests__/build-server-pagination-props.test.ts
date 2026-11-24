@@ -41,4 +41,16 @@ describe('buildServerPaginationProps', () => {
 
     expect(result.isFetching).toBe(true)
   })
+
+  it('passes `partial` and `error` through for the table footer', () => {
+    const err = new Error('500')
+    const result = buildServerPaginationProps({
+      hasMore: true,
+      loadMore: vi.fn(),
+      isFetchingNextPage: false,
+      partial: true,
+      error: err,
+    })
+    expect(result.serverPagination).toMatchObject({ partial: true, error: err })
+  })
 })

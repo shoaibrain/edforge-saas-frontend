@@ -26,7 +26,15 @@ export {
   getForgotPasswordUrl,
   forgotPassword,
   confirmForgotPassword,
+  changePassword,
+  startTotpSetup,
+  confirmTotpSetup,
+  disableTotp,
+  getMfaPreference,
 } from './service'
+
+export { beginSignOut, isSessionRevokedError, isSigningOut, onUnauthorized, SESSION_REVOKED_REASON } from './session-revoked'
+export { AUTH_STORAGE_KEY, clearPersistedAuth, dropLegacyAuthCookie } from './persisted-auth'
 
 // Email helpers for sign-in / password-reset forms
 export { isValidEmail, normalizeEmail } from './email'

@@ -4,6 +4,7 @@
 
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { formatSchoolDate } from '@edforge/date-utils'
 
 /**
  * Merge Tailwind CSS classes with clsx
@@ -17,15 +18,7 @@ export function cn(...inputs: ClassValue[]) {
  */
 export function formatDate(dateStr: string | undefined): string {
   if (!dateStr) return '—'
-  try {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
-  } catch {
-    return '—'
-  }
+  return formatSchoolDate(dateStr, 'medium', { calendar: 'gregorian' })
 }
 
 /**

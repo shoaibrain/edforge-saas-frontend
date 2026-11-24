@@ -199,7 +199,7 @@ describe('a one-invoice receipt', () => {
   })
 })
 
-describe('a payment spread over invoices and a previous balance', () => {
+describe('a payment spread over invoices and a previous balance, without targets', () => {
   beforeEach(() => {
     h.receipt = {
       ...SAMPLE_RECEIPT,
@@ -234,7 +234,7 @@ describe('a payment spread over invoices and a previous balance', () => {
     expect(hrefs()).toContain('/invoices/inv-a')
     expect(hrefs()).toContain('/invoices/inv-b')
     expect(screen.getByText('recordPayment.allocation.previousBalance')).toBeTruthy()
-    expect(screen.getByText('Previous balance — Asha Thakur')).toBeTruthy()
+    expect(screen.queryByText('Previous balance — Asha Thakur')).toBeNull()
   })
 
   it('does not show the invoice line-items card', () => {
@@ -363,5 +363,161 @@ describe('a payment without a receipt', () => {
     h.payment = undefined
     render(<FinanceReceiptPage />)
     expect(screen.getByText('error.receiptNotFound')).toBeTruthy()
+  })
+})
+
+describe('a voided or refunded payment keeps its receipt (Sprint 11 Phase 2)', () => {
+  it('voided: the receipt, under a banner with the void reason; no Void action', () => {
+    h.receipt = { ...SAMPLE_RECEIPT, status: 'cancelled', voidedAt: '2026-06-12T09:00:00Z', voidReason: 'Recorded twice' }
+    h.payment = payment({ status: 'cancelled', receiptNumber: 'RCP-420-2606-0005', updatedAt: '2026-06-12T09:00:00Z', metadata: {}, refunds: [] })
+    render(<FinanceReceiptPage />)
+
+    expect(within(screen.getByTestId('payment-state-banner')).getByText('receiptDetail.state.voidedTitle')).toBeTruthy()
+    // The receipt itself: its line items and the PDF download.
+    expect(screen.getByText('Grade 1 Annual School Fee')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'pdf.downloadReceipt' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /void/i })).toBeNull()
+    expect(screen.queryByText('receiptDetail.state.receiptUnavailable')).toBeNull()
+  })
+
+  it('part-refunded: the receipt, the banner and the refunds', () => {
+    h.receipt = { ...SAMPLE_RECEIPT, status: 'partially_refunded', refundedAmount: 200 }
+    h.payment = payment({
+      status: 'partially_refunded',
+      receiptNumber: 'RCP-420-2606-0005',
+      updatedAt: '2026-06-12T09:00:00Z',
+      metadata: {},
+      refunds: [
+        { id: 'rf-1', paymentId: 'p', amount: 200, reason: 'Uniform returned', status: 'completed', refundedAt: '2026-06-12', createdAt: '2026-06-12' },
+      ],
+    })
+    render(<FinanceReceiptPage />)
+    expect(within(screen.getByTestId('payment-state-banner')).getByText('receiptDetail.state.partialTitle')).toBeTruthy()
+    expect(screen.getByText('Uniform returned')).toBeTruthy()
+    expect(screen.getByText('Grade 1 Annual School Fee')).toBeTruthy()
+  })
+
+  it('refunded, receipt did not load: the payment record, saying why', () => {
+    h.receipt = undefined
+    h.receiptError = { response: { status: 500 } }
+    h.payment = payment({ status: 'refunded', receiptNumber: 'RCP-1', paidAt: '2026-06-11', updatedAt: '2026-06-12', metadata: {}, refunds: [] })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.state.receiptUnavailable')).toBeTruthy()
+    expect(screen.getByText('receiptDetail.state.refundedTitle')).toBeTruthy()
+  })
+
+  it('pending: still the payment record, never a receipt', () => {
+    h.payment = payment({ status: 'pending', paidAt: null, updatedAt: '2026-06-12', metadata: {}, refunds: [] })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.state.otherTitle')).toBeTruthy()
+    expect(screen.queryByText('Grade 1 Annual School Fee')).toBeNull()
+  })
+})
+
+describe("from the payment's targets (Sprint 11 Phase 1)", () => {
+  const asha = { studentId: 'stu-a', studentName: 'Asha Thakur' }
+  const bikash = { studentId: 'stu-b', studentName: 'Bikash Thakur' }
+
+  beforeEach(() => {
+    h.invoices = {}
+    h.receipt = {
+      ...SAMPLE_RECEIPT,
+      amount: 12000,
+      lineItems: [
+        { description: 'Share 1', amount: 4100, taxAmount: 0, total: 4100 },
+        { description: 'Share 2', amount: 2500, taxAmount: 0, total: 2500 },
+        { description: 'Share 3', amount: 5400, taxAmount: 0, total: 5400 },
+      ],
+    }
+  })
+
+  it('names every share from the targets, not the receipt lines', () => {
+    h.payment = payment({
+      invoiceId: null,
+      amount: 12000,
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-a', invoiceNumber: 'INV-A', ...asha, amount: 4100 },
+        { kind: 'invoice', invoiceId: 'inv-b', invoiceNumber: 'INV-B', ...bikash, amount: 2500 },
+        { kind: 'previous_balance', ...asha, asOf: '2026-04-14', amount: 5400 },
+      ],
+    })
+    render(<FinanceReceiptPage />)
+    expect(hrefs()).toContain('/invoices/inv-a')
+    expect(hrefs()).toContain('/invoices/inv-b')
+    expect(screen.getByText('INV-A')).toBeTruthy()
+    expect(screen.getByText('INV-B')).toBeTruthy()
+    expect(screen.getAllByText('Asha Thakur').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('Bikash Thakur')).toBeTruthy()
+    expect(screen.getByText('paymentTargets.previousBalanceAsOf')).toBeTruthy()
+    expect(screen.queryByText('Share 3')).toBeNull()
+  })
+
+  it('a mixed payment (top-level invoice plus a previous balance) is an allocation', () => {
+    h.payment = payment({
+      invoiceId: 'inv-a',
+      amount: 6100,
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-a', invoiceNumber: 'INV-A', ...asha, amount: 4100 },
+        { kind: 'previous_balance', ...asha, amount: 2000 },
+      ],
+    })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.shares.title')).toBeTruthy()
+    expect(screen.getByText('recordPayment.allocation.previousBalance')).toBeTruthy()
+    expect(screen.queryByText('receiptDetail.covers.title')).toBeNull()
+  })
+
+  it('a single-invoice target shows the invoice line items', () => {
+    h.receipt = SAMPLE_RECEIPT
+    h.payment = payment({
+      invoiceId: 'inv-585',
+      targets: [{ kind: 'invoice', invoiceId: 'inv-585', invoiceNumber: 'INV-420-2605-0585', ...asha, amount: 8900 }],
+    })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('Grade 1 Annual School Fee')).toBeTruthy()
+    expect(hrefs()).toContain('/invoices/inv-585')
+  })
+
+  it('a voided previous-balance payment names its student', () => {
+    h.receipt = undefined
+    h.receiptError = { response: { status: 400 } }
+    h.payment = payment({
+      status: 'cancelled',
+      invoiceId: null,
+      amount: 800,
+      receiptNumber: 'RCP-9',
+      paidAt: '2026-06-11',
+      updatedAt: '2026-06-12T09:00:00Z',
+      metadata: {},
+      refunds: [],
+      targets: [{ kind: 'previous_balance', ...bikash, amount: 800 }],
+    })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptDetail.state.voidedTitle')).toBeTruthy()
+    expect(screen.getAllByText('Bikash Thakur').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('recordPayment.allocation.previousBalance')).toBeTruthy()
+  })
+
+  it('a refunded family payment names every student in its header', () => {
+    h.receipt = undefined
+    h.receiptError = { response: { status: 400 } }
+    h.payment = payment({
+      status: 'refunded',
+      invoiceId: null,
+      amount: 6600,
+      receiptNumber: 'RCP-10',
+      paidAt: '2026-06-11',
+      updatedAt: '2026-06-12T09:00:00Z',
+      metadata: {},
+      refunds: [],
+      targets: [
+        { kind: 'invoice', invoiceId: 'inv-a', invoiceNumber: 'INV-A', ...asha, amount: 4100 },
+        { kind: 'invoice', invoiceId: 'inv-b', invoiceNumber: 'INV-B', ...bikash, amount: 2500 },
+      ],
+    })
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('Asha Thakur, Bikash Thakur')).toBeTruthy()
+    expect(screen.getByText('INV-A')).toBeTruthy()
+    expect(screen.getByText('INV-B')).toBeTruthy()
   })
 })

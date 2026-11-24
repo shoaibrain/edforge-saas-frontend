@@ -1,8 +1,10 @@
 /**
  * People Overview — ⑧ Attention Corner (header-zone-spec §7b)
  *
- * Verifies the corner derives its signals from the live staff query:
- * - unassigned-department (warn) + no-system-access (info) appear with counts
+ * Verifies the corner derives its signals from live data:
+ * - unassigned-department (warn, from the roster) + no-system-access (info,
+ *   from the staff summary) appear with counts
+ * - Total and System access read the summary, not the loaded rows
  * - the shade lists both signals with their SABER domain tags
  * - signals auto-resolve on rerender when the underlying records heal
  * - `[]` while the query loads → quiet all-clear pill, no signal rows
@@ -14,6 +16,19 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 // ── Controlled query state (read by the hoisted hook mocks at render time) ──
 let staffData: Array<Record<string, unknown>> = []
 let staffLoading = false
+let summaryData: Record<string, unknown> | undefined
+
+function makeSummary(byAccessStatus: Partial<Record<'none' | 'invited' | 'active' | 'disabled', number>> = {}) {
+  const access = { none: 0, invited: 0, active: 0, disabled: 0, ...byAccessStatus }
+  const total = access.none + access.invited + access.active + access.disabled
+  return {
+    schoolId: 'school-1',
+    total,
+    byEmploymentStatus: { active: total, on_leave: 0, suspended: 0, terminated: 0, retired: 0, resigned: 0 },
+    byEmploymentType: { full_time: total, part_time: 0, contract: 0, temporary: 0, volunteer: 0 },
+    byAccessStatus: access,
+  }
+}
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -42,7 +57,8 @@ vi.mock('../../stores/app.store', () => ({
 }))
 
 vi.mock('../../hooks', () => ({
-  useStaffList: () => ({ items: staffData, isLoading: staffLoading }),
+  useStaffList: () => ({ items: staffData, isLoading: staffLoading, hasMore: false }),
+  useStaffSummary: () => ({ data: summaryData }),
   useModalState: () => ({
     mode: null,
     openCreate: vi.fn(),
@@ -60,9 +76,6 @@ vi.mock('../../components/staff/StaffRoleChip', () => ({
 vi.mock('../../components/staff/StaffRoleBadge', () => ({
   getRoleI18nKey: (role: string) => role,
 }))
-vi.mock('../../lib/avatar', () => ({
-  getStaffAvatar: () => '',
-}))
 
 import { Overview } from '../overview'
 
@@ -75,6 +88,7 @@ function makeStaff(overrides: Record<string, unknown>) {
     role: 'teacher',
     employmentStatus: 'active',
     userId: 'user-1',
+    accessStatus: 'active',
     departmentName: 'Science',
     createdAt: '2026-01-15T00:00:00.000Z',
     ...overrides,
@@ -85,6 +99,7 @@ beforeEach(() => {
   window.localStorage.clear()
   staffLoading = false
   staffData = []
+  summaryData = undefined
 })
 
 afterEach(cleanup)
@@ -95,8 +110,11 @@ describe('People Overview — ⑧ Attention Corner', () => {
       makeStaff({ staffId: 'st-1' }), // healthy
       makeStaff({ staffId: 'st-2', departmentName: undefined }), // → capacity warn
       makeStaff({ staffId: 'st-3', departmentName: null }), // → capacity warn
-      makeStaff({ staffId: 'st-4', userId: undefined }), // → data-quality info
+      makeStaff({ staffId: 'st-4', userId: undefined, accessStatus: 'none' }), // → data-quality info
+      makeStaff({ staffId: 'st-5', employmentStatus: 'terminated', accessStatus: 'disabled' }),
+      makeStaff({ staffId: 'st-6', accessStatus: undefined }),
     ]
+    summaryData = makeSummary({ active: 4, none: 1, disabled: 1 })
     render(<Overview />)
 
     const pill = screen.getByTestId('attention-pill')
@@ -113,7 +131,8 @@ describe('People Overview — ⑧ Attention Corner', () => {
   })
 
   it('auto-resolves signals on rerender when the records heal', () => {
-    staffData = [makeStaff({ staffId: 'st-1', departmentName: undefined, userId: undefined })]
+    staffData = [makeStaff({ staffId: 'st-1', departmentName: undefined, userId: undefined, accessStatus: 'none' })]
+    summaryData = makeSummary({ none: 1 })
     const { rerender } = render(<Overview />)
     expect(screen.getByTestId('attention-pill').textContent).toContain('need attention')
 
@@ -121,10 +140,19 @@ describe('People Overview — ⑧ Attention Corner', () => {
     // the corner derives on render, so the signals disappear without any
     // dismiss/ack interaction.
     staffData = [makeStaff({ staffId: 'st-1' })]
+    summaryData = makeSummary({ active: 1 })
     rerender(<Overview />)
     const pill = screen.getByTestId('attention-pill')
     expect(pill.textContent).toContain('All clear')
     expect(pill.textContent).not.toContain('need attention')
+  })
+
+  it('reads Total and System access from the summary, not the loaded rows', () => {
+    staffData = [makeStaff({ staffId: 'st-1' }), makeStaff({ staffId: 'st-2' })]
+    summaryData = makeSummary({ active: 14, invited: 2, none: 3, disabled: 3 })
+    render(<Overview />)
+    expect(screen.getByRole('status', { name: 'stats.totalStaff: 22' })).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'stats.systemAccess: 14' })).toBeTruthy()
   })
 
   it('emits no signals while the staff query is loading', () => {

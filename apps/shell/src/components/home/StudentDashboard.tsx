@@ -45,22 +45,22 @@ const STUDENT_LINKS = [
   {
     icon: GraduationCap,
     href: '/student-portal/grades',
-    color: '#7F77DD',
+    hue: 'violet',
   },
   {
     icon: ClipboardCheck,
     href: '/student-portal/attendance',
-    color: '#EF9F27',
+    hue: 'blue',
   },
   {
     icon: CalendarDays,
     href: '/student-portal/schedule',
-    color: '#378ADD',
+    hue: 'gold',
   },
   {
     icon: BookOpen,
     href: '/student-portal/assignments',
-    color: '#1D9E75',
+    hue: 'teal',
   },
 ]
 
@@ -120,12 +120,12 @@ export function StudentDashboard({ schoolId }: StudentDashboardProps) {
                       <div
                         // allow-presentation-style: per-link accent tint
                         className="w-8 h-8 rounded-lg flex items-center justify-center"
-                        style={{ background: `${link.color}15` }}
+                        style={{ background: `rgb(var(--crayon-${link.hue}-soft))` }}
                       >
                         <Icon
                           // allow-presentation-style: per-link accent color
                           className="w-4 h-4"
-                          style={{ color: link.color }}
+                          style={{ color: `rgb(var(--crayon-${link.hue}-ink))` }}
                         />
                       </div>
                       <div>

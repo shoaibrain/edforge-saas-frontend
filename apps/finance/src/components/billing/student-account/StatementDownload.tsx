@@ -18,11 +18,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { createPortal } from 'react-dom'
 import { DateInput, FileMark, PdfAction, cn, focusRing } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useCurrentAcademicYear, useDownloadStatementPdf } from '@edforge/finance-services'
+import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useCurrentAcademicYear, useDownloadStatementPdf } from '@edforge/finance-services'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { statementPeriods, type PeriodKey } from './statement-periods'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { periodName, periodRange } from './period-label'
+import { StatementTooLong, statementTooLong } from './StatementTooLong'
 
 export interface StatementDownloadProps {
   schoolId: string
@@ -131,6 +132,10 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
   const preset = periods.find((p) => p.key === key)
   const chosen = key === 'custom' ? { from: customFrom, to: customTo } : preset ?? periods[0]
   const invalid = !chosen.from || !chosen.to || chosen.from > chosen.to
+  // Never fetches: reads the statement the ledger already loaded for this period, if any.
+  const loaded = useAccountStatement(schoolId, accountId, { from: chosen.from, to: chosen.to }, { enabled: false })
+  const tooLong = statementTooLong(chosen, download, loaded.data?.lines.length, STATEMENT_PDF_MAX_LINES)
+  const blocked = invalid || !!tooLong
 
   // With Dates chosen, the two date fields show the range themselves.
   const caption =
@@ -158,7 +163,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
   }
 
   const submit = () => {
-    if (invalid || download.isPending) return
+    if (blocked || download.isPending) return
     download.mutate(
       { schoolId, accountId, from: chosen.from, to: chosen.to, studentName },
       { onSuccess: () => close(true) },
@@ -227,23 +232,33 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
               <button
                 type="button"
                 onClick={submit}
-                aria-disabled={invalid || download.isPending || undefined}
+                aria-disabled={blocked || download.isPending || undefined}
                 aria-busy={download.isPending || undefined}
                 title={reversed ? t('studentAccount.statement.invalidPeriod') : undefined}
                 className={cn(
                   'group/file ml-auto inline-flex h-9 min-w-32 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[rgb(var(--text-primary))] pl-2 pr-3 text-sm font-semibold text-[rgb(var(--background-secondary))] transition-opacity hover:opacity-90',
                   focusRing,
-                  (invalid || download.isPending) && 'cursor-not-allowed opacity-60 hover:opacity-60',
+                  (blocked || download.isPending) && 'cursor-not-allowed opacity-60 hover:opacity-60',
                 )}
               >
                 <FileMark
                   state={download.isPending ? 'busy' : 'rest'}
-                  inert={invalid}
+                  inert={blocked}
                   className="bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]"
                 />
                 {download.isPending ? t('studentAccount.statementPicker.preparing') : t('studentAccount.statementPicker.download')}
               </button>
             </div>
+
+            {tooLong && (
+              // w-0 min-w-full: wrap to the bar's width rather than widen it.
+              <StatementTooLong
+                {...tooLong}
+                presets={periods.map((p) => p.key).filter((k) => k !== key && k !== 'all')}
+                onChoose={setKey}
+                className="w-0 min-w-full"
+              />
+            )}
 
             {key === 'custom' && (
               <div className="flex items-center gap-1.5 px-0.5 pb-0.5">

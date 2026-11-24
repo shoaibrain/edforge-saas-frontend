@@ -8,7 +8,11 @@
  *     backend tolerance), every member allocated
  *   - per_student: a strictly-positive line for EVERY (member × covered
  *     feeType) pair — the F1 completeness invariant — capped at 300 lines
- *   - ≤30 students, ≥1 covered fee type, strict effectiveFrom < effectiveTo
+ *   - ≤30 students, ≥1 covered fee type
+ *   - the AG-D8 date rules: both dates convert to BS, effectiveFrom <
+ *     effectiveTo, a term of at most 400 days, a term that has not already
+ *     ended; a date more than 2 years from today is a warning the operator
+ *     acknowledges (sent as `acknowledgeDateWarning`)
  */
 
 import type {
@@ -18,7 +22,16 @@ import type {
   FeeType,
   FeeFrequency,
 } from '@edforge/types'
+import {
+  agreementDateRefusal,
+  agreementDateWarnings,
+  AGREEMENT_MAX_TERM_DAYS,
+} from '@aibrains/shared-types'
+import { toBSString } from '@edforge/date-utils'
+import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { parseAmountInput } from '../../../utils/amount'
+import { formatDate } from '../../../utils/format-date'
+import { AGREEMENT_DATE_REFUSAL_KEYS } from '../../../lib/agreement-errors'
 
 /** Max students an agreement may cover (backend invariant). */
 export const MAX_AGREEMENT_STUDENTS = 30
@@ -31,19 +44,11 @@ export const MAX_PAYER_NAME_LENGTH = 120
 export const MAX_PAYER_PHONE_LENGTH = 20
 export const MAX_NOTES_LENGTH = 500
 
-/** The backend feeFrequencyEnum, monthly-first for the operator default. */
-export const BILLING_FREQUENCIES: FeeFrequency[] = [
-  'monthly',
-  'quarterly',
-  'annual',
-  'one_time',
-]
-
-export type WizardStep = 0 | 1 | 2
-
 export interface WizardMember {
   studentId: string
   studentName: string
+  gradeLevel?: string
+  studentNumber?: string
 }
 
 export interface WizardState {
@@ -54,6 +59,8 @@ export interface WizardState {
   payerPhone: string
   payerEmail: string
   members: WizardMember[]
+  /** The linked family's name, for the suggested title; not sent. */
+  familyName?: string
   // Step 2 — terms
   agreementType: AgreementType
   coveredFeeTypes: FeeType[]
@@ -70,6 +77,8 @@ export interface WizardState {
   effectiveFrom: string
   effectiveTo: string
   notes: string
+  /** The operator acknowledged the far-from-today date warning. */
+  acknowledgeDateWarning: boolean
 }
 
 export function initialWizardState(): WizardState {
@@ -89,6 +98,7 @@ export function initialWizardState(): WizardState {
     effectiveFrom: '',
     effectiveTo: '',
     notes: '',
+    acknowledgeDateWarning: false,
   }
 }
 
@@ -152,16 +162,74 @@ export function validateStep1(state: WizardState): StepValidation {
   return { ok: errors.length === 0, errors }
 }
 
-export function validateStep2(state: WizardState): StepValidation {
+const DAY_MS = 86_400_000
+
+/** A real `YYYY-MM-DD` calendar day as its UTC midnight; undefined otherwise. */
+function utcDay(iso: string): number | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined
+  const [y, m, d] = iso.split('-').map(Number)
+  const t = Date.UTC(y, m - 1, d)
+  const back = new Date(t)
+  return back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d
+    ? t
+    : undefined
+}
+
+/** A term's length with both ends counted, as the backend's `termDays`. */
+export function termDays(from: string, to: string): number {
+  return (utcDay(to)! - utcDay(from)!) / DAY_MS + 1
+}
+
+/** An agreement date in both calendars, whatever the school's calendar: "AD … · BS …". */
+export function agreementDateEcho(
+  t: (key: string, params?: Record<string, unknown>) => string,
+  iso: string,
+  settings: ResolvedSettings,
+): string {
+  const ad = formatDate(iso, settings)
+  const bs = toBSString(iso)
+  return bs
+    ? t('agreement.wizard.terms.dateEcho', { ad, bs })
+    : t('agreement.wizard.terms.dateEchoOutOfRange', { ad, marker: t('dates.outsideBsRange') })
+}
+
+/** Whether either entered date is more than AGREEMENT_DATE_WARNING_YEARS from the school's today. */
+export function dateWarningApplies(state: WizardState, today: string): boolean {
+  return agreementDateWarnings(state, today).some((w) => w.date !== '')
+}
+
+/** The first AG-D8 hard date rule the term breaks, as an i18n key, in the backend's order. */
+export function validateAgreementDates(
+  state: Pick<WizardState, 'effectiveFrom' | 'effectiveTo'>,
+  today: string,
+): StepValidation['errors'] {
+  const { effectiveFrom, effectiveTo } = state
+  if (!effectiveFrom || !effectiveTo) return [{ key: 'agreement.wizard.validation.datesRequired' }]
+  const refusal = agreementDateRefusal({ effectiveFrom, effectiveTo }, today)
+  if (!refusal) return []
+  const key = AGREEMENT_DATE_REFUSAL_KEYS[refusal.code]
+  return refusal.code === 'AGREEMENT_TERM_TOO_LONG'
+    ? [{ key, params: { max: AGREEMENT_MAX_TERM_DAYS } }]
+    : [{ key }]
+}
+
+/**
+ * `today` is the school's calendar day. `serverDateWarning` is set when the
+ * backend asked for the date acknowledgement the client did not foresee.
+ */
+export function validateStep2(
+  state: WizardState,
+  today: string,
+  serverDateWarning = false,
+): StepValidation {
   const errors: StepValidation['errors'] = []
 
   if (state.coveredFeeTypes.length === 0)
     errors.push({ key: 'agreement.wizard.validation.feeTypesRequired' })
 
-  if (!state.effectiveFrom || !state.effectiveTo)
-    errors.push({ key: 'agreement.wizard.validation.datesRequired' })
-  else if (state.effectiveTo <= state.effectiveFrom)
-    errors.push({ key: 'agreement.wizard.validation.dateOrder' })
+  errors.push(...validateAgreementDates(state, today))
+  if ((serverDateWarning || dateWarningApplies(state, today)) && !state.acknowledgeDateWarning)
+    errors.push({ key: 'agreement.wizard.validation.dateWarningUnacknowledged' })
 
   if (state.agreementType === 'fixed_total') {
     const total = parseAmount(state.totalAmount)
@@ -261,5 +329,14 @@ export function buildCreateDto(
     effectiveTo: state.effectiveTo,
     ...(state.notes.trim() ? { notes: state.notes.trim() } : {}),
     ...(state.familyId.trim() ? { familyId: state.familyId.trim() } : {}),
+    ...(state.acknowledgeDateWarning ? { acknowledgeDateWarning: true } : {}),
   }
+}
+
+/** "Chaudhary family 2083/84" for a linked family, one student's name for one student; nothing to guess otherwise. */
+export function suggestTitle(members: WizardMember[], yearName?: string, familyName?: string): string {
+  if (members.length === 0) return ''
+  const family = familyName && (/\bfamily\b/i.test(familyName) ? familyName : `${familyName} family`)
+  const base = family || (members.length === 1 ? members[0].studentName : '')
+  return base ? [base, yearName].filter(Boolean).join(' ') : ''
 }

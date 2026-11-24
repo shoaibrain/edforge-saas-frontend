@@ -9,8 +9,6 @@ export type {
   UsePaginatedQueryResult,
 } from './usePaginatedQuery'
 
-export { useDebounce } from './useDebounce'
-
 export { useModalState } from './useModalState'
 export type {
   ModalMode,
@@ -21,6 +19,7 @@ export type {
 export {
   staffKeys,
   useStaffList,
+  useStaffSummary,
   useStaffDetail,
   useStaffAssignments,
   useStaffEmploymentHistory,
@@ -55,3 +54,5 @@ export type { School, UseSchoolsResult } from './useSchools'
 
 export { useCurrentAcademicYear } from './useAcademicYear'
 export type { AcademicYear } from './useAcademicYear'
+
+export { useSchoolEnrolledTotal } from './useSchoolEnrollment'

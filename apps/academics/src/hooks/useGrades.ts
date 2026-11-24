@@ -4,6 +4,8 @@
  * React Query hooks for grading policies, grade recording, and gradebook.
  */
 
+import { i18n } from '@edforge/i18n'
+import { policyErrorMessage, isPolicyDefaultConflict } from '../lib/school/policy-errors'
 import {
   useQuery,
   useQueries,
@@ -32,8 +34,6 @@ import {
   type StudentGradesResponse,
   type BulkFinalizeParams,
   type BulkFinalizeResponse,
-  getGradeOverview,
-  type GradeOverviewResponse,
 } from '../services/academics.service'
 
 // ============================================================================
@@ -78,22 +78,7 @@ export function useGradingPolicy(policyId: string, schoolId: string, enabled = t
   })
 }
 
-// ============================================================================
-// GRADE OVERVIEW
-// ============================================================================
-
-export function useGradeOverview(
-  schoolId: string,
-  academicYearId: string,
-  enabled = true
-) {
-  return useQuery<GradeOverviewResponse, Error>({
-    queryKey: gradeKeys.overview(schoolId, academicYearId),
-    queryFn: () => getGradeOverview({ schoolId, academicYearId }),
-    enabled: enabled && !!schoolId && !!academicYearId,
-    staleTime: 60 * 1000,
-  })
-}
+const academicsT = (key: string, options?: Record<string, unknown>): string => String(i18n.t(`academics:${key}`, options))
 
 export function useCreateGradingPolicy() {
   const queryClient = useQueryClient()
@@ -106,9 +91,9 @@ export function useCreateGradingPolicy() {
       })
       toast.success('Grading policy created successfully')
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+    onError: (error, variables) => {
+      toast.error(policyErrorMessage(error, academicsT))
+      if (isPolicyDefaultConflict(error)) queryClient.invalidateQueries({ queryKey: gradeKeys.policyList(variables.schoolId) })
     },
   })
 }
@@ -133,9 +118,9 @@ export function useUpdateGradingPolicy() {
       )
       toast.success('Grading policy updated successfully')
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+    onError: (error, variables) => {
+      toast.error(policyErrorMessage(error, academicsT))
+      if (isPolicyDefaultConflict(error)) queryClient.invalidateQueries({ queryKey: gradeKeys.policyList(variables.schoolId) })
     },
   })
 }

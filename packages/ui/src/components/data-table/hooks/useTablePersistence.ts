@@ -56,6 +56,12 @@ export function readPersistedTableState(
   return readKey(tableId)
 }
 
+/** Immediate write of a table's persisted state. No-op when `tableId` is empty. */
+export function writePersistedTableState(tableId: string, value: PersistedTableState): void {
+  if (!tableId) return
+  writeKey(tableId, value)
+}
+
 /**
  * Debounced writer hook. Whenever `value` changes the hook schedules a single
  * write on the next animation frame, coalescing rapid bursts (e.g. typing in

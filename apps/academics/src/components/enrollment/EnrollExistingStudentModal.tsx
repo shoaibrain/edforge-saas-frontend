@@ -28,6 +28,7 @@ import { parseApiError } from '../../services/academics.service'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // TYPES
@@ -106,7 +107,7 @@ export function EnrollExistingStudentModal({
     resolver: zodResolver(enrollFormSchema),
     defaultValues: {
       academicYearId: '',
-      enrollmentDate: new Date().toISOString().split('T')[0],
+      enrollmentDate: schoolToday(),
       gradeLevel: student.currentGradeLevel || '',
       enrollmentType: 'new',
       entryTypeDescriptor: '',
@@ -120,7 +121,7 @@ export function EnrollExistingStudentModal({
     if (open) {
       reset({
         academicYearId: activeYears.length === 1 ? activeYears[0].yearId : '',
-        enrollmentDate: new Date().toISOString().split('T')[0],
+        enrollmentDate: schoolToday(),
         gradeLevel: student.currentGradeLevel || '',
         enrollmentType: 'new',
         entryTypeDescriptor: '',
@@ -168,13 +169,11 @@ export function EnrollExistingStudentModal({
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)
-      if (parsed.statusCode === 409) {
+      if (parsed.code === 'ENROLLMENT_CHANGED' || parsed.code === 'STUDENT_CHANGED') {
+        setError('academicYearId', { message: parsed.message })
+      } else if (parsed.statusCode === 409) {
         setError('academicYearId', {
           message: 'Student is already enrolled for this academic year',
-        })
-      } else if (parsed.message?.includes('active')) {
-        setError('academicYearId', {
-          message: 'Academic year must be active before enrolling students',
         })
       } else if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {

@@ -5,6 +5,7 @@
  * Follows the same pattern as useCourses.ts.
  */
 
+import { useEffect } from 'react'
 import {
   useQuery,
   useQueries,
@@ -21,6 +22,7 @@ import {
   updateSection,
   deleteSection,
   getSectionRoster,
+  getStudentSections,
   enrollStudentInSection,
   removeStudentFromSection,
   parseApiError,
@@ -28,6 +30,7 @@ import {
   type SectionResponseDto,
   type SectionListResponseDto,
   type SectionRosterResponseDto,
+  type StudentSectionResponseDto,
   type CreateSectionDto,
   type UpdateSectionDto,
 } from '../services/academics.service'
@@ -44,6 +47,7 @@ export const sectionKeys = {
   detail: (id: string) => [...sectionKeys.details(), id] as const,
   rosters: () => [...sectionKeys.all, 'roster'] as const,
   roster: (id: string) => [...sectionKeys.rosters(), id] as const,
+  forStudent: (studentId: string, academicYearId: string) => [...sectionKeys.all, 'student', studentId, academicYearId] as const,
 }
 
 // ============================================================================
@@ -84,6 +88,27 @@ export function useSections({
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
+}
+
+/**
+ * Every live classroom of a school in one academic year, all pages. The
+ * classroom form reads it for identifier, clash and load checks.
+ */
+export function useAllSchoolSections(
+  schoolId: string,
+  academicYearId: string | undefined,
+): { sections: SectionResponseDto[]; isLoading: boolean } {
+  const query = useSections({
+    schoolId,
+    filters: { academicYearId, isActive: true },
+    limit: 200,
+    enabled: !!academicYearId,
+  })
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  return { sections: flattenSectionPages(query.data), isLoading: query.isLoading || !!hasNextPage }
 }
 
 /**
@@ -154,6 +179,26 @@ export function useSectionRoster({
   })
 }
 
+/** The classrooms a student is in this academic year. */
+export function useStudentSections({
+  studentId,
+  schoolId,
+  academicYearId,
+  enabled = true,
+}: {
+  studentId: string
+  schoolId: string
+  academicYearId: string
+  enabled?: boolean
+}) {
+  return useQuery<StudentSectionResponseDto[], Error>({
+    queryKey: sectionKeys.forStudent(studentId, academicYearId),
+    queryFn: () => getStudentSections(studentId, schoolId, academicYearId),
+    enabled: enabled && !!studentId && !!schoolId && !!academicYearId,
+    staleTime: 2 * 60 * 1000,
+  })
+}
+
 // ============================================================================
 // CREATE SECTION
 // ============================================================================
@@ -212,7 +257,7 @@ export function useDeleteSection() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
       queryClient.removeQueries({ queryKey: sectionKeys.detail(variables.sectionId) })
-      toast.success('Section deactivated successfully')
+      toast.success('Classroom deleted')
     },
     onError: (error) => {
       const parsed = parseApiError(error)
@@ -243,12 +288,10 @@ export function useEnrollStudent() {
         queryKey: sectionKeys.detail(variables.sectionId),
       })
       queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
-      toast.success('Student enrolled successfully')
+      // A student's classrooms show in the student list and profile.
+      queryClient.invalidateQueries({ queryKey: ['students'] })
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
-    },
+    // Callers report the outcome: they add students one at a time and summarise.
   })
 }
 

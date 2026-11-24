@@ -4,6 +4,7 @@
  * Axios-based HTTP client with automatic Cognito JWT token injection.
  */
 
+import { isSigningOut, onUnauthorized } from '@edforge/auth'
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
@@ -69,32 +70,18 @@ api.interceptors.request.use(
 // RESPONSE INTERCEPTOR
 // ============================================================================
 
-let isRedirecting = false
-
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const status = error.response?.status
 
-    // Handle authentication errors
-    if (status === 401 && !isRedirecting) {
-      if (window.location.pathname === '/login') {
-        return Promise.reject(error)
-      }
-
-      isRedirecting = true
-      console.warn('[Academics API] Authentication error - redirecting to login')
-
-      // Shell will handle the actual cleanup on re-init
-      window.location.href = '/login'
-
-      setTimeout(() => {
-        isRedirecting = false
-      }, 2000)
+    if (status === 401) {
+      await onUnauthorized(error)
+      return Promise.reject(error)
     }
 
     // Handle authorization errors
-    if (status === 403 && !isRedirecting) {
+    if (status === 403 && !isSigningOut()) {
       const errorData = error.response?.data as Record<string, unknown> | undefined
       const message = (errorData?.message as string) || 'You don\'t have permission to perform this action'
       const method = error.config?.method?.toUpperCase()
@@ -225,10 +212,11 @@ export async function apiPatch<T, B = unknown>(url: string, body?: B): Promise<T
   }
 }
 
-export async function apiDelete<T>(url: string): Promise<T> {
+/** `body` goes as the DELETE request body (axios `data`), e.g. a roster drop's `{ reason, endDate }`. */
+export async function apiDelete<T>(url: string, body?: unknown): Promise<T> {
   const start = performance.now()
   try {
-    const response = await api.delete<T>(url)
+    const response = await api.delete<T>(url, body === undefined ? undefined : { data: body })
     if (DEBUG) {
       console.debug('[Academics API] DELETE', url, {
         status: response.status,

@@ -6,10 +6,12 @@
  * presets · Role facet · Export CSV) and ⑨ SelectionContextBar
  * (Export selected · Delete selected).
  *
- * Corner signals + StatBand derive from an UNFILTERED staff query (the same
- * hook the People Overview uses, so the ids/acks mean the same thing on both
- * pages and the KPIs don't churn while searching/filtering); the table runs
- * on the filtered, cursor-paginated query.
+ * StatBand counts come from `GET /staff/summary` (the school's whole staff,
+ * not the loaded page). Teachers, Support and the unassigned-department
+ * signal have no summary field, so they count the UNFILTERED roster (the
+ * People Overview's query). The table runs `useStaffList` with the search and
+ * filters; with none applied its key is the roster's, so one request serves
+ * both.
  */
 
 import { useMemo, useState } from 'react'
@@ -19,6 +21,7 @@ import { toast } from 'sonner'
 import { Download, Trash2, UserPlus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import {
+  Avatar,
   AttentionCorner,
   AttentionCornerPill,
   AttentionCornerShade,
@@ -35,16 +38,18 @@ import {
   type SelectOption,
   type Signal,
   type StatMetric,
+  useServerSearch,
 } from '@edforge/ui'
+import { avatarUrl } from '@edforge/ui/avatar'
 import type { RowSelectionState } from '@tanstack/react-table'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import type { StaffRole, EmploymentStatus } from '@aibrains/shared-types'
 import { usePermission } from '@edforge/abac'
+import { csvCell } from '@edforge/ui/csv'
 import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
 
-import { usePaginatedQuery, useDebounce, useModalState, useStaffList } from '../hooks'
+import { staffKeys, useModalState, useStaffList, useStaffSummary } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
-import { getStaffAvatar } from '../lib/avatar'
 import {
   BulkDeleteStaffModal,
   CreateUserModal,
@@ -101,7 +106,7 @@ function exportStaffCsv(rows: StaffResponseDto[], t: Translate) {
     s.hireDate ? new Date(s.hireDate).toLocaleDateString() : '',
   ])
   const csvContent = [headers, ...body]
-    .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(','))
+    .map((r) => r.map(csvCell).join(','))
     .join('\n')
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
@@ -127,9 +132,8 @@ export default function StaffPage() {
   const canEdit = usePermission('edit', 'staff')
   const canDelete = usePermission('delete', 'staff')
 
-  // Search state with debounce
-  const [search, setSearch] = useState('')
-  const debouncedSearch = useDebounce(search, 300)
+  // Server search: debounced, in the URL (?q=)
+  const search = useServerSearch('people.staff')
 
   // Filter state
   const [filters, setFilters] = useState<StaffFilters>({})
@@ -164,7 +168,11 @@ export default function StaffPage() {
   // Modal state management
   const modal = useModalState<StaffResponseDto>()
 
-  // Filtered, cursor-paginated table data
+  const listFilters = {
+    ...(schoolId ? { schoolId } : {}),
+    ...(search.search ? { search: search.search } : {}),
+    ...filters,
+  }
   const {
     items: staffMembers,
     isLoading,
@@ -173,27 +181,15 @@ export default function StaffPage() {
     hasMore,
     isFetchingNextPage,
     loadMore,
-  } = usePaginatedQuery<StaffResponseDto>({
-    queryKey: ['staff', schoolId, debouncedSearch, filters],
-    queryFn: ({ limit, cursor }) =>
-      staffService.listStaff({
-        limit,
-        cursor,
-        search: debouncedSearch || undefined,
-        schoolId: schoolId || undefined,
-        ...filters,
-      }),
-    limit: 20,
-  })
+    partial,
+  } = useStaffList(listFilters)
 
-  const staffQueryKey = ['staff', schoolId, debouncedSearch, filters]
+  const staffQueryKey = staffKeys.list(listFilters)
 
-  // Unfiltered roster — feeds the ⑧ corner signals and the StatBand so they
-  // stay stable under search/role filters and match the Overview's numbers
-  // (same hook + key as overview.tsx → TanStack shares the cache entry).
-  const { items: allStaff, isLoading: rosterLoading } = useStaffList(
+  const { items: allStaff, isLoading: rosterLoading, hasMore: rosterHasMore } = useStaffList(
     schoolId ? { schoolId } : undefined,
   )
+  const { data: summary } = useStaffSummary(schoolId)
 
   // Optimistic delete mutation (single-row flow via the drawer)
   const deleteMutation = useMutation({
@@ -234,79 +230,79 @@ export default function StaffPage() {
     await deleteMutation.mutateAsync(modal.data.staffId)
   }
 
-  // Roster stats (unfiltered — StatBand + corner)
   const stats = useMemo(() => {
     const teachers = allStaff.filter((s) => s.role === 'teacher').length
     const support = allStaff.filter(
       (s) => s.role === 'support_staff' || s.role === 'admin_staff' || s.role === 'it_staff',
     ).length
-    const withAccess = allStaff.filter((s) => !!s.userId).length
     return {
-      total: allStaff.length,
       teachers,
       support,
-      withAccess,
-      noAccess: allStaff.length - withAccess,
       unassigned: allStaff.filter((s) => !s.departmentName).length,
     }
   }, [allStaff])
+  const more = rosterHasMore ? '+' : ''
+  const noAccess = summary?.byAccessStatus.none ?? 0
+  const activeStaff = summary?.byEmploymentStatus.active ?? 0
 
   // ── ⑧ Attention Corner signals (spec §7b) — same ids as the Overview so
   // acknowledgements roam between the two pages. No `fix` link: this page IS
   // the fixing surface.
   const { acked, ack, unack } = useSignalAcks()
   const signals: Signal[] = []
-  if (!rosterLoading) {
-    if (stats.unassigned > 0) {
-      signals.push({
-        id: 'people.unassignedDepartment',
-        severity: 'warn',
-        domain: t('headerZone.domains.capacity'),
-        title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
-        description: t('overview.signals.unassignedDescription'),
-      })
-    }
-    if (stats.noAccess > 0) {
-      signals.push({
-        id: 'people.noSystemAccess',
-        severity: 'info',
-        domain: t('headerZone.domains.dataQuality'),
-        title: t('overview.signals.noAccessTitle', { count: stats.noAccess }),
-        description: t('overview.signals.noAccessDescription'),
-      })
-    }
+  if (!rosterLoading && stats.unassigned > 0) {
+    signals.push({
+      id: 'people.unassignedDepartment',
+      severity: 'warn',
+      domain: t('headerZone.domains.capacity'),
+      title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
+      description: t('overview.signals.unassignedDescription'),
+    })
+  }
+  if (noAccess > 0) {
+    signals.push({
+      id: 'people.noSystemAccess',
+      severity: 'info',
+      domain: t('headerZone.domains.dataQuality'),
+      title: t('overview.signals.noAccessTitle', { count: noAccess }),
+      description: t('overview.signals.noAccessDescription'),
+    })
   }
 
   // ── StatBand metrics (calm; mirror the Overview's signatures) ────────────
   const metrics: StatMetric[] = [
     {
       label: t('stats.totalStaff'),
-      value: rosterLoading ? '—' : String(stats.total),
+      value: summary ? String(summary.total) : '—',
       iconSignature: 'people',
       state: 'normal',
       primary: true,
-      sub: t('stats.tags.allActive'),
+      sub: summary
+        ? activeStaff === summary.total
+          ? t('stats.tags.allActive')
+          : t('stats.tags.activeCount', { count: activeStaff })
+        : undefined,
     },
     {
       label: t('stats.teachers'),
-      value: rosterLoading ? '—' : String(stats.teachers),
+      value: rosterLoading ? '—' : `${stats.teachers}${more}`,
       iconSignature: 'academics',
       state: 'normal',
       sub: t('stats.tags.active'),
     },
     {
       label: t('stats.supportStaff'),
-      value: rosterLoading ? '—' : String(stats.support),
+      value: rosterLoading ? '—' : `${stats.support}${more}`,
       iconSignature: 'staff',
       state: stats.support > 0 ? 'normal' : 'muted',
       sub: stats.support > 0 ? t('stats.tags.active') : t('stats.tags.noneYet'),
     },
     {
       label: t('stats.systemAccess'),
-      value: rosterLoading ? '—' : String(stats.withAccess),
+      value: summary ? String(summary.byAccessStatus.active) : '—',
       iconSignature: 'security',
       state: 'normal',
-      sub: t('stats.tags.noAccess', { count: stats.noAccess }),
+      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : undefined,
     },
   ]
 
@@ -364,10 +360,12 @@ export default function StaffPage() {
       peek={
         singleSelected ? (
           <div className="flex min-w-0 items-center gap-2.5">
-            <img
-              src={getStaffAvatar(singleSelected.staffId)}
-              alt=""
-              className="h-8 w-8 flex-shrink-0 rounded-full object-cover"
+            <Avatar
+              name={`${singleSelected.firstName} ${singleSelected.lastSurname}`}
+              src={avatarUrl('staff', singleSelected.staffId)}
+              size="sm"
+              className="flex-shrink-0"
+              aria-hidden
             />
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">
@@ -490,8 +488,7 @@ export default function StaffPage() {
         onAddStaff={canCreate ? () => navigate({ to: '/staff/new' }) : undefined}
         onViewStaff={handleViewStaff}
         searchPlaceholder={t('staffDirectory.searchPlaceholder')}
-        searchValue={search}
-        onSearchChange={setSearch}
+        {...search.tableProps}
         presets={(['all', 'teacher', 'principal', 'support'] as QuickFilter[]).map((chip) => ({
           value: chip,
           label: t(`quickFilters.${chip}`),
@@ -531,6 +528,7 @@ export default function StaffPage() {
         hasMore={hasMore}
         isFetchingMore={isFetchingNextPage}
         onLoadMore={loadMore}
+        partial={partial}
         selectionBar={selectionBar}
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}

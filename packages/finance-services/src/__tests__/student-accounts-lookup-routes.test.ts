@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
  * `getStudentAccounts({ studentId })` is how the Academics opening-balance
  * editor resolves a student's account. It previously searched by name and
  * narrowed the returned page client-side, which silently failed above one
- * page of accounts — the backend applies `searchTerm` only to the rows it
+ * page of accounts — the backend then applied its name filter only to the rows it
  * already fetched, so a student outside the alphabetically-first page came
  * back empty and the editor hid itself. The backend answers `studentId`
  * with a single keyed GetItem, so this test pins that the param actually
@@ -42,12 +42,12 @@ describe('student-account read route shapes', () => {
     )
   })
 
-  it('getStudentAccounts still supports searchTerm for browsing', async () => {
-    await getStudentAccounts(SCHOOL, { searchTerm: 'THAKUR' })
+  it('getStudentAccounts sends a name search as `search`', async () => {
+    await getStudentAccounts(SCHOOL, { search: 'THAKUR' })
 
     expect(mockApiGet).toHaveBeenCalledWith(
       `/finance/schools/${SCHOOL}/student-accounts`,
-      expect.objectContaining({ searchTerm: 'THAKUR' }),
+      expect.objectContaining({ search: 'THAKUR' }),
     )
   })
 
