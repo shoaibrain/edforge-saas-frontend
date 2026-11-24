@@ -6,7 +6,7 @@
  * implementation.
  */
 import type { CreateStudentDto } from '@aibrains/shared-types'
-import type { AdmissionBody, AdmissionEnrollment, AdmissionFamily } from '../../types/wave1'
+import type { AdmissionBody, AdmissionEnrollment, AdmissionFamily, SharedContactMember } from '../../types/wave1'
 import { gradeNumber } from './curriculum'
 import { ageOn, normalizeName, statusGroup, type FamilyRef, type GuardianLike, type StudentLike } from './students'
 
@@ -267,6 +267,25 @@ export function guardiansFromSibling(guardians: readonly (GuardianLike & { phone
     askPhone: !g.phone,
     include: true,
   }))
+}
+
+/**
+ * The new child's guardian rows that are their sibling's guardians carried
+ * over (same name and relationship), each pair to link as one person. Rows
+ * without an id can't be linked.
+ */
+export function sharedGuardianPairs(sibling: { studentId: string; guardians?: readonly GuardianLike[] | null }, child: { studentId: string; guardians?: readonly GuardianLike[] | null }): SharedContactMember[][] {
+  const key = (g: GuardianLike) => `${g.relationship}|${normalizeName(`${g.firstName} ${g.lastName}`)}`
+  const used = new Set<string>()
+  const out: SharedContactMember[][] = []
+  for (const g of child.guardians ?? []) {
+    if (!g.guardianId) continue
+    const twin = (sibling.guardians ?? []).find((s) => s.guardianId && !used.has(s.guardianId) && key(s) === key(g))
+    if (!twin?.guardianId) continue
+    used.add(twin.guardianId)
+    out.push([{ studentId: sibling.studentId, guardianId: twin.guardianId }, { studentId: child.studentId, guardianId: g.guardianId }])
+  }
+  return out
 }
 
 /** Father's and mother's names from the family's guardians, for the official-return fields. */

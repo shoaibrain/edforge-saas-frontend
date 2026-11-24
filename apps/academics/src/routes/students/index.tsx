@@ -1,7 +1,8 @@
 /**
  * Students module (/students): the school's students (the default tab), its
- * families (?tab=families) and every movement in and out this year
- * (?tab=enrollments), in components/school/students.
+ * families (?tab=families), the guardian directory (?tab=guardians) and every
+ * movement in and out this year (?tab=enrollments), in
+ * components/school/students.
  */
 
 import { useCallback } from 'react'
@@ -15,6 +16,7 @@ import { useAcademicsI18n } from '../../lib/i18n'
 import { StudentsTab } from '../../components/school/students/StudentsTab'
 import { EnrollmentsTab } from '../../components/school/students/EnrollmentsTab'
 import { FamiliesTab } from '../../components/school/students/FamiliesTab'
+import { GuardiansTab } from '../../components/school/students/GuardiansTab'
 import { useFamilies } from '../../hooks/useFamily'
 import type { StudentsModuleSearch } from '../../lib/school/students-search'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
@@ -60,6 +62,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const tabs = [
     { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: enrolled.total ?? undefined },
     { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items.length || undefined },
+    { id: 'guardians', label: <span className="inline-flex items-center gap-1.5">{t('school.students.guardians.tab')}</span> },
     { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending.data || undefined },
   ]
 
@@ -85,7 +88,7 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
           </div>
         )}
       </div>
-      <div className="min-h-128 p-6" role="tabpanel" aria-label={active === 'enrollments' ? t('school.students.enrollments.tab') : active === 'families' ? t('school.students.families.tab') : t('school.students.tab')}>
+      <div className="min-h-128 p-6" role="tabpanel" aria-label={active === 'students' ? t('school.students.tab') : t(`school.students.${active}.tab`)}>
         <AnimatePresence mode="wait">
           <motion.div key={active} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }}>
             {active === 'enrollments' ? (
@@ -95,6 +98,10 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
             ) : active === 'families' ? (
               <TabErrorBoundary tabName={t('school.students.families.tab')}>
                 <FamiliesTab />
+              </TabErrorBoundary>
+            ) : active === 'guardians' ? (
+              <TabErrorBoundary tabName={t('school.students.guardians.tab')}>
+                <GuardiansTab />
               </TabErrorBoundary>
             ) : (
               <TabErrorBoundary tabName={t('school.students.tab')}>

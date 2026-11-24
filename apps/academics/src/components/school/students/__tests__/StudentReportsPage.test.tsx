@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import type * as UI from '@edforge/ui'
@@ -13,7 +13,7 @@ const preflight = vi.fn()
 const getDownload = vi.fn()
 const transition = vi.fn()
 const download = vi.fn()
-const pending = vi.fn()
+const apiGet = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search: s, ...rest }: { children: ReactNode; to: string; search?: Record<string, string> }) => (
@@ -28,7 +28,7 @@ vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => pending(...a) }))
+vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('../../../../lib/school/classrooms', () => ({ downloadCsv: (...a: unknown[]) => download(...a) }))
 vi.mock('../../YearChip', () => ({ YearChip: () => <span>year chip</span> }))
 vi.mock('../../../reports/government-reports.helpers', () => ({ triggerBrowserDownload: vi.fn() }))
@@ -56,7 +56,7 @@ vi.mock('../useStudentsData', () => ({
   useStudentsData: () => ({
     today: '2026-11-18',
     students: [
-      { studentId: '1', firstName: 'Asha', lastName: 'Rai', currentGradeLevel: '10', status: 'active', studentNumber: 'S-1', gender: 'female', guardians: [{ firstName: 'Dil', lastName: 'Rai', relationship: 'mother' }] },
+      { studentId: '1', firstName: 'Asha', lastName: 'Rai', currentGradeLevel: '10', status: 'active', studentNumber: 'S-1', gender: 'female', guardians: [{ guardianId: 'g1', firstName: 'Dil', lastName: 'Rai', relationship: 'mother', hasPhone: true }, { guardianId: 'g2', firstName: 'Om', lastName: 'Rai', relationship: 'father', hasPhone: false }] },
       { studentId: '2', firstName: 'Zz', lastName: 'Costredesign', currentGradeLevel: '2', status: 'active', studentNumber: 'S-2' },
       { studentId: '3', firstName: 'Kiran', lastName: 'Lama', currentGradeLevel: '5', status: 'pending' },
     ],
@@ -69,7 +69,7 @@ vi.mock('../useStudentsData', () => ({
 beforeEach(() => {
   archetype = 'PABSON'
   snapshots = []
-  for (const m of [create, preflight, getDownload, transition, download, pending, movementsAsked]) m.mockReset()
+  for (const m of [create, preflight, getDownload, transition, download, apiGet, movementsAsked]) m.mockReset()
   moves = { items: [], counts: null, isLoading: false, error: null }
   create.mockResolvedValue({ snapshotId: 'new' })
 })
@@ -119,9 +119,45 @@ describe('StudentReportsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Make lists' }))
     await user.click(within(screen.getByRole('region', { name: 'Class lists' })).getByRole('button', { name: 'Download' }))
     expect(download.mock.calls[0][0].split('\n')).toEqual(['Grade,Student,Student ID,Gender,Grade', 'Grade 2,Zz Costredesign,S-2,,Grade 2', 'Grade 10,Asha Rai,S-1,Girl,Grade 10'])
+  })
+
+  it("fills each guardian's phone from the guardian directory, by that guardian's own row, and says who has none", async () => {
+    archetype = 'GENERIC'
+    apiGet.mockResolvedValue({
+      items: [
+        { key: 'k1', firstName: 'Dil', lastName: 'Rai', phone: '9841000001', contactMasked: false, linkStatus: 'linked', students: [{ studentId: '1', guardianId: 'g1', firstName: 'Asha', lastName: 'Rai', currentGradeLevel: '10', relationship: 'mother', linkStatus: 'linked' }] },
+        { key: 'k2', firstName: 'Dil', lastName: 'Rai', phone: '9841000099', contactMasked: false, linkStatus: 'missing', students: [{ studentId: '9', guardianId: 'g9', firstName: 'Other', lastName: 'Child', currentGradeLevel: '1', relationship: 'mother', linkStatus: 'missing' }] },
+      ],
+      hasMore: false,
+      total: 2,
+    })
+    const user = userEvent.setup()
+    render(<StudentReportsPage />)
+    await user.click(screen.getByRole('button', { name: 'Make lists' }))
     await user.click(screen.getByRole('button', { name: 'Make list' }))
-    await user.click(within(screen.getByRole('region', { name: 'Guardian contacts' })).getByRole('button', { name: 'Download' }))
-    expect(pending).toHaveBeenCalledWith('Guardian contacts', ['GET /academics/schools/:s/guardians · guardian phones for the contacts list'])
+    const region = screen.getByRole('region', { name: 'Guardian contacts' })
+    await user.click(within(region).getByRole('button', { name: 'Download' }))
+    await waitFor(() => expect(download).toHaveBeenCalled())
+    expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/guardians', { limit: 100 })
+    expect(download.mock.calls[0][0].split('\n').slice(1)).toEqual(['Grade 2,Zz Costredesign,,,,,', 'Grade 10,Asha Rai,Dil Rai,Mother,9841000001,,', 'Grade 10,Asha Rai,Om Rai,Father,,,'])
+    expect(within(region).getByText('1 guardian has no phone on record.')).toBeInTheDocument()
+  })
+
+  it('leaves phones out, and says so, when the directory masks them or cannot be read', async () => {
+    archetype = 'GENERIC'
+    apiGet.mockResolvedValueOnce({ items: [{ key: 'k1', firstName: 'Dil', lastName: 'Rai', phone: '*******001', contactMasked: true, linkStatus: 'linked', students: [{ studentId: '1', guardianId: 'g1', firstName: 'Asha', lastName: 'Rai', currentGradeLevel: '10', relationship: 'mother', linkStatus: 'linked' }] }], hasMore: false, total: 1 })
+    apiGet.mockRejectedValueOnce(new Error('Network Error'))
+    const user = userEvent.setup()
+    render(<StudentReportsPage />)
+    await user.click(screen.getByRole('button', { name: 'Make lists' }))
+    await user.click(screen.getByRole('button', { name: 'Make list' }))
+    const region = screen.getByRole('region', { name: 'Guardian contacts' })
+    await user.click(within(region).getByRole('button', { name: 'Download' }))
+    expect(await within(region).findByText("Your role can't see guardians' phones, so they are left out.")).toBeInTheDocument()
+    expect(download.mock.calls[0][0]).not.toContain('*******001')
+    await user.click(within(region).getByRole('button', { name: 'Download' }))
+    expect(await within(region).findByText("Phones couldn't be read, so the list has names only. Try again.")).toBeInTheDocument()
+    expect(download).toHaveBeenCalledTimes(2)
   })
 
   it('reads who joined and left from the server for the chosen dates, with its counts, and downloads them', async () => {

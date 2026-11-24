@@ -1,13 +1,13 @@
 /**
- * Import students rules: matching a file's columns to ours, reading each row
- * (birthdays in AD or BS, Excel dates, grade labels like "Class 9"), the row
- * check (new, already here, needs a fix, skip), the register dry run as the
- * same rows, and the CSVs (template, rows to fix). Pure, so the page and
- * tests share one implementation.
+ * Import students rules: matching a file's columns to ours (and to a saved
+ * mapping), reading each row (birthdays in AD or BS, Excel dates, grade
+ * labels like "Class 9"), the server's dry run and the register's as the same
+ * Check rows (new, returning, needs a fix, skip), and the CSVs (template, rows
+ * to fix). Pure, so the page and tests share one implementation.
  */
 import { bsToGregorian } from '@aibrains/shared-types'
 import { csvCell } from '@edforge/ui/csv'
-import { normalizeName, statusGroup, type StudentLike } from './students'
+import type { ImportMapping, ImportRowReason, ImportRowResult, SaveImportMappingBody } from '../../types/wave1'
 
 export type ImportField = 'firstName' | 'lastName' | 'fullName' | 'dateOfBirth' | 'gender' | 'gradeLevel' | 'reportingId' | 'guardianName' | 'guardianPhone' | 'guardianEmail'
 
@@ -30,6 +30,34 @@ const SYNONYMS: Record<ImportField, readonly string[]> = {
 }
 
 export type Matches = Record<ImportField, number | null>
+
+/** The saved mapping first (a header it names that is in the file), then the guess for every field still open. */
+export function savedMatches(headers: readonly string[], saved: ImportMapping['columns'], fieldLabels: Partial<Record<ImportField, string>> = {}): Matches {
+  const heads = headers.map(norm)
+  const out = Object.fromEntries(IMPORT_FIELDS.map((f) => [f, null])) as Matches
+  const used = new Set<number>()
+  for (const f of IMPORT_FIELDS) {
+    const name = saved[f]
+    const i = name ? heads.findIndex((h, idx) => !used.has(idx) && h === norm(name)) : -1
+    if (i >= 0) {
+      out[f] = i
+      used.add(i)
+    }
+  }
+  const guess = guessMatches(headers.map((h, i) => (used.has(i) ? '' : h)), fieldLabels)
+  for (const f of IMPORT_FIELDS) if (out[f] === null) out[f] = guess[f]
+  return out
+}
+
+/** The matches as a saved mapping: the header each matched field reads from (unnamed columns can't be saved). */
+export function mappingColumns(headers: readonly string[], m: Matches): SaveImportMappingBody['columns'] {
+  const out: SaveImportMappingBody['columns'] = {}
+  for (const f of IMPORT_FIELDS) {
+    const header = m[f] === null ? '' : (headers[m[f] as number] ?? '').trim()
+    if (header) out[f] = header
+  }
+  return out
+}
 
 function norm(s: string): string {
   return s.trim().toLowerCase().replace(/[_\s]+/g, ' ')
@@ -169,11 +197,13 @@ export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grad
   })
 }
 
-export type RowKind = 'new' | 'match' | 'fix' | 'skip'
+/** The server's outcomes: added, re-enrolled (a returning student), held back until fixed, or left as is. */
+export type RowKind = 'new' | 'update' | 'fix' | 'skip'
 
-export const ROW_KINDS: readonly RowKind[] = ['new', 'match', 'fix', 'skip']
+export const ROW_KINDS: readonly RowKind[] = ['new', 'update', 'fix', 'skip']
 
 export interface RowNote {
+  /** A key under `school.students.import.note`, or `server` for the server's own words in `values.message`. */
   key: string
   values?: Record<string, string | number>
 }
@@ -189,25 +219,63 @@ export interface CheckedRow {
   gradeRaw: string
   guardian: string
   kind: RowKind
-  note: RowNote | null
+  notes: RowNote[]
 }
 
-export interface CheckContext {
-  today: string
-  roster: readonly StudentLike[]
+/** The generic import's row shape (POST /academics/students/import). The server's gender reading wins, so an unread gender goes as typed. */
+export function importPayload(r: ReadRow): Record<string, string> {
+  const out: Record<string, string> = {
+    firstName: r.firstName,
+    lastName: r.lastName,
+    birthDate: r.dateOfBirth ?? '',
+    gender: r.gender ?? r.genderRaw,
+    gradeLevel: r.gradeLevel ?? '',
+  }
+  if (r.guardianName) out.guardianName = r.guardianName
+  if (r.guardianPhone) out.guardianPhone = r.guardianPhone
+  if (r.guardianEmail) out.guardianEmail = r.guardianEmail
+  return out
 }
 
-/**
- * The browser check for the template and other files, until the generic
- * import has a dry run (shoaibrain/edforge#1263). A student already here by
- * name and birthday is left as they are, as the server does.
- */
-export function checkRows(rows: readonly ReadRow[], ctx: CheckContext): CheckedRow[] {
-  const known = new Map<string, StudentLike>()
-  for (const s of ctx.roster) if (s.dateOfBirth) known.set(`${normalizeName(`${s.firstName} ${s.lastName}`)}|${s.dateOfBirth.slice(0, 10)}`, s)
-  const seen = new Map<string, number>()
-  return rows.map((r) => {
-    const base = {
+/** A server reason in our words, with what the file held; codes we don't know keep the server's message. */
+export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' | 'genderRaw' | 'gradeRaw'>, numberOf: (studentId: string) => string | undefined): RowNote {
+  const id = reason.studentIds?.[0] ? numberOf(reason.studentIds[0]) : undefined
+  const server: RowNote = { key: 'server', values: { message: reason.message } }
+  switch (reason.code) {
+    case 'empty_row':
+      return { key: 'empty' }
+    case 'first_name_required':
+    case 'last_name_required':
+      return { key: 'name' }
+    case 'birth_date_invalid':
+      return { key: 'birthday', values: { value: r.dateRaw || '—' } }
+    case 'gender_unknown':
+      return { key: 'gender', values: { value: r.genderRaw || '—' } }
+    case 'grade_required':
+      return { key: 'grade', values: { value: r.gradeRaw || '—' } }
+    case 'repeated_in_file':
+      return reason.otherRow ? { key: 'sameInFile', values: { row: reason.otherRow + 1 } } : server
+    case 'already_here':
+      return id ? { key: 'alreadyHere', values: { id } } : server
+    case 'possible_duplicate':
+      return id ? { key: 'possibleDuplicate', values: { id } } : { key: 'possibleDuplicateAny' }
+    case 'returning_student':
+      return id ? { key: 'returning', values: { id } } : server
+    case 'returning_needs_year':
+      return { key: 'returningNeedsYear' }
+    case 'ambiguous_match':
+      return { key: 'ambiguous' }
+    default:
+      return server
+  }
+}
+
+/** The server's row outcomes (1-based data rows of the rows sent) as Check rows. */
+export function serverRows(rows: readonly ReadRow[], results: readonly ImportRowResult[], numberOf: (studentId: string) => string | undefined): CheckedRow[] {
+  const byRow = new Map(results.map((r) => [r.row, r]))
+  return rows.map((r, i): CheckedRow => {
+    const res = byRow.get(i + 1)
+    return {
       row: r.row,
       name: `${r.firstName} ${r.lastName}`.trim(),
       reportingId: r.reportingId,
@@ -216,40 +284,10 @@ export function checkRows(rows: readonly ReadRow[], ctx: CheckContext): CheckedR
       gradeLevel: r.gradeLevel,
       gradeRaw: r.gradeRaw,
       guardian: r.guardianName,
+      kind: res?.outcome ?? 'skip',
+      notes: (res?.reasons ?? []).map((reason) => reasonNote(reason, r, numberOf)),
     }
-    const fix = (key: string, values?: RowNote['values']): CheckedRow => ({ ...base, kind: 'fix', note: { key, values } })
-    if (r.empty) return { ...base, kind: 'skip', note: { key: 'empty' } }
-    if (r.firstName.length < 2 || r.lastName.length < 2) return fix('name')
-    if (!r.dateOfBirth) return fix('birthday', { value: r.dateRaw || '—' })
-    if (r.dateOfBirth > ctx.today) return fix('future')
-    if (!r.gender) return fix('gender', { value: r.genderRaw || '—' })
-    if (!r.gradeLevel) return fix('grade', { value: r.gradeRaw || '—' })
-    const key = `${normalizeName(base.name)}|${r.dateOfBirth}`
-    const twin = seen.get(key)
-    if (twin !== undefined) return fix('sameInFile', { row: twin })
-    seen.set(key, r.row)
-    const here = known.get(key)
-    if (here) {
-      const left = statusGroup(here.status) === 'left'
-      return { ...base, kind: 'match', note: { key: left ? 'leftBefore' : 'alreadyHere', values: { id: here.studentNumber ?? '' } } }
-    }
-    return { ...base, kind: 'new', note: null }
   })
-}
-
-/** The generic import's row shape (POST /academics/students/import). */
-export function importPayload(r: ReadRow): Record<string, string> {
-  const out: Record<string, string> = {
-    firstName: r.firstName,
-    lastName: r.lastName,
-    birthDate: r.dateOfBirth ?? '',
-    gender: r.gender ?? '',
-    gradeLevel: r.gradeLevel ?? '',
-  }
-  if (r.guardianName) out.guardianName = r.guardianName
-  if (r.guardianPhone) out.guardianPhone = r.guardianPhone
-  if (r.guardianEmail) out.guardianEmail = r.guardianEmail
-  return out
 }
 
 export interface RegisterRowLike {
@@ -284,15 +322,15 @@ export function registerRows(rows: readonly RegisterRowLike[], dry: RegisterDryR
       gradeRaw: text(r.CurrentClass),
       guardian: text(r['Guardian Name']) || text(r['Father Name']),
     }
-    if (!base.name && !base.reportingId) return { ...base, kind: 'skip' as const, note: { key: 'empty' } }
-    if (errors.length) return { ...base, kind: 'fix' as const, note: { key: 'server', values: { message: errors.map((e) => e.message).join(' · ') } } }
-    if (dup) return { ...base, kind: 'match' as const, note: { key: 'alreadyHereReporting', values: { id: dup.emisStudentId } } }
-    return { ...base, kind: 'new' as const, note: warns.length ? { key: 'server', values: { message: warns.map((w) => w.message).join(' · ') } } : null }
+    if (!base.name && !base.reportingId) return { ...base, kind: 'skip', notes: [{ key: 'empty' }] }
+    if (errors.length) return { ...base, kind: 'fix', notes: errors.map((e) => ({ key: 'server', values: { message: e.message } })) }
+    if (dup) return { ...base, kind: 'skip', notes: [{ key: 'alreadyHereReporting', values: { id: dup.emisStudentId } }] }
+    return { ...base, kind: 'new', notes: warns.map((w) => ({ key: 'server', values: { message: w.message } })) }
   })
 }
 
 export function kindCounts(rows: readonly CheckedRow[]): Record<RowKind, number> {
-  const out: Record<RowKind, number> = { new: 0, match: 0, fix: 0, skip: 0 }
+  const out: Record<RowKind, number> = { new: 0, update: 0, fix: 0, skip: 0 }
   for (const r of rows) out[r.kind]++
   return out
 }
@@ -304,10 +342,4 @@ export function templateCsv(headers: readonly string[], example: readonly string
 /** Row, student, what to fix: for the rows held back. */
 export function rowsToFixCsv(rows: readonly CheckedRow[], headers: readonly [string, string, string], noteText: (r: CheckedRow) => string): string {
   return [headers.map(csvCell).join(','), ...rows.filter((r) => r.kind === 'fix').map((r) => [String(r.row), r.name, noteText(r)].map(csvCell).join(','))].join('\n')
-}
-
-export function chunks<T>(items: readonly T[], size: number): T[][] {
-  const out: T[][] = []
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
-  return out
 }

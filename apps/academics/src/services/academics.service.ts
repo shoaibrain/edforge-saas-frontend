@@ -7,7 +7,7 @@
 
 import { readApiError } from '@edforge/api-client/errors'
 import axios from 'axios'
-import { api, apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
+import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
 import type {
   ExamResponseDto,
   ExamListResponseDto,
@@ -24,6 +24,9 @@ import type {
   BulkExamScoreResponseDto,
   ResultCardResponseDto,
   ResultCardListResponseDto,
+  GuardianDirectoryPageDto,
+  GuardianDirectoryQueryDto,
+  GuardianLinkResultDto,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -127,11 +130,20 @@ import type {
   CourseUsageResponse,
   CreateSectionBody,
   DuplicateCandidatesResponse,
+  FamilySearchPage,
+  GenericImportJob,
+  GenericImportJobAck,
+  GenericImportJobList,
+  GenericImportResult,
+  GenericStudentImportBody,
   GradeLevelRulesResponse,
   HistoricalStudent,
+  ImportMapping,
+  ImportMappingList,
   MoveSectionStudentBody,
   MovementsResponse,
   ReEnrollStudentBody,
+  SaveImportMappingBody,
   SectionAvailabilityQuery,
   SectionAvailabilityResponse,
   SectionBatchEnrollResponse,
@@ -142,6 +154,10 @@ import type {
   SectionImpactResponse,
   SectionMoveResponse,
   SectionRosterPdfQuery,
+  SharedContact,
+  SharedContactMember,
+  SiblingDismissal,
+  SiblingDismissalList,
   StudentListSort,
   StudentLoginBody,
   StudentLoginResult,
@@ -610,24 +626,46 @@ export async function mergeStudents(survivorStudentId: string, body: StudentMerg
 }
 
 // ============================================================================
-// CSV STUDENT IMPORT (Sprint 4)
+// GENERIC STUDENT IMPORT (template and other files)
+// POST /academics/students/import classifies every row the same way for the
+// dry run, the import and the background job.
 // ============================================================================
 
-export interface CsvImportResult {
-  imported: number
-  skipped: number
-  errors: Array<{ row: number; field: string; message: string }>
-  duplicates: Array<{ row: number; matches: DuplicateMatch[] }>
+type ImportRows = Omit<GenericStudentImportBody, 'dryRun' | 'background'>
+
+/** Every row's outcome, nothing written (up to 1000 rows). */
+export async function previewStudentImport(body: ImportRows): Promise<GenericImportResult> {
+  return apiPost<GenericImportResult>('/academics/students/import', { ...body, dryRun: true })
 }
 
-/**
- * Bulk import students from CSV data
- * POST /academics/students/import
- */
-export async function importStudentsCsv(
-  data: { students: Record<string, unknown>[]; schoolId: string }
-): Promise<CsvImportResult> {
-  return apiPost<CsvImportResult>('/academics/students/import', data)
+/** Import at once (up to 200 rows, no enrollment). */
+export async function importStudents(body: Omit<ImportRows, 'enrollInAcademicYearId'>): Promise<GenericImportResult> {
+  return apiPost<GenericImportResult>('/academics/students/import', body)
+}
+
+/** Queue the import as a background job (up to 1000 rows, optionally enrolling); 202 with the job id. */
+export async function startStudentImport(body: ImportRows): Promise<GenericImportJobAck> {
+  return apiPost<GenericImportJobAck>('/academics/students/import', { ...body, background: true })
+}
+
+/** The school's generic import jobs, newest first. GET /academics/students/import/jobs */
+export async function getStudentImportJobs(schoolId: string, limit: number): Promise<GenericImportJobList> {
+  return apiGet<GenericImportJobList>('/academics/students/import/jobs', { schoolId, limit })
+}
+
+/** One job, with every row's outcome once it ends. GET /academics/students/import/jobs/:jobId */
+export async function getStudentImportJob(jobId: string, schoolId: string): Promise<GenericImportJob> {
+  return apiGet<GenericImportJob>(`/academics/students/import/jobs/${jobId}`, { schoolId })
+}
+
+/** GET /academics/schools/:schoolId/import-mappings */
+export async function getImportMappings(schoolId: string): Promise<ImportMappingList> {
+  return apiGet<ImportMappingList>(`/academics/schools/${schoolId}/import-mappings`)
+}
+
+/** Replaces the source's saved mapping. PUT /academics/schools/:schoolId/import-mappings/:source */
+export async function saveImportMapping(schoolId: string, source: string, body: SaveImportMappingBody): Promise<ImportMapping> {
+  return apiPut<ImportMapping>(`/academics/schools/${schoolId}/import-mappings/${source}`, body)
 }
 
 // ============================================================================
@@ -2297,18 +2335,12 @@ export async function getAttendanceOverview(
 // ============================================================================
 
 /**
- * Create a parent portal account via Identity service
+ * Repair one guardian's portal link from their email: an existing account is
+ * linked, else one is made and invited (or queued, answering `missing`).
+ * POST /academics/students/:id/guardians/:guardianId/repair-link?schoolId=
  */
-export async function createParentAccount(data: {
-  email: string
-  firstName: string
-  lastName: string
-  phone?: string
-  schoolId: string
-  studentId: string
-  guardianId?: string
-}): Promise<{ userId: string; email: string; schoolRole: string }> {
-  return apiPost('/users/parent-accounts', data)
+export async function repairGuardianLink(studentId: string, guardianId: string, schoolId: string): Promise<GuardianLinkResultDto> {
+  return apiPost<GuardianLinkResultDto>(`/academics/students/${studentId}/guardians/${guardianId}/repair-link?schoolId=${schoolId}`)
 }
 
 /**
@@ -2320,15 +2352,31 @@ export async function createStudentAccount(studentId: string, schoolId: string, 
 }
 
 /**
- * Link a guardian record to a user account (portal access)
+ * The school's guardians, found by name, contact or child, with contacts masked for roles that may not see them.
+ * GET /academics/schools/:schoolId/guardians
  */
-export async function linkGuardianToUser(
-  studentId: string,
-  data: { userId: string; guardianId?: string; guardianEmail: string },
-  schoolId?: string
-): Promise<{ linked: boolean }> {
-  const qs = schoolId ? `?schoolId=${schoolId}` : ''
-  return apiPost(`/academics/students/${studentId}/link-guardian${qs}`, data)
+export async function getGuardianDirectory(schoolId: string, query: GuardianDirectoryQueryDto = {}): Promise<GuardianDirectoryPageDto> {
+  return apiGet<GuardianDirectoryPageDto>(`/academics/schools/${schoolId}/guardians`, query)
+}
+
+/** Every guardian of the school's current students, every page; for lists built in the browser. */
+export async function getEveryGuardian(schoolId: string): Promise<GuardianDirectoryPageDto['items']> {
+  const out: GuardianDirectoryPageDto['items'] = []
+  let cursor: string | undefined
+  do {
+    const page = await getGuardianDirectory(schoolId, { limit: 100, ...(cursor ? { cursor } : {}) })
+    out.push(...page.items)
+    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+  } while (cursor)
+  return out
+}
+
+/**
+ * Link guardian rows of different students as one person (409 SHARED_CONTACTS_DISABLED while `acadSharedContacts` is off).
+ * POST /academics/schools/:schoolId/contacts
+ */
+export async function linkSharedContact(schoolId: string, members: SharedContactMember[]): Promise<SharedContact> {
+  return apiPost<SharedContact>(`/academics/schools/${schoolId}/contacts`, { members })
 }
 
 // ============================================================================
@@ -2866,6 +2914,24 @@ export async function removeFamilyMember(
   )
 }
 
+/**
+ * Households by guardian phone or name, child name, student number or family name.
+ * GET /academics/schools/:schoolId/families/search
+ */
+export async function searchFamilies(schoolId: string, query: { q: string; limit?: number; cursor?: string }): Promise<FamilySearchPage> {
+  return apiGet<FamilySearchPage>(`/academics/schools/${schoolId}/families/search`, query)
+}
+
+/** Sibling suggestions the school marked "not a family". GET /academics/schools/:schoolId/sibling-dismissals */
+export async function getSiblingDismissals(schoolId: string): Promise<SiblingDismissalList> {
+  return apiGet<SiblingDismissalList>(`/academics/schools/${schoolId}/sibling-dismissals`)
+}
+
+/** Mark a sibling suggestion "not a family"; repeating it keeps the first. POST /academics/schools/:schoolId/sibling-dismissals */
+export async function dismissSiblingSuggestion(schoolId: string, studentIds: string[]): Promise<SiblingDismissal> {
+  return apiPost<SiblingDismissal>(`/academics/schools/${schoolId}/sibling-dismissals`, { studentIds })
+}
+
 // ============================================================================
 // EXPORTED SERVICE OBJECT
 // ============================================================================
@@ -2929,8 +2995,10 @@ export const academicsService = {
   deleteCourseOffering,
   // De-duplication (Sprint 4)
   checkDuplicateStudents,
-  // CSV Import (Sprint 4)
-  importStudentsCsv,
+  // Generic import
+  previewStudentImport,
+  importStudents,
+  startStudentImport,
   // Cross-service (Identity)
   getClassPeriods,
   getLocations,
@@ -2959,9 +3027,8 @@ export const academicsService = {
   getAttendanceTrend,
   getAttendanceAlerts,
   // Portal Access
-  createParentAccount,
   createStudentAccount,
-  linkGuardianToUser,
+  repairGuardianLink,
   // Family (family-billing)
   getStudentFamily,
   listFamilies,

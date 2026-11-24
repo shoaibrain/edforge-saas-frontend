@@ -32,8 +32,8 @@ vi.mock('../../../hooks', async () => ({
   useStudentProfile: () => ({ ...profile, refetch: vi.fn() }),
   useStudentAtSchool: () => atSchool,
   useStudentProfileActions: (await vi.importActual<{ useStudentProfileActions: unknown }>('../../../hooks/useStudentProfileActions')).useStudentProfileActions,
-  useGrantPortalAccess: () => ({ mutate: vi.fn(), isPending: false }),
 }))
+vi.mock('../../../components/students/profile/useGuardianLinkRepair', () => ({ useGuardianLinkRepair: () => ({ repair: vi.fn(), repairingId: null }) }))
 vi.mock('../../../components/students/profile', async () => ({
   ProfileHeader: (await vi.importActual<{ ProfileHeader: unknown }>('../../../components/students/profile/ProfileHeader')).ProfileHeader,
   ProfileHeaderSkeleton: () => <div />,

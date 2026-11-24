@@ -51,7 +51,6 @@
     "saveGuardian": "Save Guardian",
     "enrollAtSchool": "Enroll at School",
     "newSchoolEnrollment": "New School Enrollment",
-    "grantPortalAccess": "Grant Portal Access",
     "editGuardian": "Edit Guardian",
     "edit": "Edit",
     "export": "Export",
@@ -187,13 +186,32 @@
   },
   "guardian": {
     "primary": "Primary",
-    "portalAccess": "Portal Access",
     "pickupAuth": "Pickup Auth",
     "atEmployer": "at {{employer}}",
     "contactHidden": "Contact hidden",
     "contactHiddenHint": "This guardian's contact details are not shown to you.",
     "contactRestricted": "Restricted",
-    "contactRestrictedHint": "Contact restricted: don't share these details with other guardians."
+    "contactRestrictedHint": "Contact restricted: don't share these details with other guardians.",
+    "link": {
+      "linked": "Portal linked",
+      "invited": "Invited",
+      "missing": "Not linked",
+      "failed": "Link failed"
+    },
+    "linkFailure": {
+      "NO_EMAIL": "Add the guardian's email, then try again.",
+      "ACCOUNT_DISABLED": "Their account is turned off. Turn it back on in Users & Access, then try again.",
+      "other": "The account couldn't be set up ({{code}})."
+    },
+    "repair": {
+      "give": "Give portal access",
+      "repair": "Repair link",
+      "retry": "Try again",
+      "linked": "{{name}} is linked to their existing account.",
+      "invited": "{{name}} is invited. The invitation went to {{email}}.",
+      "missing": "{{name}}'s account is being set up. The invitation goes out shortly.",
+      "failed": "{{name}} couldn't be linked."
+    }
   },
   "studentProfile": {
     "tabsAria": "Student profile sections",
@@ -4438,7 +4456,10 @@
         "earlierRecord": "earlier record {{n}}",
         "reEnrollRecord": "Re-enroll record {{n}}",
         "openRecordN": "Open record {{n}}",
-        "admitAnyway": "Admit as a new child"
+        "admitAnyway": "Admit as a new child",
+        "share": "Same people as {{sibling}}'s guardians",
+        "shareSub": "They are linked as one person, so a change to their phone or email reaches both children.",
+        "shareFailed": "The student was admitted, but the guardians couldn't be linked with the sibling's."
       },
       "welcome": {
         "title": "Welcome, {{name}}!",
@@ -4518,7 +4539,28 @@
         "backToFamilies": "Back to families",
         "addGuardian": "Add a guardian",
         "showAll": "Show all {{count}} suggestions",
-        "showFewer": "Show fewer"
+        "showFewer": "Show fewer",
+        "dismissed": "Marked as not a family. It won't be suggested again.",
+        "refusal": {
+          "needsTwo": "A suggestion needs at least two different students.",
+          "studentGone": "One of these students is no longer at this school. Reload the page.",
+          "staffOnly": "Families are visible to school staff only."
+        },
+        "searchFailed": "The search didn't work: {{reason}}",
+        "retry": "Try again",
+        "searching": "Searching…",
+        "noneOfSize": "No family of this size.",
+        "notInFamily": "Not in a family yet",
+        "matchedOn": "Matches {{what}}",
+        "match": {
+          "guardian_phone": "guardian phone",
+          "guardian_name": "guardian name",
+          "child_name": "child's name",
+          "student_number": "student ID",
+          "family_name": "family name"
+        },
+        "partial": "Showing {{count}} of {{total}} households.",
+        "loadMore": "Show more"
       },
       "import": {
         "subtitle": "Bring in many students from a spreadsheet. Every row is checked before anything is saved.",
@@ -4582,15 +4624,15 @@
         "summary": "Rows by what will happen",
         "kind": {
           "new": "New student",
-          "match": "Already here",
           "fix": "Needs a fix",
-          "skip": "Skip"
+          "skip": "Skip",
+          "update": "Returning"
         },
         "kindCap": {
           "new": "will be added",
-          "match": "left as they are",
           "fix": "held back until fixed",
-          "skip": "empty rows"
+          "skip": "already here, or empty",
+          "update": "re-enrolled into this year"
         },
         "showThese": "Show these",
         "showAll": "Show all rows",
@@ -4612,21 +4654,23 @@
           "empty": "Empty row",
           "name": "First and last name are needed",
           "birthday": "Birthday “{{value}}” can't be read: write it as YYYY-MM-DD",
-          "future": "Birthday is in the future: check the year",
           "gender": "Gender “{{value}}” isn't boy, girl or other",
           "grade": "“{{value}}” is not one of your grades",
           "sameInFile": "Same child as row {{row}}",
           "alreadyHere": "Already here as {{id}}",
-          "leftBefore": "Left as {{id}}: re-enroll from their record",
-          "alreadyHereReporting": "Already here with reporting ID {{id}}"
+          "alreadyHereReporting": "Already here with reporting ID {{id}}",
+          "possibleDuplicate": "May already be here as {{id}}: check before importing",
+          "possibleDuplicateAny": "May already be here: check before importing",
+          "returning": "Left as {{id}}: re-enrolled into this year",
+          "returningNeedsYear": "A student who left: tick Admit to re-enroll them",
+          "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one"
         },
         "admit": "Admit new students into {{year}} in their grade",
         "downloadFixes": "Download the {{count}} row to fix",
         "downloadFixes_other": "Download the {{count}} rows to fix",
         "importN": "Import {{count}} student",
         "importN_other": "Import {{count}} students",
-        "returningNote": "Students already here are matched by name and birthday (or reporting ID for the register) and left as they are, so no one is added twice.",
-        "serverCheck": "Server check of imported rows",
+        "returningNote": "The server checks every row against the students already here (by name, birthday and guardian phone, or reporting ID for the register), so no one is added twice.",
         "running": "Importing…",
         "progress": "Import progress",
         "doneTitle": "Import finished",
@@ -4642,7 +4686,28 @@
         "rowError": "Row {{row}}: {{message}}",
         "viewStudents": "View students",
         "reviewSiblings": "Review sibling suggestions",
-        "another": "Import another file"
+        "another": "Import another file",
+        "remember": "Remember these matches for the next file",
+        "mappingNotSaved": "The matches weren't saved for next time: {{message}}",
+        "fromSaved": "matched from your saved columns",
+        "checking": "Checking {{count}} row…",
+        "checking_other": "Checking {{count}} rows…",
+        "checkFailed": "The rows couldn't be checked: {{message}}",
+        "checkAgain": "Try again",
+        "enrollNeedsBackground": "Admitting students into the year runs in the background. Import again.",
+        "backgroundNote": "A file this size, or one that admits students, imports in the background; you can leave this page.",
+        "truncated": "Some row details were shortened to fit the import record.",
+        "recent": {
+          "title": "Recent imports",
+          "failed": "Recent imports couldn't be loaded.",
+          "status": {
+            "queued": "Waiting",
+            "running": "Importing",
+            "succeeded": "Done",
+            "failed": "Stopped"
+          }
+        },
+        "jobUnreadable": "The import's progress couldn't be read. It keeps running; see Recent imports later."
       },
       "report": {
         "title": "Student reports",
@@ -4711,7 +4776,11 @@
           "title": "Guardian contacts",
           "body": "Every student's guardians and phones, by grade. For phone trees and emergencies.",
           "action": "Make list",
-          "note": "One row per guardian, primary contact marked."
+          "note": "One row per guardian, primary contact marked.",
+          "phonesFailed": "Phones couldn't be read, so the list has names only. Try again.",
+          "phonesHidden": "Your role can't see guardians' phones, so they are left out.",
+          "withoutPhone": "{{count}} guardian has no phone on record.",
+          "withoutPhone_other": "{{count}} guardians have no phone on record."
         },
         "moves": {
           "title": "Joined and left",
@@ -4863,7 +4932,56 @@
         "mergeConflict": "Both records hold the same thing: {{what}}. Sort that out on one record first.",
         "mergeTooLarge": "The other record has {{rows}} items to move; one merge moves at most {{max}}.",
         "mergeChanged": "One of the records changed while merging. They have been reloaded; try again.",
-        "mergeDisabled": "Merging is not turned on for this school yet."
+        "mergeDisabled": "Merging is not turned on for this school yet.",
+        "guardianNotFound": "This guardian was removed meanwhile. The record has been reloaded.",
+        "repairForbidden": "Only a tenant admin, or the school's principal or vice principal, can link a guardian's portal account.",
+        "unknownUser": "That account no longer exists. The record has been reloaded.",
+        "sharedOff": "Shared guardians are not turned on for this school.",
+        "sharedSchoolOnly": "Shared guardians are managed by school-wide staff.",
+        "contactSplit": "These guardians are already linked to different people. Unlink one of them first.",
+        "contactTooMany": "A shared guardian can be linked to at most 20 children.",
+        "contactRepeated": "Each child can bring only one guardian to a shared guardian."
+      },
+      "guardians": {
+        "tab": "Guardians",
+        "heroLabel": "Guardians at a glance",
+        "hero": {
+          "guardians": "Guardians",
+          "unit": "people across the students here",
+          "how": "Each person once, however many children they have here",
+          "pick": "Pick one to show those guardians"
+        },
+        "check": {
+          "missing": "not linked",
+          "missing_other": "not linked",
+          "failed": "link failed",
+          "failed_other": "links failed"
+        },
+        "search": "Name, phone, email or child",
+        "searchLabel": "Search guardians",
+        "clearSearch": "Clear search",
+        "portal": "Portal",
+        "all": "All",
+        "loadFailed": "Guardians couldn't be loaded.",
+        "retry": "Try again",
+        "staffOnly": "The guardian directory is for school staff",
+        "staffOnlyBody": "Ask the school office for a guardian's details.",
+        "none": "No guardians yet",
+        "noneBody": "Guardians show here once students at the school have them.",
+        "noMatch": "No guardian matches",
+        "clear": "Clear filters",
+        "list": "Guardians",
+        "col": {
+          "guardian": "Guardian",
+          "children": "Children",
+          "portal": "Portal"
+        },
+        "noContact": "No phone or email",
+        "childrenOf": "Children of {{name}}",
+        "partial": "Showing {{count}} of {{total}}.",
+        "loadMore": "Show more",
+        "showing": "Showing {{count}} guardian",
+        "showing_other": "Showing all {{count}} guardians"
       }
     }
   }

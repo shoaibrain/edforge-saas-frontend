@@ -18,11 +18,11 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { readApiError } from '@edforge/api-client/errors'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { backendPending } from '../../../lib/backend-pending'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { longDate } from '../../../lib/school-date'
 import { useAcademicYears, useSchoolProfile } from '../../../hooks/useSchool'
 import { useMovements } from '../../../hooks/useEnrollments'
+import { getEveryGuardian } from '../../../services/academics.service'
 import {
   useCreateReportingSnapshot,
   usePreflightReportingSnapshot,
@@ -33,7 +33,7 @@ import {
 } from '../../../hooks/useReportingSnapshots'
 import { triggerBrowserDownload } from '../../reports/government-reports.helpers'
 import type { PreflightReportingSnapshotResponse, ReportingSnapshot, ReportingTemplateId } from '../../reports/government-reports.types'
-import { censusCheck, classListCsv, daysBetween, guardianContactsCsv, latestReturn, movementsCsv, submissions, yearDigits } from '../../../lib/school/reports'
+import { censusCheck, classListCsv, daysBetween, directoryPhones, guardianContactsCsv, latestReturn, movementsCsv, submissions, yearDigits } from '../../../lib/school/reports'
 import { MOVEMENTS_MAX_DAYS } from '../../../types/wave1'
 import { YearChip } from '../YearChip'
 import { gradeName } from '../curriculum/labels'
@@ -280,6 +280,7 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
   const rangeOk = span >= 0 && span < MOVEMENTS_MAX_DAYS
   const moves = useMovements(schoolId, from, to, open === 'moves' && rangeOk)
   const grade = (g: string) => gradeName(g, t)
+  const [contacts, setContacts] = useState<{ building: boolean; note: string | null }>({ building: false, note: null })
 
   const makeClassList = () =>
     downloadCsv(
@@ -292,16 +293,34 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
       by === 'grade' ? 'class-lists-by-grade.csv' : 'class-lists-by-classroom.csv',
     )
 
-  const makeContacts = () => {
-    const { csv, withoutPhone } = guardianContactsCsv(data.students, {
-      headers: [t('school.students.csv.grade'), t('school.students.import.col.student'), t('school.students.import.col.guardian'), t('school.students.report.relationship'), t('school.students.families.csv.phone'), t('school.students.families.primaryContact'), t('school.students.report.contactRestricted')],
-      grade,
-      relationship: (r) => t(`school.students.relationship.${r}`),
-      primary: t('school.students.report.yes'),
-      restricted: t('school.students.report.yes'),
-    })
+  const makeContacts = async () => {
+    setContacts({ building: true, note: null })
+    let directory: Awaited<ReturnType<typeof getEveryGuardian>> | null = null
+    try {
+      directory = await getEveryGuardian(schoolId)
+    } catch {
+      directory = null
+    }
+    const { csv, withoutPhone } = guardianContactsCsv(
+      data.students,
+      {
+        headers: [t('school.students.csv.grade'), t('school.students.import.col.student'), t('school.students.import.col.guardian'), t('school.students.report.relationship'), t('school.students.families.csv.phone'), t('school.students.families.primaryContact'), t('school.students.report.contactRestricted')],
+        grade,
+        relationship: (r) => t(`school.students.relationship.${r}`),
+        primary: t('school.students.report.yes'),
+        restricted: t('school.students.report.yes'),
+      },
+      directoryPhones(directory ?? []),
+    )
     downloadCsv(csv, 'guardian-contacts.csv')
-    if (withoutPhone > 0) backendPending(t('school.students.report.contacts.title'), ['GET /academics/schools/:s/guardians · guardian phones for the contacts list'])
+    const note = !directory
+      ? t('school.students.report.contacts.phonesFailed')
+      : directory.some((g) => g.contactMasked)
+        ? t('school.students.report.contacts.phonesHidden')
+        : withoutPhone > 0
+          ? t('school.students.report.contacts.withoutPhone', { count: withoutPhone })
+          : null
+    setContacts({ building: false, note })
   }
 
   const makeMoves = () =>
@@ -359,8 +378,11 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
       )}
       {open === 'contacts' && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3" role="region" aria-label={t('school.students.report.contacts.title')}>
-          <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.report.contacts.note')}</span>
-          <Button onClick={makeContacts} disabled={data.loading.roster}>
+          <span className="flex flex-1 flex-col text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+            {t('school.students.report.contacts.note')}
+            {contacts.note && <span className="text-xs text-[rgb(var(--text-tertiary))]">{contacts.note}</span>}
+          </span>
+          <Button onClick={() => void makeContacts()} disabled={data.loading.roster} isLoading={contacts.building}>
             <Download className="h-4 w-4" aria-hidden="true" />
             {t('school.students.report.downloadList')}
           </Button>

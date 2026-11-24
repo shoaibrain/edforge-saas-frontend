@@ -30,9 +30,17 @@ import {
   previewIemisImport,
   startIemisImport,
   getIemisImportJob,
-  createParentAccount,
   createStudentAccount,
-  linkGuardianToUser,
+  repairGuardianLink,
+  getGuardianDirectory,
+  linkSharedContact,
+  previewStudentImport,
+  importStudents,
+  startStudentImport,
+  getStudentImportJob,
+  getStudentImportJobs,
+  getImportMappings,
+  saveImportMapping,
   getStudentAtSchool,
   getDuplicateCandidates,
   mergeStudents,
@@ -62,7 +70,16 @@ import type {
   StudentMergeBody,
   StudentMergeResult,
   StudentWave1,
+  GenericImportJob,
+  GenericImportJobAck,
+  GenericImportResult,
+  GenericStudentImportBody,
+  ImportMapping,
+  SaveImportMappingBody,
+  SharedContact,
+  SharedContactMember,
 } from '../types/wave1'
+import type { GuardianDirectoryPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
 import { familyKeys } from './useFamily'
 
@@ -81,6 +98,11 @@ export const studentKeys = {
   atSchool: (id: string, schoolId: string) => [...studentKeys.detail(id), 'school', schoolId] as const,
   duplicates: (schoolId: string) => [...studentKeys.all, 'duplicates', schoolId] as const,
   search: (schoolId: string, term: string) => [...studentKeys.lists(), schoolId, 'search', term] as const,
+  guardians: (schoolId: string) => [...studentKeys.all, 'guardians', schoolId] as const,
+  guardianDirectory: (schoolId: string, query: Omit<GuardianDirectoryQueryDto, 'cursor'>) => [...studentKeys.guardians(schoolId), query] as const,
+  importJobs: (schoolId: string) => [...studentKeys.all, 'import-jobs', schoolId] as const,
+  importJob: (schoolId: string, jobId: string) => [...studentKeys.importJobs(schoolId), jobId] as const,
+  importMappings: (schoolId: string) => [...studentKeys.all, 'import-mappings', schoolId] as const,
 }
 
 // ============================================================================
@@ -576,57 +598,125 @@ export function useIemisImportJob(jobId: string | null | undefined) {
 }
 
 // ============================================================================
-// GRANT PORTAL ACCESS (Parent Account)
+// GENERIC IMPORT (dry run, import, background job, saved mappings)
 // ============================================================================
 
-interface GrantPortalAccessParams {
-  email: string
-  firstName: string
-  lastName: string
-  phone?: string
-  schoolId: string
-  studentId: string
-  guardianId?: string
+type ImportRows = Omit<GenericStudentImportBody, 'dryRun' | 'background'>
+
+/** Every row's outcome; writes nothing. Refusals are the caller's to show. */
+export function usePreviewStudentImport() {
+  return useMutation<GenericImportResult, Error, ImportRows>({ mutationFn: previewStudentImport })
 }
 
-/**
- * Hook to create a parent portal account and link to guardian.
- * Two-step: (1) create parent account in Identity, (2) link guardian in Academics.
- */
-export function useGrantPortalAccess() {
+/** Import now (small files) or queue a background job (large files, or enrolling). */
+export function useImportStudents() {
   const queryClient = useQueryClient()
-
-  return useMutation<
-    { userId: string; email: string },
-    Error,
-    GrantPortalAccessParams
-  >({
-    mutationFn: async (params) => {
-      // Step 1: Create parent account
-      const result = await createParentAccount(params)
-
-      // Step 2: Link guardian to the new user
-      await linkGuardianToUser(
-        params.studentId,
-        {
-          userId: result.userId,
-          guardianId: params.guardianId,
-          guardianEmail: params.email,
-        },
-        params.schoolId,
-      )
-
-      return { userId: result.userId, email: result.email }
+  return useMutation<GenericImportResult | GenericImportJobAck, Error, ImportRows & { background: boolean }>({
+    mutationFn: ({ background, ...body }) => (background ? startStudentImport(body) : importStudents(body)),
+    onSuccess: (_result, { schoolId }) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: studentKeys.importJobs(schoolId) })
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: studentKeys.profile(variables.studentId),
-      })
-      toast.success('Parent portal account created successfully')
+  })
+}
+
+/** A background import job, polled until it ends; the student list reloads then. */
+export function useStudentImportJob(schoolId: string, jobId: string | null) {
+  const queryClient = useQueryClient()
+  const query = useQuery<GenericImportJob, Error>({
+    queryKey: studentKeys.importJob(schoolId, jobId ?? ''),
+    queryFn: () => getStudentImportJob(jobId as string, schoolId),
+    enabled: !!jobId && !!schoolId,
+    refetchInterval: (q) => (q.state.data?.status === 'succeeded' || q.state.data?.status === 'failed' ? false : 2000),
+    staleTime: 0,
+  })
+  const ended = query.data?.status === 'succeeded' || query.data?.status === 'failed'
+  useEffect(() => {
+    if (!ended) return
+    queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
+    queryClient.invalidateQueries({ queryKey: studentKeys.importJobs(schoolId) })
+  }, [ended, queryClient, schoolId])
+  return query
+}
+
+/** The school's latest import jobs, newest first. */
+export function useStudentImportJobs(schoolId: string, limit: number, enabled = true) {
+  return useQuery({
+    queryKey: [...studentKeys.importJobs(schoolId), 'latest', limit],
+    queryFn: () => getStudentImportJobs(schoolId, limit),
+    enabled: enabled && !!schoolId,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useImportMappings(schoolId: string, enabled = true) {
+  return useQuery({
+    queryKey: studentKeys.importMappings(schoolId),
+    queryFn: () => getImportMappings(schoolId),
+    enabled: enabled && !!schoolId,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useSaveImportMapping(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<ImportMapping, Error, { source: string; body: SaveImportMappingBody }>({
+    mutationFn: ({ source, body }) => saveImportMapping(schoolId, source, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: studentKeys.importMappings(schoolId) }),
+  })
+}
+
+// ============================================================================
+// GUARDIANS: directory, portal link repair, shared contacts
+// ============================================================================
+
+export const GUARDIAN_PAGE_SIZE = 50
+
+/** The school's guardian directory, a page at a time. */
+export function useGuardianDirectory(schoolId: string, query: Omit<GuardianDirectoryQueryDto, 'cursor' | 'limit'>, enabled = true) {
+  return useInfiniteQuery<GuardianDirectoryPageDto, Error>({
+    queryKey: studentKeys.guardianDirectory(schoolId, query),
+    queryFn: ({ pageParam }) => getGuardianDirectory(schoolId, { ...query, limit: GUARDIAN_PAGE_SIZE, ...(pageParam ? { cursor: pageParam as string } : {}) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
+    enabled: enabled && !!schoolId,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+}
+
+/** How many guardians match, from the server's total. */
+export function useGuardianTotal(schoolId: string, query: Pick<GuardianDirectoryQueryDto, 'linkStatus'>, enabled = true) {
+  return useQuery({
+    queryKey: [...studentKeys.guardianDirectory(schoolId, query), 'total'],
+    queryFn: () => getGuardianDirectory(schoolId, { ...query, limit: 1 }).then((p) => p.total),
+    enabled: enabled && !!schoolId,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+}
+
+/** Link (or make and invite) a guardian's portal account, then reload the student. Refusals are the caller's to show. */
+export function useRepairGuardianLink() {
+  const queryClient = useQueryClient()
+  return useMutation<GuardianLinkResultDto, Error, { studentId: string; guardianId: string; schoolId: string }>({
+    mutationFn: ({ studentId, guardianId, schoolId }) => repairGuardianLink(studentId, guardianId, schoolId),
+    onSettled: (_result, _error, { studentId, schoolId }) => {
+      queryClient.invalidateQueries({ queryKey: studentKeys.profile(studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.detail(studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.guardians(schoolId) })
     },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+  })
+}
+
+/** Link guardian rows of siblings as one person. Refusals are the caller's to show. */
+export function useLinkSharedContact(schoolId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<SharedContact, Error, SharedContactMember[]>({
+    mutationFn: (members) => linkSharedContact(schoolId, members),
+    onSuccess: (contact) => {
+      for (const m of contact.members) queryClient.invalidateQueries({ queryKey: studentKeys.profile(m.studentId) })
+      queryClient.invalidateQueries({ queryKey: studentKeys.guardians(schoolId) })
     },
   })
 }

@@ -2,7 +2,8 @@
  * Academics Wave 1 contracts the backend serves today that published
  * @aibrains/shared-types 0.105.1 does not carry: course-rules.schema,
  * grade-level-rules.schema, section-rules.schema, the course and section
- * additions, and the student, admission, merge and movement schemas.
+ * additions, the student, admission, merge and movement schemas, and the
+ * student-import, family-search, sibling-dismissal and shared-contact schemas.
  *
  * Delete this file when @aibrains/shared-types 0.106.0 is published, and
  * import these types from there instead.
@@ -16,6 +17,8 @@ import type {
   CreateStudentDto,
   CreditType,
   EnrollmentType,
+  FamilyResponseDto,
+  GuardianDirectoryItemDto,
   SectionResponseDto,
   StudentProfileResponseDto,
   StudentResponseDto,
@@ -579,4 +582,184 @@ export interface MovementsResponse {
   total?: number
   /** Entries and exits in the whole range. */
   counts: { entries: number; exits: number }
+}
+
+// ---------------------------------------------------------------------------
+// Generic student import (student-import.schema): dry run, background job,
+// row outcomes and saved column mappings
+// ---------------------------------------------------------------------------
+
+/** A dry run reads up to this many rows; a background job takes as many. */
+export const GENERIC_IMPORT_MAX_ROWS = 1000
+/** An import without `background` takes at most this many rows. */
+export const GENERIC_IMPORT_SYNC_MAX_ROWS = 200
+
+/** Rows as the template names them: firstName, lastName, birthDate (YYYY-MM-DD), gender, gradeLevel, guardianName, guardianPhone, guardianEmail. */
+export interface GenericStudentImportBody {
+  students: Array<Record<string, string>>
+  schoolId: string
+  /** Classify every row and write nothing. */
+  dryRun?: boolean
+  /** Queue a job (202 with its id); needed to enroll on import. */
+  background?: boolean
+  /** Enroll each created student into this active year (background only); on a dry run, returning students are classified for it. */
+  enrollInAcademicYearId?: string
+}
+
+export type ImportRowOutcome = 'new' | 'update' | 'fix' | 'skip'
+
+export type ImportRowReasonCode =
+  | 'empty_row'
+  | 'first_name_required'
+  | 'last_name_required'
+  | 'birth_date_invalid'
+  | 'gender_unknown'
+  | 'grade_required'
+  | 'repeated_in_file'
+  | 'already_here'
+  | 'possible_duplicate'
+  | 'create_failed'
+  | 'enrollment_failed'
+  | 'returning_student'
+  | 'returning_needs_year'
+  | 'ambiguous_match'
+  | 'reenroll_failed'
+
+export interface ImportRowReason {
+  code: ImportRowReasonCode
+  field?: string
+  message: string
+  /** The existing record(s) the row matched. */
+  studentIds?: string[]
+  /** For repeated_in_file: the earlier row. */
+  otherRow?: number
+}
+
+export interface ImportRowResult {
+  /** 1-based data row of the `students` array sent. */
+  row: number
+  outcome: ImportRowOutcome
+  reasons: ImportRowReason[]
+  /** The record written (apply) or matched (skip). */
+  studentId?: string
+}
+
+export interface GenericImportResult {
+  dryRun: boolean
+  imported: number
+  enrolled: number
+  skipped: number
+  errors: Array<{ row: number; field: string; message: string }>
+  rows: ImportRowResult[]
+  counts: Record<ImportRowOutcome, number>
+}
+
+export interface GenericImportJobAck {
+  jobId: string
+  status: 'queued'
+  totalRows: number
+  schoolId: string
+  enrollInAcademicYearId?: string
+}
+
+export type ImportJobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
+
+/** GET /academics/students/import/jobs/:jobId; the list leaves `rowOutcomes` out. */
+export interface GenericImportJob {
+  jobId: string
+  schoolId: string
+  status: ImportJobStatus
+  totalRows: number
+  enrollInAcademicYearId?: string
+  studentsCreated: number
+  studentsEnrolled: number
+  failed: number
+  skipped: number
+  createdAt: string
+  completedAt?: string
+  error?: string
+  rowOutcomes?: ImportRowResult[]
+  /** Messages were shortened or rows left out to fit the job record. */
+  rowOutcomesTruncated?: boolean
+}
+
+export interface GenericImportJobList {
+  items: GenericImportJob[]
+  nextCursor?: string
+}
+
+export type ImportMappingField = 'firstName' | 'lastName' | 'fullName' | 'dateOfBirth' | 'gender' | 'gradeLevel' | 'reportingId' | 'guardianName' | 'guardianPhone' | 'guardianEmail'
+
+/** PUT /academics/schools/:schoolId/import-mappings/:source — the file header each field reads from. */
+export interface SaveImportMappingBody {
+  label?: string
+  columns: Partial<Record<ImportMappingField, string>>
+}
+
+export interface ImportMapping {
+  source: string
+  label?: string
+  columns: Partial<Record<ImportMappingField, string>>
+  updatedBy: string
+  updatedAt: string
+}
+
+export interface ImportMappingList {
+  items: ImportMapping[]
+}
+
+// ---------------------------------------------------------------------------
+// Families: search, dismissed sibling suggestions (family.schema)
+// ---------------------------------------------------------------------------
+
+export type FamilySearchMatch = 'guardian_phone' | 'guardian_name' | 'child_name' | 'student_number' | 'family_name'
+
+/** A family group with every child in it, or a matched child in no family (`family: null`); guardians as the directory gives them. */
+export interface FamilySearchItem {
+  family: FamilyResponseDto | null
+  children: Array<{ studentId: string; firstName: string; lastName: string; studentNumber?: string; gradeLevel?: string; status: string }>
+  guardians: GuardianDirectoryItemDto[]
+  matchedOn: FamilySearchMatch[]
+}
+
+export interface FamilySearchPage {
+  items: FamilySearchItem[]
+  lastEvaluatedKey?: string
+  hasMore: boolean
+  total: number
+}
+
+/** At most this many students in one "not a family". */
+export const SIBLING_DISMISSAL_MAX_STUDENTS = 10
+
+export interface SiblingDismissal {
+  /** The sorted student ids joined by commas: the Families tab's suggestion key. */
+  key: string
+  studentIds: string[]
+  dismissedBy: string
+  dismissedAt: string
+}
+
+export interface SiblingDismissalList {
+  items: SiblingDismissal[]
+  total: number
+}
+
+// ---------------------------------------------------------------------------
+// Shared contacts (shared-contact.schema): one guardian linked across siblings
+// ---------------------------------------------------------------------------
+
+export interface SharedContactMember {
+  studentId: string
+  guardianId: string
+}
+
+export interface SharedContact {
+  contactUniqueId: string
+  schoolId: string
+  firstName: string
+  lastName: string
+  members: Array<SharedContactMember & { relationship: string; studentFirstName: string; studentLastName: string }>
+  /** Guardian rows this call wrote. */
+  updated: number
 }

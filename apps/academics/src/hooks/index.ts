@@ -13,7 +13,7 @@ export {
   useUpdateStudent,
   useUpdateStudentDescriptors,
   useDeleteStudent,
-  useGrantPortalAccess,
+  useRepairGuardianLink,
   useCreateStudentAccount,
   flattenStudentPages,
   getTotalFromPages,

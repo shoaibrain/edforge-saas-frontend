@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { AxiosError, type AxiosResponse } from 'axios'
 import type * as UI from '@edforge/ui'
+import { toast } from 'sonner'
 import { AddStudentPage } from '../AddStudentPage'
 
 let search: Record<string, unknown> = {}
@@ -15,6 +16,9 @@ const admitStudent = vi.fn()
 const checkDuplicate = vi.fn()
 const addMember = vi.fn().mockResolvedValue(undefined)
 const createFamily = vi.fn()
+const linkContact = vi.fn()
+const apiGet = vi.fn()
+let flags: Record<string, boolean> = {}
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -28,6 +32,9 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   return { ...ui, DateInput: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <ui.Input data-testid="date" value={value} onChange={(e) => onChange(e.target.value)} /> }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
+vi.mock('@edforge/abac', () => ({ useAcadFlag: (flag: string) => flags[flag] ?? false }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
@@ -50,6 +57,7 @@ vi.mock('../../../../hooks/useStudents', () => ({
   useCreateStudent: () => ({ mutateAsync: createStudent }),
   useCreateEnrollment: () => ({ mutateAsync: createEnrollment }),
   useAdmitStudent: () => ({ mutateAsync: admitStudent }),
+  useLinkSharedContact: () => ({ mutateAsync: linkContact }),
 }))
 vi.mock('../ReEnrollDialog', () => ({
   ReEnrollDialog: ({ studentId, name, grade, year }: { studentId: string; name: string; grade: string; year: { name: string } }) => (
@@ -74,7 +82,9 @@ vi.mock('../useStudentsData', () => ({
 
 beforeEach(() => {
   search = {}
-  for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily]) m.mockReset()
+  flags = {}
+  for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet]) m.mockReset()
+  vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
   createStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099' })
   admitStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099', enrollmentId: 'e1', outcome: 'admitted' })
@@ -236,5 +246,47 @@ describe('AddStudentPage', () => {
     await user.type(screen.getByLabelText('Phone for Hari Sharma'), '9841222222')
     await waitFor(() => expect(admit()).toBeEnabled())
     sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+  })
+
+  it('hides the shared-guardian choice while acadSharedContacts is off', async () => {
+    search = { sibling: 'sib' }
+    render(<AddStudentPage />)
+    expect(await screen.findByText('From the Sharma family')).toBeInTheDocument()
+    expect(screen.queryByLabelText("Same people as Rohan's guardians")).not.toBeInTheDocument()
+  })
+
+  describe('with acadSharedContacts on', () => {
+    const carried = [{ guardianId: 'g-sib', firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+
+    async function admitWithSharing(user: ReturnType<typeof userEvent.setup>) {
+      flags = { acadSharedContacts: true }
+      search = { sibling: 'sib' }
+      sibling.guardians = carried
+      apiGet.mockResolvedValue({ studentId: 'new-1', firstName: 'Asha', lastName: 'Sharma', guardians: [{ guardianId: 'g-new', firstName: 'Hari', lastName: 'Sharma', relationship: 'father' }] })
+      render(<AddStudentPage />)
+      await fillChild(user)
+      await user.click(screen.getByLabelText("Same people as Rohan's guardians"))
+      await waitFor(() => expect(admit()).toBeEnabled())
+      await user.click(admit())
+    }
+
+    it("links each carried guardian with the sibling's as one person after the admission", async () => {
+      linkContact.mockResolvedValue({ contactUniqueId: 'c1', members: [], updated: 2 })
+      const user = userEvent.setup()
+      await admitWithSharing(user)
+      await waitFor(() => expect(linkContact).toHaveBeenCalledWith([{ studentId: 'sib', guardianId: 'g-sib' }, { studentId: 'new-1', guardianId: 'g-new' }]))
+      expect(apiGet).toHaveBeenCalledWith('/academics/students/new-1', { schoolId: 'school-1' })
+      expect(toast.error).not.toHaveBeenCalled()
+      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+    })
+
+    it('keeps the admission and says why when linking is refused', async () => {
+      linkContact.mockRejectedValue(envelope(409, { code: 'SHARED_CONTACTS_DISABLED', message: 'Shared guardians are not turned on for this tenant', meta: { flag: 'acadSharedContacts' } }))
+      const user = userEvent.setup()
+      await admitWithSharing(user)
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The student was admitted, but the guardians couldn't be linked with the sibling's.", { description: 'Shared guardians are not turned on for this school.' }))
+      expect(admitStudent).toHaveBeenCalledTimes(1)
+      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+    })
   })
 })

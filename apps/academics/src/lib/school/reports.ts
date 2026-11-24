@@ -2,10 +2,11 @@
  * Student reports rules: the newest version of each official return, what the
  * census would count that it should not (test records enrolled this year),
  * this year's submissions, and the everyday lists the office prints (class
- * lists, guardian contacts, joined and left between two dates). Pure, so the
- * page and tests share one implementation.
+ * lists, guardian contacts with the directory's phones, joined and left
+ * between two dates). Pure, so the page and tests share one implementation.
  */
 import { csvCell } from '@edforge/ui/csv'
+import type { GuardianDirectoryItemDto } from '@aibrains/shared-types'
 import { sortGradeCodes } from '../../schemas/course.form'
 import type { StudentMovement } from '../../types/wave1'
 import { exitReason, isNoShow, joinedAs, type ExitReason, type Joined } from './enrollments'
@@ -105,20 +106,33 @@ export interface ContactLabels {
   restricted: string
 }
 
+const phoneKey = (studentId: string, guardianId: string) => `${studentId}|${guardianId}`
+
+/** Each guardian row's phone from the guardian directory, by student and guardian row; masked contacts are left out. */
+export function directoryPhones(items: readonly GuardianDirectoryItemDto[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const g of items) {
+    if (g.contactMasked || !g.phone) continue
+    for (const s of g.students) if (s.guardianId) out.set(phoneKey(s.studentId, s.guardianId), g.phone)
+  }
+  return out
+}
+
 /**
  * One row per guardian of each current student, by grade. A phone comes only
- * from that guardian's own record: never from another contact matched by
- * name, which could put a restricted or masked guardian's number on the list.
- * Restricted guardians are flagged.
+ * from that guardian's own record (or the directory's entry for that same
+ * guardian row): never from another contact matched by name, which could put
+ * a restricted or masked guardian's number on the list. Restricted guardians
+ * are flagged.
  */
-export function guardianContactsCsv(students: readonly StudentLike[], labels: ContactLabels): { csv: string; withoutPhone: number } {
+export function guardianContactsCsv(students: readonly StudentLike[], labels: ContactLabels, phones: ReadonlyMap<string, string> = new Map()): { csv: string; withoutPhone: number } {
   const rows: string[][] = [[...labels.headers]]
   let withoutPhone = 0
   for (const s of byGradeThenName(current(students))) {
     const guardians = s.guardians ?? []
     if (guardians.length === 0) rows.push([labels.grade(s.currentGradeLevel), `${s.firstName} ${s.lastName}`, '', '', '', '', ''])
     for (const g of guardians) {
-      const phone = g.phone ?? ''
+      const phone = g.phone ?? (g.guardianId ? phones.get(phoneKey(s.studentId, g.guardianId)) : undefined) ?? ''
       if (!phone) withoutPhone++
       rows.push([
         labels.grade(s.currentGradeLevel),

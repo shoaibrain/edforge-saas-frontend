@@ -18,10 +18,8 @@ export type PendingEndpoint =
   | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'
   | 'POST /messages · classroom teachers, guardians of absent students'
   | 'GET /academics/learning-standards (edforge#1255)'
-  | 'GET /academics/schools/:s/guardians · guardian phones for the contacts list'
   | 'PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'
-  | 'Guardian roles, shared guardians, family search (edforge#1261)'
+  | 'Guardian roles · name another emergency contact (edforge#1261)'
   | 'Enrollment exit reasons, transfer certificate (edforge#1262)'
-  | 'POST /academics/students/import · dry run, returning match, saved mappings (edforge#1263)'
 
 export const { backendPending, resetBackendPendingForTest } = createBackendPending<PendingEndpoint>()

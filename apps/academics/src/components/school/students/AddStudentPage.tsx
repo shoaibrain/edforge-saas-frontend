@@ -9,13 +9,17 @@
  * are written together or not at all, and a retry of the same admission
  * returns the one already made. A child who studied here before is
  * re-enrolled on their old record instead. Finishing a pending student
- * enrolls the record it already has.
+ * enrolls the record it already has. With shared guardians on, a child
+ * joining a sibling's family can have the carried-over guardians linked with
+ * the sibling's as the same people.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button, Checkbox, DateInput, InlineAlert, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
+import { useAcadFlag } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { isCode, readApiError } from '@edforge/api-client/errors'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
@@ -26,10 +30,10 @@ import { backendPending } from '../../../lib/backend-pending'
 import { studentRefusal } from '../../../lib/student-refusals'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
-import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useStudent } from '../../../hooks/useStudents'
+import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useLinkSharedContact, useStudent } from '../../../hooks/useStudents'
 import { useAddFamilyMember, useCreateFamily } from '../../../hooks/useFamily'
 import { GRADE_LEVEL_DESCRIPTORS } from '../../../schemas/edfi-descriptors'
-import { parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../services/academics.service'
+import { getStudent, parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../services/academics.service'
 import {
   admissionBody,
   admissionChecks,
@@ -42,6 +46,7 @@ import {
   guardiansFromSibling,
   parentsFromGuardians,
   openDuplicates,
+  sharedGuardianPairs,
   studentPayload,
   usualAges,
   type AdmissionDraft,
@@ -134,6 +139,9 @@ export function AddStudentPage() {
   const [possible, setPossible] = useState<Array<{ studentId: string; status?: string }> | null>(null)
   const [reEnrolling, setReEnrolling] = useState<{ studentId: string; name: string } | null>(null)
   const [admitted, setAdmitted] = useState<AdmittedStudent | null>(null)
+  const [shareGuardians, setShareGuardians] = useState(false)
+  const sharedContacts = useAcadFlag('acadSharedContacts')
+  const linkContact = useLinkSharedContact(schoolId)
   const requestIds = useRef(new IdempotencyKeys()).current
 
   // Finishing a pending student: fill the draft from the record once.
@@ -242,6 +250,17 @@ export function AddStudentPage() {
     }
   }
 
+  /** Behind `acadSharedContacts`: the carried-over guardians become one person with the sibling's, so one edit reaches both. The admission stands if this fails. */
+  const shareWithSibling = async (studentId: string) => {
+    if (!sharedContacts || !shareGuardians || draft.familyMode !== 'join' || !siblingData) return
+    try {
+      const child = await getStudent(studentId, schoolId)
+      for (const members of sharedGuardianPairs(siblingData, child)) await linkContact.mutateAsync(members)
+    } catch (err) {
+      toast.error(t('school.students.add.shareFailed'), { description: studentRefusal(err, t).text })
+    }
+  }
+
   const savePending = async () => {
     if (busy) return
     setBusy(true)
@@ -286,6 +305,7 @@ export function AddStudentPage() {
           // The new family holds only the new child; the sibling joins it here. A failure is toasted by the hook and the admission stands.
           await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).catch(() => undefined)
         }
+        await shareWithSibling(made.studentId)
         setAdmitted(welcome(made.studentId, made.studentNumber || null))
       } catch (err) {
         requestIds.settle(body, err)
@@ -536,6 +556,11 @@ export function AddStudentPage() {
                 <div className="rounded-xl bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-sm">
                   <Checkbox checked={draft.copyAddress} onChange={(e) => set({ copyAddress: e.target.checked })} label={t('school.students.add.address')} description={t('school.students.add.addressSub')} />
                 </div>
+                {sharedContacts && (
+                  <div className="rounded-xl bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-sm">
+                    <Checkbox checked={shareGuardians} onChange={(e) => setShareGuardians(e.target.checked)} label={t('school.students.add.share', { sibling: chosen?.firstName ?? '' })} description={t('school.students.add.shareSub')} />
+                  </div>
+                )}
                 {data.familiesOn && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.add.billedTogether', { sibling: chosen?.firstName ?? '' })}</span>}
                 <EmergencyStrip t={t} name={primary ? `${primary.firstName} ${primary.lastName}` : null} />
               </div>
@@ -757,7 +782,7 @@ function EmergencyStrip({ t, name }: { t: Translate; name: string | null }) {
     <div className="flex items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-red-soft))] px-3 py-2 text-sm text-[rgb(var(--crayon-red-ink))]">
       <AlertTriangle className="h-4 w-4 flex-none" aria-hidden="true" />
       <span className="min-w-0 flex-1"><b>{name ? t('school.students.add.emergencyNamed', { name }) : t('school.students.add.emergency')}</b> {t('school.students.add.emergencyAuto')}</span>
-      <Button size="sm" variant="ghost" onClick={() => backendPending(t('school.students.add.emergencyOther'), ['Guardian roles, shared guardians, family search (edforge#1261)'], { everyClick: true })}>{t('school.students.add.emergencyOther')}</Button>
+      <Button size="sm" variant="ghost" onClick={() => backendPending(t('school.students.add.emergencyOther'), ['Guardian roles · name another emergency contact (edforge#1261)'], { everyClick: true })}>{t('school.students.add.emergencyOther')}</Button>
     </div>
   )
 }

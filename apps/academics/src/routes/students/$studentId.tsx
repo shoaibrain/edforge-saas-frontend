@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { Button, Tabs, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useStudentAtSchool, useStudentProfile, useStudentProfileActions, useGrantPortalAccess } from '../../hooks'
+import { useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { NotFound, PermissionDenied } from '../../components/common'
 import {
@@ -46,6 +46,7 @@ import { AddToSectionModal } from '../../components/students/profile/AddToSectio
 import { AddGuardianModal } from '../../components/students/profile/AddGuardianModal'
 import { EditGuardianModal } from '../../components/students/profile/EditGuardianModal'
 import { HistoricalRecordBanner } from '../../components/students/profile/HistoricalRecordBanner'
+import { useGuardianLinkRepair } from '../../components/students/profile/useGuardianLinkRepair'
 import { GiveLoginDialog } from '../../components/students/GiveLoginDialog'
 import type { StudentProfileWave1 } from '../../types/wave1'
 
@@ -165,7 +166,7 @@ export function StudentProfilePage() {
 
   // Actions hook — must be called before any conditional returns (Rules of Hooks)
   const actions = useStudentProfileActions()
-  const grantPortalAccess = useGrantPortalAccess()
+  const linkRepair = useGuardianLinkRepair(studentId, schoolId)
   const [givingLogin, setGivingLogin] = useState(false)
 
   // Validate UUID format
@@ -303,23 +304,8 @@ export function StudentProfilePage() {
                   schoolId={schoolId || undefined}
                   onAddGuardian={canEdit ? actions.openAddGuardian : undefined}
                   onEditGuardian={canEdit ? actions.openEditGuardian : undefined}
-                  onGrantPortalAccess={
-                    canEdit
-                      ? (guardian) => {
-                          if (!guardian.email || !schoolId) return
-                          grantPortalAccess.mutate({
-                            email: guardian.email,
-                            firstName: guardian.firstName,
-                            lastName: guardian.lastName,
-                            phone: guardian.phone,
-                            schoolId,
-                            studentId: student.studentId,
-                            guardianId: guardian.guardianId,
-                          })
-                        }
-                      : undefined
-                  }
-                  isGrantingAccess={grantPortalAccess.isPending}
+                  onRepairLink={canEdit && schoolId ? linkRepair.repair : undefined}
+                  repairingId={linkRepair.repairingId}
                   canEdit={canEdit}
                 />
               )}

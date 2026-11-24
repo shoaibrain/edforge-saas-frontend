@@ -46,6 +46,13 @@ export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 
   return g.email || g.phone || g.alternatePhone ? 'restricted' : 'hidden'
 }
 
+const KNOWN_LINK_FAILURES = new Set(['NO_EMAIL', 'ACCOUNT_DISABLED'])
+
+/** The key under `guardian.linkFailure` for the code a failed portal link carries. */
+export function linkFailureKey(code: string | undefined): string {
+  return code && KNOWN_LINK_FAILURES.has(code) ? code : 'other'
+}
+
 export interface StudentLike {
   studentId: string
   firstName: string
