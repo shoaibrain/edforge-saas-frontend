@@ -8,6 +8,8 @@ import type { ReactNode } from 'react'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { staffSummarySchema, type StaffSummaryDto } from '@aibrains/shared-types'
+import { ABACContext } from '@edforge/abac'
+import type { UserIdentity } from '@edforge/types'
 
 const apiGet = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/api', () => ({ apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
@@ -26,10 +28,16 @@ const summary: StaffSummaryDto = staffSummarySchema.parse({
   byAccessStatus: { none: 3, invited: 2, active: 14, disabled: 3 },
 })
 
-function wrapper() {
+const person = (over: Partial<UserIdentity>): UserIdentity =>
+  ({ id: 'u-1', email: '', name: '', globalRole: 'StandardUser', tenantId: 't-1', assignments: {}, ...over }) as UserIdentity
+const tenantAdmin = person({ globalRole: 'TenantAdmin' })
+
+function wrapper(user: UserIdentity = tenantAdmin) {
   const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <ABACContext.Provider value={{ user, activeSchoolId: SCHOOL }}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </ABACContext.Provider>
   )
 }
 
@@ -61,11 +69,27 @@ describe('GET /staff/summary', () => {
     expect(apiGet).not.toHaveBeenCalled()
   })
 
+  it('is not requested for a role outside the school leaders, and says the counts are restricted', () => {
+    for (const role of ['Accountant', 'Teacher'] as const) {
+      const { result } = renderHook(() => useStaffSummary(SCHOOL), { wrapper: wrapper(person({ assignments: { [SCHOOL]: role } })) })
+      expect(result.current.restricted).toBe(true)
+    }
+    expect(callsTo('/staff/summary')).toHaveLength(0)
+  })
+
+  it('is requested for the school Principal', async () => {
+    apiGet.mockResolvedValue(summary)
+    const { result } = renderHook(() => useStaffSummary(SCHOOL), { wrapper: wrapper(person({ assignments: { [SCHOOL]: 'Principal' } })) })
+    await waitFor(() => expect(result.current.data).toEqual(summary))
+    expect(result.current.restricted).toBe(false)
+  })
+
   it('does not retry STAFF_SUMMARY_RESTRICTED', async () => {
     apiGet.mockRejectedValue(apiError(403, 'STAFF_SUMMARY_RESTRICTED'))
     const { result } = renderHook(() => useStaffSummary(SCHOOL), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(callsTo('/staff/summary')).toHaveLength(1)
+    expect(result.current.restricted).toBe(true)
   })
 
   it('retries other failures', async () => {

@@ -23,6 +23,8 @@ let rosterLoading = false
 let rosterHasMore = false
 let summaryData: Record<string, unknown> | undefined
 let canDelete = true
+let tenantAdmin = true
+let summaryRestricted = false
 
 function makeSummary(byAccessStatus: Partial<Record<'none' | 'invited' | 'active' | 'disabled', number>> = {}) {
   const access = { none: 0, invited: 0, active: 0, disabled: 0, ...byAccessStatus }
@@ -78,7 +80,7 @@ vi.mock('../../stores/app.store', () => ({
 
 vi.mock('@edforge/abac', () => ({
   usePermission: (action: string) => (action === 'delete' ? canDelete : true),
-  useIsTenantAdmin: () => true,
+  useIsTenantAdmin: () => tenantAdmin,
 }))
 
 vi.mock('../../hooks', () => ({
@@ -94,7 +96,7 @@ vi.mock('../../hooks', () => ({
     loadMore: vi.fn(),
     partial: false,
   }),
-  useStaffSummary: () => ({ data: summaryData }),
+  useStaffSummary: () => ({ data: summaryData, restricted: summaryRestricted }),
   useModalState: () => ({
     mode: null,
     data: null,
@@ -152,6 +154,8 @@ beforeEach(() => {
   rosterHasMore = false
   rosterData = []
   summaryData = undefined
+  summaryRestricted = false
+  tenantAdmin = true
   canDelete = true
 })
 
@@ -266,5 +270,22 @@ describe('Staff Directory — dates', () => {
     renderPage()
     const bs = screen.getByText('2 Magh 2082')
     expect(bs.nextElementSibling?.textContent).toBe('Jan 15, 2026')
+  })
+})
+
+describe('Staff Directory — role gating', () => {
+  it('offers Add Staff Member only to a TenantAdmin', () => {
+    renderPage()
+    expect(screen.getAllByRole('button', { name: /staffDirectory\.addStaff/ }).length).toBeGreaterThan(0)
+    cleanup()
+    tenantAdmin = false
+    renderPage()
+    expect(screen.queryByRole('button', { name: /staffDirectory\.addStaff/ })).toBeNull()
+  })
+
+  it('labels Total staff for the role when the summary is not theirs to read', () => {
+    summaryRestricted = true
+    renderPage()
+    expect(screen.getByRole('status', { name: /stats\.totalStaff/ }).textContent).toContain('stats.tags.notForRole')
   })
 })

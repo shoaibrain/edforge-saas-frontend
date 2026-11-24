@@ -24,7 +24,7 @@ vi.mock('@tanstack/react-router', () => ({
 const admin = vi.hoisted(() => ({ value: true }))
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
-  return { ABACContext: createContext(null), usePermission: () => true, useIsTenantAdmin: () => admin.value }
+  return { ABACContext: createContext(null), usePermission: () => true, useIsTenantAdmin: () => admin.value, useIsSchoolLead: () => true }
 })
 
 import { toast } from 'sonner'

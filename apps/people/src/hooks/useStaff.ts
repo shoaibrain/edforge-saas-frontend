@@ -11,6 +11,7 @@ import {
   useQueryClient,
   type UseQueryOptions,
 } from '@tanstack/react-query'
+import { useIsSchoolLead } from '@edforge/abac'
 import type {
   StaffResponseDto,
   StaffFilterDto,
@@ -96,17 +97,19 @@ export function useStaffList(filters?: Partial<Omit<StaffFilterDto, 'limit' | 'c
 
 /**
  * The school's directory counts (`GET /staff/summary`), over the same people
- * as the school's staff list. TenantAdmin and the school's leaders only; any
- * other caller gets STAFF_SUMMARY_RESTRICTED, which is not retried.
+ * as the school's staff list. TenantAdmin and the school's leaders only: anyone
+ * else is not sent, and `restricted` says the counts are not theirs to see.
  */
 export function useStaffSummary(schoolId: string | null | undefined) {
-  return useQuery<StaffSummaryDto, Error>({
+  const canRead = useIsSchoolLead(schoolId)
+  const query = useQuery<StaffSummaryDto, Error>({
     queryKey: staffKeys.summary(schoolId ?? ''),
     queryFn: () => staffService.getStaffSummary(schoolId!),
-    enabled: !!schoolId,
+    enabled: !!schoolId && canRead,
     staleTime: 30_000,
     retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
   })
+  return { ...query, restricted: !canRead || isCode(query.error, 'STAFF_SUMMARY_RESTRICTED') }
 }
 
 /**

@@ -128,11 +128,11 @@ export default function StaffPage() {
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
 
-  // ABAC permission checks
-  const canCreate = usePermission('create', 'staff')
+  // ABAC permission checks. Creating a staff record is TenantAdmin only on the server.
+  const isTenantAdmin = useIsTenantAdmin()
+  const canCreate = isTenantAdmin
   const canEdit = usePermission('edit', 'staff')
   const canDelete = usePermission('delete', 'staff')
-  const isTenantAdmin = useIsTenantAdmin()
 
   // Server search: debounced, in the URL (?q=)
   const search = useServerSearch('people.staff')
@@ -190,7 +190,8 @@ export default function StaffPage() {
     schoolId ? { schoolId } : undefined,
   )
   const rosterComplete = !rosterLoading && !rosterHasMore && !rosterPartial
-  const { data: summary } = useStaffSummary(schoolId)
+  const { data: summary, restricted: summaryRestricted } = useStaffSummary(schoolId)
+  const summarySub = summaryRestricted ? t('stats.tags.notForRole') : undefined
 
   const [endEmploymentFor, setEndEmploymentFor] = useState<StaffResponseDto | null>(null)
   const [giveLoginFor, setGiveLoginFor] = useState<StaffResponseDto | null>(null)
@@ -245,7 +246,7 @@ export default function StaffPage() {
         ? activeStaff === summary.total
           ? t('stats.tags.allActive')
           : t('stats.tags.activeCount', { count: activeStaff })
-        : undefined,
+        : summarySub,
     },
     {
       label: t('stats.teachers'),
@@ -266,7 +267,7 @@ export default function StaffPage() {
       value: summary ? count(summary.byAccessStatus.active) : '—',
       iconSignature: 'security',
       state: 'normal',
-      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : undefined,
+      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : summarySub,
     },
   ]
 
