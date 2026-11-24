@@ -17,6 +17,7 @@ interface AcademicsFilterRowProps {
   hasActiveFilters: boolean
   isExporting: boolean
   hasAcademicYear: boolean
+  canExport: boolean
   onFromChange: (v: string) => void
   onToChange: (v: string) => void
   onGradeLevelChange: (v: string) => void
@@ -80,6 +81,7 @@ export function AcademicsFilterRow({
   hasActiveFilters,
   isExporting,
   hasAcademicYear,
+  canExport,
   onFromChange,
   onToChange,
   onGradeLevelChange,
@@ -186,18 +188,19 @@ export function AcademicsFilterRow({
           </button>
         )}
 
-        {/* Export */}
-        <div className="ml-auto">
-          <button
-            onClick={onExport}
-            disabled={isExporting || !hasAcademicYear}
-            aria-label={t('moduleOverview.filters.exportCsvAria')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-[7px] border transition-colors hover:opacity-80 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--accent-enrollment))]/40 bg-[rgb(var(--background-tertiary))] border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))]"
-          >
-            {isExporting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-            {t('moduleOverview.filters.exportCsv')}
-          </button>
-        </div>
+        {canExport && (
+          <div className="ml-auto">
+            <button
+              onClick={onExport}
+              disabled={isExporting || !hasAcademicYear}
+              aria-label={t('moduleOverview.filters.exportCsvAria')}
+              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-[7px] border transition-colors hover:opacity-80 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[rgb(var(--accent-enrollment))]/40 bg-[rgb(var(--background-tertiary))] border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-secondary))]"
+            >
+              {isExporting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+              {t('moduleOverview.filters.exportCsv')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -9,6 +9,8 @@ import { linkFailureKey } from '../../../lib/school/students'
 
 type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]
 
+const SAID = new Set<string>(['linked', 'invited', 'missing'])
+
 /**
  * Link or repair one guardian's portal account and say what happened: linked
  * to an existing account, invited, being set up (`missing` while the account
@@ -28,7 +30,7 @@ export function useGuardianLinkRepair(studentId: string, schoolId: string | null
       {
         onSuccess: ({ linkStatus, linkFailureCode }) => {
           if (linkStatus === 'failed') toast.error(t('guardian.repair.failed', { name }), { description: t(`guardian.linkFailure.${linkFailureKey(linkFailureCode)}`, { code: linkFailureCode ?? '' }) })
-          else toast.success(t(`guardian.repair.${linkStatus}`, { name, email: guardian.email ?? '' }))
+          else toast.success(t(SAID.has(linkStatus) ? `guardian.repair.${linkStatus}` : 'guardian.repair.requested', { name, email: guardian.email ?? '' }))
         },
         onError: (err) => {
           const refused = studentRefusal(err, t)

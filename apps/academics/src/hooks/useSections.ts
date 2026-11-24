@@ -13,6 +13,7 @@ import {
   useMutation,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -330,9 +331,7 @@ export function useEnrollStudent() {
     mutationFn: ({ sectionId, schoolId, studentId }) =>
       enrollStudentInSection(sectionId, schoolId, studentId),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: sectionKeys.roster(variables.sectionId),
-      })
+      void invalidateRoster(queryClient, variables.sectionId)
       queryClient.invalidateQueries({
         queryKey: sectionKeys.detail(variables.sectionId),
       })
@@ -359,12 +358,22 @@ export function useEligibleStudents(sectionId: string, schoolId: string) {
   })
 }
 
+/**
+ * The roster read lags a write, so a roster refetched right after one can come
+ * back without the change. It is marked stale again once that refetch lands,
+ * and the next reader (the Students list's classroom counts) reads it afresh.
+ */
+async function invalidateRoster(queryClient: QueryClient, sectionId: string) {
+  await queryClient.invalidateQueries({ queryKey: sectionKeys.roster(sectionId) })
+  await queryClient.invalidateQueries({ queryKey: sectionKeys.roster(sectionId), refetchType: 'none' })
+}
+
 function useInvalidateRosters() {
   const queryClient = useQueryClient()
   return (sectionIds: string[]) =>
     Promise.all([
       ...sectionIds.flatMap((id) => [
-        queryClient.invalidateQueries({ queryKey: sectionKeys.roster(id) }),
+        invalidateRoster(queryClient, id),
         queryClient.invalidateQueries({ queryKey: sectionKeys.detail(id) }),
         queryClient.invalidateQueries({ queryKey: sectionKeys.eligible(id) }),
       ]),

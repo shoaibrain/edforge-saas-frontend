@@ -11,7 +11,7 @@
  * loaded one page of 50 and counted from it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
 import { Button, Checkbox, Input, Select, cn } from '@edforge/ui'
@@ -276,7 +276,7 @@ export function StudentsTab() {
           tone="teal"
           label={t('school.students.hero.today')}
           value={marks ? String(marks.present) : '—'}
-          unit={marks ? t('school.students.hero.todayUnit', { count: marks.absentOrLate }) : t('school.students.hero.noMarks')}
+          unit={marks ? t('school.students.hero.todayUnit', { absent: marks.absent, late: marks.late }) : t('school.students.hero.noMarks')}
           caption={marks ? t('school.students.hero.notMarked', { n: notMarked, total: marks.total }) : undefined}
           action={
             <button type="button" className={GO} onClick={() => navigate({ to: '/classrooms', search: { tab: 'attendance' } as never })}>
@@ -419,8 +419,8 @@ export function StudentsTab() {
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
             <Users className="h-6 w-6" />
           </span>
-          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.students.emptyTitle')}</p>
-          <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('school.students.emptyBody')}</p>
+          <p className="font-semibold text-[rgb(var(--text-primary))]">{t(perms.create ? 'school.students.emptyTitle' : 'school.students.emptyTitleOwn')}</p>
+          <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t(perms.create ? 'school.students.emptyBody' : 'school.students.emptyBodyOwn')}</p>
         </div>
       ) : shown.length === 0 ? (
         <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('school.students.noMatch')}</p>
@@ -582,7 +582,14 @@ function Row({
         <span className={cn('flex min-w-0 items-center gap-3', compact ? 'max-w-56' : 'max-w-xs')}>
           <UserAvatar userId={s.studentId} userName={name} role="student" size="sm" />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
+            <Link
+              to="/students/$studentId"
+              params={{ studentId: s.studentId }}
+              search={{} as never}
+              className="truncate rounded font-semibold text-[rgb(var(--text-primary))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+            >
+              {name}
+            </Link>
             <span className="flex min-w-0 items-center gap-2 text-xs">
               {s.studentNumber && <span className="truncate font-mono text-[rgb(var(--text-tertiary))]">{s.studentNumber}</span>}
               {flag && <span className="whitespace-nowrap font-semibold text-[rgb(var(--state-warning-fg))]">{t(`school.students.flag.${flag}`)}</span>}

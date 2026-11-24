@@ -57,6 +57,13 @@ describe('useGuardianLinkRepair', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Bina Thapa's account is being set up. The invitation goes out shortly."))
   })
 
+  it('still says something when the server answers a status it has no words for (S-13)', async () => {
+    apiPost.mockResolvedValue({ guardianId: 'grd-1', linkStatus: 'pending' })
+    const { result } = setup()
+    act(() => result.current.repair(guardian))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Portal access for Bina Thapa is on its way.'))
+  })
+
   it('says why a link failed', async () => {
     apiPost.mockResolvedValue({ guardianId: 'grd-1', linkStatus: 'failed', linkFailureCode: 'ACCOUNT_DISABLED' })
     const { result } = setup()

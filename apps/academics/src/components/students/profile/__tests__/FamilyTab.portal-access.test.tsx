@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, cleanup, fireEvent, screen } from '@testing-library/react'
+import { render, cleanup, fireEvent, screen, within } from '@testing-library/react'
 
 // The billing family-group panel consumes the M0 useFamily hooks; it is not
 // under test here, so it is stubbed out to keep this suite query-client free.
@@ -84,7 +84,20 @@ describe('FamilyTab — portal link status and repair', () => {
     render(<FamilyTab student={makeStudent([makeGuardian({ hasPortalAccess: true, linkStatus: 'missing' })])} onRepairLink={onRepairLink} canEdit />)
     expect(screen.getByText('guardian.link.missing')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'guardian.repair.repair' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'guardian.repair.repair' }))
     expect(onRepairLink).toHaveBeenCalledWith(expect.objectContaining({ guardianId: 'g-1' }))
+  })
+
+  it('asks before giving portal access, since it may email the guardian (S-13)', () => {
+    const onRepairLink = vi.fn()
+    render(<FamilyTab student={makeStudent([makeGuardian()])} onRepairLink={onRepairLink} canEdit />)
+    fireEvent.click(screen.getByRole('button', { name: 'guardian.repair.give' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('guardian.repair.confirmTitle')).toBeInTheDocument()
+    expect(within(dialog).getByText('guardian.repair.confirmBody')).toBeInTheDocument()
+    expect(onRepairLink).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'actions.cancel' }))
+    expect(onRepairLink).not.toHaveBeenCalled()
   })
 
   it('says why a link failed and offers to try again', () => {

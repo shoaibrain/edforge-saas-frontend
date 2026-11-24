@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, MessageSquare } from 'lucide-react'
 import { Button, cn } from '@edforge/ui'
+import { usePermission } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -72,6 +73,7 @@ export function AttendanceTab() {
   const weekend = fallbackWeekend(calendarSystem)
   const [showAbsent, setShowAbsent] = useState(false)
   const group: TileGroup = search.tgroup ?? 'status'
+  const canCloseDay = usePermission('edit', 'calendar', schoolId)
 
   const setSearch = (patch: Partial<AttendanceSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
 
@@ -92,7 +94,7 @@ export function AttendanceTab() {
 
   const records = useMemo(() => [...data.dayRecords.values()].flat(), [data.dayRecords])
   const school = atSchool(records.map((r) => ({ studentId: r.studentId, status: r.status })), policy)
-  const absentNoReason = records.filter((r) => r.status === 'absent')
+  const absentNoReason = records.filter((r) => r.status === 'absent' && !r.excuseReason)
   const tardy = new Set(records.filter((r) => r.status === 'late').map((r) => r.studentId)).size
   const totals = todaySummary(data.rows)
 
@@ -178,9 +180,11 @@ export function AttendanceTab() {
           </Button>
         )}
         <span className="flex-1" />
-        <Link to="/calendar" className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
-          {t('school.attendance.markClosed')}
-        </Link>
+        {canCloseDay && (
+          <Link to="/calendar" className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
+            {t('school.attendance.markClosed')}
+          </Link>
+        )}
         <Menu as="div" className="relative">
           <MenuButton className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary)/0.45)] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">
             <Download className="h-4 w-4" aria-hidden="true" />

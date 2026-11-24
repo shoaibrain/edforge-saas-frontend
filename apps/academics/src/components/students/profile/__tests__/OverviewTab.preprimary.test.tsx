@@ -13,8 +13,9 @@ import { OverviewTab } from '../OverviewTab'
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a> }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+vi.mock('../../../school/gradebook/useStudentRates', () => ({ useStudentTrends: () => ({ trends: new Map(), isLoading: false }) }))
 vi.mock('../../../../hooks/useAttendance', () => ({
-  useStudentAttendanceSummary: () => ({ data: undefined, error: null }),
   useStudentAttendance: () => ({ data: [], isLoading: false, error: null }),
 }))
 vi.mock('../../../../hooks', () => ({

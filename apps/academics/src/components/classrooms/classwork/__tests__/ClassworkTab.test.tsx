@@ -22,6 +22,7 @@ const reorder = vi.fn()
 const createItem = vi.fn()
 const recordBulk = vi.fn()
 let perms = { view: true, create: true, edit: true, delete: true }
+let empty = false
 let gradePerms = { view: true, create: true, edit: true, delete: false }
 let staffOf: string | null = null
 let flags: Record<string, boolean> = {}
@@ -80,8 +81,8 @@ vi.mock('../useClassworkData', () => ({
     today: '2026-11-18',
     calendar: 'gregorian',
     timeZone: 'Asia/Kathmandu',
-    items,
-    topics: [{ topicId: 't1', name: 'Unit 1', sortOrder: 0 }, { topicId: 't2', name: 'Unit 2', sortOrder: 1 }],
+    items: empty ? [] : items,
+    topics: empty ? [] : [{ topicId: 't1', name: 'Unit 1', sortOrder: 0 }, { topicId: 't2', name: 'Unit 2', sortOrder: 1 }],
     progress: new Map(items.map((i) => [i.itemId, markProgress(i.itemId, grades, roster)])),
     rosterIds: roster,
     roster: [{ studentId: 's1', studentName: 'Aafrin Khatun' }, { studentId: 's2', studentName: 'Bikash Gurung' }],
@@ -113,6 +114,7 @@ describe('ClassworkTab', () => {
     search = {}
     flags = {}
     perms = { view: true, create: true, edit: true, delete: true }
+    empty = false
     apiGet.mockResolvedValue({ items: [] })
     gradePerms = { view: true, create: true, edit: true, delete: false }
     staffOf = null
@@ -167,6 +169,16 @@ describe('ClassworkTab', () => {
     expect(screen.getByText(/needs the scheduling permission/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Move .* up/ })).not.toBeInTheDocument()
+  })
+
+  it('with no classwork, invites creating it only to someone who may (TB-1)', () => {
+    empty = true
+    const view = renderTab()
+    expect(screen.getByText(/Create an assignment/)).toBeInTheDocument()
+    perms = { view: true, create: false, edit: false, delete: false }
+    view.again()
+    expect(screen.queryByText(/Create an assignment/)).not.toBeInTheDocument()
+    expect(screen.getByText("Assignments, quizzes and materials show here once they're posted.")).toBeInTheDocument()
   })
 
   it('creates a quiz with an empty marks column linked by its id', async () => {

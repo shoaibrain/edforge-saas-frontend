@@ -40,7 +40,10 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
-import { useStudentAttendanceSummary, useStudentAttendance } from '../../../hooks/useAttendance'
+import { usePermission } from '@edforge/abac'
+import { useStudentAttendance } from '../../../hooks/useAttendance'
+import { useStudentTrends } from '../../school/gradebook/useStudentRates'
+import { LOW_ATTENDANCE_WINDOW_DAYS } from '../../../lib/school/students'
 import { useStudentGrades, useCurrentAcademicYear } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { isPrePrimary } from '../../../lib/school/policy'
@@ -673,11 +676,16 @@ export function OverviewTab({ student }: OverviewTabProps) {
   const classrooms = student.classrooms || []
   const schoolId = useActiveSchoolId() || ''
 
-  const { data: liveAttendance, error: attendanceError } = useStudentAttendanceSummary({
-    studentId: student.studentId,
+  const today = useSchoolToday()
+  const canViewAttendance = usePermission('view', 'attendance', schoolId)
+  // The same read and window as the Students list, so the profile and the list agree.
+  const { trends, isLoading: attendanceLoading } = useStudentTrends(
     schoolId,
-    enabled: !!student.studentId,
-  })
+    [student.studentId],
+    addIsoDays(today, -LOW_ATTENDANCE_WINDOW_DAYS),
+    today,
+  )
+  const attendance = trends.get(student.studentId)
 
   const { data: currentYear } = useCurrentAcademicYear(schoolId)
 
@@ -687,23 +695,10 @@ export function OverviewTab({ student }: OverviewTabProps) {
     !!student.studentId,
   )
 
-  const effectiveSummary = liveAttendance
-    ? {
-        attendanceRate: liveAttendance.attendanceRate,
-        totalDays: liveAttendance.totalDays,
-        present: liveAttendance.present,
-        absent: liveAttendance.absent,
-        late: liveAttendance.late,
-        excused: liveAttendance.excused,
-      }
-    : student.attendanceSummary
-
-  const hasPermissionError = is403Error(attendanceError) || is403Error(gradesError)
-  const hasNoData = classrooms.length === 0 && !effectiveSummary && !hasPermissionError
-
-  // The server answers a rate of 0 for a student with no attendance marked: that is no rate, not a critical one.
-  const recorded = (effectiveSummary?.totalDays ?? 0) > 0
-  const attendanceRate = recorded ? effectiveSummary?.attendanceRate : undefined
+  const recorded = !!attendance && attendance.totalDays > 0
+  const attendanceRate = recorded ? Math.min(100, attendance.rate) : undefined
+  const hasPermissionError = !canViewAttendance || is403Error(gradesError)
+  const hasNoData = classrooms.length === 0 && !recorded && !hasPermissionError
   const rateTheme = attendanceRate != null ? getRateTheme(attendanceRate) : null
 
   const gpa = gradesData?.gpa
@@ -756,7 +751,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
           icon={Target}
           label={tAcad('stats.attendance')}
           value={attendanceRate != null ? `${attendanceRate.toFixed(1)}%` : '—'}
-          subLabel={rateTheme ? tAcad(rateTheme.labelKey) : effectiveSummary ? tAcad('studentProfile.overview.noAttendanceYet') : undefined}
+          subLabel={rateTheme ? tAcad(rateTheme.labelKey) : canViewAttendance && !attendanceLoading ? tAcad('studentProfile.overview.noAttendanceYet') : undefined}
           accent={rateTheme?.accent || 'text-text-tertiary'}
           bg={rateTheme?.bg || 'bg-surface-tertiary'}
         />

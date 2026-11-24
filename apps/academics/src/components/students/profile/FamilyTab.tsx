@@ -28,6 +28,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
+import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 
 // ============================================================================
 // TYPES
@@ -239,6 +240,8 @@ export function FamilyTab({
   const { t } = useTranslation('academics')
   const guardians = student.guardians || []
   const emergencyContacts = student.emergencyContacts || []
+  // Giving access may email the guardian an invitation, so it is confirmed first.
+  const [confirming, setConfirming] = useState<Guardian | null>(null)
 
   const sortedGuardians = [...guardians].sort((a, b) => {
     if (a.isPrimary && !b.isPrimary) return -1
@@ -297,7 +300,7 @@ export function FamilyTab({
                     ? () => onEditGuardian?.(guardian.guardianId!)
                     : undefined
                 }
-                onRepairLink={onRepairLink ? () => onRepairLink(guardian) : undefined}
+                onRepairLink={onRepairLink ? () => setConfirming(guardian) : undefined}
                 repairing={!!guardian.guardianId && repairingId === guardian.guardianId}
                 canEdit={canEdit}
               />
@@ -305,6 +308,21 @@ export function FamilyTab({
           </div>
         )}
       </section>
+
+      {confirming && onRepairLink && (
+        <ConfirmationDialog
+          open
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            onRepairLink(confirming)
+            setConfirming(null)
+          }}
+          title={t('guardian.repair.confirmTitle', { name: `${confirming.firstName} ${confirming.lastName}` })}
+          description={t('guardian.repair.confirmBody', { email: confirming.email ?? '' })}
+          cancelText={t('actions.cancel')}
+          confirmText={t(confirming.linkStatus === 'failed' ? 'guardian.repair.retry' : confirming.linkStatus === 'missing' ? 'guardian.repair.repair' : 'guardian.repair.give')}
+        />
+      )}
 
       {/* Emergency Contacts Section */}
       <section>

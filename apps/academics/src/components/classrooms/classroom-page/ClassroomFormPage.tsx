@@ -86,6 +86,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { schoolToday } from '@edforge/date-utils'
+import { isWithinSchoolHours } from '@aibrains/shared-types'
 
 /** i18n keys for the Ed-Fi environment values, which carry spaces and slashes. */
 const ENVIRONMENT_KEY: Record<(typeof EDUCATIONAL_ENVIRONMENTS)[number], string> = {
@@ -199,7 +200,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const { data: staffData } = useSchoolStaff(schoolId)
   const { data: roomData } = useSchoolLocations(schoolId)
   const { data: periodData } = useSchoolClassPeriods(schoolId)
-  const { days } = useSchoolDays(schoolId)
+  const { days, hours } = useSchoolDays(schoolId)
   const createMutation = useCreateSection()
   const updateMutation = useUpdateSection()
   const saving = createMutation.isPending || updateMutation.isPending
@@ -271,11 +272,15 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
     () => [...(periodData?.items ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.startTime.localeCompare(b.startTime)),
     [periodData],
   )
-  // Teaching periods are the rows; a break or lunch between them shows as a divider.
+  // Teaching periods are the rows; a break or lunch between them shows as a divider. The server
+  // refuses a period outside school hours, so those are left out unless the classroom already meets in one.
+  const usedPeriodIds = useMemo(() => new Set(initialMeetings.map((m) => m.periodId)), [initialMeetings])
   const gridPeriods = useMemo<WeekGridPeriod[]>(() => {
     const rows: WeekGridPeriod[] = []
     let gap: string[] = []
     for (const p of allPeriods) {
+      const inHours = !hours || (isWithinSchoolHours(p.startTime, hours.startTime, hours.endTime) && isWithinSchoolHours(p.endTime, hours.startTime, hours.endTime))
+      if (!inHours && !usedPeriodIds.has(p.periodId)) continue
       if (!p.isAcademic) {
         gap.push(`${p.classPeriodName} · ${p.startTime}–${p.endTime}`)
         continue
@@ -289,7 +294,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
       gap = []
     }
     return rows
-  }, [allPeriods])
+  }, [allPeriods, hours, usedPeriodIds])
   const periodLabels = useMemo(() => Object.fromEntries(gridPeriods.map((p) => [p.id, p.label])), [gridPeriods])
   const dayLabels = useMemo(() => Object.fromEntries(days.map((d) => [d, tp(`days.${d}`)])), [days, tp])
 

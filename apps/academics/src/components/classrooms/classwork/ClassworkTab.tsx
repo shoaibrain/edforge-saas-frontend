@@ -216,7 +216,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
         ) : data.items.length === 0 && data.topics.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
             <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.cw.emptyTitle')}</p>
-            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.cw.emptyBody')}</p>
+            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t(perms.create ? 'classrooms.cw.emptyBody' : 'classrooms.cw.emptyBodyReadOnly')}</p>
           </div>
         ) : sections.length === 0 || sections.every((s) => s.items.length === 0 && !s.topic) ? (
           <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.cw.noMatch')}</p>

@@ -300,6 +300,13 @@ describe('CoursesTab list', () => {
     expect(toastSuccess).toHaveBeenCalledWith('GB2 smoke course is active again.')
   })
 
+  it('leaves out what to check for a reader who cannot edit courses (T-5)', () => {
+    perms.edit = false
+    renderTab()
+    expect(screen.queryByText('To check')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Show courses to check' })).not.toBeInTheDocument()
+  })
+
   it('hides Make inactive without edit permission', async () => {
     perms.edit = false
     search = { view: 'list' }

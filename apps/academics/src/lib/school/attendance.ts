@@ -94,3 +94,12 @@ export function todayLabel(today: ClassroomToday, t: (k: string, v?: Record<stri
       return t('school.today.notTaken')
   }
 }
+
+/**
+ * Today's marks as the attendance step counts them. The day summary's
+ * present/absent/excused split the students, and late is an overlay on
+ * present, so a late student is taken out of present here.
+ */
+export function dayMarks(summary: { present: number; absent: number; late: number }): { present: number; absent: number; late: number } {
+  return { present: Math.max(0, summary.present - summary.late), absent: summary.absent, late: summary.late }
+}

@@ -12,6 +12,9 @@ const navigate = vi.fn((opts: { search?: unknown }) => {
   if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
 })
 const backendPending = vi.fn()
+let canEditCalendar = true
+const DAY_ROWS = [{ studentId: 's1', studentName: 'Asha', sectionId: 'a', status: 'late' }, { studentId: 's2', studentName: 'Bina', sectionId: 'a', status: 'absent' }]
+let dayRows: Array<Record<string, unknown>> = DAY_ROWS
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -24,6 +27,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', weekStartsOn: 'sunday' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => canEditCalendar }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../MonthlyReport', () => ({ MonthlyReport: () => <p>Monthly report page</p> }))
 vi.mock('../../../../services/academics.service', async () => ({ ...(await vi.importActual<object>('../../../../services/academics.service')), getCalendarDays: async () => [] }))
@@ -55,7 +59,7 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
       ['a', [{ studentId: 's1', studentName: 'Asha', currentGradeLevel: '5' }, { studentId: 's2', studentName: 'Bina', currentGradeLevel: '5' }]],
       ['b', [{ studentId: 's3', studentName: 'Chet', currentGradeLevel: '4' }]],
     ]),
-    dayRecords: new Map([['a', [{ studentId: 's1', studentName: 'Asha', sectionId: 'a', status: 'late' }, { studentId: 's2', studentName: 'Bina', sectionId: 'a', status: 'absent' }]]]),
+    dayRecords: new Map([['a', dayRows]]),
     day: '2026-11-18',
     today: '2026-11-18',
     todayKind: 'school',
@@ -84,6 +88,8 @@ const wrap = () => render(<QueryClientProvider client={new QueryClient({ default
 
 beforeEach(() => {
   search = {}
+  canEditCalendar = true
+  dayRows = DAY_ROWS
   navigate.mockClear()
   backendPending.mockClear()
   get.mockReset()
@@ -98,6 +104,22 @@ describe('AttendanceTab', () => {
     expect(within(hero).getByText('50%')).toBeInTheDocument()
     expect(within(hero).getByText('2 of 3 students marked')).toBeInTheDocument()
     expect(within(hero).getByText('1 absent, no reason yet · 1 tardy, counted present')).toBeInTheDocument()
+  })
+
+  it('does not count an absence with a saved reason as having none (T-14)', () => {
+    dayRows = [DAY_ROWS[0], { ...DAY_ROWS[1], excuseReason: 'medical' }]
+    wrap()
+    const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
+    expect(within(hero).getByText('0 absent, no reason yet · 1 tardy, counted present')).toBeInTheDocument()
+  })
+
+  it('offers Mark a day closed only to a role that may edit the calendar (T-15)', () => {
+    const view = wrap()
+    expect(screen.getByRole('link', { name: 'Mark a day closed' })).toBeInTheDocument()
+    view.unmount()
+    canEditCalendar = false
+    wrap()
+    expect(screen.queryByRole('link', { name: 'Mark a day closed' })).not.toBeInTheDocument()
   })
 
   it('lists not-taken classrooms first, each opening Take attendance', () => {

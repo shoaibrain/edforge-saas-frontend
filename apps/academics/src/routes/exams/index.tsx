@@ -8,11 +8,13 @@
 
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ClipboardList, Flag, Plus, RefreshCw, X, AlertTriangle, CalendarDays, Clock } from 'lucide-react'
+import { ClipboardList, Flag, Plus, RefreshCw, X, AlertTriangle, CalendarDays, Clock, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { usePermission } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
 import {
+  EmptyState,
   PageHeader,
   AttentionCorner,
   AttentionCornerPill,
@@ -45,7 +47,7 @@ export function ExamsModule() {
   const { t, formatNumber } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const navigate = useNavigate()
-  const canCreateExam = usePermission('create', 'assessments')
+  const mayCreateExam = usePermission('create', 'assessments')
   const canEditExam = usePermission('edit', 'assessments')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [activeBucket, setActiveBucket] = useState<ExamBucket>('total')
@@ -73,13 +75,17 @@ export function ExamsModule() {
     [terms]
   )
 
-  const { data: examPatternData } = useExamPattern(!!schoolId)
-  const examPattern = examPatternData?.examPattern ?? []
-
-  const { data: examList, isLoading } = useExams(
+  const { data: examList, isLoading, isSuccess: examsRead, error: examsError } = useExams(
     { schoolId, academicYearId },
     !!schoolId && !!academicYearId
   )
+  const examsRefused = readApiError(examsError).status === 403
+  // The server decides exams on its own permission, which no school role holds
+  // by default; offer Create only once it has let this reader see the list.
+  const canCreateExam = mayCreateExam && examsRead
+
+  const { data: examPatternData } = useExamPattern(!!schoolId && examsRead)
+  const examPattern = examPatternData?.examPattern ?? []
   const exams = useMemo(() => examList?.items ?? [], [examList])
 
   // The summary strip and the table see the same dataset, but the table
@@ -277,6 +283,12 @@ export function ExamsModule() {
             {t('examModule.noActiveYear.description')}
           </p>
         </div>
+      ) : examsRefused ? (
+        <EmptyState
+          icon={<Lock className="h-6 w-6" aria-hidden="true" />}
+          title={t('examModule.refused.title')}
+          description={t('examModule.refused.description')}
+        />
       ) : (
         <>
           <ExamSummary
