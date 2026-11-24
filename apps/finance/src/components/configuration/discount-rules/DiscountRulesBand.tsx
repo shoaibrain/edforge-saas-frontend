@@ -49,7 +49,7 @@ export function DiscountRulesBand({ rules, yearName, loading, onNew }: DiscountR
       <PulseSection
         tone="teal"
         label={yearName ? k('year.label') : k('all.label')}
-        value={loading ? '—' : String(rules.length)}
+        value={loading ? '—' : w.num(rules.length)}
         unit={yearName ? k('year.unit', { count: rules.length, year: yearName }) : k('all.unit', { count: rules.length })}
         caption={loading ? undefined : fees.length > 0 ? k('fees', { fees: w.fees(fees) }) : k('noFees')}
       />

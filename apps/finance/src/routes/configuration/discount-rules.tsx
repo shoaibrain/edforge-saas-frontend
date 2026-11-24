@@ -24,10 +24,12 @@ import { DiscountRulesList } from '../../components/configuration/discount-rules
 import { DiscountRuleQuickLook } from '../../components/configuration/discount-rules/DiscountRuleQuickLook'
 import { DeleteDiscountRuleDialog } from '../../components/configuration/discount-rules/DeleteDiscountRuleDialog'
 import { yearGroups } from '../../components/configuration/discount-rules/discount-rule-model'
+import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
 export default function DiscountRulesPage() {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.${key}`, vals(o))
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as DiscountRulesSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''

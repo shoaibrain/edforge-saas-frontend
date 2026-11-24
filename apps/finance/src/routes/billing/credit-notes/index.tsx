@@ -33,10 +33,12 @@ import { CreditNoteQuickLook } from '../../../components/billing/credit-notes/Cr
 import { ApplyCreditNoteDialog } from '../../../components/billing/credit-notes/ApplyCreditNoteDialog'
 import { CancelCreditNoteDialog } from '../../../components/billing/credit-notes/CancelCreditNoteDialog'
 import { bandOf, canApply } from '../../../components/billing/credit-notes/credit-note-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export default function CreditNotesPage() {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, vals(o))
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as CreditNotesSearch

@@ -7,6 +7,7 @@ import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { PulseBand, PulseSection, StackBar, cn } from '@edforge/ui'
 import type { CreditNotesBand as Band } from './credit-note-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface CreditNotesBandProps {
   band: Band
@@ -21,7 +22,8 @@ export interface CreditNotesBandProps {
 
 export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, onNew }: CreditNotesBandProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.band.${key}`, o)
+  const { num, vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.band.${key}`, vals(o))
   const soFar = partial ? ` ${k('soFar')}` : ''
   const applied = b.granted - b.left
   return (
@@ -54,7 +56,7 @@ export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, 
       <PulseSection
         tone="teal"
         label={k('active.label')}
-        value={loading ? '—' : String(b.active)}
+        value={loading ? '—' : num(b.active)}
         unit={`${k('active.unit', { count: b.active })}${soFar}`}
         caption={loading ? undefined : [k('active.students', { count: b.students }), b.upcoming > 0 ? k('active.upcoming', { count: b.upcoming }) : ''].filter(Boolean).join(' · ')}
       />

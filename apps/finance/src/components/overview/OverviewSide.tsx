@@ -11,6 +11,7 @@ import type { AgreementListItem } from '@edforge/types'
 import { dayLabel, monthKey, monthName, monthOf, paymentDay, paymentMethod, paymentMoment, standingOf, type CalendarKind, type CounterDay, type DueDay, type PaymentMethod } from '../../lib/finance'
 import { backendPending } from '../../lib/backend-pending'
 import { Card } from './OverviewCards'
+import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
 const DAYS = 35
 
@@ -26,7 +27,8 @@ export function ComingDue({ days, picked, onPick, nextMonthStart, calendar, lang
   loading: boolean
 }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.due.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.due.${key}`, vals(o))
   const total = days.reduce((n, d) => n + d.amount, 0)
   const top = Math.max(1, ...days.map((d) => d.amount))
   const biggest = [...days].sort((a, b) => b.amount - a.amount)[0]
@@ -84,7 +86,8 @@ export function ComingDue({ days, picked, onPick, nextMonthStart, calendar, lang
 
 export function Counter({ day, dayName, money, loading }: { day: CounterDay; dayName: string; money: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.counter.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.counter.${key}`, vals(o))
   const methods = (Object.keys(day.byMethod) as PaymentMethod[]).filter((m) => day.byMethod[m] > 0)
   return (
     <section aria-label={k('title')} className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-sm">
@@ -125,7 +128,8 @@ export interface LatestInvoice { id: string; invoiceNumber: string; studentName:
 
 export function Latest({ payments, invoices, timeZone, calendar, lang, money, loading }: { payments: readonly LatestPayment[]; invoices: readonly LatestInvoice[]; timeZone: string | undefined; calendar: CalendarKind; lang: 'en' | 'ne'; money: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.latest.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.latest.${key}`, vals(o))
   const items = [
     ...payments.map((p) => ({ kind: 'pay' as const, at: paymentMoment(p), day: paymentDay(p, timeZone), id: p.id, name: p.studentName ?? '', sub: `${t(`overviewPage.methods.${paymentMethod(p.gateway)}`)}${p.receiptNumber ? ` · ${p.receiptNumber}` : ''}`, amount: p.amount })),
     ...invoices.filter((i) => i.issuedDate && i.status !== 'draft' && i.status !== 'cancelled').map((i) => ({ kind: 'bill' as const, at: i.issuedDate as string, day: i.issuedDate as string, id: i.id, name: i.studentName, sub: i.invoiceNumber, amount: i.grandTotal })),
@@ -149,7 +153,8 @@ export function Latest({ payments, invoices, timeZone, calendar, lang, money, lo
 
 export function AgreementsCard({ agreements, coverage, today, money, loading }: { agreements: readonly AgreementListItem[]; coverage: { activeAgreements: number; studentsCovered: number }; today: string; money: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.agreements.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.agreements.${key}`, vals(o))
   const inForce = agreements.filter((a) => standingOf(a, today).standing === 'in_force')
   const billed = inForce.reduce((n, a) => n + (a.figures?.billed ?? 0), 0)
   const collected = inForce.reduce((n, a) => n + (a.figures?.collected ?? 0), 0)

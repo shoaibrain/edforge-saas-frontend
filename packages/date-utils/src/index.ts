@@ -65,6 +65,7 @@ export {
   formatSchoolDateRange,
   isIsoDay,
   isoDateInTimeZone,
+  localDigits,
   schoolDateParts,
   schoolDateRangeParts,
   schoolDayOf,

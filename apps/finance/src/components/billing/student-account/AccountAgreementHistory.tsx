@@ -15,6 +15,7 @@ import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { schoolDateParts } from '@edforge/date-utils'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { FinanceStatusChip } from '../../shared'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 const STATUSES: readonly AgreementStatus[] = ['active', 'draft', 'expired', 'cancelled', 'superseded']
 
@@ -24,7 +25,8 @@ export function AccountAgreementHistory({ schoolId, studentId, settings }: {
   settings: ResolvedSettings
 }) {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`studentAccount.agreementHistory.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`studentAccount.agreementHistory.${key}`, vals(o))
   const dates = { ...schoolDateOptions(settings, i18n.language), secondary: true }
   const [status, setStatus] = useState<AgreementStatus | 'all'>('all')
   const query = useStudentAgreements(schoolId, studentId, status === 'all' ? undefined : status)
@@ -80,7 +82,7 @@ export function AccountAgreementHistory({ schoolId, studentId, settings }: {
                       <span className="block text-xs text-[rgb(var(--text-tertiary))]">{`${from.secondary} – ${to.secondary}`}</span>
                     )}
                     {a.termsVersion != null && (
-                      <span className="block text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.termsVersion', { version: a.termsVersion })}</span>
+                      <span className="block text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.termsVersion', vals({ version: a.termsVersion }))}</span>
                     )}
                   </span>
                   <FinanceStatusChip status={a.status} />

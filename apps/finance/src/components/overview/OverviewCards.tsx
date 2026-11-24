@@ -10,6 +10,7 @@ import { cn } from '@edforge/ui'
 import { GROUP_TONE } from '../configuration/fees-page/fees-view'
 import type { FeeGroupFigures } from '../../lib/finance'
 import type { Need, NeedId } from './needs-you'
+import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
 export function Card({ title, sub, link, children, className }: { title: string; sub?: string; link?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -35,7 +36,8 @@ const NEED: Record<NeedId, { icon: typeof AlertCircle; tone: string; to: string;
 
 export function NeedsYou({ needs, money, loading }: { needs: readonly Need[]; money: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.needs.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.needs.${key}`, vals(o))
   return (
     <Card title={k('title')} sub={loading ? undefined : needs.length ? k('sub') : undefined}>
       {loading ? (
@@ -73,7 +75,8 @@ export function NeedsYou({ needs, money, loading }: { needs: readonly Need[]; mo
 
 export function LateByGrade({ rows, more, money, short, gradeLabel, loading }: { rows: readonly { grade: string; owed: number; late: number }[]; more: number; money: (n: number) => string; short: (n: number) => string; gradeLabel: (g: string) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.grades.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.grades.${key}`, vals(o))
   const top = Math.max(1, ...rows.map((g) => g.owed))
   return (
     <Card title={k('title')} sub={more > 0 ? k('more', { count: more }) : undefined} link={<Link to="/accounts" className="text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('all')}</Link>}>
@@ -99,7 +102,8 @@ export function LateByGrade({ rows, more, money, short, gradeLabel, loading }: {
 
 export function ByFee({ groups, yearName, short, loading }: { groups: readonly FeeGroupFigures[]; yearName: string; short: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.byFee.${key}`, o)
+  const { num, vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.byFee.${key}`, vals(o))
   const top = Math.max(1, ...groups.map((g) => g.billed))
   return (
     <Card title={k('title', { year: yearName })} sub={k('sub')} link={<Link to="/configuration/fee-structures" className="text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('link')}</Link>}>
@@ -113,7 +117,7 @@ export function ByFee({ groups, yearName, short, loading }: { groups: readonly F
                 <span className="block h-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${(g.paid / top) * 100}%` }} />
                 <span className="block h-full bg-[rgb(var(--crayon-gold)/0.55)]" style={{ width: `${((g.billed - g.paid) / top) * 100}%` }} />
               </span>
-              <span className="text-right tabular-nums"><b className="text-[rgb(var(--text-primary))]">{pct}%</b><span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('of', { paid: short(g.paid), billed: short(g.billed) })}</span></span>
+              <span className="text-right tabular-nums"><b className="text-[rgb(var(--text-primary))]">{num(pct)}%</b><span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('of', { paid: short(g.paid), billed: short(g.billed) })}</span></span>
             </div>
           )
         })}

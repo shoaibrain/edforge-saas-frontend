@@ -15,6 +15,7 @@ import { useExportFinanceAudit } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { schoolDateOptions } from '../../../utils/format-date'
 import { AUDIT_KINDS, auditCsv, auditServerRange, downloadCsv, type AuditKind } from './audit-export'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export function AuditExportDialog({ schoolId, settings, today, onClose }: {
   schoolId: string
@@ -23,7 +24,8 @@ export function AuditExportDialog({ schoolId, settings, today, onClose }: {
   onClose: () => void
 }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.audit.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.audit.${key}`, vals(o))
   const exporter = useExportFinanceAudit()
   const [from, setFrom] = useState(() => addIsoDays(today, -29))
   const [to, setTo] = useState(today)

@@ -24,12 +24,14 @@ import { RepeatsBand } from '../../../components/billing/repeats/RepeatsBand'
 import { RepeatsList } from '../../../components/billing/repeats/RepeatsList'
 import { CancelCopiesDialog, type CopyToCancel } from '../../../components/billing/repeats/CancelCopiesDialog'
 import { cancellableOf, reviewRepeats, type RepeatPair } from '../../../components/billing/repeats/repeats-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 const ONCE = new Set(['one_time', 'annual'])
 
 export default function RepeatsPage() {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.${key}`, vals(o))
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as RepeatsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''

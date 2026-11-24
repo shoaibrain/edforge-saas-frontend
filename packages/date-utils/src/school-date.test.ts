@@ -7,6 +7,7 @@ import {
   formatSchoolDate,
   formatSchoolDateRange,
   isoDateInTimeZone,
+  localDigits,
   schoolDateRangeParts,
   schoolDayOf,
   schoolToday,
@@ -143,5 +144,14 @@ describe('formatSchoolDateRange', () => {
     })
     expect(formatSchoolDateRange('2026-04-14', '2027-04-13', 'medium', { calendar: 'gregorian' })).toBe('Apr 14, 2026 – Apr 13, 2027')
     expect(formatSchoolDateRange('2026-04-14', null)).toBe('—')
+  })
+})
+
+describe('localDigits', () => {
+  it('writes digits in Devanagari for Nepali and leaves English as it is', () => {
+    expect(localDigits(2083, 'ne')).toBe('२०८३')
+    expect(localDigits('2082-83', 'ne-NP')).toBe('२०८२-८३')
+    expect(localDigits(1234, 'en')).toBe('1234')
+    expect(localDigits('2083', undefined)).toBe('2083')
   })
 })

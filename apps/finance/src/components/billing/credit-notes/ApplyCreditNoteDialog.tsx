@@ -17,6 +17,7 @@ import { amountInputValue, parseAmountInput, sanitizeAmountInput } from '../../.
 import { extractApiMessage } from '../../../lib/api-validation-errors'
 import { markChargeAdjustmentsDisabled } from '../../../lib/charge-adjustments'
 import { applicableTo, creditNoteRefusal } from './credit-note-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export type ApplyInvoice = Pick<Invoice, 'id' | 'invoiceNumber' | 'studentId' | 'amountDue' | 'currency'> & Partial<Pick<Invoice, 'billingPeriod' | 'dueDate'>>
 
@@ -36,7 +37,8 @@ export interface ApplyCreditNoteDialogProps {
 
 export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, isPending, onConfirm, onClose }: ApplyCreditNoteDialogProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.apply.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.apply.${key}`, vals(o))
   const fromNote = target.from === 'note'
   const payables = useStudentPayables(schoolId, fromNote ? target.note.studentId : null)
   const notes = useStudentCreditNotes(schoolId, fromNote ? null : target.invoice.studentId)

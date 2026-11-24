@@ -11,6 +11,7 @@ import { readApiError } from '@edforge/api-client/errors'
 import { useBulkCancelDrafts, type BulkCancelDraftsResult } from '@edforge/finance-services'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { DRAFT_AGE_CHOICES } from './invoice-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 const OTHER = 'other'
 const AGE_LABEL_ID = 'cancel-drafts-age'
@@ -42,7 +43,8 @@ export interface CancelOldDraftsDialogProps {
 
 export function CancelOldDraftsDialog({ schoolId, yearName, yearLabel, onClose }: CancelOldDraftsDialogProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`draftsTray.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`draftsTray.${key}`, vals(o))
   const preview = useBulkCancelDrafts(schoolId)
   const cancel = useBulkCancelDrafts(schoolId)
 

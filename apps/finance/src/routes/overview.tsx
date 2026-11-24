@@ -32,6 +32,7 @@ import { ByFee, LateByGrade, NeedsYou } from '../components/overview/OverviewCar
 import { AgreementsCard, ComingDue, Counter, Latest } from '../components/overview/OverviewSide'
 import { nextBillingDay } from '../components/configuration/fee-form/fee-form-model'
 import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
+import { useLocalNumbers } from '../hooks/useLocalNumbers'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
@@ -39,7 +40,8 @@ const ONCE = new Set(['one_time', 'annual'])
 
 export function Overview() {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, vals(o))
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as OverviewSearch
