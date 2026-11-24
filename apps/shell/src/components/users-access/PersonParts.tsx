@@ -5,15 +5,24 @@
  */
 
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
-import { MoreHorizontal, ShieldAlert, Trash2, UserCheck, UserCog, UserX } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { MoreHorizontal, Trash2, UserCheck, UserCog, UserX, type LucideIcon } from 'lucide-react'
 import type { AccountStatus } from '@aibrains/shared-types'
 import { formatSchoolDate, schoolDateParts } from '@edforge/date-utils'
 import { Avatar, Button, cn, focusRing } from '@edforge/ui'
-import { PERSON_DRAWER_ID, accountNote, inviteActionOf, personName, roleChips, roleChipText, type RoleChip, type SchoolNameOf, type Translate } from '@/lib/users-access'
+import {
+  PERSON_DRAWER_ID,
+  accountNote,
+  inviteActionOf,
+  personName,
+  roleChips,
+  roleChipText,
+  rowActionsOf,
+  type RoleChip,
+  type RowAction,
+  type SchoolNameOf,
+  type Translate,
+} from '@/lib/users-access'
 import type { UserListItem } from '@/services/users.service'
-
-export type AccountAction = 'activate' | 'deactivate' | 'suspend' | 'delete'
 
 const BADGE: Record<AccountStatus, { pill: string; dot: string }> = {
   active: { pill: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]', dot: 'bg-[rgb(var(--crayon-teal))]' },
@@ -107,38 +116,30 @@ export function LastSignIn({ at, t, language }: { at?: string; t: Translate; lan
 const MENU_ITEM =
   'flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm data-[focus]:bg-[rgb(var(--background-tertiary))] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
 
+const ROW_ACTION: Record<RowAction, { icon: LucideIcon; danger?: boolean }> = {
+  changeRole: { icon: UserCog },
+  disable: { icon: UserX, danger: true },
+  enable: { icon: UserCheck },
+  delete: { icon: Trash2, danger: true },
+}
+
 export function PersonActions({
   user,
   isSelf,
   sending,
   t,
   onInvite,
-  onChangeRole,
-  onAccountAction,
+  onAction,
 }: {
   user: UserListItem
   isSelf: boolean
   sending: boolean
   t: Translate
   onInvite: (user: UserListItem) => void
-  onChangeRole: (user: UserListItem) => void
-  onAccountAction: (user: UserListItem, action: AccountAction) => void
+  onAction: (user: UserListItem, action: RowAction) => void
 }) {
   const invite = inviteActionOf(user.accountStatus)
   const name = personName(user)
-  const items: { key: string; label: string; icon: ReactNode; tone?: string; disabled?: boolean; onClick: () => void }[] = [
-    { key: 'role', label: t('usersAccess.actions.changeRole'), icon: <UserCog className="h-4 w-4" aria-hidden="true" />, disabled: isSelf, onClick: () => onChangeRole(user) },
-  ]
-  if (user.status !== 'active') {
-    items.push({ key: 'activate', label: t('usersAccess.actions.activate'), icon: <UserCheck className="h-4 w-4" aria-hidden="true" />, tone: 'text-[rgb(var(--state-success-fg))]', onClick: () => onAccountAction(user, 'activate') })
-  }
-  if (user.status === 'active' && !isSelf) {
-    items.push({ key: 'deactivate', label: t('usersAccess.actions.deactivate'), icon: <UserX className="h-4 w-4" aria-hidden="true" />, tone: 'text-[rgb(var(--state-warning-fg))]', onClick: () => onAccountAction(user, 'deactivate') })
-  }
-  if (user.status !== 'suspended' && !isSelf) {
-    items.push({ key: 'suspend', label: t('usersAccess.actions.suspend'), icon: <ShieldAlert className="h-4 w-4" aria-hidden="true" />, tone: 'text-[rgb(var(--state-danger-fg))]', onClick: () => onAccountAction(user, 'suspend') })
-  }
-  items.push({ key: 'delete', label: t('usersAccess.actions.delete'), icon: <Trash2 className="h-4 w-4" aria-hidden="true" />, tone: 'text-[rgb(var(--state-danger-fg))]', disabled: isSelf, onClick: () => onAccountAction(user, 'delete') })
 
   return (
     <span className="flex items-center justify-end gap-1.5">
@@ -158,14 +159,21 @@ export function PersonActions({
           anchor="bottom end"
           className="z-50 flex min-w-48 flex-col gap-0.5 rounded-xl bg-[rgb(var(--background-elevated))] p-1.5 shadow-popover ring-1 ring-[rgb(var(--border-primary)/0.3)] [--anchor-gap:4px] focus:outline-none"
         >
-          {items.map((item) => (
-            <MenuItem key={item.key} disabled={item.disabled}>
-              <button type="button" onClick={item.onClick} className={cn(MENU_ITEM, item.tone ?? 'text-[rgb(var(--text-primary))]')}>
-                {item.icon}
-                {item.label}
-              </button>
-            </MenuItem>
-          ))}
+          {rowActionsOf(user, isSelf).map(({ action, disabled }) => {
+            const { icon: Icon, danger } = ROW_ACTION[action]
+            return (
+              <MenuItem key={action} disabled={disabled}>
+                <button
+                  type="button"
+                  onClick={() => onAction(user, action)}
+                  className={cn(MENU_ITEM, danger ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {t(`usersAccess.actions.${action}`)}
+                </button>
+              </MenuItem>
+            )
+          })}
         </MenuItems>
       </Menu>
     </span>

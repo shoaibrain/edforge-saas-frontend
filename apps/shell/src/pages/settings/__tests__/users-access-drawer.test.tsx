@@ -219,6 +219,27 @@ describe('Users & Access person drawer', () => {
     expect(apiGet).toHaveBeenCalledWith('/users/user-a/roles')
   })
 
+  it("changes the global role from the access card's Change, with the sign-out notice", async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockResolvedValue({ userId: 'user-a', previousRole: 'TenantUser', newRole: 'TenantAdmin', sessionsRevoked: 1 })
+    renderAt('/settings/access?person=user-a')
+    const access = block(await drawer(), 'Access')
+    await user.click(within(access).getByRole('button', { name: 'Change global role' }))
+    const dialog = await screen.findByRole('dialog', { name: "Change Avery Example's global role" })
+    expect(within(dialog).getByText('Avery will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Make tenant admin' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/users/user-a/global-role', { globalRole: 'TenantAdmin' }))
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Avery is now a tenant admin.', { description: 'They were signed out of 1 device and will sign in again with the new access.' }),
+    )
+  })
+
+  it("keeps a disabled account's global role as it is", async () => {
+    renderAt('/settings/access?person=user-d')
+    const access = block(await drawer(), 'Access')
+    expect(within(access).getByRole('button', { name: 'Change global role' })).toBeDisabled()
+  })
+
   it('changes a school role and refreshes the person', async () => {
     const user = userEvent.setup()
     renderAt('/settings/access?person=user-a')
@@ -307,7 +328,7 @@ describe('Users & Access person drawer', () => {
     renderAt('/settings/access?person=user-a')
     const invites = block(await drawer(), 'Invitations')
     expect(within(invites).getByRole('button', { name: 'Resend invite to Avery Example' })).toBeDisabled()
-    expect(within(invites).getByText('Avery has already signed in, so there is nothing to resend.')).toBeInTheDocument()
+    expect(within(invites).getByText('Avery has already signed in, so there is no invite to resend.')).toBeInTheDocument()
     expect(await within(invites).findByText('Invite sent by Asha Admin')).toBeInTheDocument()
     expect(within(invites).getByText('30 Kartik 2083')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/users/user-a/invitations')
@@ -383,7 +404,7 @@ describe('Users & Access person drawer', () => {
     await user.click(within(open).getByRole('button', { name: 'Disable account…' }))
     const dialog = await screen.findByRole('dialog', { name: "Disable Avery Example's account?" })
     await user.click(within(dialog).getByRole('button', { name: 'Disable account' }))
-    expect(await within(dialog).findByText('Avery Example is the only tenant admin who can sign in. Make someone else a tenant admin first.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Avery is the only tenant admin who can sign in. Make someone else a tenant admin first.')).toBeInTheDocument()
     expect(toast.error).not.toHaveBeenCalled()
   })
 

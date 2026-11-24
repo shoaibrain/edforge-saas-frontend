@@ -14,19 +14,13 @@ import { formatSchoolDate } from '@edforge/date-utils'
 import { Button, InlineAlert, Modal, ModalFooter, RadioGroupField, Select } from '@edforge/ui'
 import type { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import type { AbacSchoolRole } from '@aibrains/shared-types'
-import type { GlobalRole } from '@edforge/types'
-import { useInvitePerson, useUsers } from '@/hooks/useUsers'
+import { useInvitePerson } from '@/hooks/useUsers'
 import { STAFF_SCHOOL_ROLES } from '@/lib/person-access'
-import { COUNT_PARAMS, inviteExpiresAt, inviteFailure, personName, type InviteFailure, type Translate } from '@/lib/users-access'
+import { GLOBAL_ROLE_CHOICES, accessRefusal, inviteExpiresAt, inviteFailure, personName, type InviteFailure, type Translate } from '@/lib/users-access'
 
 const K = 'usersAccess.invitePerson.'
 const FORM_ID = 'invite-person-form'
 const ACCESS_ID = 'invite-access'
-
-const ACCESS: readonly { role: GlobalRole; help: string }[] = [
-  { role: 'StandardUser', help: 'standardHelp' },
-  { role: 'TenantAdmin', help: 'adminHelp' },
-]
 
 function inviteSchema(t: Translate) {
   const name = z.string().trim().min(2, t(`${K}nameLength`)).max(50, t(`${K}nameLength`))
@@ -44,7 +38,7 @@ function inviteSchema(t: Translate) {
 
 type InviteValues = z.infer<ReturnType<typeof inviteSchema>>
 
-type Alert = Exclude<InviteFailure['kind'], 'emailInUse'> | 'failed'
+type Alert = InviteFailure['kind'] | 'failed'
 
 const ALERT_TONE: Record<Alert, 'danger' | 'warning'> = { keyInvalid: 'danger', keyReused: 'warning', invalid: 'danger', failed: 'danger' }
 
@@ -69,17 +63,10 @@ export function InvitePersonDialog({ schools, keys, t, language, onClose, onInvi
   })
   const { clearErrors, control, handleSubmit, setError, setValue, watch } = methods
   const invite = useInvitePerson(keys)
-  const everyone = useUsers(COUNT_PARAMS)
   const [alert, setAlert] = useState<Alert | null>(null)
   const [taken, setTaken] = useState<string | null>(null)
   const schoolId = watch('schoolId')
   const findEmail = taken === watch('email').trim().toLowerCase() ? taken : null
-
-  /** The server never names who holds an email; the list already read may. */
-  const holderOf = (email: string) => {
-    const holder = everyone.data?.pages.flatMap((p) => p.items).find((u) => u.email.toLowerCase() === email)
-    return holder && personName(holder)
-  }
 
   const submit = handleSubmit((values) => {
     setAlert(null)
@@ -96,11 +83,11 @@ export function InvitePersonDialog({ schools, keys, t, language, onClose, onInvi
           onInvited(user.userId)
         },
         onError: (err) => {
+          const refusal = accessRefusal(err, t)
           const failure = inviteFailure(err)
-          if (failure?.kind === 'emailInUse') {
-            const holder = holderOf(person.email)
+          if (refusal?.code === 'EMAIL_IN_USE') {
             setTaken(person.email)
-            setError('email', { type: 'server', message: holder ? t(`${K}emailInUse`, { name: holder }) : t(`${K}emailInUseUnknown`) }, { shouldFocus: true })
+            setError('email', { type: 'server', message: refusal.text }, { shouldFocus: true })
           } else if (failure?.kind === 'invalid' && failure.fields.length > 0) {
             for (const field of failure.fields) setError(field, { type: 'server', message: t(field === 'email' ? `${K}emailInvalid` : `${K}nameLength`) })
           } else {
@@ -145,7 +132,7 @@ export function InvitePersonDialog({ schools, keys, t, language, onClose, onInvi
                   onChange: field.onChange,
                   variant: 'card',
                   'aria-labelledby': `${ACCESS_ID}-label`,
-                  options: ACCESS.map((a) => ({ value: a.role, label: t(`usersAccess.globalRole.${a.role}`), description: t(`${K}${a.help}`) })),
+                  options: GLOBAL_ROLE_CHOICES.map((role) => ({ value: role, label: t(`usersAccess.globalRole.${role}`), description: t(`usersAccess.globalRoleHelp.${role}`) })),
                 }}
               />
             )}

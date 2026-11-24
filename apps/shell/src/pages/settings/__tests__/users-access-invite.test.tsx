@@ -236,7 +236,7 @@ describe('Invite a person', () => {
     expect(screen.queryByRole('dialog', { name: 'Invite a person' })).not.toBeInTheDocument()
   })
 
-  it('shows EMAIL_IN_USE under the email, names the person it can find and filters the list to them', async () => {
+  it('shows EMAIL_IN_USE under the email and filters the list to it', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(409, 'EMAIL_IN_USE'))
     const router = renderAt('/settings/access?account=active')
@@ -245,7 +245,7 @@ describe('Invite a person', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Invite a person' })
     await fill(user, dialog, 'Avery@school.example')
     await send(user, dialog)
-    expect(await within(dialog).findByText('This email already has an account. Find Avery Example in the list to resend the invite.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('This email already has an account. Find the person in the list instead.')).toBeInTheDocument()
     expect(within(dialog).getByRole('textbox', { name: 'Email' })).toHaveAttribute('aria-invalid', 'true')
     expect(toast.success).not.toHaveBeenCalled()
 
@@ -255,14 +255,14 @@ describe('Invite a person', () => {
     expect(screen.getByRole('searchbox', { name: 'Search people' })).toHaveValue('avery@school.example')
   })
 
-  it('says "the person" when the list read so far does not hold the email', async () => {
+  it('stops offering the list once the email is changed', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(409, 'EMAIL_IN_USE'))
     renderAt('/settings/access')
     const dialog = await openDialog(user)
     await fill(user, dialog)
     await send(user, dialog)
-    expect(await within(dialog).findByText('This email already has an account. Find the person in the list to resend the invite.')).toBeInTheDocument()
+    expect(await within(dialog).findByRole('button', { name: 'Show them in the list' })).toBeInTheDocument()
     await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'x')
     expect(within(dialog).queryByRole('button', { name: 'Show them in the list' })).not.toBeInTheDocument()
   })

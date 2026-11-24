@@ -1470,18 +1470,6 @@
     "title": "Security Policies",
     "description": "Manage roles and permissions"
   },
-  "people": {
-    "role": {
-      "changed": "Role changed.",
-      "changedSignedOut": "Role changed. They were signed out and must sign in again."
-    },
-    "selection": {
-      "changeRole": "Change role",
-      "suspend": "Suspend",
-      "noneEligibleRole": "You can't change your own role.",
-      "noneSuspendable": "No selected users can be suspended — already-suspended users and your own account are skipped."
-    }
-  },
   "usersAccess": {
     "title": "Users & Access",
     "pulse": {
@@ -1530,6 +1518,10 @@
       "TenantAdmin": "Tenant admin",
       "StandardUser": "Standard user"
     },
+    "globalRoleHelp": {
+      "StandardUser": "Sees only what their school roles allow.",
+      "TenantAdmin": "Every school and every setting, including this page."
+    },
     "schoolRole": {
       "Principal": "Principal",
       "VicePrincipal": "Vice principal",
@@ -1573,15 +1565,12 @@
       "sendNew": "New invite",
       "moreFor": "More actions for {{name}}",
       "changeRole": "Change role",
-      "activate": "Activate",
-      "deactivate": "Deactivate",
-      "suspend": "Suspend",
-      "delete": "Delete user"
+      "delete": "Delete…",
+      "disable": "Disable…",
+      "enable": "Enable"
     },
     "invite": {
-      "sent": "Invite sent to {{name}}. It lasts until {{date}}.",
-      "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
-      "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite."
+      "sent": "Invite sent to {{name}}. It lasts until {{date}}."
     },
     "invitePerson": {
       "open": "Invite a person",
@@ -1591,8 +1580,6 @@
       "firstName": "First name",
       "lastName": "Last name",
       "access": "Access",
-      "standardHelp": "Sees only what their school roles allow.",
-      "adminHelp": "Every school and every setting, including this page.",
       "school": "School",
       "optional": "optional",
       "schoolHelp": "You can also add a school role later from their details.",
@@ -1603,8 +1590,6 @@
       "emailInvalid": "Enter a valid email address.",
       "nameLength": "Use 2 to 50 characters.",
       "roleRequired": "Choose their role at this school.",
-      "emailInUse": "This email already has an account. Find {{name}} in the list to resend the invite.",
-      "emailInUseUnknown": "This email already has an account. Find the person in the list to resend the invite.",
       "showInList": "Show them in the list",
       "keyInvalid": "The invite couldn't be sent, and nothing was created. Try again.",
       "keyReused": "This invite was already sent with different details, so nothing new was created. Check the list before you try again.",
@@ -1635,41 +1620,86 @@
     },
     "dialog": {
       "close": "Close",
-      "cancel": "Cancel",
-      "changeRole": {
-        "title": "Change role",
-        "body": "Change the global role of {{name}}.",
-        "role": "Global role",
-        "submit": "Update role"
-      },
-      "activate": {
-        "title": "Activate account",
-        "body": "They can sign in again.",
-        "submit": "Activate"
-      },
-      "deactivate": {
-        "title": "Deactivate account",
-        "body": "They can no longer sign in. You can activate the account again later.",
-        "submit": "Deactivate"
-      },
-      "suspend": {
-        "title": "Suspend account",
-        "body": "They are signed out everywhere and can't sign in until the account is activated.",
-        "submit": "Suspend"
-      },
-      "delete": {
-        "title": "Delete user",
-        "body": "Their account is disabled and every school role ends. This is hard to undo.",
-        "submit": "Delete"
-      }
+      "cancel": "Cancel"
     },
-    "toast": {
-      "status": {
-        "active": "Account activated.",
-        "inactive": "Account deactivated.",
-        "suspended": "Account suspended."
+    "roleChange": {
+      "title": "Change {{name}}'s global role",
+      "intro": "School roles stay as they are. Only the global role changes.",
+      "now": "· now",
+      "notice": "{{name}} will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
+      "submit": {
+        "StandardUser": "Make standard user",
+        "TenantAdmin": "Make tenant admin"
       },
-      "deleted": "User deleted."
+      "done": {
+        "StandardUser": "{{name}} is now a standard user.",
+        "TenantAdmin": "{{name}} is now a tenant admin."
+      },
+      "signedOut_one": "They were signed out of {{count}} device and will sign in again with the new access.",
+      "signedOut_other": "They were signed out of {{count}} devices and will sign in again with the new access."
+    },
+    "disable": {
+      "title": "Disable {{name}}'s account?",
+      "body": "They can't sign in, and every session ends now. Their records and roles stay, and you can enable the account again.",
+      "submit": "Disable account",
+      "done": "Account disabled. {{name}} was signed out everywhere."
+    },
+    "enable": {
+      "done": "Account enabled. {{name}} can sign in again."
+    },
+    "delete": {
+      "title": "Delete {{name}}'s account?",
+      "body": "They never signed in. Their invite stops working and any school role they hold ends. The account stays in the list as disabled.",
+      "submit": "Delete account",
+      "done": "{{name}}'s account was deleted. Their invite no longer works."
+    },
+    "refusal": {
+      "lastTenantAdmin": "{{name}} is the only tenant admin who can sign in. Make someone else a tenant admin first.",
+      "self": "You can't disable or demote your own account. Ask another tenant admin to do it.",
+      "emailInUse": "This email already has an account. Find the person in the list instead.",
+      "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
+      "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
+      "delegation": {
+        "SELF_MUTATION": "You can't change your own school roles. Ask a tenant admin to do it.",
+        "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only a tenant admin can change it.",
+        "ASSIGNER_NOT_ACTIVE": "Your own role at this school isn't active, so you can't give roles there.",
+        "REACTIVATION_ADMIN_ONLY": "Only a tenant admin can bring back a role that was ended.",
+        "OVERRIDES_ADMIN_ONLY": "Only a tenant admin can change permission overrides.",
+        "other": "A principal can give only junior roles, and only at their own school."
+      },
+      "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again."
+    },
+    "selection": {
+      "changeRole": "Change role",
+      "disable": "Disable",
+      "noneForRole": "None of these can change role. Your own account and disabled accounts are left out.",
+      "noneToDisable": "None of these can be disabled. Your own account and accounts already disabled are left out."
+    },
+    "bulk": {
+      "role": {
+        "title_one": "Change the global role of {{count}} person",
+        "title_other": "Change the global role of {{count}} people",
+        "notice": "Each of them will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
+        "done_one": "Changed the global role of {{count}} person.",
+        "done_other": "Changed the global role of {{count}} people."
+      },
+      "disable": {
+        "title_one": "Disable {{count}} account?",
+        "title_other": "Disable {{count}} accounts?",
+        "body": "They can't sign in, and every session ends now. Their records and roles stay, and you can enable the accounts again.",
+        "submit_one": "Disable {{count}} account",
+        "submit_other": "Disable {{count}} accounts",
+        "done_one": "{{count}} account disabled.",
+        "done_other": "{{count}} accounts disabled."
+      },
+      "notIncluded": "Not included: {{list}}.",
+      "skip": {
+        "self": "your own account",
+        "disabled": "disabled",
+        "sameRole": "already has this role"
+      },
+      "failed_one": "{{count}} person wasn't changed",
+      "failed_other": "{{count}} people weren't changed"
     },
     "drawer": {
       "label": "Person details",
@@ -1716,7 +1746,6 @@
         "resendFor": "Resend invite to {{name}}",
         "sendNew": "Send a new invite",
         "sendNewFor": "Send a new invite to {{name}}",
-        "alreadyIn": "{{name}} has already signed in, so there is nothing to resend.",
         "none": "No invites on record.",
         "loadFailed": "We couldn't load their invites.",
         "lasts": "Lasts until {{date}}",
@@ -1788,27 +1817,11 @@
         "disableNote": "Disabling stops the sign-in and ends every session. Records stay.",
         "disabledNote": "This account is disabled. Enabling it lets them sign in again.",
         "disable": "Disable account…",
-        "enable": "Enable account",
-        "confirmTitle": "Disable {{name}}'s account?",
-        "confirmBody": "They can't sign in, and every session ends now. Their records and roles stay, and you can enable the account again.",
-        "confirmSubmit": "Disable account",
-        "disabled": "Account disabled. {{name}} was signed out everywhere.",
-        "enabled": "Account enabled. {{name}} can sign in again."
+        "enable": "Enable account"
       },
       "refusal": {
-        "lastTenantAdmin": "{{name}} is the only tenant admin who can sign in. Make someone else a tenant admin first.",
-        "self": "You can't disable or demote your own account. Ask another tenant admin to do it.",
-        "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again.",
         "roleGone": "That role had already ended. Their roles are up to date now.",
-        "roleReadForbidden": "You can't see this person's school roles.",
-        "delegation": {
-          "SELF_MUTATION": "You can't change your own school roles. Ask a tenant admin to do it.",
-          "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only a tenant admin can change it.",
-          "ASSIGNER_NOT_ACTIVE": "Your own role at this school isn't active, so you can't give roles there.",
-          "REACTIVATION_ADMIN_ONLY": "Only a tenant admin can bring back a role that was ended.",
-          "OVERRIDES_ADMIN_ONLY": "Only a tenant admin can change permission overrides.",
-          "other": "A principal can give only junior roles, and only at their own school."
-        }
+        "roleReadForbidden": "You can't see this person's school roles."
       }
     }
   },

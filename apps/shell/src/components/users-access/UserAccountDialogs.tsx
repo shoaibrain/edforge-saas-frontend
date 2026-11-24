@@ -1,144 +1,136 @@
-/** The row menu's dialogs: change the global role, and activate, deactivate, suspend or delete an account. */
+/**
+ * Account dialogs shared by the row's "More actions" and the person drawer:
+ * change the global role (the person is signed out everywhere), disable, and
+ * delete an account that never signed in. Refusals show in place.
+ */
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { AlertTriangle, Loader2, ShieldCheck, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { readApiError } from '@edforge/api-client/errors'
-import { Button, Select } from '@edforge/ui'
+import { Button, InlineAlert, Modal, ModalFooter, RadioGroup } from '@edforge/ui'
 import type { GlobalRole } from '@edforge/types'
 import { useChangeGlobalRole, useDeleteUser, useUpdateUserStatus } from '@/hooks/useUsers'
-import { GLOBAL_ROLES, personName, type Translate } from '@/lib/users-access'
+import { GLOBAL_ROLE_CHOICES, firstNameOf, personName, type Translate } from '@/lib/users-access'
 import type { UserResponseDto } from '@/services/users.service'
-import type { AccountAction } from './PersonParts'
+import { useAccessRefusal } from './useAccountWrites'
 
-export function ChangeRoleModal({ user, t, onClose }: { user: UserResponseDto; t: Translate; onClose: () => void }) {
-  const [newRole, setNewRole] = useState<GlobalRole>(user.globalRole)
+type Person = Pick<UserResponseDto, 'userId' | 'firstName' | 'lastName' | 'email'>
+
+export function ChangeRoleModal({ user, t, onClose }: { user: Person & Pick<UserResponseDto, 'globalRole'>; t: Translate; onClose: () => void }) {
+  const [role, setRole] = useState<GlobalRole>(user.globalRole === 'TenantAdmin' ? 'StandardUser' : 'TenantAdmin')
   const mutation = useChangeGlobalRole()
+  const { fail, alert, clear } = useAccessRefusal({ person: user, t, onReloaded: onClose })
+  const firstName = firstNameOf(user)
 
-  const handleSubmit = () => {
-    if (newRole === user.globalRole) return
-    mutation.mutate({ userId: user.userId, newRole }, { onSuccess: onClose })
+  const submit = () => {
+    clear()
+    mutation.mutate(
+      { userId: user.userId, newRole: role },
+      {
+        onSuccess: ({ sessionsRevoked }) => {
+          const done = t(`usersAccess.roleChange.done.${role}`, { name: firstName })
+          if (sessionsRevoked > 0) toast.success(done, { description: t('usersAccess.roleChange.signedOut', { count: sessionsRevoked }) })
+          else toast.success(done)
+          onClose()
+        },
+        onError: fail,
+      },
+    )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]">
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="change-role-title"
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl border border-[rgb(var(--border-primary))] shadow-xl w-full max-w-md mx-4 p-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h3 id="change-role-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">{t('usersAccess.dialog.changeRole.title')}</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('usersAccess.dialog.close')}
-            className="p-1 rounded-md text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-4">
-          {t('usersAccess.dialog.changeRole.body', { name: personName(user) })}
-        </p>
-
-        <Select
-          aria-label={t('usersAccess.dialog.changeRole.role')}
-          className="w-full mb-6"
-          value={newRole}
-          onChange={(v) => { if (v) setNewRole(v as GlobalRole) }}
-          options={GLOBAL_ROLES.map((r) => ({ value: r, label: t(`usersAccess.globalRole.${r}`) }))}
+    <Modal
+      open
+      onClose={() => !mutation.isPending && onClose()}
+      title={t('usersAccess.roleChange.title', { name: personName(user) })}
+      description={t('usersAccess.roleChange.intro')}
+      size="lg"
+    >
+      <div className="flex flex-col gap-4">
+        <RadioGroup
+          aria-label={t('usersAccess.col.globalRole')}
+          variant="card"
+          value={role}
+          onChange={(v) => setRole(v as GlobalRole)}
+          options={GLOBAL_ROLE_CHOICES.map((r) => ({
+            value: r,
+            label: (
+              <>
+                {t(`usersAccess.globalRole.${r}`)}{' '}
+                {r === user.globalRole && <span className="font-normal text-[rgb(var(--text-secondary))]">{t('usersAccess.roleChange.now')}</span>}
+              </>
+            ),
+            description: t(`usersAccess.globalRoleHelp.${r}`),
+          }))}
         />
-
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose}>{t('usersAccess.dialog.cancel')}</Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={mutation.isPending || newRole === user.globalRole}
-            isLoading={mutation.isPending}
-          >
-            <ShieldCheck className="w-4 h-4 mr-1.5" aria-hidden="true" />
-            {t('usersAccess.dialog.changeRole.submit')}
-          </Button>
-        </div>
-      </motion.div>
-    </div>
+        <InlineAlert variant="warning">{t('usersAccess.roleChange.notice', { name: firstName })}</InlineAlert>
+        {alert}
+      </div>
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('usersAccess.dialog.cancel')}</Button>
+        <Button onClick={submit} disabled={role === user.globalRole} isLoading={mutation.isPending}>{t(`usersAccess.roleChange.submit.${role}`)}</Button>
+      </ModalFooter>
+    </Modal>
   )
 }
 
-const ACTION_COLOR: Record<AccountAction, string> = {
-  activate: 'bg-[rgb(var(--state-success-fg))] hover:bg-[rgb(var(--state-success-fg))]',
-  deactivate: 'bg-[rgb(var(--state-warning-fg))] hover:brightness-95',
-  suspend: 'bg-[rgb(var(--action-danger-bg))] hover:brightness-95',
-  delete: 'bg-[rgb(var(--action-danger-bg))] hover:brightness-95',
-}
+/** Stops the sign-in and ends every session; records and roles stay. */
+export function DisableAccountDialog({ person, t, onClose }: { person: Person; t: Translate; onClose: () => void }) {
+  const mutation = useUpdateUserStatus()
+  const { fail, alert, clear } = useAccessRefusal({ person, t, onReloaded: onClose })
+  const name = personName(person)
 
-const NEXT_STATUS: Record<Exclude<AccountAction, 'delete'>, 'active' | 'inactive' | 'suspended'> = {
-  activate: 'active',
-  deactivate: 'inactive',
-  suspend: 'suspended',
-}
-
-export function ConfirmActionModal({ user, action, t, onClose }: { user: UserResponseDto; action: AccountAction; t: Translate; onClose: () => void }) {
-  const statusMutation = useUpdateUserStatus()
-  const deleteMutation = useDeleteUser()
-  const isPending = statusMutation.isPending || deleteMutation.isPending
-
-  const handleConfirm = () => {
-    if (action === 'delete') deleteMutation.mutate(user.userId, { onSuccess: onClose })
-    else
-      statusMutation.mutate(
-        { userId: user.userId, status: NEXT_STATUS[action] },
-        {
-          onSuccess: () => {
-            toast.success(t(`usersAccess.toast.status.${NEXT_STATUS[action]}`))
-            onClose()
-          },
-          onError: (err) => toast.error(readApiError(err).message),
+  const disable = () => {
+    clear()
+    mutation.mutate(
+      { userId: person.userId, status: 'inactive' },
+      {
+        onSuccess: () => {
+          toast.success(t('usersAccess.disable.done', { name }))
+          onClose()
         },
-      )
+        onError: fail,
+      },
+    )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.50)]">
-      <motion.div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="account-action-title"
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl border border-[rgb(var(--border-primary))] shadow-xl w-full max-w-md mx-4 p-6"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]">
-            <AlertTriangle className="w-5 h-5 text-[rgb(var(--state-danger-fg))]" aria-hidden="true" />
-          </div>
-          <h3 id="account-action-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">{t(`usersAccess.dialog.${action}.title`)}</h3>
-        </div>
+    <Modal open onClose={() => !mutation.isPending && onClose()} title={t('usersAccess.disable.title', { name })} description={t('usersAccess.disable.body')} size="md">
+      {alert}
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('usersAccess.dialog.cancel')}</Button>
+        <Button variant="danger" onClick={disable} isLoading={mutation.isPending}>{t('usersAccess.disable.submit')}</Button>
+      </ModalFooter>
+    </Modal>
+  )
+}
 
-        <p className="text-sm text-[rgb(var(--text-secondary))] mb-2">
-          <strong>{personName(user)}</strong> · {user.email}
-        </p>
-        <p className="text-sm text-[rgb(var(--text-tertiary))] mb-6">{t(`usersAccess.dialog.${action}.body`)}</p>
+/**
+ * Only for an account that never signed in. `DELETE /users/:id` disables the
+ * account and ends every school role; the row stays, shown as disabled.
+ */
+export function DeleteAccountDialog({ person, t, onClose }: { person: Person; t: Translate; onClose: () => void }) {
+  const mutation = useDeleteUser()
+  const { fail, alert, clear } = useAccessRefusal({ person, t, onReloaded: onClose })
+  const name = personName(person)
 
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} disabled={isPending}>{t('usersAccess.dialog.cancel')}</Button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={isPending}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[rgb(var(--action-primary-fg))] rounded-lg transition-colors disabled:opacity-50 ${ACTION_COLOR[action]}`}
-          >
-            {isPending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-            {t(`usersAccess.dialog.${action}.submit`)}
-          </button>
-        </div>
-      </motion.div>
-    </div>
+  const remove = () => {
+    clear()
+    mutation.mutate(person.userId, {
+      onSuccess: () => {
+        toast.success(t('usersAccess.delete.done', { name }))
+        onClose()
+      },
+      onError: fail,
+    })
+  }
+
+  return (
+    <Modal open onClose={() => !mutation.isPending && onClose()} title={t('usersAccess.delete.title', { name })} description={t('usersAccess.delete.body')} size="md">
+      {alert}
+      <ModalFooter>
+        <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>{t('usersAccess.dialog.cancel')}</Button>
+        <Button variant="danger" onClick={remove} isLoading={mutation.isPending}>{t('usersAccess.delete.submit')}</Button>
+      </ModalFooter>
+    </Modal>
   )
 }
