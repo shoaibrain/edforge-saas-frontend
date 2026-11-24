@@ -89,9 +89,9 @@
     "refresh": "रिफ्रेस",
     "kpi": {
       "enrolledThisYear": "यो वर्ष भर्ना भएका",
-      "enrolledCaption": "{{year}} का भर्ना",
+      "enrolledCaption": "यो वर्ष ({{year}})",
       "activeClassrooms": "सक्रिय कक्षाकोठा",
-      "activeClassroomsCaption": "{{year}} मा खुला, कक्षाकोठा सूचीकै गन्ती",
+      "activeClassroomsCaption": "यो वर्ष खुला · कक्षाकोठा सूचीकै गन्ती",
       "todaysAttendance": "आजको उपस्थिति",
       "takenIn": "{{count}} मध्ये {{taken}} कक्षाकोठामा हाजिरी लिइयो",
       "takenIn_other": "{{count}} मध्ये {{taken}} कक्षाकोठामा हाजिरी लिइयो",
@@ -120,10 +120,10 @@
     "attendance": {
       "classroomAttendance": "कक्षा उपस्थिति",
       "todayRate": "{{rate}}% आज",
-      "sectionsTotal": "{{count}} खण्ड जम्मा",
-      "sectionsTotal_other": "{{count}} खण्डहरू जम्मा",
-      "recorded": "{{taken}}/{{total}} रेकर्ड गरिएको",
-      "overallRate": "{{rate}}% समग्र",
+      "sectionsTotal": "आज हाजिरी लिनुपर्ने {{count}} कक्षाकोठा",
+      "sectionsTotal_other": "आज हाजिरी लिनुपर्ने {{count}} कक्षाकोठा",
+      "takenOf": "{{total}} मध्ये {{taken}} मा हाजिरी लिइयो",
+      "overallRate": "हाजिरी गरिएका विद्यार्थीमध्ये {{rate}}% उपस्थित",
       "section": "खण्ड",
       "students": "विद्यार्थीहरू",
       "recordedCol": "रेकर्ड",
@@ -135,7 +135,7 @@
       "noSectionsToday": "आज कुनै खण्ड तालिकामा छैन",
       "noAcademicYear": "कुनै सक्रिय शैक्षिक वर्ष छैन।",
       "setupAcademicYear": "सेटिङमा शैक्षिक वर्ष सेटअप गर्नुहोस्",
-      "captionPrefix": "आजको खण्डअनुसार कक्षा उपस्थिति स्थिति।"
+      "captionPrefix": "कक्षाकोठाअनुसार आजको हाजिरी।"
     },
     "trend": {
       "attendanceTrend": "उपस्थिति प्रवृत्ति",

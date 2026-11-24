@@ -26,11 +26,25 @@ export interface SummaryPeriod {
   to: string
 }
 
-/** The AD days from the first of the first month to the last of the last month. */
-export function monthsPeriod(months: readonly CalendarMonth[], kind: CalendarKind): SummaryPeriod | undefined {
+/**
+ * The one rule for a `from`/`to` range: the AD days from the first of the
+ * first month to the last of the last month, both ends included as the
+ * server reads them, kept inside the academic year when one is given. The
+ * year's last month can run past the year's own last day.
+ */
+export function monthsPeriod(
+  months: readonly CalendarMonth[],
+  kind: CalendarKind,
+  year?: { startDate?: string | null; endDate?: string | null },
+): SummaryPeriod | undefined {
   const first = months[0]
   const last = months[months.length - 1]
-  return first && last ? { from: monthFirstDay(first, kind), to: monthLastDay(last, kind) } : undefined
+  if (!first || !last) return undefined
+  const start = year?.startDate?.slice(0, 10)
+  const end = year?.endDate?.slice(0, 10)
+  const from = monthFirstDay(first, kind)
+  const to = monthLastDay(last, kind)
+  return { from: start && start > from ? start : from, to: end && end < to ? end : to }
 }
 
 export interface YearBilled {

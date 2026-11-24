@@ -17,6 +17,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import type { RepeatsSearch } from '../../../lib/finance'
 import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
 import { RepeatsBand } from '../../../components/billing/repeats/RepeatsBand'
@@ -43,6 +44,8 @@ export default function RepeatsPage() {
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
+  const { label: labelOf, options: yearOptions } = useYearLabel()
+  const yearLabel = labelOf(year)
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const feesQuery = useFeeStructures(schoolId)
   const structures = feesQuery.data
@@ -126,9 +129,9 @@ export default function RepeatsPage() {
       <h1 className="sr-only">{k('title')}</h1>
       <RepeatsBand
         review={review}
-        years={years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))}
+        years={yearOptions(years)}
         yearId={year?.yearId ?? ''}
-        yearName={year?.name ?? ''}
+        yearName={yearLabel}
         onYear={setYear}
         money={money}
         loading={!ready}
@@ -151,7 +154,7 @@ export default function RepeatsPage() {
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p>
       ) : review.pairs.length === 0 ? (
         <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
-          <p>{search.studentId ? k('student.empty', { name: studentName, year: year?.name ?? '' }) : k('empty', { year: year?.name ?? '' })}</p>
+          <p>{search.studentId ? k('student.empty', { name: studentName, year: yearLabel }) : k('empty', { year: yearLabel })}</p>
           <Link to="/invoices" search={{ year: year?.yearId }} className="mt-3 inline-block font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
             {k('backToInvoices')}
           </Link>

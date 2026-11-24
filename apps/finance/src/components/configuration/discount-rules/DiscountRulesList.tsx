@@ -8,6 +8,7 @@ import { cn } from '@edforge/ui'
 import type { DiscountRule } from '@edforge/types'
 import { neverUsed, overlapsOf, shapeOf, siblingsOf, type RuleYearGroup } from './discount-rule-model'
 import { useRuleWords } from './rule-words'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
@@ -25,6 +26,7 @@ export function DiscountRulesList(p: {
 }) {
   const w = useRuleWords()
   const k = (key: string, o?: Record<string, unknown>) => w.k(`table.${key}`, o)
+  const { label: yearLabel } = useYearLabel()
   const side = p.compact ? 'hidden 2xl:table-cell' : ''
   const onKey = (e: KeyboardEvent<HTMLElement>, rule: DiscountRule) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -56,7 +58,7 @@ export function DiscountRulesList(p: {
               <tr className="bg-[rgb(var(--background-primary))]">
                 <td colSpan={4} className="px-3 py-2 text-xs text-[rgb(var(--text-secondary))]">
                   <span className="inline-flex items-center gap-2">
-                    <b className="font-semibold text-[rgb(var(--text-primary))]">{g.year?.name ?? k('unknownYear')}</b>
+                    <b className="font-semibold text-[rgb(var(--text-primary))]">{g.year ? yearLabel(g.year) : k('unknownYear')}</b>
                     {g.year?.isCurrent && <span className={cn(TAG, 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]')}>{k('current')}</span>}
                     {k('count', { count: g.rules.length })}
                   </span>

@@ -1,7 +1,10 @@
 /**
  * Invoices route → drafts tray: the tray shows while the list shows drafts
  * (the To do flag, the Drafts chip, or the `status=draft` link Bill students
- * sends), counts with the year's summary, and is absent otherwise.
+ * sends), counts with the year's summary, and is absent otherwise. The To do
+ * flag counts the whole year, so its list shows the whole year whatever
+ * month the page would open on. The year is asked for by its name and shown
+ * by its short label.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -17,10 +20,11 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
     ...actual,
-    useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
+    useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083-academic-year', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
     useYearInvoices: () => ({ data: state.invoices, isLoading: false, isError: false, refetch: vi.fn() }),
     useInvoicesInfinite: () => ({ items: [], isLoading: false, hasMore: false, loadMore: vi.fn() }),
     useGradingPeriods: () => ({ data: [] }),
+    useFeeStructures: () => ({ data: [] }),
     useExportInvoicesCsv: () => ({ mutate: vi.fn(), isPending: false }),
     useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -67,8 +71,23 @@ describe('Invoices drafts tray', () => {
     state.search = search
     renderPage()
     expect(tray()).toBeTruthy()
-    expect(h.summaryArgs).toEqual(['school-1', { academicYear: '2083' }, { enabled: true }])
+    expect(h.summaryArgs).toEqual(['school-1', { academicYear: '2083-academic-year' }, { enabled: true }])
     expect(screen.getByRole('button', { name: 'draftsTray.cancelOld' })).toBeTruthy()
+  })
+
+  it('the drafts flag lists every draft of the year, not only this month, and says so', () => {
+    state.search = { flag: 'drafts' }
+    state.invoices = [
+      invoice({ id: 'd-mangsir', invoiceNumber: 'INV-D-MANGSIR', status: 'draft', dueDate: '2026-11-25' }),
+      invoice({ id: 'd-poush', invoiceNumber: 'INV-D-POUSH', status: 'draft', dueDate: '2027-01-02' }),
+      invoice({ id: 'i-mangsir', invoiceNumber: 'INV-I-MANGSIR' }),
+    ]
+    renderPage()
+    expect(screen.getByText('INV-D-MANGSIR')).toBeTruthy()
+    expect(screen.getByText('INV-D-POUSH')).toBeTruthy()
+    expect(screen.queryByText('INV-I-MANGSIR')).toBeNull()
+    expect(screen.getByText('invoicesMonth.showing.flag.drafts')).toBeTruthy()
+    expect(screen.queryByText('invoicesMonth.empty.filters')).toBeNull()
   })
 
   it('is not on the other views', () => {

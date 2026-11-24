@@ -16,7 +16,10 @@ import { DRAFT_AGE_CHOICES, draftAges } from './invoice-view'
 
 export interface DraftsTrayProps {
   schoolId: string
+  /** The year's name, as the server filters by it. */
   yearName: string
+  /** The year as captions show it. */
+  yearLabel: string
   /** The year's invoices; only the drafts' ages are read from them. */
   invoices: readonly Pick<Invoice, 'status' | 'createdAt'>[]
   schoolToday: string
@@ -24,7 +27,7 @@ export interface DraftsTrayProps {
   money: (amount: number) => string
 }
 
-export function DraftsTray({ schoolId, yearName, invoices, schoolToday, timeZone, money }: DraftsTrayProps) {
+export function DraftsTray({ schoolId, yearName, yearLabel, invoices, schoolToday, timeZone, money }: DraftsTrayProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`draftsTray.${key}`, o)
   const titleId = useId()
@@ -46,7 +49,7 @@ export function DraftsTray({ schoolId, yearName, invoices, schoolToday, timeZone
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <h2 id={titleId} className="text-sm font-semibold text-[rgb(var(--text-primary))]">
-          {summary.isError ? k('failed') : !drafts ? <span role="status">{k('loading')}</span> : some ? k('count', { count: drafts.count, year: yearName }) : k('none', { year: yearName })}
+          {summary.isError ? k('failed') : !drafts ? <span role="status">{k('loading')}</span> : some ? k('count', { count: drafts.count, year: yearLabel }) : k('none', { year: yearLabel })}
         </h2>
         {summary.isError && (
           <button type="button" className="self-start text-sm font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => void summary.refetch()}>
@@ -70,7 +73,7 @@ export function DraftsTray({ schoolId, yearName, invoices, schoolToday, timeZone
           {k('cancelOld')}
         </Button>
       )}
-      {cancelling && <CancelOldDraftsDialog schoolId={schoolId} yearName={yearName} onClose={() => setCancelling(false)} />}
+      {cancelling && <CancelOldDraftsDialog schoolId={schoolId} yearName={yearName} yearLabel={yearLabel} onClose={() => setCancelling(false)} />}
     </section>
   )
 }

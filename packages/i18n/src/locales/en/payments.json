@@ -1609,8 +1609,8 @@
       "pdf": "Download {{number}} as PDF",
       "open": "Open the whole invoice",
       "cancel": "Cancel invoice",
-      "sameFee_one": "{{count}} other invoice carries the same fee for this period. Cancel the extra one if it was billed twice.",
-      "sameFee_other": "{{count}} other invoices carry the same fee for this period. Cancel the extras if they were billed twice.",
+      "sameFee_one": "{{count}} other invoice of this student carries the same fee where it belongs once. Cancel the extra copy if it was billed twice.",
+      "sameFee_other": "{{count}} other invoices of this student carry the same fee where it belongs once. Cancel the extra copies if they were billed twice.",
       "onInvoice": "On this invoice",
       "billed": "Billed",
       "happened": "What happened"
@@ -1690,7 +1690,8 @@
     "todo": {
       "label": "To do, all year",
       "drafts": "drafts to issue",
-      "sameFee": "same fee, same term, twice",
+      "sameFee_one": "extra copy of a fee",
+      "sameFee_other": "extra copies of a fee",
       "test": "look like test records",
       "caption": "Pick one to show those invoices",
       "none": "Nothing to tidy up"
@@ -1724,7 +1725,12 @@
       "due": "Showing due in {{month}}",
       "issued": "Showing issued in {{month}}",
       "year": "Showing all of {{year}}",
-      "search": "Search results in all of {{year}}"
+      "search": "Search results in all of {{year}}",
+      "flag": {
+        "drafts": "Showing all drafts this year",
+        "same_fee": "Showing every extra copy this year",
+        "test": "Showing every test-looking record this year"
+      }
     },
     "key": {
       "paid": "Paid",
@@ -1801,8 +1807,8 @@
       "looking": "Nothing in {{year}} matches. Looking in other years…"
     },
     "repeatsTray": {
-      "title_one": "{{count}} invoice shares a fee with another for the same term",
-      "title_other": "{{count}} invoices share a fee with another for the same term",
+      "title_one": "{{count}} extra copy of a fee already billed",
+      "title_other": "{{count}} extra copies of fees already billed",
       "body": "Review repeats lays out each student and fee billed more than once, the copy kept, and the unpaid copies you can cancel.",
       "open": "Review repeats"
     }
@@ -2931,7 +2937,8 @@
       "caption": "Pick one to show those children",
       "none": "Nothing needs a look.",
       "over60": "60+ days late",
-      "repeats": "billed twice",
+      "repeats_one": "child billed twice",
+      "repeats_other": "children billed twice",
       "never_paid": "owe and never paid"
     },
     "toolbar": {
@@ -3040,10 +3047,12 @@
       "check": "Check first",
       "checkNone": "Nothing to check.",
       "checks": {
-        "repeats": "billed twice · {{amount}}",
+        "repeats_one": "extra copy · {{amount}}",
+        "repeats_other": "extra copies · {{amount}}",
         "over60": "60+ days late · {{amount}}",
         "never_paid": "owes and never paid",
-        "repeatsPaid": "billed twice"
+        "repeatsPaid_one": "extra copy, paid",
+        "repeatsPaid_other": "extra copies, paid"
       }
     },
     "repeats": {

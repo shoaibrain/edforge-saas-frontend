@@ -21,6 +21,7 @@ import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
@@ -60,6 +61,8 @@ export default function PaymentsPage() {
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
+  const { label: labelOf, options: yearOptions } = useYearLabel()
+  const yearLabel = labelOf(year)
   const paymentsQuery = useSchoolPaymentHistory(schoolId)
   const exportCsv = useExportPaymentsCsv()
   const actions = usePaymentActions(schoolId)
@@ -101,8 +104,8 @@ export default function PaymentsPage() {
     [all, months, effective, calendar, timeZone, schoolToday, twins],
   )
 
-  const yearPeriod = monthsPeriod(months, calendar)
-  const pickedPeriod = view.picked ? monthsPeriod([view.picked.month], calendar) : yearPeriod
+  const yearPeriod = monthsPeriod(months, calendar, year)
+  const pickedPeriod = view.picked ? monthsPeriod([view.picked.month], calendar, year) : yearPeriod
   const yearSummary = usePaymentsSummary(schoolId, yearPeriod, { enabled: !!yearPeriod })
   const pickedSummary = usePaymentsSummary(schoolId, pickedPeriod, { enabled: !!pickedPeriod })
   const summaryFailed = yearSummary.isError || pickedSummary.isError
@@ -203,9 +206,9 @@ export default function PaymentsPage() {
                 if (pickedSummary.isError) void pickedSummary.refetch()
               },
             }}
-            years={years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))}
+            years={yearOptions(years)}
             yearId={year?.yearId ?? ''}
-            yearName={year?.name ?? ''}
+            yearName={yearLabel}
             onYear={(yearId) => set({ year: yearId, month: undefined, sel: undefined })}
             calendar={calendar}
             currentMonthKey={currentMonthKey}
@@ -262,7 +265,7 @@ export default function PaymentsPage() {
                 </div>
                 <span className="flex-1" />
                 <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: pickedName }) : k('showing.year', { year: year?.name ?? '' })}
+                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: pickedName }) : k('showing.year', { year: yearLabel })}
                 </span>
               </div>
               <div ref={listTop} className={cn('scroll-mt-4', quick && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]')}>

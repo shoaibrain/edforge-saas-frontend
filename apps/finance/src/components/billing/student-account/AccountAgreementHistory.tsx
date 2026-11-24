@@ -12,7 +12,8 @@ import { readApiError } from '@edforge/api-client/errors'
 import { useStudentAgreements } from '@edforge/finance-services'
 import type { AgreementStatus } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDateAdBs } from '../../../utils/format-date'
+import { schoolDateParts } from '@edforge/date-utils'
+import { schoolDateOptions } from '../../../utils/format-date'
 import { FinanceStatusChip } from '../../shared'
 
 const STATUSES: readonly AgreementStatus[] = ['active', 'draft', 'expired', 'cancelled', 'superseded']
@@ -22,8 +23,9 @@ export function AccountAgreementHistory({ schoolId, studentId, settings }: {
   studentId: string
   settings: ResolvedSettings
 }) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`studentAccount.agreementHistory.${key}`, o)
+  const dates = { ...schoolDateOptions(settings, i18n.language), secondary: true }
   const [status, setStatus] = useState<AgreementStatus | 'all'>('all')
   const query = useStudentAgreements(schoolId, studentId, status === 'all' ? undefined : status)
   const refusal = query.isError ? readApiError(query.error).status : undefined
@@ -59,26 +61,33 @@ export function AccountAgreementHistory({ schoolId, studentId, settings }: {
         <p className="px-4 py-3 text-sm text-[rgb(var(--text-tertiary))]">{status === 'all' ? k('none') : k('noneStatus')}</p>
       ) : (
         <ul>
-          {items.map((a) => (
-            <li key={a.id} className="border-t border-[rgb(var(--border-primary))] first:border-t-0">
-              <Link
-                to="/agreements/$agreementId"
-                params={{ agreementId: a.id }}
-                className="flex items-start gap-3 px-4 py-2.5 text-sm hover:bg-[rgb(var(--background-tertiary))]"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{a.title}</span>
-                  <span className="block text-xs text-[rgb(var(--text-tertiary))]">
-                    {t('agreement.effectivePeriod', { from: formatDateAdBs(a.effectiveFrom, settings), to: formatDateAdBs(a.effectiveTo, settings) })}
+          {items.map((a) => {
+            const from = schoolDateParts(a.effectiveFrom, 'medium', dates)
+            const to = schoolDateParts(a.effectiveTo, 'medium', dates)
+            return (
+              <li key={a.id} className="border-t border-[rgb(var(--border-primary))] first:border-t-0">
+                <Link
+                  to="/agreements/$agreementId"
+                  params={{ agreementId: a.id }}
+                  className="flex items-start gap-3 px-4 py-2.5 text-sm hover:bg-[rgb(var(--background-tertiary))]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-[rgb(var(--text-primary))]">{a.title}</span>
+                    <span className="block text-xs text-[rgb(var(--text-secondary))]">
+                      {t('agreement.effectivePeriod', { from: from?.primary ?? '—', to: to?.primary ?? '—' })}
+                    </span>
+                    {from?.secondary && to?.secondary && (
+                      <span className="block text-xs text-[rgb(var(--text-tertiary))]">{`${from.secondary} – ${to.secondary}`}</span>
+                    )}
+                    {a.termsVersion != null && (
+                      <span className="block text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.termsVersion', { version: a.termsVersion })}</span>
+                    )}
                   </span>
-                  {a.termsVersion != null && (
-                    <span className="block text-xs text-[rgb(var(--text-tertiary))]">{t('agreement.termsVersion', { version: a.termsVersion })}</span>
-                  )}
-                </span>
-                <FinanceStatusChip status={a.status} />
-              </Link>
-            </li>
-          ))}
+                  <FinanceStatusChip status={a.status} />
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>

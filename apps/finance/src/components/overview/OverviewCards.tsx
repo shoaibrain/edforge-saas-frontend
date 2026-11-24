@@ -26,7 +26,7 @@ export function Card({ title, sub, link, children, className }: { title: string;
 
 const NEED: Record<NeedId, { icon: typeof AlertCircle; tone: string; to: string; search?: Record<string, string> }> = {
   late: { icon: AlertCircle, tone: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]', to: '/accounts', search: { chip: 'late' } },
-  drafts: { icon: FileClock, tone: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', to: '/invoices', search: { chip: 'draft' } },
+  drafts: { icon: FileClock, tone: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', to: '/invoices', search: { flag: 'drafts' } },
   unbilled: { icon: ReceiptText, tone: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', to: '/invoices/generate' },
   twice: { icon: Copy, tone: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', to: '/invoices/repeats' },
   agreements: { icon: Handshake, tone: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]', to: '/agreements', search: { flag: 'behind' } },

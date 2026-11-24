@@ -1,7 +1,8 @@
 /**
- * Invoices route → repeats tray: on the "same fee, same term, twice" view a
- * tray counts the flagged invoices and opens Review repeats for the year on
- * screen; it is absent on every other view.
+ * Invoices route → repeats: the To do chip and the tray count extra copies by
+ * the rule Review repeats uses (a once-a-year fee billed again, any fee twice
+ * in one period), the list shows those copies, and the tray opens Review
+ * repeats for the year on screen; it is absent on every other view.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
@@ -9,6 +10,8 @@ import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import { state, reset, invoice } from './invoices-page-harness'
+
+const h = vi.hoisted(() => ({ fees: [] as unknown[] }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
@@ -21,6 +24,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useYearInvoices: () => ({ data: state.invoices, isLoading: false, isError: false, refetch: vi.fn() }),
     useInvoicesInfinite: () => ({ items: [], isLoading: false, hasMore: false, loadMore: vi.fn() }),
     useGradingPeriods: () => ({ data: [] }),
+    useFeeStructures: () => ({ data: h.fees }),
     useExportInvoicesCsv: () => ({ mutate: vi.fn(), isPending: false }),
     useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -54,21 +58,37 @@ const renderPage = () =>
     </QueryClientProvider>,
   )
 const line = { id: 'l', feeStructureId: 'tui', description: 'Tuition', amount: 900, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: 900 }
-const tray = () => screen.queryByRole('heading', { name: 'invoicesMonth.repeatsTray.title {"count":2}' })
+const tray = () => screen.queryByRole('heading', { name: 'invoicesMonth.repeatsTray.title {"count":1}' })
 
 beforeEach(() => {
   reset()
+  h.fees = []
   state.invoices = [invoice({ id: 'i1', lineItems: [line] }), invoice({ id: 'i2', invoiceNumber: 'INV-420-2611-0002', lineItems: [line] }), invoice({ id: 'i3', studentId: 's-2' })]
 })
 
 describe('Invoices repeats tray', () => {
-  it('shows on the same-fee view with the flagged count, and opens Review repeats for the year', () => {
+  it('shows on the same-fee view with the extra-copy count, and opens Review repeats for the year', () => {
     state.search = { flag: 'same_fee' }
     renderPage()
     expect(tray()).toBeTruthy()
+    expect(screen.getByText('invoicesMonth.todo.sameFee {"count":1}')).toBeTruthy()
+    expect(screen.getByText('INV-420-2611-0002')).toBeTruthy()
+    expect(screen.queryByText('INV-420-2611-0001')).toBeNull()
     const link = screen.getByRole('link', { name: 'invoicesMonth.repeatsTray.open' })
     expect(link).toHaveAttribute('href', '/invoices/repeats')
     expect(JSON.parse(link.getAttribute('data-search') ?? '{}')).toEqual({ year: 'y-2083' })
+  })
+
+  it('counts a once-a-year fee billed again in another period, as Review repeats does', () => {
+    const adm = { ...line, feeStructureId: 'adm', description: 'Admission' }
+    state.invoices = [
+      invoice({ id: 'a1', billingPeriod: 'Baishakh 2083', issuedDate: '2026-04-20', lineItems: [adm] }),
+      invoice({ id: 'a2', invoiceNumber: 'INV-420-2611-0002', lineItems: [adm] }),
+    ]
+    h.fees = [{ id: 'adm', name: 'Admission', frequency: 'one_time', isActive: true, feeType: 'admission', amount: 900, academicYearId: 'y-2083' }]
+    state.search = { flag: 'same_fee' }
+    renderPage()
+    expect(tray()).toBeTruthy()
   })
 
   it('is not on the other views', () => {

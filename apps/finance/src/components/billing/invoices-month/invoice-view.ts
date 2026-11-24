@@ -18,7 +18,7 @@ import {
   lateSummary,
   looksLikeTest,
   monthKey,
-  sameFeeTwice,
+  repeatedFees,
   statusChip,
   type CalendarKind,
   type CalendarMonth,
@@ -44,15 +44,30 @@ export function gradeOf(inv: Invoice): string | undefined {
 }
 
 export interface InvoiceSignals {
-  sameFee: Map<string, string[]>
+  /** Invoice id → the other invoices of the same student carrying a fee it repeats. */
+  repeats: Map<string, string[]>
+  /** The extra copies Review repeats counts: every invoice in a repeat but the copy kept, each once. */
+  extraCopies: Set<string>
   test: Set<string>
 }
 
-export function invoiceSignals(invoices: readonly Invoice[]): InvoiceSignals {
+/** Repeats by the rule Review repeats, Needs you and the student account use (`repeatedFees`), per student. */
+export function invoiceSignals(invoices: readonly Invoice[], onceFees: ReadonlySet<string>): InvoiceSignals {
   const test = new Set(
     invoices.filter((i) => looksLikeTest(i.studentName) || i.lineItems?.some((l) => looksLikeTest(l.description))).map((i) => i.id),
   )
-  return { sameFee: sameFeeTwice(invoices), test }
+  const byStudent = new Map<string, Invoice[]>()
+  for (const inv of invoices) byStudent.set(inv.studentId, [...(byStudent.get(inv.studentId) ?? []), inv])
+  const others = new Map<string, Set<string>>()
+  const extraCopies = new Set<string>()
+  for (const mine of byStudent.values()) {
+    for (const r of repeatedFees(mine, onceFees)) {
+      const ids = [r.keep.id, ...r.extras.map((e) => e.id)]
+      for (const id of ids) others.set(id, new Set([...(others.get(id) ?? []), ...ids.filter((o) => o !== id)]))
+      for (const e of r.extras) extraCopies.add(e.id)
+    }
+  }
+  return { repeats: new Map([...others].map(([id, set]) => [id, [...set]])), extraCopies, test }
 }
 
 export interface MonthBand {
@@ -104,7 +119,7 @@ export function buildInvoicesView(args: {
     if (search.term && !(i.billingPeriod ?? '').toLowerCase().includes(search.term.toLowerCase())) return false
     if (q && !`${i.invoiceNumber} ${i.studentName} ${i.billingPeriod ?? ''}`.toLowerCase().includes(q)) return false
     if (search.flag === 'drafts' && i.status !== 'draft') return false
-    if (search.flag === 'same_fee' && !signals.sameFee.has(i.id)) return false
+    if (search.flag === 'same_fee' && !signals.extraCopies.has(i.id)) return false
     if (search.flag === 'test' && !signals.test.has(i.id)) return false
     return true
   })

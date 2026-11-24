@@ -61,7 +61,7 @@ function renderTray() {
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   render(
     <QueryClientProvider client={client}>
-      <DraftsTray schoolId="school-1" yearName="2083" invoices={INVOICES} schoolToday="2026-11-20" timeZone="Asia/Kathmandu" money={(n) => `Rs ${n}`} />
+      <DraftsTray schoolId="school-1" yearName="2083-academic-year" yearLabel="2083" invoices={INVOICES} schoolToday="2026-11-20" timeZone="Asia/Kathmandu" money={(n) => `Rs ${n}`} />
     </QueryClientProvider>,
   )
   return { invalidate }
@@ -84,7 +84,7 @@ describe('Drafts tray', () => {
   it("counts the year's drafts from the server summary and ages them from the year's invoices", async () => {
     renderTray()
     expect(await screen.findByRole('heading', { name: '14 drafts in 2083, not sent' })).toBeTruthy()
-    expect(h.apiGet).toHaveBeenCalledWith(SUMMARY_URL, { academicYear: '2083' })
+    expect(h.apiGet).toHaveBeenCalledWith(SUMMARY_URL, { academicYear: '2083-academic-year' })
     expect(screen.getByText('Worth Rs 21000 · Oldest made 142 days ago')).toBeTruthy()
     const ages = screen.getByRole('list', { name: 'Drafts by age' })
     expect(within(ages).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['7+ days old: 3', '30+ days old: 2', '90+ days old: 1'])
@@ -127,7 +127,7 @@ describe('Cancel old drafts', () => {
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Check what matches' }))
 
     expect(await within(dialog()).findByText('12 drafts are cancelled')).toBeTruthy()
-    expect(h.apiPost).toHaveBeenCalledWith(CANCEL_URL, { olderThanDays: 90, academicYear: '2083', dryRun: true })
+    expect(h.apiPost).toHaveBeenCalledWith(CANCEL_URL, { olderThanDays: 90, academicYear: '2083-academic-year', dryRun: true })
     expect(within(dialog()).getByText(`${SAMPLE.join(', ')} and 2 more`)).toBeTruthy()
     expect(within(dialog()).getByText('Drafts in 2083 at least 90 days old')).toBeTruthy()
     expect(within(dialog()).getByText(/Every draft that matches is cancelled, not only the ones listed/)).toBeTruthy()
@@ -141,7 +141,7 @@ describe('Cancel old drafts', () => {
     h.apiPost.mockResolvedValueOnce({ matched: 12, cancelled: 11, dryRun: false, sample: SAMPLE })
     fireEvent.click(apply)
     expect(await within(dialog()).findByText('11 drafts cancelled')).toBeTruthy()
-    expect(h.apiPost).toHaveBeenLastCalledWith(CANCEL_URL, { olderThanDays: 90, academicYear: '2083', dryRun: false })
+    expect(h.apiPost).toHaveBeenLastCalledWith(CANCEL_URL, { olderThanDays: 90, academicYear: '2083-academic-year', dryRun: false })
     expect(within(dialog()).getByText(/1 more matched but was left as it is/)).toBeTruthy()
     const keys = invalidate.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey))
     expect(keys).toEqual(expect.arrayContaining([JSON.stringify(['payments', 'invoices', 'school-1']), JSON.stringify(['payments', 'dashboard', 'school-1'])]))
@@ -162,7 +162,7 @@ describe('Cancel old drafts', () => {
     fireEvent.click(check)
     expect(await within(dialog()).findByText('1 draft is cancelled')).toBeTruthy()
     expect(within(dialog()).getByText('INV-420-0001')).toBeTruthy()
-    expect(h.apiPost).toHaveBeenCalledWith(CANCEL_URL, { olderThanDays: 45, academicYear: '2083', dryRun: true })
+    expect(h.apiPost).toHaveBeenCalledWith(CANCEL_URL, { olderThanDays: 45, academicYear: '2083-academic-year', dryRun: true })
   })
 
   it('nothing old enough: says so, asks for no confirm and cancels nothing', async () => {

@@ -71,6 +71,8 @@ vi.mock('@edforge/i18n', () => ({
         'homeV2.attendance.section': 'Section',
         'homeV2.attendance.students': 'Students',
         'homeV2.attendance.recordedCol': 'Recorded',
+        'homeV2.attendance.captionPrefix': "Today's attendance by classroom.",
+        'homeV2.attendance.takenOf': `${params?.taken} of ${params?.total} taken`,
         'homeV2.attendance.rate': 'Rate',
         'homeV2.attendance.status': 'Status',
         'homeV2.attendance.taken': 'Taken',
@@ -284,6 +286,7 @@ const homeHandlers = [
       items: [
         { sectionId: 'sec-1', sectionNumber: 'A1', courseName: 'Math', courseCode: 'MATH101', currentEnrollment: 35, maxEnrollment: 40 },
         { sectionId: 'sec-2', sectionNumber: 'B1', courseName: 'English', courseCode: 'ENG101', currentEnrollment: 30, maxEnrollment: 35 },
+        { sectionId: 'sec-3', sectionNumber: 'C1', courseName: 'Science', courseCode: 'SCI101', currentEnrollment: 28, maxEnrollment: 35 },
       ],
     }),
   ),
@@ -513,7 +516,7 @@ describe('AdminCommandCenter a11y', () => {
     // sr-only caption
     const caption = document.querySelector('caption')
     expect(caption).toBeTruthy()
-    expect(caption?.textContent).toContain('attendance status')
+    expect(caption?.textContent).toContain('attendance by classroom. 2 of 3 taken')
   })
 
   it('status badges have aria-labels', async () => {

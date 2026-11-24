@@ -60,7 +60,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
     const days = daysPastDue(inv.dueDate, schoolToday)
     const pct = inv.grandTotal > 0 ? Math.min(100, Math.round((inv.amountPaid / inv.grandTotal) * 100)) : 0
     const status = k(`status.${inv.status}`)
-    const notes = [signals.sameFee.has(inv.id) ? k('table.sameFee') : '', signals.test.has(inv.id) ? k('table.test') : ''].filter(Boolean).join(' · ')
+    const notes = [signals.repeats.has(inv.id) ? k('table.sameFee') : '', signals.test.has(inv.id) ? k('table.test') : ''].filter(Boolean).join(' · ')
     return (
       <tr
         key={inv.id}

@@ -35,10 +35,12 @@ export interface CancelOldDraftsDialogProps {
   schoolId: string
   /** The year's name: the server matches it exactly against each invoice's year. */
   yearName: string
+  /** The year as captions show it. */
+  yearLabel: string
   onClose: () => void
 }
 
-export function CancelOldDraftsDialog({ schoolId, yearName, onClose }: CancelOldDraftsDialogProps) {
+export function CancelOldDraftsDialog({ schoolId, yearName, yearLabel, onClose }: CancelOldDraftsDialogProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`draftsTray.${key}`, o)
   const preview = useBulkCancelDrafts(schoolId)
@@ -112,7 +114,7 @@ export function CancelOldDraftsDialog({ schoolId, yearName, onClose }: CancelOld
       : []
 
   return (
-    <Modal open onClose={close} title={k('dialog.title')} description={k('dialog.description', { year: yearName })} size="lg">
+    <Modal open onClose={close} title={k('dialog.title')} description={k('dialog.description', { year: yearLabel })} size="lg">
       {step === 'choose' && (
         <>
           <div className="flex flex-col gap-4">
@@ -135,12 +137,12 @@ export function CancelOldDraftsDialog({ schoolId, yearName, onClose }: CancelOld
       {step === 'preview' && (
         <PreviewApply
           title={k('plan.title')}
-          summary={k('plan.summary', { year: yearName, count: age })}
+          summary={k('plan.summary', { year: yearLabel, count: age })}
           state={plan ? 'ready' : planError ? 'failed' : 'loading'}
           loadingLabel={k('plan.loading')}
           failed={planRefusal ? { message: planRefusal } : { message: k('plan.failed'), retryLabel: k('plan.retry'), onRetry: () => void check(age) }}
           lines={lines}
-          empty={k('plan.empty', { year: yearName, count: age })}
+          empty={k('plan.empty', { year: yearLabel, count: age })}
           warnings={matched > 0 ? [k('plan.warning')] : []}
           refusal={refusal && <InlineAlert variant="danger">{refusal}</InlineAlert>}
           confirm={matched > 0 ? { label: k('plan.confirm', { count: matched }) } : undefined}

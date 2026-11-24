@@ -17,6 +17,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { schoolDateOptions } from '../../utils/format-date'
+import { useYearLabel } from '../../hooks/useYearLabel'
 import type { DiscountRulesSearch } from '../../lib/finance'
 import { DiscountRulesBand } from '../../components/configuration/discount-rules/DiscountRulesBand'
 import { DiscountRulesList } from '../../components/configuration/discount-rules/DiscountRulesList'
@@ -50,6 +51,7 @@ export default function DiscountRulesPage() {
   const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
   const groups = useMemo(() => yearGroups(rules, years), [rules, years])
   const current = years.find((y) => y.isCurrent)
+  const { label: labelOf } = useYearLabel()
   const selected = search.sel ? rules.find((r) => r.id === search.sel) : undefined
   const money = (n: number) => (settingsReady ? formatWhole(n) : '—')
   const ready = rulesQuery.isSuccess && !yearsQuery.isLoading
@@ -76,7 +78,7 @@ export default function DiscountRulesPage() {
       <h1 className="sr-only">{k('title')}</h1>
       <DiscountRulesBand
         rules={current ? rules.filter((r) => r.academicYearId === current.yearId) : rules}
-        yearName={current?.name}
+        yearName={current ? labelOf(current) : undefined}
         loading={!ready}
         onNew={onNew}
       />

@@ -28,6 +28,7 @@ import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useStudentAccountSummary } from '@edforge/finance-services'
+import { academicYearLabel } from '@edforge/date-utils'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { useGettingStarted } from '../../hooks/useGettingStarted'
 import { GettingStartedGuide } from './GettingStartedGuide'
@@ -132,7 +133,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const rate = today.rate
   const attendanceState: StatBandState =
     rate == null ? 'normal' : rate >= 90 ? 'good' : rate >= 75 ? 'warn' : 'critical'
-  const yearName = academicYear?.name ?? ''
+  const yearLabel = academicYearLabel(academicYear, settings?.calendarSystem)
   const failed = t('homeV2.kpi.loadFailed')
   const noYearSub = t('homeV2.kpi.noYear')
 
@@ -178,14 +179,14 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       iconSignature: 'students',
       state: 'normal',
       primary: true,
-      sub: noYear ? noYearSub : snapshot.enrolledFailed ? failed : yearName ? t('homeV2.kpi.enrolledCaption', { year: yearName }) : undefined,
+      sub: noYear ? noYearSub : snapshot.enrolledFailed ? failed : yearLabel ? t('homeV2.kpi.enrolledCaption', { year: yearLabel }) : undefined,
     },
     {
       label: t('homeV2.kpi.activeClassrooms'),
       value: snapshot.activeSections != null ? String(snapshot.activeSections) : '—',
       iconSignature: 'sections',
       state: 'normal',
-      sub: noYear ? noYearSub : snapshot.sectionsFailed ? failed : yearName ? t('homeV2.kpi.activeClassroomsCaption', { year: yearName }) : undefined,
+      sub: noYear ? noYearSub : snapshot.sectionsFailed ? failed : academicYear ? t('homeV2.kpi.activeClassroomsCaption') : undefined,
     },
     attendanceMetric,
     ...(canViewBilling ? [owedMetric] : []),

@@ -34,7 +34,7 @@ const year = [
 ]
 
 describe('buildInvoicesView', () => {
-  const signals = invoiceSignals(year)
+  const signals = invoiceSignals(year, new Set())
 
   it('scopes rows, chips and the band to the picked month, cancelled left out', () => {
     const v = buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08' }, signals })
@@ -72,10 +72,45 @@ describe('buildInvoicesView', () => {
   })
 
   it('filters by the to-do flags', () => {
-    const dupes = [inv({ id: 'a', lineItems: [{ feeStructureId: 'adm' } as never] }), inv({ id: 'b', lineItems: [{ feeStructureId: 'adm' } as never] }), inv({ id: 'c', studentName: 'CP4 probe student' })]
-    const s = invoiceSignals(dupes)
-    expect(buildInvoicesView({ ...base, invoices: dupes, search: { month: 'all', flag: 'same_fee' }, signals: s }).rows.map((r) => r.id).sort()).toEqual(['a', 'b'])
+    const dupes = [inv({ id: 'a', lineItems: [{ feeStructureId: 'adm' } as never] }), inv({ id: 'b', issuedDate: '2026-11-05', lineItems: [{ feeStructureId: 'adm' } as never] }), inv({ id: 'c', studentName: 'CP4 probe student' })]
+    const s = invoiceSignals(dupes, new Set())
+    expect(buildInvoicesView({ ...base, invoices: dupes, search: { month: 'all', flag: 'same_fee' }, signals: s }).rows.map((r) => r.id)).toEqual(['b'])
     expect(buildInvoicesView({ ...base, invoices: dupes, search: { month: 'all', flag: 'test' }, signals: s }).rows.map((r) => r.id)).toEqual(['c'])
+  })
+})
+
+describe('invoiceSignals: repeats by the Review repeats rule', () => {
+  const adm = { feeStructureId: 'adm', description: 'Admission', total: 5000 } as never
+  const tui = { feeStructureId: 'tui', description: 'Tuition', total: 900 } as never
+
+  it('counts extra copies, each invoice once, never the copy kept', () => {
+    const s = invoiceSignals([
+      inv({ id: 'kept', issuedDate: '2026-11-01', lineItems: [adm, tui] }),
+      inv({ id: 'x1', issuedDate: '2026-11-02', lineItems: [adm, tui] }),
+      inv({ id: 'x2', issuedDate: '2026-11-03', lineItems: [tui] }),
+    ], new Set())
+    expect([...s.extraCopies].sort()).toEqual(['x1', 'x2'])
+    expect(s.repeats.get('kept')?.sort()).toEqual(['x1', 'x2'])
+    expect(s.repeats.get('x2')?.sort()).toEqual(['kept', 'x1'])
+  })
+
+  it('finds a once-a-year fee billed again in another period, and keeps the paid copy', () => {
+    const s = invoiceSignals([
+      inv({ id: 'first', billingPeriod: 'Baishakh 2083', issuedDate: '2026-04-20', lineItems: [adm] }),
+      inv({ id: 'paid', billingPeriod: 'Mangsir 2083', issuedDate: '2026-11-01', amountPaid: 5000, lineItems: [adm] }),
+    ], new Set(['adm']))
+    expect([...s.extraCopies]).toEqual(['first'])
+  })
+
+  it('does not pair different students, nor cancelled or written-off invoices', () => {
+    const s = invoiceSignals([
+      inv({ id: 'a', lineItems: [tui] }),
+      inv({ id: 'b', studentId: 's-2', lineItems: [tui] }),
+      inv({ id: 'c', status: 'cancelled', lineItems: [tui] }),
+      inv({ id: 'd', status: 'written_off', lineItems: [tui] }),
+    ], new Set())
+    expect(s.extraCopies.size).toBe(0)
+    expect(s.repeats.size).toBe(0)
   })
 })
 

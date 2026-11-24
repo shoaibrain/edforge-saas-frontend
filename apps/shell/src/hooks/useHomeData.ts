@@ -23,11 +23,13 @@ import {
   getAttendanceOverview,
   getCurrentAcademicYear,
   getTeacherSections,
+  getYearClassrooms,
   type AcademicsOverviewResponse,
   type EnrollmentSummaryResponse,
   type AttendanceAlertItem,
   type AttendanceOverviewResponse,
   type DailyAttendanceSummary,
+  type SectionCompletionItem,
   type TeacherSectionItem,
 } from '../services/home.service'
 import type { ActivityItem } from '../components/home/RecentActivityFeed'
@@ -96,6 +98,8 @@ export const homeKeys = {
     [...homeKeys.all, 'teacher-sections', schoolId, academicYearId ?? 'none'] as const,
   attendanceOverview: (schoolId: string, yearId: string, date: string) =>
     [...homeKeys.all, 'attendance-overview', schoolId, yearId, date] as const,
+  classrooms: (schoolId: string, yearId: string) =>
+    [...homeKeys.all, 'classrooms', schoolId, yearId] as const,
 }
 
 // ============================================================================
@@ -413,7 +417,7 @@ export function useHomeTeacherSections(
 }
 
 // ============================================================================
-// HOOK: useAttendanceOverview — today's attendance, per classroom
+// HOOK: useClassroomsToday — today's attendance, per classroom
 // ============================================================================
 
 function useAttendanceOverview(
@@ -432,32 +436,82 @@ function useAttendanceOverview(
   })
 }
 
+function useYearClassrooms(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+) {
+  return useQuery<TeacherSectionItem[], Error>({
+    queryKey: homeKeys.classrooms(schoolId!, academicYearId!),
+    queryFn: () => getYearClassrooms(schoolId!, academicYearId!),
+    enabled: !!schoolId && !!academicYearId,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 2,
+    retryDelay,
+  })
+}
+
+/**
+ * The attendance overview with its classrooms narrowed to the year's open
+ * classrooms that are expected today, the set Classrooms › Attendance counts.
+ * `sections` is undefined while either read is pending; when the classroom
+ * list can't be read, the overview's own list stands.
+ */
+function useClassroomsToday(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+) {
+  const overview = useAttendanceOverview(schoolId, academicYearId)
+  const classrooms = useYearClassrooms(schoolId, academicYearId)
+  const sections = useMemo<SectionCompletionItem[] | undefined>(() => {
+    const all = overview.data?.sectionCompletion?.sections
+    if (!all || (!classrooms.data && !classrooms.isError)) return undefined
+    const open = classrooms.data ? new Set(classrooms.data.map((c) => c.sectionId)) : null
+    return all.filter((s) => s.expected !== false && (!open || open.has(s.sectionId)))
+  }, [overview.data, classrooms.data, classrooms.isError])
+  return { overview, classrooms, sections }
+}
+
 export interface TodayAttendance {
   status: 'loading' | 'failed' | 'no_school' | 'ready'
   /** Classrooms whose whole roster is marked today. */
   taken: number
   /** Classrooms expected to take attendance today. */
   total: number
-  /** Null until someone has recorded attendance today. */
+  /** Present among the students marked so far; null until someone is marked. */
   rate: number | null
 }
 
-/** One source for today's attendance on Home: the attendance overview. */
+/**
+ * The server's daily rate is over every enrolled student, so a half-marked
+ * morning read as poor attendance. The Attendance page shows the share present
+ * among the students marked; this recovers it from the same policy-weighted
+ * count. The server rounds its rate to two decimals, so a count of whole and
+ * half days is snapped back to the one it came from.
+ */
+function markedRate(summary: Pick<DailyAttendanceSummary, 'attendanceRate' | 'totalStudents' | 'totalRecorded'>): number | null {
+  if (!(summary.totalRecorded > 0)) return null
+  const raw = (summary.attendanceRate * summary.totalStudents) / 100
+  const half = Math.round(raw * 2) / 2
+  const attending = Math.abs(raw - half) <= summary.totalStudents / 20000 ? half : raw
+  return Math.min(100, Math.round((attending / summary.totalRecorded) * 1000) / 10)
+}
+
+/** One source for today's attendance on Home: the attendance overview, over the classrooms Classrooms counts. */
 export function useTodayAttendance(
   schoolId: string | null,
   academicYearId: string | undefined,
 ): TodayAttendance {
-  const { data, isError } = useAttendanceOverview(schoolId, academicYearId)
+  const { overview: { data, isError }, sections } = useClassroomsToday(schoolId, academicYearId)
   const empty = { taken: 0, total: 0, rate: null }
   if (isError || data?.sectionCompletion?.unavailable) return { status: 'failed', ...empty }
-  if (!data) return { status: 'loading', ...empty }
+  if (!data || !sections) return { status: 'loading', ...empty }
   if (data.isInstructionalDay === false) return { status: 'no_school', ...empty }
-  const recorded = data.todaySummary?.totalRecorded ?? 0
   return {
     status: 'ready',
-    taken: data.sectionCompletion?.sectionsWithAttendance ?? 0,
-    total: data.sectionCompletion?.totalSections ?? 0,
-    rate: recorded > 0 ? data.todaySummary.attendanceRate : null,
+    taken: sections.filter((s) => s.isComplete).length,
+    total: sections.length,
+    rate: data.todaySummary ? markedRate(data.todaySummary) : null,
   }
 }
 
@@ -469,17 +523,11 @@ export function useSectionAttendanceItems(
   schoolId: string | null,
   academicYearId: string | undefined,
 ): { sections: SectionAttendanceItem[]; isLoading: boolean } {
-  const enabled = !!schoolId && !!academicYearId
-  const overview = useAttendanceOverview(schoolId, academicYearId)
-
-  // Fallback to teacher sections list if overview endpoint not available
-  const { sections: teacherSections, isLoading: sectionsLoading } =
-    useHomeTeacherSections(schoolId, academicYearId)
+  const { overview, classrooms, sections } = useClassroomsToday(schoolId, academicYearId)
 
   const items = useMemo<SectionAttendanceItem[]>(() => {
-    // Prefer real attendance overview data
-    if (overview.data?.sectionCompletion?.sections) {
-      return overview.data.sectionCompletion.sections.map((s) => ({
+    if (sections) {
+      return sections.map((s) => ({
         sectionId: s.sectionId,
         name: s.courseName
           ? `${s.sectionNumber} — ${s.courseName}`
@@ -489,14 +537,11 @@ export function useSectionAttendanceItems(
           : 'pending' as const,
         studentCount: s.studentCount,
         recordedCount: s.recordedCount,
-        attendanceRate: s.studentCount > 0 && s.recordedCount > 0
-          ? undefined // Will be added from backend when available
-          : undefined,
       }))
     }
 
-    // Fallback: use teacher sections without real attendance status
-    return teacherSections.slice(0, 8).map((s) => ({
+    // The overview failed: the classrooms without today's status.
+    return (overview.isError ? (classrooms.data ?? []) : []).slice(0, 8).map((s) => ({
       sectionId: s.sectionId,
       name: s.courseName
         ? `${s.sectionNumber} — ${s.courseName}`
@@ -505,11 +550,11 @@ export function useSectionAttendanceItems(
       studentCount: s.currentEnrollment,
       recordedCount: 0,
     }))
-  }, [overview.data, teacherSections])
+  }, [sections, overview.isError, classrooms.data])
 
   return {
     sections: items,
-    isLoading: enabled ? overview.isLoading : sectionsLoading,
+    isLoading: !!schoolId && !!academicYearId && !sections && (!overview.isError || classrooms.isLoading),
   }
 }
 

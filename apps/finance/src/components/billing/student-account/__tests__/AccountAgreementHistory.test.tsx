@@ -35,10 +35,10 @@ const agreement = (id: string, o: Record<string, unknown> = {}) => ({
 const envelope = (status: number) => ({
   response: { status, data: { statusCode: status, errorCode: 'FORBIDDEN', message: 'Permission denied: billing:manage', timestamp: '2026-11-24T00:00:00Z', path: '/x' } },
 })
-const renderCard = () =>
+const renderCard = (cardSettings: ResolvedSettings = settings) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AccountAgreementHistory schoolId="school-1" studentId="st-1" settings={settings} />
+      <AccountAgreementHistory schoolId="school-1" studentId="st-1" settings={cardSettings} />
     </QueryClientProvider>,
   )
 
@@ -71,6 +71,20 @@ describe('AccountAgreementHistory', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'status.cancelled' }))
     expect(await screen.findByText('studentAccount.agreementHistory.noneStatus')).toBeInTheDocument()
     expect(h.apiGet).toHaveBeenLastCalledWith('/finance/students/st-1/agreements', { schoolId: 'school-1', status: 'cancelled' })
+  })
+
+  it('dates each agreement in the school calendar: BS first, the AD dates beneath', async () => {
+    h.apiGet.mockResolvedValueOnce({ items: [agreement('a-1')] })
+    renderCard({ ...settings, calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' } as ResolvedSettings)
+    expect(await screen.findByText('agreement.effectivePeriod {"from":"1 Baishakh 2083","to":"29 Chaitra 2083"}')).toBeInTheDocument()
+    expect(screen.getByText('Apr 14, 2026 – Apr 13, 2027')).toBeInTheDocument()
+    expect(screen.queryByText(/BS:/)).toBeNull()
+  })
+
+  it('a Gregorian school sees one line of dates', async () => {
+    h.apiGet.mockResolvedValueOnce({ items: [agreement('a-1')] })
+    renderCard()
+    expect(await screen.findByText('agreement.effectivePeriod {"from":"Apr 14, 2026","to":"Apr 13, 2027"}')).toBeInTheDocument()
   })
 
   it('says when the student never had an agreement', async () => {

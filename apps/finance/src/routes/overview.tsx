@@ -19,6 +19,7 @@ import { useAcademicYears, useDashboardSummary, useFeeStructures, useSchoolAgree
 import { useAppStore } from '../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
 import { useSchoolToday } from '../hooks/useSchoolToday'
+import { useYearLabel } from '../hooks/useYearLabel'
 import { calendarKind, comingDue, counterDay, dayLabel, feeGroupsOf, lateByGrade, monthName, paidAhead, parseMonthKey, yearBilledOf, yearMonths, type OverviewSearch } from '../lib/finance'
 import { gradeLabelOf } from '../components/billing/generate-invoice/labels'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
@@ -55,6 +56,8 @@ export function Overview() {
   const yearsQuery = useAcademicYears(schoolId)
   const years = useMemo(() => yearsQuery.data ?? [], [yearsQuery.data])
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
+  const { label: labelOf, options: yearOptions } = useYearLabel()
+  const yearLabel = labelOf(year)
   const yearSummary = useDashboardSummary(schoolId, { academicYear: year?.name }, { enabled: !!year?.name })
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const paymentsQuery = useSchoolPaymentHistory(schoolId)
@@ -109,7 +112,7 @@ export function Overview() {
     ? k('period.today', { date: dayLabel(today, calendar, lang) })
     : period.kind === 'month'
       ? (() => { const m = parseMonthKey(period.key)!; return `${monthName(m, calendar, lang)} ${m.year}` })()
-      : k(year?.endDate && year.endDate < today ? 'period.yearEnded' : 'period.year', { year: year?.name ?? '' })
+      : k(year?.endDate && year.endDate < today ? 'period.yearEnded' : 'period.year', { year: yearLabel })
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
   if (yearSummary.isError || invoicesQuery.isError || paymentsQuery.isError || accountsQuery.isError || openQuery.isError) {
@@ -131,7 +134,7 @@ export function Overview() {
     <>
       {years.length > 0 && (
         <YearChip
-          years={years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))}
+          years={yearOptions(years)}
           value={year?.yearId ?? ''}
           onChange={(yearId) => set({ year: yearId, period: undefined })}
           hue="gold"
@@ -183,13 +186,13 @@ export function Overview() {
         onMonth={(key) => set({ period: key && key !== 'today' ? key : undefined })}
         accountsLink={<Link to="/accounts" className="whitespace-nowrap font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">{k('owed.link')}</Link>}
       />
-      {server?.truncated && <InlineAlert variant="warning">{k('truncated', { year: year?.name ?? '' })}</InlineAlert>}
+      {server?.truncated && <InlineAlert variant="warning">{k('truncated', { year: yearLabel })}</InlineAlert>}
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-5">
           <NeedsYou needs={needs} money={money} loading={!ready} />
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <LateByGrade rows={grades.rows} more={grades.more} money={money} short={short} gradeLabel={gradeLabel} loading={!ready} />
-            <ByFee groups={feeGroups} yearName={year?.name ?? ''} short={short} loading={!ready} />
+            <ByFee groups={feeGroups} yearName={yearLabel} short={short} loading={!ready} />
           </div>
           <ComingDue days={dueDays} picked={search.due} onPick={(due) => set({ due })} nextMonthStart={nextBillingDay(today, calendar)} calendar={calendar} lang={lang} money={money} short={short} loading={!ready} />
         </div>
