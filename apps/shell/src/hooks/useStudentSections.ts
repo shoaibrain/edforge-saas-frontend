@@ -6,6 +6,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
+import { usePortalRequest } from '../lib/portal-role'
 
 export const portalSectionKeys = {
   all: ['portal-sections'] as const,
@@ -33,6 +34,7 @@ export function useStudentSections(
   schoolId: string,
   options?: { academicYearId?: string }
 ) {
+  const request = usePortalRequest()
   return useQuery({
     queryKey: portalSectionKeys.list(studentId),
     queryFn: () =>
@@ -41,7 +43,8 @@ export function useStudentSections(
         {
           schoolId,
           ...(options?.academicYearId && { academicYearId: options.academicYearId }),
-        }
+        },
+        request
       ),
     enabled: !!studentId && !!schoolId,
     staleTime: 10 * 60 * 1000, // 10 minutes — sections rarely change

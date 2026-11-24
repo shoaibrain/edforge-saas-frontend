@@ -2,16 +2,19 @@
  * Parent Portal Layout
  *
  * Wraps all parent portal pages with children resolution and child selector.
- * Provides ParentPortalContext with the resolved children list and active child.
+ * Provides ParentPortalContext with the resolved children list and active child,
+ * and makes every academics call below it act in the Parent role.
  */
 
 import { createContext, useContext, useState, useEffect } from 'react'
 import { Outlet } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
-import { Skeleton, Button, ErrorState } from '@edforge/ui'
+import { Skeleton, Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { AlertTriangle, ChevronDown } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
+import { PortalRoleProvider } from '../../lib/portal-role'
+import { PortalAccessError } from '../portal-shared/PortalAccessError'
 import '../../styles/family-portal.css'
 
 // ============================================================================
@@ -65,20 +68,12 @@ export default function ParentPortalLayout() {
   }
 
   if (error) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
-        <ErrorState
-          size="page"
-          title={t('scope.unavailable')}
-          action={<Button onClick={() => void refetch()}>{t('scope.retry')}</Button>}
-        />
-      </div>
-    )
+    return <PortalAccessError error={error} portal="parent" onRetry={() => void refetch()} />
   }
 
   if (children.length === 0) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <div className="min-h-96 flex items-center justify-center p-6">
         <div className="text-center max-w-md">
           <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-warning-bg))] flex items-center justify-center mx-auto mb-6">
             <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
@@ -92,21 +87,23 @@ export default function ParentPortalLayout() {
   }
 
   return (
-    <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId }}>
-      <div data-family-portal="true">
-        {/* Child selector (shown when parent has multiple children) */}
-        {children.length > 1 && (
-          <ChildSelector
-            children={children}
-            activeChildId={activeChildId}
-            onSelect={setActiveChildId}
-          />
-        )}
-        <RouteErrorBoundary>
-          <Outlet />
-        </RouteErrorBoundary>
-      </div>
-    </ParentPortalContext.Provider>
+    <PortalRoleProvider value="Parent">
+      <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId }}>
+        <div data-family-portal="true">
+          {/* Child selector (shown when parent has multiple children) */}
+          {children.length > 1 && (
+            <ChildSelector
+              children={children}
+              activeChildId={activeChildId}
+              onSelect={setActiveChildId}
+            />
+          )}
+          <RouteErrorBoundary>
+            <Outlet />
+          </RouteErrorBoundary>
+        </div>
+      </ParentPortalContext.Provider>
+    </PortalRoleProvider>
   )
 }
 

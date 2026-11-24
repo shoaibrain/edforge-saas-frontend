@@ -14,7 +14,7 @@
  * Data flow:
  *   useParentChildren → activeChild → studentId
  *   usePortalStudentGrades, usePortalAttendanceSummary, useStudentSections,
- *   useStudentClasswork, useInvoices → all in parallel via TanStack Query
+ *   useStudentClasswork, useInvoices, usePortalStudentFamily → all in parallel via TanStack Query
  *
  * Inline apiGet migration: removes the inline apiGet calls from v1.
  */
@@ -38,6 +38,7 @@ import { HeroGreeting } from '../portal-shared/HeroGreeting'
 import { TodayTimeline } from '../portal-shared/TodayTimeline'
 import { AssignmentList } from '../portal-shared/AssignmentList'
 import { BillingCallout } from './sections/BillingCallout'
+import { FamilyCard } from './sections/FamilyCard'
 import {
   timeOfDayGreeting,
   isWeekend,
@@ -224,6 +225,10 @@ export default function ParentOverviewPage() {
           loading={invoicesLoading}
           staggerIndex={4}
         />
+      </WidgetErrorBoundaryV2>
+
+      <WidgetErrorBoundaryV2>
+        <FamilyCard studentId={studentId} schoolId={schoolId} staggerIndex={5} />
       </WidgetErrorBoundaryV2>
     </div>
   )

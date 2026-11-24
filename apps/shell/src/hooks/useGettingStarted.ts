@@ -142,7 +142,7 @@ export function useGettingStarted(): GettingStartedState {
         id: 'invite-team',
         title: 'Invite team members',
         description: 'Add teachers, administrators, and other staff',
-        href: '/settings/security/users',
+        href: '/settings/access',
         icon: Users,
         completed: false, // Conservative: always show until dismissed
         blocked: false,
@@ -151,7 +151,7 @@ export function useGettingStarted(): GettingStartedState {
         id: 'setup-fees',
         title: 'Set up fee structures',
         description: 'Configure tuition fees, billing cycles, and payment options',
-        href: '/finance/billing/fee-structures',
+        href: '/finance/configuration/fee-structures',
         icon: Receipt,
         completed: false, // Conservative: always show until dismissed
         blocked: needsSchool,
