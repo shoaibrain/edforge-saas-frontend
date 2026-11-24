@@ -135,7 +135,25 @@ describe('access timeline lines', () => {
   })
 
   it('names account changes and falls back for an action it does not know', () => {
-    const titles = timelineItems(['USER_CREATED', 'USER_DISABLED', 'USER_ENABLED', 'STAFF_ARCHIVED'].map((a) => audit(a, { subject: { userId: 'user-a' } })), ctx).map((i) => i.title)
+    const titles = timelineItems(['USER_CREATED', 'USER_DISABLED', 'USER_ENABLED', 'SOMETHING_NEW'].map((a) => audit(a, { subject: { userId: 'user-a' } })), ctx).map((i) => i.title)
     expect(titles).toEqual(['Account created', 'Account disabled', 'Account enabled', 'Access changed'])
+  })
+
+  it('names staff and sign-in email changes, with the employment status in words', () => {
+    const items = timelineItems(
+      [
+        audit('STAFF_EMPLOYMENT_CHANGED', { subject: { staffId: 'staff-a', userId: 'user-a' }, before: { employmentStatus: 'active' }, after: { employmentStatus: 'on_leave' }, reason: 'Maternity leave' }),
+        audit('STAFF_EMPLOYMENT_SCHEDULED', { subject: { staffId: 'staff-a' }, after: { employmentStatus: 'resigned', effectiveDate: '2026-12-01' } }),
+        audit('STAFF_ARCHIVED', { subject: { staffId: 'staff-a' } }),
+        audit('USER_EMAIL_CHANGED', { subject: { userId: 'user-a' }, actor: { userId: 'email-sync', kind: 'system' } }),
+      ],
+      ctx,
+    )
+    expect(items.map((i) => [i.title, i.detail])).toEqual([
+      ['Employment status changed to On leave', 'Reason: Maternity leave'],
+      ['Employment status change to Resigned scheduled for 16 Mangsir 2083', undefined],
+      ['Staff record archived', undefined],
+      ['Sign-in email changed', undefined],
+    ])
   })
 })

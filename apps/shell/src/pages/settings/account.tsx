@@ -29,6 +29,7 @@ import {
 import { TextField, SelectField } from '@/components/forms/fields'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCurrentUserProfile, userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
+import { isTotpOn, useMfaPreference } from '@/hooks/useMfa'
 import {
   userProfileSchema,
   type UserProfileFormValues,
@@ -196,6 +197,8 @@ export default function AccountPage() {
     error,
     refetch,
   } = useCurrentUserProfile()
+  // The profile's mfaEnabled is not kept in step with Cognito.
+  const mfa = useMfaPreference()
 
   // Update user mutation
   const updateMutation = useMutation({
@@ -367,14 +370,18 @@ export default function AccountPage() {
               },
             ]
           : []),
-        {
-          label: t('account.details.mfa'),
-          value: (
-            <StatusBadge tone={userProfile.mfaEnabled ? 'success' : 'neutral'} dot>
-              {userProfile.mfaEnabled ? t('account.mfa.enabled') : t('account.mfa.notEnabled')}
-            </StatusBadge>
-          ),
-        },
+        ...(mfa.isSuccess
+          ? [
+              {
+                label: t('account.details.mfa'),
+                value: (
+                  <StatusBadge tone={isTotpOn(mfa.data) ? 'success' : 'neutral'} dot>
+                    {isTotpOn(mfa.data) ? t('account.mfa.enabled') : t('account.mfa.notEnabled')}
+                  </StatusBadge>
+                ),
+              },
+            ]
+          : []),
       ]
     : []
 
