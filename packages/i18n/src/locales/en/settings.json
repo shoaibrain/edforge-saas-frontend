@@ -1478,7 +1478,6 @@
     "selection": {
       "changeRole": "Change role",
       "suspend": "Suspend",
-      "requiresAdmin": "Requires Tenant Admin",
       "noneEligibleRole": "You can't change your own role.",
       "noneSuspendable": "No selected users can be suspended — already-suspended users and your own account are skipped."
     }

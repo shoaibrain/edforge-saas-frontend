@@ -5,7 +5,7 @@
  * These hooks require an ABAC context to be provided by the Shell application.
  */
 
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useCallback, useContext, useMemo } from 'react'
 import type { UserIdentity } from '@edforge/types'
 import {
   can,
@@ -15,14 +15,16 @@ import {
   canAccessEntity,
   canCommunicateWith,
   type EntityContext,
+  type PermissionContext,
 } from './engine'
 import type { Action, Resource } from './permissions'
+import type { ServerPermissions } from './server-permissions'
 
 // ============================================================================
 // ABAC CONTEXT
 // ============================================================================
 
-export interface ABACContextValue {
+export interface ABACContextValue extends ServerPermissions {
   user: UserIdentity | null
   activeSchoolId: string | null
 }
@@ -50,13 +52,22 @@ export function usePermission(
   resource: Resource,
   schoolIdOverride?: string
 ): boolean {
-  const { user, activeSchoolId } = useABACContext()
-  const schoolId = schoolIdOverride ?? activeSchoolId ?? undefined
+  const abac = useABACContext()
+  const schoolId = schoolIdOverride ?? abac.activeSchoolId ?? undefined
 
   return useMemo(
-    () => can(user, { action, resource, schoolId }),
-    [user, action, resource, schoolId]
+    () => can(abac.user, { action, resource, schoolId }, abac),
+    [abac, action, resource, schoolId]
   )
+}
+
+/**
+ * `can` bound to the signed-in user and the server's permissions, for
+ * components that check several pairs or check after an early return.
+ */
+export function usePermissionCheck(): (context: PermissionContext) => boolean {
+  const abac = useABACContext()
+  return useCallback((context: PermissionContext) => can(abac.user, context, abac), [abac])
 }
 
 /**
@@ -76,8 +87,8 @@ export function useResourcePermissions(
   resource: Resource,
   schoolIdOverride?: string
 ): Record<Action, boolean> {
-  const { user, activeSchoolId } = useABACContext()
-  const schoolId = schoolIdOverride ?? activeSchoolId ?? undefined
+  const abac = useABACContext()
+  const schoolId = schoolIdOverride ?? abac.activeSchoolId ?? undefined
 
   return useMemo(() => {
     const actions: Action[] = [
@@ -93,12 +104,12 @@ export function useResourcePermissions(
 
     return actions.reduce(
       (acc, action) => {
-        acc[action] = can(user, { action, resource, schoolId })
+        acc[action] = can(abac.user, { action, resource, schoolId }, abac)
         return acc
       },
       {} as Record<Action, boolean>
     )
-  }, [user, resource, schoolId])
+  }, [abac, resource, schoolId])
 }
 
 /**
@@ -108,12 +119,12 @@ export function useCanAccessEntity(
   action: Action,
   entity: EntityContext | null
 ): boolean {
-  const { user } = useABACContext()
+  const abac = useABACContext()
 
   return useMemo(() => {
     if (!entity) return false
-    return canAccessEntity(user, action, entity)
-  }, [user, action, entity])
+    return canAccessEntity(abac.user, action, entity, abac)
+  }, [abac, action, entity])
 }
 
 /**
@@ -137,11 +148,11 @@ export function useSchoolsWithPermission(
   action: Action,
   resource: Resource
 ): string[] {
-  const { user } = useABACContext()
+  const abac = useABACContext()
 
   return useMemo(
-    () => getSchoolsWithPermission(user, action, resource),
-    [user, action, resource]
+    () => getSchoolsWithPermission(abac.user, action, resource, abac),
+    [abac, action, resource]
   )
 }
 
@@ -152,12 +163,12 @@ export function useAllPermissions(
   resource: Resource,
   schoolIdOverride?: string
 ): Action[] {
-  const { user, activeSchoolId } = useABACContext()
-  const schoolId = schoolIdOverride ?? activeSchoolId ?? undefined
+  const abac = useABACContext()
+  const schoolId = schoolIdOverride ?? abac.activeSchoolId ?? undefined
 
   return useMemo(
-    () => getPermissions(user, resource, schoolId),
-    [user, resource, schoolId]
+    () => getPermissions(abac.user, resource, schoolId, abac),
+    [abac, resource, schoolId]
   )
 }
 

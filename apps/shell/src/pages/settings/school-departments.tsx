@@ -24,8 +24,7 @@ import {
 } from 'lucide-react'
 import type { RowSelectionState } from '@tanstack/react-table'
 import { tenantService } from '@/services/tenant.service'
-import { useAuthStore } from '@/stores/auth.store'
-import { can } from '@edforge/abac'
+import { usePermissionCheck } from '@edforge/abac'
 import type { Department, CreateDepartmentDto } from '@edforge/types'
 import { Button, TanstackDataTable, createActionsColumn, createSelectColumn, SelectionContextBar, type SelectionAction, type ColumnDef, type FacetedFilterConfig } from '@edforge/ui'
 
@@ -322,10 +321,8 @@ export default function SchoolDepartmentsPage({ schoolId }: SchoolDepartmentsPag
   // selected department is deletable today (no disqualifying state), so the
   // action applies to the full selection; it renders locked (visible, not
   // hidden) for roles without `departments:delete`.
-  const { user } = useAuthStore.getState()
-  const canDeleteDepartments = user
-    ? can(user, { action: 'delete', resource: 'departments', schoolId })
-    : false
+  const checkPermission = usePermissionCheck()
+  const canDeleteDepartments = checkPermission({ action: 'delete', resource: 'departments', schoolId })
 
   const selectedDepartments = useMemo(() => {
     const all = departments ?? []
