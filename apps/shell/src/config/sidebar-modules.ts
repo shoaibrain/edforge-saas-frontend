@@ -25,6 +25,7 @@ import {
   CreditCard,
   Wallet,
   FileSignature,
+  TicketPercent,
   type LucideIcon,
   BrickWallShield,
   Calendars,
@@ -461,6 +462,7 @@ const financeModule: ModuleConfig = {
         { id: 'student-accounts', label: 'Student Accounts', icon: UsersRound, href: '/finance/accounts', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'payments', label: 'Payments', icon: Wallet, href: '/finance/payments', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
         { id: 'agreements', label: 'Agreements', icon: FileSignature, href: '/finance/agreements', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'credit-notes', label: 'Credit Notes', icon: TicketPercent, href: '/finance/credit-notes', permission: { action: 'view', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
     {

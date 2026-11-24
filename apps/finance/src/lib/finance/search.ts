@@ -298,3 +298,33 @@ export function validateFeesSearch(raw: Raw): FeesSearch {
     sel: str(raw.sel),
   }
 }
+
+/** The statuses the server writes; `expired` stays readable but is never set. */
+export const CREDIT_NOTE_STATUSES = ['active', 'applied', 'cancelled'] as const
+export const CREDIT_NOTE_TYPES = ['scholarship', 'grant', 'fee_waiver', 'refund', 'adjustment'] as const
+/** The types a credit note can be created as, and the only ones that apply to an invoice. */
+export const CREDIT_NOTE_CREATE_TYPES = ['scholarship', 'grant', 'fee_waiver'] as const
+
+export interface CreditNotesSearch {
+  status?: (typeof CREDIT_NOTE_STATUSES)[number]
+  type?: (typeof CREDIT_NOTE_TYPES)[number]
+  sel?: string
+}
+
+export function validateCreditNotesSearch(raw: Raw): CreditNotesSearch {
+  return {
+    status: oneOf(raw.status, CREDIT_NOTE_STATUSES),
+    type: oneOf(raw.type, CREDIT_NOTE_TYPES),
+    sel: str(raw.sel),
+  }
+}
+
+/** New credit note: a student page links here with the student picked. */
+export interface NewCreditNoteSearch {
+  studentId?: string
+  studentName?: string
+}
+
+export function validateNewCreditNoteSearch(raw: Raw): NewCreditNoteSearch {
+  return { studentId: str(raw.studentId), studentName: str(raw.studentName) }
+}

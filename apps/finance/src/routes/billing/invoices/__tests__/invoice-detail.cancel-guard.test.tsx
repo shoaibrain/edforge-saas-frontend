@@ -29,7 +29,9 @@ vi.mock('@edforge/finance-services', () => ({
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()
   const Stub = () => null

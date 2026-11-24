@@ -86,6 +86,27 @@ export {
 } from './services/agreements.service'
 export type { AgreementListParams, AgreementListResponse } from './services/agreements.service'
 
+// Credit notes (scholarships, grants, fee waivers)
+export {
+  getCreditNotes,
+  getCreditNote,
+  createCreditNote,
+  applyCreditNote,
+  cancelCreditNote,
+} from './services/credit-notes.service'
+export type { CreditNoteListParams } from './services/credit-notes.service'
+export {
+  creditNoteKeys,
+  useCreditNotes,
+  useCreditNote,
+  useStudentCreditNotes,
+  loadSchoolCreditNotes,
+  useCreateCreditNote,
+  useApplyCreditNote,
+  useCancelCreditNote,
+} from './hooks/useCreditNotes'
+export type { CreditNoteFilters, SchoolCreditNotes, ApplyCreditNoteRequest } from './hooks/useCreditNotes'
+
 export {
   getFeeStructures,
   getFeeStructureVersions,

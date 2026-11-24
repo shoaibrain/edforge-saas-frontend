@@ -27,11 +27,13 @@ import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
 import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
-import { validateAccountsSearch, validateAgreementsSearch, validateFeesSearch, validateOverviewSearch } from './lib/finance'
+import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
 import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
+import CreditNotesPage from './routes/billing/credit-notes/index'
+import NewCreditNotePage from './routes/billing/credit-notes/new'
 
 // ============================================================================
 // ROOT ROUTE
@@ -205,6 +207,21 @@ const agreementDetailRoute = createRoute({
     component: AgreementDetailPage,
 })
 
+// Credit notes: scholarships, grants and fee waivers, and New credit note
+const creditNotesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/credit-notes',
+    component: CreditNotesPage,
+    validateSearch: validateCreditNotesSearch,
+})
+
+const newCreditNoteRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/credit-notes/new',
+    component: NewCreditNotePage,
+    validateSearch: validateNewCreditNoteSearch,
+})
+
 // Configuration > Fee Structures
 const feeStructuresRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -297,6 +314,8 @@ const routeTree = rootRoute.addChildren([
     agreementsRoute,
     agreementChangeRoute,
     agreementDetailRoute,
+    creditNotesRoute,
+    newCreditNoteRoute,
     feeStructuresRoute,
     newFeeRoute,
     editFeeRoute,
