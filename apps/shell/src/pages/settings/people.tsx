@@ -21,6 +21,7 @@ import {
   EmptyState,
   IconButton,
   InlineAlert,
+  PageHeader,
   PageShell,
   PillSelect,
   SearchPill,
@@ -48,7 +49,10 @@ import {
   COUNT_PAGE_CAP,
   GLOBAL_ROLES,
   LIST_PAGE_LIMIT,
+  USER_SEARCH_MAX_LENGTH,
   hasFilters,
+  isFilterRefusal,
+  knownSchool,
   listParamsOf,
   personName,
   roleChipText,
@@ -97,15 +101,20 @@ export default function PeopleSettingsPage() {
     return () => clearTimeout(timer)
   }, [text, setSearch])
 
+  const schools = useMemo(() => [...availableSchools].sort((a, b) => a.name.localeCompare(b.name)), [availableSchools])
+  const school = knownSchool(search.school, schools)
+  useEffect(() => {
+    if (search.school && !school) setSearch({ school: undefined })
+  }, [search.school, school, setSearch])
+
   const params = useMemo(
-    () => listParamsOf({ q: search.q, account: search.account, role: search.role, school: search.school }),
-    [search.q, search.account, search.role, search.school],
+    () => listParamsOf({ q: search.q, account: search.account, role: search.role, school }),
+    [search.q, search.account, search.role, school],
   )
   const list = useUsers(params, isTenantAdmin)
   const census = useAccountCensus(isTenantAdmin)
   const users = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])
 
-  const schools = useMemo(() => [...availableSchools].sort((a, b) => a.name.localeCompare(b.name)), [availableSchools])
   const schoolName = useMemo(() => {
     const names = new Map(schools.map((s) => [s.id, s.name]))
     return (schoolId: string) => names.get(schoolId)
@@ -181,7 +190,7 @@ export default function PeopleSettingsPage() {
     { label: t('usersAccess.pulse.disabled'), value: shown('disabled'), icon: <UserX className="h-4 w-4" aria-hidden="true" />, state: 'muted', sub: t('usersAccess.pulse.disabledSub') },
   ]
 
-  const filtered = hasFilters(search)
+  const filtered = hasFilters({ ...search, school })
   const clearFilters = () => {
     committed.current = undefined
     setText('')
@@ -191,7 +200,7 @@ export default function PeopleSettingsPage() {
     search.q && `${t('usersAccess.toolbar.searchShort')} · “${search.q}”`,
     search.account && `${t('usersAccess.toolbar.account')} · ${t(`usersAccess.account.${search.account}`)}`,
     search.role && `${t('usersAccess.toolbar.role')} · ${t(`usersAccess.globalRole.${search.role}`)}`,
-    search.school && `${t('usersAccess.toolbar.school')} · ${schoolName(search.school) ?? t('usersAccess.chip.otherSchool')}`,
+    school && `${t('usersAccess.toolbar.school')} · ${schoolName(school)}`,
   ]
     .filter(Boolean)
     .join(', ')
@@ -241,7 +250,14 @@ export default function PeopleSettingsPage() {
   const viewProps = { users, t, language, schoolName, actions, openId, onOpen: openPerson }
 
   const retry = () => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())
-  const loadFailure = (
+  const loadFailure = isFilterRefusal(list.error) ? (
+    <InlineAlert variant="warning">
+      <span className="flex flex-wrap items-center justify-between gap-3">
+        {t('listFilters.invalid')}
+        <Button variant="outline" size="sm" onClick={clearFilters}>{t('usersAccess.empty.clear')}</Button>
+      </span>
+    </InlineAlert>
+  ) : (
     <InlineAlert variant="danger">
       <span className="flex flex-wrap items-center justify-between gap-3">
         {t('usersAccess.error.load')}
@@ -256,6 +272,13 @@ export default function PeopleSettingsPage() {
   return (
     <PageShell as="div" variant="settings" className="flex flex-col gap-5">
       <h1 className="sr-only">{t('usersAccess.title')}</h1>
+
+      <PageHeader
+        mode="pagebar"
+        actions={[
+          { label: t('usersAccess.invitePerson.open'), icon: <UserPlus className="h-4 w-4" aria-hidden="true" />, primary: true, onClick: () => setInviting(true) },
+        ]}
+      />
 
       <div className="flex flex-col gap-2">
         <StatBand metrics={metrics} ariaLabel={t('usersAccess.pulse.label')} />
@@ -300,6 +323,7 @@ export default function PeopleSettingsPage() {
             placeholder={t('usersAccess.toolbar.search')}
             label={t('usersAccess.toolbar.searchLabel')}
             clearLabel={t('usersAccess.toolbar.clearSearch')}
+            maxLength={USER_SEARCH_MAX_LENGTH}
           />
           <PillSelect
             label={t('usersAccess.toolbar.account')}
@@ -319,8 +343,8 @@ export default function PeopleSettingsPage() {
           />
           <PillSelect
             label={t('usersAccess.toolbar.school')}
-            value={search.school ?? ''}
-            active={!!search.school}
+            value={school ?? ''}
+            active={!!school}
             hue="teal"
             options={[{ value: '', label: t('usersAccess.toolbar.all') }, ...schools.map((s) => ({ value: s.id, label: s.name }))]}
             onChange={(v) => setSearch({ school: v || undefined })}
@@ -338,10 +362,6 @@ export default function PeopleSettingsPage() {
             ]}
           />
           <IconButton className="ml-auto" variant="outline" icon={Download} label={t('usersAccess.toolbar.export')} onClick={exportCsv} disabled={users.length === 0} />
-          <Button onClick={() => setInviting(true)}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            {t('usersAccess.invitePerson.open')}
-          </Button>
         </div>
       )}
 

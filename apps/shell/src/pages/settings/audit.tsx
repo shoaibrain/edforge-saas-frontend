@@ -107,7 +107,7 @@ export default function AuditTrailPage() {
   const personOptions = personIds
     .map((id) => ({ value: `user:${id}`, label: names[id] ?? t('audit.toolbar.unnamed') }))
     .sort((a, b) => a.label.localeCompare(b.label))
-  const filtered = !!(search.person || search.from || search.to || (search.school && !needsSchool))
+  const filtered = !!(search.person || search.from || search.to || (schoolId && !needsSchool))
   const clearFilters = () => setSearch({ person: undefined, from: undefined, to: undefined, school: needsSchool ? search.school : undefined })
   const restart = (key: readonly unknown[]) => () => void queryClient.resetQueries({ queryKey: key })
 
@@ -197,6 +197,7 @@ export default function AuditTrailPage() {
           refusalOf={peopleRefusal}
           empty={filtered ? t('audit.emptyFiltered') : t('audit.people.empty')}
           onRestart={restart(auditKeys.people(peopleFilters))}
+          onClearFilters={clearFilters}
           t={t}
         />
       ) : (
@@ -207,6 +208,7 @@ export default function AuditTrailPage() {
           refusalOf={academicRefusal}
           empty={filtered ? t('audit.emptyFiltered') : t('audit.academics.empty')}
           onRestart={restart(auditKeys.academics(academicFilters))}
+          onClearFilters={clearFilters}
           t={t}
         />
       )}

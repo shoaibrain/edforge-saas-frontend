@@ -104,7 +104,7 @@ function TimelineEntry({ entry, isLast }: { entry: EmploymentHistoryResponseDto;
                 {entry.changedByName}
               </span>
             )}
-            <span>{t('employmentHistory.recorded', { date: new Date(entry.createdAt).toLocaleDateString() })}</span>
+            <span>{t('employmentHistory.recorded', { date: formatDate(entry.createdAt) })}</span>
           </div>
         </div>
       </div>

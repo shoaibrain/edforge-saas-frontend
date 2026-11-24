@@ -21,13 +21,10 @@ export interface AcademicsOverviewResponse {
   activeSectionsCount: number
 }
 
-export interface AttendanceAlertItem {
-  studentId: string
-  studentName: string
-  attendanceRate: number
-  totalDays: number
-  daysPresent: number
-  daysAbsent: number
+/** How many students are below the threshold; `partial` when the server could not read every day. */
+export interface LowAttendanceCount {
+  total: number
+  partial: boolean
 }
 
 export interface DailyAttendanceSummary {
@@ -95,23 +92,23 @@ export async function getEnrollmentSummary(
 
 // ── Alert & Trend endpoints ─────────────────────────────────────────────
 
-export async function getAttendanceAlerts(
+/** The alerts list is paged; only its `totalAtRiskCount` is read, so one row is enough. */
+export async function getLowAttendanceCount(
   schoolId: string,
   academicYearId: string,
   threshold: number,
   startDate: string,
   endDate: string,
-): Promise<AttendanceAlertItem[]> {
-  const res = await apiGet<
-    { alerts: AttendanceAlertItem[]; totalAtRiskCount: number } | AttendanceAlertItem[]
-  >('/academics/attendance/alerts', {
+): Promise<LowAttendanceCount> {
+  const res = await apiGet<{ totalAtRiskCount: number; partial?: boolean }>('/academics/attendance/alerts', {
     schoolId,
     academicYearId,
     threshold,
     startDate,
     endDate,
+    limit: 1,
   })
-  return Array.isArray(res) ? res : res.alerts
+  return { total: res.totalAtRiskCount, partial: res.partial === true }
 }
 
 export async function getAttendanceTrend(

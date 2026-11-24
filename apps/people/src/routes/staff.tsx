@@ -8,15 +8,17 @@
  *
  * StatBand counts come from `GET /staff/summary` (the school's whole staff,
  * not the loaded page). Teachers, Support and the unassigned-department
- * signal have no summary field, so they count the UNFILTERED roster (the
- * People Overview's query). The table runs `useStaffList` with the search and
- * filters; with none applied its key is the roster's, so one request serves
- * both.
+ * signal have no summary field (backend ask B22), so they count the
+ * UNFILTERED roster (the People Overview's query), and Teachers and Support
+ * show only once all of it is loaded. The table runs `useStaffList` with the
+ * search and filters; with none applied its key is the roster's, so one
+ * request serves both.
  */
 
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, Download, UserPlus } from 'lucide-react'
+import { localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import {
   Avatar,
@@ -121,7 +123,8 @@ function exportStaffCsv(rows: StaffResponseDto[], t: Translate) {
 // ============================================================================
 
 export default function StaffPage() {
-  const { t } = useTranslation('people')
+  const { t, i18n } = useTranslation('people')
+  const count = (n: number) => localDigits(n, i18n?.language)
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId()
 
@@ -183,9 +186,10 @@ export default function StaffPage() {
     partial,
   } = useStaffList(listFilters)
 
-  const { items: allStaff, isLoading: rosterLoading, hasMore: rosterHasMore } = useStaffList(
+  const { items: allStaff, isLoading: rosterLoading, hasMore: rosterHasMore, partial: rosterPartial } = useStaffList(
     schoolId ? { schoolId } : undefined,
   )
+  const rosterComplete = !rosterLoading && !rosterHasMore && !rosterPartial
   const { data: summary } = useStaffSummary(schoolId)
 
   const [endEmploymentFor, setEndEmploymentFor] = useState<StaffResponseDto | null>(null)
@@ -202,7 +206,6 @@ export default function StaffPage() {
       unassigned: allStaff.filter((s) => !s.departmentName).length,
     }
   }, [allStaff])
-  const more = rosterHasMore ? '+' : ''
   const noAccess = summary?.byAccessStatus.none ?? 0
   const activeStaff = summary?.byEmploymentStatus.active ?? 0
 
@@ -234,7 +237,7 @@ export default function StaffPage() {
   const metrics: StatMetric[] = [
     {
       label: t('stats.totalStaff'),
-      value: summary ? String(summary.total) : '—',
+      value: summary ? count(summary.total) : '—',
       iconSignature: 'people',
       state: 'normal',
       primary: true,
@@ -246,21 +249,21 @@ export default function StaffPage() {
     },
     {
       label: t('stats.teachers'),
-      value: rosterLoading ? '—' : `${stats.teachers}${more}`,
+      value: rosterComplete ? count(stats.teachers) : '—',
       iconSignature: 'academics',
       state: 'normal',
-      sub: t('stats.tags.active'),
+      sub: rosterComplete ? t('stats.tags.active') : t('stats.tags.countedWhenLoaded'),
     },
     {
       label: t('stats.supportStaff'),
-      value: rosterLoading ? '—' : `${stats.support}${more}`,
+      value: rosterComplete ? count(stats.support) : '—',
       iconSignature: 'staff',
-      state: stats.support > 0 ? 'normal' : 'muted',
-      sub: stats.support > 0 ? t('stats.tags.active') : t('stats.tags.noneYet'),
+      state: rosterComplete && stats.support === 0 ? 'muted' : 'normal',
+      sub: !rosterComplete ? t('stats.tags.countedWhenLoaded') : stats.support > 0 ? t('stats.tags.active') : t('stats.tags.noneYet'),
     },
     {
       label: t('stats.systemAccess'),
-      value: summary ? String(summary.byAccessStatus.active) : '—',
+      value: summary ? count(summary.byAccessStatus.active) : '—',
       iconSignature: 'security',
       state: 'normal',
       sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : undefined,

@@ -38,6 +38,7 @@ import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffStatusBadge } from './StaffStatusBadge'
 import { getRoleI18nKey } from './StaffRoleBadge'
+import { SchoolDate } from './SchoolDate'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 import { canGiveLogin } from '../../lib/staff-lifecycle'
 
@@ -358,7 +359,7 @@ export function StaffDrawer({
                         <DetailField
                           icon={Calendar}
                           label={t('fields.hireDate')}
-                          value={formatDate(staff.hireDate)}
+                          value={<SchoolDate value={staff.hireDate} />}
                         />
                         <DetailField
                           icon={Clock}

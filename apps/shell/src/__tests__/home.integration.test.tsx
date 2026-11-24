@@ -35,6 +35,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({
+    i18n: { language: 'en' },
     t: (key: string, params?: Record<string, unknown>) => {
       const translations: Record<string, string> = {
         'homeV2.selectSchool': 'Select a school',
@@ -80,9 +81,12 @@ vi.mock('@edforge/i18n', () => ({
         'homeV2.attendance.pending': 'Pending',
         'homeV2.alerts.reviewBilling': 'Review billing',
         'homeV2.alerts.viewStudents': 'View students',
+        'homeV2.alerts.overdueTitle': `Overdue invoices — ${params?.amount} uncollected`,
+        'homeV2.alerts.lowAttendance': `${params?.students} students below ${params?.threshold}% attendance over the last ${params?.days} days`,
+        'homeV2.activity.paymentReceived': `Payment received — ${params?.amount} · ${params?.method}`,
         'homeV2.offline': 'You are offline',
       }
-      return translations[key] ?? key
+      return translations[key] ?? (params?.defaultValue as string | undefined) ?? key
     },
   }),
 }))
@@ -154,6 +158,7 @@ vi.mock('@edforge/types/use-currency', () => ({
 // Mock formatFeeType
 vi.mock('@edforge/types', () => ({
   formatFeeType: (type: string) => type.charAt(0).toUpperCase() + type.slice(1),
+  formatGatewayLabel: (gateway: string) => gateway,
 }))
 
 // Billing permission for the user viewing home (Staff = false, Accountant = true)
@@ -235,17 +240,19 @@ const mockAcademicsOverview = {
 }
 
 const mockAttendanceTrend = Array.from({ length: 10 }, (_, i) => ({
-  date: `2026-03-${String(24 + i).padStart(2, '0')}`,
+  date: `2026-03-${String(20 + i).padStart(2, '0')}`,
   attendanceRate: 85 + Math.random() * 10,
   present: 380 + Math.floor(Math.random() * 40),
   absent: 30 + Math.floor(Math.random() * 20),
   totalStudents: 450,
 }))
 
-const mockAttendanceAlerts = [
-  { studentId: 's1', studentName: 'Test Student', attendanceRate: 65, totalDays: 100, presentDays: 65 },
-  { studentId: 's2', studentName: 'Another Student', attendanceRate: 70, totalDays: 100, presentDays: 70 },
-]
+const mockAttendanceAlerts = {
+  alerts: [{ studentId: 's1', studentName: 'Test Student', attendanceRate: 65, totalDays: 20, absentDays: 7, trend: 'stable' }],
+  totalAtRiskCount: 2,
+  hasMore: true,
+  lastEvaluatedKey: 'next',
+}
 
 const mockAttendanceOverview = {
   todaySummary: { date: '2026-04-03', totalStudents: 93, totalRecorded: 63, present: 60, absent: 3, late: 0, excused: 0, attendanceRate: 92.5 },
@@ -413,13 +420,13 @@ describe('AdminCommandCenter integration', () => {
     // Finance overdue alert should appear since overdue > 0
     expect(screen.getAllByText(/Rs\. 50,000/).length).toBeGreaterThan(0)
 
-    // Attendance alert — 2 students below 80% threshold (re-open if a late
-    // query remounted the corner collapsed)
+    // Attendance alert — the server's count below the 90% threshold (re-open
+    // if a late query remounted the corner collapsed)
     await waitFor(
       () => {
         const pill = screen.getByTestId('attention-pill')
         if (pill.getAttribute('aria-expanded') === 'false') fireEvent.click(pill)
-        expect(screen.getByText(/below 80% attendance/i)).toBeInTheDocument()
+        expect(screen.getByText('2 students below 90% attendance over the last 30 days')).toBeInTheDocument()
       },
       { timeout: 5000 },
     )

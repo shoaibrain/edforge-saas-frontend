@@ -6,6 +6,7 @@ import {
   addIsoDays,
   formatSchoolDate,
   formatSchoolDateRange,
+  formatSchoolTime,
   isoDateInTimeZone,
   localDigits,
   schoolDateRangeParts,
@@ -153,5 +154,21 @@ describe('localDigits', () => {
     expect(localDigits('2082-83', 'ne-NP')).toBe('२०८२-८३')
     expect(localDigits(1234, 'en')).toBe('1234')
     expect(localDigits('2083', undefined)).toBe('2083')
+  })
+})
+
+describe('formatSchoolTime', () => {
+  it("reads a timestamp in the school's zone, in the UI language", () => {
+    broadcastSchoolChange('school-1', 'active', PABSON)
+    expect(formatSchoolTime('2026-11-24T03:10:00Z')).toBe('8:55 AM')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { language: 'ne' })).toContain('८:५५')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { language: 'ne' })).not.toMatch(/[0-9]/)
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'UTC' })).toBe('3:10 AM')
+  })
+
+  it('is empty for an unreadable value and falls back to the device zone for an unknown one', () => {
+    expect(formatSchoolTime(null)).toBe('')
+    expect(formatSchoolTime('not a time')).toBe('')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'Nowhere/Unknown' })).toBe('9:10 PM')
   })
 })

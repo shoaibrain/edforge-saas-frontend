@@ -47,6 +47,21 @@ describe('AttentionCorner — pill', () => {
     expect(pill.textContent).toContain('need attention')
   })
 
+  it('names each count by domain when asked, in the given digits, leaving acknowledged signals out', () => {
+    const { getByRole, rerender } = render(
+      <AttentionCorner signals={SIGNALS}>
+        <AttentionCornerPill byDomain formatCount={(n) => `#${n}`} />
+      </AttentionCorner>,
+    )
+    expect(getByRole('button', { expanded: false }).textContent).toBe('#2 attendance#1 data qualityneed attention')
+    rerender(
+      <AttentionCorner signals={SIGNALS} acked={['crit-1']}>
+        <AttentionCornerPill byDomain />
+      </AttentionCorner>,
+    )
+    expect(getByRole('button', { expanded: false }).textContent).toBe('1 attendance1 data qualityneed attention')
+  })
+
   it('excludes acknowledged signals from the pill count but keeps them in the shade', () => {
     const { getByRole, getByText } = renderCorner({ acked: ['crit-1'], onUnack: vi.fn() })
     const pill = getByRole('button', { expanded: false })

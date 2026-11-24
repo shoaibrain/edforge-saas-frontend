@@ -63,6 +63,7 @@ export {
   addIsoDays,
   formatSchoolDate,
   formatSchoolDateRange,
+  formatSchoolTime,
   isIsoDay,
   isoDateInTimeZone,
   localDigits,

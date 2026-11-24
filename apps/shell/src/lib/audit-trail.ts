@@ -20,14 +20,20 @@ export interface AuditSearch {
 
 const PERSON = /^(user|staff|student):(.+)$/
 
+/**
+ * Every key is returned, a dropped one as undefined: the router merges the
+ * raw URL params under what this returns, so a value left out would still
+ * reach the page. The page keeps `school` only when it is one of the schools
+ * the viewer may read.
+ */
 export function validateAuditSearch(raw: Record<string, unknown>): AuditSearch {
-  const out: AuditSearch = {}
-  if (raw.tab === 'academics') out.tab = 'academics'
-  if (typeof raw.school === 'string' && raw.school !== '') out.school = raw.school
-  if (typeof raw.person === 'string' && PERSON.test(raw.person)) out.person = raw.person
-  if (isIsoDay(raw.from)) out.from = raw.from
-  if (isIsoDay(raw.to)) out.to = raw.to
-  return out
+  return {
+    tab: raw.tab === 'academics' ? 'academics' : undefined,
+    school: typeof raw.school === 'string' && raw.school !== '' ? raw.school : undefined,
+    person: typeof raw.person === 'string' && PERSON.test(raw.person) ? raw.person : undefined,
+    from: isIsoDay(raw.from) ? raw.from : undefined,
+    to: isIsoDay(raw.to) ? raw.to : undefined,
+  }
 }
 
 /** The person filter as the people audit's query field. */

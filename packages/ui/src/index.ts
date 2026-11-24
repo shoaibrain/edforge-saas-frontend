@@ -351,6 +351,7 @@ export {
   DEFAULT_ATTENTION_LABELS,
   DEFAULT_SELECTION_LABELS,
   type AttentionCornerProps,
+  type AttentionCornerPillProps,
   type AttentionCornerLabels,
   type Signal,
   type SignalSeverity,
