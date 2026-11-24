@@ -603,6 +603,38 @@ export async function bulkIssueInvoices(
 }
 
 /**
+ * `POST …/invoices/bulk-cancel-drafts` cancels every draft that matches; it
+ * cannot be given invoice ids. The server treats a missing `dryRun` as true,
+ * so callers always say which they mean.
+ */
+export interface BulkCancelDraftsDto {
+  /** Drafts created at least this many days ago. */
+  olderThanDays?: number
+  /** The year's name, matched exactly against each invoice's `academicYear`. */
+  academicYear?: string
+  dryRun: boolean
+}
+
+export interface BulkCancelDraftsResult {
+  matched: number
+  /** 0 on a dry run; on a real run, drafts issued or changed meanwhile are skipped. */
+  cancelled: number
+  dryRun: boolean
+  /** Up to ten of the matching invoice numbers. */
+  sample: string[]
+}
+
+export async function bulkCancelDrafts(
+  schoolId: string,
+  data: BulkCancelDraftsDto,
+): Promise<BulkCancelDraftsResult> {
+  return apiPost<BulkCancelDraftsResult, BulkCancelDraftsDto>(
+    `/finance/schools/${schoolId}/invoices/bulk-cancel-drafts`,
+    data,
+  )
+}
+
+/**
  * The server issues a bulk-issue request ten invoices at a time inside one
  * HTTP call, so a whole batch in one request would outlive the API Gateway
  * timeout. 50 per request keeps each call short.

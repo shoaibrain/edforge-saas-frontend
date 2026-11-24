@@ -3974,5 +3974,72 @@
       "conflict": "Someone saved this rule at the same moment. Save again to keep your changes.",
       "invalid": "Some values were refused. Fix the fields marked and save again."
     }
+  },
+  "draftsTray": {
+    "loading": "Counting the year's drafts…",
+    "failed": "Could not count the drafts.",
+    "retry": "Try again",
+    "none": "No drafts in {{year}}.",
+    "count_one": "{{count}} draft in {{year}}, not sent",
+    "count_other": "{{count}} drafts in {{year}}, not sent",
+    "worth": "Worth {{amount}}",
+    "oldest_one": "Oldest made {{count}} day ago",
+    "oldest_other": "Oldest made {{count}} days ago",
+    "oldestToday": "All made today",
+    "agesLabel": "Drafts by age",
+    "atLeast": "{{days}}+ days old: {{count}}",
+    "partial": "Counted from part of the year's invoices: the server stopped before the end.",
+    "cancelOld": "Cancel old drafts…",
+    "dialog": {
+      "title": "Cancel old drafts",
+      "description": "Cancels the drafts in {{year}} by age. Issued invoices are never touched.",
+      "age": "Drafts at least",
+      "days_one": "{{count}} day old",
+      "days_other": "{{count}} days old",
+      "other": "Another age",
+      "otherDays": "Days old",
+      "otherInvalid": "Enter a whole number of days, 1 or more.",
+      "helper": "Next you see how many match. Nothing is cancelled until you confirm.",
+      "keep": "Keep drafts",
+      "check": "Check what matches"
+    },
+    "plan": {
+      "title": "What gets cancelled",
+      "summary_one": "Drafts in {{year}} at least {{count}} day old",
+      "summary_other": "Drafts in {{year}} at least {{count}} days old",
+      "loading": "Checking which drafts match…",
+      "failed": "Could not check which drafts match.",
+      "retry": "Try again",
+      "match_one": "{{count}} draft is cancelled",
+      "match_other": "{{count}} drafts are cancelled",
+      "sampleMore_one": "{{numbers}} and {{count}} more",
+      "sampleMore_other": "{{numbers}} and {{count}} more",
+      "stays_one": "Issued invoices, and drafts less than {{count}} day old, stay as they are",
+      "stays_other": "Issued invoices, and drafts less than {{count}} days old, stay as they are",
+      "empty_one": "No draft in {{year}} is {{count}} day old or more. Nothing would be cancelled.",
+      "empty_other": "No draft in {{year}} is {{count}} days old or more. Nothing would be cancelled.",
+      "warning": "Every draft that matches is cancelled, not only the ones listed, and you can't choose which. To keep one, issue it first or go back and pick an older age.",
+      "confirm_one": "I understand {{count}} draft is cancelled and can't be brought back.",
+      "confirm_other": "I understand {{count}} drafts are cancelled and can't be brought back.",
+      "back": "Back",
+      "apply_one": "Cancel {{count}} draft",
+      "apply_other": "Cancel {{count}} drafts",
+      "applyAny": "Cancel drafts",
+      "close": "Close"
+    },
+    "done": {
+      "title_one": "{{count}} draft cancelled",
+      "title_other": "{{count}} drafts cancelled",
+      "skipped_one": "{{count}} more matched but was left as it is: it was issued or changed after the check, or could not be cancelled.",
+      "skipped_other": "{{count}} more matched but were left as they are: they were issued or changed after the check, or could not be cancelled.",
+      "catchUp": "The draft count on Invoices and Finance overview can take a few minutes to catch up.",
+      "close": "Done"
+    },
+    "refused": {
+      "staff": "Only finance staff at this school (Principal, Vice Principal or Accountant) or an administrator can cancel drafts.",
+      "permission": "You don't have permission to cancel drafts at this school.",
+      "invalid": "The server did not accept that age. Choose a whole number of days.",
+      "failed": "Cancelling did not finish. Some drafts may already be cancelled; the list below is refreshed."
+    }
   }
 }

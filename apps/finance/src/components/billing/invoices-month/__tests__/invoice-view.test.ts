@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { Invoice } from '@edforge/types'
 import { yearMonths } from '../../../../lib/finance'
-import { buildInvoicesView, groupByStudent, invoiceSignals, sortInvoices } from '../invoice-view'
+import { buildInvoicesView, draftAges, groupByStudent, invoiceSignals, sortInvoices } from '../invoice-view'
 
 const inv = (o: Partial<Invoice> & { gradeLevel?: string }): Invoice =>
   ({
@@ -88,5 +88,27 @@ describe('sort and group', () => {
     const g = groupByStudent(year.filter((i) => i.status !== 'cancelled'))
     expect(g.map((x) => x.studentName)).toEqual(['Aarohi Jaiswal', 'Aashik Chaudhary'])
     expect(g[1]?.owed).toBe(6000)
+  })
+})
+
+describe('draft ages', () => {
+  it('counts drafts by school-calendar days since they were made, ignoring other invoices', () => {
+    const drafts = [
+      inv({ id: 'a', status: 'draft', createdAt: '2026-11-19T20:00:00.000Z' }),
+      inv({ id: 'b', status: 'draft', createdAt: '2026-11-13T04:00:00.000Z' }),
+      inv({ id: 'c', status: 'draft', createdAt: '2026-10-21T04:00:00.000Z' }),
+      inv({ id: 'd', status: 'draft', createdAt: '2026-08-01T04:00:00.000Z' }),
+      inv({ id: 'e', status: 'issued', createdAt: '2026-04-20T04:00:00.000Z' }),
+    ]
+    expect(draftAges(drafts, today, 'Asia/Kathmandu')).toEqual({ oldestDays: 111, atLeast: { 7: 3, 30: 2, 90: 1 } })
+  })
+
+  it('reads a late-evening UTC time as the next day in the school time zone', () => {
+    expect(draftAges([inv({ status: 'draft', createdAt: '2026-11-19T20:00:00.000Z' })], today, 'Asia/Kathmandu').oldestDays).toBe(0)
+    expect(draftAges([inv({ status: 'draft', createdAt: '2026-11-19T20:00:00.000Z' })], today, 'UTC').oldestDays).toBe(1)
+  })
+
+  it('has no oldest age without drafts', () => {
+    expect(draftAges(year.filter((i) => i.status !== 'draft'), today, 'Asia/Kathmandu')).toEqual({ oldestDays: null, atLeast: { 7: 0, 30: 0, 90: 0 } })
   })
 })

@@ -8,7 +8,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarDays, FilePlus2, PencilLine } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Modal, ModalFooter } from '@edforge/ui'
-import { useSchoolPaymentHistory, useStudentFamily } from '@edforge/finance-services'
+import { useDashboardSummary, useSchoolPaymentHistory, useStudentFamily } from '@edforge/finance-services'
 import { readPaymentTargets } from '@edforge/types'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -58,6 +58,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const approver = useIsConcessionApprover(schoolId)
   const family = useStudentFamily(schoolId, p.one?.studentId ?? null)
   const history = useSchoolPaymentHistory(schoolId)
+  const summary = useDashboardSummary(schoolId, { academicYear: p.year?.name }, { enabled: !!p.year?.name })
   const timeZone = useSchoolTimeZone()
   const lastPaidDay = p.one
     ? (history.data ?? [])
@@ -81,7 +82,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
     )
   }
 
-  const draftCount = p.invoices.filter((i) => i.status === 'draft').length
+  const draftCount = summary.data?.draftTotals.count ?? 0
   const quick: { token: WhoToken; label: string }[] = [
     ...(p.who.grades.length > 1 ? p.who.grades.map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: `${gradeLabel(g.grade)} · ${g.count}` })).filter((o) => p.one?.grade === (o.token as { grade: string }).grade) : []),
     ...(family.data?.family ? [{ token: { kind: 'family', familyId: family.data.family.id, name: family.data.family.name } as WhoToken, label: k('who.familyOf', { name: family.data.family.name, count: family.data.siblings.length }) }] : []),

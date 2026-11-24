@@ -5,6 +5,7 @@
  * chips and the list can never disagree.
  */
 import type { Invoice } from '@edforge/types'
+import { isoDateInTimeZone } from '@edforge/date-utils'
 import {
   chipCounts,
   collectedPercent,
@@ -116,6 +117,29 @@ export function buildInvoicesView(args: {
     lateCount,
     drafts: listed.filter((i) => i.status === 'draft').length,
     rows: sortInvoices(rows, search.sort ?? 'late', schoolToday),
+  }
+}
+
+/** The ages Cancel old drafts offers, in days. */
+export const DRAFT_AGE_CHOICES = [7, 30, 90] as const
+export type DraftAgeChoice = (typeof DRAFT_AGE_CHOICES)[number]
+
+export interface DraftAges {
+  /** Days since the oldest draft was made; null when there are none. */
+  oldestDays: number | null
+  /** Drafts made at least that many days ago, per choice. */
+  atLeast: Record<DraftAgeChoice, number>
+}
+
+/** How old the drafts are, in school-calendar days since each was made (`createdAt`, as the server ages them). */
+export function draftAges(invoices: readonly Pick<Invoice, 'status' | 'createdAt'>[], schoolToday: string, timeZone: string | undefined): DraftAges {
+  const days = invoices
+    .filter((i) => i.status === 'draft' && !Number.isNaN(Date.parse(i.createdAt)))
+    .map((i) => daysPastDue(isoDateInTimeZone(timeZone, new Date(i.createdAt)), schoolToday))
+  const atLeast = (n: number) => days.filter((d) => d >= n).length
+  return {
+    oldestDays: days.length > 0 ? Math.max(...days) : null,
+    atLeast: { 7: atLeast(7), 30: atLeast(30), 90: atLeast(90) },
   }
 }
 

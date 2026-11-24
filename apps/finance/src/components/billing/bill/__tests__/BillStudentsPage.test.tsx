@@ -19,6 +19,8 @@ const h = vi.hoisted(() => ({
   previewDto: null as unknown,
   job: vi.fn(),
   roster: [] as unknown[],
+  draftTotals: { count: 0, amount: 0 },
+  summaryArgs: [] as unknown[],
 }))
 
 const fee = (id: string, name: string, frequency: string, amount: number, extra: Record<string, unknown> = {}) => ({
@@ -72,6 +74,10 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useIssueInvoicesInChunks: () => ({ mutateAsync: h.issue }),
     useCancelInvoice: () => ({ mutateAsync: vi.fn() }),
     useSchoolPaymentHistory: () => ({ data: [] }),
+    useDashboardSummary: (...args: unknown[]) => {
+      h.summaryArgs = args
+      return { data: { draftTotals: h.draftTotals } }
+    },
     getInvoiceGenerateJob: (...a: unknown[]) => h.job(...a),
   }
 })
@@ -105,6 +111,7 @@ beforeEach(() => {
   h.bulk.mockReset().mockResolvedValue({ mode: 'sync', generated: 4, skipped: 0, invoiceIds: ['a', 'b', 'c', 'd'] })
   h.issue.mockReset().mockResolvedValue({ issued: 4, failedIds: [] })
   h.invoices = []
+  h.draftTotals = { count: 0, amount: 0 }
   h.roster = ['9-a', '9-b', '10-a', '10-b'].map((id) => ({ studentId: id, fullName: `Student ${id}`, currentGradeLevel: id.split('-')[0] }))
 })
 
@@ -169,6 +176,21 @@ describe('Bill students: one child', () => {
     expect(await screen.findByText(/Already has a Second Term 2083 draft/)).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Bill Technology Fee' })).toBeNull())
     expect(screen.getByText(/Already billed/)).toBeTruthy()
+  })
+
+  it("counts the year's drafts from the server summary, not from the year's invoices", () => {
+    h.invoices = [{ id: 'd1', studentId: 'stu-9', status: 'draft', billingPeriod: 'First Term 2083', invoiceNumber: 'INV-D1', lineItems: [], amountPaid: 0, grandTotal: 1000 }]
+    h.draftTotals = { count: 7, amount: 9000 }
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(h.summaryArgs).toEqual(['s-1', { academicYear: '2083' }, { enabled: true }])
+    expect(screen.getByText('7 drafts')).toBeTruthy()
+    expect(screen.queryByText('1 draft')).toBeNull()
+  })
+
+  it('shows no drafts link when the server counts none', () => {
+    h.invoices = [{ id: 'd1', studentId: 'stu-9', status: 'draft', billingPeriod: 'First Term 2083', invoiceNumber: 'INV-D1', lineItems: [], amountPaid: 0, grandTotal: 1000 }]
+    render(<BillStudentsPage schoolId="s-1" initial={aashik} />)
+    expect(screen.queryByText('waiting to be issued')).toBeNull()
   })
 
   it('a month already billed for the child can not be picked', () => {

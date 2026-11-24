@@ -31,6 +31,7 @@ import {
   adjustInvoiceCharge,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  bulkCancelDrafts,
   issueInvoicesInChunks,
   downloadInvoicePdf,
   getBulkPreview,
@@ -46,6 +47,7 @@ import type {
   BulkGenerateOptions,
   BulkGenerateResult,
   BulkIssueInvoicesDto,
+  BulkCancelDraftsDto,
   BulkPreviewParams,
   BulkPreviewResponse,
   GradePreview,
@@ -677,6 +679,7 @@ export function useBulkGenerateInvoices(schoolId: string) {
       if (result.mode === 'sync') {
         queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
         queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+        queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
       }
       // async: `useAsyncBulkJob` invalidates on terminal-succeeded.
     },
@@ -746,6 +749,25 @@ export function useBulkIssueInvoices(schoolId: string) {
   })
 }
 
+/**
+ * A dry run writes nothing. A real run refreshes what a cancel touches even
+ * when it fails, since a request that times out may have cancelled some.
+ */
+export function useBulkCancelDrafts(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: BulkCancelDraftsDto) => bulkCancelDrafts(schoolId, data),
+    onSettled: (_result, _error, data) => {
+      if (data.dryRun) return
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
+    },
+  })
+}
+
 /** Issues a whole batch in short requests, reporting progress as it goes. */
 export function useIssueInvoicesInChunks(schoolId: string) {
   const queryClient = useQueryClient()
@@ -761,6 +783,7 @@ export function useIssueInvoicesInChunks(schoolId: string) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
     },
   })
 }

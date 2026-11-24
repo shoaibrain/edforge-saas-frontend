@@ -3,7 +3,8 @@
  *
  * One band (year, Due or Issued, the twelve months, Due in the month, Late
  * across the school, the year's to-do flags), then the toolbar, the status
- * chips and the list. Every number comes from the year's invoices through
+ * chips, the drafts tray while drafts are shown, and the list. Every number
+ * but the tray's draft count comes from the year's invoices through
  * `lib/finance`; the URL holds the view. Route: /finance/invoices.
  */
 import { useMemo, useRef, useState } from 'react'
@@ -33,6 +34,7 @@ import { InvoicesList } from '../../../components/billing/invoices-month/Invoice
 import { buildInvoicesView, gradeOf, invoiceSignals } from '../../../components/billing/invoices-month/invoice-view'
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
+import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
 
 export default function InvoicesPage() {
   const { t, i18n } = useTranslation('payments')
@@ -119,6 +121,8 @@ export default function InvoicesPage() {
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
   const later = !!view.picked && view.picked.key > currentMonthKey
   const emptyText = filtered ? k('empty.filters') : later ? k('empty.later', { month: pickedName }) : k('empty.month', { month: pickedName || (year?.name ?? '') })
+
+  const showsDrafts = !search.agreementChainId && (search.flag === 'drafts' || search.chip === 'draft' || search.status === 'draft')
 
   const openPage = (inv: Invoice) => void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: inv.id } })
   const openQuickLook = (inv: Invoice) => set({ sel: inv.id })
@@ -253,6 +257,9 @@ export default function InvoicesPage() {
                 showing={showing}
                 bsDates={calendar === 'bs'}
               />
+              {showsDrafts && year && (
+                <DraftsTray schoolId={schoolId} yearName={year.name} invoices={invoicesQuery.data ?? []} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
+              )}
               {lookElsewhere && (
                 <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">
                   {serverQuery.isLoading
