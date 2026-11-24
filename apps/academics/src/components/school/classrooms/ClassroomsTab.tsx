@@ -16,6 +16,7 @@ import { Button, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
+import { formatSchoolDate } from '@edforge/date-utils'
 import { longDate } from '../../../lib/school-date'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
 import {
@@ -122,9 +123,7 @@ export function ClassroomsTab() {
   const termName = term?.name ?? t('school.classrooms.thisTerm')
   const dueLabel = term?.gradesDueDate ? longDate(term.gradesDueDate, calendarSystem) : null
   const todayLong = longDate(today, calendarSystem)
-  const weekday = new Date(`${today}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
-  const adShort = new Date(`${today}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-  const todayHeading = calendarSystem === 'bikram_sambat' ? `${weekday}, ${todayLong} · ${adShort}` : `${weekday}, ${todayLong}`
+  const todayHeading = formatSchoolDate(today, 'weekday', { calendar: calendarSystem, secondary: true })
 
   const filterOn = !!(query || teacherId || courseId || search.grade || search.focus || status !== 'active')
   const showAll = () => {

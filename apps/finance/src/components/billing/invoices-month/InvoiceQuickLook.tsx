@@ -7,7 +7,7 @@ import { useTranslation } from '@edforge/i18n'
 import { PdfAction, QuickLookBlock, QuickLookLine, QuickLookPanel, cn } from '@edforge/ui'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
-import { schoolIsoDate } from '../../../utils/school-date'
+import { isoDateInTimeZone } from '@edforge/date-utils'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
 import { canCancelFromList } from './useInvoiceActions'
@@ -138,7 +138,7 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
       {history.length > 0 && (
         <QuickLookBlock title={k('quick.happened')}>
           {history.slice(0, 4).map((h) => (
-            <QuickLookLine key={`${h.changedAt}-${h.to}`} label={k(`status.${h.to}`)} sub={h.reason} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(schoolIsoDate(timeZone, new Date(h.changedAt)), p.calendar, p.lang)}</span>} />
+            <QuickLookLine key={`${h.changedAt}-${h.to}`} label={k(`status.${h.to}`)} sub={h.reason} value={<span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(isoDateInTimeZone(timeZone, new Date(h.changedAt)), p.calendar, p.lang)}</span>} />
           ))}
         </QuickLookBlock>
       )}

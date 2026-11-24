@@ -27,7 +27,7 @@ import { classroomMarks, finalizeWindowOpen } from '../../../lib/school/marks'
 import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school/policy'
 import type { ClassroomRow } from '../../../lib/school/classrooms'
 import type { ProgressGrade, ProgressRosterEntry } from '../../../lib/progress'
-import { schoolToday } from '../../classrooms/people/usePeopleData'
+import { schoolToday } from '@edforge/date-utils'
 
 export type TodayKind = 'school' | 'no_school' | 'past_year'
 

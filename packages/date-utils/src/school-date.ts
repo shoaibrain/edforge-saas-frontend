@@ -38,6 +38,7 @@ export interface SchoolDateParts {
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const UTC_MIDNIGHT = /^(\d{4}-\d{2}-\d{2})T00:00:00(\.0+)?Z$/
 const EMPTY = '—'
 const NE_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९']
 
@@ -78,10 +79,16 @@ export function addIsoDays(day: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
-/** The school's calendar day of a value: a date-only string as is, a timestamp in the school's zone. */
+/**
+ * The school's calendar day of a value: a date-only string as is, a timestamp
+ * in the school's zone. A UTC-midnight timestamp is a date-only value sent as
+ * an instant, so it keeps its date.
+ */
 export function schoolDayOf(value: string | Date | null | undefined, timeZone?: string | null): string | null {
   if (value == null || value === '') return null
   if (isIsoDay(value)) return value
+  const midnight = typeof value === 'string' ? UTC_MIDNIGHT.exec(value) : null
+  if (midnight) return midnight[1]
   const at = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(at.getTime())) return null
   return isoDateInTimeZone(timeZone ?? workspace()?.timezone, at)

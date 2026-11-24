@@ -5,7 +5,7 @@
  * (`figuresByMonth`, `totalsByMonth`, `buildAccountsView`), so the pages agree.
  */
 import { roundMoney } from '../../utils/amount'
-import { schoolIsoDate } from '../../utils/school-date'
+import { isoDateInTimeZone } from '@edforge/date-utils'
 import { daysPastDue } from './invoices'
 import { drawerOn, isReceived, paymentDay, paymentMethod, type Drawer, type PaymentFigures, type PaymentMethod } from './payments'
 
@@ -107,7 +107,7 @@ export function counterDay(payments: readonly CounterPayment[], day: string, tim
     }
     for (const r of p.refunds ?? []) {
       if (r.status !== 'completed') continue
-      if (schoolIsoDate(timeZone, new Date(r.refundedAt ?? r.createdAt)) !== day) continue
+      if (isoDateInTimeZone(timeZone, new Date(r.refundedAt ?? r.createdAt)) !== day) continue
       refunded += r.amount
       refunds += 1
       person(p).refunded += r.amount

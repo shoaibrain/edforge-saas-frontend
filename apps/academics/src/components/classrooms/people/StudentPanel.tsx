@@ -24,7 +24,7 @@ import { adDate, longDate } from '../../../lib/school-date'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { Face, GradeChip, Mark, TODAY_BADGE, type Translate } from './PeopleViews'
-import { schoolToday } from './usePeopleData'
+import { schoolToday } from '@edforge/date-utils'
 
 const ITEMS_SHOWN = 5
 

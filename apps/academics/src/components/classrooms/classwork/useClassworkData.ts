@@ -8,7 +8,7 @@ import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks'
 import { periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { defaultPolicy } from '../../../lib/school/policy'
 import { markProgress, type MarkProgress, type StreamItem, type StreamTopic } from '../../../lib/classwork'
-import { schoolToday } from '../people/usePeopleData'
+import { schoolToday } from '@edforge/date-utils'
 
 export interface CategoryOption {
   id: string

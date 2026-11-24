@@ -7,10 +7,9 @@
  * en-GB / DD/MM/YYYY behavior for backward compatibility.
  */
 
-import { toBSString } from '@edforge/date-utils'
+import { isoDateInTimeZone, toBSString, type SchoolDateOptions } from '@edforge/date-utils'
 import { i18n } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { schoolIsoDate } from './school-date'
 
 // ============================================================================
 // INTERNAL HELPERS
@@ -80,7 +79,12 @@ function isDateOnly(dateStr: string): boolean {
  * Bikram Sambat date names the same day as the Gregorian date shown beside it.
  */
 export function tenantIsoDay(dateStr: string, settings: ResolvedSettings): string {
-  return isDateOnly(dateStr) ? dateStr : schoolIsoDate(settings.timezone, parseDate(dateStr))
+  return isDateOnly(dateStr) ? dateStr : isoDateInTimeZone(settings.timezone, parseDate(dateStr))
+}
+
+/** The tenant's calendar, zone and date format for the shared school-date formatter. */
+export function schoolDateOptions(settings: ResolvedSettings, language?: string): SchoolDateOptions {
+  return { calendar: settings.calendarSystem, timeZone: settings.timezone, dateFormat: settings.dateFormat, language }
 }
 
 /**

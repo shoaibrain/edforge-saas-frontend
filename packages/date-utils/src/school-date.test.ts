@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS, type ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -52,9 +52,26 @@ describe('the school today', () => {
     expect(isoDateInTimeZone('Not/AZone', US_EVENING)).toBe('2026-11-23')
   })
 
+  it('before 05:45 the UTC date is still yesterday in Nepal', () => {
+    expect(isoDateInTimeZone('Asia/Kathmandu', new Date('2026-11-12T18:14:00Z'))).toBe('2026-11-12')
+    expect(isoDateInTimeZone('Asia/Kathmandu', new Date('2026-11-12T18:15:00Z'))).toBe('2026-11-13')
+  })
+
+  it('uses the current time by default', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-31T20:00:00Z'))
+    try {
+      expect(schoolToday('Asia/Kathmandu')).toBe('2027-01-01')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('moves days without time-zone arithmetic', () => {
     expect(addIsoDays('2026-03-08', 1)).toBe('2026-03-09')
     expect(addIsoDays('2026-11-24', -30)).toBe('2026-10-25')
+    expect(addIsoDays('2026-03-01', -1)).toBe('2026-02-28')
+    expect(addIsoDays('2026-12-31', 1)).toBe('2027-01-01')
   })
 
   it('follows a settings broadcast in the hook', () => {
@@ -74,6 +91,11 @@ describe('date-only values', () => {
   it('a timestamp is the day it falls on in the school zone', () => {
     expect(schoolDayOf('2026-11-24T02:30:00Z', 'Asia/Kathmandu')).toBe('2026-11-24')
     expect(schoolDayOf('2026-11-24T02:30:00Z', 'America/Chicago')).toBe('2026-11-23')
+  })
+
+  it('a date sent as a UTC-midnight instant keeps its date', () => {
+    expect(schoolDayOf('2013-05-10T00:00:00.000Z', 'America/Chicago')).toBe('2013-05-10')
+    expect(formatSchoolDate('2026-09-23T00:00:00Z', 'long', { calendar: 'gregorian' })).toBe('September 23, 2026')
   })
 
   it('an empty or unreadable value is a dash', () => {

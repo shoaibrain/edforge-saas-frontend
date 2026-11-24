@@ -24,7 +24,8 @@ import {
   type ProgressPeriod,
   type RegisterRecord,
 } from '../../../lib/progress'
-import { schoolToday, usePeopleData } from '../people/usePeopleData'
+import { schoolToday } from '@edforge/date-utils'
+import { usePeopleData } from '../people/usePeopleData'
 import type { CountingPolicy } from '../../../lib/school/attendance'
 
 export const REGISTER_DAYS = 10

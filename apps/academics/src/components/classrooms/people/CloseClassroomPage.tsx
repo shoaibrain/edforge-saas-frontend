@@ -24,7 +24,7 @@ import { classroomTitle, sameCourseClassrooms } from '../../../lib/add-students'
 import { firstName, gradeCounts } from '../../../lib/people-insights'
 import { longDate } from '../../../lib/school-date'
 import { gradeLabel } from './PeopleViews'
-import { schoolToday } from './usePeopleData'
+import { schoolToday } from '@edforge/date-utils'
 
 const REASONS = ['endOfYear', 'merged', 'mistake'] as const
 const END_HERE = 'end'

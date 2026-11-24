@@ -21,7 +21,7 @@ import { getAttendanceAlertSummary, getFamilyMembers } from '../../../services/a
 import { addDays } from '../../../lib/progress'
 import { duplicateMatches, statusGroup, studentChecks, type DuplicateMatch, type FamilyRef, type StudentCheck } from '../../../lib/school/students'
 import { useStudentRates } from '../gradebook/useStudentRates'
-import { schoolToday } from '../../classrooms/people/usePeopleData'
+import { schoolToday } from '@edforge/date-utils'
 
 export const LOW_ATTENDANCE_THRESHOLD = 90
 

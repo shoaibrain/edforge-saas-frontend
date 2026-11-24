@@ -2,7 +2,7 @@
  * One definition for every payment number on Payments: when money came in,
  * what was kept after refunds, and the cash drawer.
  */
-import { schoolIsoDate } from '../../utils/school-date'
+import { isoDateInTimeZone } from '@edforge/date-utils'
 import { monthKey, monthOf, type CalendarKind } from './calendar'
 
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'cheque' | 'online'
@@ -60,8 +60,8 @@ const readable = (iso: string | null | undefined): iso is string => !!iso && !Nu
  * when the payment was recorded.
  */
 export function paymentDay(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>, timeZone: string | undefined): string {
-  const recorded = schoolIsoDate(timeZone, readable(p.createdAt) ? new Date(p.createdAt) : new Date())
-  const paid = p.paidAt && DATE_ONLY.test(p.paidAt) && readable(p.paidAt) ? p.paidAt : readable(p.paidAt) ? schoolIsoDate(timeZone, new Date(p.paidAt)) : null
+  const recorded = isoDateInTimeZone(timeZone, readable(p.createdAt) ? new Date(p.createdAt) : new Date())
+  const paid = p.paidAt && DATE_ONLY.test(p.paidAt) && readable(p.paidAt) ? p.paidAt : readable(p.paidAt) ? isoDateInTimeZone(timeZone, new Date(p.paidAt)) : null
   // A paid day years away from when it was recorded is a typing slip or a probe record ('2099-01-01').
   return paid && Math.abs(Number(paid.slice(0, 4)) - Number(recorded.slice(0, 4))) <= 1 ? paid : recorded
 }
@@ -155,7 +155,7 @@ export function drawerOn(day: string, payments: readonly PaymentFigures[], timeZ
     if (isReceived(p) && paymentDay(p, timeZone) === day) cashIn += p.amount
     for (const r of p.refunds ?? []) {
       if (r.status !== 'completed') continue
-      if (schoolIsoDate(timeZone, new Date(r.refundedAt ?? r.createdAt)) === day) cashRefunded += r.amount
+      if (isoDateInTimeZone(timeZone, new Date(r.refundedAt ?? r.createdAt)) === day) cashRefunded += r.amount
     }
   }
   return { cashIn, cashRefunded, inDrawer: cashIn - cashRefunded }
