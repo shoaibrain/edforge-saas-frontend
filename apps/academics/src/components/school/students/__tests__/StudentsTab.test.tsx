@@ -114,7 +114,8 @@ vi.mock('../useStudentsData', () => ({
     total: roster.total,
     today: '2026-11-18',
     yearId: 'y83',
-    yearLabel: '2083',
+    yearLabel: '२०८३',
+    yearFileLabel: '2083',
     rates,
     classrooms,
     duplicates,
@@ -249,8 +250,9 @@ describe('StudentsTab list', () => {
     expect(screen.getByText('Loading 8 of 300 records on file…')).toBeInTheDocument()
   })
 
-  it('exports what is shown', async () => {
+  it('exports what is shown, the file named with the year in ASCII digits while the caption keeps the localised ones', async () => {
     render(<StudentsTab />)
+    expect(screen.getByText(/२०८३/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Export' }))
     const [csv, name] = downloadCsv.mock.calls[0] as [string, string]
     expect(name).toBe('students-2083.csv')

@@ -16,3 +16,9 @@ export function useYearLabel(): (year: AcademicYearForLabel | null | undefined) 
     [calendar, language],
   )
 }
+
+/** The same year for download file names: always ASCII digits, so a name survives every file system and mail client. */
+export function useYearFileLabel(): (year: AcademicYearForLabel | null | undefined) => string {
+  const calendar = getSchoolContext().resolvedSettings?.calendarSystem
+  return useCallback((year: AcademicYearForLabel | null | undefined) => academicYearLabel(year, calendar), [calendar])
+}
