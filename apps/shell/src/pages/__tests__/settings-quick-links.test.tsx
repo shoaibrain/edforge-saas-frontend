@@ -1,16 +1,15 @@
 /**
- * Settings overview quick links: the finance shortcuts (Fee Structures,
- * Payment Gateways) show only to a user who may view billing at the active
- * school. Everyone else would land on Access Denied.
+ * Settings overview quick links: a card shows only when the role may open the
+ * page behind it, on the pair that page checks. Anyone else would land on
+ * Access Denied (Workspace, Branding) or a page they cannot use (finance).
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-let canViewBilling = false
+let granted = new Set<string>()
 
 vi.mock('@edforge/abac', () => ({
-  usePermission: (action: string, resource: string) =>
-    action === 'view' && resource === 'billing' ? canViewBilling : true,
+  usePermission: (action: string, resource: string) => granted.has(`${resource}:${action}`),
 }))
 
 vi.mock('@edforge/i18n', () => ({
@@ -32,29 +31,53 @@ vi.mock('../../stores/auth.store', () => ({
     select({ user: { name: 'Pat', email: 'pat@example.com', globalRole: 'StandardUser' } }),
 }))
 
+vi.mock('../../stores/app.store', () => ({
+  useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: 'school-1' }),
+}))
+
 vi.mock('../../hooks/useCurrentUserAvatar', () => ({
   useCurrentUserAvatar: () => undefined,
 }))
 
-describe('Settings finance quick links', () => {
+async function renderOverview() {
+  const { default: SettingsPage } = await import('../SettingsPage')
+  render(<SettingsPage />)
+}
+
+describe('Settings quick links', () => {
   beforeEach(() => {
-    canViewBilling = false
+    granted = new Set()
   })
 
-  it('are hidden from a role without billing:view', async () => {
-    const { default: SettingsPage } = await import('../SettingsPage')
-    render(<SettingsPage />)
-    expect(screen.queryByText('overview.actions.feeStructures')).not.toBeInTheDocument()
-    expect(screen.queryByText('overview.actions.paymentGateways')).not.toBeInTheDocument()
+  it('a teacher sees only the cards they can open: no Workspace, Branding or finance', async () => {
+    await renderOverview()
+    expect(screen.getByText('account.title')).toBeInTheDocument()
+    expect(screen.getByText('organization.title')).toBeInTheDocument()
+    expect(screen.queryByText('workspace.title')).not.toBeInTheDocument()
+    expect(screen.queryByText('overview.actions.branding')).not.toBeInTheDocument()
     expect(document.querySelector('a[href^="/finance"]')).toBeNull()
-    expect(screen.getByText('overview.actions.branding')).toBeInTheDocument()
   })
 
-  it('show to a role with billing:view', async () => {
-    canViewBilling = true
-    const { default: SettingsPage } = await import('../SettingsPage')
-    render(<SettingsPage />)
+  it('an accountant sees the finance cards but not Workspace or Branding', async () => {
+    granted = new Set(['billing:view', 'billing:manage'])
+    await renderOverview()
     expect(screen.getByText('overview.actions.feeStructures')).toBeInTheDocument()
     expect(screen.getByText('overview.actions.paymentGateways')).toBeInTheDocument()
+    expect(screen.queryByText('workspace.title')).not.toBeInTheDocument()
+    expect(screen.queryByText('overview.actions.branding')).not.toBeInTheDocument()
+  })
+
+  it('Payment gateways needs billing:manage, the permission the gateway write checks', async () => {
+    granted = new Set(['billing:view'])
+    await renderOverview()
+    expect(screen.getByText('overview.actions.feeStructures')).toBeInTheDocument()
+    expect(screen.queryByText('overview.actions.paymentGateways')).not.toBeInTheDocument()
+  })
+
+  it('an admin sees Workspace and Branding', async () => {
+    granted = new Set(['settings:tenant:view', 'branding:view'])
+    await renderOverview()
+    expect(screen.getByText('workspace.title')).toBeInTheDocument()
+    expect(screen.getByText('overview.actions.branding')).toBeInTheDocument()
   })
 })
