@@ -1,6 +1,6 @@
 /**
  * FIN-8.9: the payments summary against the real api-client and MSW — the
- * period goes as from/to, a missing route reads as null, and a void or refund
+ * period goes as from/to, a refusal is an error, and a void or refund
  * reloads the totals.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
@@ -54,19 +54,12 @@ describe('usePaymentsSummary (MSW)', () => {
     expect(seen).toEqual([{ from: '2026-11-01', to: '2026-11-11' }])
   })
 
-  it('reads an API without the route as null, not an error', async () => {
-    server.use(http.get(URL_PATTERN, () => HttpResponse.json({ message: 'Missing Authentication Token' }, { status: 403 })))
-    const { result } = renderHook(() => usePaymentsSummary('s-1'), { wrapper: wrapper() })
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toBeNull()
-  })
-
-  it('a real 403 is an error and is not retried', async () => {
+  it('a 403 refusal is an error and is not retried', async () => {
     let calls = 0
     server.use(
       http.get(URL_PATTERN, () => {
         calls += 1
-        return HttpResponse.json({ message: 'Forbidden' }, { status: 403 })
+        return HttpResponse.json({ code: 'FINANCE_STAFF_REQUIRED', message: 'This needs a finance staff role at this school' }, { status: 403 })
       }),
     )
     const { result } = renderHook(() => usePaymentsSummary('s-1'), { wrapper: wrapper() })

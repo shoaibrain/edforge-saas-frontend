@@ -134,8 +134,9 @@ export const paymentKeys = {
     [...paymentKeys.all, 'ledger', schoolId, accountId] as const,
 
   // Dashboard
+  // Without filters it is the prefix of every period's key, so invalidating it refreshes them all.
   dashboard: (schoolId: string, filters?: Record<string, unknown>) =>
-    [...paymentKeys.all, 'dashboard', schoolId, filters] as const,
+    filters ? ([...paymentKeys.all, 'dashboard', schoolId, filters] as const) : ([...paymentKeys.all, 'dashboard', schoolId] as const),
 }
 
 // ============================================================================
@@ -798,14 +799,27 @@ export function useBulkPreviewByGrade(
 // DASHBOARD SUMMARY
 // ============================================================================
 
+/**
+ * `from`/`to` are inclusive days. Invoices are keyed on the day they were
+ * issued and `academicYear` (the year's name) filters invoices only; payments
+ * are keyed on `paidAt` read as a UTC instant. Each Lambda container caches an
+ * answer for five minutes.
+ */
+export type DashboardSummaryFilters = {
+  from?: string
+  to?: string
+  academicYear?: string
+}
+
 export function useDashboardSummary(
   schoolId: string,
-  filters?: { from?: string; to?: string; academicYear?: string },
+  filters?: DashboardSummaryFilters,
+  options: { enabled?: boolean } = {},
 ) {
   return useQuery({
     queryKey: paymentKeys.dashboard(schoolId, filters),
     queryFn: () => getDashboardSummary(schoolId, filters),
-    enabled: !!schoolId,
+    enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 60 * 1000,
   })
 }
@@ -819,17 +833,18 @@ function httpStatusOf(error: unknown): number | undefined {
 }
 
 /**
- * School-wide payment totals for the Payments page tiles. `data` is null when
- * the API has no summary route yet; the page then falls back to its rows.
+ * Payment totals over school-calendar days (`from`/`to` inclusive), net of
+ * refunds. Under `paymentKeys.all`, so recording, voiding or refunding a
+ * payment reloads them.
  */
-export function usePaymentsSummary(schoolId: string, period?: PaymentsSummaryPeriod) {
+export function usePaymentsSummary(schoolId: string, period?: PaymentsSummaryPeriod, options: { enabled?: boolean } = {}) {
   const from = period?.from || undefined
   const to = period?.to || undefined
   const key = { ...(from ? { from } : {}), ...(to ? { to } : {}) }
   return useQuery({
     queryKey: paymentKeys.paymentsSummary(schoolId, key),
     queryFn: () => getPaymentsSummary(schoolId, key),
-    enabled: !!schoolId,
+    enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 30 * 1000,
     retry: (count, error) => {
       const status = httpStatusOf(error)

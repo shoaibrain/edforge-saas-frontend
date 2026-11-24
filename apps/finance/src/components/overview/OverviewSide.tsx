@@ -1,7 +1,8 @@
 /**
  * Coming due (a 35-day timeline from today), Today at the counter (money in
  * today by method and by who took it; each cashier closes their own drawer),
- * the latest payments and bills, and the agreements in force.
+ * the latest payments and bills, and the agreements in force (the count and
+ * the children covered are the server's).
  */
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -146,11 +147,10 @@ export function Latest({ payments, invoices, timeZone, calendar, lang, money, lo
   )
 }
 
-export function AgreementsCard({ agreements, today, money, loading }: { agreements: readonly AgreementListItem[]; today: string; money: (n: number) => string; loading: boolean }) {
+export function AgreementsCard({ agreements, coverage, today, money, loading }: { agreements: readonly AgreementListItem[]; coverage: { activeAgreements: number; studentsCovered: number }; today: string; money: (n: number) => string; loading: boolean }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.agreements.${key}`, o)
   const inForce = agreements.filter((a) => standingOf(a, today).standing === 'in_force')
-  const children = new Set(inForce.flatMap((a) => a.studentIds)).size
   const billed = inForce.reduce((n, a) => n + (a.figures?.billed ?? 0), 0)
   const collected = inForce.reduce((n, a) => n + (a.figures?.collected ?? 0), 0)
   const behind = inForce.filter((a) => standingOf(a, today).behind)
@@ -158,7 +158,7 @@ export function AgreementsCard({ agreements, today, money, loading }: { agreemen
     <Card title={k('title')} sub={k('sub')} link={<Link to="/agreements" className="text-[rgb(var(--crayon-teal-ink))] hover:underline">{k('link')}</Link>}>
       {loading ? <p role="status" className="px-4 py-4 text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p> : (
         <dl className="flex flex-col gap-1.5 px-4 py-4 text-sm">
-          <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('inForce')}</dt><dd className="font-semibold text-[rgb(var(--text-primary))]">{k('inForceValue', { count: inForce.length, children })}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('inForce')}</dt><dd className="font-semibold text-[rgb(var(--text-primary))]">{k('inForceValue', { count: coverage.activeAgreements, children: coverage.studentsCovered })}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('billed')}</dt><dd className="tabular-nums font-semibold text-[rgb(var(--text-primary))]">{money(billed)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('collected')}</dt><dd className="tabular-nums font-semibold text-[rgb(var(--text-primary))]">{money(collected)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[rgb(var(--text-secondary))]">{k('behind')}</dt><dd className={cn('tabular-nums font-semibold', behind.length ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-primary))]')}>{behind.length ? k('behindValue', { count: behind.length, amount: money(behind.reduce((n, a) => n + (a.figures?.outstanding ?? 0), 0)) }) : k('none')}</dd></div>

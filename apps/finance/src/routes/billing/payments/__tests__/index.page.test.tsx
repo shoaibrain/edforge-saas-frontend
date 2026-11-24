@@ -3,14 +3,25 @@
  * for (server `targets`, or the older fields without them); search narrows
  * the loaded year; a row opens in the quick look and closes on Esc; two
  * ticked payments that look like one recorded twice offer to void the later.
+ * "All year" and Collected are the server's payments summary over the year's
+ * and the picked month's school days.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import en from '@edforge/i18n/locales/en/payments.json'
+import { bsToGregorian, getBsMonthDays } from '@aibrains/shared-types'
+import { paymentsSummaryOf } from '../../../../lib/finance/__tests__/summary-fixture'
 
-const state = vi.hoisted(() => ({ rows: [] as unknown[], search: {} as Record<string, unknown>, navigate: vi.fn() }))
+type Totals = { data?: unknown; isError: boolean; refetch: () => void }
+const state = vi.hoisted(() => ({
+  rows: [] as unknown[],
+  search: {} as Record<string, unknown>,
+  navigate: vi.fn(),
+  summaryCalls: [] as unknown[][],
+  summary: (() => ({ data: undefined, isError: false, refetch: () => {} })) as (period?: { from?: string; to?: string }) => Totals,
+}))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
@@ -20,6 +31,10 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     ...actual,
     useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active', startDate: '2026-04-14', endDate: '2027-04-13' }], isLoading: false }),
     useSchoolPaymentHistory: () => ({ data: state.rows, isLoading: false, isError: false, refetch: vi.fn() }),
+    usePaymentsSummary: (_s: string, period?: { from?: string; to?: string }, options?: { enabled?: boolean }) => {
+      state.summaryCalls.push([period, options])
+      return state.summary(period)
+    },
     useVoidPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useCreateRefund: () => ({ mutateAsync: vi.fn(), isPending: false }),
     usePayment: () => ({ data: undefined }),
@@ -97,10 +112,16 @@ function renderPage() {
 const rowOf = (receipt: string) => screen.getByText(receipt).closest('tr') as HTMLElement
 const lastSearch = () => (state.navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search({})
 
+const YEAR = { from: bsToGregorian(2083, 1, 1), to: bsToGregorian(2083, 12, getBsMonthDays(2083, 12)) }
+const JESTHA = { from: bsToGregorian(2083, 2, 1), to: bsToGregorian(2083, 2, getBsMonthDays(2083, 2)) }
+const totals = (net: number, completed: number, extra: Record<string, unknown> = {}) => paymentsSummaryOf({ netCollected: net, completed: { count: completed, amount: net }, ...extra })
+
 beforeEach(() => {
   state.rows = SHAPES
   state.search = {}
   state.navigate.mockReset()
+  state.summaryCalls = []
+  state.summary = (period) => ({ data: period?.from === YEAR.from ? totals(250000, 41) : totals(12950, 4), isError: false, refetch: vi.fn() })
 })
 
 describe('Payments list', () => {
@@ -173,5 +194,34 @@ describe('Payments selection', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /RCP-A/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /RCP-B/ }))
     expect(screen.getByRole('button', { name: /RCP-B.*RCP-A/ })).toBeTruthy()
+  })
+})
+
+describe('Payments totals', () => {
+  const band = () => screen.getByRole('region', { name: en.paymentsMonth.band })
+
+  it("reads the year's and the picked month's school days from the server", () => {
+    renderPage()
+    expect(state.summaryCalls).toContainEqual([YEAR, { enabled: true }])
+    expect(state.summaryCalls).toContainEqual([JESTHA, { enabled: true }])
+    expect(screen.getByRole('radio', { name: 'All year: NPR 2,50,000 collected on 41 payments' })).toBeTruthy()
+    expect(within(band()).getByText('NPR 12,950')).toBeTruthy()
+    expect(within(band()).getByText('on 4 payments, after refunds')).toBeTruthy()
+  })
+
+  it('a failed total says so and reads it again on Try again', () => {
+    const refetch = vi.fn()
+    state.summary = () => ({ data: undefined, isError: true, refetch })
+    renderPage()
+    expect(within(band()).getByText(en.paymentsMonth.totals.failed, { exact: false })).toBeTruthy()
+    fireEvent.click(within(band()).getByRole('button', { name: en.paymentsMonth.error.retry }))
+    expect(refetch).toHaveBeenCalled()
+    expect(screen.getByText('RCP-0004')).toBeTruthy()
+  })
+
+  it('says when the server stopped counting early', () => {
+    state.summary = () => ({ data: totals(12950, 4, { truncated: true }), isError: false, refetch: vi.fn() })
+    renderPage()
+    expect(screen.getByText(en.paymentsMonth.totals.truncated)).toBeTruthy()
   })
 })

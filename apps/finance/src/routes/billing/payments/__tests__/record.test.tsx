@@ -28,6 +28,10 @@ const h = vi.hoisted(() => ({
   invoice: undefined as unknown,
   search: {} as Record<string, string>,
   pdf: vi.fn(),
+  today: { data: undefined as unknown, isError: false, refetch: vi.fn() },
+  todayArgs: [] as unknown[][],
+  history: [] as unknown[],
+  historyArgs: [] as unknown[][],
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
@@ -42,7 +46,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useSchoolFamilies: () => ({ data: [] }),
     useFeeStructures: () => ({ data: [{ id: 'adm', frequency: 'one_time' }, { id: 'tui', frequency: 'monthly' }] }),
     useInvoice: (_s: string, id: string) => ({ data: id ? h.invoice : undefined }),
-    useSchoolPaymentHistory: () => ({ data: [] }),
+    useSchoolPaymentHistory: (...args: unknown[]) => (h.historyArgs.push(args), { data: h.history }),
+    usePaymentsSummary: (...args: unknown[]) => (h.todayArgs.push(args), h.today),
     useSearchStudents: () => ({ data: [] }),
     useDownloadReceiptPdf: () => ({ mutate: h.pdf, isPending: false }),
   }
@@ -68,6 +73,7 @@ vi.mock('@edforge/i18n', () => {
 })
 
 import RecordPaymentPage from '../record'
+import { paymentsSummaryOf } from '../../../../lib/finance/__tests__/summary-fixture'
 
 const amount = () => screen.getByLabelText('Amount received') as HTMLInputElement
 const type = (v: string) => fireEvent.change(amount(), { target: { value: v } })
@@ -82,6 +88,10 @@ beforeEach(() => {
   h.family = null
   h.invoice = undefined
   h.search = { studentId: ELDER, studentName: 'Asha Thakur' }
+  h.today = { data: undefined, isError: false, refetch: vi.fn() }
+  h.todayArgs = []
+  h.history = []
+  h.historyArgs = []
 })
 
 describe('one child', () => {
@@ -211,5 +221,39 @@ describe('opened on one invoice', () => {
     fireEvent.click(recordButton())
     await waitFor(() => expect(h.record).toHaveBeenCalled())
     expect(sent()).toMatchObject({ invoiceId: 'inv-b', amount: 500 })
+  })
+})
+
+describe('today, in the header', () => {
+  it("shows what came in today after refunds and how many payments, from the server's school day", () => {
+    h.today = { data: paymentsSummaryOf({ netCollected: 6500, completed: { count: 2, amount: 4500 }, partiallyRefunded: { count: 1, amount: 3000, refundedAmount: 1000, netAmount: 2000 } }), isError: false, refetch: vi.fn() }
+    render(<RecordPaymentPage />)
+    expect(h.todayArgs[0]).toEqual(['school-1', { from: '2026-11-20', to: '2026-11-20' }])
+    const header = screen.getAllByRole('banner')[0]!
+    expect(within(header).getByText('NPR 6,500')).toBeTruthy()
+    expect(within(header).getByText('3 payments today, after refunds')).toBeTruthy()
+    expect(within(header).queryByText(/drawer/i)).toBeNull()
+  })
+
+  it('a failed total says so and reads it again on Try again', () => {
+    h.today = { data: undefined, isError: true, refetch: vi.fn() }
+    render(<RecordPaymentPage />)
+    const header = screen.getAllByRole('banner')[0]!
+    fireEvent.click(within(header).getByRole('button', { name: en.takePayment.today.retry }))
+    expect(h.today.refetch).toHaveBeenCalled()
+  })
+
+  it('reads every payment only once someone is picked, to warn that they already paid today', () => {
+    h.history = [{ id: 'p-1', amount: 2500, gateway: 'cash', status: 'completed', paidAt: '2026-11-20', createdAt: '2026-11-20T04:00:00Z', receiptNumber: 'RCP-9', refunds: [], targets: [{ kind: 'invoice', invoiceId: 'inv-x', invoiceNumber: 'INV-X', studentId: ELDER, studentName: 'Asha Thakur', amount: 2500 }] }]
+    h.payables[ELDER] = { openInvoices: [inv('inv-a', ELDER, '2026-09-01', 4000, 'tui')], previousBalanceRemaining: 0 }
+    render(<RecordPaymentPage />)
+    expect(h.historyArgs.at(-1)).toEqual(['school-1', { enabled: true }])
+    expect(screen.getByText(/RCP-9/)).toBeTruthy()
+  })
+
+  it('does not read every payment before anyone is picked', () => {
+    h.search = {}
+    render(<RecordPaymentPage />)
+    expect(h.historyArgs.at(-1)).toEqual(['school-1', { enabled: false }])
   })
 })
