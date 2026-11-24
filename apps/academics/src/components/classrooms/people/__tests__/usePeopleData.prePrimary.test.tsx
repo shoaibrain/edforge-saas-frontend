@@ -1,8 +1,8 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * Pre-primary judging on a classroom's pages follows the server: while
- * acadPrePrimaryUnjudged is off a pre-primary classroom has a pass mark and
- * letters like any other; on, neither.
+ * A pre-primary classroom is never judged on its pages: no pass mark and no
+ * letters, whatever acadPrePrimaryUnjudged says (that flag only changes what
+ * the server stores).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
@@ -11,9 +11,7 @@ import type { ReactNode } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { usePeopleData } from '../usePeopleData'
 
-let unjudgedOn = false
 let courseGrades = ['UKG']
-vi.mock('@edforge/abac', () => ({ useAcadFlag: (flag: string) => flag === 'acadPrePrimaryUnjudged' && unjudgedOn }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSectionRoster: () => ({ data: { students: [{ studentId: 's1', studentName: 'Asha', enrolledAt: '2026-05-01' }] }, isLoading: false }),
@@ -37,31 +35,22 @@ function wrapper({ children }: { children: ReactNode }) {
 const people = () => renderHook(() => usePeopleData(section, 'school-1'), { wrapper }).result.current
 
 beforeEach(() => {
-  unjudgedOn = false
   courseGrades = ['UKG']
 })
 
 describe('usePeopleData pre-primary', () => {
-  it('judges a pre-primary classroom with the pass mark and letters while the flag is off', () => {
-    const p = people()
-    expect(p.unjudged).toBe(false)
-    expect(p.thresholds.passMark).toBe(35)
-    expect(p.rows[0]).toMatchObject({ mark: { percent: 20, letter: 'E' }, belowPass: true })
-  })
-
-  it('drops the pass mark and letters once the flag is on', () => {
-    unjudgedOn = true
+  it('shows a pre-primary classroom without a pass mark or letters, even with a stored letter', () => {
     const p = people()
     expect(p.unjudged).toBe(true)
     expect(p.thresholds.passMark).toBeNull()
     expect(p.rows[0]).toMatchObject({ mark: { percent: 20, letter: '' }, belowPass: false })
   })
 
-  it('still judges a classroom above pre-primary with the flag on', () => {
-    unjudgedOn = true
+  it('judges a classroom above pre-primary', () => {
     courseGrades = ['5']
     const p = people()
     expect(p.unjudged).toBe(false)
     expect(p.thresholds.passMark).toBe(35)
+    expect(p.rows[0]).toMatchObject({ mark: { percent: 20, letter: 'E' }, belowPass: true })
   })
 })

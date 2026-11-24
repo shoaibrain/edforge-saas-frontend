@@ -213,6 +213,11 @@ export function looksLikeTest(s: StudentLike): boolean {
 // Checks and filters
 // ---------------------------------------------------------------------------
 
+// Home's one definition of low attendance; the shared constants of the same
+// names in packages/config replace these once they land.
+export const LOW_ATTENDANCE_THRESHOLD = 90
+export const LOW_ATTENDANCE_WINDOW_DAYS = 30
+
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 
 export const STUDENT_CHECKS: readonly StudentCheck[] = ['low_attendance', 'no_classroom', 'duplicate', 'no_phone', 'test']
@@ -221,7 +226,7 @@ export interface CheckContext {
   rates: ReadonlyMap<string, number>
   classrooms: ReadonlyMap<string, number> | null
   duplicates: ReadonlyMap<string, DuplicateMatch>
-  /** Below this 30-day rate a student counts as low attendance. */
+  /** Below this rate over the last LOW_ATTENDANCE_WINDOW_DAYS a student counts as low attendance. */
   threshold?: number
 }
 
@@ -229,7 +234,7 @@ export function studentChecks(s: StudentLike, ctx: CheckContext): StudentCheck[]
   const out: StudentCheck[] = []
   const active = statusGroup(s.status) === 'active'
   const rate = ctx.rates.get(s.studentId)
-  if (active && rate !== undefined && rate < (ctx.threshold ?? 90)) out.push('low_attendance')
+  if (active && rate !== undefined && rate < (ctx.threshold ?? LOW_ATTENDANCE_THRESHOLD)) out.push('low_attendance')
   if (active && ctx.classrooms && (ctx.classrooms.get(s.studentId) ?? 0) === 0) out.push('no_classroom')
   if (ctx.duplicates.has(s.studentId)) out.push('duplicate')
   if (noGuardianPhone(s) === true) out.push('no_phone')

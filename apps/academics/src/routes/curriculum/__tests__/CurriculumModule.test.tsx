@@ -5,13 +5,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CurriculumModule } from '../index'
 
 const perms = { create: true }
+const search: { tab?: string } = {}
 const apiGet = vi.fn()
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({}) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a) }))
 vi.mock('../../../components/school/curriculum/CoursesTab', () => ({ CoursesTab: () => <div>courses tab</div> }))
 vi.mock('../../../components/school/curriculum/GradeMapTab', () => ({ GradeMapTab: () => <div>grade map</div> }))
+vi.mock('../../../components/school/curriculum/StandardsTab', () => ({ StandardsTab: () => <div>standards</div> }))
 
 function renderModule() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -47,5 +49,15 @@ describe('Curriculum module', () => {
     perms.create = false
     renderModule()
     expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument()
+    perms.create = true
+  })
+
+  it.each(['standards', 'grade-levels'])('keeps Add course off the %s tab', async (tab) => {
+    apiGet.mockResolvedValue({ items: [], hasMore: false, total: 2 })
+    search.tab = tab
+    renderModule()
+    expect(await screen.findByRole('tab', { name: /Courses/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument()
+    search.tab = undefined
   })
 })

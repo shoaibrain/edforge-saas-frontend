@@ -1,17 +1,14 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * Pre-primary judging on the school tabs follows the server: while
- * acadPrePrimaryUnjudged is off a pre-primary classroom is judged like any
- * other; on, it has no pass or fail.
+ * On the school tabs a pre-primary classroom has no pass or fail, whatever
+ * acadPrePrimaryUnjudged says; the rest are judged.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useClassroomsData } from '../useClassroomsData'
 
-let unjudgedOn = false
-vi.mock('@edforge/abac', () => ({ useAcadFlag: (flag: string) => flag === 'acadPrePrimaryUnjudged' && unjudgedOn }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' } }) }))
 
 const grade = (studentId: string, pct: number) => ({
@@ -52,25 +49,12 @@ function wrapper({ children }: { children: ReactNode }) {
 
 const rowsOf = () => {
   const { result } = renderHook(() => useClassroomsData('school-1', undefined), { wrapper })
-  return { data: result.current, ukg: result.current.rows.find((r) => r.id === 'ukg')!, g5: result.current.rows.find((r) => r.id === 'g5')! }
+  return { ukg: result.current.rows.find((r) => r.id === 'ukg')!, g5: result.current.rows.find((r) => r.id === 'g5')! }
 }
 
-beforeEach(() => {
-  unjudgedOn = false
-})
-
 describe('useClassroomsData pre-primary', () => {
-  it('judges a pre-primary classroom like any other while the flag is off', () => {
-    const { data, ukg } = rowsOf()
-    expect(data.prePrimaryUnjudged).toBe(false)
-    expect(ukg.prePrimary).toBe(false)
-    expect(ukg.marks?.belowPass).toBe(1)
-  })
-
-  it('leaves a pre-primary classroom unjudged once the flag is on, and judges the rest', () => {
-    unjudgedOn = true
-    const { data, ukg, g5 } = rowsOf()
-    expect(data.prePrimaryUnjudged).toBe(true)
+  it('leaves a pre-primary classroom unjudged and judges the rest', () => {
+    const { ukg, g5 } = rowsOf()
     expect(ukg.prePrimary).toBe(true)
     expect(ukg.marks?.belowPass).toBeNull()
     expect(g5.prePrimary).toBe(false)

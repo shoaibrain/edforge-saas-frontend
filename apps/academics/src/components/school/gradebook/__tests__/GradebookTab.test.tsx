@@ -75,7 +75,6 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
     todayKind: 'school',
     calendarSystem: 'gregorian',
     passMark: 35,
-    prePrimaryUnjudged: true,
     teachers: [{ staffId: 'ra', name: 'Ramesh Adhikari' }],
     courses: [],
     staffName: () => 'Ramesh Adhikari',

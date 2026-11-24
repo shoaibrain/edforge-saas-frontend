@@ -4,10 +4,7 @@
  * grade levels and subjects, teacher names, today's attendance per classroom,
  * and each open classroom's marks for the current term. The roster, grade and
  * attendance reads share their cache keys with the classroom page.
- *
- * Pre-primary classrooms are judged like any other until the server stops
- * judging them (acadPrePrimaryUnjudged); then they show marks without pass or
- * fail.
+ * Pre-primary classrooms show marks without pass, fail or letters.
  *
  * Today's state comes from each classroom's own attendance records, not the
  * attendance overview: the overview counts a student's school-day record from
@@ -16,7 +13,6 @@
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { useAcadFlag } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { flattenSectionPages, useBulkSectionRosters, useSections } from '../../../hooks/useSections'
 import { flattenCoursePages, useCourses } from '../../../hooks/useCourses'
@@ -83,8 +79,6 @@ export interface ClassroomsData {
   todayKind: TodayKind
   calendarSystem: string
   passMark: number | null
-  /** Pre-primary is shown without pass, fail or letters (acadPrePrimaryUnjudged). */
-  prePrimaryUnjudged: boolean
   teachers: { staffId: string; name: string }[]
   courses: { courseId: string; name: string }[]
   staffName: (staffId: string) => string
@@ -137,7 +131,6 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
     : !fallbackWeekend(calendarSystem).includes(new Date(`${day}T00:00:00Z`).getUTCDay())
   const todayKind: TodayKind = !isCurrentYear ? 'past_year' : isSchoolDay ? 'school' : 'no_school'
 
-  const prePrimaryUnjudged = useAcadFlag('acadPrePrimaryUnjudged')
   const policies = useGradingPolicies(schoolId)
   const policy = defaultPolicy(policies.data)
   const pass = passMark(policy)
@@ -175,7 +168,7 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
     return sections.map((s) => {
       const course = s.courseId ? courseById.get(s.courseId) : undefined
       const gradeLevels = sortGradeCodes(course?.gradeLevels ?? [])
-      const prePrimary = prePrimaryUnjudged && isPrePrimaryCourse(gradeLevels)
+      const prePrimary = isPrePrimaryCourse(gradeLevels)
       const i = at.get(s.sectionId)
       const roster = i === undefined ? undefined : rosters[i]?.data
       const book = i === undefined ? undefined : grades[i]?.data
@@ -210,7 +203,7 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
         prePrimary,
       }
     })
-  }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, staffById, prePrimaryUnjudged])
+  }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, staffById])
 
   const rosterMap = useMemo(() => {
     const map = new Map<string, readonly RosterStudent[]>()
@@ -266,7 +259,6 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
     todayKind,
     calendarSystem,
     passMark: pass,
-    prePrimaryUnjudged,
     teachers,
     courses,
     staffName: (staffId) => staffById.get(staffId) ?? '—',

@@ -162,7 +162,7 @@ export function GradebookTab() {
 
   if (search.gview === 'insights' && year) {
     const exportStudents = () => {
-      const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes, prePrimaryUnjudged: data.prePrimaryUnjudged })
+      const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes })
       const header = ['student', 'grade', 'average', 'classrooms'].map((k) => t(`school.insights.csv.${k}`))
       const lines = ins.students.map((st) => [st.name, gradesLabel([st.grade], t), st.average, st.classroomIds.length].map(csvCell).join(','))
       downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-insights-${yearName}-${termName}.csv`)
@@ -198,7 +198,6 @@ export function GradebookTab() {
           yearStart={(year.startDate ?? today).slice(0, 10)}
           today={today}
           courseId={courseId}
-          prePrimaryUnjudged={data.prePrimaryUnjudged}
         />
       </div>
     )
@@ -347,8 +346,7 @@ export function GradebookTab() {
               )}
             </div>
             <p className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
-              {t('school.gradebook.footnote')}
-              {data.prePrimaryUnjudged && ` ${t('school.gradebook.footnotePrePrimary')}`}
+              {t('school.gradebook.footnote')} {t('school.gradebook.footnotePrePrimary')}
             </p>
           </div>
           {openRow && (
