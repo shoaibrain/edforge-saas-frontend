@@ -5470,6 +5470,39 @@
       },
       "emptyTitleOwn": "You have no students in your classrooms yet",
       "emptyBodyOwn": "Students show here once they join a classroom you teach."
+    },
+    "promotionRules": {
+      "title": "Promotion rules",
+      "intro": "At year end, each student is suggested to move up or repeat from their grade's pass mark and attendance minimum. Grades without their own rule use the default: pass {{pass}}%, attendance {{attendance}}%.",
+      "passMark": "Pass {{value}}%",
+      "attendance": "Attendance {{value}}%",
+      "default": "Default",
+      "custom": "Own rule",
+      "edit": "Edit",
+      "editNamed": "Edit the rule for {{grade}}",
+      "reset": "Use default",
+      "resetNamed": "Use the default for {{grade}}",
+      "resetTitle": "Use the default for {{grade}}?",
+      "resetBody": "This grade's own rule is removed. Promotion then uses the default: pass {{pass}}%, attendance {{attendance}}%.",
+      "resetDone": "{{grade}} now uses the default rule.",
+      "passLabel": "Pass mark",
+      "passHelp": "Every subject needs at least this percent.",
+      "attendanceLabel": "Attendance minimum",
+      "attendanceHelp": "Percent of school days present.",
+      "percentError": "Use a number from 0 to 100.",
+      "save": "Save rule",
+      "cancel": "Cancel",
+      "saved": "Rule saved for {{grade}}.",
+      "loadFailed": "Couldn't load the promotion rules.",
+      "retry": "Try again",
+      "refusal": {
+        "role": "Your role can't change promotion rules.",
+        "roleRead": "Your role can't see promotion rules.",
+        "changed": "This rule changed meanwhile. We reloaded it; check it and try again.",
+        "gone": "This rule was removed meanwhile. We reloaded the list.",
+        "invalid": "Use a number from 0 to 100 for both values.",
+        "failed": "Couldn't save the rule. Try again."
+      }
     }
   },
   "content": {

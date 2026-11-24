@@ -3147,3 +3147,35 @@ export const academicsService = {
   deleteClassworkTopic,
   reorderClassworkItems,
 }
+
+// ============================================================================
+// PROMOTION RULES
+// ============================================================================
+
+import type { PromotionRuleResponseDto, CreatePromotionRuleDto, UpdatePromotionRuleDto } from '@aibrains/shared-types'
+
+export type PromotionRule = PromotionRuleResponseDto
+
+/**
+ * The school's active rules, one per grade at most. Without `gradeLevel` the
+ * server returns what exists and seeds nothing.
+ * GET /academics/promotion-rules?schoolId=
+ */
+export async function listPromotionRules(schoolId: string): Promise<PromotionRule[]> {
+  return apiGet<PromotionRule[]>('/academics/promotion-rules', { schoolId })
+}
+
+/** POST /academics/promotion-rules — 409 when the grade already has an active rule. */
+export async function createPromotionRule(body: CreatePromotionRuleDto): Promise<PromotionRule> {
+  return apiPost<PromotionRule>('/academics/promotion-rules', body)
+}
+
+/** PATCH /academics/promotion-rules/:ruleId?schoolId= */
+export async function updatePromotionRule(ruleId: string, schoolId: string, body: UpdatePromotionRuleDto): Promise<PromotionRule> {
+  return apiPatch<PromotionRule>(`/academics/promotion-rules/${ruleId}?schoolId=${schoolId}`, body)
+}
+
+/** DELETE /academics/promotion-rules/:ruleId?schoolId= — the grade goes back to the default. */
+export async function deletePromotionRule(ruleId: string, schoolId: string): Promise<void> {
+  return apiDelete<void>(`/academics/promotion-rules/${ruleId}?schoolId=${schoolId}`)
+}
