@@ -6,18 +6,18 @@
  */
 
 import { useMemo, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Avatar, Button, InlineAlert, Modal, ModalFooter, QuickLookPanel, isVersionConflict, onVersionConflict } from '@edforge/ui'
-import { useUpdateUserStatus, useUser, useUsers, userKeys } from '@/hooks/useUsers'
-import { accountRefusal, accountStatusOf } from '@/lib/person-access'
-import { COUNT_PARAMS, PERSON_DRAWER_ID, personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
+import { Avatar, Button, InlineAlert, QuickLookPanel } from '@edforge/ui'
+import { useUser, useUsers } from '@/hooks/useUsers'
+import { accountStatusOf } from '@/lib/person-access'
+import { COUNT_PARAMS, PERSON_DRAWER_ID, firstNameOf, personName, type SchoolNameOf, type Translate } from '@/lib/users-access'
 import type { UserListItem, UserResponseDto } from '@/services/users.service'
 import { PersonAccess } from './PersonAccess'
 import { PersonDevices, PersonInvitations, PersonTimeline } from './PersonHistory'
 import { AccountPill } from './PersonParts'
+import { DisableAccountDialog } from './UserAccountDialogs'
+import { useEnableAccount } from './useAccountWrites'
 
 export interface PersonDrawerProps {
   userId: string
@@ -68,7 +68,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
   }
 
   const name = personName(person)
-  const firstName = person.firstName || name
+  const firstName = firstNameOf(person)
   const status = accountStatusOf(person)
   const lastIn = person.lastLoginAt
     ? t('usersAccess.drawer.lastIn', { date: formatSchoolDate(person.lastLoginAt, 'medium', { language, secondary: true }) })
@@ -89,9 +89,9 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
             </span>
           </span>
         }
-        footer={<AccountFooter person={person} name={name} disabled={status === 'disabled'} isSelf={isSelf} t={t} />}
+        footer={<AccountFooter person={person} disabled={status === 'disabled'} isSelf={isSelf} t={t} />}
       >
-        <PersonAccess person={person} name={name} isSelf={isSelf} schools={schools} schoolName={schoolName} t={t} language={language} />
+        <PersonAccess person={person} name={name} isSelf={isSelf} disabled={status === 'disabled'} schools={schools} schoolName={schoolName} t={t} language={language} />
         <PersonInvitations
           userId={userId}
           name={name}
@@ -111,64 +111,21 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
 }
 
 /** Disable account… (confirmed; the server may refuse) or, once disabled, Enable account. */
-function AccountFooter({ person, name, disabled, isSelf, t }: { person: UserResponseDto; name: string; disabled: boolean; isSelf: boolean; t: Translate }) {
-  const queryClient = useQueryClient()
-  const mutation = useUpdateUserStatus()
+function AccountFooter({ person, disabled, isSelf, t }: { person: UserResponseDto; disabled: boolean; isSelf: boolean; t: Translate }) {
   const [confirming, setConfirming] = useState(false)
-  const [refusal, setRefusal] = useState<{ text: string; tone: 'danger' | 'info' | 'warning' } | null>(null)
-  const reload = (message: string) => void onVersionConflict(queryClient, [userKeys.detail(person.userId), userKeys.lists()], message)
-
-  const disable = () => {
-    setRefusal(null)
-    mutation.mutate(
-      { userId: person.userId, status: 'inactive' },
-      {
-        onSuccess: () => {
-          toast.success(t('usersAccess.drawer.account.disabled', { name }))
-          setConfirming(false)
-        },
-        onError: (err) => {
-          const known = accountRefusal(err)
-          if (known?.tone === 'info') {
-            reload(t(known.key))
-            setConfirming(false)
-            return
-          }
-          setRefusal(known ? { text: t(known.key, { name }), tone: known.tone } : { text: readApiError(err).message, tone: 'danger' })
-        },
-      },
-    )
-  }
-
-  const enable = () =>
-    mutation.mutate(
-      { userId: person.userId, status: 'active' },
-      {
-        onSuccess: () => toast.success(t('usersAccess.drawer.account.enabled', { name })),
-        onError: (err) => (isVersionConflict(err) ? reload(t('usersAccess.drawer.refusal.versionConflict')) : toast.error(readApiError(err).message)),
-      },
-    )
+  const { enable, enablingId } = useEnableAccount(t)
 
   return (
     <div className="flex items-center justify-between gap-3 border-t border-[rgb(var(--border-secondary))] pt-4">
       <p className="text-sm text-[rgb(var(--text-secondary))]">
-        {disabled ? t('usersAccess.drawer.account.disabledNote') : isSelf ? t('usersAccess.drawer.refusal.self') : t('usersAccess.drawer.account.disableNote')}
+        {disabled ? t('usersAccess.drawer.account.disabledNote') : isSelf ? t('usersAccess.refusal.self') : t('usersAccess.drawer.account.disableNote')}
       </p>
       {disabled ? (
-        <Button variant="outline" className="flex-none" onClick={enable} isLoading={mutation.isPending}>{t('usersAccess.drawer.account.enable')}</Button>
+        <Button variant="outline" className="flex-none" onClick={() => enable(person)} isLoading={enablingId === person.userId}>{t('usersAccess.drawer.account.enable')}</Button>
       ) : (
         <Button variant="danger" className="flex-none" disabled={isSelf} onClick={() => setConfirming(true)}>{t('usersAccess.drawer.account.disable')}</Button>
       )}
-
-      {confirming && (
-        <Modal open onClose={() => setConfirming(false)} title={t('usersAccess.drawer.account.confirmTitle', { name })} description={t('usersAccess.drawer.account.confirmBody')} size="md">
-          {refusal && <InlineAlert variant={refusal.tone}>{refusal.text}</InlineAlert>}
-          <ModalFooter>
-            <Button variant="outline" onClick={() => setConfirming(false)}>{t('usersAccess.dialog.cancel')}</Button>
-            <Button variant="danger" onClick={disable} isLoading={mutation.isPending}>{t('usersAccess.drawer.account.confirmSubmit')}</Button>
-          </ModalFooter>
-        </Modal>
-      )}
+      {confirming && <DisableAccountDialog person={person} t={t} onClose={() => setConfirming(false)} />}
     </div>
   )
 }

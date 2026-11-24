@@ -1,23 +1,17 @@
 /**
- * Person drawer model: live sessions, device names, the refusals read from
- * the wire envelope, and the access timeline as readable lines.
+ * Person drawer model: live sessions, device names, and the access timeline
+ * as readable lines.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest'
 import { i18n, initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import type { SessionResponseDto, UserTimelineEntryDto } from '@aibrains/shared-types'
-import { accountRefusal, accountStatusOf, activeSessions, deviceName, roleRefusal, timelineItems } from '../person-access'
+import { accountStatusOf, activeSessions, deviceName, timelineItems } from '../person-access'
 
 const t = (key: string, values?: Record<string, unknown>) => i18n.t(`settings:${key}`, values)
 const schoolName = (id: string) => (id === 'school-hill' ? 'Hillside School' : undefined)
 const ctx = { t, language: 'en', schoolName }
-
-function refused(status: number, body: Record<string, unknown>) {
-  return Object.assign(new Error(`Request failed with status code ${status}`), {
-    response: { status, data: { statusCode: status, errorCode: 'ERROR', message: 'refused', timestamp: '2026-11-24T06:00:00.000Z', requestId: 'req-test', path: '/users/user-a', ...body } },
-  })
-}
 
 function session(extra: Partial<SessionResponseDto>): SessionResponseDto {
   return { sessionId: 's', userId: 'user-a', status: 'active', createdAt: '2026-11-20T06:00:00.000Z', expiresAt: '2026-12-20T06:00:00.000Z', ...extra }
@@ -77,26 +71,6 @@ describe('devices', () => {
     expect(deviceName({ deviceType: 'mobile' }, t)).toBe('Phone')
     expect(deviceName({ deviceType: 'toaster' }, t)).toBe('Unknown device')
     expect(deviceName(undefined, t)).toBe('Unknown device')
-  })
-})
-
-describe('refusals', () => {
-  it('maps each DELEGATION_DENIED reason, and an unknown one to the general rule', () => {
-    expect(roleRefusal(refused(403, { code: 'DELEGATION_DENIED', reason: 'TARGET_NOT_JUNIOR' }))).toEqual({ key: 'usersAccess.drawer.refusal.delegation.TARGET_NOT_JUNIOR', tone: 'warning' })
-    expect(roleRefusal(refused(403, { code: 'DELEGATION_DENIED', reason: 'SOMETHING_NEW' }))?.key).toBe('usersAccess.drawer.refusal.delegation.other')
-  })
-
-  it('reads VERSION_CONFLICT and an already-ended role as a reload', () => {
-    expect(roleRefusal(refused(409, { code: 'VERSION_CONFLICT' }))).toEqual({ key: 'usersAccess.drawer.refusal.versionConflict', tone: 'info' })
-    expect(roleRefusal(refused(404, {}))).toEqual({ key: 'usersAccess.drawer.refusal.roleGone', tone: 'info' })
-    expect(roleRefusal(refused(500, {}))).toBeNull()
-  })
-
-  it('maps the account refusals', () => {
-    expect(accountRefusal(refused(409, { code: 'LAST_TENANT_ADMIN' }))?.key).toBe('usersAccess.drawer.refusal.lastTenantAdmin')
-    expect(accountRefusal(refused(409, { code: 'SELF_DEACTIVATION_FORBIDDEN' }))?.key).toBe('usersAccess.drawer.refusal.self')
-    expect(accountRefusal(refused(409, { code: 'VERSION_CONFLICT' }))?.tone).toBe('info')
-    expect(accountRefusal(refused(409, { code: 'EMAIL_IN_USE' }))).toBeNull()
   })
 })
 

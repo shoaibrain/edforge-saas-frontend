@@ -26,6 +26,7 @@ export function PersonAccess({
   person,
   name,
   isSelf,
+  disabled,
   schools,
   schoolName,
   t,
@@ -34,6 +35,8 @@ export function PersonAccess({
   person: UserResponseDto
   name: string
   isSelf: boolean
+  /** The server keeps a disabled account's global role as it is. */
+  disabled: boolean
   schools: readonly { id: string; name: string }[]
   schoolName: SchoolNameOf
   t: Translate
@@ -101,7 +104,7 @@ export function PersonAccess({
             <span className="text-xs text-[rgb(var(--text-secondary))]">{t('usersAccess.col.globalRole')}</span>
             <span className="text-sm font-medium text-[rgb(var(--text-primary))]">{t(`usersAccess.globalRole.${person.globalRole}`)}</span>
           </span>
-          <Button variant="outline" size="sm" disabled={isSelf} onClick={() => setDialog({ kind: 'global' })} aria-label={t('usersAccess.drawer.changeGlobalRole')}>
+          <Button variant="outline" size="sm" disabled={isSelf || disabled} onClick={() => setDialog({ kind: 'global' })} aria-label={t('usersAccess.drawer.changeGlobalRole')}>
             {t('usersAccess.drawer.change')}
           </Button>
         </div>
@@ -117,9 +120,9 @@ export function PersonAccess({
       </div>
 
       {dialog?.kind === 'global' && <ChangeRoleModal user={person} t={t} onClose={close} />}
-      {dialog?.kind === 'add' && <AddSchoolRoleDialog userId={person.userId} name={name} held={assignments} schools={schools} t={t} onClose={close} />}
-      {dialog?.kind === 'change' && <ChangeSchoolRoleDialog userId={person.userId} name={name} assignment={dialog.assignment} schoolName={schoolName} t={t} onClose={close} />}
-      {dialog?.kind === 'end' && <EndSchoolRoleDialog userId={person.userId} name={name} assignment={dialog.assignment} schoolName={schoolName} t={t} onClose={close} />}
+      {dialog?.kind === 'add' && <AddSchoolRoleDialog person={person} name={name} held={assignments} schools={schools} t={t} onClose={close} />}
+      {dialog?.kind === 'change' && <ChangeSchoolRoleDialog person={person} name={name} assignment={dialog.assignment} schoolName={schoolName} t={t} onClose={close} />}
+      {dialog?.kind === 'end' && <EndSchoolRoleDialog person={person} name={name} assignment={dialog.assignment} schoolName={schoolName} t={t} onClose={close} />}
     </QuickLookBlock>
   )
 }

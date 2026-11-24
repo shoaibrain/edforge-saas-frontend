@@ -1,12 +1,10 @@
 /**
  * The Users & Access person drawer: which school roles can be given, which
- * sessions are live, the refusals in plain words, and the access timeline as
- * readable lines.
+ * sessions are live, and the access timeline as readable lines.
  */
 
-import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { isVersionConflict, type ActivityItem, type ActivityTone } from '@edforge/ui'
+import type { ActivityItem, ActivityTone } from '@edforge/ui'
 import type { AbacSchoolRole, AccountStatus, SessionResponseDto, UserTimelineEntryDto } from '@aibrains/shared-types'
 import type { UserResponseDto } from '../services/users.service'
 import type { SchoolNameOf, Translate } from './users-access'
@@ -33,35 +31,6 @@ export function deviceName(info: { deviceType?: string; browser?: string; os?: s
   if (info?.browser && info.os) return t('usersAccess.drawer.devices.on', { browser: info.browser, os: info.os })
   const type = info?.deviceType && DEVICE_TYPES.includes(info.deviceType) ? info.deviceType : 'unknown'
   return info?.browser || info?.os || t(`usersAccess.drawer.devices.type.${type}`)
-}
-
-// ============================================================================
-// REFUSALS
-// ============================================================================
-
-const DELEGATION_REASONS = ['SELF_MUTATION', 'TARGET_NOT_JUNIOR', 'ASSIGNER_NOT_ACTIVE', 'REACTIVATION_ADMIN_ONLY', 'OVERRIDES_ADMIN_ONLY']
-
-export type Refusal = { key: string; tone: 'danger' | 'warning' | 'info' }
-
-/** A school-role write refused by the server, as a copy key; null for an error to show as is. */
-export function roleRefusal(err: unknown): Refusal | null {
-  const { code, status, payload } = readApiError(err)
-  if (code === 'DELEGATION_DENIED') {
-    const reason = typeof payload.reason === 'string' && DELEGATION_REASONS.includes(payload.reason) ? payload.reason : 'other'
-    return { key: `usersAccess.drawer.refusal.delegation.${reason}`, tone: 'warning' }
-  }
-  if (isVersionConflict(err)) return { key: 'usersAccess.drawer.refusal.versionConflict', tone: 'info' }
-  if (status === 404) return { key: 'usersAccess.drawer.refusal.roleGone', tone: 'info' }
-  return null
-}
-
-/** Disabling an account refused by the server, as a copy key; null for an error to show as is. */
-export function accountRefusal(err: unknown): Refusal | null {
-  const { code } = readApiError(err)
-  if (code === 'LAST_TENANT_ADMIN') return { key: 'usersAccess.drawer.refusal.lastTenantAdmin', tone: 'danger' }
-  if (code === 'SELF_DEACTIVATION_FORBIDDEN') return { key: 'usersAccess.drawer.refusal.self', tone: 'danger' }
-  if (isVersionConflict(err)) return { key: 'usersAccess.drawer.refusal.versionConflict', tone: 'info' }
-  return null
 }
 
 // ============================================================================

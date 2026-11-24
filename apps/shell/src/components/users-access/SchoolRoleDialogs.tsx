@@ -1,52 +1,36 @@
 /**
  * The drawer's school-role dialogs: add a role at a school, change the
  * school's most senior role, and end every role at a school with a reason.
- * Refusals show in place; a stale read reloads the person instead.
+ * Refusals show in place; a stale read or an already-ended role reloads the
+ * person instead.
  */
 
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { AbacSchoolRole, RoleAssignmentResponseDto } from '@aibrains/shared-types'
-import { readApiError } from '@edforge/api-client/errors'
-import { Button, Field, InlineAlert, Modal, ModalFooter, Select, Textarea, onVersionConflict } from '@edforge/ui'
-import { useAssignSchoolRole, useChangeSchoolRole, useEndSchoolRole, userKeys } from '@/hooks/useUsers'
-import { STAFF_SCHOOL_ROLES, roleRefusal, type Refusal } from '@/lib/person-access'
+import { Button, Field, Modal, ModalFooter, Select, Textarea } from '@edforge/ui'
+import { useAssignSchoolRole, useChangeSchoolRole, useEndSchoolRole } from '@/hooks/useUsers'
+import { STAFF_SCHOOL_ROLES } from '@/lib/person-access'
 import type { SchoolNameOf, Translate } from '@/lib/users-access'
+import type { UserResponseDto } from '@/services/users.service'
+import { useAccessRefusal } from './useAccountWrites'
 
-interface Shown {
-  text: string
-  tone: Refusal['tone'] | 'danger'
-}
+type Person = Pick<UserResponseDto, 'userId' | 'firstName' | 'lastName' | 'email'>
 
-/** What a refused write shows: a stale read or an already-ended role reloads the person and closes the dialog. */
-function useRefusal(userId: string, t: Translate, onClose: () => void) {
-  const queryClient = useQueryClient()
-  const [shown, setShown] = useState<Shown | null>(null)
-  const fail = (err: unknown) => {
-    const refusal = roleRefusal(err)
-    if (refusal?.tone === 'info') {
-      void onVersionConflict(queryClient, [userKeys.detail(userId), userKeys.lists()], t(refusal.key))
-      onClose()
-      return
-    }
-    setShown(refusal ? { text: t(refusal.key), tone: refusal.tone } : { text: readApiError(err).message, tone: 'danger' })
-  }
-  const alert = shown && <InlineAlert variant={shown.tone}>{shown.text}</InlineAlert>
-  return { fail, alert, clear: () => setShown(null) }
-}
+const useRoleRefusal = (person: Person, t: Translate, onClose: () => void) =>
+  useAccessRefusal({ person, t, onReloaded: onClose, goneKey: 'usersAccess.drawer.refusal.roleGone' })
 
 const roleOptions = (roles: readonly AbacSchoolRole[], t: Translate) => roles.map((r) => ({ value: r, label: t(`usersAccess.schoolRole.${r}`) }))
 
 export function AddSchoolRoleDialog({
-  userId,
+  person,
   name,
   held,
   schools,
   t,
   onClose,
 }: {
-  userId: string
+  person: Person
   name: string
   /** Live roles per school, so a role already held is not offered again. */
   held: readonly RoleAssignmentResponseDto[]
@@ -57,7 +41,7 @@ export function AddSchoolRoleDialog({
   const [schoolId, setSchoolId] = useState<string | null>(schools.length === 1 ? schools[0].id : null)
   const [role, setRole] = useState<AbacSchoolRole | null>(null)
   const mutation = useAssignSchoolRole()
-  const { fail, alert, clear } = useRefusal(userId, t, onClose)
+  const { fail, alert, clear } = useRoleRefusal(person, t, onClose)
   const heldHere = held.find((r) => r.schoolId === schoolId)?.roles ?? []
   const available = STAFF_SCHOOL_ROLES.filter((r) => !heldHere.includes(r))
   const school = schools.find((s) => s.id === schoolId)
@@ -66,7 +50,7 @@ export function AddSchoolRoleDialog({
     if (!schoolId || !role || !school) return
     clear()
     mutation.mutate(
-      { userId, schoolId, role },
+      { userId: person.userId, schoolId, role },
       {
         onSuccess: () => {
           toast.success(t('usersAccess.drawer.roles.added', { name, role: t(`usersAccess.schoolRole.${role}`), school: school.name }))
@@ -112,14 +96,14 @@ export function AddSchoolRoleDialog({
 }
 
 export function ChangeSchoolRoleDialog({
-  userId,
+  person,
   name,
   assignment,
   schoolName,
   t,
   onClose,
 }: {
-  userId: string
+  person: Person
   name: string
   assignment: RoleAssignmentResponseDto
   schoolName: SchoolNameOf
@@ -128,7 +112,7 @@ export function ChangeSchoolRoleDialog({
 }) {
   const [role, setRole] = useState<AbacSchoolRole | null>(null)
   const mutation = useChangeSchoolRole()
-  const { fail, alert, clear } = useRefusal(userId, t, onClose)
+  const { fail, alert, clear } = useRoleRefusal(person, t, onClose)
   const school = schoolName(assignment.schoolId) ?? t('usersAccess.chip.otherSchool')
   const roles = assignment.roles ?? [assignment.role]
   const others = roles.filter((r) => r !== assignment.role)
@@ -138,7 +122,7 @@ export function ChangeSchoolRoleDialog({
     if (!role) return
     clear()
     mutation.mutate(
-      { userId, schoolId: assignment.schoolId, newRole: role },
+      { userId: person.userId, schoolId: assignment.schoolId, newRole: role },
       {
         onSuccess: () => {
           toast.success(t('usersAccess.drawer.roles.changed', { name, role: t(`usersAccess.schoolRole.${role}`), school }))
@@ -179,14 +163,14 @@ export function ChangeSchoolRoleDialog({
 const REASON_MAX = 500
 
 export function EndSchoolRoleDialog({
-  userId,
+  person,
   name,
   assignment,
   schoolName,
   t,
   onClose,
 }: {
-  userId: string
+  person: Person
   name: string
   assignment: RoleAssignmentResponseDto
   schoolName: SchoolNameOf
@@ -195,7 +179,7 @@ export function EndSchoolRoleDialog({
 }) {
   const [reason, setReason] = useState('')
   const mutation = useEndSchoolRole()
-  const { fail, alert, clear } = useRefusal(userId, t, onClose)
+  const { fail, alert, clear } = useRoleRefusal(person, t, onClose)
   const school = schoolName(assignment.schoolId) ?? t('usersAccess.chip.otherSchool')
   const roles = (assignment.roles ?? [assignment.role]).map((r) => t(`usersAccess.schoolRole.${r}`)).join(', ')
   const why = reason.trim()
@@ -204,7 +188,7 @@ export function EndSchoolRoleDialog({
     if (!why) return
     clear()
     mutation.mutate(
-      { userId, schoolId: assignment.schoolId, reason: why },
+      { userId: person.userId, schoolId: assignment.schoolId, reason: why },
       {
         onSuccess: () => {
           toast.success(t('usersAccess.drawer.roles.ended', { name, school }))

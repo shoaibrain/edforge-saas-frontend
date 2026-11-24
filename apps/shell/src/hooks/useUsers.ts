@@ -6,15 +6,12 @@
  */
 
 import { useEffect } from 'react'
-import { readApiError } from '@edforge/api-client'
-import { i18n } from '@edforge/i18n'
 import {
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import type { AbacSchoolRole } from '@aibrains/shared-types'
 import type { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import {
@@ -192,23 +189,18 @@ export function useSendInvitation() {
   })
 }
 
+/** Toasts are the caller's: the answer's `sessionsRevoked` says whether the person was signed out. */
 export function useChangeGlobalRole() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: ({ userId, newRole }: { userId: string; newRole: GlobalRole }) =>
       changeGlobalRole(userId, newRole),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: userKeys.all })
-      toast.success(i18n.t(data.sessionsRevoked > 0 ? 'settings:people.role.changedSignedOut' : 'settings:people.role.changed'))
-    },
-    onError: (error: unknown) => {
-      toast.error(readApiError(error).message)
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
   })
 }
 
-/** Toasts are the caller's: the drawer shows its refusals in place. */
+/** Disable (`inactive`) or Enable (`active`). Toasts are the caller's: refusals show in place. */
 export function useUpdateUserStatus() {
   const queryClient = useQueryClient()
 
@@ -255,17 +247,12 @@ export function useRevokeUserSessions() {
   })
 }
 
+/** Toasts are the caller's: refusals show in place. */
 export function useDeleteUser() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (userId: string) => deleteUser(userId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: userKeys.all })
-      toast.success(i18n.t('settings:usersAccess.toast.deleted'))
-    },
-    onError: (error: unknown) => {
-      toast.error(readApiError(error).message)
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
   })
 }

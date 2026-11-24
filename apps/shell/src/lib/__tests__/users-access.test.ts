@@ -1,21 +1,26 @@
 /**
  * Users & Access model: the interim pulse-band count rule (full, capped,
- * partial), the URL filters sent as GET /users params, each account's note,
- * the school-role chips, the two invitation refusals read from the wire envelope,
- * and how POST /users is refused and when a new invite ends.
+ * partial), the URL filters sent as GET /users params, each account's note
+ * and row actions, the school-role chips, every refusal read from the wire
+ * envelope, who a bulk change applies to, and how POST /users is refused and
+ * when a new invite ends.
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
+import { i18n, initI18n } from '@edforge/i18n'
 import {
   COUNT_PARAMS,
+  accessRefusal,
   accountCensus,
   accountNote,
+  bulkEligible,
   hasFilters,
   inviteActionOf,
   inviteExpiresAt,
   inviteFailure,
-  inviteRefusal,
   listParamsOf,
+  neverSignedIn,
   roleChips,
+  rowActionsOf,
   validateAccessSearch,
 } from '../users-access'
 import type { UserListItem } from '../../services/users.service'
@@ -160,23 +165,96 @@ describe('school-role chips', () => {
   })
 })
 
-describe('invitation refusals (wire envelope)', () => {
-  const wire = (code: string) => ({
-    message: 'Request failed with status code 409',
+describe('row actions', () => {
+  const actions = (status: AccountStatus, extra: Partial<UserListItem> = {}, isSelf = false) =>
+    rowActionsOf(person(status, extra), isSelf).map((a) => (a.disabled ? `${a.action} (off)` : a.action))
+
+  it('an active account: Change role and Disable, never Delete', () => {
+    expect(actions('active', { lastLoginAt: '2026-11-20T06:00:00.000Z' })).toEqual(['changeRole', 'disable'])
+  })
+
+  it('an account that never signed in, invited or expired, can also be deleted', () => {
+    expect(actions('invited')).toEqual(['changeRole', 'disable', 'delete'])
+    expect(actions('expired')).toEqual(['changeRole', 'disable', 'delete'])
+  })
+
+  it('a disabled account: Enable, and its role stays as it is', () => {
+    expect(actions('disabled')).toEqual(['changeRole (off)', 'enable'])
+  })
+
+  it('your own account: nothing to change or disable', () => {
+    expect(actions('active', { lastLoginAt: '2026-11-20T06:00:00.000Z' }, true)).toEqual(['changeRole (off)', 'disable (off)'])
+  })
+
+  it('never signed in means no sign-in on record and still waiting on the invite', () => {
+    expect(neverSignedIn(person('invited'))).toBe(true)
+    expect(neverSignedIn(person('expired'))).toBe(true)
+    expect(neverSignedIn(person('invited', { lastLoginAt: '2026-11-20T06:00:00.000Z' }))).toBe(false)
+    expect(neverSignedIn(person('active'))).toBe(false)
+    expect(neverSignedIn(person('disabled'))).toBe(false)
+  })
+})
+
+describe('refusals in plain words (wire envelope)', () => {
+  const t = (key: string, values?: Record<string, unknown>) => i18n.t(`settings:${key}`, values)
+  const wire = (status: number, code: string, extra: Record<string, unknown> = {}) => ({
+    message: `Request failed with status code ${status}`,
     response: {
-      status: 409,
-      data: { statusCode: 409, errorCode: 'CONFLICT', code, message: 'refused', timestamp: '2026-11-23T06:00:00.000Z', requestId: 'req-test', path: '/users/user-test/invitations' },
+      status,
+      data: { statusCode: status, errorCode: status === 403 ? 'FORBIDDEN' : 'CONFLICT', code, message: 'refused', timestamp: '2026-11-24T06:00:00.000Z', requestId: 'req-test', path: '/users/user-test', ...extra },
     },
   })
 
-  it('maps ACCOUNT_ALREADY_ACTIVE and ACCOUNT_DISABLED from `code`', () => {
-    expect(inviteRefusal(wire('ACCOUNT_ALREADY_ACTIVE'))).toBe('alreadyActive')
-    expect(inviteRefusal(wire('ACCOUNT_DISABLED'))).toBe('disabled')
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
   })
 
-  it('ignores errorCode and any other code', () => {
-    expect(inviteRefusal(wire('VERSION_CONFLICT'))).toBeNull()
-    expect(inviteRefusal({ response: { status: 409, data: { statusCode: 409, errorCode: 'ACCOUNT_DISABLED' } } })).toBeNull()
+  it('names the person where the words need them, with the tone of each', () => {
+    const cases: [string, number, string, string][] = [
+      ['LAST_TENANT_ADMIN', 409, 'danger', 'Kiran is the only tenant admin who can sign in. Make someone else a tenant admin first.'],
+      ['SELF_DEACTIVATION_FORBIDDEN', 409, 'danger', "You can't disable or demote your own account. Ask another tenant admin to do it."],
+      ['EMAIL_IN_USE', 409, 'danger', 'This email already has an account. Find the person in the list instead.'],
+      ['ACCOUNT_ALREADY_ACTIVE', 409, 'warning', 'Kiran has already signed in, so there is no invite to resend.'],
+      ['ACCOUNT_DISABLED', 409, 'warning', "Kiran's account is disabled. Enable it before sending a new invite."],
+      ['DELEGATION_DENIED', 403, 'warning', 'A principal can give only junior roles, and only at their own school.'],
+      ['VERSION_CONFLICT', 409, 'info', 'Someone changed this person a moment ago. We reloaded their details; check and try again.'],
+    ]
+    for (const [code, status, tone, text] of cases) {
+      expect(accessRefusal(wire(status, code), t, 'Kiran')).toEqual({ code, tone, text })
+    }
+  })
+
+  it('says why a delegation was refused when the server gives a known reason', () => {
+    expect(accessRefusal(wire(403, 'DELEGATION_DENIED', { reason: 'TARGET_NOT_JUNIOR' }), t)?.text).toBe(
+      'They hold a role at or above yours at this school, so only a tenant admin can change it.',
+    )
+    expect(accessRefusal(wire(403, 'DELEGATION_DENIED', { reason: 'SOMETHING_NEW' }), t)?.text).toBe('A principal can give only junior roles, and only at their own school.')
+  })
+
+  it('reads `code`, never errorCode, and leaves anything else to show as is', () => {
+    expect(accessRefusal({ response: { status: 409, data: { statusCode: 409, errorCode: 'LAST_TENANT_ADMIN' } } }, t)).toBeNull()
+    expect(accessRefusal(wire(400, 'TEMPORARY_PASSWORD_NOT_ALLOWED'), t)).toBeNull()
+    expect(accessRefusal(new Error('Network Error'), t)).toBeNull()
+  })
+})
+
+describe('who a bulk change applies to', () => {
+  const me = person('active', { userId: 'user-me' })
+  const off = person('disabled')
+  const admin = person('invited', { globalRole: 'TenantAdmin' })
+  const standard = person('expired')
+  const reasons = (r: ReturnType<typeof bulkEligible>) => r.skipped.map((s) => `${s.user.userId}:${s.reason}`)
+
+  it('a role change leaves out you, disabled accounts and whoever already holds the role', () => {
+    const r = bulkEligible([me, off, admin, standard], 'user-me', 'TenantAdmin')
+    expect(r.eligible.map((u) => u.userId)).toEqual(['user-expired'])
+    expect(reasons(r)).toEqual(['user-me:self', 'user-disabled:disabled', 'user-invited:sameRole'])
+  })
+
+  it('disabling leaves out you and accounts already disabled', () => {
+    const r = bulkEligible([me, off, admin, standard], 'user-me', 'disable')
+    expect(r.eligible.map((u) => u.userId)).toEqual(['user-invited', 'user-expired'])
+    expect(reasons(r)).toEqual(['user-me:self', 'user-disabled:disabled'])
   })
 })
 
@@ -189,8 +267,7 @@ describe('invite a person: POST /users refusals (wire envelope)', () => {
     },
   })
 
-  it('maps EMAIL_IN_USE and both idempotency refusals from `code`', () => {
-    expect(inviteFailure(wire(409, 'EMAIL_IN_USE'))).toEqual({ kind: 'emailInUse' })
+  it('maps both idempotency refusals from `code`', () => {
     expect(inviteFailure(wire(400, 'INVALID_IDEMPOTENCY_KEY'))).toEqual({ kind: 'keyInvalid' })
     expect(inviteFailure(wire(409, 'IDEMPOTENCY_KEY_REUSE_WITH_DIFFERENT_BODY'))).toEqual({ kind: 'keyReused' })
   })

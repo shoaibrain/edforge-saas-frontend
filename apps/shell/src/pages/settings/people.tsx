@@ -2,17 +2,17 @@
  * Users & Access (/settings/access): a pulse band of account totals, the
  * filters (sent to `GET /users` and kept in the URL), then every person as a
  * list or as cards, with Resend or New invite on rows still waiting
- * to sign in. A row or card opens the person's drawer (`?person=<id>`);
- * Invite a person creates an account and opens its drawer.
+ * to sign in, and "More actions" (Change role, Disable or Enable, Delete for
+ * an account that never signed in). A row or card opens the person's drawer
+ * (`?person=<id>`); Invite a person creates an account and opens its drawer.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download, LayoutGrid, List, Mail, MailWarning, Search, ShieldAlert, ShieldX, UserCheck, UserCog, UserPlus, UserX, Users } from 'lucide-react'
+import { Download, LayoutGrid, List, Mail, MailWarning, Search, ShieldX, UserCheck, UserCog, UserPlus, UserX, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import type { AccountStatus } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
-import { readApiError } from '@edforge/api-client/errors'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import {
@@ -33,13 +33,13 @@ import {
 } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import type { GlobalRole } from '@edforge/types'
-import { BulkChangeUserRoleModal } from '@/components/people/BulkChangeUserRoleModal'
-import { BulkSuspendUsersModal } from '@/components/people/BulkSuspendUsersModal'
+import { BulkChangeRoleDialog, BulkDisableDialog } from '@/components/users-access/BulkAccessDialogs'
 import { InvitePersonDialog } from '@/components/users-access/InvitePersonDialog'
 import { PeopleCards, PeopleList } from '@/components/users-access/PeopleViews'
-import { PersonActions, type AccountAction } from '@/components/users-access/PersonParts'
+import { PersonActions } from '@/components/users-access/PersonParts'
 import { PersonDrawer } from '@/components/users-access/PersonDrawer'
-import { ChangeRoleModal, ConfirmActionModal } from '@/components/users-access/UserAccountDialogs'
+import { ChangeRoleModal, DeleteAccountDialog, DisableAccountDialog } from '@/components/users-access/UserAccountDialogs'
+import { useEnableAccount, useRefusalToast } from '@/components/users-access/useAccountWrites'
 import { useAccountCensus, useSendInvitation, useUsers } from '@/hooks/useUsers'
 import { useShell } from '@/lib/shell-context'
 import {
@@ -48,13 +48,13 @@ import {
   GLOBAL_ROLES,
   LIST_PAGE_LIMIT,
   hasFilters,
-  inviteRefusal,
   listParamsOf,
   personName,
   roleChipText,
   roleChips,
   type AccessSearch,
   type AccountCounts,
+  type RowAction,
   type Translate,
 } from '@/lib/users-access'
 import type { UserListItem, UserResponseDto } from '@/services/users.service'
@@ -111,15 +111,11 @@ export default function PeopleSettingsPage() {
   }, [schools])
 
   const invite = useSendInvitation()
+  const showRefusal = useRefusalToast(t)
   const sendInvite = (target: Pick<UserResponseDto, 'userId' | 'firstName' | 'lastName' | 'email'>) => {
-    const name = personName(target)
     invite.mutateAsync(target.userId).then(
-      (result) => toast.success(t('usersAccess.invite.sent', { name, date: formatSchoolDate(result.invitation.expiresAt, 'medium', { language }) })),
-      (err: unknown) => {
-        const refusal = inviteRefusal(err)
-        if (refusal) toast.warning(t(`usersAccess.invite.${refusal}`, { name: target.firstName || name }))
-        else toast.error(readApiError(err).message)
-      },
+      (result) => toast.success(t('usersAccess.invite.sent', { name: personName(target), date: formatSchoolDate(result.invitation.expiresAt, 'medium', { language }) })),
+      (err: unknown) => showRefusal(err, target),
     )
   }
   const sendingId = invite.isPending ? invite.variables : undefined
@@ -127,35 +123,38 @@ export default function PeopleSettingsPage() {
   const [inviting, setInviting] = useState(false)
   const [inviteKeys] = useState(() => new IdempotencyKeys())
 
-  const [roleTarget, setRoleTarget] = useState<UserListItem | null>(null)
-  const [confirm, setConfirm] = useState<{ user: UserListItem; action: AccountAction } | null>(null)
+  const [rowDialog, setRowDialog] = useState<{ user: UserListItem; action: Exclude<RowAction, 'enable'> } | null>(null)
+  const { enable } = useEnableAccount(t)
+  const onRowAction = (target: UserListItem, action: RowAction) => {
+    if (action === 'enable') enable(target)
+    else setRowDialog({ user: target, action })
+  }
 
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
-  const [bulkRoleTarget, setBulkRoleTarget] = useState<UserListItem[] | null>(null)
-  const [bulkSuspendTarget, setBulkSuspendTarget] = useState<UserListItem[] | null>(null)
+  const [bulk, setBulk] = useState<{ action: 'changeRole' | 'disable'; users: UserListItem[] } | null>(null)
   const currentUserId = user?.id ?? ''
   const selectedUsers = useMemo(() => users.filter((u) => selected.has(u.userId)), [users, selected])
 
+  // Each dialog gets the whole selection, so it can say who is left out and why.
   const selectionActions = useMemo<SelectionAction[]>(() => {
-    const byId = new Map(selectedUsers.map((u) => [u.userId, u]))
-    const rowsFor = (ids: string[]) => ids.map((id) => byId.get(id)).filter((u): u is UserListItem => !!u)
+    const changeable = selectedUsers.filter((u) => u.userId !== currentUserId && u.accountStatus !== 'disabled').map((u) => u.userId)
     return [
       {
         id: 'change-role',
-        label: t('people.selection.changeRole'),
+        label: t('usersAccess.selection.changeRole'),
         icon: <UserCog className="h-3.5 w-3.5" />,
-        applicableIds: selectedUsers.filter((u) => u.userId !== currentUserId).map((u) => u.userId),
-        disabledReason: t('people.selection.noneEligibleRole'),
-        onAction: (ids) => setBulkRoleTarget(rowsFor(ids)),
+        applicableIds: changeable,
+        disabledReason: t('usersAccess.selection.noneForRole'),
+        onAction: () => setBulk({ action: 'changeRole', users: selectedUsers }),
       },
       {
-        id: 'suspend',
-        label: t('people.selection.suspend'),
-        icon: <ShieldAlert className="h-3.5 w-3.5" />,
+        id: 'disable',
+        label: t('usersAccess.selection.disable'),
+        icon: <UserX className="h-3.5 w-3.5" />,
         danger: true,
-        applicableIds: selectedUsers.filter((u) => u.userId !== currentUserId && u.status !== 'suspended').map((u) => u.userId),
-        disabledReason: t('people.selection.noneSuspendable'),
-        onAction: (ids) => setBulkSuspendTarget(rowsFor(ids)),
+        applicableIds: changeable,
+        disabledReason: t('usersAccess.selection.noneToDisable'),
+        onAction: () => setBulk({ action: 'disable', users: selectedUsers }),
       },
     ]
   }, [selectedUsers, currentUserId, t])
@@ -231,8 +230,7 @@ export default function PeopleSettingsPage() {
       sending={sendingId === u.userId}
       t={t}
       onInvite={sendInvite}
-      onChangeRole={setRoleTarget}
-      onAccountAction={(target, action) => setConfirm({ user: target, action })}
+      onAction={onRowAction}
     />
   )
   const openId = search.person
@@ -432,23 +430,16 @@ export default function PeopleSettingsPage() {
           }}
         />
       )}
-      {roleTarget && <ChangeRoleModal user={roleTarget} t={t} onClose={() => setRoleTarget(null)} />}
-      {confirm && <ConfirmActionModal user={confirm.user} action={confirm.action} t={t} onClose={() => setConfirm(null)} />}
+      {rowDialog?.action === 'changeRole' && <ChangeRoleModal user={rowDialog.user} t={t} onClose={() => setRowDialog(null)} />}
+      {rowDialog?.action === 'disable' && <DisableAccountDialog person={rowDialog.user} t={t} onClose={() => setRowDialog(null)} />}
+      {rowDialog?.action === 'delete' && <DeleteAccountDialog person={rowDialog.user} t={t} onClose={() => setRowDialog(null)} />}
 
-      <BulkChangeUserRoleModal
-        open={!!bulkRoleTarget}
-        users={bulkRoleTarget ?? []}
-        currentUserId={currentUserId}
-        onClose={() => setBulkRoleTarget(null)}
-        onComplete={() => setSelected(new Set())}
-      />
-      <BulkSuspendUsersModal
-        open={!!bulkSuspendTarget}
-        users={bulkSuspendTarget ?? []}
-        currentUserId={currentUserId}
-        onClose={() => setBulkSuspendTarget(null)}
-        onComplete={() => setSelected(new Set())}
-      />
+      {bulk?.action === 'changeRole' && (
+        <BulkChangeRoleDialog users={bulk.users} currentUserId={currentUserId} t={t} onClose={() => setBulk(null)} onDone={() => setSelected(new Set())} />
+      )}
+      {bulk?.action === 'disable' && (
+        <BulkDisableDialog users={bulk.users} currentUserId={currentUserId} t={t} onClose={() => setBulk(null)} onDone={() => setSelected(new Set())} />
+      )}
     </PageShell>
   )
 }

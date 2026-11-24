@@ -57,7 +57,7 @@ export function PersonInvitations({
   const invites = useUserInvitations(userId)
   const action = inviteActionOf(status)
   const items = invites.data?.items ?? []
-  const why = status === 'active' ? t('usersAccess.drawer.invite.alreadyIn', { name: firstName }) : status === 'disabled' ? t('usersAccess.invite.disabled', { name: firstName }) : null
+  const why = status === 'active' ? t('usersAccess.refusal.alreadyActive', { name: firstName }) : status === 'disabled' ? t('usersAccess.refusal.disabled', { name: firstName }) : null
 
   return (
     <QuickLookBlock
