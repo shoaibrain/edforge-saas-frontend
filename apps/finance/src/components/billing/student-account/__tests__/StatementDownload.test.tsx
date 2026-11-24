@@ -83,7 +83,7 @@ describe('StatementDownload', () => {
     expect(chip('thisMonth').getAttribute('aria-checked')).toBe('true')
     expect(document.activeElement).toBe(chip('thisMonth'))
     expect(screen.getByText('November 2026')).toBeTruthy()
-    expect(chip('lastMonth').getAttribute('title')).toBe('10/01/2026 – 10/31/2026 · October 2026')
+    expect(chip('lastMonth').getAttribute('title')).toBe('Oct 1, 2026 – Oct 31, 2026 · October 2026')
   })
 
   it("downloads the chosen period's statement", () => {

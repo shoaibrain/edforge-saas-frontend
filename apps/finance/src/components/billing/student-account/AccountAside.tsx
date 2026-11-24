@@ -10,7 +10,8 @@ import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { StudentAccount } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
+import { formatSchoolDate } from '@edforge/date-utils'
+import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { AccountAgreementCard } from './AccountAgreementCard'
@@ -55,7 +56,7 @@ export function AccountAside({
   format: (amount: number) => string
   family?: FamilySummaryResponse | null
 }) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const settled = previous ? Math.max(0, previous.amount - previous.remaining) : 0
   const settledPct = previous && previous.amount > 0 ? Math.min(100, (settled / previous.amount) * 100) : 0
 
@@ -132,8 +133,8 @@ export function AccountAside({
 
       <Card title={t('studentAccount.aside.account')}>
         <dl>
-          <Kv label={t('studentAccount.aside.opened')}>{formatDate(account.createdAt, settings)}</Kv>
-          <Kv label={t('studentAccount.aside.updated')}>{formatDate(account.updatedAt, settings)}</Kv>
+          <Kv label={t('studentAccount.aside.opened')}>{formatSchoolDate(account.createdAt, 'medium', schoolDateOptions(settings, i18n.language))}</Kv>
+          <Kv label={t('studentAccount.aside.updated')}>{formatSchoolDate(account.updatedAt, 'medium', schoolDateOptions(settings, i18n.language))}</Kv>
           <Kv label={t('studentAccount.aside.accountId')}>
             <UuidBadge value={account.id} />
           </Kv>
