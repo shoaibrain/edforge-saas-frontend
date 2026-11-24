@@ -19,16 +19,6 @@ export interface AcademicsOverviewResponse {
     byStatus: Record<string, number>
   }
   activeSectionsCount: number
-  attendance: {
-    date: string
-    totalStudents: number
-    totalRecorded: number
-    present: number
-    absent: number
-    late: number
-    excused: number
-    attendanceRate: number
-  } | null
 }
 
 export interface AttendanceAlertItem {
@@ -86,7 +76,7 @@ export async function getAcademicsOverview(
   })
 }
 
-// ── Fallback endpoints (used when unified /dashboard/overview fails) ──────
+// ── Fallback for the enrolled count (same server count as the overview) ──
 
 export interface EnrollmentSummaryResponse {
   totalEnrolled: number
@@ -101,16 +91,6 @@ export async function getEnrollmentSummary(
   return apiGet<EnrollmentSummaryResponse>(
     `/academics/schools/${schoolId}/years/${academicYearId}/enrollments/summary`,
   )
-}
-
-export async function getAttendanceSummaryForDate(
-  schoolId: string,
-  date: string,
-): Promise<DailyAttendanceSummary> {
-  return apiGet<DailyAttendanceSummary>('/academics/attendance/summary', {
-    schoolId,
-    date,
-  })
 }
 
 // ── Alert & Trend endpoints ─────────────────────────────────────────────
@@ -176,16 +156,16 @@ export interface SectionCompletionItem {
 }
 
 export interface AttendanceOverviewResponse {
-  schoolId: string
-  date: string
-  totalStudents: number
-  totalRecorded: number
-  attendanceRate: number
+  todaySummary: DailyAttendanceSummary
   sectionCompletion: {
     totalSections: number
     sectionsWithAttendance: number
     sections: SectionCompletionItem[]
+    /** The classroom reads failed: the counts are unknown, not zero. */
+    unavailable?: true
   }
+  /** From the school calendar; absent when the calendar can't be read. */
+  isInstructionalDay?: boolean
 }
 
 export async function getAttendanceOverview(

@@ -38,18 +38,14 @@ vi.mock('@edforge/i18n', () => ({
     t: (key: string, params?: Record<string, unknown>) => {
       const translations: Record<string, string> = {
         'homeV2.selectSchool': 'Select a school',
-        'homeV2.kpi.studentsEnrolled': 'Students enrolled',
-        'homeV2.kpi.activeSections': 'Active sections',
+        'homeV2.kpi.enrolledThisYear': 'Enrolled this year',
+        'homeV2.kpi.activeClassrooms': 'Active classrooms',
         'homeV2.kpi.todaysAttendance': "Today's attendance",
-        'homeV2.kpi.outstandingFees': 'Outstanding fees',
-        'homeV2.kpi.thisAcademicYear': 'This academic year',
-        'homeV2.kpi.activeClasses': 'Active classes',
+        'homeV2.kpi.owedNow': 'Owed now',
         'homeV2.kpi.belowThreshold': 'Below threshold',
         'homeV2.kpi.critical': 'Critical',
         'homeV2.kpi.aboveTarget': `+${params?.diff ?? 0} above target`,
-        'homeV2.kpi.overdue': `Overdue ${params?.amount ?? ''}`,
         'homeV2.kpi.collected': `${params?.rate ?? 0}% collected`,
-        'homeV2.kpi.dayAvg': `${params?.avg ?? 0}-day avg`,
         'homeV2.finance.financialOverview': 'Financial overview',
         'homeV2.finance.collected': 'Collected',
         'homeV2.finance.outstanding': 'Outstanding',
@@ -168,7 +164,12 @@ vi.mock('@edforge/abac', async (importOriginal) => ({
 
 // Mock finance services
 const dashboardSummaryCalls: string[] = []
+const accountSummaryCalls: string[] = []
 vi.mock('@edforge/finance-services', () => ({
+  useStudentAccountSummary: (schoolId: string) => (accountSummaryCalls.push(schoolId), {
+    data: { totalAccounts: 300, accountsWithBalance: 120, accountsFullyPaid: 90, totalOutstanding: 180000, totalPaid: 350000, truncated: false },
+    isError: false,
+  }),
   useDashboardSummary: (schoolId: string) => (dashboardSummaryCalls.push(schoolId), {
     data: {
       totalInvoiced: 500000,
@@ -245,9 +246,11 @@ const mockAttendanceAlerts = [
 ]
 
 const mockAttendanceOverview = {
-  date: '2026-04-03',
-  schoolId: SCHOOL_ID,
+  todaySummary: { date: '2026-04-03', totalStudents: 93, totalRecorded: 63, present: 60, absent: 3, late: 0, excused: 0, attendanceRate: 92.5 },
+  isInstructionalDay: true,
   sectionCompletion: {
+    totalSections: 3,
+    sectionsWithAttendance: 2,
     sections: [
       { sectionId: 'sec-1', sectionNumber: 'A1', courseName: 'Math', isComplete: true, studentCount: 35, recordedCount: 35 },
       { sectionId: 'sec-2', sectionNumber: 'B1', courseName: 'English', isComplete: false, studentCount: 30, recordedCount: 0 },
@@ -349,10 +352,11 @@ describe('AdminCommandCenter integration', () => {
     // Students enrolled
     expect(screen.getByText('450')).toBeInTheDocument()
 
-    // Active sections
+    // Active classrooms
     expect(screen.getByText('12')).toBeInTheDocument()
 
-    // Outstanding fees
+    // Owed now (student accounts); the financial overview card keeps the invoice figure
+    expect(screen.getByRole('status', { name: 'Owed now: Rs. 180,000' })).toBeInTheDocument()
     expect(screen.getAllByText(/Rs\. 150,000/).length).toBeGreaterThan(0)
   })
 
@@ -467,11 +471,8 @@ describe('AdminCommandCenter integration', () => {
       http.get('*/academics/dashboard/overview', () =>
         HttpResponse.json({ message: 'Server Error' }, { status: 500 }),
       ),
-      // Also make fallbacks fail
+      // Also make the enrolled-count fallback fail
       http.get('*/academics/schools/:schoolId/years/:yearId/enrollments/summary', () =>
-        HttpResponse.json({ message: 'Server Error' }, { status: 500 }),
-      ),
-      http.get('*/academics/attendance/summary', () =>
         HttpResponse.json({ message: 'Server Error' }, { status: 500 }),
       ),
     )
@@ -558,6 +559,7 @@ describe('AdminCommandCenter finance surfaces follow billing:view', () => {
   beforeEach(() => {
     server.use(...homeHandlers)
     dashboardSummaryCalls.length = 0
+    accountSummaryCalls.length = 0
   })
 
   afterEach(() => {
@@ -571,12 +573,13 @@ describe('AdminCommandCenter finance surfaces follow billing:view', () => {
 
     await waitFor(() => expect(screen.getByText('Attendance trend')).toBeInTheDocument(), { timeout: 5000 })
     expect(screen.queryByText('Financial overview')).not.toBeInTheDocument()
-    expect(screen.queryByText('Outstanding fees')).not.toBeInTheDocument()
+    expect(screen.queryByText('Owed now')).not.toBeInTheDocument()
     expect(screen.queryByText('Recent activity')).not.toBeInTheDocument()
     expect(screen.queryByText('Review billing')).not.toBeInTheDocument()
     expect(document.querySelector('a[href^="/finance"]')).toBeNull()
     expect(dashboardSummaryCalls.length).toBeGreaterThan(0)
     expect(dashboardSummaryCalls.every((id) => id === '')).toBe(true)
+    expect(accountSummaryCalls.every((id) => id === '')).toBe(true)
   })
 
   it('a role with billing:view sees the finance card and fetches the summary', async () => {
@@ -584,7 +587,8 @@ describe('AdminCommandCenter finance surfaces follow billing:view', () => {
     await renderAdminCommandCenter()
 
     await waitFor(() => expect(screen.getByText('Financial overview')).toBeInTheDocument(), { timeout: 5000 })
-    expect(screen.getByText('Outstanding fees')).toBeInTheDocument()
+    expect(screen.getByText('Owed now')).toBeInTheDocument()
     expect(dashboardSummaryCalls).toContain(SCHOOL_ID)
+    expect(accountSummaryCalls).toContain(SCHOOL_ID)
   })
 })
