@@ -19,6 +19,7 @@ import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useAllSchoolCourses, useCourseTotal } from '../../../hooks/useCourses'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import {
   GRADE_BANDS,
   SUBJECT_GROUPS,
@@ -96,6 +97,7 @@ export function CoursesTab() {
   const schedPerms = useResourcePermissions('scheduling')
   const canArchive = useAcadFlag('acadCourseArchive')
   const data = useCurriculumData(schoolId)
+  const yearName = useYearLabel()(data.year)
   const { usage } = data
   const activeTotal = useCourseTotal(schoolId, { isActive: true })
   const inactiveTotal = useCourseTotal(schoolId, { isActive: false })
@@ -171,7 +173,7 @@ export function CoursesTab() {
   const exportRows = (rows: typeof shown) =>
     downloadCoursesCsv(
       rows.map((x) => x.course),
-      `courses-${data.year?.name ?? 'catalog'}.csv`,
+      `courses-${yearName || 'catalog'}.csv`,
       {
         headers: {
           code: t('curriculumModule.export.headers.code'),
@@ -489,7 +491,7 @@ export function CoursesTab() {
                 key={openFacts.course.courseId}
                 facts={openFacts}
                 classrooms={data.classroomsByCourse.get(openFacts.course.courseId) ?? []}
-                yearName={data.year?.name ?? null}
+                yearName={yearName || null}
                 courseName={(id) => courseNames.get(id) ?? null}
                 canEdit={perms.edit}
                 canOpenClassroom={schedPerms.create}

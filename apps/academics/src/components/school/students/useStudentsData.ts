@@ -18,6 +18,7 @@ import { flattenStudentPages, getTotalFromPages, useDuplicateCandidates, useStud
 import { useAllSchoolSections, useBulkSectionRosters } from '../../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { familyKeys, useFamilies } from '../../../hooks/useFamily'
 import { getAttendanceAlertSummary, getFamilyMembers } from '../../../services/academics.service'
 import { addDays } from '../../../lib/progress'
@@ -53,7 +54,8 @@ export interface StudentsData {
   total: number | null
   today: string
   yearId: string | null
-  yearName: string | null
+  /** The year as captions show it ("2083"), not its generated name. */
+  yearLabel: string | null
   rates: ReadonlyMap<string, number>
   classrooms: ReadonlyMap<string, number> | null
   /** This year's classrooms by student, and every classroom of the year, by title. */
@@ -90,6 +92,7 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   const { data: year } = useCurrentAcademicYear(schoolId)
   const yearId = year?.yearId ?? null
+  const yearLabel = useYearLabel()(year) || null
 
   const activeIds = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active').map((s) => s.studentId), [students])
   const { rates, isLoading: ratesLoading } = useStudentRates(schoolId, activeIds, from, today, !rosterLoading)
@@ -186,7 +189,7 @@ export function useStudentsData(schoolId: string): StudentsData {
     total: getTotalFromPages(roster.data) ?? null,
     today,
     yearId,
-    yearName: year?.name ?? null,
+    yearLabel,
     rates,
     classrooms,
     classroomsOf,

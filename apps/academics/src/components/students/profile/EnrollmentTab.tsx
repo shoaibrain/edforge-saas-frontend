@@ -17,6 +17,7 @@ import { Button, DateDisplay } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 
 // ============================================================================
 // TYPES
@@ -57,6 +58,7 @@ function getStatusStyle(status: string) {
 function CurrentEnrollmentSection({ enrollment }: { enrollment: CurrentEnrollment }) {
   const { t } = useTranslation('academics')
   const schoolDate = useSchoolDate()
+  const yearLabel = useYearLabel()
 
   return (
     <div className="mb-8">
@@ -74,7 +76,7 @@ function CurrentEnrollmentSection({ enrollment }: { enrollment: CurrentEnrollmen
             <p className="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-1">{t('tableHeaders.academicYear')}</p>
             <p className="text-sm text-text-primary flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-text-tertiary" />
-              {enrollment.academicYearName || '—'}
+              {yearLabel({ name: enrollment.academicYearName }) || '—'}
             </p>
           </div>
           <div>
@@ -96,6 +98,7 @@ function CurrentEnrollmentSection({ enrollment }: { enrollment: CurrentEnrollmen
 
 function EnrollmentHistoryTable({ history }: { history: EnrollmentHistory[] }) {
   const { t } = useTranslation('academics')
+  const yearLabel = useYearLabel()
 
   if (history.length === 0) return null
 
@@ -132,7 +135,7 @@ function EnrollmentHistoryTable({ history }: { history: EnrollmentHistory[] }) {
                     {enrollment.schoolName || '—'}
                   </td>
                   <td className="py-3 px-3 text-text-secondary">
-                    {enrollment.academicYearName || '—'}
+                    {yearLabel({ name: enrollment.academicYearName }) || '—'}
                   </td>
                   <td className="py-3 px-3 text-text-secondary">
                     <DateDisplay date={enrollment.enrollmentDate} format="short" />

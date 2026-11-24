@@ -4258,11 +4258,19 @@
       "byFamily": "By family",
       "export": "Export",
       "gradeFilter": "Grade",
-      "allGrades": "All",
-      "showingAll": "Showing all {{count}} student",
-      "showingAll_other": "Showing all {{count}} students",
-      "showingSome": "Showing {{shown}} of {{total}} students",
-      "loadingSome": "Loading {{loaded}} of {{total}} students…",
+      "allChip": {
+        "active_pending": "active or pending",
+        "active": "active",
+        "pending": "pending",
+        "suspended": "suspended",
+        "left": "left",
+        "all": "on file"
+      },
+      "showingAll": "Showing the {{count}} record on file",
+      "showingAll_other": "Showing all {{count}} records on file",
+      "showingSome": "Showing {{shown}} of {{total}} records on file",
+      "loadingSome": "Loading {{loaded}} of {{total}} records on file…",
+      "recordsNote": "Filters count student records, not this year's enrollments",
       "showAll": "Show all",
       "emptyTitle": "No students yet",
       "emptyBody": "Add students one at a time, or import a list.",
@@ -5104,8 +5112,8 @@
         "heroLabel": "Guardians at a glance",
         "hero": {
           "guardians": "Guardians",
-          "unit": "people across the students here",
-          "how": "Each person once, however many children they have here",
+          "unit": "listed for the students here",
+          "how": "Grouped by contact, so the same person can show twice if their details differ between children",
           "pick": "Pick one to show those guardians"
         },
         "check": {

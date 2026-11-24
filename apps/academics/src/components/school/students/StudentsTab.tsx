@@ -208,7 +208,7 @@ export function StudentsTab() {
           return label === `school.students.relationship.${r}` ? r : label
         },
       }),
-      `students-${data.yearName ?? 'export'}.csv`,
+      `students-${data.yearLabel ?? 'export'}.csv`,
     )
 
   const listCount =
@@ -229,7 +229,7 @@ export function StudentsTab() {
         label={t('school.students.heroLabel')}
         head={
           <>
-            {data.yearName && <span>{t('school.students.year', { year: data.yearName })}</span>}
+            {data.yearLabel && <span>{t('school.students.year', { year: data.yearLabel })}</span>}
             {enrolled.total !== null && <span>· {t('school.students.gradeCount', { count: enrolledGrades })}</span>}
             <span className="flex-1" />
           </>
@@ -322,7 +322,7 @@ export function StudentsTab() {
         {gradeChips.length > 1 && (
           <div role="group" aria-label={t('school.students.gradeFilter')} className="flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={!search.grade} onClick={() => setSearch({ grade: undefined })} className={chip(!search.grade)}>
-              {t('school.students.allGrades')} <b className="font-semibold tabular-nums">{anyGrade.length}</b>
+              <b className="font-semibold tabular-nums">{anyGrade.length}</b> {t(`school.students.allChip.${status}`)}
             </button>
             {gradeChips.map((c) => (
               <button key={c.grade} type="button" aria-pressed={search.grade === c.grade} onClick={() => setSearch({ grade: search.grade === c.grade ? undefined : c.grade })} className={chip(search.grade === c.grade)}>
@@ -332,8 +332,9 @@ export function StudentsTab() {
           </div>
         )}
         <span className="flex-1" />
-        <span className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
-          {listCount}
+        <span className="text-sm text-[rgb(var(--text-secondary))]">
+          <span aria-live="polite">{listCount}</span>
+          {listCount && <span className="text-[rgb(var(--text-tertiary))]"> · {t('school.students.recordsNote')}</span>}
         </span>
         {filterOn && (
           <Button variant="ghost" size="sm" onClick={showAll}>

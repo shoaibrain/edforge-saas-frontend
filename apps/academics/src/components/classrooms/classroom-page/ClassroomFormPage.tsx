@@ -81,6 +81,7 @@ import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
 import { flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
 import { useSchoolClassPeriods, useSchoolLocations } from '../../../hooks/useScheduleResources'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
@@ -194,6 +195,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const schoolId = useActiveSchoolId() || ''
   const { courses } = useAllSchoolCourses(schoolId)
   const { data: years = [] } = useAcademicYears(schoolId)
+  const yearLabel = useYearLabel()
   const { data: staffData } = useSchoolStaff(schoolId)
   const { data: roomData } = useSchoolLocations(schoolId)
   const { data: periodData } = useSchoolClassPeriods(schoolId)
@@ -294,6 +296,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const activeCourses = useMemo(() => courses.filter((c) => c.isActive !== false), [courses])
   const course = courses.find((c) => c.courseId === values.courseId)
   const year = years.find((y) => y.yearId === values.academicYearId)
+  const yearName = yearLabel(year)
   const term = terms.find((p) => (p.termId ?? p.periodId) === values.termId)
   const room = rooms.find((r) => r.locationId === values.locationId)
   const courseGrades = course?.gradeLevels ?? []
@@ -575,7 +578,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                       <p className="text-sm text-[rgb(var(--text-secondary))]">
                         {[
                           courseGrades.length ? tp('summary.grades', { grades: courseGrades.join(', ') }) : null,
-                          year?.name,
+                          yearName,
                           term?.name ?? (year ? tp('fields.fullYear') : null),
                         ]
                           .filter(Boolean)
@@ -676,12 +679,12 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                     <Lock className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
                     <span>
                       <b className="font-semibold text-[rgb(var(--text-primary))]">{tp('fields.lockedTitle')}</b>{' '}
-                      {tp('fields.lockedBody', { count: enrolled, course: course?.courseName ?? section.courseName ?? '', year: year?.name ?? '' })}
+                      {tp('fields.lockedBody', { count: enrolled, course: course?.courseName ?? section.courseName ?? '', year: yearName })}
                     </span>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
                     <LockedValue label={tp('fields.course')} value={course ? `${course.courseName} · ${course.courseCode}` : (section.courseName ?? '—')} reason={tp('fields.lockedReason')} />
-                    <LockedValue label={tp('fields.year')} value={year?.name ?? '—'} reason={tp('fields.lockedReason')} />
+                    <LockedValue label={tp('fields.year')} value={yearName || '—'} reason={tp('fields.lockedReason')} />
                     <LockedValue label={tp('fields.term')} value={term?.name ?? tp('fields.fullYear')} reason={tp('fields.lockedReason')} />
                   </div>
                   <ImpactLine impact={server.impact} onShow={() => setWantImpact(true)} calendar={regional?.calendarSystem ?? 'gregorian'} tp={tp} />
@@ -709,7 +712,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   <SelectField
                     name="academicYearId"
                     label={tp('fields.year')}
-                    options={years.map((y) => ({ value: y.yearId, label: y.isCurrent ? tp('fields.currentYear', { name: y.name }) : y.name }))}
+                    options={years.map((y) => ({ value: y.yearId, label: y.isCurrent ? tp('fields.currentYear', { name: yearLabel(y) }) : yearLabel(y) }))}
                     required
                   />
                   <SelectField

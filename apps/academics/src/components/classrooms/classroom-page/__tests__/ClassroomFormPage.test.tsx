@@ -61,7 +61,7 @@ vi.mock('../../../../hooks/useSections', () => ({
   useUpdateSection: () => ({ mutateAsync: updateSection, isPending: false }),
 }))
 vi.mock('../../../../hooks/useSchool', () => ({
-  useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083', isCurrent: true, status: 'active' }] }),
+  useAcademicYears: () => ({ data: [{ yearId: 'y-2083', name: '2083-academic-year', isCurrent: true, status: 'active' }] }),
   useGradingPeriods: () => ({ data: [] }),
 }))
 vi.mock('../../../../hooks/useStaff', async () => ({
@@ -137,6 +137,8 @@ describe('ClassroomFormPage', () => {
   it('starts in the current year and checks the draft on the server once a course is chosen', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
+    expect(screen.getByRole('button', { name: /Academic year/ })).toHaveTextContent('2083 (current)')
+    expect(document.body).not.toHaveTextContent('academic-year')
     expect(within(checks()).getByText('The year takes new classrooms')).toBeInTheDocument()
     expect(within(checks()).getByText('The school-wide check runs once a course is chosen')).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /Retired course/ })).toBeNull()
@@ -509,7 +511,8 @@ describe('ClassroomFormPage, edit', () => {
     expect(screen.getByRole('textbox', { name: 'Academic year' })).toHaveTextContent('2083')
     expect(screen.getByRole('textbox', { name: 'Runs for' })).toHaveTextContent('Full year')
     expect(screen.queryByRole('button', { name: /^Course/ })).toBeNull()
-    expect(screen.getByText(/Attendance and marks for its 20 students belong to Science 7 in 2083/)).toBeInTheDocument()
+    expect(screen.getByText(/Attendance and marks for its 20 students belong to Science 7 in 2083\./)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('academic-year')
     expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('7A')
     expect(apiGet).not.toHaveBeenCalledWith('/academics/sections/sci-7a/impact', expect.anything())
 

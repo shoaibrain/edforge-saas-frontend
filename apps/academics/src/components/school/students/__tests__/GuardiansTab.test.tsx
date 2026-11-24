@@ -20,7 +20,7 @@ vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => ap
 const URL = '/academics/schools/school-1/guardians'
 const child = (studentId: string, firstName: string, relationship = 'mother', linkStatus = 'linked') => ({ studentId, guardianId: `g-${studentId}`, firstName, lastName: 'Thapa', currentGradeLevel: '4', relationship, linkStatus })
 const bina = { key: 'k1', firstName: 'Bina', lastName: 'Thapa', phone: '9841000001', email: 'guardian.one@example.test', contactMasked: false, linkStatus: 'linked', students: [child('s1', 'Asha'), child('s2', 'Ravi')] }
-const hari = { key: 'k2', firstName: 'Hari', lastName: 'Thapa', phone: '*******567', contactMasked: true, linkStatus: 'missing', students: [child('s3', 'Kiran', 'father', 'missing')] }
+const hari = { key: 'k2', firstName: 'Hari', lastName: 'Thapa', phone: '*******567', email: 'g***@example.test', contactMasked: true, linkStatus: 'missing', students: [child('s3', 'Kiran', 'father', 'missing')] }
 const sita = { key: 'k3', firstName: 'Sita', lastName: 'Rai', phone: '9841000003', contactMasked: false, contactRestricted: true, linkStatus: 'failed', students: [child('s4', 'Mina', 'guardian', 'failed')] }
 
 const envelope = (status: number, data: Record<string, unknown>) =>
@@ -54,7 +54,7 @@ beforeEach(() => {
 })
 
 describe('GuardiansTab', () => {
-  it('lists each guardian once with their children, contact and portal link, and counts what to check', async () => {
+  it('lists each contact with their children, contact details and portal link, and counts what to check', async () => {
     tab()
     const table = await screen.findByRole('table', { name: 'Guardians' })
     expect(listCalls()).toEqual([{ limit: 50 }])
@@ -70,18 +70,28 @@ describe('GuardiansTab', () => {
     expect(sitaRow).toHaveTextContent('guardian.contactRestricted')
     expect(sitaRow).toHaveTextContent('guardian.link.failed')
     const hero = screen.getByRole('region', { name: 'Guardians at a glance' })
-    await waitFor(() => expect(hero).toHaveTextContent('3people across the students here'))
+    await waitFor(() => expect(hero).toHaveTextContent('3listed for the students here'))
+    expect(hero).toHaveTextContent('Grouped by contact, so the same person can show twice if their details differ between children')
     await waitFor(() => expect(within(hero).getByRole('button', { name: /not linked/ })).toHaveTextContent('4'))
     expect(within(hero).getByRole('button', { name: /link failed/ })).toHaveTextContent('1')
     expect(screen.getByText('Showing all 3 guardians')).toBeInTheDocument()
   })
 
-  it('hides a masked contact and never shows the masked digits', async () => {
+  it('shows a masked contact as the server sends it, with the hidden marker', async () => {
     tab()
     const table = await screen.findByRole('table', { name: 'Guardians' })
     const hariRow = within(table).getAllByRole('row')[2]
+    expect(hariRow).toHaveTextContent('*******567 · g***@example.test')
     expect(within(hariRow).getByText('guardian.contactHidden')).toBeInTheDocument()
-    expect(hariRow).not.toHaveTextContent('*******567')
+  })
+
+  it('says a masked entry has no contact only through the marker', async () => {
+    pages = (p) => (p.limit === 1 ? { items: [], hasMore: false, total: 1 } : { items: [{ ...hari, phone: undefined, email: undefined }], hasMore: false, total: 1 })
+    tab()
+    const table = await screen.findByRole('table', { name: 'Guardians' })
+    const hariRow = within(table).getAllByRole('row')[1]
+    expect(within(hariRow).getByText('guardian.contactHidden')).toBeInTheDocument()
+    expect(hariRow).not.toHaveTextContent('No phone or email')
   })
 
   it('pages on with the cursor and the server total', async () => {

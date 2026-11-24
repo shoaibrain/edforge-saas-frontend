@@ -27,6 +27,7 @@ import { letterBands } from '../../../lib/school/policy'
 import { NoCurrentAcademicYearEmptyState } from '../../common'
 import { Flag, PulseBand, PulseSection, StackBar } from '@edforge/ui'
 import { YearChip } from '../YearChip'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useClassroomsData } from '../classrooms/useClassroomsData'
 import { ICON_BUTTON } from '../classrooms/styles'
 import { GradebookPanel } from './GradebookPanel'
@@ -79,6 +80,7 @@ export function GradebookTab() {
   const isOnStaff = useClassroomStaffWrite()
   const data = useClassroomsData(schoolId, search.year, search.term)
   const { year, term, periods, policy, calendarSystem, today } = data
+  const yearName = useYearLabel()(year)
   const [teacherId, setTeacherId] = useState<string | null>(null)
   const [courseId, setCourseId] = useState<string | null>(null)
 
@@ -163,7 +165,7 @@ export function GradebookTab() {
       const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes, prePrimaryUnjudged: data.prePrimaryUnjudged })
       const header = ['student', 'grade', 'average', 'classrooms'].map((k) => t(`school.insights.csv.${k}`))
       const lines = ins.students.map((st) => [st.name, gradesLabel([st.grade], t), st.average, st.classroomIds.length].map(csvCell).join(','))
-      downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-insights-${year.name}-${termName}.csv`)
+      downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-insights-${yearName}-${termName}.csv`)
     }
     return (
       <div className="flex flex-col gap-4">
@@ -223,7 +225,7 @@ export function GradebookTab() {
         .map(csvCell)
         .join(',')
     })
-    downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-${year?.name ?? ''}-${termName}.csv`)
+    downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-${yearName}-${termName}.csv`)
   }
 
   return (

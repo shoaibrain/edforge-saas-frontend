@@ -96,8 +96,8 @@ const rows: ClassroomRow[] = [
 vi.mock('../useClassroomsData', () => ({
   useClassroomsData: () => ({
     rows,
-    years: [{ yearId: 'y83', name: '2083', isCurrent: true }],
-    year: { yearId: 'y83', name: '2083', isCurrent: true },
+    years: [{ yearId: 'y83', name: '2083-academic-year', isCurrent: true }],
+    year: { yearId: 'y83', name: '2083-academic-year', isCurrent: true },
     term: { termId: 't1', name: 'First term', startDate: '2026-04-14', endDate: '2027-01-14', sequence: 1, isCurrent: true },
     today: '2026-11-18',
     todayKind: 'school',
@@ -133,6 +133,13 @@ describe('ClassroomsTab hero', () => {
     expect(within(hero).getByText('3 of 4')).toBeInTheDocument()
     expect(within(hero).getByText('53%')).toBeInTheDocument()
     expect(within(hero).getByText('of 120 seats filled')).toBeInTheDocument()
+  })
+
+  it('shows the year by its number, not its generated name', () => {
+    render(<ClassroomsTab />)
+    const hero = screen.getByRole('region', { name: "Where the school's classrooms stand" })
+    expect(within(hero).getByRole('button', { name: /2083/ })).toHaveTextContent('2083')
+    expect(document.body).not.toHaveTextContent('academic-year')
   })
 
   it('a seat flag filters the classrooms through the URL', async () => {

@@ -100,7 +100,7 @@ vi.mock('../useStudentsData', () => ({
     total: roster.total,
     today: '2026-11-18',
     yearId: 'y83',
-    yearName: '2083',
+    yearLabel: '2083',
     rates,
     classrooms,
     duplicates,
@@ -177,7 +177,7 @@ describe('StudentsTab hero', () => {
     await userEvent.click(screen.getByRole('button', { name: '1in no classroom' }))
     expect(search.check).toBe('no_classroom')
     view.rerender(<StudentsTab />)
-    expect(screen.getByText('Showing 1 of 8 students')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Quick look at Aahil Ansari' })).toBeInTheDocument()
   })
 })
@@ -212,23 +212,26 @@ describe('StudentsTab list', () => {
   it('grade chips count with other filters, and search finds a guardian', async () => {
     render(<StudentsTab />)
     const chips = within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button').map((b) => b.textContent)
-    expect(chips).toEqual(['All 7', 'ECD 1', 'Grade 3 1', 'Grade 6 3', 'Grade 7 1', 'Grade 8 1'])
+    expect(chips).toEqual(['7 active or pending', 'ECD 1', 'Grade 3 1', 'Grade 6 3', 'Grade 7 1', 'Grade 8 1'])
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), 'mohan')
-    expect(screen.getByText('Showing 1 of 8 students')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
   })
 
-  it('counts the list against the server total of student records', () => {
+  it('labels the list as records on file, apart from the enrolled count', () => {
     const view = render(<StudentsTab />)
-    expect(screen.getByText('Showing 7 of 8 students')).toBeInTheDocument()
+    expect(screen.getByText('Showing 7 of 8 records on file')).toBeInTheDocument()
+    expect(screen.getByText(/Filters count student records, not this year's enrollments/)).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('7 active or pending')
     search = { status: 'all' }
     view.rerender(<StudentsTab />)
-    expect(screen.getByText('Showing all 8 students')).toBeInTheDocument()
+    expect(screen.getByText('Showing all 8 records on file')).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button')[0]).toHaveTextContent('8 on file')
   })
 
   it('says how much of the list has loaded while pages arrive', () => {
     roster = { total: 300, loading: true }
     render(<StudentsTab />)
-    expect(screen.getByText('Loading 8 of 300 students…')).toBeInTheDocument()
+    expect(screen.getByText('Loading 8 of 300 records on file…')).toBeInTheDocument()
   })
 
   it('exports what is shown', async () => {
@@ -358,6 +361,6 @@ describe('StudentsTab duplicates and logins', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), '9841')
     await waitFor(() => expect(searchTerms.at(-1)).toBe('9841'))
     expect(screen.getByRole('button', { name: 'Quick look at Chandan Gurung' })).toBeInTheDocument()
-    expect(screen.getByText('Showing 1 of 8 students')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
   })
 })

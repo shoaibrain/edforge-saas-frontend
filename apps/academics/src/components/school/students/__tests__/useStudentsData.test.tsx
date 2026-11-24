@@ -10,7 +10,7 @@ const students = [
   { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [] },
 ]
 
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }) }))
 const rosterArgs = vi.fn()
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
@@ -34,7 +34,7 @@ vi.mock('../../../../hooks/useStudents', () => ({
   flattenStudentPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
   getTotalFromPages: (d: { pages: { total?: number }[] }) => d.pages[0]?.total,
 }))
-vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083' } }) }))
+vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13' } }) }))
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => ({ todayAttendanceSummary: { present: 61, absent: 1, late: 1, excused: 0, halfDay: 0, totalStudents: 261 } }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: () => ({ sections: [{ sectionId: 's1' }], isLoading: false }),
@@ -56,7 +56,7 @@ describe('useStudentsData', () => {
     const d = result.current
     expect(d.students).toHaveLength(3)
     expect(d.total).toBe(3)
-    expect(d.yearName).toBe('2083')
+    expect(d.yearLabel).toBe('2083')
     expect(d.lowAttendanceTotal).toBe(9)
     expect(d.todayMarks).toEqual({ present: 61, absentOrLate: 2, marked: 63, total: 261 })
     expect(d.classrooms?.get('a')).toBe(1)

@@ -713,7 +713,7 @@ export function AddStudentPage() {
           studentId={reEnrolling.studentId}
           name={reEnrolling.name}
           schoolId={schoolId}
-          year={{ yearId: year.yearId, name: year.name }}
+          year={year}
           grades={grades}
           grade={draft.gradeLevel}
           startDate={draft.startDate}
