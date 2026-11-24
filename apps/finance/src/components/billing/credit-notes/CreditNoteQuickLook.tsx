@@ -11,6 +11,7 @@ import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
 import type { CreditNote } from '@edforge/types'
 import { STATE_PILL, appliedOf, appliesToInvoices, stateOf } from './credit-note-view'
 import { SchoolDay } from './SchoolDay'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface CreditNoteQuickLookProps {
   note: CreditNote
@@ -29,7 +30,8 @@ export interface CreditNoteQuickLookProps {
 
 export function CreditNoteQuickLook({ note, studentName, approverName, today, dates, money, onClose, returnFocus, onApply, onCancel }: CreditNoteQuickLookProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, vals(o))
   const state = stateOf(note, today)
   const applied = appliedOf(note)
   const day = (iso: string) => formatSchoolDate(iso, 'medium', dates)

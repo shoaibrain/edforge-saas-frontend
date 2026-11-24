@@ -2,8 +2,7 @@
  * Gradebook insights (?tab=gradebook&gview=insights): classwork marks so far
  * this term, from each classroom's own grades and the default policy. Each
  * student counts once; blanks and classrooms with no marks are left out;
- * while pre-primary is not judged, its students are shown without pass, fail
- * or a letter.
+ * pre-primary students are shown without pass, fail or a letter.
  *
  * Replaces the Grade Analytics view, which read the school overview endpoint
  * (fixed 60% pass mark and A–F buckets, students counted twice, blanks as 0).
@@ -47,7 +46,6 @@ export function Insights({
   yearStart,
   today,
   courseId,
-  prePrimaryUnjudged,
 }: {
   schoolId: string
   rows: readonly ClassroomRow[]
@@ -59,12 +57,11 @@ export function Insights({
   yearStart: string
   today: string
   courseId: string | null
-  prePrimaryUnjudged: boolean
 }) {
   const { t } = useAcademicsI18n()
   const data = useMemo(
-    () => buildInsights({ rows, books, policy, passMark, courseId, gradeOrder: sortGradeCodes, prePrimaryUnjudged }),
-    [rows, books, policy, passMark, courseId, prePrimaryUnjudged],
+    () => buildInsights({ rows, books, policy, passMark, courseId, gradeOrder: sortGradeCodes }),
+    [rows, books, policy, passMark, courseId],
   )
   const ids = useMemo(() => data.students.map((s) => s.studentId), [data.students])
   // Wait for every classroom's grades, so the student list stops growing and earlier reads are not cancelled.
@@ -115,7 +112,7 @@ export function Insights({
           tone="red"
           label={passMark === null ? t('school.insights.belowPassNoMark') : t('school.insights.belowPass', { mark: passMark })}
           value={String(data.belowPass.length)}
-          unit={prePrimaryUnjudged ? t('school.insights.upperOnly') : undefined}
+          unit={t('school.insights.upperOnly')}
           caption={data.prePrimaryCount > 0 ? t('school.insights.preNotJudged') : undefined}
         />
         <PulseSection tone="orange" label={t('school.gradebook.hero.toCheck')} value={String(data.zero.length)} unit={t('school.gradebook.hero.zero')} caption={zeroIn.length === 1 ? t('school.insights.allIn', { name: zeroIn[0] }) : undefined} />
@@ -210,11 +207,11 @@ export function Insights({
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <Card title={passMark === null ? t('school.insights.belowPassNoMark') : t('school.insights.belowPass', { mark: passMark })} sub={t(prePrimaryUnjudged ? 'school.insights.belowSub' : 'school.insights.belowSubAll')}>
+          <Card title={passMark === null ? t('school.insights.belowPassNoMark') : t('school.insights.belowPass', { mark: passMark })} sub={t('school.insights.belowSub')}>
             {data.belowPass.length === 0 ? (
               <p className="text-sm text-[rgb(var(--text-secondary))]">
                 <b className="block font-semibold text-[rgb(var(--text-primary))]">{t('school.insights.noOne')}</b>
-                {t(prePrimaryUnjudged ? 'school.insights.noOneBody' : 'school.insights.noOneBodyAll', { count: upper })}
+                {t('school.insights.noOneBody', { count: upper })}
               </p>
             ) : (
               <StudentList t={t} items={data.belowPass.map((s) => ({ id: s.studentId, name: s.name, line: `${grade(s.grade)} · ${s.average}%${letterFor(s.average, policy) ? ` · ${letterFor(s.average, policy)?.letter}` : ''}`, classroomId: s.classroomIds[0], termId }))} />

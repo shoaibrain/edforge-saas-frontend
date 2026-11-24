@@ -103,7 +103,7 @@ export function DiscountRulesList(p: {
                         ))}
                       </span>
                     </td>
-                    <td className={cn(TD, 'text-right tabular-nums font-semibold text-[rgb(var(--text-primary))]')}>{rule.priority}</td>
+                    <td className={cn(TD, 'text-right tabular-nums font-semibold text-[rgb(var(--text-primary))]')}>{w.num(rule.priority)}</td>
                   </tr>
                 )
               })}

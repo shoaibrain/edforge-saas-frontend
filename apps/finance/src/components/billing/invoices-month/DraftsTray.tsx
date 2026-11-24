@@ -13,6 +13,7 @@ import { useDashboardSummary } from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import { CancelOldDraftsDialog } from './CancelOldDraftsDialog'
 import { DRAFT_AGE_CHOICES, draftAges } from './invoice-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface DraftsTrayProps {
   schoolId: string
@@ -29,7 +30,8 @@ export interface DraftsTrayProps {
 
 export function DraftsTray({ schoolId, yearName, yearLabel, invoices, schoolToday, timeZone, money }: DraftsTrayProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`draftsTray.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`draftsTray.${key}`, vals(o))
   const titleId = useId()
   const summary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName })
   const canCancel = usePermission('edit', 'billing', schoolId)

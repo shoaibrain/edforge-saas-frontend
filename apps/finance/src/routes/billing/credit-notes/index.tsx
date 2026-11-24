@@ -33,10 +33,12 @@ import { CreditNoteQuickLook } from '../../../components/billing/credit-notes/Cr
 import { ApplyCreditNoteDialog } from '../../../components/billing/credit-notes/ApplyCreditNoteDialog'
 import { CancelCreditNoteDialog } from '../../../components/billing/credit-notes/CancelCreditNoteDialog'
 import { bandOf, canApply } from '../../../components/billing/credit-notes/credit-note-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export default function CreditNotesPage() {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, vals(o))
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as CreditNotesSearch
@@ -68,25 +70,11 @@ export default function CreditNotesPage() {
   const [applying, setApplying] = useState<CreditNote | null>(null)
   const [cancelling, setCancelling] = useState<CreditNote | null>(null)
 
-  const ready = settingsReady && !all.isLoading
+  const ready = settingsReady && !all.isLoading && !(all.error && all.items.length === 0)
   const money = (n: number) => (settingsReady ? formatWhole(n) : '—')
   const band = useMemo(() => bandOf(all.items, today), [all.items, today])
 
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
-
-  if (list.error && list.items.length === 0) {
-    return (
-      <div className="p-6">
-        <h1 className="sr-only">{k('title')}</h1>
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void list.refetch()}>{k('empty.retry')}</button>
-          </span>
-        </InlineAlert>
-      </div>
-    )
-  }
 
   return (
     <div className="flex flex-col gap-5 p-6">
@@ -122,6 +110,13 @@ export default function CreditNotesPage() {
 
       {list.isLoading ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
+      ) : list.error && list.items.length === 0 ? (
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('empty.error')}
+            <button type="button" className="font-semibold underline" onClick={() => void list.refetch()}>{k('empty.retry')}</button>
+          </span>
+        </InlineAlert>
       ) : (
         <div className={cn(selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
           <div className="flex min-w-0 flex-col gap-3">

@@ -24,12 +24,14 @@ import { RepeatsBand } from '../../../components/billing/repeats/RepeatsBand'
 import { RepeatsList } from '../../../components/billing/repeats/RepeatsList'
 import { CancelCopiesDialog, type CopyToCancel } from '../../../components/billing/repeats/CancelCopiesDialog'
 import { cancellableOf, reviewRepeats, type RepeatPair } from '../../../components/billing/repeats/repeats-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 const ONCE = new Set(['one_time', 'annual'])
 
 export default function RepeatsPage() {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.${key}`, vals(o))
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as RepeatsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
@@ -64,6 +66,7 @@ export default function RepeatsPage() {
   const [toCancel, setToCancel] = useState<CopyToCancel[] | null>(null)
 
   const ready = settingsReady && invoicesQuery.isSuccess && feesQuery.isSuccess
+  const failed = invoicesQuery.isError || feesQuery.isError
   const money = (n: number) => (settingsReady ? formatWhole(n) : '—')
   const gradeName = new Map(gradeChoices.filter((g) => g.value).map((g) => [g.value, g.label]))
   const gradeLabel = (code: string | undefined) => (code ? (gradeName.get(code) ?? code) : '')
@@ -108,22 +111,6 @@ export default function RepeatsPage() {
     )
   }
 
-  if (invoicesQuery.isError || feesQuery.isError) {
-    return (
-      <div className="p-6">
-        <h1 className="sr-only">{k('title')}</h1>
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {k('error')}
-            <button type="button" className="font-semibold underline" onClick={() => { void invoicesQuery.refetch(); void feesQuery.refetch() }}>
-              {k('retry')}
-            </button>
-          </span>
-        </InlineAlert>
-      </div>
-    )
-  }
-
   return (
     <div className="flex flex-col gap-5 p-6">
       <h1 className="sr-only">{k('title')}</h1>
@@ -150,7 +137,16 @@ export default function RepeatsPage() {
       <InlineAlert variant="info">{k('about')}</InlineAlert>
       {ready && !canCancel && review.cancellable.length > 0 && <InlineAlert variant="warning">{k('noPermission')}</InlineAlert>}
 
-      {!ready ? (
+      {failed ? (
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('error')}
+            <button type="button" className="font-semibold underline" onClick={() => { void invoicesQuery.refetch(); void feesQuery.refetch() }}>
+              {k('retry')}
+            </button>
+          </span>
+        </InlineAlert>
+      ) : !ready ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('loading')}</p>
       ) : review.pairs.length === 0 ? (
         <div className="rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">

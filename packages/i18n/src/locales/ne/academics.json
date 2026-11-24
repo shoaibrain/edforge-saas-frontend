@@ -220,7 +220,9 @@
     "tabsAria": "Student profile sections",
     "overview": {
       "attendanceTrendAria": "Student attendance trend",
-      "categoryBreakdown": "Category Breakdown"
+      "categoryBreakdown": "Category Breakdown",
+      "notJudged": "मूल्याङ्कन हुँदैन",
+      "notJudgedNote": "पूर्व-प्राथमिकको मूल्याङ्कन हुँदैन: अंक ग्रेड र उत्तीर्ण/अनुत्तीर्ण बिना देखिन्छन्।"
     },
     "guardian": {
       "addTitle": "Guardian थप्नुहोस्",
@@ -3490,12 +3492,9 @@
       },
       "prePrimary": "पूर्व-प्राथमिक",
       "belowSub": "कक्षा १ र माथि · हरेक विद्यार्थी एक पटक",
-      "belowSubAll": "हरेक विद्यार्थी एक पटक",
       "noOne": "अहिलेसम्म कोही छैन",
       "noOneBody": "कक्षा १ र माथिका {{count}} विद्यार्थीको मात्र अंक छ, कक्षाकोठाले अंक राख्दै जाँदा यो भरिँदै जान्छ।",
       "noOneBody_other": "कक्षा १ र माथिका {{count}} विद्यार्थीको अंक छ; कक्षाकोठाले अंक राख्दै जाँदा यो भरिँदै जान्छ।",
-      "noOneBodyAll": "{{count}} विद्यार्थीको मात्र अंक छ, कक्षाकोठाले अंक राख्दै जाँदा यो भरिँदै जान्छ।",
-      "noOneBodyAll_other": "{{count}} विद्यार्थीको अंक छ; कक्षाकोठाले अंक राख्दै जाँदा यो भरिँदै जान्छ।",
       "zeroTitle": "हरेक मूल्याङ्कनमा ०",
       "zeroSub": "{{count}} विद्यार्थी · प्रायः प्रविष्टि त्रुटि",
       "zeroSub_other": "{{count}} विद्यार्थी · प्रायः प्रविष्टि त्रुटि",
@@ -4412,7 +4411,7 @@
         "all": "सबै"
       },
       "check": {
-        "low_attendance": "कम हाजिरी",
+        "low_attendance": "पछिल्ला {{days}} दिनमा {{pct}}% भन्दा कम हाजिरी",
         "no_classroom": "कुनै कक्षाकोठामा छैनन्",
         "duplicate": "दोहोरिएका वा पुनः भर्ना हुन सक्छन्",
         "no_phone": "अभिभावकको फोन छैन",

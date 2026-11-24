@@ -11,6 +11,7 @@ import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
 import type { CreditNote } from '@edforge/types'
 import { STATE_PILL, stateOf } from './credit-note-view'
 import { SchoolDay } from './SchoolDay'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface CreditNotesListProps {
   notes: readonly CreditNote[]
@@ -34,7 +35,8 @@ const TD = 'px-3 py-3 align-middle'
 
 export function CreditNotesList(p: CreditNotesListProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, vals(o))
   const side = p.compact ? 'hidden 2xl:table-cell' : ''
   const onKey = (e: KeyboardEvent<HTMLElement>, n: CreditNote) => {
     if (e.key === 'Enter' || e.key === ' ') {

@@ -9,6 +9,7 @@ import { Button, useFocusTrap } from '@edforge/ui'
 import type { CreditNote } from '@edforge/types'
 import { extractApiMessage } from '../../../lib/api-validation-errors'
 import { appliedOf, creditNoteRefusal } from './credit-note-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface CancelCreditNoteDialogProps {
   note: CreditNote
@@ -21,7 +22,8 @@ export interface CancelCreditNoteDialogProps {
 
 export function CancelCreditNoteDialog({ note, money, isPending, onConfirm, onClose }: CancelCreditNoteDialogProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.cancel.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.cancel.${key}`, vals(o))
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   useFocusTrap(box, true)

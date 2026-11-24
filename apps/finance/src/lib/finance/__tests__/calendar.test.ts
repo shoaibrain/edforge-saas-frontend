@@ -49,6 +49,12 @@ describe('day labels', () => {
     expect(adShort('2026-11-24')).toBe('Nov 24')
     expect(dayLabel('2026-11-24', 'ad')).toBe('November 24, 2026')
   })
+
+  it('writes the whole day in Nepali, digits too', () => {
+    expect(dayLabel('2026-11-24', 'bs', 'ne')).toBe('९ मंसिर २०८३')
+    expect(adShort('2026-11-24', 'ne')).toMatch(/२४/)
+    expect(dayLabel('2026-11-24', 'ad', 'ne')).toMatch(/२०२६/)
+  })
 })
 
 describe('dates the converter can not read', () => {

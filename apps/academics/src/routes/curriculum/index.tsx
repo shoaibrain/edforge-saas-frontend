@@ -73,7 +73,7 @@ export function CurriculumModule() {
           tabs={tabItems}
           aria-label={t('school.curriculum.title')}
         />
-        {coursePerms.create && (
+        {activeTab === 'courses' && coursePerms.create && (
           <Button size="sm" className="mb-2" onClick={() => navigate({ to: '/curriculum/create' })}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {t('curriculumModule.actions.addCourse')}

@@ -102,6 +102,11 @@ function digits(text: string, ne: boolean): string {
   return ne ? text.replace(/\d/g, (d) => NE_DIGITS[Number(d)]) : text
 }
 
+/** A number or text in the UI language's digits: Devanagari in Nepali, as dates and money show them; unchanged otherwise. */
+export function localDigits(value: string | number, language?: string | null): string {
+  return digits(String(value), nepali(language))
+}
+
 function utcMidnight(day: string): Date {
   return new Date(`${day}T00:00:00Z`)
 }

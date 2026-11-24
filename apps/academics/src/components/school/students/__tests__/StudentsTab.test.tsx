@@ -161,7 +161,7 @@ describe('StudentsTab hero', () => {
     expect(within(hero).getByText('· 5 grades')).toBeInTheDocument()
     expect(within(hero).getByText('61')).toBeInTheDocument()
     expect(within(hero).getByText('198 of 261 not marked yet')).toBeInTheDocument()
-    expect(within(hero).getByRole('button', { name: '9low attendance' })).toBeInTheDocument()
+    expect(within(hero).getByRole('button', { name: '9below 90% attendance · last 30 days' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1in no classroom' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1look like test records' })).toBeInTheDocument()
   })

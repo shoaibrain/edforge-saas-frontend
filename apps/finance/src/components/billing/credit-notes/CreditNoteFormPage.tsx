@@ -26,6 +26,7 @@ import { CREDIT_NOTE_CREATE_TYPES, type NewCreditNoteSearch, type WhoToken } fro
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { WhoField } from '../bill/WhoField'
 import { creditNoteRefusal } from './credit-note-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 type CreateType = (typeof CREDIT_NOTE_CREATE_TYPES)[number]
 type StudentToken = Extract<WhoToken, { kind: 'student' }>
@@ -41,7 +42,8 @@ const SEG_ON = 'border-[rgb(var(--crayon-teal))] bg-[rgb(var(--crayon-teal-soft)
 
 export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.form.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.form.${key}`, vals(o))
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()

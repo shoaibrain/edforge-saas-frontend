@@ -6,6 +6,9 @@
  * - Attendance trend chart + daily status strip
  * - Expandable course grade cards with category breakdown + assignments
  * - Current classes table
+ *
+ * A pre-primary student is never judged: marks show without letters, GPA,
+ * pass or fail, whatever the server stored.
  */
 
 import { useMemo, useState } from 'react'
@@ -40,6 +43,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useStudentAttendanceSummary, useStudentAttendance } from '../../../hooks/useAttendance'
 import { useStudentGrades, useCurrentAcademicYear } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { isPrePrimary } from '../../../lib/school/policy'
 
 // ============================================================================
 // TYPES
@@ -375,12 +379,16 @@ function AttendanceDailyStrip({ studentId }: { studentId: string }) {
 // EXPANDABLE COURSE GRADE CARD
 // ============================================================================
 
+const UNJUDGED_TEXT = 'text-[rgb(var(--text-secondary))]'
+
 function CourseGradeCard({
   grade,
   courseName,
+  unjudged,
 }: {
   grade: any
   courseName: string
+  unjudged: boolean
 }) {
   const { t: tAcad } = useTranslation('academics')
   const [expanded, setExpanded] = useState(false)
@@ -396,6 +404,7 @@ function CourseGradeCard({
   }, [assignments])
 
   const totalWeight = categoryGrades.reduce((sum: number, c: any) => sum + (c.weight || 0), 0)
+  const markColor = (pct: number) => (unjudged ? UNJUDGED_TEXT : getGradeColor(pct))
 
   return (
     <div className="rounded-xl border border-border-secondary bg-surface-secondary/30 overflow-hidden">
@@ -411,9 +420,15 @@ function CourseGradeCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-text-primary truncate">{courseName}</span>
-            <span className={`px-2 py-0.5 rounded-md text-xs font-bold ${getLetterBadgeClasses(letterGrade)}`}>
-              {letterGrade}
-            </span>
+            {unjudged ? (
+              <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]">
+                {tAcad('studentProfile.overview.notJudged')}
+              </span>
+            ) : (
+              <span className={`px-2 py-0.5 rounded-md text-xs font-bold ${getLetterBadgeClasses(letterGrade)}`}>
+                {letterGrade}
+              </span>
+            )}
             {grade.isFinal && (
               <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-[rgb(var(--state-info-fg)/0.15)] text-[rgb(var(--action-secondary-fg))]">
                 Final
@@ -425,11 +440,11 @@ function CourseGradeCard({
             <div className="flex items-center gap-2 mt-1.5">
               <div className="flex-1 h-2 bg-surface-secondary rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full ${getGradeBg(numericGrade)} transition-all`}
+                  className={`h-full rounded-full ${unjudged ? 'bg-[rgb(var(--crayon-violet))]' : getGradeBg(numericGrade)} transition-all`}
                   style={{ width: `${Math.min(numericGrade, 100)}%` }}
                 />
               </div>
-              <span className={`text-xs font-semibold ${getGradeColor(numericGrade)} tabular-nums`}>
+              <span className={`text-xs font-semibold ${markColor(numericGrade)} tabular-nums`}>
                 {numericGrade.toFixed(1)}%
               </span>
             </div>
@@ -448,7 +463,7 @@ function CourseGradeCard({
                     className="h-full transition-all"
                     style={{
                       width: `${pct}%`,
-                      backgroundColor: catPct >= 90 ? '#10b981' : catPct >= 80 ? '#3b82f6' : catPct >= 70 ? '#f59e0b' : catPct >= 60 ? '#f97316' : catPct > 0 ? '#ef4444' : '#94a3b8',
+                      backgroundColor: unjudged ? '#94a3b8' : catPct >= 90 ? '#10b981' : catPct >= 80 ? '#3b82f6' : catPct >= 70 ? '#f59e0b' : catPct >= 60 ? '#f97316' : catPct > 0 ? '#ef4444' : '#94a3b8',
                       opacity: catPct > 0 ? 1 : 0.3,
                     }}
                   />
@@ -473,7 +488,7 @@ function CourseGradeCard({
                       <p className="text-xs text-text-secondary truncate">{cat.categoryName}</p>
                       <p className="text-xs text-text-tertiary">{cat.weight}% weight</p>
                     </div>
-                    <span className={`text-xs font-bold tabular-nums ${cat.percentage > 0 ? getGradeColor(cat.percentage) : 'text-text-tertiary'}`}>
+                    <span className={`text-xs font-bold tabular-nums ${cat.percentage > 0 ? markColor(cat.percentage) : 'text-text-tertiary'}`}>
                       {cat.percentage > 0 ? `${cat.percentage.toFixed(0)}%` : '—'}
                     </span>
                   </div>
@@ -495,7 +510,7 @@ function CourseGradeCard({
                     <span className="text-xs text-text-primary truncate flex-1">{a.assignmentName}</span>
                     <span className="text-xs text-text-tertiary shrink-0">{a.assignmentType}</span>
                     {a.earnedPoints != null ? (
-                      <span className={`text-xs font-medium tabular-nums shrink-0 ${getGradeColor(a.percentage ?? (a.earnedPoints / a.possiblePoints) * 100)}`}>
+                      <span className={`text-xs font-medium tabular-nums shrink-0 ${markColor(a.percentage ?? (a.earnedPoints / a.possiblePoints) * 100)}`}>
                         {a.earnedPoints}/{a.possiblePoints}
                       </span>
                     ) : (
@@ -525,9 +540,11 @@ function CourseGradeCard({
 function CourseGradeCards({
   grades,
   courseNameMap,
+  unjudged,
 }: {
   grades: any[]
   courseNameMap: Map<string, string>
+  unjudged: boolean
 }) {
   const { t: tAcad } = useTranslation('academics')
 
@@ -558,11 +575,13 @@ function CourseGradeCards({
         {tAcad('sections.coursePerformance')}
         <span className="text-xs text-text-tertiary font-normal ml-1">({validGrades.length})</span>
       </h3>
+      {unjudged && <p className="mb-3 text-xs text-text-tertiary">{tAcad('studentProfile.overview.notJudgedNote')}</p>}
       <div className="space-y-2">
         {validGrades.map((g) => (
           <CourseGradeCard
             key={g.gradeId}
             grade={g}
+            unjudged={unjudged}
             // eslint-disable-next-line edforge/no-id-slice-in-jsx -- string-typed prop; courseId fallback only when neither name source resolves
             courseName={g.courseName || courseNameMap.get(g.courseId) || g.courseId.slice(0, 12)}
           />
@@ -685,6 +704,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
 
   const gpa = gradesData?.gpa
   const grades = gradesData?.grades ?? []
+  const unjudged = isPrePrimary(student.currentEnrollment?.gradeLevel ?? student.currentGradeLevel)
 
   // Client-side GPA computation when backend returns null (same pattern as report-card.tsx:81-83)
   const computedGpa = useMemo(() => {
@@ -704,8 +724,11 @@ export function OverviewTab({ student }: OverviewTabProps) {
     return map
   }, [classrooms])
 
-  const termGpaTheme = computedGpa?.termGpa != null ? getGpaTheme(computedGpa.termGpa) : null
-  const cumGpaTheme = computedGpa?.cumulativeGpa != null ? getGpaTheme(computedGpa.cumulativeGpa) : null
+  const termGpaTheme = !unjudged && computedGpa?.termGpa != null ? getGpaTheme(computedGpa.termGpa) : null
+  const cumGpaTheme = !unjudged && computedGpa?.cumulativeGpa != null ? getGpaTheme(computedGpa.cumulativeGpa) : null
+  const gpaValue = (value: number | null | undefined) =>
+    unjudged ? '—' : value != null ? value.toFixed(2) : gradesLoading ? '...' : '—'
+  const gpaNote = unjudged ? tAcad('studentProfile.overview.notJudged') : undefined
 
   if (hasNoData) {
     return (
@@ -743,14 +766,16 @@ export function OverviewTab({ student }: OverviewTabProps) {
         <StatCard
           icon={GraduationCap}
           label={tAcad('stats.termGpa')}
-          value={computedGpa?.termGpa != null ? computedGpa.termGpa.toFixed(2) : gradesLoading ? '...' : '—'}
+          value={gpaValue(computedGpa?.termGpa)}
+          subLabel={gpaNote}
           accent={termGpaTheme?.accent || 'text-text-tertiary'}
           bg={termGpaTheme?.bg || 'bg-surface-tertiary'}
         />
         <StatCard
           icon={GraduationCap}
           label={tAcad('stats.cumGpa')}
-          value={computedGpa?.cumulativeGpa != null ? computedGpa.cumulativeGpa.toFixed(2) : gradesLoading ? '...' : '—'}
+          value={gpaValue(computedGpa?.cumulativeGpa)}
+          subLabel={gpaNote}
           accent={cumGpaTheme?.accent || 'text-text-tertiary'}
           bg={cumGpaTheme?.bg || 'bg-surface-tertiary'}
         />
@@ -804,7 +829,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
             <AccessRestricted label="grade data" />
           </section>
         ) : (
-          <CourseGradeCards grades={grades} courseNameMap={courseNameMap} />
+          <CourseGradeCards grades={grades} courseNameMap={courseNameMap} unjudged={unjudged} />
         )}
         <ClassesList classrooms={classrooms} />
       </div>

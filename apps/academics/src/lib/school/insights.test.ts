@@ -37,7 +37,7 @@ const books = new Map<string, InsightsBook>([
 const rows = [row('g5'), row('ma'), row('ukg', { grades: ['UKG'], prePrimary: true, enrolled: 1 }), row('g4', { grades: ['4'], enrolled: 12 }), row('closed', { isActive: false })]
 
 describe('buildInsights', () => {
-  const ins = buildInsights({ rows, books, policy, passMark: 35, gradeOrder: sortGradeCodes, prePrimaryUnjudged: true })
+  const ins = buildInsights({ rows, books, policy, passMark: 35, gradeOrder: sortGradeCodes })
 
   it('counts each student once, averaging their classrooms', () => {
     expect(ins.students.find((s) => s.studentId === 'a')?.average).toBe(80)
@@ -48,7 +48,7 @@ describe('buildInsights', () => {
     expect(ins.noMarksSeats).toBe(12)
   })
 
-  it('while pre-primary is not judged, judges and letters only Grades 1 and up', () => {
+  it('judges and letters only Grades 1 and up', () => {
     expect(ins.belowPass.map((s) => s.studentId)).toEqual(['z', 'b'])
     expect(ins.prePrimaryCount).toBe(1)
     expect(ins.letters.map((l) => [l.letter, l.count])).toEqual([
@@ -56,19 +56,6 @@ describe('buildInsights', () => {
       ['C', 0],
       ['E', 2],
     ])
-  })
-
-  it('judges pre-primary like any other grade while the server does', () => {
-    const judged = buildInsights({ rows: rows.map((r) => ({ ...r, prePrimary: false })), books, policy, passMark: 35, gradeOrder: sortGradeCodes, prePrimaryUnjudged: false })
-    expect(judged.prePrimaryCount).toBe(0)
-    expect(judged.belowPass.map((s) => s.studentId)).toEqual(['z', 'u', 'b'])
-    expect(judged.letters.map((l) => [l.letter, l.count])).toEqual([
-      ['A', 1],
-      ['C', 0],
-      ['E', 3],
-    ])
-    expect(judged.byGrade.find((g) => g.grade === 'UKG')?.prePrimary).toBe(false)
-    expect(judged.byCourse.find((c) => c.courseId === 'c-ukg')).toMatchObject({ prePrimary: false, belowPass: 1 })
   })
 
   it('finds zero on everything (two or more assessments) and blank marks', () => {
@@ -92,7 +79,7 @@ describe('buildInsights', () => {
   })
 
   it('narrows to one course', () => {
-    const one = buildInsights({ rows, books, policy, passMark: 35, courseId: 'c-ma', gradeOrder: sortGradeCodes, prePrimaryUnjudged: true })
+    const one = buildInsights({ rows, books, policy, passMark: 35, courseId: 'c-ma', gradeOrder: sortGradeCodes })
     expect(one.students.map((s) => [s.studentId, s.average])).toEqual([['a', 70]])
   })
 })

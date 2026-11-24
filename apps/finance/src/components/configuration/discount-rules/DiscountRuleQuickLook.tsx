@@ -73,7 +73,7 @@ export function DiscountRuleQuickLook({ rule, rules, year, dates, money, onClose
         <p className="text-sm text-[rgb(var(--text-secondary))]">{k('feesHow')}</p>
       </QuickLookBlock>
       <QuickLookBlock title={k('priority')}>
-        <QuickLookLine label={k('priorityIs')} value={rule.priority} strong />
+        <QuickLookLine label={k('priorityIs')} value={w.num(rule.priority)} strong />
         <RuleOverlaps overlaps={overlapsOf(shape, rules)} />
       </QuickLookBlock>
       <QuickLookBlock title={k('changed')}>

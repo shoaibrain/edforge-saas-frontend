@@ -6,6 +6,7 @@
 import { useTranslation } from '@edforge/i18n'
 import { Button, PulseBand, PulseSection, YearChip, type YearOption } from '@edforge/ui'
 import type { RepeatsReview } from './repeats-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface RepeatsBandProps {
   review: RepeatsReview
@@ -21,7 +22,8 @@ export interface RepeatsBandProps {
 
 export function RepeatsBand({ review: r, years, yearId, yearName, onYear, money, loading, onCancelAll }: RepeatsBandProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.band.${key}`, o)
+  const { num, vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.band.${key}`, vals(o))
   const cancellable = r.cancellable.length
   const held = r.held.paid + r.held.otherFees + r.held.approver
   const heldWhy = [
@@ -60,21 +62,21 @@ export function RepeatsBand({ review: r, years, yearId, yearName, onYear, money,
       <PulseSection
         tone="gold"
         label={k('students.label')}
-        value={loading ? '—' : String(r.students)}
+        value={loading ? '—' : num(r.students)}
         unit={k('students.unit', { count: r.students })}
         caption={loading || r.students === 0 ? undefined : [k('students.fees', { count: r.pairs.length }), k('students.copies', { count: r.extras })].join(' · ')}
       />
       <PulseSection
         tone="red"
         label={k('cancel.label')}
-        value={loading ? '—' : String(cancellable)}
+        value={loading ? '—' : num(cancellable)}
         unit={k('cancel.unit', { count: cancellable })}
         caption={loading ? undefined : cancellable > 0 ? k('cancel.caption', { amount: money(r.cancellable.reduce((n, i) => n + i.grandTotal, 0)) }) : k('cancel.none')}
       />
       <PulseSection
         tone="violet"
         label={k('held.label')}
-        value={loading ? '—' : String(held)}
+        value={loading ? '—' : num(held)}
         unit={k('held.unit', { count: held })}
         caption={loading ? undefined : heldWhy.length > 0 ? heldWhy.join(' · ') : k('held.none')}
       />

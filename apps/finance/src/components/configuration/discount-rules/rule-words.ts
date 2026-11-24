@@ -1,16 +1,19 @@
 /** The words a discount rule is shown in: its amount, its fees, who gets it. */
 import { useTranslation } from '@edforge/i18n'
 import type { DiscountRule, FeeType } from '@edforge/types'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 type Amount = Pick<DiscountRule, 'type' | 'value' | 'maxDiscountAmount'>
 type Money = (n: number) => string
 
 export function useRuleWords() {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.${key}`, o)
+  const { num, vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.${key}`, vals(o))
   const fee = (ft: FeeType) => (ft === 'custom' ? t('feeStructure.types.custom') : t(`feeForm.types.${ft}`))
   return {
     k,
+    num,
     fee,
     fees: (list: readonly FeeType[]) => list.map(fee).join(', '),
     amount: (r: Amount, money: Money) => (r.type === 'percentage' ? k('amount.percent', { value: r.value }) : money(r.value)),

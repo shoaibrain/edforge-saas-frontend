@@ -19,7 +19,7 @@ const rows = [{ id: 'g5', title: 'Grade 5 B', courseId: 'c', courseName: 'Math',
 
 describe('Insights', () => {
   it('explains it is classwork so far and shows the band', () => {
-    render(<Insights schoolId="s" rows={rows} books={books} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} prePrimaryUnjudged={false} />)
+    render(<Insights schoolId="s" rows={rows} books={books} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)
     expect(screen.getByText('Classwork marks so far, not the term result.')).toBeInTheDocument()
     const band = screen.getByRole('region', { name: 'First term classwork marks' })
     expect(within(band).getByText('45%')).toBeInTheDocument()
@@ -28,7 +28,7 @@ describe('Insights', () => {
   })
 
   it('says so when no classroom has marks', () => {
-    render(<Insights schoolId="s" rows={rows} books={new Map()} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} prePrimaryUnjudged={false} />)
+    render(<Insights schoolId="s" rows={rows} books={new Map()} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)
     expect(screen.getByText('No classroom has marks in First term yet, so there is nothing to compare.')).toBeInTheDocument()
   })
 
@@ -37,21 +37,10 @@ describe('Insights', () => {
       ...books,
       ['ukg', { roster: [{ studentId: 'u', studentName: 'Ujjwal', currentGradeLevel: 'UKG' }], grades: [grade('u', 20, { p: 2 })] }],
     ])
-    const ukg = (unjudged: boolean) => ({ ...rows[0], id: 'ukg', title: 'World Around Us', courseId: 'w', courseName: 'World Around Us', courseCode: 'W', grades: ['UKG'], enrolled: 1, prePrimary: unjudged }) as ClassroomRow
-    const show = (unjudged: boolean) =>
-      render(<Insights schoolId="s" rows={[...rows, ukg(unjudged)]} books={ukgBooks} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} prePrimaryUnjudged={unjudged} />)
+    const ukg = { ...rows[0], id: 'ukg', title: 'World Around Us', courseId: 'w', courseName: 'World Around Us', courseCode: 'W', grades: ['UKG'], enrolled: 1, prePrimary: true } as ClassroomRow
 
-    it('is judged with a letter while the server judges it', () => {
-      show(false)
-      expect(screen.getByRole('figure', { name: 'Students by letter: A 1, E 2' })).toBeInTheDocument()
-      expect(screen.queryByText(/pre-primary student/)).not.toBeInTheDocument()
-      const course = screen.getByRole('table', { name: 'By course' })
-      expect(within(course).queryByText('Not judged')).not.toBeInTheDocument()
-      expect(screen.getAllByRole('link', { name: "Check Ujjwal's marks" }).length).toBeGreaterThan(0)
-    })
-
-    it('shows "Not judged" without a letter once pre-primary is not judged', () => {
-      show(true)
+    it('shows "Not judged" without a letter, pass or fail', () => {
+      render(<Insights schoolId="s" rows={[...rows, ukg]} books={ukgBooks} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)
       expect(screen.getByRole('figure', { name: 'Students by letter: A 1, E 1' })).toBeInTheDocument()
       expect(screen.getByText("1 pre-primary student isn't judged, so has no letter.")).toBeInTheDocument()
       const course = screen.getByRole('table', { name: 'By course' })
@@ -62,7 +51,7 @@ describe('Insights', () => {
 
   it('reads attendance only once every classroom has loaded', () => {
     const second = { ...rows[0], id: 'g6', title: 'Grade 6' } as ClassroomRow
-    render(<Insights schoolId="s" rows={[...rows, second]} books={books} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} prePrimaryUnjudged={false} />)
+    render(<Insights schoolId="s" rows={[...rows, second]} books={books} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)
     expect(useStudentRates.mock.calls.at(-1)?.[4]).toBe(false)
   })
 })

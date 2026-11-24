@@ -203,9 +203,12 @@ describe('Review repeats page', () => {
     expect(screen.getByText('repeatsPage.student.empty {"name":"Dev Tamang","year":"2083"}')).toBeInTheDocument()
   })
 
-  it('a failed read shows the error, and Try again reads again', () => {
+  it('a failed read shows the error under the band, and Try again reads again', () => {
     h.invoicesError = true
     renderPage()
+    expect(screen.getByText('repeatsPage.error')).toBeInTheDocument()
+    const band = screen.getByRole('region', { name: 'repeatsPage.title' })
+    expect(within(band).getAllByText('—')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'repeatsPage.retry' }))
     expect(h.refetch).toHaveBeenCalled()
   })

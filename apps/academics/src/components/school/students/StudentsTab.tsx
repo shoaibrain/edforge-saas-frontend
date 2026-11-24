@@ -27,6 +27,8 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { isPrePrimary } from '../../../lib/school/policy'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import {
+  LOW_ATTENDANCE_THRESHOLD,
+  LOW_ATTENDANCE_WINDOW_DAYS,
   STATUS_FILTERS,
   STUDENT_CHECKS,
   attendanceBand,
@@ -283,7 +285,7 @@ export function StudentsTab() {
           {flags.length > 0 && (
             <div role="group" aria-label={t('school.students.hero.checkFlags')} className="flex flex-wrap gap-2">
               {flags.map((c) => (
-                <Flag key={c} tone={CHECK_TONE[c]} count={counts[c]} label={t(`school.students.check.${c}`)} pressed={search.check === c} onClick={() => setSearch({ check: search.check === c ? undefined : c })} />
+                <Flag key={c} tone={CHECK_TONE[c]} count={counts[c]} label={t(`school.students.check.${c}`, { pct: LOW_ATTENDANCE_THRESHOLD, days: LOW_ATTENDANCE_WINDOW_DAYS })} pressed={search.check === c} onClick={() => setSearch({ check: search.check === c ? undefined : c })} />
               ))}
             </div>
           )}

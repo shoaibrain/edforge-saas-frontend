@@ -24,10 +24,12 @@ import { DiscountRulesList } from '../../components/configuration/discount-rules
 import { DiscountRuleQuickLook } from '../../components/configuration/discount-rules/DiscountRuleQuickLook'
 import { DeleteDiscountRuleDialog } from '../../components/configuration/discount-rules/DeleteDiscountRuleDialog'
 import { yearGroups } from '../../components/configuration/discount-rules/discount-rule-model'
+import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
 export default function DiscountRulesPage() {
   const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.${key}`, vals(o))
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as DiscountRulesSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
@@ -59,20 +61,6 @@ export default function DiscountRulesPage() {
   const onNew = canCreate ? () => void navigate({ to: '/configuration/discount-rules/new' }) : undefined
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
-  if (rulesQuery.isError) {
-    return (
-      <div className="p-6">
-        <h1 className="sr-only">{k('title')}</h1>
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void rulesQuery.refetch()}>{k('empty.retry')}</button>
-          </span>
-        </InlineAlert>
-      </div>
-    )
-  }
-
   return (
     <div className="flex flex-col gap-5 p-6">
       <h1 className="sr-only">{k('title')}</h1>
@@ -84,7 +72,14 @@ export default function DiscountRulesPage() {
       />
       {yearsQuery.isError && <InlineAlert variant="warning">{k('empty.yearsError')}</InlineAlert>}
 
-      {!ready ? (
+      {rulesQuery.isError ? (
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {k('empty.error')}
+            <button type="button" className="font-semibold underline" onClick={() => void rulesQuery.refetch()}>{k('empty.retry')}</button>
+          </span>
+        </InlineAlert>
+      ) : !ready ? (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
       ) : (
         <div className={cn(selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>

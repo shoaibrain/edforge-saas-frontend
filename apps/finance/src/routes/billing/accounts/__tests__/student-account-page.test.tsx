@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   search: {} as { tab?: string; studentName?: string },
   statementParams: [] as unknown[],
   timezone: undefined as string | undefined,
+  student: {} as { data?: unknown; isLoading?: boolean; isError?: boolean; error?: unknown },
 }))
 
 vi.mock('@edforge/finance-services', () => ({
@@ -30,6 +31,7 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentCreditNotes: () => ({ data: { items: [], complete: true }, isLoading: false, isError: false }),
   useFeeStructures: () => ({ data: [] }),
   useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
+  useStudent: () => h.student,
   useFamilySummary: () => ({ data: undefined }),
   useSetOpeningBalance: () => ({ mutateAsync: vi.fn(), isPending: false }),
   STATEMENT_PDF_MAX_LINES: 1000,
@@ -141,6 +143,7 @@ describe('StudentAccountPage', () => {
     h.search = {}
     h.statementParams = []
     h.timezone = undefined
+    h.student = { data: { studentId: 'stu-1', firstName: 'Ritesh', lastName: 'Karki' }, isLoading: false, isError: false, error: null }
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -218,5 +221,33 @@ describe('StudentAccountPage', () => {
     render(<StudentAccountPage />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ritesh Karki')
     expect(screen.getByText('studentAccount.page.noAccount')).toBeTruthy()
+  })
+
+  it('names a student without an account from the student record when the link carries no name', () => {
+    h.accounts = []
+    h.invoices = []
+    render(<StudentAccountPage />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ritesh Karki')
+    expect(screen.getByText('studentAccount.page.noAccount')).toBeTruthy()
+  })
+
+  it('says the account was not found when the id is no student of this school', () => {
+    h.accounts = []
+    h.invoices = []
+    h.student = { data: undefined, isLoading: false, isError: true, error: { response: { status: 404, data: { statusCode: 404, message: 'Student not found' } } } }
+    render(<StudentAccountPage />)
+    expect(screen.getByRole('heading', { name: 'studentAccount.page.notFound' })).toBeTruthy()
+    expect(screen.getByText('studentAccount.page.back').closest('a')?.getAttribute('href')).toBe('/accounts')
+    expect(screen.queryByText('studentAccount.page.noAccount')).toBeNull()
+    expect(screen.queryByText('studentAccount.page.unknownStudent')).toBeNull()
+  })
+
+  it('keeps the no-account copy when the reader may not look students up', () => {
+    h.accounts = []
+    h.invoices = []
+    h.student = { data: undefined, isLoading: false, isError: true, error: { response: { status: 403, data: { statusCode: 403, message: 'Forbidden' } } } }
+    render(<StudentAccountPage />)
+    expect(screen.getByText('studentAccount.page.noAccount')).toBeTruthy()
+    expect(screen.queryByText('studentAccount.page.notFound')).toBeNull()
   })
 })

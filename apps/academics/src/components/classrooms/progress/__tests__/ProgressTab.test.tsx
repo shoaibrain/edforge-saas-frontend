@@ -368,7 +368,7 @@ describe('ProgressTab', () => {
     expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
   })
 
-  it('a pre-primary classroom shows "Not judged" instead of letters and pass or fail while pre-primary is not judged', () => {
+  it('a pre-primary classroom shows "Not judged" instead of letters and pass or fail', () => {
     const { again } = renderTab()
     const table = () => screen.getByRole('table', { name: /Marks for each student/ })
     expect(within(table()).getByText('A+')).toBeInTheDocument()

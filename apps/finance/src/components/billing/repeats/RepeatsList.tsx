@@ -10,6 +10,7 @@ import { Avatar, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import { STATUS_TONE } from '../invoices-month/invoice-view'
 import { cancellableOf, type RepeatCopy, type RepeatPair } from './repeats-view'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface RepeatsListProps {
   pairs: readonly RepeatPair[]
@@ -32,7 +33,8 @@ const VERDICT_TONE = {
 
 export function RepeatsList({ pairs, picked, onPick, gradeLabel, money }: RepeatsListProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.table.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.table.${key}`, vals(o))
 
   const verdict = (c: RepeatCopy) => {
     if (c.kept) return { tone: VERDICT_TONE.kept, label: k(c.invoice.amountPaid > 0 ? 'keptPaid' : 'keptOldest') }

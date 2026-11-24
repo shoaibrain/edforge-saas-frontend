@@ -8,6 +8,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Button, useFocusTrap } from '@edforge/ui'
 import type { DiscountRule } from '@edforge/types'
 import { discountRuleRefusal } from './discount-rule-model'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface DeleteDiscountRuleDialogProps {
   rule: DiscountRule
@@ -19,7 +20,8 @@ export interface DeleteDiscountRuleDialogProps {
 
 export function DeleteDiscountRuleDialog({ rule, isPending, onConfirm, onClose }: DeleteDiscountRuleDialogProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.delete.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`discountRules.delete.${key}`, vals(o))
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   useFocusTrap(box, true)

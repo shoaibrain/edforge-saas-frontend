@@ -22,12 +22,19 @@ import { useYearLabel } from '../../../hooks/useYearLabel'
 import { familyKeys, useFamilies } from '../../../hooks/useFamily'
 import { getAttendanceAlertSummary, getFamilyMembers } from '../../../services/academics.service'
 import { addDays } from '../../../lib/progress'
-import { duplicateIndex, statusGroup, studentChecks, type DuplicateMatch, type FamilyRef, type StudentCheck } from '../../../lib/school/students'
+import {
+  LOW_ATTENDANCE_THRESHOLD,
+  LOW_ATTENDANCE_WINDOW_DAYS,
+  duplicateIndex,
+  statusGroup,
+  studentChecks,
+  type DuplicateMatch,
+  type FamilyRef,
+  type StudentCheck,
+} from '../../../lib/school/students'
 import { duplicatePairs, type DuplicatePair } from '../../../lib/school/merge'
 import { useStudentRates } from '../gradebook/useStudentRates'
 import { schoolToday } from '@edforge/date-utils'
-
-export const LOW_ATTENDANCE_THRESHOLD = 90
 
 export interface TodayMarks {
   present: number
@@ -71,7 +78,7 @@ export interface StudentsData {
   families: FamilyEntry[]
   familiesOn: boolean
   checksOf: (s: StudentResponseDto) => StudentCheck[]
-  /** Students under the threshold over 30 days, from the server's total (alerts list is capped). */
+  /** Students under the threshold over the window, from the server's total (alerts list is capped). */
   lowAttendanceTotal: number | null
   todayMarks: TodayMarks | null
   loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean; duplicates: boolean }
@@ -80,7 +87,7 @@ export interface StudentsData {
 export function useStudentsData(schoolId: string): StudentsData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
-  const from = addDays(today, -30)
+  const from = addDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
 
   const roster = useStudents({ schoolId, limit: 200, sort: 'name' })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster

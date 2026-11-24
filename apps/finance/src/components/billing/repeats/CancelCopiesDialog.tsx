@@ -11,6 +11,7 @@ import { useCancelInvoices } from '@edforge/finance-services'
 import type { Invoice } from '@edforge/types'
 import { canCancelFromList } from '../../../lib/finance'
 import { cancelRefusal } from '../../../lib/finance-error-messages'
+import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 
 export interface CopyToCancel {
   invoice: Invoice
@@ -32,7 +33,8 @@ interface Outcome {
 
 export function CancelCopiesDialog({ schoolId, copies, money, onClose }: CancelCopiesDialogProps) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.dialog.${key}`, o)
+  const { vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`repeatsPage.dialog.${key}`, vals(o))
   const cancel = useCancelInvoices(schoolId)
   const [batch] = useState(() => copies.filter((c) => canCancelFromList(c.invoice)))
   const [reason, setReason] = useState('')
