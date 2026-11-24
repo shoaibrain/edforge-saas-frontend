@@ -6,8 +6,9 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../utils'
 import { Button } from '../Button'
+import { DOT_CLASS, type DotTone } from './tone-dot'
 
-export type ActivityTone = 'teal' | 'blue' | 'violet' | 'gold' | 'orange' | 'red' | 'muted'
+export type ActivityTone = DotTone
 
 export interface ActivityItem {
   id: string
@@ -34,16 +35,6 @@ export interface ActivityTimelineProps {
   className?: string
 }
 
-const DOT: Record<ActivityTone, string> = {
-  teal: 'bg-[rgb(var(--crayon-teal))]',
-  blue: 'bg-[rgb(var(--crayon-blue))]',
-  violet: 'bg-[rgb(var(--crayon-violet))]',
-  gold: 'bg-[rgb(var(--crayon-gold))]',
-  orange: 'bg-[rgb(var(--crayon-orange))]',
-  red: 'bg-[rgb(var(--crayon-red))]',
-  muted: 'bg-[rgb(var(--text-tertiary))]',
-}
-
 export function ActivityTimeline({ label, items, empty, hasMore = false, onShowOlder, loadingOlder = false, showOlderLabel, notice, className }: ActivityTimelineProps) {
   return (
     <div className={cn('flex flex-col gap-2.5', className)}>
@@ -51,7 +42,7 @@ export function ActivityTimeline({ label, items, empty, hasMore = false, onShowO
         <ol aria-label={label} className="flex flex-col gap-2.5">
           {items.map((item) => (
             <li key={item.id} data-kind={item.kind} className="flex gap-2.5 text-sm">
-              <span aria-hidden="true" className={cn('mt-1.5 h-2 w-2 flex-none rounded-full', DOT[item.tone])} />
+              <span aria-hidden="true" className={cn('mt-1.5 h-2 w-2 flex-none rounded-full', DOT_CLASS[item.tone])} />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-[rgb(var(--text-primary))]">{item.title}</span>
                 {item.detail && <div className="text-xs text-[rgb(var(--text-secondary))]">{item.detail}</div>}

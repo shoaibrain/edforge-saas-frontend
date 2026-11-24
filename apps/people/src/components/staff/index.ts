@@ -4,7 +4,9 @@
 
 export { CreateUserModal, type CreateUserModalProps } from './CreateUserModal'
 export { EditStaffModal, type EditStaffModalProps } from './EditStaffModal'
-export { DeleteConfirmDialog, type DeleteConfirmDialogProps } from './DeleteConfirmDialog'
+export { ArchiveStaffDialog, type ArchiveStaffDialogProps } from './ArchiveStaffDialog'
+export { EmploymentStatusDialog, type EmploymentStatusDialogProps } from './EmploymentStatusDialog'
+export { GiveLoginDialog, type GiveLoginDialogProps } from './GiveLoginDialog'
 export { BulkDeleteStaffModal, type BulkDeleteStaffModalProps } from './BulkDeleteStaffModal'
 export { StaffWizard } from './wizard'
 export { StaffTable } from './StaffTable'

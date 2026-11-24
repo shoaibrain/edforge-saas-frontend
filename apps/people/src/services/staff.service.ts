@@ -32,6 +32,8 @@ import type {
   RejectLeaveDto,
   CancelLeaveDto,
   StaffLifecycleResultDto,
+  StaffLifecyclePlanDto,
+  StaffAccountResultDto,
   StaffSummaryDto,
 } from '@aibrains/shared-types'
 
@@ -104,11 +106,21 @@ export async function updateStaff(
 }
 
 /**
- * Delete a staff member (soft delete)
- * DELETE /staff/:staffId
+ * Archive a staff member: nothing is removed, they leave the directory.
+ * DELETE /staff/:staffId. Employment must have ended (409 STAFF_EMPLOYMENT_NOT_ENDED);
+ * `terminate` ends it today first (`?terminate=true`).
  */
-export async function deleteStaff(staffId: string): Promise<void> {
-  return apiDelete(`/staff/${staffId}`)
+export async function archiveStaff(staffId: string, options: { terminate?: boolean } = {}): Promise<void> {
+  return apiDelete(`/staff/${staffId}`, options.terminate ? { params: { terminate: 'true' } } : undefined)
+}
+
+/**
+ * Give an existing staff member a login: links the workspace's account with
+ * their email, or creates one and emails an invite.
+ * POST /staff/:staffId/account
+ */
+export async function giveLogin(staffId: string): Promise<StaffAccountResultDto> {
+  return apiPost<StaffAccountResultDto>(`/staff/${staffId}/account`, {})
 }
 
 /**
@@ -227,6 +239,17 @@ export async function updateEmploymentStatus(
   data: UpdateEmploymentStatusDto,
 ): Promise<EmploymentStatusChangeResult> {
   return apiPatch<EmploymentStatusChangeResult>(`/staff/${staffId}/employment-status`, data)
+}
+
+/** The same change as a dry run (`?dryRun=true`): what it would do, nothing written. */
+export async function previewEmploymentStatus(
+  staffId: string,
+  data: UpdateEmploymentStatusDto,
+): Promise<StaffLifecyclePlanDto> {
+  const result = await apiPatch<StaffLifecycleResultDto>(`/staff/${staffId}/employment-status`, data, {
+    params: { dryRun: 'true' },
+  })
+  return result.plan
 }
 
 /**
@@ -406,7 +429,8 @@ export const staffService = {
   createStaffWithUser,
   getStaff,
   updateStaff,
-  deleteStaff,
+  archiveStaff,
+  giveLogin,
   listStaff,
   getStaffSummary,
   searchStaff,
@@ -418,6 +442,7 @@ export const staffService = {
   removeAssignment,
   // Employment History
   updateEmploymentStatus,
+  previewEmploymentStatus,
   getEmploymentHistory,
   // Credentials
   getStaffCredentials,
