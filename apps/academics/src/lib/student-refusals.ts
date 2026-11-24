@@ -13,8 +13,8 @@ export interface StudentRefusal {
 
 /**
  * A refused student write (give login, re-enroll, admission, merge, guardian
- * link repair, shared guardians) in plain words, by its code. Unknown codes keep the server's
- * message.
+ * link repair, shared guardians, test record) in plain words, by its code. Unknown codes keep
+ * the server's message.
  */
 export function studentRefusal(err: unknown, t: T): StudentRefusal {
   const { code, message, payload } = readApiError(err)
@@ -71,6 +71,10 @@ export function studentRefusal(err: unknown, t: T): StudentRefusal {
       return say('mergeChanged', undefined, true)
     case 'STUDENT_MERGE_DISABLED':
       return say('mergeDisabled')
+    case 'TEST_RECORDS_DISABLED':
+      return say('testRecordsOff')
+    case 'TEST_RECORD_SCHOOL_ONLY':
+      return say('testRecordSchoolOnly')
     case 'GUARDIAN_NOT_FOUND':
       return say('guardianNotFound', undefined, true)
     case 'REPAIR_LINK_FORBIDDEN':

@@ -123,6 +123,7 @@ export function useEnrollmentSummary({
 // WITHDRAW STUDENT
 // ============================================================================
 
+/** Refusals are the caller's to show. */
 export function useWithdrawStudent() {
   const queryClient = useQueryClient()
 
@@ -142,10 +143,6 @@ export function useWithdrawStudent() {
       })
       queryClient.invalidateQueries({ queryKey: ['students'] })
       toast.success('Student withdrawn successfully')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
     },
   })
 }

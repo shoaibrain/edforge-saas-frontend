@@ -29,6 +29,7 @@ import {
   enrollStudentsInSection,
   moveSectionStudent,
   getSectionRosterPdf,
+  setSectionRollNumbers,
   parseApiError,
   type SectionFilterDto,
   type SectionResponseDto,
@@ -40,6 +41,8 @@ import {
   SECTION_BATCH_ENROLL_MAX,
   type CreateSectionBody,
   type MoveSectionStudentBody,
+  type RollNumberItem,
+  type RosterStudentWave1,
   type SectionBatchEnrollResponse,
   type SectionMoveResponse,
   type SectionRosterPdfQuery,
@@ -363,6 +366,31 @@ export function useMoveSectionStudent() {
   >({
     mutationFn: ({ fromSectionId, studentId, schoolId, body }) => moveSectionStudent(fromSectionId, studentId, schoolId, body),
     onSettled: (_data, _err, { fromSectionId, body }) => invalidate([fromSectionId, body.toSectionId]),
+  })
+}
+
+/**
+ * Saves roll numbers request by request, in the order given, writing each
+ * saved request into the cached roster (the roster read lags a write). A
+ * refusal stops the rest; callers report it.
+ */
+export function useSaveRollNumbers() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, { sectionId: string; schoolId: string; batches: RollNumberItem[][] }>({
+    mutationFn: async ({ sectionId, schoolId, batches }) => {
+      for (const items of batches) {
+        const saved = await setSectionRollNumbers(sectionId, schoolId, items)
+        const rolls = new Map(saved.items.map((i) => [i.studentId, i.rollNumber]))
+        queryClient.setQueryData<SectionRosterResponseDto>(sectionKeys.roster(sectionId), (roster) =>
+          roster && {
+            ...roster,
+            students: roster.students.map((s): RosterStudentWave1 =>
+              rolls.has(s.studentId) ? { ...s, rollNumber: rolls.get(s.studentId) ?? undefined } : s,
+            ),
+          },
+        )
+      }
+    },
   })
 }
 
