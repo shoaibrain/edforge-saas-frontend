@@ -61,9 +61,15 @@ const classrooms = new Map([['267', 4], ['207', 4], ['098', 1], ['081', 5], ['10
 const duplicates = duplicateMatches(students)
 const familyOf = new Map([['081', { familyId: 'f1', name: 'Gupta family' }], ['102', { familyId: 'f1', name: 'Gupta family' }]])
 
+const ENROLLED = { total: 261, byGrade: { ECD: 30, '3': 40, '6': 100, '7': 50, '8': 41 }, yearId: 'y83', loading: false, allowed: true }
+let enrolled: Record<string, unknown> = ENROLLED
+let roster: { total: number | null; loading: boolean } = { total: 8, loading: false }
+
+vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useEnrolledThisYear: () => enrolled }))
 vi.mock('../useStudentsData', () => ({
   useStudentsData: () => ({
     students,
+    total: roster.total,
     today: '2026-11-18',
     yearId: 'y83',
     yearName: '2083',
@@ -77,12 +83,14 @@ vi.mock('../useStudentsData', () => ({
     sections: [{ sectionId: 's1', title: 'Maths 6' }, { sectionId: 's2', title: 'Nepali 6' }],
     lowAttendanceTotal: 9,
     todayMarks: { present: 61, absentOrLate: 2, marked: 63, total: 261 },
-    loading: { roster: false, rates: false, classrooms: false },
+    loading: { roster: roster.loading, rates: false, classrooms: false },
   }),
 }))
 
 beforeEach(() => {
   search = {}
+  enrolled = ENROLLED
+  roster = { total: 8, loading: false }
   navigate.mockClear()
   downloadCsv.mockClear()
   backendPending.mockClear()
@@ -92,11 +100,14 @@ beforeEach(() => {
 })
 
 describe('StudentsTab hero', () => {
-  it('counts enrolled, today and each check from the whole roster', () => {
+  it('shows enrolled this year from the server, and today and each check from the roster', () => {
     render(<StudentsTab />)
     const hero = screen.getByRole('region', { name: 'Where your students stand' })
-    expect(within(hero).getByText('6')).toBeInTheDocument()
-    expect(within(hero).getByText('Pre-primary and Grades 1–5 2 · 6–8 4 · 9–12 0')).toBeInTheDocument()
+    expect(within(hero).getByText('Enrolled this year')).toBeInTheDocument()
+    expect(within(hero).getByText('261')).toBeInTheDocument()
+    expect(within(hero).getByText('students')).toBeInTheDocument()
+    expect(within(hero).getByText('Pre-primary and Grades 1–5 70 · 6–8 191 · 9–12 0')).toBeInTheDocument()
+    expect(within(hero).getByText('· 5 grades')).toBeInTheDocument()
     expect(within(hero).getByText('61')).toBeInTheDocument()
     expect(within(hero).getByText('198 of 261 not marked yet')).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '9low attendance' })).toBeInTheDocument()
@@ -104,12 +115,33 @@ describe('StudentsTab hero', () => {
     expect(within(hero).getByRole('button', { name: '1look like test records' })).toBeInTheDocument()
   })
 
+  it('waits for the server count, then says when it cannot show one', () => {
+    enrolled = { ...ENROLLED, total: null, byGrade: {}, loading: true }
+    const view = render(<StudentsTab />)
+    const hero = screen.getByRole('region', { name: 'Where your students stand' })
+    expect(within(hero).getByText('…')).toBeInTheDocument()
+    expect(within(hero).queryByText(/grades$/)).not.toBeInTheDocument()
+
+    enrolled = { ...ENROLLED, total: null, byGrade: {}, loading: false }
+    view.rerender(<StudentsTab />)
+    expect(within(hero).getByText('—')).toBeInTheDocument()
+    expect(within(hero).getByText("Couldn't load this year's count.")).toBeInTheDocument()
+
+    enrolled = { ...ENROLLED, total: null, byGrade: {}, yearId: null }
+    view.rerender(<StudentsTab />)
+    expect(within(hero).getByText('Set the current academic year to count enrollments.')).toBeInTheDocument()
+
+    enrolled = { ...ENROLLED, total: null, byGrade: {}, allowed: false }
+    view.rerender(<StudentsTab />)
+    expect(within(hero).getByText("Enrollment counts aren't shown for your role.")).toBeInTheDocument()
+  })
+
   it('a check flag filters through the URL', async () => {
     const view = render(<StudentsTab />)
     await userEvent.click(screen.getByRole('button', { name: '1in no classroom' }))
     expect(search.check).toBe('no_classroom')
     view.rerender(<StudentsTab />)
-    expect(screen.getByText('Showing 1 of 7 students')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 8 students')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Quick look at Aahil Ansari' })).toBeInTheDocument()
   })
 })
@@ -146,7 +178,21 @@ describe('StudentsTab list', () => {
     const chips = within(screen.getByRole('group', { name: 'Grade' })).getAllByRole('button').map((b) => b.textContent)
     expect(chips).toEqual(['All 7', 'ECD 1', 'Grade 3 1', 'Grade 6 3', 'Grade 7 1', 'Grade 8 1'])
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), 'mohan')
-    expect(screen.getByText('Showing 1 of 7 students')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 8 students')).toBeInTheDocument()
+  })
+
+  it('counts the list against the server total of student records', () => {
+    const view = render(<StudentsTab />)
+    expect(screen.getByText('Showing 7 of 8 students')).toBeInTheDocument()
+    search = { status: 'all' }
+    view.rerender(<StudentsTab />)
+    expect(screen.getByText('Showing all 8 students')).toBeInTheDocument()
+  })
+
+  it('says how much of the list has loaded while pages arrive', () => {
+    roster = { total: 300, loading: true }
+    render(<StudentsTab />)
+    expect(screen.getByText('Loading 8 of 300 students…')).toBeInTheDocument()
   })
 
   it('exports what is shown', async () => {

@@ -1129,7 +1129,7 @@
       "exportCsvAria": "Export enrollments as CSV"
     },
     "kpis": {
-      "totalEnrolled": "Total Enrolled",
+      "totalEnrolled": "Enrolled this year",
       "recent": "+{{count}} recent",
       "grades": "{{count}} grades",
       "acrossGrades": "across {{count}} grades",
@@ -3928,8 +3928,12 @@
       "gradeCount": "{{count}} grade",
       "gradeCount_other": "{{count}} grades",
       "hero": {
-        "enrolled": "Enrolled",
-        "enrolledUnit": "active students",
+        "enrolled": "Enrolled this year",
+        "enrolledUnit": "student",
+        "enrolledUnit_other": "students",
+        "enrolledFailed": "Couldn't load this year's count.",
+        "noYear": "Set the current academic year to count enrollments.",
+        "notAllowed": "Enrollment counts aren't shown for your role.",
         "bands": "Pre-primary and Grades 1–5 {{primary}} · 6–8 {{lower}} · 9–12 {{upper}}",
         "today": "Here today",
         "todayUnit": "present · {{count}} absent or late",
@@ -3955,6 +3959,7 @@
       "showingAll": "Showing all {{count}} student",
       "showingAll_other": "Showing all {{count}} students",
       "showingSome": "Showing {{shown}} of {{total}} students",
+      "loadingSome": "Loading {{loaded}} of {{total}} students…",
       "showAll": "Show all",
       "emptyTitle": "No students yet",
       "emptyBody": "Add students one at a time, or import a list.",

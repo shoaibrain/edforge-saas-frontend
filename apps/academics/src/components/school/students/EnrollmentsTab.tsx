@@ -1,7 +1,8 @@
 /**
  * The Enrollments tab (/students?tab=enrollments): every movement in and out
  * of the school this year. A stage strip (pending, enrolled, left, finished,
- * no-show) filters the table; each row says what happened, when (BS first),
+ * no-show) filters the table; Enrolled is the server's count for the year,
+ * as everywhere else. Each row says what happened, when (BS first),
  * how the student joined, and the next step. Year and stage live in the URL.
  *
  * Replaces Enrollment records, which sorted grades as text, showed an
@@ -18,7 +19,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import { useAcademicYears } from '../../../hooks/useSchool'
-import { flattenEnrollmentPages, useEnrollments } from '../../../hooks/useEnrollments'
+import { flattenEnrollmentPages, useEnrollmentSummary, useEnrollments } from '../../../hooks/useEnrollments'
 import { useDeleteStudent } from '../../../hooks/useStudents'
 import { STAGES, dayOfYear, exitReason, joinedAs, sortForStage, stageCounts, stageDate, stageOf, type Joined, type Stage } from '../../../lib/school/enrollments'
 import { looksLikeTest, normalizeName, statusGroup } from '../../../lib/school/students'
@@ -96,6 +97,12 @@ export function EnrollmentsTab() {
   const byId = useMemo(() => new Map(data.students.map((s) => [s.studentId, s])), [data.students])
   const pendingStudents = useMemo(() => (isCurrent ? data.students.filter((s) => statusGroup(s.status) === 'pending') : []), [data.students, isCurrent])
   const counts = stageCounts(enrollments, pendingStudents.length)
+  const summary = useEnrollmentSummary({ schoolId, yearId })
+  const stageValue = (s: Stage): string => {
+    if (s !== 'enrolled') return loading ? '…' : String(counts[s])
+    if (summary.data) return String(summary.data.totalEnrolled)
+    return summary.isLoading ? '…' : '—'
+  }
   const stage: Stage = search.stage ?? (counts.pending > 0 ? 'pending' : 'enrolled')
 
   const rows = useMemo<Row[]>(() => {
@@ -175,7 +182,7 @@ export function EnrollmentsTab() {
               <i className={cn('block h-2 w-2 rounded-full', DOT[s])} aria-hidden="true" />
               {t(`school.students.enrollments.stage.${s}`)}
             </span>
-            <b className="text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{loading ? '…' : counts[s]}</b>
+            <b className="text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{stageValue(s)}</b>
             <span className="text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.enrollments.stageCap.${s}`)}</span>
           </button>
         ))}

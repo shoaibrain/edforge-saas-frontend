@@ -115,6 +115,6 @@ describe('StudentReportsPage', () => {
     expect(download.mock.calls[0][0].split('\n')).toEqual(['Grade,Student,Student ID,Gender,Grade', 'Grade 2,Zz Costredesign,S-2,,Grade 2', 'Grade 10,Asha Rai,S-1,Girl,Grade 10'])
     await user.click(screen.getByRole('button', { name: 'Make list' }))
     await user.click(within(screen.getByRole('region', { name: 'Guardian contacts' })).getByRole('button', { name: 'Download' }))
-    expect(pending).toHaveBeenCalledWith('Guardian contacts', ['GET /academics/students · total, sort, guardian phone and search (edforge#1257)'])
+    expect(pending).toHaveBeenCalledWith('Guardian contacts', ['GET /academics/students · sort, guardian phone and search (edforge#1257)'])
   })
 })

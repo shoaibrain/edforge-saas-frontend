@@ -35,8 +35,10 @@ const enrollments = [
   { enrollmentId: 'e4', studentId: 'd', studentName: 'Priya Adhikari', gradeLevel: '6', status: 'withdrawn', exitWithdrawDate: '2026-08-01', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
   { enrollmentId: 'e5', studentId: 'e', studentName: 'Ram Thapa', gradeLevel: '5', status: 'withdrawn', exitWithdrawDate: '2026-06-01', exitWithdrawTypeDescriptor: 'No show' },
 ]
+const summary = vi.fn()
 vi.mock('../../../../hooks/useEnrollments', () => ({
   useEnrollments: () => ({ data: { pages: [{ items: enrollments }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
+  useEnrollmentSummary: (args: unknown) => summary(args),
   flattenEnrollmentPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
 }))
 vi.mock('../useStudentsData', () => ({
@@ -55,6 +57,8 @@ vi.mock('../useStudentsData', () => ({
 
 beforeEach(() => {
   search = {}
+  summary.mockReset()
+  summary.mockReturnValue({ data: { totalEnrolled: 2, byGradeLevel: {}, byStatus: {} }, isLoading: false })
   navigate.mockClear()
   remove.mockClear()
   Object.assign(perms, { edit: true, delete: true })
@@ -68,11 +72,25 @@ describe('EnrollmentsTab', () => {
     expect(screen.getByText(/April 14, 2026 to April 13, 2027/)).toHaveTextContent('day 219 of 365')
     const stages = within(screen.getByRole('group', { name: 'Enrollments by stage' })).getAllByRole('button').map((b) => b.textContent)
     expect(stages[0]).toContain('Pending2')
-    expect(stages[1]).toContain('Enrolled3')
+    expect(stages[1]).toContain('Enrolled2')
     expect(stages[2]).toContain('Left1')
     expect(stages[4]).toContain('No-show1')
     expect(screen.getByRole('button', { name: /Pending/ })).toHaveAttribute('aria-pressed', 'true')
     expect(nameCells()).toEqual(['Manisha Chaudhary', 'Liam Import_49159'])
+  })
+
+  it("Enrolled is the server's count for the selected year, not the rows counted in the browser", () => {
+    search = { year: 'y82' }
+    const view = render(<EnrollmentsTab />)
+    expect(summary).toHaveBeenLastCalledWith({ schoolId: 'school-1', yearId: 'y82' })
+    const enrolledCard = () => within(screen.getByRole('group', { name: 'Enrollments by stage' })).getAllByRole('button')[1]
+    expect(enrolledCard()).toHaveTextContent('Enrolled2')
+    summary.mockReturnValue({ data: undefined, isLoading: true })
+    view.rerender(<EnrollmentsTab />)
+    expect(enrolledCard()).toHaveTextContent('Enrolled…')
+    summary.mockReturnValue({ data: undefined, isLoading: false })
+    view.rerender(<EnrollmentsTab />)
+    expect(enrolledCard()).toHaveTextContent('Enrolled—')
   })
 
   it('pending rows offer Finish admission, and Remove record for test records', async () => {

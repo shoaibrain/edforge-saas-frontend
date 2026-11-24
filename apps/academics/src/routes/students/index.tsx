@@ -18,7 +18,8 @@ import { FamiliesTab } from '../../components/school/students/FamiliesTab'
 import { useFamilies } from '../../hooks/useFamily'
 import type { StudentsModuleSearch } from '../../lib/school/students-search'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
-import { useStudents, getTotalFromPages, flattenStudentPages } from '../../hooks'
+import { useStudentTotal } from '../../hooks/useStudents'
+import { useEnrolledThisYear } from '../../hooks/useAcademicsOverview'
 
 function NoSchoolGuard() {
   const { t } = useAcademicsI18n()
@@ -48,11 +49,8 @@ export function StudentsModule() {
 function StudentsPage({ schoolId }: { schoolId: string }) {
   const { t } = useAcademicsI18n()
   const perms = useResourcePermissions('students')
-  const { data } = useStudents({ schoolId, limit: 200 })
-  const all = flattenStudentPages(data)
-  const loaded = all.filter((s) => s.status === 'active').length
-  const pending = all.filter((s) => s.status === 'pending').length
-  const total = getTotalFromPages(data)
+  const enrolled = useEnrolledThisYear(schoolId)
+  const pending = useStudentTotal(schoolId, { status: 'pending' })
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as StudentsModuleSearch
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
@@ -60,9 +58,9 @@ function StudentsPage({ schoolId }: { schoolId: string }) {
   const setTab = useCallback((tab: string) => navigate({ search: { tab: tab === 'students' ? undefined : tab } as never, replace: true }), [navigate])
 
   const tabs = [
-    { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: total ?? (loaded || undefined) },
+    { id: 'students', label: <span className="inline-flex items-center gap-1.5">{t('school.students.tab')}</span>, count: enrolled.total ?? undefined },
     { id: 'families', label: <span className="inline-flex items-center gap-1.5">{t('school.students.families.tab')}</span>, count: families.data?.items.length || undefined },
-    { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending || undefined },
+    { id: 'enrollments', label: <span className="inline-flex items-center gap-1.5">{t('school.students.enrollments.tab')}</span>, count: pending.data || undefined },
   ]
 
   return (

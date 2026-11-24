@@ -400,7 +400,7 @@ export async function getDashboardOverview(
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery
+  params: StudentFilterDto & PaginationQuery & { total?: boolean }
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
     schoolId: params.schoolId,
@@ -418,6 +418,7 @@ export async function getStudents(
   if (params.has504Plan !== undefined) queryParams.has504Plan = params.has504Plan
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
+  if (params.total) queryParams.total = true
 
   return apiGet<StudentListResponseDto>('/academics/students', queryParams)
 }

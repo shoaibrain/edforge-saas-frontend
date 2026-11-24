@@ -252,6 +252,40 @@ export function useAcademicsOverview(
 }
 
 // ============================================================================
+// HOOK: useEnrolledThisYear — the one student count
+// ============================================================================
+
+/**
+ * Students enrolled this year: the current year's enrollment records that are
+ * enrolled or active, test records left out, counted by the server. Every
+ * student headline reads this, so they all show the same number.
+ */
+export interface EnrolledThisYear {
+  total: number | null
+  byGrade: Readonly<Record<string, number>>
+  yearId: string | null
+  loading: boolean
+  /** False when the reader's role may not see enrollment. */
+  allowed: boolean
+}
+
+const NO_GRADES: Readonly<Record<string, number>> = {}
+
+export function useEnrolledThisYear(schoolId: string | null): EnrolledThisYear {
+  const year = useCurrentAcademicYear(schoolId ?? '', !!schoolId)
+  const yearId = year.data?.yearId
+  const overview = useAcademicsOverview(schoolId, yearId)
+  const allowed = usePermission('view', 'enrollment', schoolId ?? undefined)
+  return {
+    total: overview.totalEnrolled,
+    byGrade: overview.enrollmentByGradeLevel ?? NO_GRADES,
+    yearId: yearId ?? null,
+    loading: year.isLoading || overview.isLoading,
+    allowed,
+  }
+}
+
+// ============================================================================
 // HOOK: useActiveTeacherCount — Teacher count from Identity service
 // ============================================================================
 

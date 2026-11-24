@@ -1129,7 +1129,7 @@
       "exportCsvAria": "भर्ना CSV export गर्नुहोस्"
     },
     "kpis": {
-      "totalEnrolled": "कुल भर्ना",
+      "totalEnrolled": "यो वर्ष भर्ना भएका",
       "recent": "+{{count}} हालै",
       "grades": "{{count}} ग्रेड",
       "acrossGrades": "{{count}} ग्रेडमा",
@@ -3928,8 +3928,12 @@
       "gradeCount": "{{count}} कक्षा",
       "gradeCount_other": "{{count}} कक्षा",
       "hero": {
-        "enrolled": "भर्ना भएका",
-        "enrolledUnit": "सक्रिय विद्यार्थी",
+        "enrolled": "यो वर्ष भर्ना भएका",
+        "enrolledUnit": "विद्यार्थी",
+        "enrolledUnit_other": "विद्यार्थी",
+        "enrolledFailed": "यो वर्षको सङ्ख्या ल्याउन सकिएन।",
+        "noYear": "भर्ना गन्न चालु शैक्षिक वर्ष तोक्नुहोस्।",
+        "notAllowed": "तपाईंको भूमिकामा भर्ना सङ्ख्या देखाइँदैन।",
         "bands": "पूर्व-प्राथमिक र कक्षा १–५ {{primary}} · ६–८ {{lower}} · ९–१२ {{upper}}",
         "today": "आज उपस्थित",
         "todayUnit": "उपस्थित · {{count}} अनुपस्थित वा ढिलो",
@@ -3955,6 +3959,7 @@
       "showingAll": "सबै {{count}} विद्यार्थी देखाइँदै",
       "showingAll_other": "सबै {{count}} विद्यार्थी देखाइँदै",
       "showingSome": "{{total}} मध्ये {{shown}} विद्यार्थी देखाइँदै",
+      "loadingSome": "{{total}} मध्ये {{loaded}} विद्यार्थी लोड हुँदैछन्…",
       "showAll": "सबै देखाउनुहोस्",
       "emptyTitle": "अहिलेसम्म विद्यार्थी छैनन्",
       "emptyBody": "एक-एक गरी विद्यार्थी थप्नुहोस्, वा सूची आयात गर्नुहोस्।",

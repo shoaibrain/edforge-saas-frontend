@@ -12,8 +12,9 @@ const students = [
 
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
-  useStudents: () => ({ data: { pages: [{ items: students }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage }),
+  useStudents: () => ({ data: { pages: [{ items: students, total: 3 }] }, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage }),
   flattenStudentPages: (d: { pages: { items: unknown[] }[] }) => d.pages.flatMap((p) => p.items),
+  getTotalFromPages: (d: { pages: { total?: number }[] }) => d.pages[0]?.total,
 }))
 vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083' } }) }))
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useAcademicsOverview: () => ({ todayAttendanceSummary: { present: 61, absent: 1, late: 1, excused: 0, halfDay: 0, totalStudents: 261 } }) }))
@@ -36,6 +37,7 @@ describe('useStudentsData', () => {
     const { result } = renderHook(() => useStudentsData('school-1'))
     const d = result.current
     expect(d.students).toHaveLength(3)
+    expect(d.total).toBe(3)
     expect(d.yearName).toBe('2083')
     expect(d.lowAttendanceTotal).toBe(9)
     expect(d.todayMarks).toEqual({ present: 61, absentOrLate: 2, marked: 63, total: 261 })

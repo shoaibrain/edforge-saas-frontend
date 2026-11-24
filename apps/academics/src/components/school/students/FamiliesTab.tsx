@@ -178,7 +178,7 @@ export function FamiliesTab() {
           unit={t('school.students.families.hero.reachableUnit')}
           caption={
             stats.reachable === null ? (
-              <button type="button" className="font-semibold text-[rgb(var(--crayon-blue-ink))] hover:underline" onClick={() => backendPending(t('school.students.families.hero.reachable'), ['GET /academics/students · total, sort, guardian phone and search (edforge#1257)'], { everyClick: true })}>
+              <button type="button" className="font-semibold text-[rgb(var(--crayon-blue-ink))] hover:underline" onClick={() => backendPending(t('school.students.families.hero.reachable'), ['GET /academics/students · sort, guardian phone and search (edforge#1257)'], { everyClick: true })}>
                 {t('school.students.families.hero.whyUnknown')}
               </button>
             ) : (
