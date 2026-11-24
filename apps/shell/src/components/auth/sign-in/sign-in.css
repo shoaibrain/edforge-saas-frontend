@@ -166,8 +166,8 @@ html[lang='ne'] .si-tagline { font-family: 'Mukta', sans-serif; font-weight: 700
   box-shadow: 0 1px 0 rgba(29, 53, 51, 0.04), 0 24px 60px -32px rgba(29, 53, 51, 0.28);
 }
 
-.si-logo { position: relative; display: grid; justify-items: center; margin-bottom: 10px; }
-.si-logo svg { width: var(--si-logo, 196px); height: auto; aspect-ratio: 228 / 196; overflow: visible; display: block; }
+.si-logo { position: relative; display: grid; justify-items: center; margin-bottom: 18px; }
+.si-logo svg { width: var(--si-logo, 150px); height: auto; aspect-ratio: 228 / 196; overflow: visible; display: block; }
 .si-logo-caption {
   margin: -2px 0 0;
   min-height: 25px;
@@ -184,6 +184,7 @@ html[lang='ne'] .si-logo-caption { font-family: 'Mukta', sans-serif; font-size: 
 
 .si-heading {
   margin: 0;
+  text-align: center;
   font-family: var(--si-font-display);
   font-size: 26px;
   font-weight: 600;
@@ -191,7 +192,7 @@ html[lang='ne'] .si-logo-caption { font-family: 'Mukta', sans-serif; font-size: 
   color: var(--si-ink);
 }
 html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700; }
-.si-lede { margin: 2px 0 18px; color: var(--si-ink-3); font-size: 14.5px; }
+.si-lede { margin: 4px 0 20px; color: var(--si-ink-3); font-size: 14.5px; text-align: center; text-wrap: balance; }
 
 .si-alert {
   display: flex;
@@ -325,10 +326,23 @@ html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700
 
 /* ================= responsive ================= */
 
+/* Side by side: the auth column becomes a white panel the same height and
+   shape as the scene, with the form centred in it and the legal links at its
+   foot, so the two halves read as a matched pair. */
+@media (min-width: 901px) {
+  .si-auth {
+    padding: 28px 40px 18px;
+    border-radius: 32px;
+    background: var(--si-white);
+    box-shadow: 0 1px 0 rgba(29, 53, 51, 0.04), 0 24px 60px -36px rgba(29, 53, 51, 0.24);
+  }
+  .si-card { width: min(400px, 100%); padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
+}
+
 /* Big screens */
 @media (min-width: 1700px) {
-  .si-card { width: 460px; padding: 30px 40px 34px; }
-  .si-logo svg { --si-logo: 214px; }
+  .si-card { width: 420px; }
+  .si-logo svg { --si-logo: 168px; }
 }
 
 /* Laptops with short screens (1366×768, 1280×720) */
@@ -340,10 +354,9 @@ html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700
   .si-tagline { font-size: clamp(28px, 2.4vw, 40px); }
   .si-greet { font-size: 30px; }
   .si-town { min-height: 170px; }
-  .si-auth { gap: 10px; }
-  .si-card { padding: 18px 30px 22px; }
-  .si-logo svg { --si-logo: 136px; }
-  .si-logo { margin-bottom: 4px; }
+  .si-auth { gap: 10px; padding: 18px 36px 12px; border-radius: 28px; }
+  .si-logo svg { --si-logo: 116px; }
+  .si-logo { margin-bottom: 8px; }
   .si-lede { margin-bottom: 12px; }
   .si-form { gap: 10px; }
   .si-secondary { min-height: 42px; margin-top: 8px; }
@@ -391,7 +404,7 @@ html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700
   .si-sub { display: none; }
   .si-town { height: clamp(120px, 38vw, 170px); }
   .si-card { padding: 18px 20px 24px; border-radius: 24px; }
-  .si-logo svg { --si-logo: 156px; }
+  .si-logo svg { --si-logo: 124px; }
   .si-heading { font-size: 23px; }
 }
 @media (max-width: 360px) {
