@@ -9,6 +9,7 @@ import { apiGet, apiPatch, apiPost, apiDelete } from '../lib/api'
 import type { ExtraConfig } from '../lib/api'
 import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import type { GlobalRole } from '@edforge/types'
+import type { AccountStatus, SendInvitationResultDto, UserSchoolRolesDto } from '@aibrains/shared-types'
 
 // ============================================================================
 // ADDRESS TYPES
@@ -45,11 +46,19 @@ export interface UserResponseDto {
   address?: UserAddress
   globalRole: GlobalRole
   status: 'pending' | 'active' | 'inactive' | 'suspended'
+  accountStatus?: AccountStatus
+  lastInvitedAt?: string
   lastLoginAt?: string
   mfaEnabled?: boolean
   mfaMethod?: 'totp' | 'sms' | null
   createdAt: string
   updatedAt: string
+}
+
+/** A `GET /users` row: the user, their account status and their live roles per school. */
+export interface UserListItem extends UserResponseDto {
+  accountStatus: AccountStatus
+  schoolRoles: UserSchoolRolesDto[]
 }
 
 /**
@@ -93,7 +102,7 @@ export interface CreateUserDto {
  * User list response DTO
  */
 export interface UserListResponseDto {
-  items: UserResponseDto[]
+  items: UserListItem[]
   lastEvaluatedKey?: string
   hasMore: boolean
   /** The server's read budget ran out before the page filled (Sprint 11 Phase 2). */
@@ -380,7 +389,7 @@ export interface ListUsersParams {
   limit?: number
   cursor?: string
   search?: string
-  status?: string
+  accountStatus?: AccountStatus
   globalRole?: string
   schoolId?: string
   role?: string
@@ -392,13 +401,21 @@ export async function listUsers(
   const query: Record<string, any> = { limit: params.limit ?? 50 }
   if (params.cursor) query.cursor = params.cursor
   if (params.search) query.search = params.search
-  if (params.status) query.status = params.status
+  if (params.accountStatus) query.accountStatus = params.accountStatus
   if (params.globalRole) query.globalRole = toServerRole(params.globalRole)
   if (params.schoolId) query.schoolId = params.schoolId
   if (params.role) query.role = params.role
 
   const page = await apiGet<UserListResponseDto>('/users', query)
   return { ...page, items: page.items.map(fromServer) }
+}
+
+/**
+ * Resend a user's invitation, or re-issue it when it has lapsed.
+ * POST /users/:id/invitations (body `{}`): 409 ACCOUNT_ALREADY_ACTIVE or ACCOUNT_DISABLED when there is none to send.
+ */
+export async function sendInvitation(userId: string): Promise<SendInvitationResultDto> {
+  return apiPost<SendInvitationResultDto>(`/users/${userId}/invitations`, {})
 }
 
 /**
@@ -637,6 +654,7 @@ export const usersService = {
   // User profile
   getUser,
   listUsers,
+  sendInvitation,
   createUser,
   assignRole,
   updateUser,
