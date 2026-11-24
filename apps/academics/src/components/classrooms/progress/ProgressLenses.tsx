@@ -102,6 +102,7 @@ export function MarksLens({
   columns,
   categories,
   canEdit,
+  canManage = false,
   save,
   passMark,
   unjudged = false,
@@ -117,7 +118,10 @@ export function MarksLens({
   allRows: MarkRow[]
   columns: ProgressColumn[]
   categories: PolicyCategory[]
+  /** Mark cells save through POST /grades/record, which checks grades:create. */
   canEdit: boolean
+  /** The assessment menu edits and deletes through /grades/assessments, which checks grades:edit. */
+  canManage?: boolean
   save: SaveContext | null
   passMark: number | null
   /** A pre-primary classroom while pre-primary is not judged: "Not judged" instead of letters. */
@@ -143,7 +147,7 @@ export function MarksLens({
   const left = rows.filter((r) => r.left)
   const ordered = [...current, ...left]
   // A finalized term reads only, so its assessments can't change either.
-  const manage = canEdit && save && !allRows.some((r) => r.isFinal) ? save : null
+  const manage = canManage && save && !allRows.some((r) => r.isFinal) ? save : null
   const nameOf = (id: string) => allRows.find((r) => r.studentId === id)?.name ?? id
   const keyOf = (r: MarkRow, c: ProgressColumn) => `${r.studentId}:${c.id}`
   const shown = (r: MarkRow, c: ProgressColumn): MarkCell => {

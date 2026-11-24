@@ -134,7 +134,7 @@ const classwork = {
 
 function Editor() {
   const { t } = useAcademicsI18n()
-  return <ClassworkEditor section={section} schoolId={SCHOOL} data={classwork} item={null} initialType="quiz" onDone={vi.fn()} t={t} />
+  return <ClassworkEditor section={section} schoolId={SCHOOL} data={classwork} item={null} initialType="quiz" canRecordMarks onDone={vi.fn()} t={t} />
 }
 
 beforeEach(() => vi.clearAllMocks())

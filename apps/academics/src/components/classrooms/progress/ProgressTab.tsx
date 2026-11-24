@@ -124,9 +124,13 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
           teacherId: section.primaryTeacherId,
         }
       : null
-  const canEditMarks = (gradePerms.edit || onStaff) && !!save && !closed
+  // Each write is offered on the permission the server checks for it: a mark
+  // saves through POST /grades/record (grades:create), an assessment changes
+  // through /grades/assessments (grades:edit).
+  const canEnterMarks = (gradePerms.create || onStaff) && !!save && !closed
+  const canManageAssessments = (gradePerms.edit || onStaff) && !!save && !closed
   // A finalized term reads only: no new marks, no blanks to chase.
-  const canRecord = (gradePerms.create || onStaff) && !!save && !marks.allFinal && !closed
+  const canRecord = canEnterMarks && !marks.allFinal
   const canTake = canTakeAttendance && !closed
   const canFinalize = gradePerms.edit && !!termId && !closed
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
@@ -195,7 +199,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
         passMark={passMark}
         unjudged={people.unjudged}
         calendar={data.calendarSystem}
-        onRecordMarks={() => openMarks(undefined)}
+        onRecordMarks={canRecord ? () => openMarks(undefined) : undefined}
         onDone={closeStep}
         t={t}
       />
@@ -380,7 +384,8 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
                 allRows={data.markRows}
                 columns={data.columns}
                 categories={data.categories}
-                canEdit={canEditMarks}
+                canEdit={canEnterMarks}
+                canManage={canManageAssessments}
                 save={save}
                 passMark={passMark}
                 unjudged={people.unjudged}

@@ -49,7 +49,14 @@ vi.mock('../steps/TakeAttendanceStep', () => ({
 vi.mock('../steps/RecordMarksStep', () => ({
   RecordMarksStep: ({ assessment }: { assessment?: string }) => <p>Record marks step: {assessment ?? 'choose'}</p>,
 }))
-vi.mock('../steps/FinalizeStep', () => ({ FinalizeStep: ({ termName }: { termName: string }) => <p>Finalize step: {termName}</p> }))
+vi.mock('../steps/FinalizeStep', () => ({
+  FinalizeStep: ({ termName, onRecordMarks }: { termName: string; onRecordMarks?: () => void }) => (
+    <div>
+      <p>Finalize step: {termName}</p>
+      {onRecordMarks && <button type="button" onClick={onRecordMarks}>Record the blanks</button>}
+    </div>
+  ),
+}))
 vi.mock('../../people/StudentPanel', () => ({
   StudentPanel: ({ row }: { row: { name: string } }) => <aside aria-label={`Panel for ${row.name}`} />,
 }))
@@ -305,12 +312,49 @@ describe('ProgressTab', () => {
     expect(within(table).queryAllByRole('button', { name: /, Quiz \d: / })).toHaveLength(0)
   })
 
+  it('with grades:edit alone, marks read only: the server saves a mark on grades:create', () => {
+    Object.assign(gradePerms, { create: false, edit: true })
+    const { again } = renderTab()
+    const editable = () => within(screen.getByRole('table', { name: /Marks for each student/ })).queryAllByRole('button', { name: /, Quiz \d: / })
+    expect(editable()).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Assessment' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Actions for Quiz 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Finalize' })).toBeInTheDocument()
+
+    search = { mode: 'finalize' }
+    again()
+    expect(screen.getByText('Finalize step: First term')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Record the blanks' })).not.toBeInTheDocument()
+  })
+
+  it('with grades:create, marks are entered in place and recorded, with no assessment menu or Finalize without grades:edit', async () => {
+    Object.assign(gradePerms, { create: true, edit: false })
+    const user = userEvent.setup()
+    const { again } = renderTab()
+    const table = screen.getByRole('table', { name: /Marks for each student/ })
+    expect(screen.getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
+    await user.click(within(table).getByRole('button', { name: 'Bikash Gurung, Quiz 2: blank, not counted' }))
+    await user.type(within(table).getByRole('textbox', { name: 'Mark for Bikash Gurung, Quiz 2, out of 20' }), '15{Enter}')
+    await waitFor(() => expect(recordGrade).toHaveBeenCalledTimes(1))
+
+    Object.assign(gradePerms, { create: true, edit: true })
+    search = { mode: 'finalize' }
+    again()
+    await user.click(screen.getByRole('button', { name: 'Record the blanks' }))
+    again()
+    expect(search).toMatchObject({ mode: 'marks' })
+  })
+
   it('without the grades permission, staff on this classroom record and edit marks while staff writes are on', () => {
     Object.assign(gradePerms, { create: false, edit: false })
     const { again } = renderTab()
     const editable = () => within(screen.getByRole('table', { name: /Marks for each student/ })).queryAllByRole('button', { name: /, Quiz \d: / })
     expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
     expect(editable()).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
 
     staffOf = 'someone-else'
     again()
@@ -320,6 +364,8 @@ describe('ProgressTab', () => {
     again()
     expect(screen.getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
     expect(editable().length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Actions for Quiz 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
   })
 
   it('a pre-primary classroom shows "Not judged" instead of letters and pass or fail while pre-primary is not judged', () => {

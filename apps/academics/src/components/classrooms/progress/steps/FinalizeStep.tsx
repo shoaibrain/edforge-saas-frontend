@@ -37,7 +37,8 @@ export interface FinalizeStepProps {
   /** A pre-primary classroom while pre-primary is not judged: no letter, pass or fail. */
   unjudged?: boolean
   calendar: string
-  onRecordMarks: () => void
+  /** Offered only to those who may record marks. */
+  onRecordMarks?: () => void
   onDone: () => void
   t: Translate
 }
@@ -136,8 +137,13 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
               <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
               <span>
                 <b className="font-semibold">{t('classrooms.progress.finalize.blanks', { count: blankNames.length, names: blankNames.slice(0, 5).join(', ') + (blankNames.length > 5 ? ` +${blankNames.length - 5}` : '') })}</b>{' '}
-                {t('classrooms.progress.finalize.blanksBody')}{' '}
-                <button type="button" onClick={onRecordMarks} className="font-semibold underline">{t('classrooms.progress.finalize.blanksAction')}</button>
+                {t('classrooms.progress.finalize.blanksBody')}
+                {onRecordMarks && (
+                  <>
+                    {' '}
+                    <button type="button" onClick={onRecordMarks} className="font-semibold underline">{t('classrooms.progress.finalize.blanksAction')}</button>
+                  </>
+                )}
               </span>
             </div>
           )}
