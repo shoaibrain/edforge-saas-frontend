@@ -1,8 +1,8 @@
 /**
  * Academics Wave 1 contracts the backend serves today that published
  * @aibrains/shared-types 0.105.1 does not carry: course-rules.schema,
- * grade-level-rules.schema, section-rules.schema and the course and section
- * additions.
+ * grade-level-rules.schema, section-rules.schema, the course and section
+ * additions, and the student, admission, merge and movement schemas.
  *
  * Delete this file when @aibrains/shared-types 0.106.0 is published, and
  * import these types from there instead.
@@ -10,9 +10,16 @@
 import type {
   AcademicSubjectDescriptor,
   CourseType,
+  CreateEnrollmentDto,
+  CreateFamilyDto,
   CreateSectionDto,
+  CreateStudentDto,
   CreditType,
+  EnrollmentType,
   SectionResponseDto,
+  StudentProfileResponseDto,
+  StudentResponseDto,
+  StudentStatus,
   UpdateCourseDto,
   UpdateSectionDto,
 } from '@aibrains/shared-types'
@@ -399,4 +406,177 @@ export interface SectionGradeMismatchReport {
     courseGrades: string[]
     students: Array<{ studentId: string; studentName?: string; studentNumber?: string; gradeLevel?: string }>
   }>
+}
+
+// ---------------------------------------------------------------------------
+// Students: login state, list sort, duplicates and merge (student.schema)
+// ---------------------------------------------------------------------------
+
+/** What the student read and the list add today: whether a portal login exists (no account id), a merged record, a test record. */
+export interface StudentWave1Fields {
+  hasLogin?: boolean
+  mergedIntoStudentId?: string
+  isTestRecord?: boolean
+}
+
+export type StudentWave1 = StudentResponseDto & StudentWave1Fields
+
+export type StudentProfileWave1 = StudentProfileResponseDto & StudentWave1Fields
+
+/** `name`: surname, given name; `grade`: the school's grade order, then name; `enrollmentDate`: oldest first. */
+export type StudentListSort = 'name' | 'grade' | 'enrollmentDate'
+
+export type StudentMatchReason = 'name_dob_exact' | 'name_dob_similar' | 'surname_dob' | 'name_phone' | 'guardian_phone'
+
+export interface DuplicateCandidateStudent {
+  studentId: string
+  firstName: string
+  lastName: string
+  studentNumber?: string
+  dateOfBirth: string
+  currentGradeLevel: string
+  status: StudentStatus
+}
+
+/** Records linked by a high or medium match, with each matching pair and why; strongest first. */
+export interface DuplicateCandidateGroup {
+  confidence: 'high' | 'medium'
+  students: DuplicateCandidateStudent[]
+  pairs: Array<{ studentIds: [string, string]; confidence: 'high' | 'medium'; reasonCodes: StudentMatchReason[] }>
+}
+
+export interface DuplicateCandidatesResponse {
+  items: DuplicateCandidateGroup[]
+  lastEvaluatedKey?: string
+  hasMore: boolean
+}
+
+/** The path's student survives; `dryRun` reports what would move and writes nothing. */
+export interface StudentMergeBody {
+  schoolId: string
+  duplicateStudentId: string
+  reason?: string
+  dryRun?: boolean
+}
+
+export interface StudentMergeResult {
+  survivorStudentId: string
+  duplicateStudentId: string
+  dryRun: boolean
+  /** Rows moved (or that would move), by entity type, e.g. ENROLLMENT, SEC_ENROLL, GRADE. */
+  moved: Record<string, number>
+  guardiansAdded: number
+  survivorStatus: StudentStatus
+}
+
+// ---------------------------------------------------------------------------
+// Student login (POST /academics/students/:id/account) and the historical read
+// ---------------------------------------------------------------------------
+
+/** Without `email`, the student's contact email is used. */
+export interface StudentLoginBody {
+  email?: string
+}
+
+export interface StudentLoginResult {
+  studentId: string
+  /** `invited`: a new account was made and its invitation emailed; `linked`: an existing account of the student was linked. */
+  loginStatus: 'invited' | 'linked'
+}
+
+export interface HistoricalEnrollment {
+  academicYearId: string
+  gradeLevel: string
+  status: string
+  entryDate?: string
+  exitWithdrawDate?: string
+}
+
+/** What a school the student left may still read: who they were and their enrollments there. */
+export interface HistoricalStudent {
+  historical: true
+  studentId: string
+  /** The school the student belongs to now. */
+  schoolId: string
+  /** The school asked about, which the student has left. */
+  historicalSchoolId: string
+  firstName: string
+  lastName: string
+  fullName: string
+  studentNumber?: string
+  emisStudentId?: string
+  currentGradeLevel: string
+  status: StudentStatus
+  enrollmentDate?: string
+  enrollmentsAtSchool: HistoricalEnrollment[]
+}
+
+// ---------------------------------------------------------------------------
+// Admission, re-enroll and movements (admission.schema, enrollment.schema)
+// ---------------------------------------------------------------------------
+
+export type AdmissionEnrollment = Omit<CreateEnrollmentDto, 'studentId' | 'schoolId' | 'academicYearId'>
+
+export type AdmissionFamily =
+  | { familyId: string; relationshipNote?: string }
+  | { create: Omit<CreateFamilyDto, 'schoolId'>; relationshipNote?: string }
+
+/** A new student (`student`) or a returning one (`reEnrollStudentId`), the year's enrollment and the family, in one transaction. */
+export interface AdmissionBody {
+  /** A retry with the same id returns the admission already made. */
+  requestId?: string
+  student?: CreateStudentDto
+  reEnrollStudentId?: string
+  enrollment: AdmissionEnrollment
+  family?: AdmissionFamily
+  /** Admit although the duplicate check found a likely match. */
+  confirmNewStudent?: boolean
+}
+
+export interface AdmissionResponse {
+  studentId: string
+  studentNumber: string
+  enrollmentId: string
+  familyId?: string
+  outcome: 'admitted' | 're-enrolled'
+}
+
+/** A student who left (withdrawn, transferred, graduated or inactive) gets a new enrollment for the year on the same record. */
+export interface ReEnrollStudentBody {
+  gradeLevel: string
+  entryDate: string
+  enrollmentType?: 'returning'
+  previousSchoolName?: string
+  notes?: string
+}
+
+/** At most this many days between `from` and `to`. */
+export const MOVEMENTS_MAX_DAYS = 400
+
+export interface StudentMovement {
+  kind: 'entry' | 'exit'
+  date: string
+  studentId: string
+  studentName?: string
+  gradeLevel: string
+  academicYearId: string
+  enrollmentId: string
+  enrollmentType?: EnrollmentType
+  previousSchoolName?: string
+  exitStatus?: 'withdrawn' | 'transferred'
+  exitWithdrawTypeDescriptor?: string
+  exitCode?: string
+  note?: string
+}
+
+export interface MovementsResponse {
+  schoolId: string
+  from: string
+  to: string
+  items: StudentMovement[]
+  lastEvaluatedKey?: string
+  hasMore: boolean
+  total?: number
+  /** Entries and exits in the whole range. */
+  counts: { entries: number; exits: number }
 }

@@ -5,28 +5,33 @@
  * nothing blocks it. `?finish=<id>` finishes the admission of a pending
  * student; `?sibling=<id>` starts with that student's family chosen.
  *
- * Admit makes the student, then the year's enrollment, then the family link.
- * They are separate calls until shoaibrain/edforge#1259: when the enrollment
- * fails the page says so and offers Finish admission instead of a silent
- * half-made record.
+ * Admit is one admission: the student, the year's enrollment and the family
+ * are written together or not at all, and a retry of the same admission
+ * returns the one already made. A child who studied here before is
+ * re-enrolled on their old record instead. Finishing a pending student
+ * enrolls the record it already has.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
-import { Button, Checkbox, DateInput, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
+import { Button, Checkbox, DateInput, InlineAlert, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { isCode, readApiError } from '@edforge/api-client/errors'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { DISABILITY_DESCRIPTOR_CATALOG, ETHNICITY_DESCRIPTOR_CATALOG, LANGUAGE_DESCRIPTOR_CATALOG, type StudentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
+import { studentRefusal } from '../../../lib/student-refusals'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
-import { useCheckDuplicate, useCreateEnrollment, useCreateStudent, useStudent } from '../../../hooks/useStudents'
+import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useStudent } from '../../../hooks/useStudents'
 import { useAddFamilyMember, useCreateFamily } from '../../../hooks/useFamily'
 import { GRADE_LEVEL_DESCRIPTORS } from '../../../schemas/edfi-descriptors'
 import { parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../services/academics.service'
 import {
+  admissionBody,
   admissionChecks,
   canAdmit,
   canSavePending,
@@ -48,6 +53,8 @@ import { UserAvatar } from '../../common/UserAvatar'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { AdmissionWelcome, type AdmittedStudent } from './AdmissionWelcome'
+import { ReEnrollDialog } from './ReEnrollDialog'
+import type { AdmissionFamily } from '../../../types/wave1'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -123,7 +130,11 @@ export function AddStudentPage() {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ studentId: string; message: string } | null>(null)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const [possible, setPossible] = useState<Array<{ studentId: string; status?: string }> | null>(null)
+  const [reEnrolling, setReEnrolling] = useState<{ studentId: string; name: string } | null>(null)
   const [admitted, setAdmitted] = useState<AdmittedStudent | null>(null)
+  const requestIds = useRef(new IdempotencyKeys()).current
 
   // Finishing a pending student: fill the draft from the record once.
   const finishStudent = finishing.data
@@ -199,9 +210,22 @@ export function AddStudentPage() {
 
   const createStudent = useCreateStudent()
   const createEnrollment = useCreateEnrollment()
+  const admitStudent = useAdmitStudent()
   const createFamily = useCreateFamily(schoolId)
   const addMember = useAddFamilyMember(schoolId)
+  const address = draft.copyAddress ? (siblingData?.contactInfo?.address as Record<string, unknown> | undefined) : undefined
+  const gradeDescriptor = GRADE_LEVEL_DESCRIPTORS[draft.gradeLevel]
+  const welcome = (studentId: string, number: string | null): AdmittedStudent => ({ studentId, name: `${draft.firstName} ${draft.lastName}`, number, grade: draft.gradeLevel, familyName: draft.familyMode === 'join' ? familyName : null, siblings: chosen ? [chosen.firstName] : [], primary: primary ? `${primary.firstName} ${primary.lastName}` : null, reportingId: draft.reportingId.trim() || null })
 
+  /** The family the admission joins: the sibling's, or a new one made with it. */
+  const admissionFamily = (): AdmissionFamily | undefined => {
+    if (draft.familyMode !== 'join' || !draft.siblingId || !data.familiesOn) return undefined
+    if (chosenFamily) return { familyId: chosenFamily.familyId }
+    const p = draft.guardians.find((g) => g.isPrimary) ?? draft.guardians[0]
+    return { create: { name: t('school.students.add.familyOf', { name: draft.lastName.trim() }), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
+  }
+
+  /** Finishing a pending student: its record exists, so the family link is made on its own. */
   const linkFamily = async (studentId: string) => {
     if (draft.familyMode !== 'join' || !draft.siblingId || !data.familiesOn) return
     try {
@@ -218,31 +242,60 @@ export function AddStudentPage() {
     }
   }
 
-  const admit = async (pendingOnly: boolean) => {
+  const savePending = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await createStudent.mutateAsync(studentPayload({ draft, schoolId, address }) as unknown as CreateStudentDto)
+      navigate({ to: '/students', search: { tab: 'enrollments', stage: 'pending' } as never })
+    } catch {
+      // createStudent toasts its own error; nothing was saved.
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const finishAdmission = async (student: StudentResponseDto, yearId: string) => {
+    try {
+      await createEnrollment.mutateAsync(enrollmentPayload(draft, student.studentId, schoolId, yearId, gradeDescriptor) as unknown as CreateEnrollmentDto)
+    } catch (err) {
+      setFailure({ studentId: student.studentId, message: parseApiError(err).message })
+      return
+    }
+    await linkFamily(student.studentId)
+    setAdmitted(welcome(student.studentId, student.studentNumber ?? null))
+  }
+
+  const admit = async (confirmNewStudent = false) => {
     if (busy || !year?.yearId) return
     setBusy(true)
     setFailure(null)
+    setRefusal(null)
+    setPossible(null)
     try {
-      let student: StudentResponseDto
       if (search.finish && finishStudent) {
-        student = finishStudent
-      } else {
-        student = await createStudent.mutateAsync(studentPayload({ draft, schoolId, address: draft.copyAddress ? (siblingData?.contactInfo?.address as Record<string, unknown> | undefined) : undefined }) as unknown as CreateStudentDto)
-      }
-      if (pendingOnly) {
-        navigate({ to: '/students', search: { tab: 'enrollments', stage: 'pending' } as never })
+        await finishAdmission(finishStudent, year.yearId)
         return
       }
+      const family = admissionFamily()
+      const body = admissionBody({ draft, schoolId, address, gradeDescriptor, family, confirmNewStudent })
       try {
-        await createEnrollment.mutateAsync(enrollmentPayload(draft, student.studentId, schoolId, year.yearId, GRADE_LEVEL_DESCRIPTORS[draft.gradeLevel]) as unknown as CreateEnrollmentDto)
+        const made = await admitStudent.mutateAsync({ schoolId, yearId: year.yearId, body: { ...body, requestId: requestIds.keyFor(body) } })
+        requestIds.settle(body)
+        if (family && 'create' in family && made.familyId && draft.siblingId) {
+          // The new family holds only the new child; the sibling joins it here. A failure is toasted by the hook and the admission stands.
+          await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).catch(() => undefined)
+        }
+        setAdmitted(welcome(made.studentId, made.studentNumber || null))
       } catch (err) {
-        setFailure({ studentId: student.studentId, message: parseApiError(err).message })
-        return
+        requestIds.settle(body, err)
+        if (isCode(err, 'ADMISSION_POSSIBLE_DUPLICATE')) {
+          const meta = readApiError(err).payload.meta as { matches?: Array<{ studentId: string; status?: string }> } | undefined
+          setPossible(meta?.matches ?? [])
+        } else {
+          setRefusal(studentRefusal(err, t).text)
+        }
       }
-      await linkFamily(student.studentId)
-      setAdmitted({ studentId: student.studentId, name: `${draft.firstName} ${draft.lastName}`, number: student.studentNumber ?? null, grade: draft.gradeLevel, familyName: draft.familyMode === 'join' ? familyName : null, siblings: chosen ? [chosen.firstName] : [], primary: primary ? `${primary.firstName} ${primary.lastName}` : null, reportingId: draft.reportingId.trim() || null })
-    } catch {
-      // createStudent toasts its own error; nothing was saved.
     } finally {
       setBusy(false)
     }
@@ -307,6 +360,28 @@ export function AddStudentPage() {
         </span>
       </nav>
 
+      {refusal && <InlineAlert variant="danger" className="mt-4">{refusal}</InlineAlert>}
+
+      {possible && (
+        <InlineAlert variant="warning" className="mt-4" title={t('school.students.add.possibleTitle')}>
+          <span className="block">{t('school.students.add.possibleBody')}</span>
+          <span className="mt-2 flex flex-wrap items-center gap-3">
+            {possible.map((m, i) =>
+              statusGroup(m.status ?? 'active') === 'left' ? (
+                <Button key={m.studentId} size="sm" variant="outline" onClick={() => setReEnrolling({ studentId: m.studentId, name: t('school.students.add.earlierRecord', { n: i + 1 }) })}>
+                  {t('school.students.add.reEnrollRecord', { n: i + 1 })}
+                </Button>
+              ) : (
+                <Link key={m.studentId} to="/students/$studentId" params={{ studentId: m.studentId }} search={{ tab: undefined }} className="font-semibold underline">
+                  {t('school.students.add.openRecordN', { n: i + 1 })}
+                </Link>
+              ),
+            )}
+            <Button size="sm" onClick={() => admit(true)} disabled={busy}>{t('school.students.add.admitAnyway')}</Button>
+          </span>
+        </InlineAlert>
+      )}
+
       {failure && (
         <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
           <AlertTriangle className="h-4 w-4" aria-hidden="true" />
@@ -344,7 +419,7 @@ export function AddStudentPage() {
                   <span key={m.studentId} className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 flex-1">{t(statusGroup(m.status ?? 'active') === 'left' ? 'school.students.add.dupLeft' : 'school.students.add.dupCurrent', { name: `${m.firstName} ${m.lastName}`, grade: m.currentGradeLevel ? gradeName(m.currentGradeLevel, t) : '—' })}</span>
                     {statusGroup(m.status ?? 'active') === 'left' ? (
-                      <Button size="sm" variant="outline" onClick={() => backendPending(t('school.students.add.reEnroll'), ['POST /academics/schools/:s/years/:y/students/:id/re-enroll · merge records, test flag (edforge#1258)'], { everyClick: true })}>
+                      <Button size="sm" variant="outline" onClick={() => setReEnrolling({ studentId: m.studentId, name: `${m.firstName} ${m.lastName}` })}>
                         {t('school.students.add.reEnroll')}
                       </Button>
                     ) : (
@@ -591,12 +666,12 @@ export function AddStudentPage() {
               <span className="h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                 <span className="block h-full rounded-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${Math.round((passing / checks.length) * 100)}%` }} />
               </span>
-              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => admit(false)} className="w-full">
+              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => admit()} className="w-full">
                 {t('school.students.add.admit', { name: draft.firstName.trim() || t('school.students.add.student') })}
               </Button>
               {!search.finish && (
                 <>
-                  <Button variant="tonal" disabled={!canSavePending(draft) || busy} onClick={() => admit(true)} aria-describedby="add-pending-h" className="w-full">
+                  <Button variant="tonal" disabled={!canSavePending(draft) || busy} onClick={savePending} aria-describedby="add-pending-h" className="w-full">
                     <Clock className="h-4 w-4" aria-hidden="true" />
                     {t('school.students.add.savePending')}
                   </Button>
@@ -607,6 +682,23 @@ export function AddStudentPage() {
           </div>
         </aside>
       </div>
+
+      {reEnrolling && year?.yearId && (
+        <ReEnrollDialog
+          studentId={reEnrolling.studentId}
+          name={reEnrolling.name}
+          schoolId={schoolId}
+          year={{ yearId: year.yearId, name: year.name }}
+          grades={grades}
+          grade={draft.gradeLevel}
+          startDate={draft.startDate}
+          today={data.today}
+          calendarSystem={calendarSystem}
+          t={t}
+          onClose={() => setReEnrolling(null)}
+          onDone={(studentId) => navigate({ to: '/students/$studentId', params: { studentId }, search: { tab: undefined } as never })}
+        />
+      )}
     </div>
   )
 }

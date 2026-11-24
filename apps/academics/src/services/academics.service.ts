@@ -118,14 +118,20 @@ import type {
   CreateClassworkItemDto,
 } from '@aibrains/shared-types'
 import type {
+  AdmissionBody,
+  AdmissionResponse,
   CheckSectionRequest,
   CheckSectionResponse,
   CourseCodeAvailabilityResponse,
   CourseImpactResponse,
   CourseUsageResponse,
   CreateSectionBody,
+  DuplicateCandidatesResponse,
   GradeLevelRulesResponse,
+  HistoricalStudent,
   MoveSectionStudentBody,
+  MovementsResponse,
+  ReEnrollStudentBody,
   SectionAvailabilityQuery,
   SectionAvailabilityResponse,
   SectionBatchEnrollResponse,
@@ -136,6 +142,12 @@ import type {
   SectionImpactResponse,
   SectionMoveResponse,
   SectionRosterPdfQuery,
+  StudentListSort,
+  StudentLoginBody,
+  StudentLoginResult,
+  StudentMergeBody,
+  StudentMergeResult,
+  StudentWave1,
   UpdateCourseBody,
   UpdateSectionBody,
   ValidateCourseRequest,
@@ -421,7 +433,7 @@ export async function getDashboardOverview(
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery & { total?: boolean }
+  params: StudentFilterDto & PaginationQuery & { total?: boolean; sort?: StudentListSort }
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
     schoolId: params.schoolId,
@@ -440,6 +452,7 @@ export async function getStudents(
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
   if (params.total) queryParams.total = true
+  if (params.sort) queryParams.sort = params.sort
 
   return apiGet<StudentListResponseDto>('/academics/students', queryParams)
 }
@@ -452,6 +465,15 @@ export async function getStudent(studentId: string, schoolId?: string): Promise<
   const params: Record<string, unknown> = {}
   if (schoolId) params.schoolId = schoolId
   return apiGet<StudentResponseDto>(`/academics/students/${studentId}`, params)
+}
+
+/**
+ * The student as this school sees them: the full record, or, for a school the
+ * student left, the historical view with their enrollments there.
+ * GET /academics/students/:id?schoolId=
+ */
+export async function getStudentAtSchool(studentId: string, schoolId: string): Promise<StudentWave1 | HistoricalStudent> {
+  return apiGet<StudentWave1 | HistoricalStudent>(`/academics/students/${studentId}`, { schoolId })
 }
 
 /**
@@ -570,6 +592,23 @@ export async function checkDuplicateStudents(
   return apiPost<DuplicateCheckResult>('/academics/students/check-duplicate', data)
 }
 
+/**
+ * Groups of the school's records that may be the same child, each matching pair with its reasons.
+ * GET /academics/students/duplicate-candidates?schoolId&limit&cursor
+ */
+export async function getDuplicateCandidates(schoolId: string, cursor?: string): Promise<DuplicateCandidatesResponse> {
+  return apiGet<DuplicateCandidatesResponse>('/academics/students/duplicate-candidates', { schoolId, limit: 50, ...(cursor && { cursor }) })
+}
+
+/**
+ * Merge `duplicateStudentId` into `survivorStudentId`. A dry run reports what would move and is always allowed;
+ * the merge itself answers 409 STUDENT_MERGE_DISABLED while `acadStudentMerge` is off.
+ * POST /academics/students/:survivorId/merge
+ */
+export async function mergeStudents(survivorStudentId: string, body: StudentMergeBody): Promise<StudentMergeResult> {
+  return apiPost<StudentMergeResult>(`/academics/students/${survivorStudentId}/merge`, body)
+}
+
 // ============================================================================
 // CSV STUDENT IMPORT (Sprint 4)
 // ============================================================================
@@ -682,6 +721,30 @@ export async function createEnrollment(
     yearId: (data as any).academicYearId,
   })
   return apiPost<EnrollmentResponseDto>('/academics/enrollments', data)
+}
+
+/**
+ * Admit a student: the new student (or a returning one), the year's enrollment and the family, in one transaction.
+ * POST /academics/schools/:schoolId/years/:yearId/admissions
+ */
+export async function admitStudent(schoolId: string, yearId: string, body: AdmissionBody): Promise<AdmissionResponse> {
+  return apiPost<AdmissionResponse>(`/academics/schools/${schoolId}/years/${yearId}/admissions`, body)
+}
+
+/**
+ * Re-enroll a student who left, on the same record: a new enrollment for the year.
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/re-enroll
+ */
+export async function reEnrollStudent(schoolId: string, yearId: string, studentId: string, body: ReEnrollStudentBody): Promise<EnrollmentResponseDto> {
+  return apiPost<EnrollmentResponseDto>(`/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/re-enroll`, body)
+}
+
+/**
+ * Who joined and who left the school between two dates (inclusive, at most 400 days), oldest first.
+ * GET /academics/schools/:schoolId/movements?from&to&limit&cursor
+ */
+export async function getMovements(schoolId: string, query: { from: string; to: string; cursor?: string }): Promise<MovementsResponse> {
+  return apiGet<MovementsResponse>(`/academics/schools/${schoolId}/movements`, { from: query.from, to: query.to, limit: 200, ...(query.cursor && { cursor: query.cursor }) })
 }
 
 // ============================================================================
@@ -2249,16 +2312,11 @@ export async function createParentAccount(data: {
 }
 
 /**
- * Create a student portal account via Identity service
+ * Give a student a portal login: a new account with an emailed invitation, or their existing account linked.
+ * POST /academics/students/:id/account?schoolId=
  */
-export async function createStudentAccount(data: {
-  email: string
-  firstName: string
-  lastName: string
-  schoolId: string
-  studentId: string
-}): Promise<{ userId: string; email: string; schoolRole: string }> {
-  return apiPost('/users/student-accounts', data)
+export async function createStudentAccount(studentId: string, schoolId: string, body: StudentLoginBody): Promise<StudentLoginResult> {
+  return apiPost<StudentLoginResult>(`/academics/students/${studentId}/account?schoolId=${schoolId}`, body)
 }
 
 /**

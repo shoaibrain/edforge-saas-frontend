@@ -176,15 +176,7 @@ export function FamiliesTab() {
           label={t('school.students.families.hero.reachable')}
           value={stats.reachable === null ? '—' : `${stats.reachable}%`}
           unit={t('school.students.families.hero.reachableUnit')}
-          caption={
-            stats.reachable === null ? (
-              <button type="button" className="font-semibold text-[rgb(var(--crayon-blue-ink))] hover:underline" onClick={() => backendPending(t('school.students.families.hero.reachable'), ['GET /academics/students · sort, guardian phone and search (edforge#1257)'], { everyClick: true })}>
-                {t('school.students.families.hero.whyUnknown')}
-              </button>
-            ) : (
-              t('school.students.families.hero.reachableHow')
-            )
-          }
+          caption={stats.reachable === null ? undefined : t('school.students.families.hero.reachableHow')}
         />
         <PulseSection tone="orange" label={t('school.students.hero.toCheck')} caption={flags.length ? t('school.students.families.hero.pick') : t('school.students.hero.nothingToCheck')}>
           {flags.length > 0 && (

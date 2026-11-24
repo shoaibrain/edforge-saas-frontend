@@ -1,6 +1,7 @@
 /**
- * Service-URL guard for the portal-account endpoints on the identity service.
- * Pins the exact apiPost URLs against the deployed API-B routes.
+ * Service-URL guard for the portal-account endpoints. Pins the exact apiPost
+ * URLs against the deployed API-B routes: the parent account on identity, the
+ * student login on academics (which also records the login on the student).
  *
  * These two calls shipped with an `/identity` prefix that does not exist in the
  * deployed spec, so API Gateway fell through to IAM auth and returned 403 —
@@ -43,19 +44,17 @@ describe('portal account service URLs', () => {
     expect(post).toHaveBeenCalledWith('/users/parent-accounts', body)
   })
 
-  it('createStudentAccount → POST /users/student-accounts with body', async () => {
-    const body = {
-      email: 'student@example.com',
-      firstName: 'Student',
-      lastName: 'One',
-      schoolId: SCHOOL,
-      studentId: STUDENT,
-    }
-    await createStudentAccount(body)
-    expect(post).toHaveBeenCalledWith('/users/student-accounts', body)
+  it('createStudentAccount → POST /academics/students/:id/account?schoolId= with the email only', async () => {
+    await createStudentAccount(STUDENT, SCHOOL, { email: 'student@example.com' })
+    expect(post).toHaveBeenCalledWith(`/academics/students/${STUDENT}/account?schoolId=${SCHOOL}`, { email: 'student@example.com' })
   })
 
-  it('neither portal-account URL carries an /identity prefix', async () => {
+  it('createStudentAccount without an email sends an empty body, so the record email is used', async () => {
+    await createStudentAccount(STUDENT, SCHOOL, {})
+    expect(post).toHaveBeenCalledWith(`/academics/students/${STUDENT}/account?schoolId=${SCHOOL}`, {})
+  })
+
+  it('neither portal-account URL carries an /identity prefix, and the student login is not on /users', async () => {
     await createParentAccount({
       email: 'guardian@example.com',
       firstName: 'Guardian',
@@ -63,15 +62,10 @@ describe('portal account service URLs', () => {
       schoolId: SCHOOL,
       studentId: STUDENT,
     })
-    await createStudentAccount({
-      email: 'student@example.com',
-      firstName: 'Student',
-      lastName: 'One',
-      schoolId: SCHOOL,
-      studentId: STUDENT,
-    })
+    await createStudentAccount(STUDENT, SCHOOL, {})
     for (const [url] of post.mock.calls) {
       expect(url).not.toMatch(/^\/identity\//)
     }
+    expect(post.mock.calls[1][0]).not.toMatch(/^\/users\//)
   })
 })

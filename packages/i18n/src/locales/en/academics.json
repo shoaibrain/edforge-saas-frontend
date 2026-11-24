@@ -4137,7 +4137,7 @@
         "readmitted": "Re-admitted?",
         "duplicate": "May be a duplicate.",
         "matches": "Matches {{id}}",
-        "merge": "Merge",
+        "previewMerge": "Preview merge",
         "family": "Family",
         "allGuardians": "All {{count}} guardians, open the Family tab",
         "allGuardians_other": "All {{count}} guardians, open the Family tab",
@@ -4432,7 +4432,13 @@
         "failedTitle": "The student was saved but not enrolled.",
         "failedBody": "{{message}} Finish the admission to give them a place this year.",
         "addPhone": "Add a phone",
-        "guardianPhoneFor": "Phone for {{name}}"
+        "guardianPhoneFor": "Phone for {{name}}",
+        "possibleTitle": "A record may already exist for this child",
+        "possibleBody": "The school's records match this child by name, birthday or a guardian's phone. Re-enroll a child who studied here before, open a current record, or admit them as a new child.",
+        "earlierRecord": "earlier record {{n}}",
+        "reEnrollRecord": "Re-enroll record {{n}}",
+        "openRecordN": "Open record {{n}}",
+        "admitAnyway": "Admit as a new child"
       },
       "welcome": {
         "title": "Welcome, {{name}}!",
@@ -4462,7 +4468,6 @@
           "reachable": "Reachable",
           "reachableUnit": "of students have a guardian with a phone",
           "reachableHow": "Any guardian with a phone counts",
-          "whyUnknown": "Why no figure?",
           "pick": "Pick one to show those families"
         },
         "check": {
@@ -4712,7 +4717,10 @@
           "title": "Joined and left",
           "body": "Admissions, withdrawals and transfers between two dates, with reasons.",
           "action": "Choose dates",
-          "count": "{{joined}} joined · {{left}} left"
+          "count": "{{joined}} joined · {{left}} left",
+          "range": "Choose a From date before the To date, at most {{days}} days apart.",
+          "staffOnly": "Only school staff can see who joined and left.",
+          "failed": "Could not load who joined and left."
         },
         "groupBy": "Group by",
         "byGrade": "By grade",
@@ -4733,6 +4741,129 @@
         },
         "downloadList": "Download",
         "contactRestricted": "Contact restricted"
+      },
+      "login": {
+        "action": "Give login",
+        "has": "Has a login",
+        "none": "No login",
+        "title": "Give {{name}} a login",
+        "body": "They sign in to the student portal. We email an invitation, or link the account they already have.",
+        "email": "Email for the login",
+        "emailOnRecord": "The student's email on record. Change it to send the invitation somewhere else.",
+        "emailNone": "This student has no email on record. Type the address to send the invitation to.",
+        "submit": "Give login",
+        "cancel": "Cancel",
+        "invited": "Login made for {{name}}",
+        "invitedNote": "An invitation was emailed to {{email}}.",
+        "linked": "{{name}}'s account is linked",
+        "linkedNote": "They sign in with the account they already have."
+      },
+      "historical": {
+        "title": "{{name}} has left this school",
+        "body": "Their record now belongs to another school. Here you see who they were and their years at this school, which is what this school's invoices, statements and receipts need.",
+        "list": "Years at this school",
+        "year": "An earlier year",
+        "span": "{{from}} to {{to}}",
+        "from": "from {{from}}"
+      },
+      "dupes": {
+        "title": "Records that may be the same child",
+        "body": "Found by name, birthday and guardian phone. Twins can match too, so preview a merge before you decide.",
+        "list": "Pairs to review",
+        "empty": "No records look like the same child.",
+        "failed": "Could not check for records of the same child.",
+        "retry": "Try again",
+        "preview": "Preview merge",
+        "confidence": {
+          "high": "Very likely the same child",
+          "medium": "Possibly the same child"
+        },
+        "reason": {
+          "name_dob_exact": "Same name and birthday",
+          "name_dob_similar": "Similar name, same birthday",
+          "surname_dob": "Same surname and birthday",
+          "name_phone": "Same name and guardian phone",
+          "guardian_phone": "Same guardian phone"
+        }
+      },
+      "merge": {
+        "title": "Merge two records",
+        "body": "One record stays. Everything on the other moves onto it, and the other is kept, marked as merged.",
+        "keep": "Keep this record",
+        "reason": "Why they are the same child",
+        "preview": "Preview merge",
+        "planTitle": "What the merge does",
+        "summary": "From {{from}} to {{to}}",
+        "loading": "Working out what moves…",
+        "failed": "Could not work out what moves.",
+        "retry": "Try again",
+        "empty": "Nothing else moves.",
+        "moves": "Moves to {{name}}: {{what}}",
+        "kind": {
+          "enrollments": "{{count}} school year",
+          "enrollments_other": "{{count}} school years",
+          "classrooms": "{{count}} classroom place",
+          "classrooms_other": "{{count}} classroom places",
+          "marks": "{{count}} mark",
+          "marks_other": "{{count}} marks",
+          "attendance": "{{count}} attendance record",
+          "attendance_other": "{{count}} attendance records",
+          "exams": "{{count}} exam score",
+          "exams_other": "{{count}} exam scores",
+          "resultCards": "{{count}} result card",
+          "resultCards_other": "{{count}} result cards",
+          "family": "{{count}} family link",
+          "family_other": "{{count}} family links",
+          "documents": "{{count}} document",
+          "documents_other": "{{count}} documents",
+          "certificates": "{{count}} transfer certificate number",
+          "certificates_other": "{{count}} transfer certificate numbers",
+          "other": "{{count}} other record",
+          "other_other": "{{count}} other records"
+        },
+        "guardians": "{{count}} guardian added to {{name}}",
+        "guardians_other": "{{count}} guardians added to {{name}}",
+        "guardiansNote": "Without portal access: give it again from the Family tab.",
+        "stays": "{{name}} stays {{status}}",
+        "becomes": "{{name}} becomes {{status}}",
+        "left": "{{name}} is kept as a merged record that points to {{kept}}",
+        "off": "Merging is not turned on for this school yet. This preview shows what it would do; nothing has changed.",
+        "confirm": "I checked that {{other}} and {{kept}} are the same child.",
+        "apply": "Merge records",
+        "back": "Back",
+        "done": "Records merged. {{other}} now points to {{kept}}."
+      },
+      "reEnroll": {
+        "title": "Re-enroll {{name}}",
+        "body": "They come back on their old record for {{year}}, so their history stays in one place.",
+        "meanwhile": "Where they studied meanwhile",
+        "submit": "Re-enroll",
+        "done": "{{name}} is back in {{grade}} for {{year}}."
+      },
+      "refusal": {
+        "loginExists": "This student already has a login. Their record has been reloaded.",
+        "emailRequired": "This student has no email on record. Type the email for the login.",
+        "accountConflict": "Another account already uses this email. Use a different email.",
+        "otherSchool": "This student belongs to another school.",
+        "schoolMismatch": "This request was for another school. Reload the page and try again.",
+        "notFound": "This student's record was not found. The list has been reloaded.",
+        "alreadyMerged": "This record was merged into another one. Use that record instead.",
+        "notLeft": "Only a student who left can be re-enrolled. This student is still at the school.",
+        "sameYear": "This student already has an enrollment at this school for this year.",
+        "changed": "The record changed while you were working. It has been reloaded; check it and try again.",
+        "admissionSchoolOnly": "Admissions are made by school-wide staff.",
+        "admissionMade": "This admission was already made.",
+        "possibleDuplicate": "A record may already exist for this child.",
+        "familyChanged": "The family was removed or changed meanwhile. Choose the family again.",
+        "otherFamily": "This student already belongs to another family.",
+        "familiesOff": "Families are turned off for this school. Admit without a family.",
+        "mergeSame": "A record can't be merged into itself.",
+        "mergeSchoolOnly": "Records are merged by school-wide staff.",
+        "mergeNotMatch": "These two records are not a likely match. Correct the name, birthday or guardian phone first.",
+        "mergeConflict": "Both records hold the same thing: {{what}}. Sort that out on one record first.",
+        "mergeTooLarge": "The other record has {{rows}} items to move; one merge moves at most {{max}}.",
+        "mergeChanged": "One of the records changed while merging. They have been reloaded; try again.",
+        "mergeDisabled": "Merging is not turned on for this school yet."
       }
     }
   }

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { AxiosError, type AxiosResponse } from 'axios'
 import type * as UI from '@edforge/ui'
 import { AddStudentPage } from '../AddStudentPage'
 
@@ -10,6 +11,7 @@ let search: Record<string, unknown> = {}
 const navigate = vi.fn()
 const createStudent = vi.fn()
 const createEnrollment = vi.fn()
+const admitStudent = vi.fn()
 const checkDuplicate = vi.fn()
 const addMember = vi.fn().mockResolvedValue(undefined)
 const createFamily = vi.fn()
@@ -41,12 +43,22 @@ const sibling = {
   guardians: [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }],
   contactInfo: { address: { city: 'Lalitpur' } },
 }
+const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true }] }
 vi.mock('../../../../hooks/useStudents', () => ({
-  useStudent: ({ studentId }: { studentId: string }) => ({ data: studentId === 'sib' ? sibling : undefined }),
+  useStudent: ({ studentId }: { studentId: string }) => ({ data: studentId === 'sib' ? sibling : studentId === 'pend-1' ? pendingStudent : undefined }),
   useCheckDuplicate: () => ({ mutate: checkDuplicate }),
   useCreateStudent: () => ({ mutateAsync: createStudent }),
   useCreateEnrollment: () => ({ mutateAsync: createEnrollment }),
+  useAdmitStudent: () => ({ mutateAsync: admitStudent }),
 }))
+vi.mock('../ReEnrollDialog', () => ({
+  ReEnrollDialog: ({ studentId, name, grade, year }: { studentId: string; name: string; grade: string; year: { name: string } }) => (
+    <div role="dialog" aria-label="Re-enroll">{`${studentId} ${name} ${grade} ${year.name}`}</div>
+  ),
+}))
+
+const envelope = (status: number, data: Record<string, unknown>) =>
+  new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, ...data } } as AxiosResponse)
 vi.mock('../../../../hooks/useFamily', () => ({
   useCreateFamily: () => ({ mutateAsync: createFamily }),
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
@@ -62,9 +74,10 @@ vi.mock('../useStudentsData', () => ({
 
 beforeEach(() => {
   search = {}
-  for (const m of [navigate, createStudent, createEnrollment, checkDuplicate, addMember, createFamily]) m.mockReset()
+  for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily]) m.mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
   createStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099' })
+  admitStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099', enrollmentId: 'e1', outcome: 'admitted' })
   createEnrollment.mockResolvedValue({ enrollmentId: 'e1' })
   addMember.mockResolvedValue(undefined)
   createFamily.mockResolvedValue({ id: 'fam-1' })
@@ -97,8 +110,16 @@ describe('AddStudentPage', () => {
     await waitFor(() => expect(admit()).toBeEnabled())
 
     await user.click(admit())
-    expect(createStudent).toHaveBeenCalledWith(expect.objectContaining({ firstName: 'Asha', lastName: 'Sharma', schoolId: 'school-1', currentGradeLevel: '4' }))
-    expect(createEnrollment).toHaveBeenCalledWith(expect.objectContaining({ studentId: 'new-1', academicYearId: 'y83', gradeLevel: '4' }))
+    expect(admitStudent).toHaveBeenCalledTimes(1)
+    const { schoolId, yearId, body } = admitStudent.mock.calls[0][0]
+    expect([schoolId, yearId]).toEqual(['school-1', 'y83'])
+    expect(body.requestId).toMatch(/^[0-9a-f-]{36}$/)
+    expect(body.student).toMatchObject({ firstName: 'Asha', lastName: 'Sharma', schoolId: 'school-1', currentGradeLevel: '4' })
+    expect(body.enrollment).toMatchObject({ gradeLevel: '4', enrollmentType: 'new' })
+    expect(body.enrollment).not.toHaveProperty('studentId')
+    expect(body).not.toHaveProperty('family')
+    expect(createStudent).not.toHaveBeenCalled()
+    expect(createEnrollment).not.toHaveBeenCalled()
     expect(addMember).not.toHaveBeenCalled()
     expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open profile/ })).toHaveAttribute('href', '/students/new-1')
@@ -113,8 +134,9 @@ describe('AddStudentPage', () => {
     await fillChild(user)
     const banner = await screen.findByRole('alert', {}, { timeout: 2000 })
     expect(banner).toHaveTextContent('studied here before')
-    expect(within(banner).getByRole('button', { name: 'Re-enroll' })).toBeInTheDocument()
     expect(screen.getByText('Matches a record we have: choose what to do')).toBeInTheDocument()
+    await user.click(within(banner).getByRole('button', { name: 'Re-enroll' }))
+    expect(screen.getByRole('dialog', { name: 'Re-enroll' })).toHaveTextContent('old Asha Sharma 4 2083')
     await user.click(within(banner).getByRole('button', { name: "It's a different child" }))
     await user.click(screen.getByLabelText('A twin'))
     expect(screen.getByText('No other record matches')).toBeInTheDocument()
@@ -133,23 +155,74 @@ describe('AddStudentPage', () => {
 
     await fillChild(user)
     await waitFor(() => expect(admit()).toBeEnabled())
+    admitStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099', enrollmentId: 'e1', familyId: 'fam-1', outcome: 'admitted' })
     await user.click(admit())
-    expect(createStudent).toHaveBeenCalledWith(expect.objectContaining({ contactInfo: expect.objectContaining({ address: { city: 'Lalitpur' } }) }))
-    await waitFor(() => expect(addMember).toHaveBeenCalledWith({ familyId: 'fam-1', data: { studentId: 'new-1' } }))
-    expect(addMember).toHaveBeenCalledWith({ familyId: 'fam-1', data: { studentId: 'sib' } })
+    const { body } = admitStudent.mock.calls[0][0]
+    expect(body.student).toMatchObject({ contactInfo: { address: { city: 'Lalitpur' } } })
+    expect(body.family).toEqual({ create: { name: expect.stringMatching(/ family$/), primaryContact: { name: 'Hari Sharma', phone: '9841000000' } } })
+    await waitFor(() => expect(addMember).toHaveBeenCalledWith({ familyId: 'fam-1', data: { studentId: 'sib' } }))
+    expect(addMember).toHaveBeenCalledTimes(1)
+    expect(createFamily).not.toHaveBeenCalled()
   })
 
-  it('says so and offers Finish admission when the enrollment fails after the student is made', async () => {
-    createEnrollment.mockRejectedValue(new Error('Grade is full'))
-    search = { sibling: 'sib' }
+  it('a likely duplicate refused by the server offers re-enroll, the current record, or admit as a new child', async () => {
+    admitStudent.mockRejectedValueOnce(envelope(409, {
+      code: 'ADMISSION_POSSIBLE_DUPLICATE',
+      message: 'A record may already exist for this child: re-enroll it (reEnrollStudentId), or confirm a new student (confirmNewStudent)',
+      meta: { matches: [{ studentId: 'gone', confidence: 'high', reasonCodes: ['guardian_phone'], status: 'withdrawn' }, { studentId: 'here', confidence: 'medium', reasonCodes: ['name_phone'], status: 'active' }] },
+    }))
     const user = userEvent.setup()
     render(<AddStudentPage />)
     await fillChild(user)
+    await user.click(screen.getByLabelText('First child at this school'))
+    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
     await waitFor(() => expect(admit()).toBeEnabled())
     await user.click(admit())
+    expect(await screen.findByText('A record may already exist for this child')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open record 2' })).toHaveAttribute('href', '/students/here')
+    await user.click(screen.getByRole('button', { name: 'Re-enroll record 1' }))
+    expect(screen.getByRole('dialog', { name: 'Re-enroll' })).toHaveTextContent('gone earlier record 1')
+    await user.click(screen.getByRole('button', { name: 'Admit as a new child' }))
+    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(2))
+    expect(admitStudent.mock.calls[1][0].body.confirmNewStudent).toBe(true)
+    expect(admitStudent.mock.calls[1][0].body.requestId).not.toBe(admitStudent.mock.calls[0][0].body.requestId)
+    expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
+  })
+
+  it('says why in plain words when the server refuses the admission, and keeps the same request id for a retry', async () => {
+    admitStudent.mockRejectedValueOnce(envelope(404, { code: 'FAMILY_NOT_FOUND', message: 'No such family at this school', meta: { familyId: 'f' } }))
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await user.click(screen.getByLabelText('First child at this school'))
+    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await user.click(admit())
+    expect(await screen.findByText('The family was removed or changed meanwhile. Choose the family again.')).toBeInTheDocument()
+
+    admitStudent.mockRejectedValueOnce(new AxiosError('timeout', 'ECONNABORTED'))
+    await user.click(admit())
+    await user.click(admit())
+    await waitFor(() => expect(admitStudent).toHaveBeenCalledTimes(3))
+    expect(admitStudent.mock.calls[2][0].body.requestId).toBe(admitStudent.mock.calls[1][0].body.requestId)
+  })
+
+  it('finishing a pending student enrolls its record, and says so when that fails', async () => {
+    createEnrollment.mockRejectedValueOnce(new Error('Grade is full'))
+    search = { finish: 'pend-1' }
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await user.click(admit())
+    expect(createEnrollment).toHaveBeenCalledWith(expect.objectContaining({ studentId: 'pend-1', academicYearId: 'y83', gradeLevel: '4' }))
+    expect(admitStudent).not.toHaveBeenCalled()
     const alert = await screen.findByText('The student was saved but not enrolled.')
     expect(alert.closest('[role="alert"]')).toHaveTextContent('Grade is full')
-    expect(screen.getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/new?finish=new-1')
+    expect(screen.getByRole('link', { name: 'Finish admission' })).toHaveAttribute('href', '/students/new?finish=pend-1')
   })
 
   it('asks for a phone when the joined family has none, fills the parents, and then unlocks Admit', async () => {

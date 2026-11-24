@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import type * as UI from '@edforge/ui'
 import { StudentReportsPage } from '../StudentReportsPage'
 
 let archetype = 'PABSON'
@@ -20,8 +21,8 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('@edforge/ui', async (importOriginal) => {
-  const ui = await importOriginal<Record<string, unknown>>()
-  return { ...ui, DateInput: ({ label, value }: { label: string; value: string }) => <span>{label} {value}</span> }
+  const ui = await importOriginal<typeof UI>()
+  return { ...ui, DateInput: ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => <ui.Input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} /> }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
@@ -35,9 +36,13 @@ vi.mock('../../../../hooks/useSchool', () => ({
   useSchoolProfile: () => ({ data: { emisSchoolCode: '123456789' } }),
   useAcademicYears: () => ({ data: [{ yearId: 'y83', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
+let moves: { items: unknown[]; counts: { entries: number; exits: number } | null; isLoading: boolean; error: unknown } = { items: [], counts: null, isLoading: false, error: null }
+const movementsAsked = vi.fn()
 vi.mock('../../../../hooks/useEnrollments', () => ({
-  useEnrollments: () => ({ data: undefined, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
-  flattenEnrollmentPages: () => [],
+  useMovements: (...a: unknown[]) => {
+    movementsAsked(...a)
+    return moves
+  },
 }))
 vi.mock('../../../../hooks/useReportingSnapshots', () => ({
   useReportingSnapshots: () => ({ data: { snapshots } }),
@@ -64,7 +69,8 @@ vi.mock('../useStudentsData', () => ({
 beforeEach(() => {
   archetype = 'PABSON'
   snapshots = []
-  for (const m of [create, preflight, getDownload, transition, download, pending]) m.mockReset()
+  for (const m of [create, preflight, getDownload, transition, download, pending, movementsAsked]) m.mockReset()
+  moves = { items: [], counts: null, isLoading: false, error: null }
   create.mockResolvedValue({ snapshotId: 'new' })
 })
 
@@ -115,6 +121,47 @@ describe('StudentReportsPage', () => {
     expect(download.mock.calls[0][0].split('\n')).toEqual(['Grade,Student,Student ID,Gender,Grade', 'Grade 2,Zz Costredesign,S-2,,Grade 2', 'Grade 10,Asha Rai,S-1,Girl,Grade 10'])
     await user.click(screen.getByRole('button', { name: 'Make list' }))
     await user.click(within(screen.getByRole('region', { name: 'Guardian contacts' })).getByRole('button', { name: 'Download' }))
-    expect(pending).toHaveBeenCalledWith('Guardian contacts', ['GET /academics/students · sort, guardian phone and search (edforge#1257)'])
+    expect(pending).toHaveBeenCalledWith('Guardian contacts', ['GET /academics/schools/:s/guardians · guardian phones for the contacts list'])
+  })
+
+  it('reads who joined and left from the server for the chosen dates, with its counts, and downloads them', async () => {
+    archetype = 'GENERIC'
+    moves = {
+      items: [
+        { kind: 'entry', date: '2026-05-07', studentId: '1', studentName: 'Asha Rai', gradeLevel: '10', academicYearId: 'y83', enrollmentId: 'e1', enrollmentType: 'transfer' },
+        { kind: 'exit', date: '2026-08-01', studentId: '5', studentName: 'Old Leaver', gradeLevel: '5', academicYearId: 'y83', enrollmentId: 'e2', exitStatus: 'withdrawn', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
+      ],
+      counts: { entries: 1, exits: 1 },
+      isLoading: false,
+      error: null,
+    }
+    const user = userEvent.setup()
+    render(<StudentReportsPage />)
+    await user.click(screen.getByRole('button', { name: 'Choose dates' }))
+    const region = screen.getByRole('region', { name: 'Joined and left' })
+    expect(movementsAsked).toHaveBeenLastCalledWith('school-1', '2026-04-14', '2026-11-18', true)
+    expect(region).toHaveTextContent('1 joined · 1 left')
+    await user.click(within(region).getByRole('button', { name: 'Download' }))
+    expect(download.mock.calls[0][0].split('\n').slice(1)).toEqual(['"May 7, 2026",Asha Rai,Grade 10,Joined,Transfer in', '"August 1, 2026",Old Leaver,Grade 5,Left,Withdrew · moved away'])
+  })
+
+  it('asks for a range the server accepts, and says when it cannot load', async () => {
+    archetype = 'GENERIC'
+    const user = userEvent.setup()
+    const view = render(<StudentReportsPage />)
+    await user.click(screen.getByRole('button', { name: 'Choose dates' }))
+    const from = screen.getByRole('textbox', { name: 'From' })
+    await user.clear(from)
+    await user.type(from, '2025-01-01')
+    const region = screen.getByRole('region', { name: 'Joined and left' })
+    expect(region).toHaveTextContent('Choose a From date before the To date, at most 400 days apart.')
+    expect(movementsAsked).toHaveBeenLastCalledWith('school-1', '2025-01-01', '2026-11-18', false)
+    expect(within(region).getByRole('button', { name: 'Download' })).toBeDisabled()
+
+    await user.clear(from)
+    await user.type(from, '2026-04-14')
+    moves = { items: [], counts: null, isLoading: false, error: Object.assign(new Error('Refused'), { response: { status: 403, data: { statusCode: 403, code: 'MOVEMENTS_STAFF_ONLY', message: 'Movements are read by school staff' } } }) }
+    view.rerender(<StudentReportsPage />)
+    expect(screen.getByRole('region', { name: 'Joined and left' })).toHaveTextContent('Only school staff can see who joined and left.')
   })
 })

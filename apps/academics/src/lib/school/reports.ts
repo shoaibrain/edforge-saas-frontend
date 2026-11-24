@@ -7,7 +7,8 @@
  */
 import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
-import { exitReason, joinedAs, stageOf, type EnrollmentLike } from './enrollments'
+import type { StudentMovement } from '../../types/wave1'
+import { exitReason, isNoShow, joinedAs, type ExitReason, type Joined } from './enrollments'
 import { looksLikeTest, statusGroup, type StudentLike } from './students'
 
 export type ReturnStatus = 'generating' | 'generated' | 'submitted' | 'verified' | 'failed'
@@ -133,29 +134,26 @@ export function guardianContactsCsv(students: readonly StudentLike[], labels: Co
   return { csv: csv(rows), withoutPhone }
 }
 
-export interface Movement {
-  date: string
-  kind: 'joined' | 'left'
-  studentId: string
-  name: string
-  grade: string
-  how: string
+export type MovementHow = { kind: 'joined'; how: Joined } | { kind: 'left'; how: ExitReason | 'noshow' }
+
+/** How a student joined, or why they left (a no-show, an exit reason, else other), from the server's movement. */
+export function movementHow(m: StudentMovement): MovementHow {
+  if (m.kind === 'entry') return { kind: 'joined', how: joinedAs({ ...m, status: 'enrolled' }) }
+  const exit = { ...m, status: m.exitStatus ?? 'withdrawn' }
+  return { kind: 'left', how: isNoShow(exit) ? 'noshow' : exitReason(exit) ?? 'other' }
 }
 
-/** Joins (entry date) and leavings (exit date) between two dates, inclusive, oldest first. */
-export function movementsBetween(enrollments: readonly EnrollmentLike[], from: string, to: string): Movement[] {
-  const out: Movement[] = []
-  const inRange = (d: string | undefined) => !!d && d.slice(0, 10) >= from && d.slice(0, 10) <= to
-  for (const e of enrollments) {
-    const entry = e.entryDate ?? e.enrollmentDate
-    if (inRange(entry)) out.push({ date: (entry as string).slice(0, 10), kind: 'joined', studentId: e.studentId, name: e.studentName ?? '', grade: e.gradeLevel, how: joinedAs(e) })
-    const st = stageOf(e)
-    const exit = e.exitWithdrawDate ?? e.withdrawalDate
-    if ((st === 'left' || st === 'noshow') && inRange(exit)) out.push({ date: (exit as string).slice(0, 10), kind: 'left', studentId: e.studentId, name: e.studentName ?? '', grade: e.gradeLevel, how: st === 'noshow' ? 'noshow' : exitReason(e) ?? 'other' })
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+export function movementsCsv(rows: readonly StudentMovement[], labels: { headers: readonly [string, string, string, string, string]; kind: (k: MovementHow['kind']) => string; grade: (g: string) => string; how: (m: MovementHow) => string; date: (d: string) => string }): string {
+  return csv([
+    [...labels.headers],
+    ...rows.map((m) => {
+      const how = movementHow(m)
+      return [labels.date(m.date), m.studentName ?? '', labels.grade(m.gradeLevel), labels.kind(how.kind), labels.how(how)]
+    }),
+  ])
 }
 
-export function movementsCsv(rows: readonly Movement[], labels: { headers: readonly [string, string, string, string, string]; kind: (k: Movement['kind']) => string; grade: (g: string) => string; how: (m: Movement) => string; date: (d: string) => string }): string {
-  return csv([[...labels.headers], ...rows.map((m) => [labels.date(m.date), m.name, labels.grade(m.grade), labels.kind(m.kind), labels.how(m)])])
+/** Whole days from one date to another (both YYYY-MM-DD); negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 }

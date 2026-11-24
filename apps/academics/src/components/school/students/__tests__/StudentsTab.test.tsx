@@ -1,9 +1,11 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { duplicateMatches, studentChecks, type StudentLike } from '../../../../lib/school/students'
+import { duplicateIndex, studentChecks, type StudentLike } from '../../../../lib/school/students'
+import { duplicatePairs } from '../../../../lib/school/merge'
+import type { DuplicateCandidateGroup } from '../../../../types/wave1'
 import { StudentsTab } from '../StudentsTab'
 
 let search: Record<string, unknown> = {}
@@ -14,7 +16,9 @@ const downloadCsv = vi.fn()
 const backendPending = vi.fn()
 const withdraw = vi.fn().mockResolvedValue(undefined)
 const updateEnrollment = vi.fn().mockResolvedValue(undefined)
-const perms = { edit: true }
+const perms = { edit: true, delete: true }
+let phoneMatches: ReadonlySet<string> | null = null
+const searchTerms: string[] = []
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -24,15 +28,27 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: perms.edit }) }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: perms.edit, delete: perms.delete }) }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../../../../hooks/useGradeOptions', () => ({ useSchoolEnabledGradeOptions: () => ({ options: ['ECD', '3', '6', '7', '8'].map((value) => ({ value, label: value })) }) }))
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudent: ({ studentId }: { studentId: string }) => ({
     isLoading: false,
-    data: studentId === '267' ? { ...students[0], guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father', isPrimary: true, phone: '+977 9801112223' }, { firstName: 'Gita', lastName: 'Adhikari', relationship: 'mother' }] } : undefined,
+    data: studentId === '267' ? { ...students[0], hasLogin: false, guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father', isPrimary: true, phone: '+977 9801112223' }, { firstName: 'Gita', lastName: 'Adhikari', relationship: 'mother' }] } : undefined,
   }),
+  useStudentSearchIds: (_school: string, term: string) => {
+    searchTerms.push(term)
+    return term ? phoneMatches : null
+  },
+}))
+vi.mock('../MergePreviewDialog', () => ({
+  MergePreviewDialog: ({ students: pair, keep }: { students: { studentId: string }[]; keep: string }) => (
+    <div role="dialog" aria-label="Merge preview">{`${pair.map((x) => x.studentId).join(' + ')} keep ${keep}`}</div>
+  ),
+}))
+vi.mock('../../../students/GiveLoginDialog', () => ({
+  GiveLoginDialog: ({ studentId, name }: { studentId: string; name: string }) => <div role="dialog" aria-label="Give login">{`${studentId} ${name}`}</div>,
 }))
 vi.mock('../../../../hooks/useEnrollments', () => ({
   useWithdrawStudent: () => ({ mutateAsync: withdraw, isPending: false }),
@@ -58,7 +74,19 @@ const students = [
 ]
 const rates = new Map([['267', 100], ['207', 67], ['016', 100], ['098', 100], ['081', 95], ['102', 85]])
 const classrooms = new Map([['267', 4], ['207', 4], ['098', 1], ['081', 5], ['102', 5]])
-const duplicates = duplicateMatches(students)
+const groups: DuplicateCandidateGroup[] = [
+  {
+    confidence: 'high',
+    students: [
+      { studentId: '257', firstName: 'Priya', lastName: 'Adhikari', studentNumber: 'DPPSW-257', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'inactive' },
+      { studentId: '267', firstName: 'Priya', lastName: 'Adhikari', studentNumber: 'DPPSW-267', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'active' },
+    ],
+    pairs: [{ studentIds: ['257', '267'], confidence: 'high', reasonCodes: ['name_dob_exact', 'guardian_phone'] }],
+  },
+]
+const duplicates = duplicateIndex(groups)
+let dupState = { loading: false, failed: false }
+const retryDuplicates = vi.fn()
 const familyOf = new Map([['081', { familyId: 'f1', name: 'Gupta family' }], ['102', { familyId: 'f1', name: 'Gupta family' }]])
 
 const ENROLLED = { total: 261, byGrade: { ECD: 30, '3': 40, '6': 100, '7': 50, '8': 41 }, yearId: 'y83', loading: false, allowed: true }
@@ -76,6 +104,9 @@ vi.mock('../useStudentsData', () => ({
     rates,
     classrooms,
     duplicates,
+    duplicatePairs: duplicatePairs(groups),
+    duplicatesFailed: dupState.failed,
+    retryDuplicates,
     familyOf,
     familiesOn: true,
     checksOf: (s: StudentLike) => studentChecks(s, { rates, classrooms, duplicates }),
@@ -83,7 +114,7 @@ vi.mock('../useStudentsData', () => ({
     sections: [{ sectionId: 's1', title: 'Maths 6' }, { sectionId: 's2', title: 'Nepali 6' }],
     lowAttendanceTotal: 9,
     todayMarks: { present: 61, absentOrLate: 2, marked: 63, total: 261 },
-    loading: { roster: roster.loading, rates: false, classrooms: false },
+    loading: { roster: roster.loading, rates: false, classrooms: false, duplicates: dupState.loading },
   }),
 }))
 
@@ -96,7 +127,12 @@ beforeEach(() => {
   backendPending.mockClear()
   withdraw.mockClear()
   updateEnrollment.mockClear()
+  retryDuplicates.mockClear()
   perms.edit = true
+  perms.delete = true
+  phoneMatches = null
+  searchTerms.length = 0
+  dupState = { loading: false, failed: false }
 })
 
 describe('StudentsTab hero', () => {
@@ -272,5 +308,56 @@ describe('StudentsTab selection and quick look', () => {
     search = { sel: '207' }
     render(<StudentsTab />)
     expect(screen.queryByRole('button', { name: 'More for Chandan Gurung' })).not.toBeInTheDocument()
+  })
+})
+
+describe('StudentsTab duplicates and logins', () => {
+  it('with may-be-duplicates picked, lists the server pairs with why they match, and previews a merge', async () => {
+    search = { check: 'duplicate' }
+    render(<StudentsTab />)
+    const review = screen.getByRole('region', { name: 'Records that may be the same child' })
+    const pair = within(within(review).getByRole('list', { name: 'Pairs to review' })).getByRole('listitem')
+    expect(pair).toHaveTextContent('DPPSW-257 · Grade 6 · Left')
+    expect(pair).toHaveTextContent('DPPSW-267 · Grade 6 · Active')
+    expect(pair).toHaveTextContent('Very likely the same child')
+    expect(pair).toHaveTextContent('Same name and birthday · Same guardian phone')
+    await userEvent.click(within(pair).getByRole('button', { name: 'Preview merge' }))
+    expect(screen.getByRole('dialog', { name: 'Merge preview' })).toHaveTextContent('257 + 267 keep 267')
+  })
+
+  it('shows loading, failed and empty states for the review, and hides the preview without delete permission', async () => {
+    search = { check: 'duplicate' }
+    dupState = { loading: false, failed: true }
+    const view = render(<StudentsTab />)
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(retryDuplicates).toHaveBeenCalled()
+    dupState = { loading: true, failed: false }
+    view.rerender(<StudentsTab />)
+    expect(within(screen.getByRole('region', { name: 'Records that may be the same child' })).queryByRole('list')).not.toBeInTheDocument()
+    dupState = { loading: false, failed: false }
+    perms.delete = false
+    view.rerender(<StudentsTab />)
+    expect(screen.queryByRole('button', { name: 'Preview merge' })).not.toBeInTheDocument()
+  })
+
+  it('the quick look previews the merge with the matching record and offers Give login when there is none', async () => {
+    search = { sel: '267' }
+    render(<StudentsTab />)
+    const ql = screen.getByRole('complementary', { name: 'Priya Adhikari' })
+    expect(within(ql).getByText('No login')).toBeInTheDocument()
+    await userEvent.click(within(ql).getByRole('button', { name: 'Preview merge' }))
+    expect(screen.getByRole('dialog', { name: 'Merge preview' })).toHaveTextContent('267 + 257 keep 267')
+    await userEvent.click(within(ql).getByRole('button', { name: 'More for Priya Adhikari' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Give login' }))
+    expect(screen.getByRole('dialog', { name: 'Give login' })).toHaveTextContent('267 Priya Adhikari')
+  })
+
+  it('a search with digits also shows the students the server matched by a guardian phone', async () => {
+    phoneMatches = new Set(['207'])
+    render(<StudentsTab />)
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), '9841')
+    await waitFor(() => expect(searchTerms.at(-1)).toBe('9841'))
+    expect(screen.getByRole('button', { name: 'Quick look at Chandan Gurung' })).toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 8 students')).toBeInTheDocument()
   })
 })

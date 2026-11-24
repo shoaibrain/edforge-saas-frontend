@@ -1,9 +1,12 @@
 /**
  * Admission rules for the Add student page: the draft, the live checks (what
  * blocks Admit and what only informs), the usual age for a grade, family
- * search over the loaded roster, and the create-student and create-enrollment
- * payloads. Pure, so the page and tests share one implementation.
+ * search over the loaded roster, and the create-student, enrollment and
+ * one-call admission bodies. Pure, so the page and tests share one
+ * implementation.
  */
+import type { CreateStudentDto } from '@aibrains/shared-types'
+import type { AdmissionBody, AdmissionEnrollment, AdmissionFamily } from '../../types/wave1'
 import { gradeNumber } from './curriculum'
 import { ageOn, normalizeName, statusGroup, type FamilyRef, type GuardianLike, type StudentLike } from './students'
 
@@ -344,10 +347,12 @@ export function studentPayload({ draft: d, schoolId, address }: StudentPayloadIn
 const ENROLLMENT_TYPE: Record<Joined, string> = { new: 'new', returning: 'returning', transfer_in: 'transfer' }
 
 export function enrollmentPayload(d: AdmissionDraft, studentId: string, schoolId: string, academicYearId: string, gradeDescriptor?: string): Record<string, unknown> {
+  return { studentId, schoolId, academicYearId, ...enrollmentFields(d, gradeDescriptor) }
+}
+
+/** The year's enrollment without the ids the admission path and the student supply. */
+export function enrollmentFields(d: AdmissionDraft, gradeDescriptor?: string): Record<string, unknown> {
   const body: Record<string, unknown> = {
-    studentId,
-    schoolId,
-    academicYearId,
     gradeLevel: d.gradeLevel,
     enrollmentType: ENROLLMENT_TYPE[d.joinedAs],
     enrollmentDate: d.startDate,
@@ -362,3 +367,20 @@ export function enrollmentPayload(d: AdmissionDraft, studentId: string, schoolId
   return body
 }
 
+
+export interface AdmissionInput extends StudentPayloadInput {
+  gradeDescriptor?: string
+  family?: AdmissionFamily
+  /** The person said the child is not the record the duplicate check found. */
+  confirmNewStudent?: boolean
+}
+
+/** The one-call admission body for a new student; the caller adds `requestId`. */
+export function admissionBody({ gradeDescriptor, family, confirmNewStudent, ...student }: AdmissionInput): AdmissionBody {
+  return {
+    student: studentPayload(student) as unknown as CreateStudentDto,
+    enrollment: enrollmentFields(student.draft, gradeDescriptor) as unknown as AdmissionEnrollment,
+    ...(family && { family }),
+    ...((confirmNewStudent || student.draft.duplicateReason) && { confirmNewStudent: true }),
+  }
+}

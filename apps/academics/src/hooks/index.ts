@@ -6,6 +6,7 @@ export { useDebounce } from './useDebounce'
 export {
   useStudents,
   useStudent,
+  useStudentAtSchool,
   useStudentProfile,
   useCreateStudent,
   useCreateEnrollment,
