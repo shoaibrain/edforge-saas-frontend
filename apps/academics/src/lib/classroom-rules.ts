@@ -1,13 +1,16 @@
 /**
  * Classroom (Ed-Fi Section) rules the classroom pages can check in the
- * browser from data they already load. The server stays the final word: the
- * checks it alone can make (identifier uniqueness across every classroom,
- * clashes by day, the lock after attendance) wait on the backend; see
- * `classroom-checks.ts`.
+ * browser from data they already load, for an answer while the server's own
+ * checks (`/sections/check`, the identifier and availability reads) load.
  *
- * Today a classroom stores one class period and no day, so it meets in that
- * period on every school day (spec decision 7).
+ * A classroom saved before meetings existed stores one class period and no
+ * day: it meets in that period on every school day (spec decision 7).
  */
+import type { ClassroomPosition, SectionMeeting, SectionStaff } from '../types/wave1'
+
+/** Day ids in JavaScript order (0 = Sunday), as the school configuration and `meetings[].dayOfWeek` number them. */
+export const DAY_IDS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
+export type DayId = (typeof DAY_IDS)[number]
 
 export interface Meeting {
   dayId: string
@@ -28,8 +31,7 @@ export interface SectionLike {
   classPeriodId?: string
   locationId?: string
   isActive?: boolean
-  /** Not stored yet; the backend adds it with several meetings a week. */
-  meetings?: Meeting[]
+  meetings?: SectionMeeting[]
 }
 
 export interface ClassroomDraft {
@@ -67,8 +69,31 @@ export function staffOf(s: Pick<SectionLike, 'primaryTeacherId' | 'coTeacherIds'
 
 /** The weekly meetings of a stored classroom; a single period means every school day. */
 export function meetingsOf(s: SectionLike, schoolDays: readonly string[]): Meeting[] {
-  if (s.meetings?.length) return s.meetings
+  if (s.meetings?.length) return fromSectionMeetings(s.meetings)
   return s.classPeriodId ? schoolDays.map((dayId) => ({ dayId, periodId: s.classPeriodId as string })) : []
+}
+
+export function fromSectionMeetings(meetings: readonly SectionMeeting[]): Meeting[] {
+  return meetings
+    .filter((m) => DAY_IDS[m.dayOfWeek] !== undefined)
+    .map((m) => ({ dayId: DAY_IDS[m.dayOfWeek], periodId: m.classPeriodId }))
+}
+
+export function toSectionMeetings(meetings: readonly Meeting[]): SectionMeeting[] {
+  return meetings
+    .map((m) => ({ dayOfWeek: DAY_IDS.indexOf(m.dayId as DayId), classPeriodId: m.periodId }))
+    .filter((m) => m.dayOfWeek >= 0 && !!m.classPeriodId)
+}
+
+/** The classroom's staff: the teacher of record, then each co-teacher in their position. */
+export function toSectionStaff(
+  primaryTeacherId: string,
+  coTeachers: ReadonlyArray<{ staffId: string; role: Exclude<ClassroomPosition, 'TeacherOfRecord'> }>,
+): SectionStaff[] {
+  return [
+    { staffId: primaryTeacherId, classroomPosition: 'TeacherOfRecord' },
+    ...coTeachers.filter((c) => !!c.staffId).map((c) => ({ staffId: c.staffId, classroomPosition: c.role })),
+  ]
 }
 
 /** Two classrooms run at the same time of year: same year, and not in two different terms. */

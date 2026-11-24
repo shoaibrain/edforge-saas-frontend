@@ -5,6 +5,7 @@ import {
   clashesIn,
   classroomTakingIdentifier,
   duplicateStaff,
+  fromSectionMeetings,
   identifierPrefix,
   identifiersInUse,
   isVagueIdentifier,
@@ -15,6 +16,8 @@ import {
   suggestIdentifier,
   suggestMeetings,
   teacherLoad,
+  toSectionMeetings,
+  toSectionStaff,
   yearTakesClassrooms,
   type ClassroomDraft,
   type SectionLike,
@@ -98,15 +101,37 @@ describe('meetingsOf', () => {
     expect(meetingsOf(section({}), DAYS)).toEqual([])
   })
 
-  it('prefers stored meetings once the backend has them', () => {
-    const meetings = [{ dayId: 'tue', periodId: 'p1' }]
-    expect(meetingsOf(section({ classPeriodId: 'p3', meetings }), DAYS)).toBe(meetings)
+  it('prefers stored meetings, numbered from Sunday', () => {
+    const meetings = [{ dayOfWeek: 2, classPeriodId: 'p1' }]
+    expect(meetingsOf(section({ classPeriodId: 'p3', meetings }), DAYS)).toEqual([{ dayId: 'tue', periodId: 'p1' }])
+  })
+})
+
+describe('meetings and staff for the server', () => {
+  it('numbers days from Sunday both ways and drops what it cannot place', () => {
+    const week = [{ dayId: 'sun', periodId: 'p1' }, { dayId: 'fri', periodId: 'p2' }, { dayId: 'someday', periodId: 'p3' }]
+    expect(toSectionMeetings(week)).toEqual([{ dayOfWeek: 0, classPeriodId: 'p1' }, { dayOfWeek: 5, classPeriodId: 'p2' }])
+    expect(fromSectionMeetings([{ dayOfWeek: 6, classPeriodId: 'p4' }, { dayOfWeek: 9, classPeriodId: 'p5' }])).toEqual([{ dayId: 'sat', periodId: 'p4' }])
+  })
+
+  it('lists the teacher of record first, then each co-teacher in their position', () => {
+    expect(
+      toSectionStaff('t-lead', [
+        { staffId: 't-a', role: 'SupportTeacher' },
+        { staffId: '', role: 'AssistantTeacher' },
+        { staffId: 't-b', role: 'SubstituteTeacher' },
+      ]),
+    ).toEqual([
+      { staffId: 't-lead', classroomPosition: 'TeacherOfRecord' },
+      { staffId: 't-a', classroomPosition: 'SupportTeacher' },
+      { staffId: 't-b', classroomPosition: 'SubstituteTeacher' },
+    ])
   })
 })
 
 describe('busyCells and clashesIn', () => {
   const sections = [
-    section({ sectionId: 'math-8a', sectionNumber: '8A', primaryTeacherId: 't-sharma', meetings: [{ dayId: 'sun', periodId: 'p3' }] }),
+    section({ sectionId: 'math-8a', sectionNumber: '8A', primaryTeacherId: 't-sharma', meetings: [{ dayOfWeek: 0, classPeriodId: 'p3' }] }),
     section({
       sectionId: 'nep-7b',
       sectionNumber: '7B',
@@ -114,7 +139,7 @@ describe('busyCells and clashesIn', () => {
       primaryTeacherId: 't-other',
       coTeacherIds: ['t-gurung'],
       locationId: 'room-204',
-      meetings: [{ dayId: 'tue', periodId: 'p5' }],
+      meetings: [{ dayOfWeek: 2, classPeriodId: 'p5' }],
     }),
     section({ sectionId: 'closed', primaryTeacherId: 't-sharma', isActive: false, classPeriodId: 'p1' }),
     section({ sectionId: 'last-year', primaryTeacherId: 't-sharma', academicYearId: 'year-2082', classPeriodId: 'p1' }),
@@ -166,7 +191,7 @@ describe('capacity, meetings and load', () => {
   it('adds the draft to the teacher’s other classrooms this year', () => {
     const sections = [
       section({ sectionId: 'x', classPeriodId: 'p1' }),
-      section({ sectionId: 'y', primaryTeacherId: 't-other', coTeacherIds: ['t-sharma'], meetings: [{ dayId: 'sun', periodId: 'p2' }] }),
+      section({ sectionId: 'y', primaryTeacherId: 't-other', coTeacherIds: ['t-sharma'], meetings: [{ dayOfWeek: 0, classPeriodId: 'p2' }] }),
       section({ sectionId: 'z', classPeriodId: 'p4', isActive: false }),
     ]
     const d = draft({ meetings: [{ dayId: 'mon', periodId: 'p5' }, { dayId: 'tue', periodId: 'p5' }] })

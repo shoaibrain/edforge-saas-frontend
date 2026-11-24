@@ -1,20 +1,21 @@
 /**
  * RosterWorkspace — the Roster PDF page (?tab=people&mode=roster): a class
  * list on the school's letterhead, with a live preview of the first page.
- * Download uses the shared PdfAction, as Finance does; until the server
- * renders the file (shoaibrain/edforge#1246, item 5) it shows the "waiting on
- * the backend" notice. Phone numbers are never printed.
+ * The server renders the file (GET /sections/{id}/roster.pdf) from the same
+ * letterhead and date format as Finance's invoices; download uses the shared
+ * PdfAction, as Finance does. Phone numbers are never printed.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { ChevronLeft, Info } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Checkbox, PdfAction, RadioGroup, Select } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { useSectionRoster } from '../../../hooks/useSections'
+import { useDownloadRosterPdf, useSectionRoster } from '../../../hooks/useSections'
 import { useAcademicYears, useSchoolProfile } from '../../../hooks/useSchool'
-import { classroomBackendPending } from '../../../lib/classroom-checks'
 import { classroomTitle } from '../../../lib/add-students'
+import { rosterPdfError } from '../../../lib/roster-errors'
 import { rosterFileName, rosterRows, type RosterOrder } from '../../../lib/roster'
 import { adDate, longDate } from '../../../lib/school-date'
 import { gradeLabel } from './PeopleViews'
@@ -53,7 +54,6 @@ export function RosterWorkspace({
 
   const [showId, setShowId] = useState(true)
   const [showGrade, setShowGrade] = useState(true)
-  const [bsDates, setBsDates] = useState(true)
   const [who, setWho] = useState<'all' | 'selected'>(selectedIds.length > 0 ? 'selected' : 'all')
   const [order, setOrder] = useState<RosterOrder>('name')
 
@@ -70,6 +70,7 @@ export function RosterWorkspace({
   const title = classroomTitle(section)
   const school = profile.data?.name ?? ''
   const initials = school.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w[0]).join('').toUpperCase()
+  const download = useDownloadRosterPdf()
   const yearName = years.data?.find((y) => y.yearId === section.academicYearId)?.name
   const fileDay = isBs ? formatSchoolDate(today, 'numeric', { calendar }) : today
   const fileName = rosterFileName(title, fileDay)
@@ -82,6 +83,22 @@ export function RosterWorkspace({
     section.primaryTeacherName ? t('classrooms.people.roster.teacherLine', { name: section.primaryTeacherName }) : '',
     t('classrooms.people.roster.studentsLine', { count: rows.length }),
   ].filter(Boolean)
+
+  const downloadPdf = () =>
+    download.mutate(
+      {
+        sectionId: section.sectionId,
+        schoolId,
+        fileName,
+        query: {
+          include: [...(showId ? (['studentId'] as const) : []), ...(showGrade ? (['grade'] as const) : [])],
+          order,
+          students: who === 'selected' ? rows.map((r) => r.studentId) : undefined,
+          printedOn: today,
+        },
+      },
+      { onError: (err) => toast.error(rosterPdfError(err, t)) },
+    )
 
   return (
     <div className="flex flex-col gap-5">
@@ -108,7 +125,6 @@ export function RosterWorkspace({
             <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('classrooms.people.roster.columns')}</legend>
             <Checkbox checked={showId} onChange={() => setShowId((v) => !v)} label={t('classrooms.people.roster.colStudentId')} />
             <Checkbox checked={showGrade} onChange={() => setShowGrade((v) => !v)} label={t('classrooms.people.roster.colGrade')} />
-            {isBs && <Checkbox checked={bsDates} onChange={() => setBsDates((v) => !v)} label={t('classrooms.people.roster.bsDates')} />}
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
@@ -141,7 +157,10 @@ export function RosterWorkspace({
           <div className="flex flex-col gap-2">
             <PdfAction
               label={t('classrooms.people.roster.download')}
-              onClick={() => classroomBackendPending('roster', { everyClick: true })}
+              pendingLabel={t('classrooms.people.roster.preparing')}
+              pending={download.isPending}
+              failed={download.isError}
+              onClick={downloadPdf}
               disabled={rows.length === 0}
               disabledReason={rows.length === 0 ? t('classrooms.people.roster.nobody') : undefined}
               className="w-fit"
@@ -168,8 +187,8 @@ export function RosterWorkspace({
                 </p>
               </div>
               <div className={`text-right ${PAPER_MUTED}`}>
-                {t('classrooms.people.roster.printed', { date: isBs && bsDates ? longDate(today, calendar) : adDate(today) })}
-                {isBs && bsDates && <span className="block">{adDate(today)}</span>}
+                {t('classrooms.people.roster.printed', { date: isBs ? longDate(today, calendar) : adDate(today) })}
+                {isBs && <span className="block">{adDate(today)}</span>}
               </div>
             </div>
 

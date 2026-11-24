@@ -1,9 +1,11 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, type AxiosResponse } from 'axios'
-import type { SectionResponseDto } from '@aibrains/shared-types'
+import type { ReactElement } from 'react'
+import type { SectionWave1 } from '../../../../types/wave1'
 import { ClassroomFormPage } from '../ClassroomFormPage'
 
 const SCHOOL = '11111111-1111-1111-1111-111111111111'
@@ -11,6 +13,9 @@ const navigate = vi.fn()
 const createSection = vi.fn()
 const updateSection = vi.fn()
 const backendPending = vi.fn()
+const apiGet = vi.fn()
+const apiPost = vi.fn()
+const never = () => new Promise(() => {})
 
 let closeOn = false
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useAcadFlag: () => closeOn }))
@@ -20,6 +25,14 @@ vi.mock('@edforge/config/school-context-channel', () => ({
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...args: unknown[]) => backendPending(...args) }))
+vi.mock('../../../../lib/api', () => ({
+  api: {},
+  apiGet: (...args: unknown[]) => apiGet(...args),
+  apiPost: (...args: unknown[]) => apiPost(...args),
+  apiPatch: vi.fn(),
+  apiPut: vi.fn(),
+  apiDelete: vi.fn(),
+}))
 vi.mock('../../../../hooks/useCourses', () => ({
   useAllSchoolCourses: () => ({
     courses: [
@@ -79,6 +92,24 @@ vi.mock('../../../../hooks/useSchoolDays', () => ({
 
 type User = ReturnType<typeof userEvent.setup>
 
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+/** The server's reads: identifier free, availability and impact still loading unless a test says otherwise. */
+function serverReads(over: Record<string, unknown> = {}) {
+  apiGet.mockImplementation((url: string) => {
+    const key = Object.keys(over).find((k) => url.includes(k))
+    if (key) return Promise.resolve(over[key])
+    if (url.includes('identifier-availability')) return Promise.resolve({ available: true, nextIdentifier: 'B' })
+    return never()
+  })
+}
+
+const envelope = (status: number, data: Record<string, unknown>) =>
+  new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, ...data } } as AxiosResponse)
+
 async function choose(user: User, field: RegExp, option: RegExp | string) {
   await user.click(screen.getByRole('button', { name: field }))
   await user.click(await screen.findByRole('option', { name: option }))
@@ -95,16 +126,115 @@ describe('ClassroomFormPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
+    apiPost.mockResolvedValue({ errors: [], warnings: [] })
+    serverReads()
   })
 
-  it('starts in the current year and says which checks wait on the backend', () => {
+  it('starts in the current year and checks the draft on the server once a course is chosen', async () => {
+    const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
-    expect(backendPending).toHaveBeenCalledWith('Classroom checks on the server', [
-      'POST /academics/sections/check',
-      'GET /academics/sections/identifier-availability',
-    ])
     expect(within(checks()).getByText('The year takes new classrooms')).toBeInTheDocument()
+    expect(within(checks()).getByText('The school-wide check runs once a course is chosen')).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /Retired course/ })).toBeNull()
+    expect(apiPost).not.toHaveBeenCalled()
+
+    await startScience(user)
+    await waitFor(() => expect(within(checks()).getByText('The school-wide check found nothing else')).toBeInTheDocument())
+    expect(apiPost).toHaveBeenLastCalledWith('/academics/sections/check', {
+      mode: 'create',
+      section: {
+        sectionNumber: 'Science 7 A',
+        maxEnrollment: 30,
+        meetings: undefined,
+        educationalEnvironment: 'Classroom',
+        schoolId: SCHOOL,
+        courseId: 'c-sci',
+        academicYearId: 'y-2083',
+      },
+    })
+    expect(apiGet).toHaveBeenCalledWith('/academics/sections/identifier-availability', {
+      schoolId: SCHOOL,
+      courseId: 'c-sci',
+      academicYearId: 'y-2083',
+      identifier: 'Science 7 A',
+      excludeSectionId: undefined,
+    })
+    expect(backendPending).not.toHaveBeenCalled()
+  })
+
+  it('shows a clash only the server knows about and blocks saving into it', async () => {
+    apiPost.mockResolvedValue({
+      errors: [
+        {
+          code: 'SECTION_TEACHER_CLASH',
+          severity: 'error',
+          field: 'meetings',
+          message: 'A teacher already teaches 8A Maths at this time.',
+          meta: { dayOfWeek: 1, classPeriodId: 'p1', staffId: 't-gurung', sectionId: 'math-8a' },
+        },
+      ],
+      warnings: [],
+    })
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await startScience(user)
+    await choose(user, /^Teacher of record/, 'Anita Gurung')
+    await user.click(screen.getByRole('button', { name: /^Mon Period 1/ }))
+    await waitFor(() => expect(within(checks()).getByText('Anita Gurung teaches 8A Maths on Mon, Period 1.')).toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Create classroom' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Anita Gurung teaches 8A Maths on Mon, Period 1.')
+    expect(createSection).not.toHaveBeenCalled()
+  })
+
+  it('takes the server’s word on a taken identifier and offers its next free one', async () => {
+    serverReads({ 'identifier-availability': { available: false, existingSectionId: 'x', nextIdentifier: 'Science 7 B' } })
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await startScience(user)
+    expect(await within(checks()).findByText('Science 7 A is already used this year. Next free: Science 7 B.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use Science 7 B' })).toBeInTheDocument()
+  })
+
+  it('stripes the busy periods the server reports for the chosen teacher', async () => {
+    serverReads({
+      '/academics/sections/availability': {
+        schoolDays: [0, 1, 2, 3, 4, 5],
+        classPeriods: [],
+        busy: [{ dayOfWeek: 2, classPeriodId: 'p3', reason: 'teacher', sectionId: 'soc-9c', label: '9C Social', staffId: 't-gurung' }],
+        free: [],
+      },
+    })
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await startScience(user)
+    await choose(user, /^Teacher of record/, 'Anita Gurung')
+    expect(await screen.findByRole('button', { name: 'Tue Period 3: Teacher busy, 9C Social' })).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith('/academics/sections/availability', {
+      schoolId: SCHOOL,
+      academicYearId: 'y-2083',
+      termId: undefined,
+      staffIds: 't-gurung',
+      locationId: undefined,
+      excludeSectionId: undefined,
+    })
+  })
+
+  it('puts a refused save on the field it was refused for', async () => {
+    createSection.mockRejectedValueOnce(
+      envelope(400, {
+        code: 'SECTION_ROOM_CLASH',
+        message: 'The room is already used by 7B Nepali at this time.',
+        meta: { dayOfWeek: 1, classPeriodId: 'p1', locationId: 'r-204', sectionId: 'nep-7b' },
+      }),
+    )
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="create" />)
+    await startScience(user)
+    await choose(user, /^Teacher of record/, 'Anita Gurung')
+    await user.click(screen.getByRole('button', { name: 'Create classroom' }))
+    expect(await screen.findAllByText('The room has 7B Nepali on Mon, Period 1.')).not.toHaveLength(0)
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('shows the course’s other classrooms, who can join, and the next free identifier', async () => {
@@ -198,14 +328,13 @@ describe('ClassroomFormPage', () => {
     expect(createSection).not.toHaveBeenCalled()
   })
 
-  it('suggests free times and saves a same-period-every-day week as today’s single period', async () => {
+  it('suggests free times and saves the week as meetings, with the staff and environment', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
     await startScience(user)
     await choose(user, /^Teacher of record/, 'Anita Gurung')
 
     await user.click(screen.getByRole('button', { name: 'Suggest free times' }))
-    expect(backendPending).toHaveBeenCalledWith('Free times across the school', ['GET /academics/sections/availability'])
     expect(screen.getByText('Placed 6 of 6 periods a week')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Create classroom' }))
@@ -218,30 +347,50 @@ describe('ClassroomFormPage', () => {
       sectionNumber: 'Science 7 A',
       sectionName: undefined,
       primaryTeacherId: 't-gurung',
-      coTeacherIds: undefined,
       locationId: undefined,
-      classPeriodId: 'p1',
       maxEnrollment: 30,
+      classPeriodId: 'p1',
+      meetings: [0, 1, 2, 3, 4, 5].map((dayOfWeek) => ({ dayOfWeek, classPeriodId: 'p1' })),
+      staff: [{ staffId: 't-gurung', classroomPosition: 'TeacherOfRecord' }],
+      educationalEnvironment: 'Classroom',
+      instructionLanguage: undefined,
     })
-    expect(backendPending).not.toHaveBeenCalledWith('More than one period a week', expect.anything())
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/new-classroom' })
   })
 
-  it('saves the first meeting and waits on the backend for the rest', async () => {
+  it('saves several meetings a week, co-teachers in their positions, and the teaching language', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
     await startScience(user)
     await choose(user, /^Teacher of record/, 'Anita Gurung')
-    await user.click(screen.getByRole('button', { name: /^Mon Period 1/ }))
+    await user.click(screen.getByRole('button', { name: 'Add co-teacher' }))
+    await choose(user, /^Co-teacher 1/, 'Sita Sharma')
+    await choose(user, /^Role/, 'Substitute teacher')
+    await choose(user, /^Learning environment/, 'Laboratory')
+    await choose(user, /^Teaching language/, 'Nepali')
+    // Both teachers are free at Period 3 (Period 1 and 2 are taken by their other classrooms).
+    await user.click(screen.getByRole('button', { name: /^Mon Period 3/ }))
     await user.click(screen.getByRole('button', { name: /^Wed Period 3/ }))
     await user.click(screen.getByRole('button', { name: 'Create classroom' }))
 
     // Fewer periods than the course asks for is a warning, confirmed before saving.
     await user.click(await screen.findByRole('button', { name: 'Create anyway' }))
     await waitFor(() => expect(createSection).toHaveBeenCalledTimes(1))
-    expect(createSection.mock.calls[0][0]).toMatchObject({ classPeriodId: 'p1' })
-    expect(backendPending).toHaveBeenCalledWith('More than one period a week', ['POST|PATCH /academics/sections · meetings[]'])
-  })
+    expect(createSection.mock.calls[0][0]).toMatchObject({
+      classPeriodId: 'p3',
+      meetings: [
+        { dayOfWeek: 1, classPeriodId: 'p3' },
+        { dayOfWeek: 3, classPeriodId: 'p3' },
+      ],
+      staff: [
+        { staffId: 't-gurung', classroomPosition: 'TeacherOfRecord' },
+        { staffId: 't-sharma', classroomPosition: 'SubstituteTeacher' },
+      ],
+      educationalEnvironment: 'Laboratory',
+      instructionLanguage: 'nep',
+    })
+    expect(createSection.mock.calls[0][0]).not.toHaveProperty('coTeacherIds')
+  }, 20_000)
 
   it('asks before creating with warnings', async () => {
     const user = userEvent.setup()
@@ -262,8 +411,9 @@ describe('ClassroomFormPage', () => {
   })
 
   it('puts the server’s taken-identifier answer on the field', async () => {
-    const response = { status: 409, data: { statusCode: 409, message: "Section number '7B' already exists for this course" } }
-    createSection.mockRejectedValueOnce(new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, response as AxiosResponse))
+    createSection.mockRejectedValueOnce(
+      envelope(409, { code: 'SECTION_IDENTIFIER_TAKEN', message: "Section number '7B' already exists for this course this year", meta: { suggestion: '7C' } }),
+    )
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
     await startScience(user)
@@ -286,7 +436,7 @@ describe('ClassroomFormPage', () => {
   })
 })
 
-const stored = {
+const stored: SectionWave1 = {
   sectionId: 'sci-7a',
   schoolId: SCHOOL,
   tenantId: 't',
@@ -303,17 +453,31 @@ const stored = {
   isActive: true,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
-} as SectionResponseDto
+} as SectionWave1
 
 const changeRow = (label: string) => screen.getByText(label, { selector: 'dt' }).parentElement as HTMLElement
+
+const impact = (over: Record<string, unknown> = {}) => ({
+  sectionId: 'sci-7a',
+  enrolledStudents: 20,
+  attendanceDays: 34,
+  gradeRecords: 120,
+  classworkItems: 6,
+  identifierLocked: true,
+  ...over,
+})
 
 describe('ClassroomFormPage, edit', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     updateSection.mockResolvedValue(stored)
+    apiPost.mockResolvedValue({ errors: [], warnings: [] })
+    serverReads()
   })
 
-  it('fixes course, year and term, and says why', () => {
+  it('fixes course, year and term, and loads what is recorded only when asked', async () => {
+    serverReads({ '/impact': impact() })
+    const user = userEvent.setup()
     render(<ClassroomFormPage mode="edit" section={stored} />)
     expect(screen.getByRole('textbox', { name: 'Course' })).toHaveTextContent('Science 7 · NCF-SCI-G7')
     expect(screen.getByRole('textbox', { name: 'Academic year' })).toHaveTextContent('2083')
@@ -321,7 +485,65 @@ describe('ClassroomFormPage, edit', () => {
     expect(screen.queryByRole('button', { name: /^Course/ })).toBeNull()
     expect(screen.getByText(/Attendance and marks for its 20 students belong to Science 7 in 2083/)).toBeInTheDocument()
     expect(screen.getByLabelText(/Classroom identifier/)).toHaveValue('7A')
-    expect(backendPending).toHaveBeenCalledWith('Edit impact and identifier lock', ['GET /academics/sections/:id/impact'])
+    expect(apiGet).not.toHaveBeenCalledWith('/academics/sections/sci-7a/impact', expect.anything())
+
+    await user.click(screen.getByRole('button', { name: 'Show what’s recorded' }))
+    expect(await screen.findByText('Students 20 · Attendance days 34 · Marks 120 · Classwork 6.')).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith('/academics/sections/sci-7a/impact', { schoolId: SCHOOL })
+  })
+
+  it('keeps the identifier once attendance or marks use it', async () => {
+    serverReads({ '/impact': impact() })
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    const field = screen.getByLabelText(/Classroom identifier/)
+    await user.clear(field)
+    await user.type(field, '7Z')
+    expect(
+      await within(checks()).findByText('Attendance or marks are recorded under the identifier, so it stays as it is.'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Attendance or marks are recorded under the identifier')
+    expect(updateSection).not.toHaveBeenCalled()
+  })
+
+  it('reads stored meetings, positions, environment and language', () => {
+    render(
+      <ClassroomFormPage
+        mode="edit"
+        section={{
+          ...stored,
+          meetings: [
+            { dayOfWeek: 1, classPeriodId: 'p1' },
+            { dayOfWeek: 3, classPeriodId: 'p3' },
+          ],
+          staff: [
+            { staffId: 't-thapa', classroomPosition: 'TeacherOfRecord' },
+            { staffId: 't-gurung', classroomPosition: 'SupportTeacher' },
+          ],
+          educationalEnvironment: 'Laboratory',
+          instructionLanguage: 'nep',
+        }}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /^Mon Period 1/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^Wed Period 3/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^Sun Period 2/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /^Role/ })).toHaveTextContent('Support teacher')
+    expect(screen.getByRole('button', { name: /^Learning environment/ })).toHaveTextContent('Laboratory')
+    expect(screen.getByRole('button', { name: /^Teaching language/ })).toHaveTextContent('Nepali')
+    expect(screen.getByText('Nothing changed yet.')).toBeInTheDocument()
+  })
+
+  it('says a closed classroom can’t change', async () => {
+    updateSection.mockRejectedValueOnce(envelope(409, { code: 'SECTION_CLOSED', message: 'Section is closed', meta: { sectionId: 'sci-7a' } }))
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    const name = screen.getByLabelText(/Display name/)
+    await user.type(name, 'Science lab')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('This classroom is closed, so it can’t change.')).toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('reads the stored single period as every school day, and never clashes with itself', () => {
@@ -341,7 +563,14 @@ describe('ClassroomFormPage, edit', () => {
     await choose(user, /^Teacher of record/, 'Sita Sharma')
     expect(changeRow('Teacher of record')).toHaveTextContent('was Bikash Thapanow Sita Sharma')
     const start = screen.getByLabelText('Teacher, room and timetable changes start')
-    fireEvent.change(start, { target: { value: '2099-01-05' } })
+    fireEvent.change(start, { target: { value: '2026-01-05' } })
+    // The dry run checks the dated change too.
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith(
+        '/academics/sections/check',
+        expect.objectContaining({ mode: 'update', schoolId: SCHOOL, sectionId: 'sci-7a', section: expect.objectContaining({ effectiveDate: '2026-01-05' }) }),
+      ),
+    )
 
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(updateSection).toHaveBeenCalledTimes(1))
@@ -352,13 +581,19 @@ describe('ClassroomFormPage, edit', () => {
         sectionNumber: '7A',
         sectionName: '',
         primaryTeacherId: 't-sharma',
-        coTeacherIds: ['t-gurung'],
         locationId: undefined,
-        classPeriodId: 'p2',
         maxEnrollment: 30,
+        classPeriodId: 'p2',
+        meetings: [0, 1, 2, 3, 4, 5].map((dayOfWeek) => ({ dayOfWeek, classPeriodId: 'p2' })),
+        staff: [
+          { staffId: 't-sharma', classroomPosition: 'TeacherOfRecord' },
+          { staffId: 't-gurung', classroomPosition: 'AssistantTeacher' },
+        ],
+        educationalEnvironment: 'Classroom',
+        instructionLanguage: undefined,
+        effectiveDate: '2026-01-05',
       },
     })
-    expect(backendPending).toHaveBeenCalledWith('Changes from a chosen date', ['PATCH /academics/sections/:id · effectiveDate'])
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/sci-7a' })
   })
 
@@ -366,10 +601,10 @@ describe('ClassroomFormPage, edit', () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="edit" section={stored} />)
     await user.click(screen.getByRole('button', { name: 'Remove co-teacher 1' }))
-    expect(changeRow('Co-teachers')).toHaveTextContent('was Anita Gurungnow —')
+    expect(changeRow('Co-teachers')).toHaveTextContent('was Anita Gurung (Assistant teacher)now —')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(updateSection).toHaveBeenCalledTimes(1))
-    expect(updateSection.mock.calls[0][0].data.coTeacherIds).toEqual([])
+    expect(updateSection.mock.calls[0][0].data.staff).toEqual([{ staffId: 't-thapa', classroomPosition: 'TeacherOfRecord' }])
   })
 
   it('blocks a capacity under the students already enrolled', async () => {

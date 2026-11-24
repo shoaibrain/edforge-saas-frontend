@@ -10,13 +10,18 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { toast } from 'sonner'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Download, LayoutGrid, List, Plus, School, Search } from 'lucide-react'
-import { Button, Input, Select, cn } from '@edforge/ui'
+import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
-import { formatSchoolDate } from '@edforge/date-utils'
+import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { useDownloadRosterPdf } from '../../../hooks/useSections'
+import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
+import { rosterFileName } from '../../../lib/roster'
 import { longDate } from '../../../lib/school-date'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
 import {
@@ -176,6 +181,29 @@ export function ClassroomsTab() {
   }
 
   const yearOptions = data.years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))
+
+  const rosterPdf = useDownloadRosterPdf()
+  const [printing, setPrinting] = useState(false)
+  const printRosters = async () => {
+    const printedOn = schoolToday(getSchoolContext().resolvedSettings?.timezone)
+    const fileDay = calendarSystem === 'bikram_sambat' ? formatSchoolDate(printedOn, 'numeric', { calendar: calendarSystem }) : printedOn
+    setPrinting(true)
+    let failed = 0
+    for (const r of selectedRows) {
+      try {
+        await rosterPdf.mutateAsync({
+          sectionId: r.id,
+          schoolId,
+          fileName: rosterFileName(r.title, fileDay),
+          query: { include: ['studentId', 'grade'], order: 'name', printedOn },
+        })
+      } catch {
+        failed += 1
+      }
+    }
+    setPrinting(false)
+    if (failed > 0) toast.error(t('school.classrooms.rosterPdfsFailed', { count: failed, total: selectedRows.length }))
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -364,7 +392,7 @@ export function ClassroomsTab() {
         <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
           <span>{t('school.classrooms.selectedCount', { count: selected.size })}</span>
           <span className="flex-1" />
-          <Button variant="outline" size="sm" onClick={() => backendPending(t('school.classrooms.rosterPdfs'), ['GET /academics/sections/:id/roster.pdf'], { everyClick: true })}>
+          <Button variant="outline" size="sm" onClick={printRosters} isLoading={printing} disabled={printing}>
             {t('school.classrooms.rosterPdfs')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
@@ -378,6 +406,8 @@ export function ClassroomsTab() {
           </Button>
         </div>
       )}
+
+      {year && <GradeMismatches schoolId={schoolId} yearId={year.yearId} t={t} />}
 
       {data.isLoading ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
@@ -447,6 +477,41 @@ export function ClassroomsTab() {
 
       {rows.length > 0 && <Notes rows={shown} todayKind={todayKind} t={t} />}
     </div>
+  )
+}
+
+const MISMATCH_SHOWN = 5
+
+/** Students sitting in classrooms whose course doesn't take their grade, from the server's school-wide report. */
+function GradeMismatches({ schoolId, yearId, t }: { schoolId: string; yearId: string; t: (k: string, v?: Record<string, unknown>) => string }) {
+  const navigate = useNavigate()
+  const report = useSectionGradeMismatches(schoolId, yearId).data
+  if (!report || report.mismatchCount === 0) return null
+  const classrooms = report.sections.filter((s) => s.students.length > 0)
+  return (
+    <InlineAlert variant="warning" title={t('school.classrooms.mismatch.title', { count: report.mismatchCount })}>
+      <p>{t('school.classrooms.mismatch.body')}</p>
+      <ul aria-label={t('school.classrooms.mismatch.list')} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {classrooms.slice(0, MISMATCH_SHOWN).map((s) => (
+          <li key={s.sectionId}>
+            <button
+              type="button"
+              className={GO}
+              onClick={() =>
+                navigate({
+                  to: '/classrooms/$sectionId',
+                  params: { sectionId: s.sectionId },
+                  search: { tab: 'people', focus: 'grade', roster: 'list' } as never,
+                })
+              }
+            >
+              {t('school.classrooms.mismatch.classroom', { name: s.sectionName, count: s.students.length })}
+            </button>
+          </li>
+        ))}
+        {classrooms.length > MISMATCH_SHOWN && <li>{t('school.classrooms.mismatch.more', { count: classrooms.length - MISMATCH_SHOWN })}</li>}
+      </ul>
+    </InlineAlert>
   )
 }
 

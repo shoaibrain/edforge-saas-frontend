@@ -1543,7 +1543,17 @@
     "roster": {
       "notEnrolledForYear": "Enroll this student at the school for this year first.",
       "enrollmentChanged": "This student's enrollment just changed. We reloaded it.",
-      "atCapacity": "This classroom is full ({{seats}} seats)."
+      "atCapacity": "This classroom is full ({{seats}} seats).",
+      "notActive": "This student isn’t active at the school.",
+      "courseTaken": "Already in another classroom of this course. Move them instead.",
+      "courseTakenIn": "Already in {{classroom}}, a classroom of this course. Move them instead.",
+      "clash": "Busy then: another of their classrooms meets at the same time.",
+      "clashWith": "Busy then: {{classroom}} meets at the same time.",
+      "closed": "This classroom is closed, so no one can join it.",
+      "inactive": "This classroom no longer takes students.",
+      "outOfScope": "You can change only the classrooms you teach or manage.",
+      "notInClassroom": "They’re no longer in that classroom. We reloaded the list.",
+      "moveDifferentCourse": "Students move only between classrooms of the same course and year."
     },
     "pageTitle": "Classrooms",
     "tabs": {
@@ -1808,7 +1818,8 @@
       },
       "roles": {
         "AssistantTeacher": "Assistant teacher",
-        "SupportTeacher": "Support teacher"
+        "SupportTeacher": "Support teacher",
+        "SubstituteTeacher": "Substitute teacher"
       },
       "week": {
         "label": "Weekly timetable",
@@ -1876,8 +1887,22 @@
         "meetingsOver": "The course asks for {{target}} periods a week; {{placed}} are placed.",
         "loadOk": "Every teacher stays within {{limit}} periods a week",
         "loadOver": "{{teacher}} would teach {{periods}} periods a week (over {{limit}})",
-        "identifierLockPending": "Identifier lock after attendance: waiting on the backend",
-        "serverPending": "Server checks across the whole school: waiting on the backend"
+        "courseArchived": "{{course}} is archived and takes no new classrooms.",
+        "yearNotFound": "This year was not found. Choose another.",
+        "teacherOfRecordRequired": "A classroom has exactly one teacher of record.",
+        "staffConflict": "The teacher of record and the staff list name different people. Reload the page and try again.",
+        "meetingDuplicate": "{{day}}, {{period}} is placed twice.",
+        "meetingNotSchoolDay": "{{day}} is not a school day. Take {{period}} off it.",
+        "effectiveDateFuture": "Changes can start today or on an earlier day.",
+        "sectionClosed": "This classroom is closed, so it can’t change.",
+        "identifierLocked": "Attendance or marks are recorded under the identifier, so it stays as it is.",
+        "identifierCanChange": "No attendance or marks yet, so the identifier can change",
+        "identifierLockChecking": "Checking whether attendance or marks use the identifier",
+        "identifierLockFailed": "Couldn’t check whether attendance or marks use the identifier. Saving keeps the records as they are.",
+        "serverIdle": "The school-wide check runs once a course is chosen",
+        "serverChecking": "Checking across the whole school…",
+        "serverFailed": "The school-wide check didn’t answer. Saving checks again.",
+        "serverOk": "The school-wide check found nothing else"
       },
       "errors": {
         "summaryTitle": "Fix these to continue: {{total}}",
@@ -1905,6 +1930,12 @@
         "body": "Ends the classroom on a date and keeps all of its history. No students are enrolled.",
         "blocked": "Ends the classroom on a date and keeps all of its history. First move its {{count}} students to another {{course}} classroom.",
         "action": "Close classroom"
+      },
+      "impact": {
+        "show": "Show what’s recorded",
+        "summary": "Students {{students}} · Attendance days {{days}} · Marks {{marks}} · Classwork {{classwork}}.",
+        "since": "First record on {{date}}.",
+        "failed": "Couldn’t load what’s recorded for this classroom."
       }
     },
     "people": {
@@ -2061,12 +2092,12 @@
         "seeClassrooms": "See classrooms",
         "openProfile": "Open profile",
         "status": {
-          "pending": "Admission pending: finish enrollment first",
           "inactive": "Inactive at the school",
           "withdrawn": "Withdrawn from the school",
           "graduated": "Graduated",
           "transferred": "Transferred to another school",
-          "suspended": "Suspended"
+          "suspended": "Suspended",
+          "notEnrolled": "Not enrolled at the school for this year"
         },
         "notFinding": "Not finding someone? Only {{grades}} students can join this course.",
         "searchAll": "Search all students",
@@ -2089,7 +2120,15 @@
         "joined_other": "{{count}} students joined",
         "moveHereFor": "Move {{name}} here",
         "seeClassroomsFor": "See {{name}}'s classrooms",
-        "openProfileFor": "Open {{name}}'s profile"
+        "openProfileFor": "Open {{name}}'s profile",
+        "moved": "{{name}} moved here from {{from}}",
+        "otherClassroom": "their other classroom",
+        "moveTitle": "Move {{name}} here?",
+        "moveBody": "{{name}} leaves {{from}} and joins this classroom from today, {{date}}. Attendance and marks already recorded there stay with that classroom.",
+        "moveCancel": "Keep them there",
+        "loadFailed": "Couldn’t load who can join",
+        "loadFailedBody": "The list comes from the school’s enrollments for this year. Try again.",
+        "retry": "Try again"
       },
       "roster": {
         "title": "Roster PDF",
@@ -2097,7 +2136,6 @@
         "columns": "Columns",
         "colStudentId": "Student ID",
         "colGrade": "Grade",
-        "bsDates": "Dates in Bikram Sambat, with AD beneath",
         "students": "Students",
         "all": "All {{count}}",
         "allHelp": "Everyone in the classroom today",
@@ -2126,7 +2164,11 @@
         "moreRows": "{{count}} more on the next pages",
         "signature": "Class teacher's signature",
         "footer": "{{school}} · printed from EdForge",
-        "page": "Page {{page}} of {{pages}}"
+        "page": "Page {{page}} of {{pages}}",
+        "preparing": "Preparing PDF…",
+        "notFound": "This classroom no longer exists.",
+        "failed": "The class list couldn’t be made. Try again.",
+        "outOfScope": "You can print class lists only for the classrooms you teach or manage."
       }
     },
     "deleteDialog": {
@@ -3105,6 +3147,15 @@
         "prePrimary": "{{grades}} is pre-primary. Its marks show for reference, without pass or fail.",
         "prePrimary_other": "{{grades}} are pre-primary. Their marks show for reference, without pass or fail.",
         "multiGrade": "A classroom that teaches more than one grade shows under each of its grade chips."
+      },
+      "rosterPdfsFailed": "Couldn’t make {{count}} of {{total}} class lists. Try those again.",
+      "mismatch": {
+        "title": "{{count}} student is in a classroom whose course doesn’t take their grade",
+        "title_other": "{{count}} students are in classrooms whose course doesn’t take their grade",
+        "body": "They joined before the grade check. Open each classroom to move them or fix their grade.",
+        "list": "Classrooms to review",
+        "classroom": "{{name}} · {{count}}",
+        "more": "and {{count}} more"
       }
     },
     "gradebook": {

@@ -5,14 +5,14 @@
  * named staff, in a room, at set times. Four numbered steps and a summary rail
  * with live checks, on the guided-form primitives.
  *
- * Saving uses today's POST /academics/sections, which stores one class period,
- * one room, the teacher of record and co-teacher ids. Several meetings a week,
- * co-teacher roles, the learning environment and the teaching language wait on
- * the backend (CLASSROOM_PENDING); the page says so when they are used.
+ * Saving sends the weekly meetings, the staff with their Ed-Fi classroom
+ * positions, the learning environment and the teaching language. The rail
+ * answers at once from the loaded classrooms, then the server's dry run
+ * (POST /sections/check) confirms or overrules each row.
  *
  * On edit, course, year and term are fixed: attendance and marks already
- * belong to them. Teacher, room and timetable changes take a start date,
- * which waits on the backend too; until then they apply from today.
+ * belong to them. Teacher, room and timetable changes take a start date
+ * (today or earlier); earlier days keep the old assignment.
  */
 import { useAcadFlag } from '@edforge/abac'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -52,19 +52,26 @@ import {
   classroomFormSchema,
   defaultClassroomFormData,
   type ClassroomFormData,
+  type CoTeacherRole,
+  type InstructionLanguage,
 } from '../../../schemas/classroom.form'
 import {
+  DAY_IDS,
   busyCells,
   identifiersInUse,
   isVagueIdentifier,
   meetingsOf,
-  singlePeriodEveryDay,
+  sectionLabel,
   suggestIdentifier,
   suggestMeetings,
   teacherLoad,
   TEACHER_LOAD_LIMIT,
 } from '../../../lib/classroom-rules'
 import { classroomBackendPending, evaluateClassroomChecks, toRuleDraft } from '../../../lib/classroom-checks'
+import { sectionIssueText, sectionSaveRefusal, type SectionIssueContext } from '../../../lib/section-rule-messages'
+import { longDate } from '../../../lib/school-date'
+import type { SectionRuleField, SectionWave1 } from '../../../types/wave1'
+import { sectionWriteFields, useClassroomServerChecks, type ImpactState } from './useClassroomServerChecks'
 import { useAllSchoolCourses } from '../../../hooks/useCourses'
 import { useAllSchoolSections, useCreateSection, useUpdateSection } from '../../../hooks/useSections'
 import { useAcademicYears, useGradingPeriods } from '../../../hooks/useSchool'
@@ -73,12 +80,6 @@ import { useSchoolClassPeriods, useSchoolLocations } from '../../../hooks/useSch
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import {
-  parseApiError,
-  type CreateSectionDto,
-  type SectionResponseDto,
-  type UpdateSectionDto,
-} from '../../../services/academics.service'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { schoolToday } from '@edforge/date-utils'
 
@@ -110,11 +111,28 @@ const CHECK_FIELD: Record<string, string> = {
   course: 'courseId',
   year: 'academicYearId',
   identifier: 'sectionNumber',
+  identifierLock: 'sectionNumber',
   staff: 'coTeachers',
   teacherClash: 'meetings',
   roomClash: 'locationId',
   capacity: 'maxEnrollment',
+  effectiveDate: 'effectiveDate',
 }
+
+/** The form field a server rule's field is shown on. */
+const FORM_FIELD: Record<SectionRuleField, string> = {
+  academicYearId: 'academicYearId',
+  courseId: 'courseId',
+  sectionNumber: 'sectionNumber',
+  primaryTeacherId: 'primaryTeacherId',
+  staff: 'coTeachers',
+  locationId: 'locationId',
+  meetings: 'meetings',
+  maxEnrollment: 'maxEnrollment',
+  effectiveDate: 'effectiveDate',
+}
+
+const isCoTeacherRole = (p: string): p is CoTeacherRole => (CO_TEACHER_ROLES as readonly string[]).includes(p)
 
 /** Field errors as ErrorSummary items; nested co-teacher errors keep their field path as the id. */
 function errorItems(errors: UseFormReturn<ClassroomFormData>['formState']['errors']): ErrorSummaryItem[] {
@@ -135,7 +153,14 @@ function errorItems(errors: UseFormReturn<ClassroomFormData>['formState']['error
   return items
 }
 
-function formValuesFrom(section: SectionResponseDto): ClassroomFormData {
+function formValuesFrom(section: SectionWave1): ClassroomFormData {
+  // Classrooms saved before positions existed list co-teacher ids only; they read as assistants.
+  const coTeachers = section.staff?.length
+    ? section.staff
+        .filter((s) => s.classroomPosition !== 'TeacherOfRecord')
+        .map((s) => ({ staffId: s.staffId, role: isCoTeacherRole(s.classroomPosition) ? s.classroomPosition : ('AssistantTeacher' as const) }))
+    : (section.coTeacherIds ?? []).map((staffId) => ({ staffId, role: 'AssistantTeacher' as const }))
+  const language = section.instructionLanguage
   return {
     ...defaultClassroomFormData,
     courseId: section.courseId ?? '',
@@ -144,9 +169,10 @@ function formValuesFrom(section: SectionResponseDto): ClassroomFormData {
     sectionNumber: section.sectionNumber,
     sectionName: section.sectionName ?? '',
     maxEnrollment: section.maxEnrollment,
+    educationalEnvironment: section.educationalEnvironment ?? defaultClassroomFormData.educationalEnvironment,
+    instructionLanguage: language && (INSTRUCTION_LANGUAGES as readonly string[]).includes(language) ? (language as InstructionLanguage) : undefined,
     primaryTeacherId: section.primaryTeacherId,
-    // Roles are not stored yet; every stored co-teacher reads as an assistant.
-    coTeachers: (section.coTeacherIds ?? []).map((staffId) => ({ staffId, role: 'AssistantTeacher' as const })),
+    coTeachers,
     locationId: section.locationId ?? '',
   }
 }
@@ -154,7 +180,7 @@ function formValuesFrom(section: SectionResponseDto): ClassroomFormData {
 export interface ClassroomFormPageProps {
   mode: 'create' | 'edit'
   /** The stored classroom, on edit. */
-  section?: SectionResponseDto
+  section?: SectionWave1
 }
 
 export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
@@ -180,6 +206,8 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
   const [effectiveDate, setEffectiveDate] = useState(today)
+  const [wantImpact, setWantImpact] = useState(false)
+  const [saveRefused, setSaveRefused] = useState<string | null>(null)
 
   const initialValues = useMemo<ClassroomFormData>(
     () => (isEdit ? formValuesFrom(section) : defaultClassroomFormData),
@@ -202,13 +230,8 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const { data: terms = [] } = useGradingPeriods(schoolId, values.academicYearId, !!values.academicYearId)
   const { sections } = useAllSchoolSections(schoolId, values.academicYearId || undefined)
 
-  useEffect(() => {
-    classroomBackendPending('checks')
-    if (isEdit) classroomBackendPending('impact')
-  }, [isEdit])
-
   // A stored classroom's single period means every school day; the days arrive after the first render.
-  const storedMeetingsKey = isEdit ? `${section.classPeriodId ?? ''}|${days.join(',')}` : ''
+  const storedMeetingsKey = isEdit ? `${section.meetings?.length ?? 0}|${section.classPeriodId ?? ''}|${days.join(',')}` : ''
   const [initialMeetings, setInitialMeetings] = useState<ClassroomFormData['meetings']>([])
   useEffect(() => {
     if (!isEdit) return
@@ -284,7 +307,51 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
   const siblings = sections.filter((s) => s.courseId === values.courseId && s.isActive !== false && s.sectionId !== selfId)
   const ruleDraft = toRuleDraft({ ...values, coTeacherIds }, selfId)
-  const busy = busyCells(ruleDraft, sections, days)
+
+  const identifier = values.sectionNumber?.trim() || ''
+  const roomName = (id?: string) => (id ? (rooms.find((r) => r.locationId === id)?.roomNumber ?? id) : '—')
+  const peopleNames = (ids: string[]) => (ids.length ? ids.map((id) => staffNames[id] ?? id).join(', ') : '—')
+  const coTeacherText = (rows: ClassroomFormData['coTeachers']) => {
+    const named = rows.filter((c) => c.staffId)
+    return named.length ? named.map((c) => `${staffNames[c.staffId] ?? c.staffId} (${tp(`roles.${c.role}`)})`).join(', ') : '—'
+  }
+  const environmentText = (e: ClassroomFormData['educationalEnvironment']) => tp(`environments.${ENVIRONMENT_KEY[e]}`)
+  const languageText = (l: ClassroomFormData['instructionLanguage']) => (l ? tp(`languages.${l}`) : '—')
+  const weekText = (meetings: ClassroomFormData['meetings']) =>
+    meetings.length
+      ? days
+          .filter((d) => meetings.some((m) => m.dayId === d))
+          .map((d) => `${dayLabels[d]} ${meetings.filter((m) => m.dayId === d).map((m) => periodLabels[m.periodId] ?? m.periodId).join(', ')}`)
+          .join(' · ')
+      : '—'
+  const changes = isEdit
+    ? [
+        { field: 'sectionNumber', label: tp('fields.identifier'), before: initialValues.sectionNumber || '—', after: identifier || '—' },
+        { field: 'sectionName', label: tp('fields.name'), before: initialValues.sectionName?.trim() || '—', after: values.sectionName?.trim() || '—' },
+        { field: 'maxEnrollment', label: tp('fields.capacity'), before: String(initialValues.maxEnrollment), after: String(values.maxEnrollment ?? '') },
+        { field: 'primaryTeacherId', label: tp('fields.teacherOfRecord'), before: peopleNames([initialValues.primaryTeacherId]), after: peopleNames([values.primaryTeacherId].filter(Boolean)) },
+        { field: 'coTeachers', label: tp('fields.coTeachers'), before: coTeacherText(initialValues.coTeachers), after: coTeacherText(values.coTeachers) },
+        { field: 'educationalEnvironment', label: tp('fields.environment'), before: environmentText(initialValues.educationalEnvironment), after: environmentText(values.educationalEnvironment) },
+        { field: 'instructionLanguage', label: tp('fields.language'), before: languageText(initialValues.instructionLanguage), after: languageText(values.instructionLanguage) },
+        { field: 'locationId', label: tp('fields.room'), before: roomName(initialValues.locationId), after: roomName(values.locationId) },
+        { field: 'meetings', label: tp('fields.week'), before: weekText(initialMeetings), after: weekText(values.meetings) },
+      ].filter((c) => c.before !== c.after)
+    : []
+  // Teacher, room and timetable changes are the ones Ed-Fi dates (StaffSectionAssociation, the section's periods).
+  const datedChanges = changes.some((c) => ['primaryTeacherId', 'coTeachers', 'locationId', 'meetings'].includes(c.field))
+
+  const server = useClassroomServerChecks({
+    mode: isEdit ? 'edit' : 'create',
+    schoolId,
+    sectionId: selfId,
+    storedIdentifier: section?.sectionNumber,
+    values,
+    schoolDays: days,
+    effectiveDate: datedChanges ? effectiveDate : undefined,
+    wantImpact,
+  })
+  // The server also counts classrooms the loaded list leaves out, so its busy periods win once they arrive.
+  const busy = server.busy ?? busyCells(ruleDraft, sections, days)
   const gridBusy: WeekBusyCell[] = busy.map((b) => ({
     dayId: b.dayId,
     periodId: b.periodId,
@@ -293,6 +360,17 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   }))
   const loadOf = (staffId: string) => teacherLoad(staffId, ruleDraft, sections, days)
 
+  const issueContext: SectionIssueContext = {
+    identifier: values.sectionNumber?.trim(),
+    courseName: course?.courseName ?? section?.courseName,
+    staffName: (id) => staffNames[id] ?? '',
+    dayName: (n) => dayLabels[DAY_IDS[n]] ?? '',
+    periodName: (id) => periodLabels[id] ?? allPeriods.find((p) => p.periodId === id)?.classPeriodName ?? '',
+    classroomName: (id) => {
+      const other = sections.find((s) => s.sectionId === id)
+      return other ? sectionLabel(other) : ''
+    },
+  }
   const checkResults = evaluateClassroomChecks({
     mode: isEdit ? 'edit' : 'create',
     draft: { ...values, coTeacherIds },
@@ -308,11 +386,19 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
     staffNames,
     dayLabels,
     periodLabels,
+    server: server.rules,
+    identifierServer: server.identifier,
+    identifierLock: server.identifierLock,
   })
-  const checks = checkResults.map((c) => ({ id: c.id, status: c.status, label: tp(`checks.${c.key}`, c.values) }))
+  const checks = checkResults.map((c) => ({
+    id: c.id,
+    status: c.status,
+    label: c.issue ? sectionIssueText(c.issue, t, issueContext) : tp(`checks.${c.key}`, c.values),
+  }))
   const blocking = checks.filter((c) => c.status === 'error')
   const warnings = checks.filter((c) => c.status === 'warn')
   const identifierTaken = checkResults.find((c) => c.id === 'identifier' && c.status === 'error')
+  const effectiveDateIssue = checks.find((c) => c.id === 'effectiveDate' && c.status === 'error')
 
   const ruleErrors: ErrorSummaryItem[] = submitted
     ? blocking.map((c) => ({ fieldId: CHECK_FIELD[c.id] ?? 'meetings', message: String(c.label) }))
@@ -335,56 +421,58 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
     isEdit ? navigate({ to: `/classrooms/${section.sectionId}` }) : navigate({ to: '/classrooms', search: { tab: undefined } })
   const cancel = () => (isDirty ? setShowDiscard(true) : goBack())
 
+  // A refused save marks the field it was refused for; the mutation hook also says it in a toast.
+  const markRefusal = (err: unknown) => {
+    const refusal = sectionSaveRefusal(err)
+    if (refusal.kind === 'closed') setSaveRefused(tp('checks.sectionClosed'))
+    if (refusal.kind !== 'rule') return
+    const { issue } = refusal
+    const message = issue.code === 'SECTION_IDENTIFIER_TAKEN' ? tp('errors.identifierTaken') : sectionIssueText(issue, t, issueContext)
+    setError((issue.field ? FORM_FIELD[issue.field] : 'meetings') as keyof ClassroomFormData, { type: 'server', message })
+  }
+
   const save = async (data: ClassroomFormData) => {
-    const everyDay = singlePeriodEveryDay(data.meetings, days)
-    if (data.meetings.length > 0 && !everyDay) classroomBackendPending('meetings')
-    if (data.coTeachers.length > 0) classroomBackendPending('staffRoles')
-    if (data.educationalEnvironment !== 'Classroom' || data.instructionLanguage) classroomBackendPending('environment')
-    const classPeriodId = everyDay ?? data.meetings[0]?.periodId
+    setSaveRefused(null)
+    const fields = sectionWriteFields(data, days)
     if (isEdit) {
-      if (datedChanges && effectiveDate !== today) classroomBackendPending('effectiveDate')
-      const payload: UpdateSectionDto = {
-        sectionNumber: data.sectionNumber.trim(),
-        sectionName: data.sectionName?.trim() ?? '',
-        primaryTeacherId: data.primaryTeacherId,
-        // Always sent, so removing every co-teacher is saved rather than read as "no change".
-        coTeacherIds: data.coTeachers.map((c) => c.staffId),
-        locationId: data.locationId || undefined,
-        classPeriodId,
-        maxEnrollment: Number(data.maxEnrollment),
-      }
       try {
-        await updateMutation.mutateAsync({ sectionId: section.sectionId, schoolId: schoolId || section.schoolId, data: payload })
+        await updateMutation.mutateAsync({
+          sectionId: section.sectionId,
+          schoolId: schoolId || section.schoolId,
+          data: {
+            sectionNumber: data.sectionNumber.trim(),
+            sectionName: data.sectionName?.trim() ?? '',
+            primaryTeacherId: data.primaryTeacherId,
+            locationId: data.locationId || undefined,
+            maxEnrollment: Number(data.maxEnrollment),
+            ...fields,
+            ...(datedChanges && { effectiveDate }),
+          },
+        })
         goBack()
       } catch (err) {
-        if (parseApiError(err).statusCode === 409) {
-          setError('sectionNumber', { type: 'server', message: tp('errors.identifierTaken') })
-        }
+        markRefusal(err)
       }
       return
     }
-    const payload: CreateSectionDto = {
-      courseId: data.courseId,
-      schoolId,
-      academicYearId: data.academicYearId,
-      termId: data.termId || undefined,
-      sectionNumber: data.sectionNumber.trim(),
-      sectionName: data.sectionName?.trim() || undefined,
-      primaryTeacherId: data.primaryTeacherId,
-      coTeacherIds: data.coTeachers.length > 0 ? data.coTeachers.map((c) => c.staffId) : undefined,
-      locationId: data.locationId || undefined,
-      classPeriodId,
-      maxEnrollment: Number(data.maxEnrollment),
-    }
     try {
-      const created = await createMutation.mutateAsync(payload)
+      const created = await createMutation.mutateAsync({
+        courseId: data.courseId,
+        schoolId,
+        academicYearId: data.academicYearId,
+        termId: data.termId || undefined,
+        sectionNumber: data.sectionNumber.trim(),
+        sectionName: data.sectionName?.trim() || undefined,
+        primaryTeacherId: data.primaryTeacherId,
+        locationId: data.locationId || undefined,
+        maxEnrollment: Number(data.maxEnrollment),
+        ...fields,
+        meetings: fields.meetings?.length ? fields.meetings : undefined,
+      })
       if (created?.sectionId) navigate({ to: `/classrooms/${created.sectionId}` })
       else goBack()
     } catch (err) {
-      // The server has the final word on identifiers: a 409 lands on the field even when the loaded list missed it.
-      if (parseApiError(err).statusCode === 409) {
-        setError('sectionNumber', { type: 'server', message: tp('errors.identifierTaken') })
-      }
+      markRefusal(err)
     }
   }
 
@@ -409,7 +497,6 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
     setValue('meetings', next, { shouldDirty: true, shouldValidate: submitted })
   const target = course?.periodsPerWeek ?? undefined
   const suggestTimes = () => {
-    classroomBackendPending('availability')
     setMeetings(
       suggestMeetings(values.meetings, target ?? days.length, days, gridPeriods.map((p) => p.id), busy),
     )
@@ -418,7 +505,6 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const stateLabels = { done: tp('stepState.done'), error: tp('stepState.error') }
   const staffOptions = staff.map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) }))
   const teacherName = values.primaryTeacherId ? staffNames[values.primaryTeacherId] : undefined
-  const identifier = values.sectionNumber?.trim() || ''
   // Schools name classrooms "7A" or "Grade 10 Section B"; only a short one fits the tile and the timetable cells.
   const shortIdentifier = identifier && identifier.length <= 4 ? identifier : undefined
   // An identifier like "Grade 6 English A" already names the course; don't prefix it again.
@@ -434,28 +520,6 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
       .map((b) => b.dayId),
   )
 
-  const roomName = (id?: string) => (id ? (rooms.find((r) => r.locationId === id)?.roomNumber ?? id) : '—')
-  const peopleNames = (ids: string[]) => (ids.length ? ids.map((id) => staffNames[id] ?? id).join(', ') : '—')
-  const weekText = (meetings: ClassroomFormData['meetings']) =>
-    meetings.length
-      ? days
-          .filter((d) => meetings.some((m) => m.dayId === d))
-          .map((d) => `${dayLabels[d]} ${meetings.filter((m) => m.dayId === d).map((m) => periodLabels[m.periodId] ?? m.periodId).join(', ')}`)
-          .join(' · ')
-      : '—'
-  const changes = isEdit
-    ? [
-        { field: 'sectionNumber', label: tp('fields.identifier'), before: initialValues.sectionNumber || '—', after: identifier || '—' },
-        { field: 'sectionName', label: tp('fields.name'), before: initialValues.sectionName?.trim() || '—', after: values.sectionName?.trim() || '—' },
-        { field: 'maxEnrollment', label: tp('fields.capacity'), before: String(initialValues.maxEnrollment), after: String(values.maxEnrollment ?? '') },
-        { field: 'primaryTeacherId', label: tp('fields.teacherOfRecord'), before: peopleNames([initialValues.primaryTeacherId]), after: peopleNames([values.primaryTeacherId].filter(Boolean)) },
-        { field: 'coTeachers', label: tp('fields.coTeachers'), before: peopleNames(initialValues.coTeachers.map((c) => c.staffId)), after: peopleNames(coTeacherIds) },
-        { field: 'locationId', label: tp('fields.room'), before: roomName(initialValues.locationId), after: roomName(values.locationId) },
-        { field: 'meetings', label: tp('fields.week'), before: weekText(initialMeetings), after: weekText(values.meetings) },
-      ].filter((c) => c.before !== c.after)
-    : []
-  // Teacher, room and timetable changes are the ones Ed-Fi dates (StaffSectionAssociation, the section's periods).
-  const datedChanges = changes.some((c) => ['primaryTeacherId', 'coTeachers', 'locationId', 'meetings'].includes(c.field))
   const enrolled = section?.currentEnrollment ?? 0
 
   return (
@@ -553,6 +617,8 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                           onChange={(d) => setEffectiveDate(d || today)}
                           calendarSystem={regional?.calendarSystem ?? 'gregorian'}
                           today={today}
+                          max={today}
+                          error={effectiveDateIssue ? String(effectiveDateIssue.label) : undefined}
                         />
                       )}
                       {datedChanges && (
@@ -575,6 +641,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
               />
             }
           >
+            {saveRefused && <InlineAlert variant="danger" title={saveRefused} />}
             <ErrorSummary title={tp('errors.summaryTitle', { total: summaryErrors.length })} errors={summaryErrors} />
 
             <FormStep
@@ -599,6 +666,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                     <LockedValue label={tp('fields.year')} value={year?.name ?? '—'} reason={tp('fields.lockedReason')} />
                     <LockedValue label={tp('fields.term')} value={term?.name ?? tp('fields.fullYear')} reason={tp('fields.lockedReason')} />
                   </div>
+                  <ImpactLine impact={server.impact} onShow={() => setWantImpact(true)} calendar={regional?.calendarSystem ?? 'gregorian'} tp={tp} />
                 </>
               ) : (
                 <>
@@ -961,6 +1029,36 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
         confirmText={isEdit ? tp('warnings.editConfirm') : tp('warnings.confirm')}
         cancelText={tp('warnings.review')}
       />
+    </div>
+  )
+}
+
+function ImpactLine({
+  impact,
+  onShow,
+  calendar,
+  tp,
+}: {
+  impact: ImpactState
+  onShow: () => void
+  calendar: string
+  tp: (key: string, values?: Record<string, unknown>) => string
+}) {
+  if (impact.status === 'ready') {
+    const { enrolledStudents, attendanceDays, gradeRecords, classworkItems, firstRecordDate } = impact.data
+    return (
+      <p className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+        {tp('impact.summary', { students: enrolledStudents, days: attendanceDays, marks: gradeRecords, classwork: classworkItems })}
+        {firstRecordDate ? ` ${tp('impact.since', { date: longDate(firstRecordDate, calendar) })}` : ''}
+      </p>
+    )
+  }
+  if (impact.status === 'failed') return <p className="text-sm text-[rgb(var(--state-danger-fg))]">{tp('impact.failed')}</p>
+  return (
+    <div>
+      <Button type="button" variant="ghost" size="sm" onClick={onShow} isLoading={impact.status === 'loading'}>
+        {tp('impact.show')}
+      </Button>
     </div>
   )
 }

@@ -1,13 +1,11 @@
 /**
- * Classroom (Ed-Fi Section) create and edit form. Only part of it can be
- * saved today: several meetings a week, co-teacher roles, the learning
- * environment and the teaching language wait on the backend (see
- * lib/classroom-checks.ts, CLASSROOM_PENDING).
+ * Classroom (Ed-Fi Section) create and edit form: course and year, identity,
+ * staff with their classroom positions, room and weekly meetings.
  */
 import { z } from 'zod'
 
-/** Ed-Fi ClassroomPositionDescriptor values a co-teacher can hold. */
-export const CO_TEACHER_ROLES = ['AssistantTeacher', 'SupportTeacher'] as const
+/** Ed-Fi ClassroomPositionDescriptor values a co-teacher can hold; the teacher of record is the other one. */
+export const CO_TEACHER_ROLES = ['AssistantTeacher', 'SupportTeacher', 'SubstituteTeacher'] as const
 export type CoTeacherRole = (typeof CO_TEACHER_ROLES)[number]
 
 /** Ed-Fi EducationalEnvironmentDescriptor values offered on the form. */
