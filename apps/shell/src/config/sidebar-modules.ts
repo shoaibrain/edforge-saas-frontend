@@ -26,6 +26,7 @@ import {
   Wallet,
   FileSignature,
   TicketPercent,
+  BadgePercent,
   type LucideIcon,
   BrickWallShield,
   Calendars,
@@ -470,6 +471,7 @@ const financeModule: ModuleConfig = {
       label: 'CONFIGURATION',
       items: [
         { id: 'fee-structures', label: 'Fee Structures', icon: CreditCard, href: '/finance/configuration/fee-structures', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
+        { id: 'discount-rules', label: 'Discount Rules', icon: BadgePercent, href: '/finance/configuration/discount-rules', permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
       ],
     },
   ],

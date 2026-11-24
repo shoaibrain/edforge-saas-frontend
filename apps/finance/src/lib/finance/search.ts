@@ -328,3 +328,11 @@ export interface NewCreditNoteSearch {
 export function validateNewCreditNoteSearch(raw: Raw): NewCreditNoteSearch {
   return { studentId: str(raw.studentId), studentName: str(raw.studentName) }
 }
+
+export interface DiscountRulesSearch {
+  sel?: string
+}
+
+export function validateDiscountRulesSearch(raw: Raw): DiscountRulesSearch {
+  return { sel: str(raw.sel) }
+}
