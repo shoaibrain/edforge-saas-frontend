@@ -30,7 +30,7 @@ import {
 import { useBellSchedules, useCreateBellSchedule, useSetDefaultBellSchedule } from '@/hooks/useBellSchedules'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { type DayOfWeek, dayToIndex } from '@/utils/localeDefaults'
-import { adToBS, BS_MONTH_NAMES_EN } from '@edforge/date-utils'
+import { adToBS, BS_MONTH_NAMES_EN, schoolDateRangeParts, schoolToday } from '@edforge/date-utils'
 // Sprint S2.8 — single source of truth for the calendar event-type taxonomy.
 import {
   EVENT_TYPE_COLORS,
@@ -759,7 +759,7 @@ function YearsStep({
   onSetCurrentYear: (year: any) => void
   setCurrentPending: boolean
 }) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const isBikramSambat = calendarSystem === 'bikram_sambat'
 
   return (
@@ -825,6 +825,7 @@ function YearsStep({
               completed: { bg: 'bg-[rgba(255,255,255,0.06)]', text: 'text-[rgb(var(--text-tertiary))]', label: t('academicSetup.status.completed') },
             }
             const status = statusConfig[year.status] || statusConfig.planning
+            const range = schoolDateRangeParts(year.startDate, year.endDate, 'medium', { calendar: calendarSystem, language: i18n.language, secondary: true })
 
             return (
               <div key={year.id} className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
@@ -841,9 +842,8 @@ function YearsStep({
                         ) : year.name}
                       </div>
                       <div className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
-                        {year.startDate && year.endDate ? (
-                          `${new Date(year.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} – ${new Date(year.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                        ) : t('academicSetup.years.datesNotSet')}
+                        {range ? range.primary : t('academicSetup.years.datesNotSet')}
+                        {range?.secondary && <span className="ml-1.5">· {range.secondary}</span>}
                       </div>
                     </div>
                   </div>
@@ -2517,7 +2517,7 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
     createBellSchedule.mutate({
       bellScheduleName: name,
       dayType,
-      effectiveDate: new Date().toISOString().split('T')[0],
+      effectiveDate: schoolToday(),
       // P1 — auto-promote when there is no *real* default yet. Pre-P1 this
       // checked only `length === 0`, so applying Nepal Standard with a
       // single-period "Regular Day" placeholder already present left the
@@ -2680,7 +2680,7 @@ function BellScheduleStep({ schoolId, bellSchedules, isNepal, activeYear }: {
                 createBellSchedule.mutate({
                   bellScheduleName: newName.trim(),
                   dayType: 'regular',
-                  effectiveDate: activeYear?.startDate?.split('T')[0] || new Date().toISOString().split('T')[0],
+                  effectiveDate: activeYear?.startDate?.split('T')[0] || schoolToday(),
                   // P1 — same auto-promote rule as applyTemplate.
                   isDefault: !hasRealDefaultBell,
                   isActive: true,

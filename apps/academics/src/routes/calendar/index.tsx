@@ -17,6 +17,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { Button, ContextBar, ContextBarYear, ContextBarSep } from '@edforge/ui'
+import { useSchoolDate } from '@edforge/date-utils'
 import { ConfirmationDialog } from '../../components/common'
 import {
   useAcademicYears,
@@ -117,7 +118,8 @@ function AcademicYearCard({
   isSettingCurrent,
   isUpdatingStatus,
 }: AcademicYearCardProps) {
-  const { t, formatDate } = useAcademicsI18n()
+  const { t } = useAcademicsI18n()
+  const { rangeParts } = useSchoolDate()
   const nextStatus = NEXT_STATUS[year.status]
   const actionLabel = t(actionLabelKey(year.status))
 
@@ -129,16 +131,7 @@ function AcademicYearCard({
   const canAdvanceStatus =
     nextStatus !== null && !(nextStatus === 'archived' && year.isCurrent)
 
-  const startDate = formatDate(year.startDate, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-  const endDate = formatDate(year.endDate, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  const range = rangeParts(year.startDate, year.endDate, 'medium', { secondary: true })
 
   return (
     <div
@@ -153,9 +146,8 @@ function AcademicYearCard({
           <h3 className="text-base font-semibold text-text-primary truncate">
             {year.name}
           </h3>
-          <p className="text-sm text-text-secondary mt-0.5">
-            {startDate} — {endDate}
-          </p>
+          <p className="text-sm text-text-secondary mt-0.5">{range?.primary ?? '—'}</p>
+          {range?.secondary && <p className="text-xs text-text-tertiary">{range.secondary}</p>}
         </div>
         <div className="flex items-center gap-2 ml-3 flex-shrink-0">
           <AcademicYearStatusBadge status={year.status} />
@@ -312,7 +304,8 @@ function EmptyState() {
 // ============================================================================
 
 export function CalendarModule() {
-  const { t, formatDate, formatNumber } = useAcademicsI18n()
+  const { t, formatNumber } = useAcademicsI18n()
+  const schoolDate = useSchoolDate()
   const activeSchoolId = useActiveSchoolId()
   const schoolId = activeSchoolId ?? ''
 
@@ -408,13 +401,7 @@ export function CalendarModule() {
               <>
                 {currentYear?.name ? <ContextBarYear>{currentYear.name}</ContextBarYear> : null}
                 {currentYear?.name ? <ContextBarSep /> : null}
-                <span>
-                  {formatDate(new Date(), {
-                    weekday: 'long',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </span>
+                <span>{schoolDate.format(schoolDate.today, 'weekday', { secondary: true })}</span>
               </>
             }
             description={

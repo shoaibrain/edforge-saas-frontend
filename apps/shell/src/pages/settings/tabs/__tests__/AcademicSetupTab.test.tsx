@@ -110,7 +110,8 @@ vi.mock('@/utils/localeDefaults', () => ({
   dayToIndex: (d: string) => ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].indexOf(d),
 }))
 
-vi.mock('@edforge/date-utils', () => ({
+vi.mock('@edforge/date-utils', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   adToBS: () => '2083/01/01',
   BS_MONTH_NAMES_EN: [
     'Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin',
@@ -152,7 +153,7 @@ import AcademicSetupTab from '../AcademicSetupTab'
 // Test harness
 // ----------------------------------------------------------------------------
 
-function renderTab(seededYears: unknown[]) {
+function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram_sambat' = 'gregorian') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -173,7 +174,7 @@ function renderTab(seededYears: unknown[]) {
           code: 'TS',
           status: 'active',
           isActive: true,
-          calendarSystem: 'gregorian',
+          calendarSystem,
         }}
       />
     </QueryClientProvider>
@@ -217,6 +218,19 @@ afterEach(() => {
 // ----------------------------------------------------------------------------
 // Tests
 // ----------------------------------------------------------------------------
+
+describe('AcademicSetupTab — year dates', () => {
+  it('shows a Bikram Sambat school its years in BS with the Gregorian range second', () => {
+    const { getByText } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13' })], 'bikram_sambat')
+    expect(getByText('1 Baishakh 2083 – 29 Chaitra 2083')).toBeTruthy()
+    expect(getByText('· Apr 14, 2026 – Apr 13, 2027')).toBeTruthy()
+  })
+
+  it('shows a Gregorian school its years in AD only', () => {
+    const { getByText } = renderTab([ay()])
+    expect(getByText('Aug 15, 2026 – Jun 15, 2027')).toBeTruthy()
+  })
+})
 
 describe('AcademicSetupTab — drift callout', () => {
   it('renders the drift callout when an AY is active but no AY is current', () => {
