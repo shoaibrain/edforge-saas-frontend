@@ -33,6 +33,7 @@ import { AgreementsCard, ComingDue, Counter, Latest } from '../components/overvi
 import { nextBillingDay } from '../components/configuration/fee-form/fee-form-model'
 import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
+import { YearUnavailable } from '../components/shared/YearUnavailable'
 
 const ACT = 'inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const TILE = 'grid h-7 w-7 place-items-center rounded-lg'
@@ -117,6 +118,14 @@ export function Overview() {
       : k(year?.endDate && year.endDate < today ? 'period.yearEnded' : 'period.year', { year: yearLabel })
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
+  if (yearsQuery.isError) {
+    return (
+      <div className="p-6">
+        <h1 className="sr-only">{k('title')}</h1>
+        <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
+      </div>
+    )
+  }
   if (yearSummary.isError || invoicesQuery.isError || paymentsQuery.isError || accountsQuery.isError || openQuery.isError) {
     return (
       <div className="p-6">

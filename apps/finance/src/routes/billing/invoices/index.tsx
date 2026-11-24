@@ -28,6 +28,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
+import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { backendPending } from '../../../lib/backend-pending'
 import { calendarKind, isListed, looksLikeTest, monthKey, monthName, monthOf, termsOf, withPageReset, yearMonths, type InvoicesSearch, type PageSize } from '../../../lib/finance'
 import { InvoicesBand } from '../../../components/billing/invoices-month/InvoicesBand'
@@ -190,6 +191,15 @@ export default function InvoicesPage() {
     { id: 'pdf', label: t('pdf.many', { count: pickedRows.length }), applicableIds: [...picked], onAction: () => actions.exportPdfs(pickedRows, clearPicked) },
     { id: 'export', label: k('selection.exportRows'), applicableIds: [...picked], onAction: () => exportRows(pickedRows) },
   ]
+
+  if (yearsQuery.isError) {
+    return (
+      <div className="p-6">
+        <h1 className="sr-only">{t('invoices.title')}</h1>
+        <YearUnavailable error={yearsQuery.error} onRetry={() => void yearsQuery.refetch()} />
+      </div>
+    )
+  }
 
   if (!yearsQuery.isLoading && years.length === 0) {
     return (
