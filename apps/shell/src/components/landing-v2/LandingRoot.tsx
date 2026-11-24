@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useFontStylesheets } from '../../lib/font-stylesheets'
 
 /**
  * LandingRoot — sets `data-surface="landing"` on the document element on mount
@@ -9,6 +10,7 @@ import { useEffect, type ReactNode } from 'react'
  * data-surface="landing".
  */
 export function LandingRoot({ children }: { children: ReactNode }) {
+  useFontStylesheets('instrumentSerif', 'jetbrainsMono')
   useEffect(() => {
     const root = document.documentElement
     const previous = root.dataset.surface

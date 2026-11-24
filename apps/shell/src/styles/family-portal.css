@@ -1,6 +1,6 @@
 /* Family Portal — Premium Scoped Design Tokens & Classes */
-/* Fonts (Fraunces + Geist + Geist Mono) are loaded via <link> in index.html,
-   not a render-blocking @import. Fraunces is already loaded app-wide. */
+/* Fonts: the portal layouts add the Geist + Geist Mono stylesheet and AppShell
+   adds Fraunces (src/lib/font-stylesheets.ts), not a render-blocking @import. */
 
 [data-family-portal] {
   --fp-paper: #FAF7F2; --fp-paper-2: #F4EFE6; --fp-paper-edge: #ECE5D8;

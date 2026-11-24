@@ -14,6 +14,7 @@ import { AlertTriangle } from 'lucide-react'
 import { Button } from '@edforge/ui'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import '../../styles/family-portal.css'
+import { useFontStylesheets } from '../../lib/font-stylesheets'
 
 // ============================================================================
 // CONTEXT
@@ -46,6 +47,7 @@ export function useStudentPortal() {
 // ============================================================================
 
 export default function StudentPortalLayout() {
+  useFontStylesheets('geist')
   const { studentId, studentProfile, isLoading, error } = useStudentIdentity()
 
   if (isLoading) {
