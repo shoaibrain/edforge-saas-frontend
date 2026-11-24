@@ -26,7 +26,7 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+import { ATTENDANCE_TARGET } from '@edforge/config/attendance'
 import { useStudentAccountSummary } from '@edforge/finance-services'
 import { academicYearLabel, localDigits } from '@edforge/date-utils'
 import { useSettings, useShell } from '../../lib/shell-context'
@@ -136,7 +136,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   const rate = today.rate
   const attendanceState: StatBandState =
     rate == null ? 'normal' : rate >= 90 ? 'good' : rate >= 75 ? 'warn' : 'critical'
-  const yearLabel = academicYearLabel(academicYear, settings?.calendarSystem)
+  const yearLabel = localDigits(academicYearLabel(academicYear, settings?.calendarSystem), language)
   const failed = t('homeV2.kpi.loadFailed')
   const noYearSub = t('homeV2.kpi.noYear')
 
@@ -150,7 +150,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
             ...attendanceBase,
             value: `${formatRate(rate, language)}%`,
             state: attendanceState,
-            meter: { pct: rate, target: LOW_ATTENDANCE_THRESHOLD },
+            meter: { pct: rate, target: ATTENDANCE_TARGET },
             sub: today.total > 0 ? t('homeV2.kpi.takenIn', { count: today.total, taken: count(today.taken), total: count(today.total) }) : undefined,
           }
         : today.status === 'ready' && today.total > 0

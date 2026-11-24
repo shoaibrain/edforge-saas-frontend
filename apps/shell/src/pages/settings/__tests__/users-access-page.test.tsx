@@ -198,6 +198,17 @@ describe('Users & Access page', () => {
     expect(within(disabled).queryByRole('button', { name: /Resend|New invite/ })).not.toBeInTheDocument()
   })
 
+  it('keeps the row actions in view at 1280 px: below 2xl the global role sits under the name, not in its own column', async () => {
+    mock(apiGet).mockResolvedValue({ items: [row('user-a', 'Avery', 'expired', { globalRole: 'TenantAdmin', lastInvitedAt: '2026-11-10T06:00:00.000Z' })], hasMore: false })
+    renderAt('/settings/access')
+    await screen.findByText('Avery Example')
+    expect(screen.getByRole('columnheader', { name: 'Global role' })).toHaveClass('hidden', '2xl:table-cell')
+    const [underName, inColumn] = within(rowOf('Avery Example')).getAllByText('Tenant admin')
+    expect(underName).toHaveClass('2xl:hidden')
+    expect(inColumn.closest('td')).toHaveClass('hidden', '2xl:table-cell')
+    expect(within(rowOf('Avery Example')).getByRole('button', { name: 'New invite' })).toBeInTheDocument()
+  })
+
   it('Resend sends one invite, toasts its end date and refetches', async () => {
     mock(apiPost).mockResolvedValue({
       userId: 'user-b',

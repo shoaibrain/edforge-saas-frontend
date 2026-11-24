@@ -118,9 +118,8 @@ describe('People Overview — ⑧ Attention Corner', () => {
     render(<Overview />)
 
     const pill = screen.getByTestId('attention-pill')
-    // One warn signal + one info signal → two severity counts of 1 each.
-    expect(pill.textContent).toContain('need attention')
-    expect(pill.textContent?.match(/1/g)?.length).toBe(2)
+    // One signal in each domain, each count named by its domain.
+    expect(pill).toHaveTextContent(/^1 capacity\s*1 data quality\s*need attention$/)
 
     fireEvent.click(pill)
     const region = screen.getByRole('region', { name: 'Needs attention' })

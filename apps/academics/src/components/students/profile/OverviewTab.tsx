@@ -208,7 +208,8 @@ function TrendTooltip({ active, payload }: any) {
 // ============================================================================
 
 function AttendanceTrendChart({ studentId }: { studentId: string }) {
-  const { t: tAcad } = useTranslation('academics')
+  const { t: tAcad, i18n } = useTranslation('academics')
+  const language = i18n?.language
   const today = useSchoolToday()
   const thirtyDaysAgo = addIsoDays(today, -30)
 
@@ -232,13 +233,13 @@ function AttendanceTrendChart({ studentId }: { studentId: string }) {
       const rate = totalDays > 0 ? (presentDays / totalDays) * 100 : 0
       return {
         date: record.date,
-        displayDate: formatSchoolDate(record.date, 'monthDay', { calendar: 'gregorian' }),
+        displayDate: formatSchoolDate(record.date, 'monthDay', { language }),
         rate: Math.round(rate * 10) / 10,
         present: presentDays,
         total: totalDays,
       }
     })
-  }, [records])
+  }, [records, language])
 
   if (isLoading) {
     return <div className="h-40 bg-surface-secondary rounded-xl animate-pulse" />
@@ -309,6 +310,7 @@ function AttendanceTrendChart({ studentId }: { studentId: string }) {
 // ============================================================================
 
 function AttendanceDailyStrip({ studentId }: { studentId: string }) {
+  const language = useTranslation().i18n?.language
   const today = useSchoolToday()
   const thirtyDaysAgo = addIsoDays(today, -30)
 
@@ -331,13 +333,13 @@ function AttendanceDailyStrip({ studentId }: { studentId: string }) {
       const dow = new Date(`${iso}T00:00:00Z`).getUTCDay()
       result.push({
         date: iso,
-        label: formatSchoolDate(iso, 'monthDay', { calendar: 'gregorian' }),
+        label: formatSchoolDate(iso, 'monthDay', { language }),
         status: statusMap.get(iso) || null,
         isWeekend: dow === 0 || dow === 6,
       })
     }
     return result
-  }, [records, thirtyDaysAgo, today])
+  }, [records, thirtyDaysAgo, today, language])
 
   if (!records || records.length === 0) return null
 

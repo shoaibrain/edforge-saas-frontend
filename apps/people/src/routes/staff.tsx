@@ -420,7 +420,7 @@ export default function StaffPage() {
         >
           <PageHeader
             mode="pagebar"
-            attention={<AttentionCornerPill data-testid="attention-pill" />}
+            attention={<AttentionCornerPill data-testid="attention-pill" byDomain formatCount={count} />}
             actions={
               canCreate
                 ? [

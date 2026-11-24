@@ -1,7 +1,7 @@
 /**
  * AttendanceTrendCard — V2
  *
- * 30-day attendance rate area chart with the low-attendance threshold line,
+ * 30-day attendance rate area chart with the attendance target line,
  * custom HTML legend, and V2 token-based styling.
  */
 
@@ -18,7 +18,7 @@ import {
   ReferenceLine,
 } from 'recharts'
 import { ArrowRight } from 'lucide-react'
-import { LOW_ATTENDANCE_THRESHOLD, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
+import { ATTENDANCE_TARGET, LOW_ATTENDANCE_WINDOW_DAYS } from '@edforge/config/attendance'
 import { localDigits, schoolDateParts } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useV2ChartColors } from '@edforge/ui'
@@ -104,7 +104,7 @@ export function AttendanceTrendCard({
   const colors = useV2ChartColors()
   const { t, i18n } = useTranslation('dashboard')
   const language = i18n.language
-  const threshold = localDigits(LOW_ATTENDANCE_THRESHOLD, language)
+  const target = localDigits(ATTENDANCE_TARGET, language)
   const days = localDigits(LOW_ATTENDANCE_WINDOW_DAYS, language)
 
   const srSummary = useMemo(
@@ -115,10 +115,10 @@ export function AttendanceTrendCard({
             max: formatRate(summary.max, language),
             avg: formatRate(summary.avg, language),
             days,
-            threshold,
+            target,
           })
         : '',
-    [summary, t, language, days, threshold],
+    [summary, t, language, days, target],
   )
 
   const legend = (
@@ -140,7 +140,7 @@ export function AttendanceTrendCard({
           }}
         />
         <span className="text-xs text-[rgb(var(--text-disabled))]">
-          {t('homeV2.trend.target', { threshold })}
+          {t('homeV2.trend.target', { target })}
         </span>
       </div>
       {/* Average */}
@@ -205,7 +205,7 @@ export function AttendanceTrendCard({
               />
               <Tooltip content={<ChartTooltip />} />
               <ReferenceLine
-                y={LOW_ATTENDANCE_THRESHOLD}
+                y={ATTENDANCE_TARGET}
                 stroke={colors.threshold}
                 strokeDasharray="4 4"
                 strokeWidth={1}

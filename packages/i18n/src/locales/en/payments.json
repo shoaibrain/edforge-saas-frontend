@@ -641,7 +641,8 @@
       "hostel": "Hostel",
       "uniform": "Uniform",
       "miscellaneous": "Miscellaneous",
-      "custom": "Custom"
+      "custom": "Custom",
+      "other": "Other fees"
     },
     "frequencies": {
       "one_time": "One-time",

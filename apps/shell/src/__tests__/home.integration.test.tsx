@@ -60,7 +60,7 @@ vi.mock('@edforge/i18n', () => ({
         'homeV2.trend.actual': 'Actual',
         'homeV2.trend.noData': 'No attendance trend data',
         'homeV2.trend.viewAttendance': 'View attendance',
-        'homeV2.trend.target': `Target ${params?.threshold ?? ''}%`,
+        'homeV2.trend.target': `Target ${params?.target ?? ''}%`,
         'homeV2.trend.avg': `Avg ${params?.avg ?? ''}%`,
         'homeV2.activity.recentActivity': 'Recent activity',
         'homeV2.activity.viewAll': 'View all',

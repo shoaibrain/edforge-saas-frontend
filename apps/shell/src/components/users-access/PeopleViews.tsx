@@ -2,6 +2,8 @@
  * The Users & Access people, as a list (the default) or as cards, from the
  * same rows. A row or card opens the person's drawer; while it is open the
  * list drops its middle columns below 2xl and the cards go to two across.
+ * Below 2xl the global role moves under the person's name either way, so the
+ * row actions stay in view next to the Settings sidebar.
  */
 
 import type { ReactNode } from 'react'
@@ -30,7 +32,8 @@ interface Selection {
 const TH = 'px-3 py-3 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 
 export function PeopleList({ users, t, language, schoolName, actions, openId, onOpen, selection }: PeopleViewProps & { selection: Selection }) {
-  const side = openId ? 'hidden 2xl:table-cell' : ''
+  const wide = 'hidden 2xl:table-cell'
+  const side = openId ? wide : ''
   const allSelected = users.length > 0 && users.every((u) => selection.selected.has(u.userId))
   const someSelected = !allSelected && users.some((u) => selection.selected.has(u.userId))
   return (
@@ -42,7 +45,7 @@ export function PeopleList({ users, t, language, schoolName, actions, openId, on
               <Checkbox size="sm" checked={allSelected} indeterminate={someSelected} onChange={selection.onToggleAll} aria-label={t('usersAccess.list.selectAll')} />
             </th>
             <th scope="col" className={TH}>{t('usersAccess.col.person')}</th>
-            <th scope="col" className={cn(TH, side)}>{t('usersAccess.col.globalRole')}</th>
+            <th scope="col" className={cn(TH, wide)}>{t('usersAccess.col.globalRole')}</th>
             <th scope="col" className={cn(TH, side)}>{t('usersAccess.col.schoolRoles')}</th>
             <th scope="col" className={TH}>{t('usersAccess.col.account')}</th>
             <th scope="col" className={cn(TH, side)}>{t('usersAccess.col.lastSignIn')}</th>
@@ -62,8 +65,13 @@ export function PeopleList({ users, t, language, schoolName, actions, openId, on
                 <td className="w-10 py-3 pl-4">
                   <Checkbox size="sm" checked={selected} onChange={() => selection.onToggle(u.userId)} aria-label={t('usersAccess.list.select', { name: personName(u) })} />
                 </td>
-                <td className="max-w-60 px-3 py-3"><PersonCell user={u} open={open} onOpen={onOpen} /></td>
-                <td className={cn('whitespace-nowrap px-3 py-3 text-[rgb(var(--text-primary))]', side)}>{t(`usersAccess.globalRole.${u.globalRole}`)}</td>
+                <td className="px-3 py-3">
+                  <div className="max-w-60">
+                    <PersonCell user={u} open={open} onOpen={onOpen} />
+                    <span className="mt-1 block truncate pl-11 text-xs text-[rgb(var(--text-tertiary))] 2xl:hidden">{t(`usersAccess.globalRole.${u.globalRole}`)}</span>
+                  </div>
+                </td>
+                <td className={cn('whitespace-nowrap px-3 py-3 text-[rgb(var(--text-primary))]', wide)}>{t(`usersAccess.globalRole.${u.globalRole}`)}</td>
                 <td className={cn('px-3 py-3', side)}><SchoolRoleChips user={u} t={t} schoolName={schoolName} /></td>
                 <td className="px-3 py-3"><AccountBadge user={u} t={t} language={language} /></td>
                 <td className={cn('px-3 py-3', side)}><LastSignIn at={u.lastLoginAt} t={t} language={language} /></td>
