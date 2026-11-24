@@ -18,12 +18,12 @@ describe('localValues', () => {
   })
 
   it('writes Nepali digits while the number still picks the plural form', async () => {
-    const t = await i18next.createInstance().init({
+    const translate = await i18next.createInstance().init({
       lng: 'ne',
       resources: { ne: { translation: { students_one: '{{count}} विद्यार्थी मात्र', students_other: '{{count}} विद्यार्थी · {{amount}}' } } },
     })
-    expect(t('students', localValues({ count: 28, amount: 'रू ३४,०००' }, 'ne'))).toBe('२८ विद्यार्थी · रू ३४,०००')
-    expect(t('students', localValues({ count: 1 }, 'ne'))).toBe('१ विद्यार्थी मात्र')
+    expect(translate('students', localValues({ count: 28, amount: 'रू ३४,०००' }, 'ne'))).toBe('२८ विद्यार्थी · रू ३४,०००')
+    expect(translate('students', localValues({ count: 1 }, 'ne'))).toBe('१ विद्यार्थी मात्र')
   })
 })
 

@@ -112,7 +112,7 @@ export default function StudentAccountPage() {
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const hasAccount = !!accounts.data?.some((a) => a.studentId === studentId)
-  const student = useStudent(schoolId, studentId, { enabled: accounts.isSuccess && !hasAccount })
+  const student = useStudent(schoolId, studentId, { enabled: !accounts.isLoading && !accounts.error && !hasAccount })
   const { data: academicYear } = useCurrentAcademicYear(schoolId)
   const { label: yearLabel } = useYearLabel()
 
