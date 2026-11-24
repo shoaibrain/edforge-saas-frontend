@@ -14,12 +14,14 @@ export {
   updateInvoice,
   issueInvoice,
   cancelInvoice,
+  cancelInvoicesOneByOne,
   adjustInvoiceCharge,
   getStudentAccounts,
   getStudentAccountSummary,
   getStudentLedger,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  bulkCancelDrafts,
   issueInvoicesInChunks,
   ISSUE_CHUNK_SIZE,
   downloadInvoicePdf,
@@ -38,11 +40,14 @@ export type {
   BulkGenerateResult,
   BulkIssueInvoicesDto,
   BulkIssueInvoicesResponse,
+  BulkCancelDraftsDto,
+  BulkCancelDraftsResult,
   BulkPreviewParams,
   BulkPreviewResponse,
   GradePreview,
   GradePreviewRequest,
   IssueInChunksResult,
+  CancelInvoicesResult,
 } from './services/invoices.service'
 export type {
   FinancePaginatedResponse,
@@ -77,6 +82,7 @@ export {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreements,
   getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
@@ -208,8 +214,10 @@ export {
   useGenerateInvoice,
   useIssueInvoice,
   useCancelInvoice,
+  useCancelInvoices,
   useAdjustInvoiceCharge,
   useInvoicePayments,
+  usePaymentsOfStudents,
   useRereadInvoice,
   useFamilyOpenInvoices,
   useFamilySummary,
@@ -233,6 +241,7 @@ export {
   useBulkPreview,
   useBulkPreviewByGrade,
   useBulkIssueInvoices,
+  useBulkCancelDrafts,
   useIssueInvoicesInChunks,
   useDashboardSummary,
   usePaymentsSummary,
@@ -254,6 +263,7 @@ export {
   useSchoolAgreements,
   useAgreement,
   useAgreementVersions,
+  useStudentAgreements,
   useStudentAgreementSummary,
   useCreateAgreement,
   useActivateAgreement,
@@ -335,6 +345,13 @@ export {
   type LedgerAuditShare,
   type LedgerAuditSubjectType,
 } from './services/ledger-audit.service'
+export {
+  getFinanceAuditEvents,
+  type FinanceAuditEvent,
+  type FinanceAuditEventType,
+  type FinanceAuditQuery,
+} from './services/finance-audit.service'
+export { useExportFinanceAudit, type FinanceAuditExport } from './hooks/useFinanceAudit'
 export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
 export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'

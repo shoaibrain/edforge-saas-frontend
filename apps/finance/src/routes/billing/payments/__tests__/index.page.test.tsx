@@ -112,7 +112,8 @@ function renderPage() {
 const rowOf = (receipt: string) => screen.getByText(receipt).closest('tr') as HTMLElement
 const lastSearch = () => (state.navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search({})
 
-const YEAR = { from: bsToGregorian(2083, 1, 1), to: bsToGregorian(2083, 12, getBsMonthDays(2083, 12)) }
+// The server's `to` is inclusive: the year's range ends on the academic year's own last day, not past it.
+const YEAR = { from: '2026-04-14', to: '2027-04-13' }
 const JESTHA = { from: bsToGregorian(2083, 2, 1), to: bsToGregorian(2083, 2, getBsMonthDays(2083, 2)) }
 const totals = (net: number, completed: number, extra: Record<string, unknown> = {}) => paymentsSummaryOf({ netCollected: net, completed: { count: completed, amount: net }, ...extra })
 

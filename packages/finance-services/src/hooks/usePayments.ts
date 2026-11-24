@@ -28,9 +28,11 @@ import {
   generateInvoice,
   issueInvoice,
   cancelInvoice,
+  cancelInvoicesOneByOne,
   adjustInvoiceCharge,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  bulkCancelDrafts,
   issueInvoicesInChunks,
   downloadInvoicePdf,
   getBulkPreview,
@@ -46,6 +48,7 @@ import type {
   BulkGenerateOptions,
   BulkGenerateResult,
   BulkIssueInvoicesDto,
+  BulkCancelDraftsDto,
   BulkPreviewParams,
   BulkPreviewResponse,
   GradePreview,
@@ -55,6 +58,7 @@ import {
   initiatePayment,
   verifyPayment,
   getInvoicePayments,
+  getSchoolPayments,
   getPayment,
   getPaymentReceipt,
   recordManualPayment,
@@ -71,6 +75,7 @@ import {
 import type { PaymentsSummaryPeriod } from '../services/payments.service'
 import { searchStudents, listAllStudents, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
+import { drainPages } from '../utils/drain-pages'
 import {
   trackPdfDownloadStarted,
   trackPdfDownloadSucceeded,
@@ -261,6 +266,29 @@ export function useCancelInvoice(schoolId: string) {
   })
 }
 
+/** Cancels several invoices one request each (`cancelInvoicesOneByOne`), refreshing once at the end. */
+export function useCancelInvoices(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      invoiceIds,
+      reason,
+      onProgress,
+    }: {
+      invoiceIds: readonly string[]
+      reason: string
+      onProgress?: (done: number, total: number) => void
+    }) => cancelInvoicesOneByOne(schoolId, invoiceIds, reason, onProgress),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
+    },
+  })
+}
+
 // ============================================================================
 // PAYMENT QUERIES
 // ============================================================================
@@ -271,6 +299,33 @@ export function useInvoicePayments(schoolId: string, invoiceId: string) {
     queryFn: () => getInvoicePayments(schoolId, invoiceId),
     enabled: !!schoolId && !!invoiceId,
     staleTime: 30 * 1000,
+  })
+}
+
+/**
+ * The payments of a few students, one read per search term through the
+ * payment list's student search (a name or student number, which the server
+ * reads by key) instead of the whole school's list. The list has no studentId
+ * filter yet, so a term may also match other students: callers keep what they
+ * need.
+ */
+export function usePaymentsOfStudents(schoolId: string, terms: readonly string[], options: { enabled?: boolean } = {}) {
+  const sorted = [...new Set(terms)].sort()
+  return useQuery({
+    queryKey: [...paymentKeys.all, 'student-search', schoolId, sorted] as const,
+    queryFn: async () => {
+      const lists = await Promise.all(
+        sorted.map((search) =>
+          drainPages((cursor) => getSchoolPayments(schoolId, { search, limit: 200, ...(cursor ? { cursor } : {}) }), {
+            maxPages: 20,
+            keyOf: (p) => p.id,
+          }),
+        ),
+      )
+      return [...new Map(lists.flat().map((p) => [p.id, p])).values()]
+    },
+    enabled: (options.enabled ?? true) && !!schoolId && sorted.length > 0,
+    staleTime: 60 * 1000,
   })
 }
 
@@ -677,6 +732,7 @@ export function useBulkGenerateInvoices(schoolId: string) {
       if (result.mode === 'sync') {
         queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
         queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+        queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
       }
       // async: `useAsyncBulkJob` invalidates on terminal-succeeded.
     },
@@ -746,6 +802,25 @@ export function useBulkIssueInvoices(schoolId: string) {
   })
 }
 
+/**
+ * A dry run writes nothing. A real run refreshes what a cancel touches even
+ * when it fails, since a request that times out may have cancelled some.
+ */
+export function useBulkCancelDrafts(schoolId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: BulkCancelDraftsDto) => bulkCancelDrafts(schoolId, data),
+    onSettled: (_result, _error, data) => {
+      if (data.dryRun) return
+      queryClient.invalidateQueries({ queryKey: ledgerAuditKeys.all })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
+    },
+  })
+}
+
 /** Issues a whole batch in short requests, reporting progress as it goes. */
 export function useIssueInvoicesInChunks(schoolId: string) {
   const queryClient = useQueryClient()
@@ -761,6 +836,7 @@ export function useIssueInvoicesInChunks(schoolId: string) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: paymentKeys.invoices(schoolId) })
       queryClient.invalidateQueries({ queryKey: paymentKeys.studentAccounts(schoolId) })
+      queryClient.invalidateQueries({ queryKey: paymentKeys.dashboard(schoolId) })
     },
   })
 }

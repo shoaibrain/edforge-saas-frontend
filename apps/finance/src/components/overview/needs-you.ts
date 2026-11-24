@@ -6,6 +6,7 @@
  * Cheques waiting to clear stay out until the server knows (edforge#1505).
  */
 import type { AgreementListItem, FeeStructure } from '@edforge/types'
+import { academicYearLabel } from '@edforge/date-utils'
 import { appliesToGrade, feeGroupOf, looksLikeTest, monthKey, monthOf, perBill, standingOf, type CalendarKind } from '../../lib/finance'
 import { collapseFees } from '../billing/generate-invoice/catalog'
 import type { AccountRow } from '../billing/accounts-list/accounts-view'
@@ -29,7 +30,7 @@ export function needsYou(input: {
   drafts: { count: number; amount: number }
   fees: readonly FeeStructure[]
   agreements: readonly AgreementListItem[]
-  years: readonly { yearId: string; name: string; status: string; startDate?: string; isCurrent?: boolean }[]
+  years: readonly { yearId: string; name: string; status: string; startDate?: string; endDate?: string; isCurrent?: boolean }[]
   yearId: string | undefined
   today: string
   kind: CalendarKind
@@ -50,7 +51,7 @@ export function needsYou(input: {
   if (drafts.count) out.push({ id: 'drafts', count: drafts.count, money: roundMoney(drafts.amount) })
 
   const twice = rows.filter((r) => r.repeats.count > 0)
-  if (twice.length) out.push({ id: 'twice', count: twice.length, money: roundMoney(twice.reduce((n, r) => n + r.repeats.owed, 0)) })
+  if (twice.length) out.push({ id: 'twice', count: twice.length, money: roundMoney(twice.reduce((n, r) => n + r.repeats.owed, 0)), ...(input.yearId ? { extra: { yearId: input.yearId } } : {}) })
 
   // Children with a monthly fee that every child of their grade pays, and no invoice made this month.
   const thisMonth = monthKey(monthOf(today, kind))
@@ -76,7 +77,7 @@ export function needsYou(input: {
   const next = input.years
     .filter((y) => y.status === 'planning' && y.yearId !== input.yearId && !!y.startDate && y.startDate > today && y.startDate <= yearOut && !looksLikeTest(y.name))
     .sort((a, b) => (a.startDate as string).localeCompare(b.startDate as string))[0]
-  if (next && !fees.some((f) => f.academicYearId === next.yearId)) out.push({ id: 'nextYear', count: 0, money: 0, extra: { year: next.name, yearId: next.yearId } })
+  if (next && !fees.some((f) => f.academicYearId === next.yearId)) out.push({ id: 'nextYear', count: 0, money: 0, extra: { year: academicYearLabel(next, kind === 'bs' ? 'bikram_sambat' : 'gregorian'), yearId: next.yearId } })
 
   return out.sort((a, b) => b.money - a.money)
 }

@@ -1,14 +1,16 @@
 /**
  * Fees billed to a child more than once, said before anyone takes money:
  * which fees, how many extra copies, what they still owe, and a link to
- * Invoices on those copies to review and cancel them.
+ * Review repeats for this child, which finds repeats by the same rule (a
+ * once-a-year fee billed again later is one; Invoices' same-fee flag only
+ * sees a fee twice in one period).
  */
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import type { Repeats } from '../../../lib/finance'
 
-export function AccountRepeats({ repeats, name, money }: { repeats: Repeats; name: string; money: (n: number) => string }) {
+export function AccountRepeats({ repeats, studentId, name, money }: { repeats: Repeats; studentId: string; name: string; money: (n: number) => string }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountPage.repeats.${key}`, o)
   if (repeats.count === 0) return null
@@ -19,7 +21,7 @@ export function AccountRepeats({ repeats, name, money }: { repeats: Repeats; nam
         <b className="block">{k('title', { fees: repeats.fees.map((f) => f.name).join(', '), count: repeats.count })}</b>
         {repeats.owed > 0 ? k('body', { amount: money(repeats.owed) }) : k('bodyPaid')}
       </span>
-      <Link to="/invoices" search={{ flag: 'same_fee', q: name }} className="font-semibold underline">
+      <Link to="/invoices/repeats" search={{ studentId, studentName: name }} className="font-semibold underline">
         {k('review', { count: repeats.count })}
       </Link>
     </section>

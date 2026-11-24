@@ -26,9 +26,9 @@ export function Card({ title, sub, link, children, className }: { title: string;
 
 const NEED: Record<NeedId, { icon: typeof AlertCircle; tone: string; to: string; search?: Record<string, string> }> = {
   late: { icon: AlertCircle, tone: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]', to: '/accounts', search: { chip: 'late' } },
-  drafts: { icon: FileClock, tone: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', to: '/invoices', search: { chip: 'draft' } },
+  drafts: { icon: FileClock, tone: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', to: '/invoices', search: { flag: 'drafts' } },
   unbilled: { icon: ReceiptText, tone: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', to: '/invoices/generate' },
-  twice: { icon: Copy, tone: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', to: '/invoices', search: { flag: 'same_fee' } },
+  twice: { icon: Copy, tone: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', to: '/invoices/repeats' },
   agreements: { icon: Handshake, tone: 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]', to: '/agreements', search: { flag: 'behind' } },
   nextYear: { icon: CalendarPlus, tone: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]', to: '/configuration/fee-structures' },
 }
@@ -47,7 +47,7 @@ export function NeedsYou({ needs, money, loading }: { needs: readonly Need[]; mo
           {needs.map((n) => {
             const d = NEED[n.id]
             const Icon = d.icon
-            const search = n.id === 'nextYear' ? { year: String(n.extra?.yearId ?? '') } : n.id === 'unbilled' ? { period: `m:${n.extra?.month}` } : d.search
+            const search = n.id === 'nextYear' || (n.id === 'twice' && n.extra?.yearId) ? { year: String(n.extra?.yearId ?? '') } : n.id === 'unbilled' ? { period: `m:${n.extra?.month}` } : d.search
             return (
               <li key={n.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3">
                 <span className={cn('grid h-9 w-9 place-items-center rounded-xl', d.tone)} aria-hidden="true"><Icon className="h-4 w-4" /></span>

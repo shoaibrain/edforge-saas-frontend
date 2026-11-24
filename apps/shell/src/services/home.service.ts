@@ -153,6 +153,8 @@ export interface SectionCompletionItem {
   studentCount: number
   recordedCount: number
   isComplete: boolean
+  /** Under the register policy, whether the classroom is due to take attendance today. */
+  expected?: boolean
 }
 
 export interface AttendanceOverviewResponse {
@@ -178,6 +180,31 @@ export async function getAttendanceOverview(
     academicYearId,
     date,
   })
+}
+
+/**
+ * Every open classroom of the year, all pages: the set the Classrooms list
+ * and the Active classrooms count use. The attendance overview also lists
+ * old homeroom rows that have no course, so Home narrows it to this set.
+ */
+export async function getYearClassrooms(
+  schoolId: string,
+  academicYearId: string,
+): Promise<TeacherSectionItem[]> {
+  const items: TeacherSectionItem[] = []
+  let cursor: string | undefined
+  do {
+    const page = await apiGet<{ items: TeacherSectionItem[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', {
+      schoolId,
+      academicYearId,
+      isActive: true,
+      limit: 200,
+      ...(cursor && { cursor }),
+    })
+    items.push(...(page.items ?? []))
+    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+  } while (cursor)
+  return items
 }
 
 export async function getTeacherSections(

@@ -4,8 +4,9 @@
  * - Enrolled this year ← dashboard/overview enrollment.totalEnrolled
  *   (the year's enrollment summary when the overview fails).
  * - Active classrooms ← dashboard/overview activeSectionsCount, never a list.
- * - Today's attendance ← attendance/overview: classrooms taken, and the rate
- *   only once something is recorded.
+ * - Today's attendance ← attendance/overview over the year's open classrooms
+ *   (the Classrooms set, not its old homeroom rows): classrooms taken, and the
+ *   share present among the students marked once someone is marked.
  * - Owed now ← student-accounts/summary, as on the Finance overview.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
@@ -53,7 +54,7 @@ vi.mock('recharts', () => ({
 }))
 
 vi.mock('../lib/shell-context', () => ({
-  useSettings: () => ({ currencyCode: 'NPR', locale: 'en', timezone: 'Asia/Kathmandu' }),
+  useSettings: () => ({ currencyCode: 'NPR', locale: 'en', timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' }),
   useShell: () => ({ availableSchools: [{ id: 'school-1', name: 'Test School' }] }),
 }))
 
@@ -78,10 +79,18 @@ const mockGet = apiGet as unknown as ReturnType<typeof vi.fn>
 
 const YEAR = { yearId: 'year-1', name: '2082', startDate: '2025-04-14', endDate: '2026-04-13', status: 'active' }
 
-function attendance(totalRecorded: number, attendanceRate: number, taken: number, total: number, extra: Record<string, unknown> = {}) {
+const CLASSROOMS = Array.from({ length: 8 }, (_, i) => ({ sectionId: `sec-${i}`, sectionNumber: `${i + 1}`, courseName: 'Course', currentEnrollment: 20 }))
+
+/** The overview lists the 8 classrooms and 2 old homeroom rows (one fully marked) that Classrooms leaves out. */
+function attendance(marked: number, present: number, taken: number, extra: Record<string, unknown> = {}) {
+  const sections = [
+    ...CLASSROOMS.map((c, i) => ({ sectionId: c.sectionId, sectionNumber: c.sectionNumber, courseName: 'Course', studentCount: 20, recordedCount: i < taken ? 20 : 0, isComplete: i < taken })),
+    { sectionId: 'homeroom-1', sectionNumber: 'HR-1', courseName: 'Section', studentCount: 30, recordedCount: 30, isComplete: true },
+    { sectionId: 'homeroom-2', sectionNumber: 'HR-2', courseName: 'Section', studentCount: 30, recordedCount: 0, isComplete: false },
+  ]
   return {
-    todaySummary: { date: '2026-11-24', totalStudents: 261, totalRecorded, present: totalRecorded, absent: 0, late: 0, excused: 0, attendanceRate },
-    sectionCompletion: { totalSections: total, sectionsWithAttendance: taken, sections: [] },
+    todaySummary: { date: '2026-11-24', totalStudents: 261, totalRecorded: marked, present, absent: marked - present, late: 0, excused: 0, attendanceRate: Math.round((present / 261) * 10000) / 100 },
+    sectionCompletion: { totalSections: 10, sectionsWithAttendance: taken + 1, sections },
     isInstructionalDay: true,
     ...extra,
   }
@@ -97,10 +106,10 @@ const DEFAULTS: Record<string, unknown> = {
   '/schools/school-1/academic-years/current': YEAR,
   '/academics/dashboard/overview': { enrollment: { totalEnrolled: 261, byGradeLevel: {}, byStatus: {} }, activeSectionsCount: 8 },
   '/academics/schools/school-1/years/year-1/enrollments/summary': { totalEnrolled: 259, byGradeLevel: {}, byStatus: {} },
-  '/academics/attendance/overview': attendance(0, 0, 0, 8),
+  '/academics/attendance/overview': attendance(0, 0, 0),
   '/academics/attendance/trend': [],
   '/academics/attendance/alerts': { alerts: [], totalAtRiskCount: 0 },
-  '/academics/sections': { items: Array.from({ length: 10 }, (_, i) => ({ sectionId: `sec-${i}`, sectionNumber: `${i}`, courseName: 'Course', currentEnrollment: 20 })) },
+  '/academics/sections': { items: CLASSROOMS, hasMore: false },
   '/finance/schools/school-1/student-accounts/summary': { totalAccounts: 292, accountsWithBalance: 140, accountsFullyPaid: 100, totalOutstanding: 2600000, totalPaid: 900000, truncated: false },
   '/finance/schools/school-1/dashboard/summary': { totalInvoiced: 3000000, totalCollected: 384000, outstanding: 2616000, overdue: 0, collectionRate: 12.8, byFeeType: [], recentPayments: [] },
 }
@@ -141,7 +150,7 @@ describe('Home: Enrolled this year', () => {
   it('reads enrolled from the overview for the current year and names the year', async () => {
     renderHome()
     const enrolled = await tile('Enrolled this year: 261')
-    expect(enrolled).toHaveTextContent('Enrollments for 2082')
+    expect(enrolled).toHaveTextContent('This year (2082)')
     expect(mockGet).toHaveBeenCalledWith('/academics/dashboard/overview', { schoolId: 'school-1', academicYearId: 'year-1', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })
   })
 
@@ -151,6 +160,14 @@ describe('Home: Enrolled this year', () => {
     await tile('Enrolled this year: 259')
     expect(mockGet).toHaveBeenCalledWith('/academics/schools/school-1/years/year-1/enrollments/summary')
     await tileSays('Active classrooms: —', "Couldn't load")
+  })
+
+  it('names a slug-named year by its BS year, not its raw name', async () => {
+    serve({ '/schools/school-1/academic-years/current': { ...YEAR, name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13' } })
+    renderHome()
+    const enrolled = await tile('Enrolled this year: 261')
+    expect(enrolled).toHaveTextContent('This year (2083)')
+    expect(enrolled).not.toHaveTextContent('academic-year')
   })
 
   it('says there is no current academic year instead of a blank', async () => {
@@ -165,7 +182,7 @@ describe('Home: Active classrooms', () => {
   it('shows the overview count with its definition, not the length of the sections list', async () => {
     renderHome()
     const classrooms = await tile('Active classrooms: 8')
-    expect(classrooms).toHaveTextContent('Open in 2082, counted as on Classrooms')
+    expect(classrooms).toHaveTextContent('Open this year · same count as Classrooms')
   })
 })
 
@@ -178,22 +195,49 @@ describe("Home: Today's attendance", () => {
     expect(mockGet).toHaveBeenCalledWith('/academics/attendance/overview', { schoolId: 'school-1', academicYearId: 'year-1', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })
   })
 
-  it('once something is recorded, shows the rate and where it was taken', async () => {
-    serve({ '/academics/attendance/overview': attendance(70, 92.5, 3, 8) })
+  it('once someone is marked, shows the share present among those marked, as the Attendance page does', async () => {
+    serve({ '/academics/attendance/overview': attendance(17, 17, 1) })
     renderHome()
-    const today = await tile("Today's attendance: 92.5%")
-    expect(today).toHaveTextContent('Taken in 3 of 8 classrooms')
-    expect(screen.getByText('92.5% today')).toBeInTheDocument()
+    const today = await tile("Today's attendance: 100.0%")
+    expect(today).toHaveTextContent('Taken in 1 of 8 classrooms')
+    expect(screen.getByText('100.0% today')).toBeInTheDocument()
+    expect(screen.getByText('100.0% present among students marked')).toBeInTheDocument()
+    expect(screen.queryByText(/6\.5%/)).not.toBeInTheDocument()
+  })
+
+  it('counts the classroom card over the same classrooms as the Active classrooms tile', async () => {
+    serve({ '/academics/attendance/overview': attendance(40, 37, 2) })
+    renderHome()
+    await tile("Today's attendance: 92.5%")
+    expect(screen.getByText('8 classrooms expected today')).toBeInTheDocument()
+    expect(screen.getByText('2 of 8 taken')).toBeInTheDocument()
+    expect(screen.queryByText('HR-1 — Section')).not.toBeInTheDocument()
+    expect(mockGet).toHaveBeenCalledWith('/academics/sections', { schoolId: 'school-1', academicYearId: 'year-1', isActive: true, limit: 200 })
+  })
+
+  it('reads every page of the classroom list before counting', async () => {
+    const pages: Record<string, unknown> = {
+      first: { items: CLASSROOMS.slice(0, 5), hasMore: true, lastEvaluatedKey: 'next' },
+      next: { items: CLASSROOMS.slice(5), hasMore: false },
+    }
+    serve({ '/academics/attendance/overview': attendance(0, 0, 0) })
+    const table = mockGet.getMockImplementation()!
+    mockGet.mockImplementation((url: string, params?: { cursor?: string }) =>
+      url === '/academics/sections' ? Promise.resolve(pages[params?.cursor ?? 'first']) : table(url, params),
+    )
+    renderHome()
+    await tile("Today's attendance: 0 of 8")
+    expect(mockGet).toHaveBeenCalledWith('/academics/sections', { schoolId: 'school-1', academicYearId: 'year-1', isActive: true, limit: 200, cursor: 'next' })
   })
 
   it('on a day off says so', async () => {
-    serve({ '/academics/attendance/overview': attendance(0, 0, 0, 8, { isInstructionalDay: false }) })
+    serve({ '/academics/attendance/overview': attendance(0, 0, 0, { isInstructionalDay: false }) })
     renderHome()
     expect(await tile("Today's attendance: No school")).toHaveTextContent('A weekend or holiday on the school calendar')
   })
 
   it('when the classroom counts are unavailable, says it could not load instead of 0', async () => {
-    serve({ '/academics/attendance/overview': attendance(0, 0, 0, 0, { sectionCompletion: { totalSections: 0, sectionsWithAttendance: 0, sections: [], unavailable: true } }) })
+    serve({ '/academics/attendance/overview': attendance(0, 0, 0, { sectionCompletion: { totalSections: 0, sectionsWithAttendance: 0, sections: [], unavailable: true } }) })
     renderHome()
     await tileSays("Today's attendance: —", "Couldn't load")
   })

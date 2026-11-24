@@ -11,6 +11,7 @@ import { SchoolDay } from '../../billing/credit-notes/SchoolDay'
 import { neverUsed, overlapsOf, shapeOf, siblingsOf } from './discount-rule-model'
 import { RuleOverlaps } from './RuleOverlaps'
 import { useRuleWords } from './rule-words'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 
 export interface DiscountRuleQuickLookProps {
   rule: DiscountRule
@@ -28,6 +29,7 @@ export interface DiscountRuleQuickLookProps {
 
 export function DiscountRuleQuickLook({ rule, rules, year, dates, money, onClose, returnFocus, onEdit, onDelete }: DiscountRuleQuickLookProps) {
   const w = useRuleWords()
+  const { label: yearLabel } = useYearLabel()
   const k = (key: string, o?: Record<string, unknown>) => w.k(`quick.${key}`, o)
   const siblings = siblingsOf(rule)
   const shape = shapeOf(rule)
@@ -40,7 +42,7 @@ export function DiscountRuleQuickLook({ rule, rules, year, dates, money, onClose
     <QuickLookPanel
       label={k('label')}
       title={<span className="truncate font-sans text-sm font-semibold text-[rgb(var(--text-primary))]">{rule.name}</span>}
-      status={<span className="text-xs font-semibold text-[rgb(var(--text-secondary))]">{year?.name ?? w.k('table.unknownYear')}</span>}
+      status={<span className="text-xs font-semibold text-[rgb(var(--text-secondary))]">{year ? yearLabel(year) : w.k('table.unknownYear')}</span>}
       onClose={onClose}
       closeLabel={k('close')}
       returnFocus={returnFocus}

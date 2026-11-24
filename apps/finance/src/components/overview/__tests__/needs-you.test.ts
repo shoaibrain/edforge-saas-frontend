@@ -34,6 +34,7 @@ describe('needsYou', () => {
       ['nextYear', 0, 0],
     ])
     expect(needs.find((n) => n.id === 'late')?.extra).toMatchObject({ over60: 1, oldest: 190, previous: 9000, previousCount: 1 })
+    expect(needs.find((n) => n.id === 'twice')?.extra).toEqual({ yearId: 'y' })
   })
 
   it("counts the year's drafts as the server reports them, and leaves the row out when there are none", () => {
@@ -48,6 +49,6 @@ describe('needsYou', () => {
     expect(run('2026-05-01')).not.toContain('nextYear')
     expect(run('2099-04-15')).not.toContain('nextYear')
     const real = needsYou({ rows: [], invoices: [], drafts: NO_DRAFTS, fees: [], agreements: [], years: [{ yearId: 'y', name: '2083', status: 'active' }, { yearId: 'n', name: '2084-academic-year', status: 'planning', startDate: '2027-04-14' }], yearId: 'y', today: '2026-11-22', kind: 'bs' })
-    expect(real.find((n) => n.id === 'nextYear')?.extra).toMatchObject({ year: '2084-academic-year' })
+    expect(real.find((n) => n.id === 'nextYear')?.extra).toMatchObject({ year: '2084', yearId: 'n' })
   })
 })

@@ -38,4 +38,10 @@ describe('statement periods', () => {
     })
     expect(notYet.some((p) => p.key === 'academicYear')).toBe(false)
   })
+
+  it('names the academic year by its short label, not a generated slug', () => {
+    const academicYear = { name: '2083-academic-year', startDate: '2026-04-14', endDate: '2027-04-13' }
+    const year = statementPeriods({ today: '2026-11-12', calendarSystem: 'bikram_sambat', academicYear }).find((p) => p.key === 'academicYear')
+    expect(year?.name).toEqual({ kind: 'year', name: '2083' })
+  })
 })

@@ -89,9 +89,9 @@
     "refresh": "Refresh",
     "kpi": {
       "enrolledThisYear": "Enrolled this year",
-      "enrolledCaption": "Enrollments for {{year}}",
+      "enrolledCaption": "This year ({{year}})",
       "activeClassrooms": "Active classrooms",
-      "activeClassroomsCaption": "Open in {{year}}, counted as on Classrooms",
+      "activeClassroomsCaption": "Open this year · same count as Classrooms",
       "todaysAttendance": "Today's attendance",
       "takenIn": "Taken in {{taken}} of {{count}} classroom",
       "takenIn_other": "Taken in {{taken}} of {{count}} classrooms",
@@ -120,10 +120,10 @@
     "attendance": {
       "classroomAttendance": "Classroom attendance",
       "todayRate": "{{rate}}% today",
-      "sectionsTotal": "{{count}} section total",
-      "sectionsTotal_other": "{{count}} sections total",
-      "recorded": "{{taken}}/{{total}} recorded",
-      "overallRate": "{{rate}}% overall",
+      "sectionsTotal": "{{count}} classroom expected today",
+      "sectionsTotal_other": "{{count}} classrooms expected today",
+      "takenOf": "{{taken}} of {{total}} taken",
+      "overallRate": "{{rate}}% present among students marked",
       "section": "Section",
       "students": "Students",
       "recordedCol": "Recorded",
@@ -135,7 +135,7 @@
       "noSectionsToday": "No sections scheduled today",
       "noAcademicYear": "No active academic year.",
       "setupAcademicYear": "Set up an academic year in Settings",
-      "captionPrefix": "Today's classroom attendance status by section."
+      "captionPrefix": "Today's attendance by classroom."
     },
     "trend": {
       "attendanceTrend": "Attendance trend",

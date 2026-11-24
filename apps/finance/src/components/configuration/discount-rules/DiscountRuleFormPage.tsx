@@ -19,6 +19,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { sanitizeAmountInput } from '../../../utils/amount'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { FEE_TYPES } from '../fee-form/fee-form-model'
 import {
   SIBLING_CHOICES,
@@ -55,6 +56,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
   const canSave = usePermission(editing ? 'edit' : 'create', 'billing', schoolId)
 
   const years = useAcademicYears(schoolId).data ?? []
+  const { label: yearLabel } = useYearLabel()
   const current = years.find((y) => y.isCurrent) ?? years.find((y) => y.status === 'active') ?? years[0]
   const rules = useDiscountRules(schoolId).data ?? []
   const create = useCreateDiscountRule(schoolId)
@@ -191,7 +193,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
               <Select
                 controlId="discount-rule-year"
                 label={k('year')}
-                options={years.map((y) => ({ value: y.yearId, label: y.name }))}
+                options={years.map((y) => ({ value: y.yearId, label: yearLabel(y) }))}
                 value={d.academicYearId || null}
                 disabled={editing}
                 helperText={editing ? k('yearLocked') : k('yearHelp')}
@@ -209,7 +211,7 @@ export function DiscountRuleFormPage({ rule }: { rule?: DiscountRule }) {
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-sm">
             <div className="flex justify-between bg-[rgb(var(--crayon-gold-soft))] px-4 py-3 text-sm font-bold text-[rgb(var(--crayon-gold-ink))]">
               <span>{k('preview')}</span>
-              <span>{year?.name}</span>
+              <span>{year ? yearLabel(year) : ''}</span>
             </div>
             <div className="flex flex-col gap-3 px-4 py-4">
               <span className="flex items-baseline gap-2">

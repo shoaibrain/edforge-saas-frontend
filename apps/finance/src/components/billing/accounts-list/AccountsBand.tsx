@@ -107,7 +107,7 @@ export function AccountsBand({ view, search, todayLabel, money, short, gradeLabe
       </PulseSection>
       <PulseSection tone="orange" label={k('todo.label')} caption={loading ? undefined : flags.length ? k('todo.caption') : k('todo.none')}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={k('todo.label')}>
-          {flags.map((f) => <Flag key={f.id} tone={f.tone} count={view.flags[f.id]} label={k(`todo.${f.id}`)} pressed={search.flag === f.id} onClick={() => onFlag(f.id)} />)}
+          {flags.map((f) => <Flag key={f.id} tone={f.tone} count={view.flags[f.id]} label={k(`todo.${f.id}`, { count: view.flags[f.id] })} pressed={search.flag === f.id} onClick={() => onFlag(f.id)} />)}
         </span>
       </PulseSection>
     </PulseBand>

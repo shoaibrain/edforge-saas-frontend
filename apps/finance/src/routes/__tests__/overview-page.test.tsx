@@ -4,7 +4,8 @@
  * in the period with the share of them paid (as Invoices counts it), the
  * whole year from the server's summary; owed now is the Student accounts
  * figure. Today and a month narrow the first two. Drafts, agreements in force
- * and By fee come from the same one summary of the year.
+ * and By fee come from the same one summary of the year. Export audit opens
+ * from the head.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
@@ -27,6 +28,7 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentAccountSummary: () => ({ data: { totalAccounts: 2, accountsWithBalance: 1, totalOutstanding: 5000, truncated: false } }),
   useSchoolAgreements: () => ({ data: { items: [] } }),
   useFeeStructures: () => ({ data: [] }),
+  useExportFinanceAudit: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22' }))
@@ -134,5 +136,12 @@ describe('Finance Overview', () => {
     render(<Overview />)
     fireEvent.click(screen.getByRole('button', { name: /overviewPage\.today/ }))
     expect(h.navigate.mock.calls[0][0].search({})).toMatchObject({ period: 'today' })
+  })
+
+  it('Export audit opens the export dialog', () => {
+    render(<Overview />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('overviewPage.audit.description')
   })
 })

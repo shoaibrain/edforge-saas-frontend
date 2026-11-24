@@ -8,12 +8,12 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarDays, FilePlus2, PencilLine } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Modal, ModalFooter } from '@edforge/ui'
-import { useSchoolPaymentHistory, useStudentFamily } from '@edforge/finance-services'
+import { useDashboardSummary, useSchoolPaymentHistory, useStudentFamily } from '@edforge/finance-services'
 import { readPaymentTargets } from '@edforge/types'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { adShort, daysPastDue, dayLabel, isReceived, monthName, paymentDay, tokenKey, type WhoToken } from '../../../lib/finance'
+import { adShort, copyVerdicts, daysPastDue, dayLabel, isReceived, monthName, paymentDay, tokenKey, type WhoToken } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
 import { BillDock } from './BillDock'
@@ -58,6 +58,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   const approver = useIsConcessionApprover(schoolId)
   const family = useStudentFamily(schoolId, p.one?.studentId ?? null)
   const history = useSchoolPaymentHistory(schoolId)
+  const summary = useDashboardSummary(schoolId, { academicYear: p.year?.name }, { enabled: !!p.year?.name })
   const timeZone = useSchoolTimeZone()
   const lastPaidDay = p.one
     ? (history.data ?? [])
@@ -81,7 +82,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
     )
   }
 
-  const draftCount = p.invoices.filter((i) => i.status === 'draft').length
+  const draftCount = summary.data?.draftTotals.count ?? 0
   const quick: { token: WhoToken; label: string }[] = [
     ...(p.who.grades.length > 1 ? p.who.grades.map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: `${gradeLabel(g.grade)} · ${g.count}` })).filter((o) => p.one?.grade === (o.token as { grade: string }).grade) : []),
     ...(family.data?.family ? [{ token: { kind: 'family', familyId: family.data.family.id, name: family.data.family.name } as WhoToken, label: k('who.familyOf', { name: family.data.family.name, count: family.data.siblings.length }) }] : []),
@@ -105,6 +106,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
   }))
   const discountRow = discountFor ? rows.find((r) => r.key === discountFor) : undefined
   const extraDup = p.repeats.reduce((n, r) => n + r.extraAmount, 0)
+  const verdicts = copyVerdicts(p.repeats, approver)
   const existingDraft = p.one && firstLabel ? p.drafts.find((d) => d.studentId === p.one!.studentId) : undefined
   const perInvoice = p.side.total
   const total = many ? perInvoice * Math.max(1, p.labels.length) : perInvoice * Math.max(1, p.labels.length)
@@ -136,7 +138,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
           </span>
         )}
         {draftCount > 0 && (
-          <Link to="/invoices" search={{ status: 'draft' } as never} className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm hover:border-[rgb(var(--crayon-gold-ink))]">
+          <Link to="/invoices" search={{ flag: 'drafts' }} className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm hover:border-[rgb(var(--crayon-gold-ink))]">
             <PencilLine className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
             <span>
               <b className="block text-[rgb(var(--text-primary))]">{k('drafts', { count: draftCount })}</b>
@@ -173,7 +175,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
             {existingDraft && <DraftNotice text={k('notice.draftOne', { label: firstLabel, invoice: existingDraft.invoiceNumber, amount: money(existingDraft.grandTotal) })} invoice={existingDraft} />}
             {many && p.drafts.length > 0 && <p role="note" className="rounded-2xl bg-[rgb(var(--crayon-blue-soft))] px-4 py-3 text-sm text-[rgb(var(--crayon-blue-ink))]">{k('notice.draftsMany', { count: new Set(p.drafts.map((d) => d.studentId)).size, label: firstLabel })}</p>}
             {p.repeats.map((r) => (
-              <RepeatedFeeNotice key={r.feeStructureId + r.keep.id} schoolId={schoolId} repeat={r} who={p.one?.name ?? ''} canCancel={approver} money={money} />
+              <RepeatedFeeNotice key={r.feeStructureId + r.keep.id} schoolId={schoolId} repeat={r} verdicts={verdicts} who={p.one?.name ?? ''} canCancel={approver} money={money} />
             ))}
           </Step>
 
