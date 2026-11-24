@@ -26,6 +26,7 @@ vi.mock('@edforge/finance-services', () => ({
   },
   useDownloadStatementPdf: () => ({ mutate: vi.fn(), isPending: false }),
   useStudentAgreementSummary: () => ({ data: undefined }),
+  useStudentCreditNotes: () => ({ data: { items: [], complete: true }, isLoading: false, isError: false }),
   useFeeStructures: () => ({ data: [] }),
   useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
   useFamilySummary: () => ({ data: undefined }),

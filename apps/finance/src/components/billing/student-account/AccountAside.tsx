@@ -1,6 +1,7 @@
 /**
  * The account page's side column: the family (when there is one), the
- * previous balance (when one was set), the agreements that apply to the student, the student, and the account record.
+ * previous balance (when one was set), the agreements that apply to the
+ * student, the student's credit notes, the student, and the account record.
  */
 
 import type { ReactNode } from 'react'
@@ -15,6 +16,7 @@ import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { AccountAgreementCard } from './AccountAgreementCard'
+import { AccountCreditNotes } from './AccountCreditNotes'
 import { AccountFamily } from './AccountFamily'
 import type { FamilySummaryResponse } from '@edforge/types'
 
@@ -109,6 +111,8 @@ export function AccountAside({
       )}
 
       <AccountAgreementCard schoolId={schoolId} studentId={account.studentId} settings={settings} format={format} />
+
+      <AccountCreditNotes schoolId={schoolId} studentId={account.studentId} name={name} settings={settings} format={format} />
 
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">

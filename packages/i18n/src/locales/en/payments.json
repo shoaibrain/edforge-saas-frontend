@@ -61,7 +61,8 @@
       "sendReminder": "Send reminder",
       "cancelDraft": "Cancel draft",
       "moreActions": "More actions",
-      "adjustCharge": "Adjust charge"
+      "adjustCharge": "Adjust charge",
+      "applyCreditNote": "Apply a credit note"
     },
     "sections": {
       "lineItems": "Line Items",
@@ -3608,5 +3609,208 @@
       "none": "none"
     },
     "truncated": "Billed in {{year}}, drafts, agreements and By fee may be short: the server stopped reading before the last record."
+  },
+  "creditNotes": {
+    "title": "Credit notes",
+    "new": "New credit note",
+    "approverOnly": "Only the school's Principal or a tenant admin can create a credit note.",
+    "band": {
+      "head": "Scholarships, grants and fee waivers",
+      "partial": "Counted from the credit notes read so far",
+      "soFar": "so far",
+      "active": {
+        "label": "In effect",
+        "unit_one": "credit note",
+        "unit_other": "credit notes",
+        "students_one": "for {{count}} student",
+        "students_other": "for {{count}} students",
+        "upcoming_one": "{{count}} not yet in effect",
+        "upcoming_other": "{{count}} not yet in effect"
+      },
+      "left": {
+        "label": "Left to apply",
+        "unit": "of {{granted}} granted",
+        "bar": "Applied {{applied}}, left {{left}}"
+      },
+      "applied": {
+        "label": "Applied",
+        "unit_one": "to {{count}} invoice",
+        "unit_other": "to {{count}} invoices",
+        "caption": "{{applied}} fully used · {{ended}} cancelled or expired"
+      }
+    },
+    "toolbar": {
+      "state": "State",
+      "anyState": "Any state",
+      "type": "Kind",
+      "anyType": "Any kind",
+      "order": "Active first, then fully applied and cancelled"
+    },
+    "status": {
+      "active": "Active",
+      "applied": "Fully applied",
+      "cancelled": "Cancelled"
+    },
+    "state": {
+      "active": "In effect",
+      "upcoming": "Not yet in effect",
+      "expired": "Expired",
+      "applied": "Fully applied",
+      "cancelled": "Cancelled"
+    },
+    "types": {
+      "scholarship": "Scholarship",
+      "grant": "Grant",
+      "fee_waiver": "Fee waiver",
+      "refund": "Refund credit",
+      "adjustment": "Adjustment"
+    },
+    "table": {
+      "student": "Student",
+      "type": "Kind",
+      "granted": "Granted",
+      "left": "Left",
+      "inEffect": "In effect",
+      "state": "State",
+      "rowAria": "{{student}}, {{type}}, {{left}} left, {{state}}",
+      "unnamed": "Name not found",
+      "leftOf": "{{left}} left",
+      "until": "Until {{date}}",
+      "noEnd": "No end date"
+    },
+    "footer": {
+      "shown_one": "{{count}} credit note",
+      "shown_other": "{{count}} credit notes",
+      "shownMore_one": "{{count}} credit note read so far; there are more",
+      "shownMore_other": "{{count}} credit notes read so far; there are more",
+      "more": "Show more",
+      "loading": "Reading…"
+    },
+    "empty": {
+      "none": "No credit notes yet. The Principal or an admin can create one for a scholarship, a grant or a fee waiver.",
+      "filtered": "No credit notes match these filters.",
+      "clear": "Clear filters",
+      "loading": "Reading credit notes…",
+      "error": "Credit notes could not be read.",
+      "moreError": "The next credit notes could not be read.",
+      "retry": "Try again"
+    },
+    "quick": {
+      "label": "Credit note quick look",
+      "close": "Close quick look",
+      "leftOf": "left of {{amount}} granted",
+      "bar": "Applied {{applied}}, left {{left}}",
+      "apply": "Apply to an invoice",
+      "cancel": "Cancel credit note",
+      "account": "Open the student's account",
+      "details": "Details",
+      "from": "In effect from",
+      "until": "Until",
+      "funding": "Funded by",
+      "approved": "Approved",
+      "applications": "Applied to",
+      "noApplications": "Not applied to an invoice yet.",
+      "openInvoice": "Open invoice",
+      "notApplicable": "A {{type}} credit note can't be applied to an invoice.",
+      "upcoming": "It takes effect on {{date}} and can be applied from then.",
+      "expired": "It expired on {{date}} and can no longer be applied."
+    },
+    "apply": {
+      "titleNote": "Apply to an invoice",
+      "titleInvoice": "Apply a credit note",
+      "fromNote": "{{type}} · {{left}} left. Pick one of the student's unpaid invoices.",
+      "fromInvoice": "Invoice {{invoice}} · {{due}} due. Pick one of the student's credit notes.",
+      "loadingInvoices": "Reading the student's unpaid invoices…",
+      "loadingNotes": "Reading the student's credit notes…",
+      "failedInvoices": "The student's unpaid invoices could not be read.",
+      "failedNotes": "The student's credit notes could not be read.",
+      "retry": "Try again",
+      "noInvoices": "This student has no unpaid invoice in the note's currency to apply it to.",
+      "noNotes": "This student has no credit note that can be applied today.",
+      "pickInvoice": "Invoice",
+      "pickNote": "Credit note",
+      "invoiceLine": "{{due}} due · due on {{date}}",
+      "left": "{{amount}} left",
+      "others_one": "{{count}} other credit note of this student can't be applied today: not in effect yet, expired, used up or in another currency.",
+      "others_other": "{{count}} other credit notes of this student can't be applied today: not in effect yet, expired, used up or in another currency.",
+      "amount": "Amount to apply",
+      "amountHint": "At most {{amount}}: what is left on the note, up to what the invoice still owes.",
+      "consequence": "The invoice's charge comes down by this amount, and so does the note's balance. No money changes hands.",
+      "blocked": {
+        "pick": "Pick what to apply.",
+        "amount": "Enter an amount above zero.",
+        "left": "The credit note has {{amount}} left.",
+        "due": "The invoice still owes {{amount}}."
+      },
+      "cancel": "Cancel",
+      "submit": "Apply",
+      "failed": "The credit note could not be applied. Try again.",
+      "success": "{{amount}} applied to invoice {{invoice}}."
+    },
+    "cancel": {
+      "title": "Cancel this credit note?",
+      "left": "The {{amount}} left on it will no longer be applied.",
+      "applied": "What was already applied ({{amount}}) stays on the invoices.",
+      "final": "This can't be undone.",
+      "keep": "Keep it",
+      "confirm": "Cancel credit note",
+      "failed": "The credit note could not be cancelled. Try again.",
+      "success": "Credit note cancelled."
+    },
+    "refused": {
+      "concurrent": "Someone changed this at the same moment, so nothing was saved. Try again.",
+      "notFound": "This credit note no longer exists. Reload the list."
+    },
+    "student": {
+      "title": "Credit notes",
+      "left": "{{amount}} left to apply",
+      "loading": "Reading credit notes…",
+      "failed": "Credit notes could not be read.",
+      "none": "No credit notes for this student.",
+      "partial": "Only the school's first credit notes were checked; this student may have more."
+    },
+    "form": {
+      "title": "New credit note",
+      "sub": "A scholarship, a grant or a fee waiver for one student. It lowers what they owe on the invoices it is applied to.",
+      "who": "Who it is for",
+      "findStudent": "Find a student by name or number",
+      "what": "What it is",
+      "type": "Kind",
+      "typeHelp": {
+        "scholarship": "Awarded by the school, for example for merit or need.",
+        "grant": "Paid for by someone else, such as a trust or a sponsor.",
+        "fee_waiver": "A fee the school lets go."
+      },
+      "amount": "Amount",
+      "funding": "Funded by",
+      "fundingHelp": "Who pays for it, if anyone: a trust, a sponsor or a scheme.",
+      "optional": "optional",
+      "description": "What it is for",
+      "descriptionPlaceholder": "For example: merit scholarship for this year",
+      "when": "When it is in effect",
+      "from": "In effect from",
+      "until": "Until",
+      "expires": "It has an end date",
+      "expiresHelp": "After this date it can no longer be applied.",
+      "preview": "Credit note",
+      "forStudent": "for {{name}}",
+      "noStudent": "Pick a student",
+      "consequence": "Once created, it can be applied to this student's unpaid invoices. No money changes hands.",
+      "create": "Create credit note",
+      "cancel": "Cancel",
+      "fix": "Fix the fields marked above.",
+      "created": "Credit note of {{amount}} created for {{name}}.",
+      "failed": "The credit note could not be created. Try again.",
+      "noAccount": "This student has no billing account at this school yet, so a credit note can't be created for them.",
+      "errors": {
+        "student": "Pick the student.",
+        "amount": "Enter an amount above zero.",
+        "amountMax": "At most {{amount}}.",
+        "description": "Say what it is for.",
+        "effectiveDate": "Pick the day it takes effect.",
+        "expiryDate": "Pick the end date.",
+        "expiryBefore": "The end date is before the day it takes effect."
+      }
+    }
   }
 }

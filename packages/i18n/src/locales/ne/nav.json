@@ -61,6 +61,7 @@
     "student-accounts": "विद्यार्थी खाताहरू",
     "payments": "भुक्तानीहरू",
     "agreements": "सम्झौताहरू",
+    "credit-notes": "क्रेडिट नोटहरू",
 
     "settings-home": "सिंहावलोकन",
     "my-account": "मेरो खाता",
@@ -134,6 +135,7 @@
   "breadcrumb": {
     "details": "विवरण",
     "agreements": "सम्झौताहरू",
+    "credit-notes": "क्रेडिट नोटहरू",
     "change": "सर्त बदल्नुहोस्",
     "create": "नयाँ",
     "edit": "सम्पादन",

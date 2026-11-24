@@ -2,14 +2,14 @@
  * Invoice-detail header: mono invoice number + status chip, student meta
  * row, and STATE-AWARE actions —
  *   draft:                     [Issue PRIMARY] [Invoice PDF] ⋯(Cancel draft)
- *   issued/partial/overdue:    [Send reminder] [Invoice PDF] [Record payment PRIMARY] ⋯(Adjust charge, Cancel invoice)
+ *   issued/partial/overdue:    [Send reminder] [Invoice PDF] [Record payment PRIMARY] ⋯(Adjust charge, Apply a credit note, Cancel invoice)
  *   paid/cancelled/written_off:[Invoice PDF]
  *
  * The PDF is never the primary action; `PdfAction` keeps it the same
  * secondary control in every state.
  */
 
-import { Check, Loader2, MinusCircle, Send, Wallet, XCircle } from 'lucide-react'
+import { Check, Loader2, MinusCircle, Send, TicketPercent, Wallet, XCircle } from 'lucide-react'
 import { Avatar, Button, PdfAction } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
@@ -29,6 +29,8 @@ export interface InvoiceDetailHeaderProps {
   onSendReminder: () => void
   /** Present only when the user may lower this invoice's charge (FIN-5.9). */
   onAdjustCharge?: () => void
+  /** Present only when the user may apply one of the student's credit notes to this invoice. */
+  onApplyCreditNote?: () => void
 }
 
 export function InvoiceDetailHeader({
@@ -40,6 +42,7 @@ export function InvoiceDetailHeader({
   onRecordPayment,
   onSendReminder,
   onAdjustCharge,
+  onApplyCreditNote,
 }: InvoiceDetailHeaderProps) {
   const { t } = useTranslation('payments')
   const downloadInvoice = useDownloadInvoicePdf()
@@ -59,6 +62,13 @@ export function InvoiceDetailHeader({
         label: t('invoiceDetail.actions.adjustCharge'),
         icon: <MinusCircle className="h-4 w-4" />,
         onClick: onAdjustCharge,
+      })
+    }
+    if (onApplyCreditNote) {
+      menuItems.push({
+        label: t('invoiceDetail.actions.applyCreditNote'),
+        icon: <TicketPercent className="h-4 w-4" />,
+        onClick: onApplyCreditNote,
       })
     }
     menuItems.push({
