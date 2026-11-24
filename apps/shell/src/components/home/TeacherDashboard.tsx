@@ -20,6 +20,7 @@ import { MySectionsCard } from './MySectionsCard'
 import { AttendanceBySectionCard } from './AttendanceBySectionCard'
 import { SectionErrorBoundary } from './SectionErrorBoundary'
 import {
+  useDistinctStudentCount,
   useHomeAcademicYear,
   useHomeTeacherSections,
   useSectionAttendanceItems,
@@ -63,21 +64,18 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
   const sectionAttendance = useSectionAttendanceItems(schoolId, academicYearId)
   const presentRate = useTodayAttendance(schoolId, academicYearId).rate
 
-  // Ticket 3.3: compute KPI values
-  const totalStudents = useMemo(
-    () => sections.reduce((sum, s) => sum + s.currentEnrollment, 0),
-    [sections],
-  )
+  const sectionIds = useMemo(() => sections.map((s) => s.sectionId), [sections])
+  const totalStudents = useDistinctStudentCount(schoolId, sectionIds)
 
-  // Compute today's attendance rate for teacher's sections from section attendance data
+  // Share of today's roll marked across the teacher's classrooms; null until someone is marked.
   const todayAttendanceRate = useMemo(() => {
     const items = sectionAttendance.sections
-    if (items.length === 0) return null
     const totalStudentCount = items.reduce((s, i) => s + (i.studentCount ?? 0), 0)
     const totalRecorded = items.reduce((s, i) => s + (i.recordedCount ?? 0), 0)
-    if (totalStudentCount === 0) return null
+    if (totalStudentCount === 0 || totalRecorded === 0) return null
     return (totalRecorded / totalStudentCount) * 100
   }, [sectionAttendance.sections])
+  const notTakenYet = !sectionAttendance.isLoading && sectionAttendance.sections.length > 0 && todayAttendanceRate == null
 
   const attendanceState: StatBandState =
     todayAttendanceRate == null
@@ -99,7 +97,7 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
     },
     {
       label: t('homeV2.teacher.totalStudents'),
-      value: isLoading ? '—' : totalStudents.toLocaleString(),
+      value: isLoading || totalStudents == null ? '—' : totalStudents.toLocaleString(),
       iconSignature: 'students',
       state: 'normal',
       sub: t('homeV2.teacher.acrossAllSections'),
@@ -118,7 +116,7 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
           value: '—',
           iconSignature: 'metric_attendance',
           state: 'normal',
-          sub: t('homeV2.teacher.completionRate'),
+          sub: notTakenYet ? t('homeV2.teacher.notTakenYet') : t('homeV2.teacher.completionRate'),
         },
   ]
 
@@ -157,7 +155,7 @@ export function TeacherDashboard({ schoolId }: TeacherDashboardProps) {
               span={6}
               link={{ label: t('homeV2.teacher.viewAll'), href: '/academics/classrooms' }}
             >
-              <MySectionsCard sections={sections} isLoading={isLoading} bare />
+              <MySectionsCard sections={sections} totalStudents={totalStudents} isLoading={isLoading} bare />
             </WidgetCard>
 
             <WidgetCard

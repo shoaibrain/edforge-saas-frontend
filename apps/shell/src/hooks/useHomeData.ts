@@ -9,7 +9,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isRefusal, retryTransient } from '@edforge/api-client/errors'
 import { useDashboardSummary } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { formatGatewayLabel, type DashboardSummary } from '@edforge/types'
@@ -24,6 +25,7 @@ import {
   getAttendanceTrend,
   getAttendanceOverview,
   getCurrentAcademicYear,
+  getSectionRoster,
   getTeacherSections,
   getYearClassrooms,
   type AcademicsOverviewResponse,
@@ -33,6 +35,7 @@ import {
   type DailyAttendanceSummary,
   type SectionCompletionItem,
   type TeacherSectionItem,
+  classroomName,
 } from '../services/home.service'
 import type { ActivityItem } from '../components/home/RecentActivityFeed'
 import type { SectionAttendanceItem } from '../components/home/AttendanceBySectionCard'
@@ -115,6 +118,8 @@ export const homeKeys = {
     [...homeKeys.all, 'attendance-overview', schoolId, yearId, date] as const,
   classrooms: (schoolId: string, yearId: string) =>
     [...homeKeys.all, 'classrooms', schoolId, yearId] as const,
+  roster: (schoolId: string, sectionId: string) =>
+    [...homeKeys.all, 'roster', schoolId, sectionId] as const,
 }
 
 // ============================================================================
@@ -155,7 +160,7 @@ export function useAcademicsSnapshot(
     enabled,
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay,
   })
 
@@ -167,7 +172,7 @@ export function useAcademicsSnapshot(
     enabled: enabled && dashboard.isError,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay,
   })
 
@@ -180,6 +185,8 @@ export function useAcademicsSnapshot(
     activeSections: dashboard.data?.activeSectionsCount ?? null,
     enrolledFailed: dashboard.isError && enrollment.isError,
     sectionsFailed: dashboard.isError,
+    enrolledRefused: isRefusal(dashboard.error) && isRefusal(enrollment.error),
+    sectionsRefused: isRefusal(dashboard.error),
     isLoading: dashboard.isLoading || enrollment.isLoading,
     refetch: dashboard.refetch,
   }
@@ -336,7 +343,7 @@ export function useHomeAttendanceTrend(
     }
   }, [chartData])
 
-  return { chartData, summary, isLoading: query.isLoading, isError: query.isError }
+  return { chartData, summary, isLoading: query.isLoading, isError: query.isError, isRefused: isRefusal(query.error) }
 }
 
 // ============================================================================
@@ -434,6 +441,28 @@ export function useHomeTeacherSections(
   }
 }
 
+/**
+ * How many different students sit in these classrooms: a student in two of
+ * them counts once. Null until every roster has been read.
+ */
+export function useDistinctStudentCount(schoolId: string | null, sectionIds: string[]): number | null {
+  return useQueries({
+    queries: sectionIds.map((sectionId) => ({
+      queryKey: homeKeys.roster(schoolId!, sectionId),
+      queryFn: () => getSectionRoster(sectionId, schoolId!),
+      enabled: !!schoolId,
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: retryTransient(2),
+      retryDelay,
+    })),
+    combine: (results) => {
+      if (results.some((r) => !r.data)) return null
+      return new Set(results.flatMap((r) => r.data!.students.map((st) => st.studentId))).size
+    },
+  })
+}
+
 // ============================================================================
 // HOOK: useClassroomsToday — today's attendance, per classroom
 // ============================================================================
@@ -449,7 +478,7 @@ function useAttendanceOverview(
     enabled: !!schoolId && !!academicYearId,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay,
   })
 }
@@ -464,7 +493,7 @@ function useYearClassrooms(
     enabled: !!schoolId && !!academicYearId,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay,
   })
 }
@@ -491,7 +520,7 @@ function useClassroomsToday(
 }
 
 export interface TodayAttendance {
-  status: 'loading' | 'failed' | 'no_school' | 'ready'
+  status: 'loading' | 'refused' | 'failed' | 'no_school' | 'ready'
   /** Classrooms whose whole roster is marked today. */
   taken: number
   /** Classrooms expected to take attendance today. */
@@ -520,8 +549,9 @@ export function useTodayAttendance(
   schoolId: string | null,
   academicYearId: string | undefined,
 ): TodayAttendance {
-  const { overview: { data, isError }, sections } = useClassroomsToday(schoolId, academicYearId)
+  const { overview: { data, error, isError }, sections } = useClassroomsToday(schoolId, academicYearId)
   const empty = { taken: 0, total: 0, rate: null }
+  if (isRefusal(error)) return { status: 'refused', ...empty }
   if (isError || data?.sectionCompletion?.unavailable) return { status: 'failed', ...empty }
   if (!data || !sections) return { status: 'loading', ...empty }
   if (data.isInstructionalDay === false) return { status: 'no_school', ...empty }
@@ -545,11 +575,10 @@ export function useSectionAttendanceItems(
 
   const items = useMemo<SectionAttendanceItem[]>(() => {
     if (sections) {
+      const byId = new Map((classrooms.data ?? []).map((c) => [c.sectionId, c]))
       return sections.map((s) => ({
         sectionId: s.sectionId,
-        name: s.courseName
-          ? `${s.sectionNumber} — ${s.courseName}`
-          : s.sectionNumber,
+        name: classroomName({ courseCode: null, ...s, sectionName: byId.get(s.sectionId)?.sectionName }),
         status: s.recordedCount > 0
           ? (s.recordedCount >= s.studentCount ? 'taken' as const : 'partial' as const)
           : 'pending' as const,
@@ -561,9 +590,7 @@ export function useSectionAttendanceItems(
     // The overview failed: the classrooms without today's status.
     return (overview.isError ? (classrooms.data ?? []) : []).slice(0, 8).map((s) => ({
       sectionId: s.sectionId,
-      name: s.courseName
-        ? `${s.sectionNumber} — ${s.courseName}`
-        : s.sectionNumber,
+      name: classroomName(s),
       status: 'pending' as const,
       studentCount: s.currentEnrollment,
       recordedCount: 0,

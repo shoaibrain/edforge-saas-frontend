@@ -109,7 +109,8 @@
       "aboveTarget": "+{{diff}}% above target",
       "belowThreshold": "Below threshold",
       "critical": "Critical",
-      "region": "Key metrics"
+      "region": "Key metrics",
+      "notForRole": "Not shown for your role"
     },
     "alerts": {
       "unableToLoad": "Unable to load alerts",
@@ -190,7 +191,8 @@
       "noSectionsAssigned": "No sections assigned",
       "contactAdmin": "Contact your administrator to be assigned to class sections.",
       "takeAttendance": "Take Attendance",
-      "enterGrades": "Enter Grades"
+      "enterGrades": "Enter Grades",
+      "notTakenYet": "Not taken yet"
     },
     "student": {
       "welcomeTitle": "Welcome to your portal",
