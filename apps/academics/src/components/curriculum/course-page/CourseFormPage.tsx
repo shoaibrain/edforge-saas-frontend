@@ -8,10 +8,12 @@
  * (GET /courses/code-availability) and, on edit, what the change touches
  * (GET /courses/:id/impact), which also locks grades whose students sit in
  * active classrooms. The grade picker says where the curriculum teaches the
- * subject (GET /grade-level-rules).
+ * subject (GET /grade-level-rules). While `acadStandards` is on, the extras
+ * step also picks the standards the course covers from the catalogue.
  */
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useAcadFlag } from '@edforge/abac'
 import {
   FormProvider,
   SelectField,
@@ -72,11 +74,12 @@ import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { CourseResponseDto, CreateCourseDto, UpdateCourseDto } from '../../../services/academics.service'
-import type { CourseRuleIssue, GradeSectionCount } from '../../../types/wave1'
+import type { CourseRuleIssue, CourseStandardIds, GradeSectionCount } from '../../../types/wave1'
 import { SubjectChip } from '../SubjectChip'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { MaterialsList, ObjectivesInput } from './CourseExtras'
 import { CourseImpactNote, CurriculumPlacement, RuleIssues } from './CourseRuleNotes'
+import { CourseStandardsPicker } from './CourseStandardsPicker'
 import { useCourseServerChecks } from './useCourseServerChecks'
 
 type CourseType = CourseFormData['courseType']
@@ -153,6 +156,9 @@ function errorItems(errors: UseFormReturn<CourseFormData>['formState']['errors']
 
 const cleanText = (value: string | undefined) => (value && value.trim() ? value.trim() : undefined)
 
+const NO_IDS: readonly string[] = []
+const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id))
+
 export function CourseFormPage({ mode, course }: CourseFormPageProps) {
   const { t } = useAcademicsI18n()
   const tp = useCallback(
@@ -168,6 +174,10 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
   const updateMutation = useUpdateCourse()
   const saving = createMutation.isPending || updateMutation.isPending
   const [showDiscard, setShowDiscard] = useState(false)
+  const pickStandards = useAcadFlag('acadStandards')
+  const storedStandardIds = (course as (CourseResponseDto & CourseStandardIds) | undefined)?.learningStandardIds ?? NO_IDS
+  const [standardIds, setStandardIds] = useState<string[]>([...storedStandardIds])
+  const standardsChanged = !sameIds(standardIds, storedStandardIds)
 
   const curriculumDefault = useMemo(() => {
     if (!archetype) return undefined
@@ -351,7 +361,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
       ? navigate({ to: '/curriculum/$courseId', params: { courseId: course.courseId }, search: { tab: undefined } })
       : navigate({ to: '/curriculum', search: { tab: 'courses' } })
 
-  const cancel = () => (isDirty ? setShowDiscard(true) : goBack())
+  const cancel = () => (isDirty || standardsChanged ? setShowDiscard(true) : goBack())
 
   const onValid = async (data: CourseFormData) => {
     const subject = deriveSubjectAreaFromAcademicSubject(data.academicSubject)
@@ -375,9 +385,10 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
       curriculumRef: data.curriculumRef,
       stateSubjectCode: cleanText(data.stateSubjectCode),
       textbooks: textbooks.length > 0 ? textbooks : undefined,
+      ...(pickStandards && standardsChanged && { learningStandardIds: standardIds }),
     }
     if (mode === 'create') {
-      const payload: CreateCourseDto = { ...shared, schoolId, courseCode: data.courseCode.trim() }
+      const payload: CreateCourseDto & CourseStandardIds = { ...shared, schoolId, courseCode: data.courseCode.trim() }
       try {
         const created = await createMutation.mutateAsync(payload)
         navigate({ to: '/curriculum/$courseId', params: { courseId: created.courseId }, search: { tab: undefined } })
@@ -387,7 +398,7 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
       return
     }
     if (!course) return
-    const payload: UpdateCourseDto = shared
+    const payload: UpdateCourseDto & CourseStandardIds = shared
     try {
       await updateMutation.mutateAsync({ courseId: course.courseId, schoolId: schoolId || course.schoolId, data: payload })
       goBack()
@@ -712,6 +723,9 @@ export function CourseFormPage({ mode, course }: CourseFormPageProps) {
                 <TextField name="stateSubjectCode" label={tp('fields.stateCode')} helperText={tp('fields.stateCodeHelp')} />
               </div>
               <MaterialsList />
+              {pickStandards && (
+                <CourseStandardsPicker schoolId={schoolId} grades={values.gradeLevels ?? []} value={standardIds} onChange={setStandardIds} t={t} />
+              )}
             </FormStep>
           </GuidedFormLayout>
         </form>

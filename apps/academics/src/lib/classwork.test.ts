@@ -6,6 +6,10 @@ import {
   formFromItem,
   markProgress,
   moveWithin,
+  scheduleChange,
+  scheduleInstant,
+  scheduleParts,
+  scheduleProblem,
   streamLook,
   typeCounts,
   updatePayload,
@@ -101,5 +105,34 @@ describe('moving and saving', () => {
     const f = { ...formFromItem(scheduled), description: '', dueDate: '', possiblePoints: '', topicId: '' }
     expect(updatePayload(scheduled, f)).toEqual({ description: '', topicId: null, dueDate: null, possiblePoints: null })
     expect(updatePayload(scheduled, formFromItem(scheduled), 'published')).toEqual({ status: 'published' })
+  })
+})
+
+describe('publish time', () => {
+  it('reads a day and time on the school clock as the UTC instant, and back', () => {
+    expect(scheduleInstant('2026-12-01', '08:00', 'Asia/Kathmandu')).toBe('2026-12-01T02:15:00.000Z')
+    expect(scheduleParts('2026-12-01T02:15:00.000Z', 'Asia/Kathmandu')).toEqual({ day: '2026-12-01', time: '08:00' })
+    expect(scheduleInstant('2026-12-01', '00:10', 'Asia/Kathmandu')).toBe('2026-11-30T18:25:00.000Z')
+    expect(scheduleParts('2026-11-30T18:25:00.000Z', 'Asia/Kathmandu')).toEqual({ day: '2026-12-01', time: '00:10' })
+  })
+
+  it('follows a zone with daylight saving', () => {
+    expect(scheduleInstant('2026-07-01', '09:00', 'America/New_York')).toBe('2026-07-01T13:00:00.000Z')
+    expect(scheduleInstant('2026-12-01', '09:00', 'America/New_York')).toBe('2026-12-01T14:00:00.000Z')
+  })
+
+  it('needs both parts and a time after now', () => {
+    const now = new Date('2026-12-01T02:00:00.000Z')
+    expect(scheduleProblem('', '08:00', 'Asia/Kathmandu', now)).toBe('missing')
+    expect(scheduleProblem('2026-12-01', '', 'Asia/Kathmandu', now)).toBe('missing')
+    expect(scheduleProblem('2026-12-01', '07:45', 'Asia/Kathmandu', now)).toBe('past')
+    expect(scheduleProblem('2026-12-01', '08:00', 'Asia/Kathmandu', now)).toBeNull()
+  })
+
+  it('sends a new time, null to unschedule, or nothing', () => {
+    expect(scheduleChange(undefined, '2026-12-01T02:15:00.000Z')).toEqual({ scheduledAt: '2026-12-01T02:15:00.000Z' })
+    expect(scheduleChange('2026-12-01T02:15:00.000Z', '2026-12-01T02:15:00.000Z')).toEqual({})
+    expect(scheduleChange('2026-12-01T02:15:00.000Z', null)).toEqual({ scheduledAt: null })
+    expect(scheduleChange(undefined, null)).toEqual({})
   })
 })

@@ -26,7 +26,8 @@
     "profile": "Profile",
     "enrollment": "Enrollment",
     "family": "Family",
-    "demographics": "Demographics"
+    "demographics": "Demographics",
+    "documents": "Documents"
   },
   "error": {
     "failedToLoad": "Failed to Load Profile",
@@ -1109,6 +1110,17 @@
         "classrooms_other": "{{count}} active classrooms",
         "exams": "{{count}} exam",
         "exams_other": "{{count}} exams"
+      },
+      "standards": {
+        "label": "Standards this course covers",
+        "help": "From the school's catalogue, for the course's grades.",
+        "failed": "Couldn't load the catalogue. Reload to pick standards.",
+        "placeholder": "Search code or text",
+        "empty": "No standard matches.",
+        "noCatalogue": "The catalogue is empty. Import the framework on the Standards tab first.",
+        "none": "No standards picked.",
+        "remove": "Remove {{code}}",
+        "unknown": "Not in the catalogue"
       }
     }
   },
@@ -2697,7 +2709,7 @@
       "questionHeading": "Question",
       "noInstructions": "No instructions.",
       "moveTo": "Move to topic",
-      "scheduledNote": "Scheduled items keep their schedule when edited. Changing the time waits on the backend.",
+      "scheduledNote": "Scheduled items keep their schedule when edited.",
       "edit": "Edit",
       "publish": "Publish",
       "unpublish": "Unpublish",
@@ -2730,7 +2742,6 @@
         "instructionsPlaceholder": "What students should do, and how it will be marked",
         "newTopicOption": "New topic…",
         "pointsError": "Enter points from 0 to 10,000",
-        "attachmentsWaiting": "Adding files and links waits on the backend",
         "recordMarks": "Record marks for this",
         "recordMarksHelp": "Adds an empty column to {{term}} in Progress, linked to this item.",
         "recordMarksOff": "Needs points, a current term and a teacher of record.",
@@ -2740,8 +2751,6 @@
         "yourTitle": "Your title",
         "visibilityHelp": "Draft: only teachers see it. Publish: students see it now.",
         "saveDraft": "Save as draft",
-        "schedule": "Schedule…",
-        "scheduleWaiting": "Scheduling waits on the backend",
         "saveChanges": "Save changes",
         "saveAndPublish": "Save and publish",
         "published": "Published {{name}}",
@@ -2750,6 +2759,22 @@
         "saveFailed": "Couldn't save: {{reason}}",
         "linkFailed": "Saved, but the marks column couldn't be added: {{reason}}",
         "leaveBody": "What you typed here will be lost."
+      },
+      "schedule": {
+        "heading": "When students see it",
+        "later": "Publish later",
+        "laterHelp": "Students see it at this time, within five minutes.",
+        "day": "Publish on",
+        "time": "At",
+        "problem": {
+          "missing": "Pick a day and a time.",
+          "past": "Pick a time later than now."
+        },
+        "visibility": "Scheduled: only teachers see it until the publish time.",
+        "action": "Schedule",
+        "scheduled": "Scheduled {{name}} for {{when}}",
+        "at": "{{date}} at {{time}}",
+        "publishes": "Publishes"
       }
     },
     "ov": {
@@ -4013,7 +4038,6 @@
       "makeInactive": "Make inactive",
       "clear": "Clear",
       "closeQuickLook": "Close quick look",
-      "soon": "Soon",
       "ql": {
         "offered": "Offered this year",
         "openClassroom": "Open a classroom for this course",
@@ -4026,7 +4050,12 @@
         "needs": "Needs first",
         "notSet": "Not set",
         "standards": "Standards",
-        "standardsBody": "Learning outcomes this course covers, from the school's curriculum framework.",
+        "standardsListed": "{{count}} standard from the catalogue",
+        "standardsListed_other": "{{count}} standards from the catalogue",
+        "standardsCopied": "{{count}} copied as text",
+        "standardsCopied_other": "{{count}} copied as text",
+        "standardsNone": "No standards yet.",
+        "openStandards": "See standards",
         "description": "Description",
         "openCourse": "Open course",
         "edit": "Edit",
@@ -4105,38 +4134,202 @@
         "missingHint": "Add a course for it, or note why the grade does not take it."
       },
       "standards": {
-        "title": "Standards come next",
-        "body": "Import your school's curriculum framework to see the learning outcomes for each subject and grade, which outcomes each course plans to cover, and which ones classwork and exams have checked this year.",
-        "import": "Import a framework",
-        "previewLabel": "What this tab will show",
-        "preview": {
-          "outcomes": {
-            "title": "Learning outcomes",
-            "body": "Every outcome in the framework, grouped by subject, grade and strand, with its code."
-          },
-          "aligned": {
-            "title": "Aligned",
-            "body": "The share of outcomes a course plans to cover, and outcomes no course covers yet. Alignment is the plan."
-          },
-          "assessed": {
-            "title": "Assessed this year",
-            "body": "The share of outcomes an assessment has checked, from classwork and exams tagged with outcomes. Assessment is the evidence."
+        "loading": "Loading standards…",
+        "failedTitle": "Couldn't load the standards.",
+        "failedBody": "Check the connection and try again.",
+        "tryAgain": "Try again",
+        "heroLabel": "Standards at a glance",
+        "frameworkName": "{{title}} ({{version}})",
+        "frameworkCount": "{{count}} framework",
+        "frameworkCount_other": "{{count}} frameworks",
+        "lastImport": "Last import {{date}}",
+        "neverImported": "No import yet",
+        "hero": {
+          "outcomes": "Learning outcomes",
+          "outcomesUnit": "in {{count}} subject",
+          "outcomesUnit_other": "in {{count}} subjects",
+          "competencies": "Under {{count}} competency",
+          "competencies_other": "Under {{count}} competencies",
+          "aligned": "Aligned",
+          "ofTotal": "{{n}} of {{total}}",
+          "alignedUnit": "outcomes a course plans to cover",
+          "alignedBar": "{{aligned}} aligned, {{rest}} not aligned",
+          "coursesAligned": "{{count}} course lists standards",
+          "coursesAligned_other": "{{count}} courses list standards",
+          "byCourse": "See by course",
+          "assessed": "Assessed this year",
+          "assessedUnit": "aligned outcomes checked in {{year}}",
+          "assessedUnitNoYear": "aligned outcomes checked this year",
+          "assessedBar": "{{assessed}} assessed, {{rest}} not yet",
+          "assessedCaption": "From published classwork and exam papers tagged with outcomes.",
+          "coverage": {
+            "loading": "Working out coverage…",
+            "failed": "Couldn't load coverage.",
+            "staffOnly": "Coverage is shown to school staff.",
+            "noYear": "Set up the school year to see coverage."
           }
         },
-        "howTitle": "How it will work",
-        "how": {
-          "import": {
-            "title": "Import the framework.",
-            "body": "Competencies and grade outcomes come in from a file, versioned, so a revised framework does not overwrite last year's."
+        "searchLabel": "Search standards",
+        "searchPlaceholder": "Search code or text",
+        "framework": "Framework",
+        "allFrameworks": "All frameworks",
+        "subject": "Subject",
+        "allSubjects": "All subjects",
+        "grade": "Grade",
+        "allGrades": "All grades",
+        "viewLabel": "View",
+        "view": {
+          "standards": "Standards",
+          "courses": "By course"
+        },
+        "previewImport": "Preview import",
+        "importStandards": "Import standards",
+        "addFramework": "Add framework",
+        "showingAll": "{{count}} standard",
+        "showingAll_other": "{{count}} standards",
+        "showingSome": "Showing {{shown}} of {{total}} standards",
+        "showAll": "Show all",
+        "noMatch": "No standard matches. Try another word or clear the filters.",
+        "noSubject": "No subject",
+        "treeLabel": "{{subject}} standards",
+        "category": {
+          "competency": "Competency",
+          "outcome": "Outcome"
+        },
+        "state": {
+          "assessed": "Assessed",
+          "aligned": "Aligned",
+          "notAligned": "Not aligned"
+        },
+        "outcomesAligned": "{{aligned}} of {{count}} outcomes aligned",
+        "empty": {
+          "title": "No framework yet",
+          "bodyOff": "Standards come in from your curriculum framework. Adding one is not turned on for this school yet.",
+          "bodyOn": "Add your curriculum framework, then import its standards from a file."
+        },
+        "noStandards": {
+          "title": "No standards in this framework yet",
+          "body": "Import them from a CSV file: one row per standard, with its code and text."
+        },
+        "copied": {
+          "title": "{{count}} course lists standards as copied text",
+          "title_other": "{{count}} courses list standards as copied text",
+          "body": "Coverage counts only standards from the catalogue. Preview which ones match and can move.",
+          "preview": "Preview the move"
+        },
+        "courses": {
+          "label": "Courses and their standards",
+          "searchPlaceholder": "Search course or standard code",
+          "standardsCount": "{{count}} standard",
+          "standardsCount_other": "{{count}} standards",
+          "gradeLine": "Outcomes: {{aligned}} planned, {{assessed}} assessed",
+          "gradeBar": "{{assessed}} of {{aligned}} outcomes assessed",
+          "listOf": "Standards of {{name}}",
+          "missing": "{{count}} standard is no longer in the catalogue.",
+          "missing_other": "{{count}} standards are no longer in the catalogue.",
+          "without": "{{count}} active course lists no standards yet.",
+          "without_other": "{{count}} active courses list no standards yet.",
+          "noMatch": "No course matches.",
+          "emptyTitle": "No course lists standards yet",
+          "emptyBodyOff": "Courses pick standards from the catalogue once standards are turned on for this school.",
+          "emptyBodyOn": "Pick a course's standards on its form, in the last step."
+        },
+        "import": {
+          "title": "Import standards",
+          "previewTitle": "Preview import",
+          "body": "Bring a framework's standards in from a CSV file. A code already in the framework is updated, not added twice.",
+          "framework": "Framework",
+          "frameworkPlaceholder": "Choose a framework",
+          "file": "File",
+          "noFile": "No file chosen",
+          "chooseFile": "Choose a CSV file",
+          "chooseAnother": "Choose another file",
+          "reading": "Reading…",
+          "columns": "Columns: code and description; optional subject, grades (separate with ;), parentCode and category (competency or outcome). Up to {{max}} rows.",
+          "tooBig": "This file is too large. Split it into smaller files.",
+          "unreadable": "Couldn't read this file.",
+          "cancel": "Cancel",
+          "preview": "Preview import",
+          "planTitle": "What the import does",
+          "summary": "{{file}} into {{framework}}",
+          "loading": "Working out what changes…",
+          "failed": "Couldn't preview the import.",
+          "retry": "Try again",
+          "created": "{{count}} new standard",
+          "created_other": "{{count}} new standards",
+          "updated": "{{count}} standard changes",
+          "updated_other": "{{count}} standards change",
+          "unchanged": "{{count}} standard stays the same",
+          "unchanged_other": "{{count}} standards stay the same",
+          "notInFile": "{{count}} standard of the framework is not in the file and is kept",
+          "notInFile_other": "{{count}} standards of the framework are not in the file and are kept",
+          "empty": "The file has no standards.",
+          "error": {
+            "invalid_row": "Row {{row}}: {{field}} is missing or not allowed.",
+            "invalid_rowNoField": "Row {{row}} can't be read.",
+            "duplicate_code": "Row {{row}}: this code is on another row too.",
+            "parent_not_found": "Row {{row}}: no standard has the parent code.",
+            "parent_cycle": "Row {{row}}: its parents lead back to it.",
+            "too_many_rows": "The file has more than {{max}} rows.",
+            "csv_unreadable": "The file needs a header row with code and description columns, and every quoted field closed."
           },
-          "align": {
-            "title": "Align courses.",
-            "body": "Each course lists the outcomes it covers; the catalog and grade map show the gaps."
-          },
-          "tag": {
-            "title": "Tag assessments.",
-            "body": "Teachers pick outcomes when they create classwork or an exam; tagged ones count as assessed."
-          }
+          "moreErrors": "{{count}} more row can't be imported",
+          "moreErrors_other": "{{count}} more rows can't be imported",
+          "fixRows": "Nothing is imported while a row is wrong. Fix the file and choose it again.",
+          "off": "Importing is not turned on for this school yet. This preview shows what it would do; nothing has changed.",
+          "apply": "Import standards",
+          "done": "Standards imported: {{created}} new, {{updated}} changed."
+        },
+        "move": {
+          "title": "Move course standards to the catalogue",
+          "body": "A copied standard whose code matches one standard in the catalogue moves to it; the rest stay as text.",
+          "planTitle": "What moves",
+          "summary": "{{count}} course with copied standards",
+          "summary_other": "{{count}} courses with copied standards",
+          "loading": "Matching course standards…",
+          "failed": "Couldn't preview the move.",
+          "retry": "Try again",
+          "matched": "{{count}} standard matches the catalogue and moves",
+          "matched_other": "{{count}} standards match the catalogue and move",
+          "notFound": "{{count}} matches no standard and stays as text",
+          "notFound_other": "{{count}} match no standard and stay as text",
+          "ambiguous": "{{count}} matches more than one standard and stays as text",
+          "ambiguous_other": "{{count}} match more than one standard and stay as text",
+          "course": "{{code}}: {{moves}} move, {{stays}} stay",
+          "stays": "Stays as text: {{codes}}",
+          "empty": "No course lists copied standards.",
+          "off": "Moving is not turned on for this school yet. This preview shows what would move; nothing has changed.",
+          "apply": "Move standards",
+          "close": "Close",
+          "done": "{{count}} course now uses catalogue standards.",
+          "done_other": "{{count}} courses now use catalogue standards."
+        },
+        "newFramework": {
+          "title": "Add framework",
+          "body": "One version of a published curriculum framework. A revised framework is added as a new version, so last year's stays as it was.",
+          "name": "Name",
+          "namePlaceholder": "e.g. National Curriculum Framework",
+          "version": "Version",
+          "versionPlaceholder": "e.g. 2076",
+          "publisher": "Publisher",
+          "year": "Year published",
+          "optional": "optional",
+          "required": "Enter this to add the framework.",
+          "yearInvalid": "Enter a year between 1900 and 2200.",
+          "cancel": "Cancel",
+          "save": "Add framework",
+          "done": "{{name}} added. Import its standards next."
+        },
+        "refusal": {
+          "disabled": "Standards are not turned on for this school yet, so nothing was saved.",
+          "copied": "This school picks course standards from the catalogue now, so copied standards can't be saved. Move them from the Standards tab.",
+          "unknown": "One of the standards is no longer in the school's catalogue. Reload and pick again.",
+          "frameworkExists": "This framework version is already added.",
+          "frameworkMissing": "This framework is no longer at the school. Reload and choose again.",
+          "importInvalid": "Some rows can't be imported, so nothing was written. Preview the file to see which.",
+          "importConflict": "The framework changed during the import. Import the file again; rows already written are kept.",
+          "courseChanged": "A course changed while moving. Preview again; courses already moved are kept.",
+          "staffOnly": "School-wide figures are shown to school staff."
         }
       },
       "makeActive": "Make active",
@@ -4410,6 +4603,12 @@
           "transfer_out": "Transfer out",
           "withdraw": "Withdraw"
         },
+        "tc": {
+          "title": "Transfer certificate (optional)",
+          "body": "Give the number of the certificate the school issues. It goes on this enrollment.",
+          "number": "Certificate number",
+          "issued": "Issued on"
+        },
         "unknownReason": "This reason for leaving is not accepted. Pick one of the reasons shown and try again.",
         "failed": "Could not save. Check your connection and try again."
       },
@@ -4477,7 +4676,9 @@
         "finish": "Finish admission",
         "remove": "Remove record",
         "removeTitle": "Remove {{name}}?",
-        "removeBody": "Use this for test or mistaken records. The record is marked inactive and leaves the roster and reports."
+        "removeBody": "Use this for test or mistaken records. The record is marked inactive and leaves the roster and reports.",
+        "certificate": "Transfer certificate {{number}}, issued {{date}}",
+        "certificateNoDate": "Transfer certificate {{number}}"
       },
       "add": {
         "title": "Add student",
@@ -4664,7 +4865,13 @@
         "admitAnyway": "Admit as a new child",
         "share": "Same people as {{sibling}}'s guardians",
         "shareSub": "They are linked as one person, so a change to their phone or email reaches both children.",
-        "shareFailed": "The student was admitted, but the guardians couldn't be linked with the sibling's."
+        "shareFailed": "The student was admitted, but the guardians couldn't be linked with the sibling's.",
+        "change": "Change",
+        "choosePhoto": "Choose the photo",
+        "chooseBirth": "Choose the birth certificate",
+        "chooseTc": "Choose the transfer certificate",
+        "docsChosen": "Chosen documents",
+        "docOnAdmit": "Uploads once admitted"
       },
       "welcome": {
         "title": "Welcome, {{name}}!",
@@ -4679,7 +4886,9 @@
         "profileSub": "Documents, health and more",
         "sibling": "Add a brother or sister",
         "siblingSub": "Starts with this family chosen",
-        "another": "Add another student"
+        "another": "Add another student",
+        "documents": "Documents",
+        "documentsLater": "You can add a document again from the student's profile, under Documents."
       },
       "families": {
         "tab": "Families",
@@ -5190,6 +5399,47 @@
         "showing": "Showing {{count}} guardian",
         "showing_other": "Showing all {{count}} guardians"
       },
+      "documents": {
+        "heading": "Documents",
+        "body": "The photo, birth certificate, transfer certificate and other papers. Only school staff can open them.",
+        "add": "Add document",
+        "addTitle": "Add a document",
+        "addBody": "The file uploads now and appears in the list once it has been checked.",
+        "kind": "Document",
+        "type": {
+          "photo": "Photo",
+          "birth_certificate": "Birth certificate",
+          "transfer_certificate": "Transfer certificate",
+          "other": "Other document"
+        },
+        "number": "Certificate number (optional)",
+        "numberHelp": "As printed on the certificate.",
+        "title": "What it is (optional)",
+        "file": "File",
+        "photoTypes": "A PNG, JPEG or WebP image up to 20 MB",
+        "fileTypes": "A PDF or an image up to 20 MB",
+        "choose": "Choose file",
+        "chooseAnother": "Choose another",
+        "uploads": "Chosen file",
+        "readyToUpload": "Ready to upload",
+        "upload": "Upload",
+        "cancel": "Cancel",
+        "added": "{{type}} added",
+        "failedTitle": "Couldn't load the documents",
+        "failedBody": "Try again in a moment.",
+        "emptyTitle": "No documents yet",
+        "emptyBody": "Add the photo, birth certificate or transfer certificate when you have them.",
+        "emptyReadBody": "Documents the school adds appear here.",
+        "numbered": "No. {{number}}",
+        "uploadedOn": "Added {{date}}",
+        "download": "Download",
+        "downloadNamed": "Download {{name}}",
+        "removeNamed": "Remove {{name}}",
+        "removeTitle": "Remove {{name}}?",
+        "removeBody": "It leaves the student's documents. The school's stored copy is kept.",
+        "remove": "Remove",
+        "keep": "Keep"
+      },
       "testRecord": {
         "badge": "Test record",
         "mark": "Mark as a test record",
@@ -5205,6 +5455,72 @@
         "marked": "{{name}} is a test record now. It's left out of counts.",
         "unmarked": "{{name}} counts again."
       }
+    }
+  },
+  "content": {
+    "refusal": {
+      "documentsOff": "Student documents are not turned on for this school yet.",
+      "attachmentsOff": "Classwork files are not turned on for this school yet.",
+      "scheduleOff": "Scheduled publishing is not turned on for this school yet. Save it as a draft or publish it now.",
+      "certificateOff": "Transfer certificates are not turned on for this school yet. Leave the certificate number empty to continue.",
+      "studentOutOfScope": "This student is not in your classes or school, so you can't change their documents.",
+      "sectionOutOfScope": "This classroom is outside your access.",
+      "notUploaded": "The file did not finish uploading. Try again.",
+      "mismatch": "The file that arrived is not the one you chose. Try again.",
+      "documentGone": "This document was removed meanwhile.",
+      "attachmentGone": "This file was already removed.",
+      "itemGone": "This classwork item was removed meanwhile.",
+      "changed": "It changed meanwhile. Refresh and try again.",
+      "full": "An item holds up to {{max}} files.",
+      "sectionClosed": "This classroom is closed, so its classwork can't change.",
+      "termFinalized": "This term is finalized, so its classwork can't change.",
+      "schedulePast": "Pick a publish time later than now.",
+      "scheduleRequired": "A scheduled item needs a publish time.",
+      "scheduleStatus": "A scheduled item can't also be a draft or published. Turn off Publish later, or save it as scheduled.",
+      "certificateTaken": "Another student at this school holds this transfer certificate number.",
+      "storage": "The file did not reach storage. Check the connection and try again.",
+      "failed": "Couldn't save. Try again."
+    },
+    "problem": {
+      "empty": "This file is empty.",
+      "type": "This kind of file can't be added. Use {{allowed}}.",
+      "size": "This file is larger than {{max}} MB."
+    },
+    "upload": {
+      "preparing": "Getting ready…",
+      "uploading": "Uploading {{percent}}%",
+      "confirming": "Checking…",
+      "waiting": "Waiting",
+      "done": "Uploaded",
+      "failed": "Didn't upload",
+      "rejected": "Can't be added",
+      "retry": "Try again",
+      "remove": "Remove {{name}}",
+      "progress": "Uploading {{name}}"
+    },
+    "files": {
+      "heading": "Files",
+      "add": "Add files",
+      "choose": "Choose files",
+      "none": "No files.",
+      "failedToLoad": "Couldn't load the files.",
+      "uploads": "Files going up",
+      "limits": "Up to {{max}} files, {{size}} MB each: PDF, Word, Excel, PowerPoint, text or images.",
+      "allowed": "PDF, Word, Excel, PowerPoint, text or an image",
+      "onSave": "Uploads when you save",
+      "someFailed": "{{count}} file didn't upload. Add it again from the item.",
+      "someFailed_other": "{{count}} files didn't upload. Add them again from the item.",
+      "link": "Link",
+      "file": "File",
+      "get": "Download",
+      "open": "Open",
+      "download": "Download {{name}}",
+      "openLink": "Open {{name}}",
+      "removeNamed": "Remove {{name}}",
+      "removeTitle": "Remove {{name}}?",
+      "removeBody": "Students and teachers will no longer see it on this item.",
+      "remove": "Remove",
+      "keep": "Keep"
     }
   }
 }

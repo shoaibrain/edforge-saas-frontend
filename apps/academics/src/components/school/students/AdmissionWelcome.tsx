@@ -1,12 +1,14 @@
 /**
  * What Add student shows once a student is admitted: who they are, what was
- * made (student, this year's enrollment, family link), and the next steps a
- * front office usually takes.
+ * made (student, this year's enrollment, family link), the documents chosen
+ * on the form as they upload, and the next steps a front office usually takes.
  */
 import { Link } from '@tanstack/react-router'
 import { Check, LayoutGrid, Plus, User, Users } from 'lucide-react'
 import { Button } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
+import { UploadList } from '../../common/UploadList'
+import type { QueuedUpload } from '../../../hooks/useUploadQueue'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -23,7 +25,21 @@ export interface AdmittedStudent {
 
 const NEXT = 'flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm no-underline'
 
-export function AdmissionWelcome({ student, t, onAnother, onSibling }: { student: AdmittedStudent; t: Translate; onAnother: () => void; onSibling: () => void }) {
+export function AdmissionWelcome({
+  student,
+  t,
+  documents = [],
+  onRetryDocument,
+  onAnother,
+  onSibling,
+}: {
+  student: AdmittedStudent
+  t: Translate
+  documents?: readonly QueuedUpload[]
+  onRetryDocument?: (document: QueuedUpload) => void
+  onAnother: () => void
+  onSibling: () => void
+}) {
   const first = student.name.split(' ')[0]
   return (
     <div className="min-h-full bg-[rgb(var(--background-primary))] px-6 py-10">
@@ -51,6 +67,16 @@ export function AdmissionWelcome({ student, t, onAnother, onSibling }: { student
             <li className="flex items-center gap-2.5 text-[rgb(var(--text-secondary))]"><span className="grid h-4 w-4 place-items-center rounded-full bg-[rgb(var(--crayon-blue-soft))] text-2xs font-bold text-[rgb(var(--crayon-blue-ink))]" aria-hidden="true">i</span>{t('school.students.welcome.noReporting')}</li>
           )}
         </ul>
+
+        {documents.length > 0 && (
+          <section aria-labelledby="welcome-docs-h" aria-live="off" className="flex flex-col gap-2 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-4">
+            <h2 id="welcome-docs-h" className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('school.students.welcome.documents')}</h2>
+            <UploadList items={documents} label={t('school.students.welcome.documents')} t={t} onRetry={onRetryDocument} />
+            {documents.some((d) => d.status === 'failed' || d.status === 'rejected') && (
+              <p className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.welcome.documentsLater')}</p>
+            )}
+          </section>
+        )}
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <Link to="/classrooms" search={{ grade: student.grade } as never} className={`${NEXT} bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]`}>

@@ -178,6 +178,7 @@ import type {
   StudentMergeResult,
   StudentTestRecordBody,
   StudentWave1,
+  TransferCertificate,
   UpdateAssessmentBody,
   UpdateCourseBody,
   UpdateSectionBody,
@@ -1682,6 +1683,8 @@ export interface WithdrawStudentParams {
   lastDayAttended?: string
   exitCode?: string
   exitWithdrawTypeDescriptor?: string
+  /** 409 TRANSFER_CERTIFICATE_DISABLED while `acadTransferCertificate` is off. */
+  transferCertificate?: TransferCertificate
 }
 
 /**
@@ -1694,6 +1697,7 @@ export interface TransferStudentParams {
   notes?: string
   newGradeLevel?: string
   sendRecords?: boolean
+  transferCertificate?: TransferCertificate
 }
 
 /**

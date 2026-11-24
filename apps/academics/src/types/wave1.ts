@@ -922,3 +922,253 @@ export interface ChronicAbsencePage {
   lastEvaluatedKey?: string
   partial?: true
 }
+
+// ---------------------------------------------------------------------------
+// Learning standards (learning-standard.schema): frameworks, their standards,
+// coverage, the framework import and the course standards move. Reads and dry
+// runs are always served; every write waits for `acadStandards`.
+// ---------------------------------------------------------------------------
+
+export interface ContentStandardImport {
+  importVersion: number
+  importedAt: string
+  importedBy: string
+  rows: number
+  created: number
+  updated: number
+  unchanged: number
+}
+
+/** A published framework, one version of it, held by the school. */
+export interface ContentStandard {
+  contentStandardId: string
+  schoolId: string
+  title: string
+  version: string
+  publisher?: string
+  publicationYear?: number
+  beginDate?: string
+  endDate?: string
+  lastImport?: ContentStandardImport
+  createdAt: string
+  updatedAt: string
+  updatedBy: string
+}
+
+export interface ContentStandardList {
+  items: ContentStandard[]
+}
+
+/** Title and version name the framework; the same pair again is CONTENT_STANDARD_EXISTS. */
+export interface CreateContentStandardBody {
+  title: string
+  version: string
+  publisher?: string
+  publicationYear?: number
+}
+
+export type LearningStandardCategory = 'competency' | 'outcome'
+
+/** `gradeLevels` are the school's own labels; a standard with no child is an outcome. */
+export interface LearningStandard {
+  learningStandardId: string
+  contentStandardId: string
+  schoolId: string
+  learningStandardItemCode: string
+  description: string
+  academicSubjectDescriptor?: string
+  gradeLevels: string[]
+  parentLearningStandardId?: string
+  learningStandardCategory?: LearningStandardCategory
+  createdAt: string
+  updatedAt: string
+  updatedBy: string
+}
+
+/** Every standard of the school, sorted by code; not paged. */
+export interface LearningStandardList {
+  items: LearningStandard[]
+}
+
+/** Per active course with standards and per grade: outcomes it plans to cover, and those this year's classwork and exams checked. */
+export interface StandardsCoverageRow {
+  courseId: string
+  courseCode: string
+  courseName: string
+  gradeLevel: string
+  aligned: number
+  assessed: number
+  alignedOutcomeIds: string[]
+  assessedOutcomeIds: string[]
+  evidence: { classworkItems: number; examPapers: number }
+}
+
+export interface StandardsCoverageResponse {
+  schoolId: string
+  academicYearId: string
+  courses: StandardsCoverageRow[]
+}
+
+/** At most this many rows in one framework import. */
+export const LEARNING_STANDARD_IMPORT_MAX_ROWS = 2000
+
+export type LearningStandardImportErrorCode = 'invalid_row' | 'duplicate_code' | 'parent_not_found' | 'parent_cycle' | 'too_many_rows' | 'csv_unreadable'
+
+export interface LearningStandardImportBody {
+  format: 'csv'
+  csv: string
+  dryRun?: boolean
+}
+
+export interface LearningStandardImportResult {
+  contentStandardId: string
+  dryRun: boolean
+  importVersion: number
+  rows: number
+  created: number
+  updated: number
+  unchanged: number
+  /** The framework's standards the file does not mention; kept. */
+  notInFile: number
+  items: Array<{ learningStandardItemCode: string; learningStandardId: string; outcome: 'created' | 'updated' | 'unchanged' }>
+  /** Row 0 is the file itself. */
+  errors: Array<{ row: number; code: LearningStandardImportErrorCode; field?: string; message: string }>
+}
+
+/** A dry run unless `confirm`; `detail` adds the per-course report. */
+export interface CourseStandardsMigrationBody {
+  confirm?: boolean
+  detail?: boolean
+}
+
+export interface CourseStandardsMigrationCourse {
+  courseId: string
+  courseCode: string
+  matched: Array<{ standardCode: string; learningStandardId: string }>
+  unmatched: Array<{ standardCode: string; reason: 'not_found' | 'ambiguous' }>
+}
+
+export interface CourseStandardsMigrationResult {
+  dryRun: boolean
+  coursesWithCopiedStandards: number
+  migrated: number
+  matched: number
+  notFound: number
+  ambiguous: number
+  courses?: CourseStandardsMigrationCourse[]
+}
+
+/** The course read and write field for the catalogue's standards; `standards[]` copies labels. */
+export interface CourseStandardIds {
+  learningStandardIds?: string[]
+}
+
+// ---------------------------------------------------------------------------
+// Student documents (student-document.schema), the transfer certificate on a
+// leaver's enrollment (enrollment.schema), classwork scheduling and classwork
+// files (classwork.schema). Reads are always served; documents wait for
+// `acadStudentDocuments`, the certificate for `acadTransferCertificate`,
+// `scheduledAt` for `acadClassworkSchedule` and files for
+// `acadClassworkAttachments`.
+// ---------------------------------------------------------------------------
+
+/** Both uploads take files up to 20 MB. */
+export const ACADEMIC_FILE_MAX_BYTES = 20 * 1024 * 1024
+
+export const STUDENT_DOCUMENT_TYPES = ['photo', 'birth_certificate', 'transfer_certificate', 'other'] as const
+export type StudentDocumentType = (typeof STUDENT_DOCUMENT_TYPES)[number]
+
+export const STUDENT_DOCUMENT_CONTENT_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] as const
+
+/** A photo is an image and has no number. */
+export interface AddStudentDocumentBody {
+  documentType: StudentDocumentType
+  fileName: string
+  fileType: string
+  fileSize: number
+  /** The certificate's number. */
+  issuerDocumentIdentificationCode?: string
+  documentTitle?: string
+}
+
+export interface StudentDocument {
+  documentId: string
+  studentId: string
+  schoolId: string
+  documentType: StudentDocumentType
+  fileName: string
+  fileType: string
+  fileSize: number
+  issuerDocumentIdentificationCode?: string
+  documentTitle?: string
+  status: 'pending' | 'ready'
+  uploadedAt: string
+  uploadedBy: string
+  /** Signed for ten minutes on the list. */
+  downloadUrl?: string
+}
+
+/** PUT the bytes to `uploadUrl` (same Content-Type) within `uploadExpiresIn` seconds, then complete. */
+export interface AddStudentDocumentResult {
+  document: StudentDocument
+  uploadUrl: string
+  uploadExpiresIn: number
+}
+
+/** Ready documents only, newest first. */
+export interface StudentDocumentList {
+  items: StudentDocument[]
+}
+
+/** The certificate a school issues to a leaver; the number is unique at the school. */
+export interface TransferCertificate {
+  transferCertificateNumber: string
+  issueDate: string
+}
+
+/** On the enrollment a student left with a transfer certificate. */
+export interface EnrollmentTransferCertificate {
+  transferCertificateNumber?: string
+  transferCertificateIssueDate?: string
+}
+
+export const ATTACHMENT_CONTENT_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+] as const
+
+export const CLASSWORK_MAX_ATTACHMENTS = 10
+
+/** A file (signed `downloadUrl` on the list) or a link (`fileUrl`). */
+export interface ClassworkAttachment {
+  attachmentId: string
+  kind?: 'file' | 'link'
+  fileName: string
+  fileType: string
+  fileUrl?: string
+  fileSize?: number
+  downloadUrl?: string
+}
+
+export interface AddClassworkFileBody {
+  kind: 'file'
+  fileName: string
+  fileType: string
+  fileSize: number
+}
+
+export interface AddClassworkAttachmentResult {
+  attachment: ClassworkAttachment
+  uploadUrl?: string
+  uploadExpiresIn?: number
+}
+
+export interface ClassworkAttachmentList {
+  items: ClassworkAttachment[]
+}

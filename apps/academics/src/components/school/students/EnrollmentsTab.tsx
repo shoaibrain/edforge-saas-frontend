@@ -4,6 +4,7 @@
  * no-show) filters the table; Enrolled is the server's count for the year,
  * as everywhere else. Each row says what happened, when (BS first),
  * how the student joined, and the next step. Year and stage live in the URL.
+ * A leaver given a transfer certificate shows its number and issue date.
  *
  * Replaces Enrollment records, which sorted grades as text, showed an
  * unlabeled year bar and called every row "Enrolled · New".
@@ -26,6 +27,7 @@ import { looksLikeTest, normalizeName, statusGroup } from '../../../lib/school/s
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import type { EnrollmentResponseDto } from '../../../services/academics.service'
+import type { EnrollmentTransferCertificate } from '../../../types/wave1'
 import { UserAvatar } from '../../common/UserAvatar'
 import { ConfirmationDialog } from '../../common'
 import { YearChip } from '../YearChip'
@@ -56,6 +58,7 @@ interface Row {
   joined: Joined | null
   test: boolean
   noClassroom: boolean
+  certificate: { number: string; issued: string | null } | null
 }
 
 export function EnrollmentsTab() {
@@ -119,12 +122,14 @@ export function EnrollmentsTab() {
         joined: null,
         test: looksLikeTest(s),
         noClassroom: false,
+        certificate: null,
       }))
     }
     return sortForStage(enrollments.filter((e) => stageOf(e) === stage)).map((e) => {
       const s = byId.get(e.studentId)
       const reason = exitReason(e)
       const st = stageOf(e)
+      const tc = e as EnrollmentResponseDto & EnrollmentTransferCertificate
       const what = st === 'enrolled' ? t('school.students.enrollments.what.enrolled') : st === 'finished' ? t('school.students.enrollments.what.finished') : st === 'noshow' ? t('school.students.enrollments.what.noshow') : reason ? t(`school.students.enrollments.reason.${reason}`) : t('school.students.enrollments.what.left')
       return {
         key: e.enrollmentId,
@@ -138,6 +143,7 @@ export function EnrollmentsTab() {
         joined: joinedAs(e),
         test: s ? looksLikeTest(s) : false,
         noClassroom: st === 'enrolled' && isCurrent && !!data.classrooms && (data.classrooms.get(e.studentId) ?? 0) === 0,
+        certificate: tc.transferCertificateNumber ? { number: tc.transferCertificateNumber, issued: tc.transferCertificateIssueDate ?? null } : null,
       }
     })
   }, [stage, pendingStudents, enrollments, byId, t, isCurrent, data.classrooms])
@@ -243,6 +249,13 @@ export function EnrollmentsTab() {
                       {r.test && <span className="text-xs font-semibold text-[rgb(var(--state-warning-fg))]">· {t('school.students.flag.test')}</span>}
                       {r.noClassroom && <span className="text-xs text-[rgb(var(--text-tertiary))]">· {t('school.students.noClassroom')}</span>}
                     </span>
+                    {r.certificate && (
+                      <span className="mt-0.5 block text-xs text-[rgb(var(--text-secondary))]">
+                        {r.certificate.issued
+                          ? t('school.students.enrollments.certificate', { number: r.certificate.number, date: longDate(r.certificate.issued, calendarSystem) })
+                          : t('school.students.enrollments.certificateNoDate', { number: r.certificate.number })}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 tabular-nums">
                     {r.date ? (

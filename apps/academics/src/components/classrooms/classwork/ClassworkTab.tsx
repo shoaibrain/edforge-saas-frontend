@@ -6,6 +6,8 @@
  * side panel (?item=); creating and editing are page steps (?mode=new&type=,
  * ?mode=edit&item=). Writing needs the scheduling permissions; everyone else
  * reads. Marks are recorded on grades:create, or by staff on this classroom.
+ * The panel lists the item's files and, for a scheduled item, when it
+ * publishes.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -31,6 +33,7 @@ import {
   dueState,
   isGraded,
   moveWithin,
+  publishTimeText,
   streamLook,
   typeCounts,
   TILE,
@@ -43,6 +46,7 @@ import {
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { useClassworkData, type ClassworkData } from './useClassworkData'
 import { ClassworkEditor } from './ClassworkEditor'
+import { ClassworkFiles } from './ClassworkFiles'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 type CwSearch = { item?: string; mode?: string; type?: string }
@@ -502,6 +506,7 @@ function ItemPanel({
         {graded && <Kv label={t('classrooms.cw.pointsLabel')} value={typeof item.possiblePoints === 'number' ? String(item.possiblePoints) : '—'} />}
         {graded && <Kv label={t('classrooms.cw.categoryLabel')} value={category ? category.name : '—'} />}
         <Kv label={t('classrooms.cw.topicLabel')} value={topicName ?? t('classrooms.cw.noTopic')} />
+        {item.status === 'scheduled' && item.scheduledAt && <Kv label={t('classrooms.cw.schedule.publishes')} value={publishTimeText(item.scheduledAt, data.calendar, data.timeZone, t)} />}
       </dl>
       {graded && (
         <div className="flex flex-col gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-4 text-sm">
@@ -520,6 +525,9 @@ function ItemPanel({
         <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{item.type === 'question' ? t('classrooms.cw.questionHeading') : t('classrooms.cw.instructions')}</span>
         <p className="whitespace-pre-wrap text-[rgb(var(--text-primary))]">{item.description?.trim() || t('classrooms.cw.noInstructions')}</p>
       </div>
+      <div className="border-t border-[rgb(var(--border-secondary))] px-5 py-4">
+        <ClassworkFiles itemId={item.itemId} schoolId={schoolId} sectionId={section.sectionId} canEdit={canEdit} t={t} />
+      </div>
       {canEdit && (
         <div className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] px-5 py-4">
           <Select
@@ -529,7 +537,7 @@ function ItemPanel({
             onChange={(v) => moveTo(v || null)}
             options={[{ value: '', label: t('classrooms.cw.noTopic') }, ...data.topics.map((x) => ({ value: x.topicId, label: x.name }))]}
           />
-          {item.status === 'scheduled' && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.cw.scheduledNote')}</p>}
+          {item.status === 'scheduled' && !item.scheduledAt && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.cw.scheduledNote')}</p>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 bg-[rgb(var(--background-primary))] px-5 py-4">

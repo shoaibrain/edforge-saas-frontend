@@ -32,7 +32,7 @@ const enrollments = [
   { enrollmentId: 'e1', studentId: 'a', studentName: 'Aarav Purbe', gradeLevel: '10', status: 'enrolled', enrollmentType: 'new', entryDate: '2026-05-07' },
   { enrollmentId: 'e2', studentId: 'b', studentName: 'Bindu Adhikari', gradeLevel: '7', status: 'enrolled', enrollmentType: 'new', entryDate: '2026-09-22' },
   { enrollmentId: 'e3', studentId: 'c', studentName: 'Aahil Ansari', gradeLevel: '2', status: 'active', enrollmentType: 're_enrollment', entryDate: '2026-05-07' },
-  { enrollmentId: 'e4', studentId: 'd', studentName: 'Priya Adhikari', gradeLevel: '6', status: 'withdrawn', exitWithdrawDate: '2026-08-01', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
+  { enrollmentId: 'e4', studentId: 'd', studentName: 'Priya Adhikari', gradeLevel: '6', status: 'withdrawn', exitWithdrawDate: '2026-08-01', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated', transferCertificateNumber: 'TC-2083-014', transferCertificateIssueDate: '2026-08-02' },
   { enrollmentId: 'e5', studentId: 'e', studentName: 'Ram Thapa', gradeLevel: '5', status: 'withdrawn', exitWithdrawDate: '2026-06-01', exitWithdrawTypeDescriptor: 'No show' },
 ]
 const summary = vi.fn()
@@ -122,6 +122,12 @@ describe('EnrollmentsTab', () => {
     expect(search.stage).toBe('noshow')
     view.rerender(<EnrollmentsTab />)
     expect(screen.getByText('Never came')).toBeInTheDocument()
+  })
+
+  it('a leaver given a transfer certificate shows its number and issue date', () => {
+    search = { stage: 'left' }
+    render(<EnrollmentsTab />)
+    expect(screen.getByText('Transfer certificate TC-2083-014, issued August 2, 2026')).toBeInTheDocument()
   })
 
   it('hides Finish admission and Remove without permission', () => {

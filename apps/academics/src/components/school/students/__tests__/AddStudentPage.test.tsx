@@ -1,11 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { AxiosError, type AxiosResponse } from 'axios'
 import type * as UI from '@edforge/ui'
 import { toast } from 'sonner'
+import { FakeXhr, fileOf } from '../../../../lib/__tests__/fake-xhr'
 import { AddStudentPage } from '../AddStudentPage'
 
 let search: Record<string, unknown> = {}
@@ -18,6 +19,7 @@ const addMember = vi.fn().mockResolvedValue(undefined)
 const createFamily = vi.fn()
 const linkContact = vi.fn()
 const apiGet = vi.fn()
+const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
 
 vi.mock('@tanstack/react-router', () => ({
@@ -34,7 +36,7 @@ vi.mock('@edforge/ui', async (importOriginal) => {
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
 vi.mock('@edforge/abac', () => ({ useAcadFlag: (flag: string) => flags[flag] ?? false }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
-vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
+vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: (...a: unknown[]) => apiPost(...a), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
@@ -83,7 +85,7 @@ vi.mock('../useStudentsData', () => ({
 beforeEach(() => {
   search = {}
   flags = {}
-  for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet]) m.mockReset()
+  for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
   createStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099' })
@@ -287,6 +289,76 @@ describe('AddStudentPage', () => {
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The student was admitted, but the guardians couldn't be linked with the sibling's.", { description: 'Shared guardians are not turned on for this school.' }))
       expect(admitStudent).toHaveBeenCalledTimes(1)
       sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+    })
+  })
+
+  describe('documents', () => {
+    beforeEach(() => {
+      FakeXhr.reset()
+      vi.stubGlobal('XMLHttpRequest', FakeXhr)
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    async function readyToAdmit(user: ReturnType<typeof userEvent.setup>) {
+      await fillChild(user)
+      await user.click(screen.getByLabelText('First child at this school'))
+      await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+      await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+      await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
+      await waitFor(() => expect(admit()).toBeEnabled())
+    }
+
+    it('has no document tiles while acadStudentDocuments is off', () => {
+      render(<AddStudentPage />)
+      expect(screen.queryByLabelText('Choose the photo')).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('Choose the birth certificate')).not.toBeInTheDocument()
+      expect(screen.getByText('Same home address')).toBeInTheDocument()
+    })
+
+    it('uploads the chosen photo once the student is admitted, with its progress on the welcome', async () => {
+      flags = { acadStudentDocuments: true }
+      apiPost
+        .mockResolvedValueOnce({ document: { documentId: 'doc-1', documentType: 'photo' }, uploadUrl: 'https://storage.example/photo', uploadExpiresIn: 300 })
+        .mockResolvedValueOnce({ documentId: 'doc-1', status: 'ready' })
+      const user = userEvent.setup()
+      render(<AddStudentPage />)
+      await user.upload(screen.getByLabelText('Choose the photo'), fileOf('asha.jpg', 'image/jpeg', 4096))
+      const chosen = screen.getByRole('list', { name: 'Chosen documents' })
+      expect(within(chosen).getByText('asha.jpg')).toBeInTheDocument()
+      expect(within(chosen).getByText(/Uploads once admitted/)).toBeInTheDocument()
+      expect(apiPost).not.toHaveBeenCalled()
+
+      await readyToAdmit(user)
+      await user.click(admit())
+      expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
+      await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
+      expect(apiPost).toHaveBeenNthCalledWith(1, '/academics/students/new-1/documents?schoolId=school-1', { documentType: 'photo', fileName: 'asha.jpg', fileType: 'image/jpeg', fileSize: 4096 })
+      expect(FakeXhr.sent[0]).toMatchObject({ method: 'PUT', url: 'https://storage.example/photo' })
+      expect(apiPost).toHaveBeenNthCalledWith(2, '/academics/students/new-1/documents/doc-1/complete?schoolId=school-1')
+      expect(await within(screen.getByRole('list', { name: 'Documents' })).findByText(/Uploaded/)).toBeInTheDocument()
+    })
+
+    it('refuses a photo that is not an image before anything is sent', async () => {
+      flags = { acadStudentDocuments: true }
+      const user = userEvent.setup({ applyAccept: false })
+      render(<AddStudentPage />)
+      await user.upload(screen.getByLabelText('Choose the photo'), fileOf('asha.pdf', 'application/pdf'))
+      expect(within(screen.getByRole('list', { name: 'Chosen documents' })).getByText(/This kind of file can't be added/)).toBeInTheDocument()
+    })
+
+    it('keeps the admission and offers a retry when a document is refused (STUDENT_DOCUMENTS_DISABLED)', async () => {
+      flags = { acadStudentDocuments: true }
+      apiPost.mockRejectedValueOnce(envelope(409, { code: 'STUDENT_DOCUMENTS_DISABLED', message: 'off', meta: { flag: 'acadStudentDocuments' } }))
+      const user = userEvent.setup()
+      render(<AddStudentPage />)
+      await user.upload(screen.getByLabelText('Choose the birth certificate'), fileOf('birth.pdf', 'application/pdf'))
+      await readyToAdmit(user)
+      await user.click(admit())
+      expect(await screen.findByRole('heading', { name: 'Welcome, Asha!' })).toBeInTheDocument()
+      const docs = screen.getByRole('list', { name: 'Documents' })
+      expect(await within(docs).findByText('Student documents are not turned on for this school yet.')).toBeInTheDocument()
+      expect(within(docs).getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+      expect(FakeXhr.sent).toHaveLength(0)
     })
   })
 })
