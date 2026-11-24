@@ -3812,5 +3812,167 @@
         "expiryBefore": "The end date is before the day it takes effect."
       }
     }
+  },
+  "discountRules": {
+    "title": "Discount rules",
+    "new": "New rule",
+    "staffOnly": "Only finance staff change discount rules",
+    "band": {
+      "head": "taken off fees when you generate invoices",
+      "year": {
+        "label": "This year",
+        "unit_one": "rule for {{year}}",
+        "unit_other": "rules for {{year}}"
+      },
+      "all": {
+        "label": "Rules",
+        "unit_one": "rule in force",
+        "unit_other": "rules in force"
+      },
+      "fees": "On {{fees}}",
+      "noFees": "No fee has a discount yet",
+      "how": {
+        "label": "How rules apply",
+        "text": "A rule comes off each matching fee on the invoices you generate. When more than one rule fits a fee, the higher priority wins; rules never add up.",
+        "kept": "Invoices already generated, drafts included, keep what they were billed."
+      }
+    },
+    "table": {
+      "rule": "Rule",
+      "discount": "Discount",
+      "fees": "Fees",
+      "priority": "Priority",
+      "current": "Current",
+      "count_one": "· 1 rule",
+      "count_other": "· {{count}} rules",
+      "unknownYear": "A year the school no longer lists"
+    },
+    "amount": {
+      "percent": "{{value}}%",
+      "perFee": "off each fee",
+      "cap": "off each fee, up to {{amount}}"
+    },
+    "condition": {
+      "short": "{{children}}+ children",
+      "long": "Each child in a family of {{children}} or more children gets it; the child being billed counts as one of them.",
+      "how": "Brothers and sisters count while they are active students, and only when they are linked as one family.",
+      "kinds": {
+        "sibling": "Sibling",
+        "early_payment": "Early payment",
+        "scholarship": "Scholarship",
+        "staff_child": "Staff child",
+        "manual": "Manual"
+      }
+    },
+    "tags": {
+      "notApplied": "{{kind}} · not applied",
+      "neverUsed": "Never used",
+      "tie": "Same priority as another"
+    },
+    "overlap": {
+      "none": "No other rule this year is on these fees.",
+      "used": "{{name}} (priority {{priority}}) is also on {{fees}}. This rule wins where both fit.",
+      "sometimes": "{{name}} (priority {{priority}}) is also on {{fees}} and wins for families of {{children}} or more children.",
+      "never": "{{name}} (priority {{priority}}) fits every family this rule fits on {{fees}} and wins, so this rule is never used there.",
+      "tie": "{{name}} has the same priority on {{fees}}, so which one is used is not set. Give them different priorities."
+    },
+    "empty": {
+      "loading": "Loading discount rules…",
+      "error": "Discount rules could not be loaded.",
+      "retry": "Try again",
+      "yearsError": "Academic years could not be loaded, so rules show without their year names.",
+      "none": "No discount rules yet. Add a sibling discount and it comes off the invoices you generate."
+    },
+    "quick": {
+      "label": "Discount rule quick look",
+      "close": "Close",
+      "notApplied": "Invoices never apply a {{kind}} rule. Edit it into a sibling discount, or delete it.",
+      "neverUsed": "Never used: on every fee it covers, another rule fits the same families and wins.",
+      "fees": "Fees",
+      "feesHow": "Agreement prices and one-off lines on an invoice never take it.",
+      "priority": "Priority",
+      "priorityIs": "Higher wins when rules share a fee",
+      "changed": "Last changed",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "delete": {
+      "title": "Delete {{name}}?",
+      "text": "Invoices you generate from now on won't take this discount. Invoices already generated, drafts included, keep it.",
+      "keep": "Keep it",
+      "confirm": "Delete rule",
+      "success": "{{name}} deleted",
+      "failed": "The rule could not be deleted. Try again."
+    },
+    "form": {
+      "newTitle": "New discount rule",
+      "editTitle": "Edit {{name}}",
+      "newSub": "A sibling discount that comes off fees on the invoices you generate.",
+      "editSub": "Changes apply to the invoices you generate from now on.",
+      "billing": "This changes what families are billed from the next invoices you generate.",
+      "billingKept": "Invoices already generated, drafts included, don't change.",
+      "wasOther": "This rule was saved as a {{kind}} rule, which invoices never apply. Saving it makes it a sibling discount.",
+      "what": "The rule",
+      "name": "Name",
+      "nameHelp": "What staff see, for example Sibling discount",
+      "description": "Description",
+      "optional": "optional",
+      "who": "Who gets it",
+      "kind": "Sibling discount",
+      "children": "Children in the family",
+      "childrenOption": "{{children}} or more",
+      "kindOnly": "Sibling discounts are the only rules invoices apply. For a scholarship, a staff child or another single student, use a credit note or a discount on the invoice.",
+      "howMuch": "How much",
+      "type": "Discount",
+      "types": {
+        "percentage": "Percentage",
+        "fixed": "Fixed amount"
+      },
+      "percent": "Percentage off each fee",
+      "amount": "Amount off each fee",
+      "percentHelp": "Of the fee, after any part-year reduction.",
+      "fixedHelp": "Taken off each matching fee on an invoice, never more than the fee.",
+      "cap": "Most it takes off one fee",
+      "capHelp": "Leave empty for no limit.",
+      "fees": "Which fees",
+      "feesHelp": "It comes off these fees only. Agreement prices and one-off lines never take it.",
+      "yearPriority": "Year and priority",
+      "year": "Academic year",
+      "yearHelp": "Only invoices for this year take the rule.",
+      "yearLocked": "The year can't change. To use it in another year, add a new rule there.",
+      "priority": "Priority",
+      "priorityHelp": "When more than one rule fits a fee, the higher number wins. Rules never add up.",
+      "preview": "What a family gets",
+      "noFees": "No fee picked yet",
+      "withOthers": "With other rules this year",
+      "fix": "Fix the fields marked first.",
+      "add": "Add rule",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "created": "{{name}} added",
+      "updated": "{{name}} saved",
+      "failed": "That didn't save. Try again.",
+      "loading": "Loading the rule…",
+      "notFound": "This rule no longer exists.",
+      "failedLoad": "The rule could not be loaded.",
+      "deleted": "This rule was deleted. Invoices you generate don't take it.",
+      "back": "Back to discount rules",
+      "errors": {
+        "name": "Give the rule a name.",
+        "percent": "Enter a percentage above 0, at most 100.",
+        "amount": "Enter an amount above 0.",
+        "cap": "Enter an amount above 0, or leave it empty.",
+        "feeTypes": "Pick at least one fee.",
+        "priority": "Enter a whole number from 0 to 999.",
+        "year": "Pick the academic year."
+      }
+    },
+    "refused": {
+      "staff": "Only finance staff at this school (Principal, Vice Principal or Accountant) or an administrator can add or change discount rules.",
+      "permission": "You don't have permission to change discount rules.",
+      "notFound": "This rule no longer exists. It may have been deleted.",
+      "conflict": "Someone saved this rule at the same moment. Save again to keep your changes.",
+      "invalid": "Some values were refused. Fix the fields marked and save again."
+    }
   }
 }

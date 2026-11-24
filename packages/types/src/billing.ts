@@ -282,6 +282,13 @@ export type {
   ApplyCreditNoteDto,
 } from '@aibrains/shared-types'
 
+export type {
+  DiscountRule,
+  DiscountCondition,
+  CreateDiscountRuleDto,
+  UpdateDiscountRuleDto,
+} from '@aibrains/shared-types'
+
 export interface Invoice
   extends Pick<
     SharedInvoice,

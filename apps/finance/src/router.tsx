@@ -27,7 +27,9 @@ import StudentAccountPage from './routes/billing/accounts/$studentId'
 import FeeStructuresPage from './routes/configuration/fee-structures'
 import { EditFeePage, NewFeePage, PriceFeePage } from './routes/configuration/fee-structure-form'
 import PaymentGatewaysPage from './routes/configuration/payment-gateways'
-import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch } from './lib/finance'
+import DiscountRulesPage from './routes/configuration/discount-rules'
+import { EditDiscountRulePage, NewDiscountRulePage } from './routes/configuration/discount-rule-form'
+import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch } from './lib/finance'
 import AgreementsListPage from './routes/billing/agreements/index'
 import AgreementDetailPage from './routes/billing/agreements/$agreementId'
 import ChangeTermsPage from './routes/billing/agreements/$agreementId.change'
@@ -248,6 +250,26 @@ const priceFeeRoute = createRoute({
     component: PriceFeePage,
 })
 
+// Configuration > Discount rules: sibling discounts applied by invoice generation
+const discountRulesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/discount-rules',
+    validateSearch: validateDiscountRulesSearch,
+    component: DiscountRulesPage,
+})
+
+const newDiscountRuleRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/discount-rules/new',
+    component: NewDiscountRulePage,
+})
+
+const editDiscountRuleRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/configuration/discount-rules/$ruleId/edit',
+    component: EditDiscountRulePage,
+})
+
 // Configuration > Payment Gateways
 const paymentGatewaysRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -320,6 +342,9 @@ const routeTree = rootRoute.addChildren([
     newFeeRoute,
     editFeeRoute,
     priceFeeRoute,
+    discountRulesRoute,
+    newDiscountRuleRoute,
+    editDiscountRuleRoute,
     paymentGatewaysRoute,
     // Legacy redirects
     dashboardRedirect,

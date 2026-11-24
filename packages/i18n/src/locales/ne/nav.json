@@ -75,6 +75,7 @@
     "rbac-security": "RBAC सुरक्षा",
     "auth-debug": "प्रमाणीकरण डिबग",
     "fee-structures": "शुल्क संरचनाहरू",
+    "discount-rules": "छुट नियमहरू",
     "payment-gateways": "भुक्तानी गेटवेहरू",
 
     "academics-home": "सिंहावलोकन",
@@ -136,6 +137,7 @@
     "details": "विवरण",
     "agreements": "सम्झौताहरू",
     "credit-notes": "क्रेडिट नोटहरू",
+    "discount-rules": "छुट नियमहरू",
     "change": "सर्त बदल्नुहोस्",
     "create": "नयाँ",
     "edit": "सम्पादन",

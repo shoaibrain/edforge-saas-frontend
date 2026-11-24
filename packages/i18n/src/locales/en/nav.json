@@ -75,6 +75,7 @@
     "rbac-security": "RBAC Security",
     "auth-debug": "Auth Debug",
     "fee-structures": "Fee Structures",
+    "discount-rules": "Discount Rules",
     "payment-gateways": "Payment Gateways",
 
     "academics-home": "Overview",
@@ -136,6 +137,7 @@
     "details": "Details",
     "agreements": "Agreements",
     "credit-notes": "Credit notes",
+    "discount-rules": "Discount rules",
     "change": "Change terms",
     "create": "New",
     "edit": "Edit",

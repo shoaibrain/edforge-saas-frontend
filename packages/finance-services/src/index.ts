@@ -107,6 +107,24 @@ export {
 } from './hooks/useCreditNotes'
 export type { CreditNoteFilters, SchoolCreditNotes, ApplyCreditNoteRequest } from './hooks/useCreditNotes'
 
+// Discount rules (sibling discounts applied by invoice generation)
+export {
+  getDiscountRules,
+  getDiscountRule,
+  createDiscountRule,
+  updateDiscountRule,
+  deleteDiscountRule,
+} from './services/discount-rules.service'
+export type { DiscountRuleListParams } from './services/discount-rules.service'
+export {
+  discountRuleKeys,
+  useDiscountRules,
+  useDiscountRule,
+  useCreateDiscountRule,
+  useUpdateDiscountRule,
+  useDeleteDiscountRule,
+} from './hooks/useDiscountRules'
+
 export {
   getFeeStructures,
   getFeeStructureVersions,
