@@ -8,7 +8,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, cn } from '@edforge/ui'
 import type { AgreementListItem } from '@edforge/types'
-import { dayLabel, monthKey, monthOf, paymentDay, paymentMethod, paymentMoment, standingOf, type CalendarKind, type CounterDay, type DueDay, type PaymentMethod } from '../../lib/finance'
+import { dayLabel, monthKey, monthName, monthOf, paymentDay, paymentMethod, paymentMoment, standingOf, type CalendarKind, type CounterDay, type DueDay, type PaymentMethod } from '../../lib/finance'
 import { backendPending } from '../../lib/backend-pending'
 import { Card } from './OverviewCards'
 
@@ -47,7 +47,7 @@ export function ComingDue({ days, picked, onPick, nextMonthStart, calendar, lang
               {[7, 14, 21, 28].map((d) => <span key={d} className="absolute bottom-3 -translate-x-1/2 text-xs text-[rgb(var(--text-tertiary))]" style={{ left: pos(d) }} aria-hidden="true">{k('week', { count: d / 7 })}</span>)}
               <span className="absolute bottom-3 left-0 -translate-x-1/2 text-xs font-bold text-[rgb(var(--text-primary))]" aria-hidden="true">{k('today')}</span>
               {boundary > 0 && boundary < DAYS && (
-                <span className="absolute bottom-6 top-0 border-l border-dashed border-[rgb(var(--crayon-gold))] pl-1 text-xs font-bold text-[rgb(var(--crayon-gold-ink))]" style={{ left: pos(boundary) }} aria-hidden="true">{dayLabel(nextMonthStart, calendar, lang).split(' ')[0]}</span>
+                <span className="absolute bottom-6 top-0 border-l border-dashed border-[rgb(var(--crayon-gold))] pl-1 text-xs font-bold text-[rgb(var(--crayon-gold-ink))]" style={{ left: pos(boundary) }} aria-hidden="true">{monthName(monthOf(nextMonthStart, calendar), calendar, lang)}</span>
               )}
               {days.map((d) => {
                 const on = sel?.dueDate === d.dueDate

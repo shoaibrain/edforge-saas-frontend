@@ -28,7 +28,7 @@ import {
   cn,
 } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
-import { can, ROLE_PERMISSIONS, type Action } from '@edforge/abac'
+import { ROLE_PERMISSIONS, usePermissionCheck, type Action } from '@edforge/abac'
 import type { SchoolRole } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
@@ -628,6 +628,7 @@ export default function RBACSecurityPage() {
   const search = useSearch({ strict: false }) as { tab?: string }
   const activeTab: TabId = search.tab === 'assignments' ? 'assignments' : 'roles'
   const [isAssignOpen, setIsAssignOpen] = useState(false)
+  const checkPermission = usePermissionCheck()
 
   const switchTab = useCallback(
     (tab: TabId) => {
@@ -638,7 +639,7 @@ export default function RBACSecurityPage() {
 
   if (!user) return <Navigate to="/login" />
 
-  const hasPermission = can(user, {
+  const hasPermission = checkPermission({
     action: 'manage',
     resource: 'settings',
     schoolId: activeSchoolId ?? undefined,

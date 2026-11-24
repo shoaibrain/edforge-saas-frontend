@@ -1,165 +1,122 @@
 /**
- * Audit Log Tab — V2
- *
- * Action type filter + export CSV + audit entry list.
+ * School detail → Audit log: every configuration change to the school,
+ * newest first, as readable lines (what changed, who, field: before → after),
+ * with an action filter and a CSV export of what is shown.
+ * `GET /schools/:schoolId/audit-log` answers a tenant admin only and returns
+ * the latest entries without a cursor.
  */
 
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
-import { Select } from '@edforge/ui'
+import { readApiError } from '@edforge/api-client/errors'
+import { schoolToday, useSchoolSettings } from '@edforge/date-utils'
+import { useUserDisplayNames } from '@edforge/finance-services'
+import { useTranslation } from '@edforge/i18n'
+import { ActivityTimeline, Button, InlineAlert, PillSelect } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
+import { auditWhen, schoolAuditItems, type AuditItemContext } from '@/components/settings/audit/audit-items'
+import { fieldLabel, formatAuditValue, fromChangeList } from '@/lib/audit-changes'
+import { useShell } from '@/lib/shell-context'
+import type { Translate } from '@/lib/users-access'
 import { tenantService } from '@/services/tenant.service'
 
-// ============================================================================
-// TYPES
-// ============================================================================
-
-type ActionFilter = 'all' | 'create' | 'update' | 'delete' | 'status_change' | 'version_change'
-
-const ACTION_ICON_COLORS: Record<string, { bg: string; emoji: string }> = {
-  create: { bg: 'bg-[rgba(29,158,117,0.1)]', emoji: '✚' },
-  update: { bg: 'bg-[rgba(55,138,221,0.1)]', emoji: '✎' },
-  delete: { bg: 'bg-[rgba(226,75,74,0.1)]', emoji: '✕' },
-  status_change: { bg: 'bg-[rgba(239,159,39,0.1)]', emoji: '↻' },
-  version_change: { bg: 'bg-[rgba(127,119,221,0.1)]', emoji: '⇧' },
-}
-
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
+const ACTIONS = ['create', 'update', 'delete', 'status_change', 'version_change', 'exam_dates_updated'] as const
 
 interface AuditLogTabProps {
   schoolId: string
 }
 
 export default function AuditLogTab({ schoolId }: AuditLogTabProps) {
-  const [actionFilter, setActionFilter] = useState<ActionFilter>('all')
+  const { t: translate, i18n } = useTranslation('settings')
+  const t: Translate = useCallback((key, values) => translate(key, values), [translate])
+  const language = i18n.language ?? 'en'
+  const timeZone = useSchoolSettings()?.timezone
+  const { availableSchools } = useShell()
+  const [action, setAction] = useState('')
 
-  const { data: auditData, isLoading } = useQuery({
-    queryKey: ['auditLog', schoolId, actionFilter],
-    queryFn: () => tenantService.getAuditLog(schoolId, actionFilter !== 'all' ? { action: actionFilter } : {}),
+  const log = useQuery({
+    queryKey: ['auditLog', schoolId, action],
+    queryFn: () => tenantService.getAuditLog(schoolId, action ? { action } : {}),
     enabled: !!schoolId,
     staleTime: 2 * 60 * 1000,
   })
+  const entries = useMemo(() => log.data?.items ?? [], [log.data])
+  const names = useUserDisplayNames(entries.filter((e) => !e.changedByName).map((e) => e.changedBy))
+  const ctx: AuditItemContext = useMemo(() => {
+    const schools = new Map(availableSchools.map((s) => [s.id, s.name]))
+    return { t, language, timeZone, schoolName: (id: string) => schools.get(id), nameOf: (userId: string) => names[userId] }
+  }, [t, language, timeZone, availableSchools, names])
+  const items = useMemo(() => schoolAuditItems(entries, ctx), [entries, ctx])
 
-  const entries = Array.isArray(auditData) ? auditData : (auditData as any)?.items || (auditData as any)?.data || []
-
-  const handleExportCSV = () => {
-    // Generate CSV from entries
-    if (entries.length === 0) return
-    const headers = ['Action', 'Detail', 'Actor', 'Timestamp']
-    const rows = entries.map((e: any) => [
-      e.action || '',
-      e.detail || e.description || '',
-      e.actorName || e.actor || '',
-      e.timestamp || e.createdAt || '',
+  const exportCsv = () => {
+    const head = (['when', 'change', 'by', 'details'] as const).map((k) => t(`audit.csv.${k}`))
+    const body = entries.map((e, i) => [
+      auditWhen(e.changedAt, ctx),
+      String(items[i].title),
+      e.changedByName || names[e.changedBy] || '',
+      fromChangeList(e.changes)
+        .map((c) => `${fieldLabel(c.field, t)}: ${formatAuditValue(c.field, c.before, ctx)} → ${formatAuditValue(c.field, c.after, ctx)}`)
+        .join('; '),
     ])
-    const csv = [headers.join(','), ...rows.map((r: string[]) => r.map(csvCell).join(','))].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `audit-log-${schoolId}.csv`
-    a.click()
+    const csv = [head, ...body].map((row) => row.map(csvCell).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `school-audit-log-${schoolToday(timeZone)}.csv`
+    link.click()
     URL.revokeObjectURL(url)
   }
 
+  const refused = readApiError(log.error).status === 403
+
   return (
-    <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3.5">
+    <div className="flex flex-col gap-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-[rgb(var(--text-primary))]">Audit Log</h2>
-          <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">All configuration changes for this school</p>
+          <h2 className="text-base font-bold text-[rgb(var(--text-primary))]">{t('audit.school.title')}</h2>
+          <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">{t('audit.school.description')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Select
-            aria-label="Filter by action"
-            size="sm"
-            className="w-40"
-            value={actionFilter}
-            onChange={v => { if (v) setActionFilter(v as ActionFilter) }}
-            options={[
-              { value: 'all', label: 'All Actions' },
-              { value: 'create', label: 'Create' },
-              { value: 'update', label: 'Update' },
-              { value: 'delete', label: 'Delete' },
-              { value: 'status_change', label: 'Status Change' },
-              { value: 'version_change', label: 'Version Change' },
-            ]}
+          <PillSelect
+            label={t('audit.school.actionFilter')}
+            value={action}
+            active={!!action}
+            hue="teal"
+            options={[{ value: '', label: t('audit.school.allActions') }, ...ACTIONS.map((a) => ({ value: a, label: t(`audit.school.actionName.${a}`) }))]}
+            onChange={setAction}
           />
-          <button
-            onClick={handleExportCSV}
-            disabled={entries.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.09)] bg-[rgba(255,255,255,0.05)] text-[rgb(var(--text-tertiary))] hover:bg-[rgba(255,255,255,0.08)] disabled:opacity-40 transition-all"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export CSV
-          </button>
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={entries.length === 0}>
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('audit.school.export')}
+          </Button>
         </div>
       </div>
 
-      {/* Audit entries */}
-      <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
-        {isLoading ? (
-          <div className="p-4 animate-pulse space-y-3">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="flex gap-3">
-                <div className="w-7 h-7 rounded-lg bg-[rgb(var(--background-secondary))]" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-3 w-48 bg-[rgb(var(--background-secondary))] rounded" />
-                  <div className="h-2.5 w-32 bg-[rgb(var(--background-secondary))] rounded" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : entries.length > 0 ? (
-          <div>
-            {/* Entry count */}
-            <div className="px-4 py-2 border-b border-[rgba(255,255,255,0.04)] text-xs text-[rgb(var(--text-tertiary))]">
-              {entries.length} entries
-            </div>
-            {entries.map((entry: any, idx: number) => {
-              const actionType = entry.action?.toLowerCase() || 'update'
-              const iconCfg = ACTION_ICON_COLORS[actionType] || ACTION_ICON_COLORS.update
-              return (
-                <div key={entry.id || idx} className="flex items-start gap-3 px-4 py-3 border-b border-[rgba(255,255,255,0.04)] last:border-b-0">
-                  <div className={`w-7 h-7 rounded-lg ${iconCfg.bg} flex items-center justify-center text-xs flex-shrink-0`}>
-                    {iconCfg.emoji}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-medium text-[rgb(var(--text-primary))]">
-                      {entry.action || 'Update'} — {entry.detail || entry.description || entry.message || 'Configuration changed'}
-                    </div>
-                    {entry.changes && (
-                      <div className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5">
-                        {typeof entry.changes === 'string' ? entry.changes : JSON.stringify(entry.changes).slice(0, 100)}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-shrink-0 text-right">
-                    <div className="text-xs text-[rgb(var(--text-tertiary))]">{entry.actorName || entry.actor || 'System'}</div>
-                    <div className="text-xs text-[rgb(var(--text-tertiary))]">
-                      {entry.timestamp || entry.createdAt
-                        ? new Date(entry.timestamp || entry.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-                        : ''}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+      {log.isPending ? (
+        <div className="h-48 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+      ) : log.isError ? (
+        refused ? (
+          <InlineAlert variant="warning">{t('audit.school.forbidden')}</InlineAlert>
         ) : (
-          <div className="p-10 text-center">
-            <div className="text-3xl opacity-40 mb-3">🛡️</div>
-            <h3 className="text-sm font-semibold text-[rgb(var(--text-secondary))] mb-1.5">No audit entries yet</h3>
-            <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-72 mx-auto leading-relaxed">
-              Changes to this school's configuration will appear here with actor, timestamp, and before/after values.
-            </p>
-          </div>
-        )}
-      </div>
+          <InlineAlert variant="danger">
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              {t('audit.loadFailed')}
+              <Button variant="outline" size="sm" onClick={() => void log.refetch()}>{t('usersAccess.error.retry')}</Button>
+            </span>
+          </InlineAlert>
+        )
+      ) : (
+        <section aria-label={t('audit.school.title')} className="rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-primary))] px-4 py-3">
+          <ActivityTimeline
+            label={t('audit.school.title')}
+            items={items}
+            empty={action ? t('audit.emptyFiltered') : t('audit.school.empty')}
+            showOlderLabel={t('audit.showOlder')}
+            notice={log.data?.hasMore ? <p className="text-xs text-[rgb(var(--text-secondary))]">{t('audit.school.latestOnly', { count: entries.length })}</p> : undefined}
+          />
+        </section>
+      )}
     </div>
   )
 }

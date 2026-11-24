@@ -48,6 +48,27 @@ export async function completeNewPassword(newPassword: string) {
   return await confirmSignIn({ challengeResponse: newPassword })
 }
 
+/** Answers the CONFIRM_SIGN_IN_WITH_TOTP_CODE step with the code from the authenticator app. */
+export async function confirmTotpCode(code: string) {
+  return await confirmSignIn({ challengeResponse: code })
+}
+
+export type MfaCodeError = 'wrongCode' | 'usedCode' | 'signInExpired' | 'tooManyTries'
+
+/**
+ * What went wrong with a TOTP code, from the Cognito error Amplify throws, or
+ * undefined for anything else. A code used once is refused again inside its
+ * 30-second window; the sign-in challenge itself lasts three minutes.
+ */
+export function mfaCodeErrorOf(err: unknown): MfaCodeError | undefined {
+  const { name, message } = (err ?? {}) as { name?: string; message?: string }
+  if (name === 'CodeMismatchException' || name === 'EnableSoftwareTokenMFAException') return 'wrongCode'
+  if (name === 'ExpiredCodeException') return 'usedCode'
+  if (name === 'LimitExceededException' || name === 'TooManyRequestsException' || name === 'TooManyFailedAttemptsException') return 'tooManyTries'
+  if (name === 'NotAuthorizedException' && /session/i.test(message ?? '')) return 'signInExpired'
+  return undefined
+}
+
 /**
  * Signs this device out: revokes its refresh token and clears local tokens.
  * Other devices stay signed in; "sign out other devices" is the explicit

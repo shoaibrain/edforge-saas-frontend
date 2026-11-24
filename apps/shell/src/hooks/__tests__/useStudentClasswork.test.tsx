@@ -14,6 +14,7 @@ vi.mock('../../lib/api', () => ({
 }))
 
 import { apiGet } from '../../lib/api'
+import { PortalRoleProvider } from '../../lib/portal-role'
 import { fetchSectionClasswork, useStudentClasswork } from '../useStudentClasswork'
 
 const SECTION_ID = '11111111-1111-4111-8111-111111111111'
@@ -42,6 +43,10 @@ const mockedGet = apiGet as unknown as ReturnType<typeof vi.fn>
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+}
+
+function studentPortal({ children }: { children: ReactNode }) {
+  return wrapper({ children: <PortalRoleProvider value="Student">{children}</PortalRoleProvider> })
 }
 
 describe('portal classwork route shape', () => {
@@ -94,6 +99,17 @@ describe('portal classwork route shape', () => {
 
     rerender({ schoolId: SCHOOL_ID })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(mockedGet).toHaveBeenCalledWith('/academics/classwork', { sectionId: SECTION_ID, schoolId: SCHOOL_ID })
+    expect(mockedGet).toHaveBeenCalledWith('/academics/classwork', { sectionId: SECTION_ID, schoolId: SCHOOL_ID }, undefined)
+  })
+
+  it('acts in the portal role inside a portal', async () => {
+    const { result } = renderHook(() => useStudentClasswork([SECTION_ID], SCHOOL_ID), { wrapper: studentPortal })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(mockedGet).toHaveBeenCalledWith(
+      '/academics/classwork',
+      { sectionId: SECTION_ID, schoolId: SCHOOL_ID },
+      { meta: { roleContext: 'Student' } },
+    )
   })
 })

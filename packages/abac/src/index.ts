@@ -25,6 +25,7 @@ export {
   ABACContext,
   type ABACContextValue,
   usePermission,
+  usePermissionCheck,
   useCanAccess,
   useResourcePermissions,
   useCanAccessEntity,

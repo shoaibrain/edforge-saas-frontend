@@ -40,6 +40,7 @@ import {
   Paintbrush,
   UserCog,
   BarChart3,
+  History,
 } from 'lucide-react'
 import type { Action, Resource } from '@edforge/abac'
 import type { GlobalRole, RoleCategory, SchoolRole } from '@edforge/types'
@@ -65,6 +66,9 @@ export interface NavItem {
 
   // Multi-tenant visibility - only show for these global roles
   tenantRoles?: GlobalRole[]
+
+  // Also shown, despite tenantRoles, to a user who holds one of these roles at any school
+  schoolRoles?: SchoolRole[]
 
   // School-specific visibility - requires an active school context
   requiresActiveSchool?: boolean
@@ -347,6 +351,14 @@ const settingsModule: ModuleConfig = {
           icon: UserCog,
           href: '/settings/access',
           tenantRoles: ['TenantAdmin'],
+        },
+        {
+          id: 'audit-trail',
+          label: 'Audit trail',
+          icon: History,
+          href: '/settings/audit',
+          tenantRoles: ['TenantAdmin'],
+          schoolRoles: ['Principal'],
         },
         {
           id: 'branding',

@@ -13,6 +13,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 vi.mock('../../services/tenant.service', () => ({
   tenantService: {
     getCurrentUser: vi.fn(),
+    getMyPermissions: vi.fn(),
     getTenant: vi.fn(),
     getSchools: vi.fn(),
     getCurrentAcademicYear: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock('../query-client', () => ({
   armSchoolTransitionErrorToast: vi.fn(),
 }))
 
+import { usePermission } from '@edforge/abac'
 import { ShellProvider, useShell } from '../shell-context'
 import { tenantService } from '../../services/tenant.service'
 import { useAuthStore } from '../../stores/auth.store'
@@ -53,6 +55,7 @@ function mockServices({ defaultSchoolId }: { defaultSchoolId?: string } = {}) {
     createdAt: '',
     updatedAt: '',
   } as never)
+  vi.mocked(tenantService.getMyPermissions).mockResolvedValue({ userId: USER_ID, globalRole: 'TenantAdmin', isFullAccess: true, schools: [], schoolPermissions: [] })
   vi.mocked(tenantService.getTenant).mockResolvedValue({ id: 'tenant-1', name: 'Tenant One' } as never)
   vi.mocked(tenantService.getSchools).mockResolvedValue(SCHOOLS as never)
   vi.mocked(tenantService.getCurrentAcademicYear).mockResolvedValue(null as never)
@@ -255,5 +258,108 @@ describe('settings readiness in the bootstrap gate (currency-flash fix)', () => 
     await waitForResolution()
     expect(screen.getByTestId('currency').textContent).toBe('NPR')
     expect(tenantService.getWorkspaceSettings).not.toHaveBeenCalled()
+  })
+})
+
+describe('server permissions in the ABAC context', () => {
+  function seedTeacher() {
+    vi.mocked(tenantService.getCurrentUser).mockResolvedValue({
+      id: USER_ID,
+      email: 'teacher@example.com',
+      displayName: 'Tam',
+      tenantId: 'tenant-1',
+      tenantName: 'Tenant One',
+      globalRole: 'StandardUser',
+      assignments: [
+        { schoolId: 's-alpha', schoolName: 'Alpha School', role: 'Teacher' },
+        { schoolId: 's-beta', schoolName: 'Beta School', role: 'Teacher' },
+      ],
+      createdAt: '',
+      updatedAt: '',
+    } as never)
+    useAuthStore.setState({
+      user: {
+        id: USER_ID,
+        email: 'teacher@example.com',
+        name: 'Tam Teacher',
+        tenantId: 'tenant-1',
+        globalRole: 'StandardUser',
+        assignments: { 's-alpha': 'Teacher', 's-beta': 'Teacher' },
+      } as never,
+      isAuthenticated: true,
+      isLoading: false,
+      initializeAuth: async () => {},
+    } as never)
+  }
+
+  const teacherSet = (permissions: string[]) => ({
+    userId: USER_ID,
+    globalRole: 'StandardUser',
+    isFullAccess: false,
+    schools: [{ schoolId: 's-alpha', roles: ['Teacher' as const], permissions }],
+    schoolPermissions: [],
+  })
+
+  function Gates() {
+    const { isBootstrapping, setActiveSchool } = useShell()
+    const canRecord = usePermission('create', 'grades')
+    const canSeeStudents = usePermission('view', 'students')
+    return (
+      <div>
+        <span data-testid="bootstrapping">{String(isBootstrapping)}</span>
+        <span data-testid="record">{String(canRecord)}</span>
+        <span data-testid="students">{String(canSeeStudents)}</span>
+        <button onClick={() => setActiveSchool('s-beta')}>switch</button>
+      </div>
+    )
+  }
+
+  function renderGates() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <ShellProvider>
+          <Gates />
+        </ShellProvider>
+      </QueryClientProvider>
+    )
+  }
+
+  it('holds the gate until the set arrives, then follows it over the static matrix', async () => {
+    mockServices({ defaultSchoolId: 's-alpha' })
+    seedTeacher()
+    let resolveSet!: (v: unknown) => void
+    vi.mocked(tenantService.getMyPermissions).mockImplementation(() => new Promise((resolve) => { resolveSet = resolve }) as never)
+    renderGates()
+    await waitFor(() => expect(tenantService.getSchools).toHaveBeenCalled())
+    expect(screen.getByTestId('bootstrapping').textContent).toBe('true')
+
+    resolveSet(teacherSet(['students:view', 'grades:view', 'grades:edit', 'grades:create']))
+    await waitForResolution()
+    expect(screen.getByTestId('record').textContent).toBe('true')
+    expect(screen.getByTestId('students').textContent).toBe('true')
+  })
+
+  it('a failed read settles the gate and leaves the static matrix in charge', async () => {
+    mockServices({ defaultSchoolId: 's-alpha' })
+    seedTeacher()
+    vi.mocked(tenantService.getMyPermissions).mockRejectedValue(new Error('500'))
+    renderGates()
+    await waitForResolution()
+    expect(screen.getByTestId('record').textContent).toBe('false')
+    expect(screen.getByTestId('students').textContent).toBe('true')
+  })
+
+  it('reads the set once per session and again on a school switch', async () => {
+    mockServices({ defaultSchoolId: 's-alpha' })
+    seedTeacher()
+    vi.mocked(tenantService.getMyPermissions).mockResolvedValue(teacherSet(['students:view']))
+    renderGates()
+    await waitForResolution()
+    expect(tenantService.getMyPermissions).toHaveBeenCalledTimes(1)
+
+    screen.getByText('switch').click()
+    await waitFor(() => expect(tenantService.getMyPermissions).toHaveBeenCalledTimes(2))
+    expect(screen.getByTestId('students').textContent).toBe('false')
   })
 })
