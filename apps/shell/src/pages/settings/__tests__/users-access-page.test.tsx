@@ -1,0 +1,234 @@
+/**
+ * Users & Access page (/settings/access), mocked at the apiGet/apiPost
+ * boundary with the real wire envelope: the pulse band counts a complete
+ * list, the URL filters reach GET /users, each account shows its badge and
+ * note, and Resend / Send a new invite toast success or the plain-words refusal.
+ */
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { initI18n } from '@edforge/i18n'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+
+vi.mock('../../../lib/api', () => ({
+  apiGet: vi.fn(),
+  apiPost: vi.fn(),
+  apiPut: vi.fn(),
+  apiPatch: vi.fn(),
+  apiDelete: vi.fn(),
+}))
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
+
+const admin = { id: 'user-admin', email: 'admin@school.example', globalRole: 'TenantAdmin', assignments: {} }
+vi.mock('../../../stores/auth.store', () => ({
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: admin }),
+}))
+vi.mock('../../../stores/app.store', () => ({
+  useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-hill' }),
+}))
+vi.mock('../../../lib/shell-context', () => ({
+  useShell: () => ({ availableSchools: [{ id: 'school-hill', name: 'Hillside School' }] }),
+}))
+vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<object>()), can: () => true }))
+
+import { toast } from 'sonner'
+import { apiGet, apiPost } from '../../../lib/api'
+import { validateAccessSearch } from '../../../lib/users-access'
+import PeopleSettingsPage from '../people'
+
+const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
+
+function row(id: string, first: string, accountStatus: string, extra: Record<string, unknown> = {}) {
+  return {
+    userId: id,
+    email: `${first.toLowerCase()}@school.example`,
+    firstName: first,
+    lastName: 'Example',
+    globalRole: 'TenantUser',
+    status: accountStatus === 'active' ? 'active' : 'pending',
+    accountStatus,
+    schoolRoles: [{ schoolId: 'school-hill', roles: ['Teacher'] }],
+    createdAt: '2026-11-01T06:00:00.000Z',
+    updatedAt: '2026-11-01T06:00:00.000Z',
+    ...extra,
+  }
+}
+
+const ROWS = [
+  row('user-a', 'Avery', 'active', { lastLoginAt: '2026-11-24T06:00:00.000Z' }),
+  row('user-b', 'Blake', 'invited', { lastInvitedAt: '2026-11-23T06:00:00.000Z', schoolRoles: [] }),
+  row('user-c', 'Casey', 'expired', { lastInvitedAt: '2026-11-10T06:00:00.000Z' }),
+  row('user-d', 'Drew', 'disabled', { status: 'inactive' }),
+]
+
+function conflict(code: string) {
+  return Object.assign(new Error('Request failed with status code 409'), {
+    response: {
+      status: 409,
+      data: { statusCode: 409, errorCode: 'CONFLICT', code, message: 'refused', timestamp: '2026-11-24T06:00:00.000Z', requestId: 'req-test', path: '/users/user-b/invitations' },
+    },
+  })
+}
+
+function renderAt(url: string) {
+  const rootRoute = createRootRoute({ component: Outlet })
+  const accessRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings/access', component: PeopleSettingsPage, validateSearch: validateAccessSearch })
+  const router = createRouter({ routeTree: rootRoute.addChildren([accessRoute]), history: createMemoryHistory({ initialEntries: [url] }) })
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+function rowOf(name: string): HTMLElement {
+  return screen.getByText(name).closest('tr') as HTMLElement
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
+  mock(apiGet).mockResolvedValue({ items: ROWS, hasMore: false })
+})
+
+afterEach(() => resetSchoolContext())
+
+describe('Users & Access page', () => {
+  it('counts the pulse band from a complete list', async () => {
+    renderAt('/settings/access')
+    const band = await screen.findByRole('group', { name: 'Accounts at a glance' })
+    await within(band).findByRole('status', { name: 'People: 4' })
+    for (const name of ['Active: 1', 'Invited: 1', 'Invite expired: 1', 'Disabled: 1']) {
+      expect(within(band).getByRole('status', { name })).toBeInTheDocument()
+    }
+    expect(apiGet).toHaveBeenCalledTimes(1)
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100 })
+    expect(screen.getByText('Showing 4 people')).toBeInTheDocument()
+  })
+
+  it('shows no totals while more people are still on the server, and offers Load more', async () => {
+    mock(apiGet).mockImplementation((_url: string, params: { cursor?: string }) =>
+      Promise.resolve(params.cursor === 'page-5' ? { items: [], hasMore: true, lastEvaluatedKey: 'page-6' } : { items: [ROWS[0]], hasMore: true, lastEvaluatedKey: params.cursor ? `page-${Number(params.cursor.slice(5)) + 1}` : 'page-2' }),
+    )
+    renderAt('/settings/access')
+    await screen.findByText('This workspace has more than 500 people. Totals will show once the server can count them.')
+    expect(mock(apiGet).mock.calls).toHaveLength(5)
+    const band = screen.getByRole('group', { name: 'Accounts at a glance' })
+    for (const name of ['People: —', 'Active: —', 'Invited: —', 'Invite expired: —', 'Disabled: —']) {
+      expect(within(band).getByRole('status', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByText(/The rest are still on the server\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
+  })
+
+  it('sends the URL filters to GET /users', async () => {
+    mock(apiGet).mockImplementation((_url: string, params: Record<string, unknown>) =>
+      Promise.resolve(params.accountStatus ? { items: [ROWS[2]], hasMore: false } : { items: ROWS, hasMore: false }),
+    )
+    renderAt('/settings/access?q=casey&account=expired&role=StandardUser&school=school-hill')
+    await screen.findByText('Casey Example')
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, search: 'casey', accountStatus: 'expired', globalRole: 'TenantUser', schoolId: 'school-hill' })
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100 })
+    expect(screen.queryByText('Avery Example')).not.toBeInTheDocument()
+  })
+
+  it('shows no one matches, and Clear filters drops every filter from the URL', async () => {
+    mock(apiGet).mockImplementation((_url: string, params: Record<string, unknown>) =>
+      Promise.resolve(params.accountStatus ? { items: [], hasMore: false } : { items: ROWS, hasMore: false }),
+    )
+    const router = renderAt('/settings/access?account=expired&school=school-hill&view=cards')
+    await screen.findByText('No one matches these filters')
+    expect(screen.getByText('Account · Invite expired, School · Hillside School')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards' }))
+  })
+
+  it('shows the load failure and tries again', async () => {
+    mock(apiGet).mockRejectedValueOnce(Object.assign(new Error('Network Error'), { response: undefined }))
+    renderAt('/settings/access?account=active')
+    await screen.findByText("We couldn't load people just now. Nothing was changed.")
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('Avery Example')
+  })
+
+  it('shows each account badge and note, with the last sign-in BS first and AD beneath', async () => {
+    renderAt('/settings/access')
+    await screen.findByText('Avery Example')
+    const active = rowOf('Avery Example')
+    expect(within(active).getByText('Active')).toBeInTheDocument()
+    expect(within(active).getByText('Signed in')).toBeInTheDocument()
+    expect(within(active).getByText('9 Mangsir 2083')).toBeInTheDocument()
+    expect(within(active).getByText('Nov 24, 2026')).toBeInTheDocument()
+    expect(within(active).getByText('Hillside School · Teacher')).toBeInTheDocument()
+
+    const invited = rowOf('Blake Example')
+    expect(within(invited).getByText('Invited')).toBeInTheDocument()
+    expect(within(invited).getByText('Sent 8 Mangsir · lasts 7 days')).toBeInTheDocument()
+    expect(within(invited).getByText('No school role yet')).toBeInTheDocument()
+    expect(within(invited).getByText('Never')).toBeInTheDocument()
+    expect(within(invited).getByRole('button', { name: 'Resend' })).toBeInTheDocument()
+
+    const expired = rowOf('Casey Example')
+    expect(within(expired).getByText('Invite expired')).toBeInTheDocument()
+    expect(within(expired).getByText('Lapsed 2 Mangsir')).toBeInTheDocument()
+    expect(within(expired).getByRole('button', { name: 'Send a new invite' })).toBeInTheDocument()
+
+    const disabled = rowOf('Drew Example')
+    expect(within(disabled).getByText('Disabled')).toBeInTheDocument()
+    expect(within(disabled).getByText("Can't sign in")).toBeInTheDocument()
+    expect(within(disabled).queryByRole('button', { name: /Resend|Send a new invite/ })).not.toBeInTheDocument()
+  })
+
+  it('Resend sends one invite, toasts its end date and refetches', async () => {
+    mock(apiPost).mockResolvedValue({
+      userId: 'user-b',
+      accountStatus: 'invited',
+      invitation: { invitationId: 'inv-test', userId: 'user-b', kind: 'resent', sentAt: '2026-11-24T06:00:00.000Z', sentBy: 'user-admin', expiresAt: '2026-12-01T06:00:00.000Z' },
+    })
+    renderAt('/settings/access')
+    await screen.findByText('Blake Example')
+    fireEvent.click(within(rowOf('Blake Example')).getByRole('button', { name: 'Resend' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite sent to Blake Example. It lasts until 16 Mangsir 2083.'))
+    expect(apiPost).toHaveBeenCalledTimes(1)
+    expect(apiPost).toHaveBeenCalledWith('/users/user-b/invitations', {})
+    await waitFor(() => expect(mock(apiGet).mock.calls.length).toBeGreaterThan(1))
+  })
+
+  it('maps ACCOUNT_ALREADY_ACTIVE to plain words', async () => {
+    mock(apiPost).mockRejectedValue(conflict('ACCOUNT_ALREADY_ACTIVE'))
+    renderAt('/settings/access')
+    await screen.findByText('Blake Example')
+    fireEvent.click(within(rowOf('Blake Example')).getByRole('button', { name: 'Resend' }))
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('Blake has already signed in, so there is no invite to resend.'))
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('maps ACCOUNT_DISABLED to plain words', async () => {
+    mock(apiPost).mockRejectedValue(conflict('ACCOUNT_DISABLED'))
+    renderAt('/settings/access')
+    await screen.findByText('Casey Example')
+    fireEvent.click(within(rowOf('Casey Example')).getByRole('button', { name: 'Send a new invite' }))
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith("Casey's account is disabled. Enable it before sending a new invite."))
+    expect(apiPost).toHaveBeenCalledWith('/users/user-c/invitations', {})
+  })
+
+  it('shows the same people as cards, and remembers the view in the URL', async () => {
+    const router = renderAt('/settings/access')
+    await screen.findByText('Avery Example')
+    fireEvent.click(screen.getByRole('button', { name: 'Cards' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards' }))
+    const cards = screen.getByRole('list', { name: 'People' })
+    expect(within(cards).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(cards).getByText('Sent 8 Mangsir · lasts 7 days')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+})
