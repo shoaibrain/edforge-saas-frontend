@@ -56,6 +56,21 @@ export {
 
 // React hooks
 export { useDateFormatter } from './hooks/useDateFormatter'
+export { useSchoolDate, useSchoolSettings, useSchoolToday } from './hooks/useSchoolToday'
+
+// The school's day and calendar
+export {
+  addIsoDays,
+  formatSchoolDate,
+  formatSchoolDateRange,
+  isIsoDay,
+  isoDateInTimeZone,
+  schoolDateParts,
+  schoolDateRangeParts,
+  schoolDayOf,
+  schoolToday,
+} from './school-date'
+export type { SchoolDateOptions, SchoolDateParts, SchoolDateStyle } from './school-date'
 
 // React components
 export { BSDateInput } from './components/BSDateInput'
