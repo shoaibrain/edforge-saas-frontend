@@ -131,7 +131,7 @@ describe('account badge note', () => {
     expect(accountNote(person('disabled'))).toEqual({ key: 'disabled' })
   })
 
-  it('offers Resend on invited rows and Send a new invite on expired rows only', () => {
+  it('offers Resend on invited rows and New invite on expired rows only', () => {
     expect(inviteActionOf('invited')).toBe('resend')
     expect(inviteActionOf('expired')).toBe('sendNew')
     expect(inviteActionOf('active')).toBeNull()

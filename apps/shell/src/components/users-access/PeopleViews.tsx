@@ -20,7 +20,7 @@ interface Selection {
   onToggleAll: () => void
 }
 
-const TH = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-3 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 
 export function PeopleList({ users, t, language, schoolName, actions, selection }: PeopleViewProps & { selection: Selection }) {
   const allSelected = users.length > 0 && users.every((u) => selection.selected.has(u.userId))
@@ -49,12 +49,12 @@ export function PeopleList({ users, t, language, schoolName, actions, selection 
                 <td className="w-10 py-3 pl-4">
                   <Checkbox size="sm" checked={selected} onChange={() => selection.onToggle(u.userId)} aria-label={t('usersAccess.list.select', { name: personName(u) })} />
                 </td>
-                <td className="max-w-xs px-4 py-3"><PersonCell user={u} /></td>
-                <td className="whitespace-nowrap px-4 py-3 text-[rgb(var(--text-primary))]">{t(`usersAccess.globalRole.${u.globalRole}`)}</td>
-                <td className="px-4 py-3"><SchoolRoleChips user={u} t={t} schoolName={schoolName} /></td>
-                <td className="px-4 py-3"><AccountBadge user={u} t={t} language={language} /></td>
-                <td className="px-4 py-3"><LastSignIn at={u.lastLoginAt} t={t} language={language} /></td>
-                <td className="whitespace-nowrap px-4 py-3 text-right">{actions(u)}</td>
+                <td className="max-w-60 px-3 py-3"><PersonCell user={u} /></td>
+                <td className="whitespace-nowrap px-3 py-3 text-[rgb(var(--text-primary))]">{t(`usersAccess.globalRole.${u.globalRole}`)}</td>
+                <td className="px-3 py-3"><SchoolRoleChips user={u} t={t} schoolName={schoolName} /></td>
+                <td className="px-3 py-3"><AccountBadge user={u} t={t} language={language} /></td>
+                <td className="px-3 py-3"><LastSignIn at={u.lastLoginAt} t={t} language={language} /></td>
+                <td className="whitespace-nowrap px-3 py-3 text-right">{actions(u)}</td>
               </tr>
             )
           })}

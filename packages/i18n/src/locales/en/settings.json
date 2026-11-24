@@ -1557,8 +1557,7 @@
       "actions": "Actions"
     },
     "lastSignIn": {
-      "never": "Never",
-      "notYet": "Has not signed in"
+      "never": "Never signed in"
     },
     "list": {
       "label": "People",
@@ -1572,7 +1571,7 @@
     },
     "actions": {
       "resend": "Resend",
-      "sendNew": "Send a new invite",
+      "sendNew": "New invite",
       "moreFor": "More actions for {{name}}",
       "changeRole": "Change role",
       "activate": "Activate",

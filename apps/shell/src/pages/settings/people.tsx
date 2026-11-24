@@ -1,7 +1,7 @@
 /**
  * Users & Access (/settings/access): a pulse band of account totals, the
  * filters (sent to `GET /users` and kept in the URL), then every person as a
- * list or as cards, with Resend or Send a new invite on rows still waiting
+ * list or as cards, with Resend or New invite on rows still waiting
  * to sign in.
  */
 

@@ -2,7 +2,7 @@
  * Users & Access page (/settings/access), mocked at the apiGet/apiPost
  * boundary with the real wire envelope: the pulse band counts a complete
  * list, the URL filters reach GET /users, each account shows its badge and
- * note, and Resend / Send a new invite toast success or the plain-words refusal.
+ * note, and Resend / New invite toast success or the plain-words refusal.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
@@ -174,18 +174,18 @@ describe('Users & Access page', () => {
     expect(within(invited).getByText('Invited')).toBeInTheDocument()
     expect(within(invited).getByText('Sent 8 Mangsir · lasts 7 days')).toBeInTheDocument()
     expect(within(invited).getByText('No school role yet')).toBeInTheDocument()
-    expect(within(invited).getByText('Never')).toBeInTheDocument()
+    expect(within(invited).getByText('Never signed in')).toBeInTheDocument()
     expect(within(invited).getByRole('button', { name: 'Resend' })).toBeInTheDocument()
 
     const expired = rowOf('Casey Example')
     expect(within(expired).getByText('Invite expired')).toBeInTheDocument()
     expect(within(expired).getByText('Lapsed 2 Mangsir')).toBeInTheDocument()
-    expect(within(expired).getByRole('button', { name: 'Send a new invite' })).toBeInTheDocument()
+    expect(within(expired).getByRole('button', { name: 'New invite' })).toBeInTheDocument()
 
     const disabled = rowOf('Drew Example')
     expect(within(disabled).getByText('Disabled')).toBeInTheDocument()
     expect(within(disabled).getByText("Can't sign in")).toBeInTheDocument()
-    expect(within(disabled).queryByRole('button', { name: /Resend|Send a new invite/ })).not.toBeInTheDocument()
+    expect(within(disabled).queryByRole('button', { name: /Resend|New invite/ })).not.toBeInTheDocument()
   })
 
   it('Resend sends one invite, toasts its end date and refetches', async () => {
@@ -216,7 +216,7 @@ describe('Users & Access page', () => {
     mock(apiPost).mockRejectedValue(conflict('ACCOUNT_DISABLED'))
     renderAt('/settings/access')
     await screen.findByText('Casey Example')
-    fireEvent.click(within(rowOf('Casey Example')).getByRole('button', { name: 'Send a new invite' }))
+    fireEvent.click(within(rowOf('Casey Example')).getByRole('button', { name: 'New invite' }))
     await waitFor(() => expect(toast.warning).toHaveBeenCalledWith("Casey's account is disabled. Enable it before sending a new invite."))
     expect(apiPost).toHaveBeenCalledWith('/users/user-c/invitations', {})
   })

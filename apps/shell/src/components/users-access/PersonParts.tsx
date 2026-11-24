@@ -31,7 +31,7 @@ export function PersonCell({ user }: { user: UserListItem }) {
       <Avatar name={name} src={user.avatarUrl} size="sm" className="flex-shrink-0" aria-hidden />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{name}</span>
-        <span className="truncate text-xs text-[rgb(var(--text-secondary))]">{user.email}</span>
+        <span className="truncate text-xs text-[rgb(var(--text-secondary))]" title={user.email}>{user.email}</span>
       </span>
     </span>
   )
@@ -75,8 +75,8 @@ export function AccountBadge({ user, t, language }: { user: UserListItem; t: Tra
 
 export function LastSignIn({ at, t, language }: { at?: string; t: Translate; language: string }) {
   const parts = schoolDateParts(at, 'medium', { secondary: true, language })
-  const primary = parts ? parts.primary : t('usersAccess.lastSignIn.never')
-  const secondary = parts ? parts.secondary : t('usersAccess.lastSignIn.notYet')
+  if (!parts) return <span className="text-[rgb(var(--text-secondary))]">{t('usersAccess.lastSignIn.never')}</span>
+  const { primary, secondary } = parts
   return (
     <span className="flex flex-col gap-0.5">
       <span className="whitespace-nowrap text-[rgb(var(--text-primary))]">{primary}</span>
