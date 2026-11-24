@@ -8,6 +8,7 @@
 import { useMemo, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { usePermission } from '@edforge/abac'
+import { retryTransient } from '@edforge/api-client/errors'
 import { addIsoDays, schoolToday, useSchoolToday } from '@edforge/date-utils'
 import {
   getDashboardOverview,
@@ -103,7 +104,7 @@ export function useAcademicsOverview(
     enabled,
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
@@ -117,7 +118,7 @@ export function useAcademicsOverview(
     enabled: fallbackEnabled && canViewEnrollment,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
@@ -133,7 +134,7 @@ export function useAcademicsOverview(
     enabled: fallbackEnabled,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
@@ -143,7 +144,7 @@ export function useAcademicsOverview(
     enabled: fallbackEnabled,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
