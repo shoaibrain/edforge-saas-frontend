@@ -1,11 +1,12 @@
 /**
  * Words and colours the Curriculum tabs share: subject group styles, grade
- * chip labels, credit and "offered this year" text.
+ * chip labels, credit and "offered this year" text, framework names.
  */
 import type { LucideIcon } from 'lucide-react'
 import { BookOpen, FlaskConical, Globe2, HeartPulse, Landmark, Languages, Leaf, MapPin, Shapes, Sigma, Sparkles } from 'lucide-react'
 import type { CourseCheck, CourseFacts, FactGroup, Requirement, SubjectGroup } from '../../../lib/school/curriculum'
 import type { SubjectTone } from '../../../lib/school/subject'
+import type { ContentStandard } from '../../../types/wave1'
 import type { CourseUsage } from './useCurriculumData'
 
 export type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -64,4 +65,8 @@ export function gradeName(code: string, t: Translate): string {
   if (/^\d+$/.test(key)) return t('school.grade.one', { grade: String(Number(key)) })
   const name = t(`school.curriculum.gradeName.${key}`)
   return name === `school.curriculum.gradeName.${key}` ? code : name
+}
+
+export function frameworkLabel(f: Pick<ContentStandard, 'title' | 'version'>, t: Translate): string {
+  return t('school.curriculum.standards.frameworkName', { title: f.title, version: f.version })
 }

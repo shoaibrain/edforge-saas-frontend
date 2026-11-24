@@ -1,6 +1,6 @@
 /**
  * The course quick look beside the list (?sel=<id>): this year's classrooms
- * of the course, its classification, standards (coming) and description,
+ * of the course, its classification, standards and description,
  * with the course's actions (Make inactive, or Make active for an inactive
  * course). Esc closes it and returns focus to the row.
  */
@@ -11,6 +11,7 @@ import { AlertTriangle, MoreHorizontal, X } from 'lucide-react'
 import { cn } from '@edforge/ui'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import type { CourseFacts } from '../../../lib/school/curriculum'
+import type { CourseStandardIds } from '../../../types/wave1'
 import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { ACADEMIC_SUBJECT_OPTIONS, CURRICULUM_OPTIONS, getDurationLabel, sortGradeCodes } from '../../../schemas/course.form'
 import { ICON_BUTTON } from '../classrooms/styles'
@@ -78,6 +79,11 @@ export function CourseQuickLook({
     .filter(Boolean)
     .join(' · ')
   const needs = (c.prerequisites ?? []).map((id) => courseName(id) ?? id)
+  const listed = (c as CourseStandardIds).learningStandardIds?.length ?? 0
+  const standards = [
+    listed > 0 ? t('school.curriculum.ql.standardsListed', { count: listed }) : null,
+    c.standards?.length ? t('school.curriculum.ql.standardsCopied', { count: c.standards.length }) : null,
+  ].filter((x): x is string => x !== null)
   const params = { courseId: c.courseId }
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return
@@ -179,8 +185,11 @@ export function CourseQuickLook({
         {needs.length > 0 && <Line label={t('school.curriculum.ql.needs')}>{needs.join(', ')}</Line>}
       </Block>
 
-      <Block title={t('school.curriculum.ql.standards')} aside={<span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.curriculum.soon')}</span>}>
-        <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.curriculum.ql.standardsBody')}</p>
+      <Block title={t('school.curriculum.ql.standards')}>
+        <p className="text-sm text-[rgb(var(--text-secondary))]">{standards.join(' · ') || t('school.curriculum.ql.standardsNone')}</p>
+        <Link to="/curriculum" search={{ tab: 'standards' }} className="self-start text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+          {t('school.curriculum.ql.openStandards')}
+        </Link>
       </Block>
 
       {c.description && (

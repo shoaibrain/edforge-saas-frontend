@@ -1,8 +1,10 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { initI18n } from '@edforge/i18n'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import type { CourseImpactResponse, GradeLevelRulesResponse, ValidateCourseResponse } from '../../../../types/wave1'
 import { CourseFormPage } from '../CourseFormPage'
@@ -11,9 +13,14 @@ const SCHOOL = '11111111-1111-1111-1111-111111111111'
 const COURSE = '22222222-2222-2222-2222-222222222222'
 const ALG = '44444444-4444-4444-4444-444444444444'
 const navigate = vi.fn()
+let standardsOn = false
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+vi.mock('@edforge/abac', async () => ({
+  ...(await vi.importActual<object>('@edforge/abac')),
+  useAcadFlag: (flag: string) => flag === 'acadStandards' && standardsOn,
+}))
 vi.mock('@edforge/forms', async () => ({
   ...(await vi.importActual<object>('@edforge/forms')),
   useTenantContext: () => ({ archetype: 'PABSON', country: 'NPL' }),
@@ -98,6 +105,10 @@ function routeGet(url: string, params?: Record<string, unknown>) {
     )
   }
   if (url === `/academics/courses/${COURSE}/impact`) return Promise.resolve(impact)
+  if (url === '/academics/learning-standards') {
+    const std = (id: string, code: string, description: string, gradeLevels: string[]) => ({ learningStandardId: id, contentStandardId: 'ncf', schoolId: SCHOOL, learningStandardItemCode: code, description, gradeLevels })
+    return Promise.resolve({ items: [std('ls-6', 'MAT.6.1', 'Adds fractions', ['6']), std('ls-9', 'MAT.9.1', 'Solves quadratics', ['9']), std('ls-any', 'MAT.C1', 'Reasons with numbers', [])] })
+  }
   return Promise.reject(new Error(`unexpected GET ${url}`))
 }
 
@@ -153,6 +164,7 @@ async function fillRest(user: ReturnType<typeof userEvent.setup>, name: string) 
 
 beforeEach(() => {
   vi.clearAllMocks()
+  standardsOn = false
   validation = { errors: [], warnings: [] }
   impact = { activeSectionCount: 0, activeSectionsByGrade: [], examCount: 0, timetableSlots: 0 }
   taken = {}
@@ -410,5 +422,72 @@ describe('CourseFormPage, edit', () => {
       params: { courseId: COURSE },
       search: { tab: undefined },
     })
+  })
+})
+
+describe('CourseFormPage, standards', () => {
+  // The save hooks word refusals through the shared i18n instance, not the component's fallback.
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+
+  it('offers no standards picker and sends no standard ids while acadStandards is off', async () => {
+    const user = userEvent.setup()
+    renderPage({ mode: 'edit', course: existing })
+    expect(screen.queryByRole('combobox', { name: /Standards this course covers/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).not.toHaveProperty('learningStandardIds')
+    expect(apiGet).not.toHaveBeenCalledWith('/academics/learning-standards', expect.anything())
+  })
+
+  it('picks standards for the course grades from the catalogue and saves their ids', async () => {
+    standardsOn = true
+    const user = userEvent.setup()
+    renderPage({ mode: 'edit', course: { ...existing, learningStandardIds: ['ls-any'] } as CourseResponseDto })
+    const picked = await screen.findByRole('list', { name: 'Standards this course covers' })
+    expect(await within(picked).findByText('MAT.C1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: /Standards this course covers/ }))
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
+    expect(options).toEqual(['MAT.6.1Adds fractions'])
+    await user.click(screen.getByRole('option', { name: /MAT\.6\.1/ }))
+    await user.click(within(picked).getByRole('button', { name: 'Remove MAT.C1' }))
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).toMatchObject({ learningStandardIds: ['ls-6'] })
+  })
+
+  it('words a COURSE_STANDARDS_COPIED refusal on save, with no flag check', async () => {
+    apiPatch.mockRejectedValueOnce(envelope(400, 'COURSE_STANDARDS_COPIED', 'Align a course by learningStandardIds; standards[] copies labels', { field: 'standards' }))
+    const user = userEvent.setup()
+    renderPage({ mode: 'edit', course: existing })
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "This school picks course standards from the catalogue now, so copied standards can't be saved. Move them from the Standards tab.",
+      ),
+    )
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('words a STANDARDS_DISABLED refusal of new standard ids', async () => {
+    standardsOn = true
+    apiPost.mockImplementation((url: string, body: unknown) =>
+      url === '/academics/courses'
+        ? Promise.reject(envelope(409, 'STANDARDS_DISABLED', 'Curriculum standards are not turned on for this tenant', { flag: 'acadStandards' }))
+        : routePost(url, body),
+    )
+    const user = userEvent.setup()
+    renderPage({ mode: 'create' })
+    await pickSubject(user, /^Mathematics$/)
+    await user.click(within(screen.getByRole('group', { name: 'Grades' })).getByRole('button', { name: '6' }))
+    await fillRest(user, 'Mathematics')
+    await user.click(screen.getByRole('combobox', { name: /Standards this course covers/ }))
+    await user.click(await screen.findByRole('option', { name: /MAT\.6\.1/ }))
+    await user.click(screen.getByRole('button', { name: 'Create course' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/academics/courses', expect.objectContaining({ learningStandardIds: ['ls-6'] })))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Standards are not turned on for this school yet, so nothing was saved.'))
   })
 })

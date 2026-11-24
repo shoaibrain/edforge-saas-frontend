@@ -17,7 +17,6 @@ export type PendingEndpoint =
   | 'GET /academics/grades/summary · policy pass mark, termId'
   | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'
   | 'POST /messages · classroom teachers, guardians of absent students'
-  | 'GET /academics/learning-standards (edforge#1255)'
   | 'PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'
   | 'Guardian roles · name another emergency contact (edforge#1261)'
   | 'Enrollment exit reasons, transfer certificate (edforge#1262)'

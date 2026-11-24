@@ -29,6 +29,7 @@ import {
 } from '../services/academics.service'
 import type { UpdateCourseBody } from '../types/wave1'
 import { courseRefusalText } from '../lib/course-rule-messages'
+import { standardsRefusalText } from '../lib/standards-refusals'
 
 const translate = (key: string, values?: Record<string, unknown>) => String(i18n.t(`academics:${key}`, values))
 
@@ -175,7 +176,7 @@ export function useCreateCourse() {
       toast.success('Course created successfully')
     },
     onError: (error) => {
-      toast.error(courseRefusalText(error, translate) ?? parseApiError(error).message)
+      toast.error(courseRefusalText(error, translate) ?? standardsRefusalText(error, translate) ?? parseApiError(error).message)
     },
   })
 }
@@ -203,7 +204,7 @@ export function useUpdateCourse() {
       toast.success('Course updated successfully')
     },
     onError: (error) => {
-      toast.error(courseRefusalText(error, translate) ?? parseApiError(error).message)
+      toast.error(courseRefusalText(error, translate) ?? standardsRefusalText(error, translate) ?? parseApiError(error).message)
     },
   })
 }

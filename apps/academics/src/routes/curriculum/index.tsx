@@ -4,8 +4,8 @@
  * - Courses: every course grouped by subject under one hero band
  *   (components/school/curriculum).
  * - Grade levels: the grade map, grades down and subjects across.
- * - Standards: what the tab will show once the school's framework can be
- *   imported (components/school/curriculum/StandardsTab).
+ * - Standards: the school's learning standards by subject and grade, and the
+ *   standards each course covers (components/school/curriculum/StandardsTab).
  *
  * The `?tab=` URL is the source of truth.
  */
@@ -54,11 +54,6 @@ export function CurriculumModule() {
       <span className="inline-flex items-center gap-1.5">
         <tab.icon className={activeTab === tab.id ? 'h-4 w-4' : 'h-4 w-4 opacity-70'} aria-hidden="true" />
         {t(tab.labelKey)}
-        {tab.id === 'standards' && (
-          <span className="inline-flex h-5 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-1.5 text-2xs font-semibold text-[rgb(var(--text-secondary))]">
-            {t('school.curriculum.soon')}
-          </span>
-        )}
       </span>
     ),
     count: tab.id === 'courses' && typeof activeCount === 'number' ? activeCount : undefined,
