@@ -22,7 +22,8 @@ import {
   EyeOff,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { DateDisplay } from '@edforge/ui'
+import { useSchoolDate } from '@edforge/date-utils'
+import { ageOn } from '../../../lib/school/students'
 import { EntityIdDisplay } from '@edforge/archetype'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
@@ -37,22 +38,6 @@ export interface ProfileTabProps {
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-function calculateAge(dateOfBirth?: string): number | null {
-  if (!dateOfBirth) return null
-  try {
-    const today = new Date()
-    const birth = new Date(dateOfBirth)
-    let age = today.getFullYear() - birth.getFullYear()
-    const monthDiff = today.getMonth() - birth.getMonth()
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--
-    }
-    return age
-  } catch {
-    return null
-  }
-}
 
 /**
  * Address shape — covers both legacy US fields (street1/city/state/zipCode)
@@ -183,7 +168,8 @@ export function ProfileTab({ student }: ProfileTabProps) {
   const mask = (value: string | undefined | null): string =>
     !showSensitive && value ? '••••••••' : (value || '—')
 
-  const age = calculateAge(student.dateOfBirth)
+  const schoolDate = useSchoolDate()
+  const age = ageOn(student.dateOfBirth, schoolDate.today)
   const physicalAddress = formatAddress(student.contactInfo?.address)
   const mailingAddress =
     student.contactInfo?.useMailingAddress
@@ -235,7 +221,7 @@ export function ProfileTab({ student }: ProfileTabProps) {
               student.dateOfBirth ? (
                 showSensitive ? (
                   <span>
-                    <DateDisplay date={student.dateOfBirth} format="long" />
+                    {schoolDate.format(student.dateOfBirth, 'long', { secondary: true })}
                     {age !== null && (
                       <span className="text-text-tertiary ml-1">({t('ageLabel', { age })})</span>
                     )}
@@ -337,7 +323,7 @@ export function ProfileTab({ student }: ProfileTabProps) {
               <span className="capitalize">{t(`status.${student.status}`, { defaultValue: student.status })}</span>
             }
           />
-          <DataField label={t('fields.enrollmentDate')} value={student.enrollmentDate ? <DateDisplay date={student.enrollmentDate} format="long" /> : undefined} />
+          <DataField label={t('fields.enrollmentDate')} value={student.enrollmentDate ? schoolDate.format(student.enrollmentDate, 'long', { secondary: true }) : undefined} />
           {/* Governance-aware student identifier: PABSON → EMIS Student ID (government
               PII, honors the privacy toggle) with the school-local studentNumber as
               secondary; GENERIC → studentNumber. Resolved via @edforge/archetype. */}
