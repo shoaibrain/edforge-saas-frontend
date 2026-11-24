@@ -1,7 +1,9 @@
 /**
- * Credit notes page (#630), mocked at the API boundary: the band and rows
- * come from the list, filters go to the server, "Show more" follows the
- * cursor, and the quick look applies (key in the body) and cancels.
+ * Credit notes page (#630), mocked at the API boundary: the band counts every
+ * note of the school and refreshes with the list after an apply or a cancel,
+ * filters go to the server, "Show more" follows the cursor, and the quick
+ * look names the invoices a note went to, applies (key in the body) and
+ * cancels.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
@@ -51,12 +53,14 @@ const NOTES = [
   note({ id: 'cn-2', studentId: 'st-2', status: 'cancelled', type: 'grant' }),
 ]
 const INVOICE = { id: 'inv-1', invoiceNumber: 'INV-0001', studentId: 'st-1', status: 'issued', amountDue: 2500, currency: 'NPR', dueDate: '2026-12-01', lineItems: [] }
+let notes = NOTES
 
 function routeGet(url: string, params?: Record<string, unknown>) {
   if (url === LIST) {
     if (params?.cursor === 'p2') return Promise.resolve({ items: [note({ id: 'cn-3', studentId: 'st-3' })], hasMore: false })
-    return Promise.resolve({ items: NOTES, lastEvaluatedKey: 'p2', hasMore: true })
+    return Promise.resolve({ items: notes, lastEvaluatedKey: 'p2', hasMore: true })
   }
+  if (url === '/finance/schools/school-1/invoices/inv-0') return Promise.resolve({ ...INVOICE, id: 'inv-0', invoiceNumber: 'INV-0000' })
   if (url === '/finance/schools/school-1/student-accounts') {
     const names: Record<string, string> = { 'st-1': 'Asha Rai', 'st-2': 'Bikash Thapa', 'st-3': 'Chandra Gurung' }
     return Promise.resolve({ items: [{ studentId: params?.studentId, studentName: names[params?.studentId as string], openingBalanceRemaining: 0 }], hasMore: false })
@@ -74,6 +78,7 @@ const renderPage = () =>
   )
 
 beforeEach(() => {
+  notes = NOTES
   h.search = {}
   h.approver = true
   h.navigate.mockReset()
@@ -89,14 +94,27 @@ afterEach(() => {
 })
 
 describe('Credit notes page', () => {
-  it('counts the band from what is read so far, and says so', async () => {
+  it('counts the band from every note of the school, not the first page of the list', async () => {
     renderPage()
     expect(await screen.findByText('Asha Rai')).toBeTruthy()
     const band = screen.getByRole('region', { name: 'creditNotes.title' })
-    expect(within(band).getByText('creditNotes.band.partial')).toBeTruthy()
+    expect(await within(band).findByText('Rs 8000')).toBeTruthy()
+    expect(within(band).queryByText('creditNotes.band.partial')).toBeNull()
+    expect(screen.queryByText('Chandra Gurung')).toBeNull()
+    expect(h.apiGet).toHaveBeenCalledWith(LIST, { limit: 50 })
+    expect(h.apiGet).toHaveBeenCalledWith(LIST, { limit: 100 })
+    expect(h.apiGet).toHaveBeenCalledWith(LIST, { limit: 100, cursor: 'p2' })
+  })
+
+  it('says the band is a floor when the read stops with notes unread', async () => {
+    h.apiGet.mockImplementation((url: string, params?: Record<string, unknown>) =>
+      url === LIST && params?.limit === 100 ? Promise.resolve({ items: NOTES, hasMore: true }) : routeGet(url, params),
+    )
+    renderPage()
+    const band = screen.getByRole('region', { name: 'creditNotes.title' })
+    expect(await within(band).findByText('creditNotes.band.partial')).toBeTruthy()
     expect(within(band).getByText('Rs 3000')).toBeTruthy()
     expect(within(band).getByText(/creditNotes\.band\.active\.unit .*creditNotes\.band\.soFar/)).toBeTruthy()
-    expect(h.apiGet).toHaveBeenCalledWith(LIST, { limit: 50 })
   })
 
   it('reads the next page from the cursor', async () => {
@@ -136,7 +154,10 @@ describe('Credit notes page', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'creditNotes.quick.apply' }))
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByText(/INV-0001/)
-    expect((dialog.querySelector('#apply-credit-amount') as HTMLInputElement).value).toBe('2500')
+    const amount = dialog.querySelector('#apply-credit-amount') as HTMLInputElement
+    expect(amount.value).toBe('')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'creditNotes.apply.useFull {"amount":"Rs 2500"}' }))
+    expect(amount.value).toBe('2500')
     fireEvent.click(within(dialog).getByRole('button', { name: 'creditNotes.apply.submit' }))
     await waitFor(() => expect(h.apiPost).toHaveBeenCalled())
     const [url, body] = h.apiPost.mock.calls[0] as [string, { invoiceId: string; amount: number; idempotencyKey: string }]
@@ -144,6 +165,47 @@ describe('Credit notes page', () => {
     expect(body).toMatchObject({ invoiceId: 'inv-1', amount: 2500 })
     expect(body.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
     expect(h.apiGet).toHaveBeenCalledWith('/finance/schools/school-1/invoices', expect.objectContaining({ studentId: 'st-1' }))
+  })
+
+  it('names the invoices a note went to, linked to each invoice', async () => {
+    h.search = { sel: 'cn-1' }
+    renderPage()
+    const panel = await screen.findByRole('complementary', { name: 'creditNotes.quick.label' })
+    const link = await within(panel).findByRole('link', { name: 'INV-0000' })
+    expect(link.getAttribute('href')).toBe('/invoices/$invoiceId')
+    expect(within(panel).queryByText('creditNotes.quick.openInvoice')).toBeNull()
+  })
+
+  it('refreshes the band with the list after an apply', async () => {
+    h.search = { sel: 'cn-1' }
+    h.apiPost.mockImplementation(() => {
+      notes = [note({ ...NOTES[0], remainingAmount: 500, appliedToInvoices: [...NOTES[0]!.appliedToInvoices, { invoiceId: 'inv-1', amount: 2500, appliedAt: '2026-11-24T00:00:00Z' }] }), NOTES[1]!]
+      return Promise.resolve(notes[0])
+    })
+    renderPage()
+    const band = screen.getByRole('region', { name: 'creditNotes.title' })
+    expect(await within(band).findByText('Rs 8000')).toBeTruthy()
+    const panel = await screen.findByRole('complementary', { name: 'creditNotes.quick.label' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'creditNotes.quick.apply' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'creditNotes.apply.useFull {"amount":"Rs 2500"}' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'creditNotes.apply.submit' }))
+    expect(await within(band).findByText('Rs 5500')).toBeTruthy()
+  })
+
+  it('refreshes the band with the list after a cancel', async () => {
+    h.search = { sel: 'cn-1' }
+    h.apiDelete.mockImplementation(() => {
+      notes = [note({ ...NOTES[0], status: 'cancelled' }), NOTES[1]!]
+      return Promise.resolve(undefined)
+    })
+    renderPage()
+    const band = screen.getByRole('region', { name: 'creditNotes.title' })
+    expect(await within(band).findByText('Rs 8000')).toBeTruthy()
+    const panel = await screen.findByRole('complementary', { name: 'creditNotes.quick.label' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'creditNotes.quick.cancel' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'creditNotes.cancel.confirm' }))
+    expect(await within(band).findByText('Rs 5000')).toBeTruthy()
   })
 
   it('cancels after a confirm', async () => {

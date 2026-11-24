@@ -28,7 +28,8 @@ import {
 } from 'lucide-react'
 import { Button, Tabs, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
+import { useCurrentAcademicYear, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
+import { canReEnroll } from '../../lib/school/students'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { NotFound, PermissionDenied } from '../../components/common'
 import {
@@ -50,6 +51,7 @@ import { EditGuardianModal } from '../../components/students/profile/EditGuardia
 import { HistoricalRecordBanner } from '../../components/students/profile/HistoricalRecordBanner'
 import { useGuardianLinkRepair } from '../../components/students/profile/useGuardianLinkRepair'
 import { GiveLoginDialog } from '../../components/students/GiveLoginDialog'
+import { ReEnrollStudentDialog } from '../../components/school/students/ReEnrollDialog'
 import type { StudentProfileWave1 } from '../../types/wave1'
 
 // ============================================================================
@@ -171,6 +173,8 @@ export function StudentProfilePage() {
   const actions = useStudentProfileActions()
   const linkRepair = useGuardianLinkRepair(studentId, schoolId)
   const [givingLogin, setGivingLogin] = useState(false)
+  const [reEnrolling, setReEnrolling] = useState(false)
+  const { data: currentYear } = useCurrentAcademicYear(schoolId || '', canEdit)
 
   // Validate UUID format
   const isValidId = isValidUUID(studentId)
@@ -252,6 +256,7 @@ export function StudentProfilePage() {
             onEdit={canEdit ? actions.openEdit : undefined}
             onEnroll={canEdit ? actions.openEnroll : undefined}
             onGiveLogin={canEdit && schoolId && (student as StudentProfileWave1).hasLogin === false ? () => setGivingLogin(true) : undefined}
+            onReEnroll={canEdit && schoolId && currentYear?.yearId && canReEnroll(student.status) ? () => setReEnrolling(true) : undefined}
             canEdit={canEdit}
           />
           {historical && <HistoricalRecordBanner record={historical} />}
@@ -361,6 +366,9 @@ export function StudentProfilePage() {
               t={t}
               onClose={() => setGivingLogin(false)}
             />
+          )}
+          {reEnrolling && schoolId && (
+            <ReEnrollStudentDialog student={student} schoolId={schoolId} onClose={() => setReEnrolling(false)} onDone={() => setReEnrolling(false)} />
           )}
         </>
       )}

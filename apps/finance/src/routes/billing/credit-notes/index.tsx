@@ -1,9 +1,11 @@
 /**
  * Credit notes: scholarships, grants and fee waivers granted to students,
  * applied to their invoices. The band counts what is in effect, left and
- * applied; the toolbar filters by state and kind on the server; the list
- * reads page by page; a row opens the quick look, which applies or cancels
- * the note. The URL holds the view. Route: /finance/credit-notes.
+ * applied over every note of the school; the toolbar filters by state and
+ * kind on the server; the list reads page by page; a row opens the quick
+ * look, which applies or cancels the note. Create, apply and cancel refresh
+ * the band and the list together. The URL holds the view.
+ * Route: /finance/credit-notes.
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -16,6 +18,8 @@ import {
   useCancelCreditNote,
   useCreditNote,
   useCreditNotes,
+  useInvoiceNumbers,
+  useSchoolCreditNotes,
   useStudentNames,
   useUserDisplayNames,
 } from '@edforge/finance-services'
@@ -58,21 +62,22 @@ export default function CreditNotesPage() {
 
   const filters = { status: search.status, type: search.type }
   const filtered = !!search.status || !!search.type
-  const all = useCreditNotes(schoolId)
+  const school = useSchoolCreditNotes(schoolId)
   const list = useCreditNotes(schoolId, filters)
-  const fromList = list.items.find((n) => n.id === search.sel) ?? all.items.find((n) => n.id === search.sel)
+  const fromList = list.items.find((n) => n.id === search.sel) ?? school.data?.items.find((n) => n.id === search.sel)
   const detail = useCreditNote(schoolId, search.sel, { enabled: !!search.sel && !fromList && !list.isLoading })
   const selected: CreditNote | undefined = fromList ?? detail.data
   const { names } = useStudentNames(schoolId, [...list.items.map((n) => n.studentId), selected?.studentId])
   const approvers = useUserDisplayNames([selected?.approvedBy])
+  const invoiceNumbers = useInvoiceNumbers(schoolId, (selected?.appliedToInvoices ?? []).map((a) => a.invoiceId))
   const apply = useApplyCreditNote(schoolId)
   const cancel = useCancelCreditNote(schoolId)
   const [applying, setApplying] = useState<CreditNote | null>(null)
   const [cancelling, setCancelling] = useState<CreditNote | null>(null)
 
-  const ready = settingsReady && !all.isLoading && !(all.error && all.items.length === 0)
+  const ready = settingsReady && !!school.data
   const money = (n: number) => (settingsReady ? formatWhole(n) : '—')
-  const band = useMemo(() => bandOf(all.items, today), [all.items, today])
+  const band = useMemo(() => bandOf(school.data?.items ?? [], today), [school.data, today])
 
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
 
@@ -84,7 +89,7 @@ export default function CreditNotesPage() {
         todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
         money={money}
         loading={!ready}
-        partial={all.hasMore}
+        partial={!!school.data && !school.data.complete}
         onNew={approver ? () => void navigate({ to: '/credit-notes/new' }) : undefined}
       />
 
@@ -151,6 +156,7 @@ export default function CreditNotesPage() {
                 note={selected}
                 studentName={names[selected.studentId]}
                 approverName={approvers[selected.approvedBy]}
+                invoiceNumbers={invoiceNumbers}
                 today={today}
                 dates={dates}
                 money={money}

@@ -222,7 +222,8 @@
       "attendanceTrendAria": "Student attendance trend",
       "categoryBreakdown": "Category Breakdown",
       "notJudged": "Not judged",
-      "notJudgedNote": "Pre-primary isn't judged: marks show without letters, pass or fail."
+      "notJudgedNote": "Pre-primary isn't judged: marks show without letters, pass or fail.",
+      "noAttendanceYet": "No attendance yet"
     },
     "guardian": {
       "addTitle": "Add Guardian",
@@ -231,6 +232,8 @@
       "editDescription": "Update {{guardian}}'s contact details",
       "unsavedChangesConfirm": "You have unsaved changes. Are you sure you want to close?",
       "unsavedChanges": "You have unsaved changes",
+      "saved": "Guardian saved",
+      "added": "Guardian added",
       "firstName": "First Name",
       "firstNamePlaceholder": "Guardian first name",
       "lastName": "Last Name",
@@ -5320,6 +5323,7 @@
         "body": "They come back on their old record for {{year}}, so their history stays in one place.",
         "meanwhile": "Where they studied meanwhile",
         "submit": "Re-enroll",
+        "action": "Re-enroll…",
         "done": "{{name}} is back in {{grade}} for {{year}}."
       },
       "refusal": {

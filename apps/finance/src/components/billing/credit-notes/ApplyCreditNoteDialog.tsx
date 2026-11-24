@@ -1,8 +1,10 @@
 /**
  * Apply a credit note to an invoice of the same student: from a credit note
  * (pick one of the student's unpaid invoices) or from an invoice (pick one of
- * the student's notes that apply today). The amount starts at the most that
- * can go on: what is left on the note, at most what the invoice still owes.
+ * the student's notes that apply today). The pick is required: Apply without
+ * one says so on the field. The amount starts empty, as in Adjust charge,
+ * with a button that fills in the most that can go on: what is left on the
+ * note, at most what the invoice still owes.
  * The caller posts it, so the idempotency key outlives this dialog.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -43,7 +45,8 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
   const payables = useStudentPayables(schoolId, fromNote ? target.note.studentId : null)
   const notes = useStudentCreditNotes(schoolId, fromNote ? null : target.invoice.studentId)
   const [picked, setPicked] = useState<string | null>(null)
-  const [amountText, setAmountText] = useState<string | null>(null)
+  const [amountText, setAmountText] = useState('')
+  const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   useFocusTrap(box, true)
@@ -61,14 +64,13 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
   const note = fromNote ? target.note : usable.find((n) => n.id === pickedId)
   const invoice: ApplyInvoice | undefined = fromNote ? invoices.find((i) => i.id === pickedId) : target.invoice
   const most = note && invoice ? Math.min(note.remainingAmount, invoice.amountDue) : 0
-  const text = amountText ?? amountInputValue(most)
-  const amount = parseAmountInput(text)
+  const amount = parseAmountInput(amountText)
   const loading = fromNote ? payables.isLoading : notes.isLoading
   const failed = fromNote ? payables.isError : notes.isError
   const ready = !loading && !failed && options.length > 0
 
   const blocker = !note || !invoice
-    ? k('blocked.pick')
+    ? null
     : amount <= 0
       ? k('blocked.amount')
       : amount > note.remainingAmount
@@ -79,12 +81,15 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
 
   const pick = (id: string) => {
     setPicked(id)
-    setAmountText(null)
     setError(null)
   }
 
   const submit = async () => {
-    if (blocker || isPending || !note || !invoice) return
+    if (!note || !invoice) {
+      setTried(true)
+      return
+    }
+    if (blocker || isPending) return
     setError(null)
     try {
       await onConfirm({ creditNoteId: note.id, invoiceId: invoice.id, amount }, invoice.invoiceNumber)
@@ -117,7 +122,7 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
         ) : options.length === 0 ? (
           <p className="rounded-xl bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-sm text-[rgb(var(--text-secondary))]">{fromNote ? k('noInvoices') : k('noNotes')}</p>
         ) : (
-          <Field label={fromNote ? k('pickInvoice') : k('pickNote')}>
+          <Field label={fromNote ? k('pickInvoice') : k('pickNote')} required error={tried && !pickedId ? (fromNote ? k('blocked.pickInvoice') : k('blocked.pickNote')) : undefined}>
             <RadioGroup
               variant="card"
               aria-label={fromNote ? k('pickInvoice') : k('pickNote')}
@@ -148,8 +153,22 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
         )}
 
         {ready && (
-          <Field controlId="apply-credit-amount" label={k('amount')} required helperText={note && invoice ? k('amountHint', { amount: money(most) }) : undefined}>
-            <Input inputMode="decimal" value={text} onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value, text))} />
+          <Field
+            controlId="apply-credit-amount"
+            label={k('amount')}
+            required
+            helperText={
+              note && invoice ? (
+                <>
+                  {k('amountHint', { amount: money(most) })}{' '}
+                  <button type="button" className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline" onClick={() => setAmountText(amountInputValue(most))}>
+                    {k('useFull', { amount: money(most) })}
+                  </button>
+                </>
+              ) : undefined
+            }
+          >
+            <Input inputMode="decimal" value={amountText} placeholder={note && invoice ? amountInputValue(most) : undefined} onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value, amountText))} />
           </Field>
         )}
 
@@ -158,7 +177,7 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose} disabled={isPending}>{k('cancel')}</Button>
-          <Button onClick={() => void submit()} disabled={isPending || blocker !== null} aria-describedby={blocker && ready ? 'apply-credit-blocker' : undefined}>
+          <Button onClick={() => void submit()} disabled={isPending || !ready || blocker !== null} aria-describedby={blocker && ready ? 'apply-credit-blocker' : undefined}>
             {isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
             {k('submit')}
           </Button>

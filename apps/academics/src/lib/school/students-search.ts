@@ -3,11 +3,14 @@ import { STATUS_FILTERS, STUDENT_CHECKS, type StatusFilter, type StudentCheck } 
 
 /**
  * The Students module's URL state (/students?…). The Students tab is the
- * default, so it has no `tab`. A plain `?grade=4` reaches here as the number
- * 4, so grade is read as a string. Anything that does not parse is dropped.
+ * default, so it has no `tab`. A plain `?grade=4` (or `?q=2083`) reaches here
+ * as a number, so grade and the search are read as strings. Anything that
+ * does not parse is dropped.
  */
 export interface StudentsModuleSearch {
   tab?: 'families' | 'guardians' | 'enrollments'
+  /** The Students tab's search, trimmed. */
+  q?: string
   grade?: string
   check?: StudentCheck
   group?: 'family'
@@ -17,11 +20,14 @@ export interface StudentsModuleSearch {
   year?: string
 }
 
+const SEARCH_MAX = 100
+
 const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.optional().catch(undefined).parse(value) as z.infer<T> | undefined
 
 export function parseStudentsSearch(search: Record<string, unknown>): StudentsModuleSearch {
   return {
     tab: opt(z.enum(['families', 'guardians', 'enrollments']), search.tab),
+    q: opt(z.coerce.string().trim().min(1).max(SEARCH_MAX), search.q),
     grade: opt(z.coerce.string().min(1).max(20), search.grade),
     check: opt(z.enum(STUDENT_CHECKS as unknown as [StudentCheck, ...StudentCheck[]]), search.check),
     group: opt(z.enum(['family']), search.group),

@@ -3812,9 +3812,11 @@
       "others_other": "{{count}} other credit notes of this student can't be applied today: not in effect yet, expired, used up or in another currency.",
       "amount": "Amount to apply",
       "amountHint": "At most {{amount}}: what is left on the note, up to what the invoice still owes.",
+      "useFull": "Use the full {{amount}}",
       "consequence": "The invoice's charge comes down by this amount, and so does the note's balance. No money changes hands.",
       "blocked": {
-        "pick": "Pick what to apply.",
+        "pickInvoice": "Pick the invoice to apply it to.",
+        "pickNote": "Pick the credit note to apply.",
         "amount": "Enter an amount above zero.",
         "left": "The credit note has {{amount}} left.",
         "due": "The invoice still owes {{amount}}."

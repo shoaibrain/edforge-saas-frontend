@@ -6,8 +6,13 @@ describe('parseStudentsSearch', () => {
     expect(parseStudentsSearch({ tab: 'families', grade: 4, check: 'no_classroom', group: 'family', status: 'left' })).toMatchObject({ tab: 'families', grade: '4', check: 'no_classroom', group: 'family', status: 'left' })
   })
   it('drops what does not parse', () => {
-    expect(parseStudentsSearch({ tab: 'x', check: 'y', status: 'active_pending', sel: 'not-a-uuid', stage: 'z' })).toEqual({
-      tab: undefined, grade: undefined, check: undefined, group: undefined, status: undefined, sel: undefined, stage: undefined, year: undefined,
+    expect(parseStudentsSearch({ tab: 'x', q: '   ', check: 'y', status: 'active_pending', sel: 'not-a-uuid', stage: 'z' })).toEqual({
+      tab: undefined, q: undefined, grade: undefined, check: undefined, group: undefined, status: undefined, sel: undefined, stage: undefined, year: undefined,
     })
+  })
+  it('keeps the search trimmed, a numeric one as text, and drops one past 100 characters', () => {
+    expect(parseStudentsSearch({ q: '  Costredesign ' }).q).toBe('Costredesign')
+    expect(parseStudentsSearch({ q: 9841 }).q).toBe('9841')
+    expect(parseStudentsSearch({ q: 'a'.repeat(101) }).q).toBeUndefined()
   })
 })

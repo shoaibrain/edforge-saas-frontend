@@ -88,6 +88,11 @@ export function statusGroup(status: string): StatusGroup {
   return 'active'
 }
 
+/** The server re-enrolls a student who is withdrawn, transferred, graduated or inactive: exactly the ones the list calls Left. */
+export function canReEnroll(status: string): boolean {
+  return statusGroup(status) === 'left'
+}
+
 export function matchesStatus(status: string, filter: StatusFilter): boolean {
   const g = statusGroup(status)
   if (filter === 'all') return true

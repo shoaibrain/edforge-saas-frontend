@@ -222,7 +222,8 @@
       "attendanceTrendAria": "Student attendance trend",
       "categoryBreakdown": "Category Breakdown",
       "notJudged": "मूल्याङ्कन हुँदैन",
-      "notJudgedNote": "पूर्व-प्राथमिकको मूल्याङ्कन हुँदैन: अंक ग्रेड र उत्तीर्ण/अनुत्तीर्ण बिना देखिन्छन्।"
+      "notJudgedNote": "पूर्व-प्राथमिकको मूल्याङ्कन हुँदैन: अंक ग्रेड र उत्तीर्ण/अनुत्तीर्ण बिना देखिन्छन्।",
+      "noAttendanceYet": "अहिलेसम्म हाजिरी छैन"
     },
     "guardian": {
       "addTitle": "Guardian थप्नुहोस्",
@@ -231,6 +232,8 @@
       "editDescription": "{{guardian}} को सम्पर्क विवरण अद्यावधिक गर्नुहोस्",
       "unsavedChangesConfirm": "तपाईंसँग unsaved changes छन्। बन्द गर्न निश्चित हुनुहुन्छ?",
       "unsavedChanges": "तपाईंसँग unsaved changes छन्",
+      "saved": "अभिभावक सुरक्षित गरियो",
+      "added": "अभिभावक थपियो",
       "firstName": "पहिलो नाम",
       "firstNamePlaceholder": "Guardian first name",
       "lastName": "थर",
@@ -5320,6 +5323,7 @@
         "body": "उनी {{year}} का लागि आफ्नो पुरानै अभिलेखमा फर्कन्छन्, ताकि उनको इतिहास एकै ठाउँमा रहोस्।",
         "meanwhile": "बीचमा कहाँ पढे",
         "submit": "पुनः भर्ना गर्नुहोस्",
+        "action": "पुनः भर्ना गर्नुहोस्…",
         "done": "{{name}} {{year}} का लागि {{grade}} मा फर्किए।"
       },
       "refusal": {

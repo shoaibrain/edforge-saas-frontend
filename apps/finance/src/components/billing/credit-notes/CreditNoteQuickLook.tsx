@@ -17,6 +17,8 @@ export interface CreditNoteQuickLookProps {
   note: CreditNote
   studentName?: string
   approverName?: string
+  /** Numbers of the invoices it went to, by invoice id; an unknown one reads "Open invoice". */
+  invoiceNumbers?: Record<string, string | undefined>
   today: string
   dates: SchoolDateOptions
   money: (n: number) => string
@@ -28,7 +30,7 @@ export interface CreditNoteQuickLookProps {
   onCancel?: () => void
 }
 
-export function CreditNoteQuickLook({ note, studentName, approverName, today, dates, money, onClose, returnFocus, onApply, onCancel }: CreditNoteQuickLookProps) {
+export function CreditNoteQuickLook({ note, studentName, approverName, invoiceNumbers = {}, today, dates, money, onClose, returnFocus, onApply, onCancel }: CreditNoteQuickLookProps) {
   const { t } = useTranslation('payments')
   const { vals } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.${key}`, vals(o))
@@ -110,7 +112,7 @@ export function CreditNoteQuickLook({ note, studentName, approverName, today, da
               key={`${a.invoiceId}-${i}`}
               label={
                 <Link to="/invoices/$invoiceId" params={{ invoiceId: a.invoiceId }} search={{}} className="font-semibold text-[rgb(var(--crayon-teal-ink))] hover:underline">
-                  {k('quick.openInvoice')}
+                  {invoiceNumbers[a.invoiceId] ?? k('quick.openInvoice')}
                 </Link>
               }
               sub={day(a.appliedAt)}

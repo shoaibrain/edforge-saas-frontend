@@ -3,15 +3,19 @@
  *
  * Compact profile header aligned with the Staff Detail page pattern.
  * - Avatar picture (/avatar/v1/…) with rounded-xl shape and status indicator dot
- * - Name, metadata row with dot dividers, and whether the student has a login
- * - Three-dot dropdown for Edit, enrollment and Give login (no standalone buttons)
+ * - Name, metadata row with dot dividers, the status in the roster's words,
+ *   and whether the student has a login
+ * - Three-dot dropdown for Edit, enrollment, Give login and, for a student
+ *   who left, Re-enroll (no standalone buttons)
  */
 
 import { useState } from 'react'
-import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound } from 'lucide-react'
+import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw } from 'lucide-react'
 import { Button, Avatar, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { avatarUrl } from '@edforge/ui/avatar'
+import { statusGroup, type StatusGroup } from '../../../lib/school/students'
+import { StudentStatusBadge } from '../../school/students/StudentStatusBadge'
 import type { StudentProfileWave1 } from '../../../types/wave1'
 
 // ============================================================================
@@ -24,6 +28,8 @@ export interface ProfileHeaderProps {
   onEnroll?: () => void
   /** Offered only to editors of a student with no login. */
   onGiveLogin?: () => void
+  /** Offered only to editors of a student who left. */
+  onReEnroll?: () => void
   canEdit?: boolean
 }
 
@@ -31,41 +37,11 @@ export interface ProfileHeaderProps {
 // STATUS HELPERS
 // ============================================================================
 
-const statusStyles: Record<string, { bg: string; text: string; dot: string }> = {
-  active: {
-    bg: 'bg-[rgb(var(--state-success-bg)/0.18)]',
-    text: 'text-[rgb(var(--state-success-fg))]',
-    dot: 'bg-[rgb(var(--state-success-fg))]',
-  },
-  inactive: {
-    bg: 'bg-[rgb(var(--background-tertiary)/0.1)]',
-    text: 'text-[rgb(var(--text-secondary))] dark:text-[rgb(var(--text-tertiary))]',
-    dot: 'bg-[rgb(var(--text-tertiary))]',
-  },
-  graduated: {
-    bg: 'bg-[rgb(var(--state-info-bg)/0.18)]',
-    text: 'text-[rgb(var(--state-info-fg))]',
-    dot: 'bg-[rgb(var(--state-info-fg))]',
-  },
-  transferred: {
-    bg: 'bg-[rgb(var(--state-warning-fg))]/10',
-    text: 'text-[rgb(var(--state-warning-fg))]',
-    dot: 'bg-[rgb(var(--state-warning-fg))]',
-  },
-  withdrawn: {
-    bg: 'bg-[rgb(var(--state-danger-bg)/0.18)]',
-    text: 'text-[rgb(var(--state-danger-fg))]',
-    dot: 'bg-[rgb(var(--state-danger-fg))]',
-  },
-  suspended: {
-    bg: 'bg-[rgb(var(--state-warning-fg))]/10',
-    text: 'text-[rgb(var(--state-warning-fg))]',
-    dot: 'bg-[rgb(var(--state-warning-fg))]',
-  },
-}
-
-function getStatusStyle(status: string) {
-  return statusStyles[status] || statusStyles.inactive
+const STATUS_DOT: Record<StatusGroup, string> = {
+  active: 'bg-[rgb(var(--crayon-teal))]',
+  pending: 'bg-[rgb(var(--crayon-blue))]',
+  suspended: 'bg-[rgb(var(--crayon-orange))]',
+  left: 'bg-[rgb(var(--text-tertiary))]',
 }
 
 // ============================================================================
@@ -76,11 +52,13 @@ function ActionsDropdown({
   onEdit,
   onEnroll,
   onGiveLogin,
+  onReEnroll,
   canEdit,
 }: {
   onEdit?: () => void
   onEnroll?: () => void
   onGiveLogin?: () => void
+  onReEnroll?: () => void
   canEdit?: boolean
 }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -132,24 +110,20 @@ function ActionsDropdown({
                 {t('school.students.login.action')}
               </button>
             )}
+            {onReEnroll && (
+              <button
+                type="button"
+                onClick={() => { setIsOpen(false); onReEnroll() }}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" />
+                {t('school.students.reEnroll.action')}
+              </button>
+            )}
           </div>
         </>
       )}
     </div>
-  )
-}
-
-// ============================================================================
-// STATUS BADGE
-// ============================================================================
-
-function StatusBadge({ status }: { status: string }) {
-  const style = getStatusStyle(status)
-  const { t } = useTranslation('academics')
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${style.bg} ${style.text}`}>
-      {t(`status.${status}`, { defaultValue: status })}
-    </span>
   )
 }
 
@@ -173,10 +147,11 @@ export function ProfileHeader({
   onEdit,
   onEnroll,
   onGiveLogin,
+  onReEnroll,
   canEdit = true,
 }: ProfileHeaderProps) {
-  const statusStyle = getStatusStyle(student.status)
   const { t } = useTranslation('academics')
+  const group = statusGroup(student.status)
 
   return (
     <div className="flex items-start gap-5 pb-2">
@@ -190,7 +165,7 @@ export function ProfileHeader({
           className="w-16 h-16 ring-4 ring-[rgb(var(--border-inverse))] dark:ring-[rgb(var(--background-primary))] shadow-sm bg-[rgb(var(--background-secondary))]"
         />
         <div
-          className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-[rgb(var(--border-inverse))] dark:border-[rgb(var(--background-primary))] ${statusStyle.dot}`}
+          className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-[rgb(var(--border-inverse))] dark:border-[rgb(var(--background-primary))] ${STATUS_DOT[group]}`}
         />
       </div>
 
@@ -215,14 +190,14 @@ export function ProfileHeader({
             </span>
           )}
           <span className="w-1 h-1 rounded-full bg-[rgb(var(--text-tertiary))]" />
-          <StatusBadge status={student.status} />
+          <StudentStatusBadge group={group} t={t} />
           <LoginState hasLogin={student.hasLogin} label={(key) => t(`school.students.login.${key}`)} />
         </div>
       </div>
 
       {/* Actions dropdown */}
       <div className="flex-shrink-0 self-start">
-        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} canEdit={canEdit} />
+        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} onReEnroll={onReEnroll} canEdit={canEdit} />
       </div>
     </div>
   )

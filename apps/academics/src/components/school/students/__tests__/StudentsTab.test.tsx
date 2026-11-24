@@ -61,6 +61,11 @@ vi.mock('../TestRecordDialog', () => ({
     <div role="dialog" aria-label="Test record">{`${studentId} ${name} ${isTestRecord ? 'is a test record' : 'counts'}`}</div>
   ),
 }))
+vi.mock('../ReEnrollDialog', () => ({
+  ReEnrollStudentDialog: ({ student: s, schoolId }: { student: { studentId: string; fullName: string }; schoolId: string }) => (
+    <div role="dialog" aria-label="Re-enroll">{`${s.studentId} ${s.fullName} ${schoolId}`}</div>
+  ),
+}))
 vi.mock('../../../students/GiveLoginDialog', () => ({
   GiveLoginDialog: ({ studentId, name }: { studentId: string; name: string }) => <div role="dialog" aria-label="Give login">{`${studentId} ${name}`}</div>,
 }))
@@ -351,6 +356,45 @@ describe('StudentsTab selection and quick look', () => {
     search = { sel: '207' }
     render(<StudentsTab />)
     expect(screen.queryByRole('button', { name: 'More for Chandan Gurung' })).not.toBeInTheDocument()
+  })
+
+  it('a student who left reads Left and offers Re-enroll, which opens the re-enroll dialog', async () => {
+    search = { status: 'left', sel: '257' }
+    render(<StudentsTab />)
+    const ql = screen.getByRole('complementary', { name: 'Priya Adhikari' })
+    expect(within(ql).getByText('Left')).toBeInTheDocument()
+    await userEvent.click(within(ql).getByRole('button', { name: 'Re-enroll…' }))
+    expect(screen.getByRole('dialog', { name: 'Re-enroll' })).toHaveTextContent('257 Priya Adhikari school-1')
+  })
+
+  it('offers no Re-enroll to a current student, or without edit permission', () => {
+    search = { sel: '207' }
+    const view = render(<StudentsTab />)
+    expect(within(screen.getByRole('complementary', { name: 'Chandan Gurung' })).queryByRole('button', { name: 'Re-enroll…' })).not.toBeInTheDocument()
+    view.unmount()
+    perms.edit = false
+    search = { status: 'left', sel: '257' }
+    render(<StudentsTab />)
+    expect(within(screen.getByRole('complementary', { name: 'Priya Adhikari' })).queryByRole('button', { name: 'Re-enroll…' })).not.toBeInTheDocument()
+  })
+})
+
+describe('StudentsTab search in the URL', () => {
+  it('reads ?q= into the search box and filters by it', () => {
+    search = { q: 'mohan' }
+    render(<StudentsTab />)
+    expect(screen.getByRole('searchbox', { name: 'Search students' })).toHaveValue('mohan')
+    expect(screen.getByText('Showing 1 of 8 records on file')).toBeInTheDocument()
+  })
+
+  it('writes the search to ?q= once typing settles, and Show all clears it', async () => {
+    render(<StudentsTab />)
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search students' }), 'mohan ')
+    await waitFor(() => expect(search.q).toBe('mohan'))
+    expect(screen.getByRole('searchbox', { name: 'Search students' })).toHaveValue('mohan ')
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(search.q).toBeUndefined()
+    expect(screen.getByRole('searchbox', { name: 'Search students' })).toHaveValue('')
   })
 })
 

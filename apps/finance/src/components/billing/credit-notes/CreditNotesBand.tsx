@@ -1,7 +1,8 @@
 /**
  * The Credit notes band: what is in effect today and for how many students,
  * what is left to apply of what was granted, and what has been applied.
- * Counted from the notes read so far; while more remain, it says so.
+ * Counted from every note of the school; when the read stops at its budget
+ * with notes still unread, it says so.
  */
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -14,7 +15,7 @@ export interface CreditNotesBandProps {
   todayLabel: string
   money: (n: number) => string
   loading: boolean
-  /** More notes remain unread: the figures are a floor. */
+  /** The read stopped at its budget with notes unread: the figures are a floor. */
   partial: boolean
   /** Absent when the user may not create one. */
   onNew?: () => void
