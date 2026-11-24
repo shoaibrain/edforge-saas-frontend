@@ -2,8 +2,8 @@
  * Finalize a term — a Progress page step (?mode=finalize&term=). Checks the
  * marks first (blank marks, students with none, below the pass mark), lists
  * the grades that will be posted, says what finalizing does, and asks for a
- * confirm before the danger button works. Reopening a term waits on the
- * backend, so the step says it can't be undone yet.
+ * confirm before the danger button works. Unfinalize on the marks card
+ * reopens the term.
  */
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'

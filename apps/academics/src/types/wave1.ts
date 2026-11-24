@@ -3,7 +3,9 @@
  * @aibrains/shared-types 0.105.1 does not carry: course-rules.schema,
  * grade-level-rules.schema, section-rules.schema, the course and section
  * additions, the student, admission, merge and movement schemas, and the
- * student-import, family-search, sibling-dismissal and shared-contact schemas.
+ * student-import, family-search, sibling-dismissal and shared-contact schemas,
+ * the grading-policy scheme on writes, bulk unfinalize, assessment edit and
+ * delete, and chronic absence.
  *
  * Delete this file when @aibrains/shared-types 0.106.0 is published, and
  * import these types from there instead.
@@ -16,8 +18,10 @@ import type {
   CreateSectionDto,
   CreateStudentDto,
   CreditType,
+  DivisionBand,
   EnrollmentType,
   FamilyResponseDto,
+  GradingSchemeType,
   GuardianDirectoryItemDto,
   SectionResponseDto,
   StudentProfileResponseDto,
@@ -762,4 +766,80 @@ export interface SharedContact {
   members: Array<SharedContactMember & { relationship: string; studentFirstName: string; studentLastName: string }>
   /** Guardian rows this call wrote. */
   updated: number
+}
+
+// ---------------------------------------------------------------------------
+// Grading policy writes: 0.105.1 reads schemeType and divisions but its create
+// and update schemas leave them out
+// ---------------------------------------------------------------------------
+
+export interface GradingPolicySchemeFields {
+  schemeType?: GradingSchemeType
+  /** Bands by aggregate percent, highest first; below the lowest band fails. */
+  divisions?: DivisionBand[]
+}
+
+// ---------------------------------------------------------------------------
+// Grades: reopen a classroom's finalized term, edit or delete an assessment
+// ---------------------------------------------------------------------------
+
+export interface BulkUnfinalizeBody {
+  sectionId: string
+  termId: string
+  schoolId: string
+  /** Kept on each grade's audit row; at most 500 characters. */
+  reason?: string
+}
+
+export interface BulkUnfinalizeResult {
+  unfinalized: number
+  notFinal: number
+  errors: Array<{ studentId: string; courseId: string; error: string }>
+}
+
+/** The classroom term an assessment column belongs to. */
+export interface AssessmentRef {
+  schoolId: string
+  sectionId: string
+  courseId: string
+  termId: string
+}
+
+/** At least one of the name, points or due date; `dueDate: null` clears it. */
+export interface UpdateAssessmentBody extends AssessmentRef {
+  assignmentName?: string
+  possiblePoints?: number
+  dueDate?: string | null
+}
+
+export interface AssessmentChangeResult {
+  assignmentId: string
+  /** Grades renamed, repointed, or with the assessment removed. */
+  changed: number
+  errors: Array<{ studentId: string; error: string }>
+}
+
+// ---------------------------------------------------------------------------
+// Chronic absence (GET /academics/attendance/chronic)
+// ---------------------------------------------------------------------------
+
+export interface ChronicAbsenceStudent {
+  studentId: string
+  studentName: string
+  gradeLevel?: string
+  attendanceRate: number
+  recordedDays: number
+  absentDays: number
+}
+
+/** Worst first. `total` counts every chronic student; students under `minimumRecordedDays` count only in `tooNewCount`. */
+export interface ChronicAbsencePage {
+  items: ChronicAbsenceStudent[]
+  total: number
+  tooNewCount: number
+  chronicThresholdPct: number
+  minimumRecordedDays: number
+  hasMore: boolean
+  lastEvaluatedKey?: string
+  partial?: true
 }

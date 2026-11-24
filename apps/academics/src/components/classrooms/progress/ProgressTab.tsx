@@ -5,7 +5,7 @@
  * Marks and Register (?lens=register). The ribbon filters the table
  * (?focus=), the term pills pick the term (?term=), and a student opens the
  * same panel as on People (?student=). Taking attendance is a page step
- * (?mode=attendance&date=).
+ * (?mode=attendance&date=). Unfinalize on the marks card reopens the term.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -24,6 +24,7 @@ import { MarksLens, RegisterLens, type SaveContext } from './ProgressLenses'
 import { TakeAttendanceStep } from './steps/TakeAttendanceStep'
 import { RecordMarksStep } from './steps/RecordMarksStep'
 import { FinalizeStep } from './steps/FinalizeStep'
+import { UnfinalizeDialog } from './UnfinalizeDialog'
 import { classroomTitle } from '../../../lib/add-students'
 import type { PolicyLike } from '../../../lib/school/policy'
 
@@ -63,6 +64,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
   const lens = search.lens === 'register' || !data.hasYear ? 'register' : 'marks'
   const focus = search.focus && (FOCUS as string[]).includes(search.focus) ? (search.focus as ProgressFocus) : null
   const [query, setQuery] = useState('')
+  const [unfinalizing, setUnfinalizing] = useState(false)
 
   const setSearch = useCallback(
     (patch: Partial<ProgressSearch>) =>
@@ -304,6 +306,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
             hasYear={data.hasYear}
             hasTerms={data.periods.length > 0}
             onFinalize={gradePerms.edit && termId ? () => setSearch({ mode: 'finalize', student: undefined }) : undefined}
+            onUnfinalize={gradePerms.edit && termId ? () => setUnfinalizing(true) : undefined}
             t={t}
           />
         </div>
@@ -364,6 +367,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
             ) : (
               <MarksLens
                 rows={shown}
+                allRows={data.markRows}
                 columns={data.columns}
                 categories={data.categories}
                 canEdit={canEditMarks}
@@ -393,6 +397,20 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
           )}
         </section>
       </div>
+
+      {unfinalizing && termId && (
+        <UnfinalizeDialog
+          sectionId={section.sectionId}
+          schoolId={schoolId}
+          termId={termId}
+          termName={term?.name ?? t('classrooms.progress.marks.title')}
+          classroomName={classroomTitle(section)}
+          finalized={marks.finalized}
+          nameOf={(id) => data.markRows.find((r) => r.studentId === id)?.name ?? id}
+          onClose={() => setUnfinalizing(false)}
+          t={t}
+        />
+      )}
 
       {panelRow && (
         <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-100 xl:flex-none">

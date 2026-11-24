@@ -71,7 +71,7 @@ describe('RecordMarksStep', () => {
     renderStep('q1')
     expect(markBox('Aafrin Khatun')).toHaveValue('18')
     expect(screen.getByText('Unit 3 Quiz')).toBeInTheDocument()
-    expect(screen.getByText(/Renaming an assessment or changing its points/)).toBeInTheDocument()
+    expect(screen.getByText(/To rename it or change its points, use ⋯ on its column/)).toBeInTheDocument()
     expect(screen.getByText('90%')).toBeInTheDocument()
   })
 

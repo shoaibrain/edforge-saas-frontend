@@ -18,6 +18,7 @@ import {
   getSectionAttendanceByDate,
   getStudentSectionAttendance,
   updateSectionAttendance,
+  clearSectionAttendance,
   parseApiError,
   type CreateSectionAttendanceParams,
   type BulkSectionAttendanceParams,
@@ -205,5 +206,17 @@ export function useStudentSectionAttendance({
     queryFn: () => getStudentSectionAttendance(studentId, { sectionId, schoolId, startDate, endDate }),
     enabled: enabled && !!studentId,
     staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** Clears one saved mark; the caller words the outcome and any refusal. */
+export function useClearSectionAttendance() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, { date: string; sectionId: string; studentId: string; schoolId: string }>({
+    mutationFn: ({ date, sectionId, studentId, schoolId }) => clearSectionAttendance(date, sectionId, studentId, schoolId),
+    onSettled: (_, __, v) => {
+      queryClient.invalidateQueries({ queryKey: sectionAttendanceKeys.records(v.sectionId, v.schoolId, v.date) })
+      queryClient.invalidateQueries({ queryKey: attendanceKeys.all })
+    },
   })
 }

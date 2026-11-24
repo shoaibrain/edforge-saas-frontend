@@ -55,7 +55,7 @@ describe('FinalizeStep', () => {
     renderStep()
     const go = screen.getByRole('button', { name: 'Finalize for 2 students' })
     expect(go).toBeDisabled()
-    await user.click(screen.getByRole('checkbox', { name: "I understand this can't be undone yet" }))
+    await user.click(screen.getByRole('checkbox', { name: "I've checked the marks and want to post these grades" }))
     await user.click(go)
     await waitFor(() => expect(bulkFinalizeGrades).toHaveBeenCalledWith({ sectionId: 'sec-1', termId: 't3', schoolId: 'sch' }))
     expect(await screen.findByRole('heading', { name: 'Finalized Term 3 for 1 student' })).toBeInTheDocument()
@@ -66,7 +66,7 @@ describe('FinalizeStep', () => {
   it('stays closed until three weeks before grades are due', () => {
     renderStep('2026-12-01')
     expect(screen.getByText(/Finalizing opens on December 24, 2026/)).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: "I understand this can't be undone yet" })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: "I've checked the marks and want to post these grades" })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Finalize for 2 students' })).toBeDisabled()
   })
 })

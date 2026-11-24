@@ -2291,7 +2291,8 @@
         "finalized": "Finalized",
         "noYear": "Set the school's current academic year to record marks.",
         "noTerms": "This year has no terms, so marks count toward the whole year.",
-        "noPolicy": "No grading policy yet: percentages show without letters or a pass mark."
+        "noPolicy": "No grading policy yet: percentages show without letters or a pass mark.",
+        "unfinalize": "Unfinalize…"
       },
       "lens": {
         "marks": "Marks",
@@ -2398,12 +2399,19 @@
           "failed": "Couldn't save. Try again."
         },
         "offline": "Offline: saved on this device, sends when back online",
-        "clearFeature": "Clearing a saved attendance mark",
         "leaveTitle": "Leave without saving?",
         "leaveBody": "{{count}} change will be lost.",
         "leaveBody_other": "{{count}} changes will be lost.",
         "leave": "Leave",
-        "stay": "Keep editing"
+        "stay": "Keep editing",
+        "clearTitle": "Clear {{count}} saved mark?",
+        "clearTitle_other": "Clear {{count}} saved marks?",
+        "clearBody": "{{names}} will show as not marked on {{date}}. The record keeps the mark that was cleared.",
+        "clearGo": "Clear and save",
+        "clearKeep": "Keep them",
+        "cleared": "Cleared {{count}} mark",
+        "cleared_other": "Cleared {{count}} marks",
+        "clearFailed": "Couldn't clear {{count}}: {{names}}"
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
@@ -2439,7 +2447,7 @@
         "nameRequired": "Give the assessment a name",
         "pointsRequired": "Enter the points it is out of",
         "fixedLinked": "Name and points come from the classwork item. Changing them after marks are saved waits on the backend.",
-        "fixedExisting": "Renaming an assessment or changing its points after marks are saved waits on the backend.",
+        "fixedExisting": "To rename it or change its points, use ⋯ on its column in the Marks table.",
         "category": "Category",
         "categoryWeight": "{{name}} · {{weight}}% of the term",
         "purpose": "Purpose",
@@ -2489,8 +2497,8 @@
         "what": "What finalizing does",
         "what1": "Each student's {{term}} grade is posted, with the letter from the grading policy, for report cards and results.",
         "what2": "This term's marks lock for this classroom. Attendance is not affected.",
-        "what3": "It can't be undone here yet: reopening a term waits on the backend.",
-        "confirm": "I understand this can't be undone yet",
+        "what3": "You can unfinalize it later from the Marks card; the record keeps the reason.",
+        "confirm": "I've checked the marks and want to post these grades",
         "go": "Finalize for {{count}} student",
         "go_other": "Finalize for {{count}} students",
         "tick": "Tick the box above to finalize.",
@@ -2501,6 +2509,54 @@
         "failed_other": "{{count}} couldn't be finalized:",
         "tryAgain": "Try again",
         "notOpen": "Finalizing opens on {{date}}, three weeks before grades are due (or two before the term ends)."
+      },
+      "unfinalize": {
+        "title": "Unfinalize {{term}}?",
+        "body": "Reopens {{count}} finalized grade in {{classroom}}.",
+        "body_other": "Reopens {{count}} finalized grades in {{classroom}}.",
+        "what1": "Each grade goes back to draft, so it no longer counts as posted on report cards and results.",
+        "what2": "Teachers can record and change this term's marks again.",
+        "what3": "Finalize again when the marks are ready. The record keeps who reopened it and why.",
+        "reason": "Reason",
+        "reasonHelp": "Say why, for the record: for example, a mark was entered wrong.",
+        "reasonRequired": "Give a reason.",
+        "go": "Unfinalize {{term}}",
+        "done": "Reopened {{term}} for {{count}} student",
+        "done_other": "Reopened {{term}} for {{count}} students",
+        "some": "Reopened {{term}} for {{count}} student, not for all",
+        "some_other": "Reopened {{term}} for {{count}} students, not for all",
+        "failed": "Not reopened: {{names}}. Their grades changed meanwhile; try again."
+      },
+      "assessment": {
+        "actions": "Actions for {{name}}",
+        "edit": "Edit…",
+        "delete": "Delete…",
+        "editTitle": "Edit {{name}}",
+        "editBody": "Changes the name or points on every student's grade in this classroom's term.",
+        "pointsHelp": "Saved marks stay as they are; percentages and term grades are worked out again.",
+        "pointsInvalid": "Enter points above 0, up to {{max}}.",
+        "save": "Save changes",
+        "saved": "Saved {{name}}",
+        "deleteTitle": "Delete {{name}}?",
+        "deleteBody": "Deletes it with its {{count}} saved mark in this classroom's term. Term grades are worked out again without it. The record keeps what was deleted.",
+        "deleteBody_other": "Deletes it with its {{count}} saved marks in this classroom's term. Term grades are worked out again without it. The record keeps what was deleted.",
+        "deleteGo": "Delete assessment",
+        "deleted": "Deleted {{name}}",
+        "some": "Changed for {{count}} student, not for all",
+        "some_other": "Changed for {{count}} students, not for all",
+        "failed": "Not changed: {{names}}. Their grades changed meanwhile; try again."
+      },
+      "refusal": {
+        "termFinalized": "This term is finalized for this classroom. Unfinalize it first to make changes.",
+        "gradeFinalized": "Some grades with this assessment are finalized. Unfinalize the term first.",
+        "gradeFinalizedNames": "Grades with this assessment are finalized for {{names}}. Unfinalize the term first.",
+        "courseArchived": "This course is archived, so its marks can't change.",
+        "sectionClosed": "This classroom is closed. Reopen it to make changes.",
+        "assessmentGone": "This assessment is no longer there; it may have just been deleted. The marks are refreshed.",
+        "pointsBelowMark": "Some saved marks are higher than the new points. Lower those marks first, or keep the points higher.",
+        "pointsBelowMarkNames": "Saved marks are higher than the new points for {{names}}. Lower those marks first, or keep the points higher.",
+        "refRequired": "The classroom, course or term is missing. The marks are refreshed; try again.",
+        "markChanged": "Someone changed this mark since you opened the day. Check it and try again."
       }
     },
     "cw": {
@@ -3429,7 +3485,11 @@
         "categoryDuplicate": "{{name}} is listed twice.",
         "weightInvalid": "{{name}} weight must be 0 to 100.",
         "weightsTotal": "Weights total {{total}}%; they must total 100%.",
-        "dropInvalid": "{{name}}: drop lowest must be a whole number from 0 to 10."
+        "dropInvalid": "{{name}}: drop lowest must be a whole number from 0 to 10.",
+        "divisionsRequired": "Add at least one division, or grade by letter and GPA.",
+        "divisionLabelRequired": "A division has no name.",
+        "divisionMinInvalid": "{{label}} must start at a percent from 0 to 100.",
+        "divisionDuplicate": "Two divisions start at {{min}}%."
       },
       "ng": "NG",
       "gpaScale": "GPA scale",
@@ -3442,7 +3502,8 @@
         "name": "Name and use",
         "scale": "Letter scale",
         "categories": "Categories and weights",
-        "rounding": "Rounding"
+        "rounding": "Rounding",
+        "scheme": "How results are graded"
       },
       "field": {
         "name": "Name",
@@ -3463,7 +3524,8 @@
         "category": "Category",
         "weight": "Weight %",
         "usually": "Usually",
-        "dropLowest": "Drop lowest"
+        "dropLowest": "Drop lowest",
+        "division": "Division"
       },
       "remove": "Remove",
       "fromFor": "{{letter}} from percent",
@@ -3504,7 +3566,21 @@
       "leaveBody": "Your changes to this policy will be lost.",
       "leave": "Leave",
       "keepEditing": "Keep editing",
-      "ngAdd": "Use NG"
+      "ngAdd": "Use NG",
+      "scheme": {
+        "letter_gpa": "Letter and GPA",
+        "letter_gpaHelp": "Each subject gets a letter and GPA points from the scale above.",
+        "division": "Division",
+        "divisionHelp": "The term result is a division by aggregate percent. Passing needs every subject passed."
+      },
+      "divisionsTable": "Divisions",
+      "divisionFrom": "{{label}} starts at percent",
+      "removeDivision": "Remove {{label}}",
+      "addDivision": "Add a division",
+      "divisionsHint": "A student gets the highest division whose percent they reach. Below the lowest one, the result is a fail.",
+      "gradesAllDivision": "Grades {{count}} classroom · division by aggregate percent · every term",
+      "gradesAllDivision_other": "Grades all {{count}} classrooms · division by aggregate percent · every term",
+      "notUsedDivision": "Not grading any classroom · division by aggregate percent"
     },
     "attendance": {
       "weekday": {
@@ -3573,13 +3649,17 @@
       "watchSub": "This school year, since each student joined · worst first",
       "noneMissing": "No student has missed that much so far.",
       "watchLine": "{{classroom}} · missed {{missed}} of {{days}} days",
-      "tooNew": "{{count}} student with fewer than 10 school days since joining is not judged yet.",
-      "tooNew_other": "{{count}} students with fewer than 10 school days since joining are not judged yet.",
+      "tooNew": "{{count}} student with fewer than {{days}} school days since joining is not judged yet.",
+      "tooNew_other": "{{count}} students with fewer than {{days}} school days since joining are not judged yet.",
       "textGuardians": "Text guardians of today's absentees",
       "byWeekday": "By weekday",
       "byWeekdaySub": "This school year · the school's week, {{first}} to {{last}}",
       "byGrade": "By grade, this school year",
-      "byGradeSub": "Share of school days at school, each student's own grade"
+      "byGradeSub": "Share of school days at school, each student's own grade",
+      "watchFailed": "Couldn't load who is chronically absent.",
+      "retry": "Try again",
+      "watchMore": "Showing the {{shown}} with the lowest attendance, of {{total}}.",
+      "watchPartial": "Some days couldn't be read, so this list may be short."
     },
     "report": {
       "incomplete": "The report isn't ready yet. Try again shortly.",

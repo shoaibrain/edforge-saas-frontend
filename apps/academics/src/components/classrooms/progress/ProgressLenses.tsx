@@ -2,7 +2,8 @@
  * The Progress page's student table, two lenses over the same students:
  * Marks (the gradebook, edited in place) and Register (the last ten school
  * days). A mark cell is a button: Enter or a digit edits it, Enter, Tab and
- * the arrows save and move, Esc cancels. Read-only cells are plain text.
+ * the arrows save and move, Esc cancels. Read-only cells are plain text. A
+ * term assessment's column has a ⋯ menu to edit or delete it.
  */
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -16,6 +17,7 @@ import { longDate } from '../../../lib/school-date'
 import { dayLabel, parseMark, type MarkCell, type MarkRow, type ProgressColumn, type RegisterCode, type RegisterDay } from '../../../lib/progress'
 import type { PeopleRow } from '../../../lib/people-insights'
 import type { PolicyCategory } from './useProgressData'
+import { AssessmentMenu } from './AssessmentActions'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -95,6 +97,7 @@ function cellText(cell: MarkCell, t: Translate): { text: string; sr: string } {
 
 export function MarksLens({
   rows,
+  allRows,
   columns,
   categories,
   canEdit,
@@ -108,6 +111,8 @@ export function MarksLens({
   t,
 }: {
   rows: MarkRow[]
+  /** Every student's row, not only those the search or a focus shows. */
+  allRows: MarkRow[]
   columns: ProgressColumn[]
   categories: PolicyCategory[]
   canEdit: boolean
@@ -133,6 +138,9 @@ export function MarksLens({
   const current = rows.filter((r) => !r.left)
   const left = rows.filter((r) => r.left)
   const ordered = [...current, ...left]
+  // A finalized term reads only, so its assessments can't change either.
+  const manage = canEdit && save && !allRows.some((r) => r.isFinal) ? save : null
+  const nameOf = (id: string) => allRows.find((r) => r.studentId === id)?.name ?? id
   const keyOf = (r: MarkRow, c: ProgressColumn) => `${r.studentId}:${c.id}`
   const shown = (r: MarkRow, c: ProgressColumn): MarkCell => {
     const value = pending[keyOf(r, c)]
@@ -351,12 +359,21 @@ export function MarksLens({
               {columns.map((c) => (
                 <th key={c.id} scope="col" className="min-w-28 border-r border-[rgb(var(--border-secondary))] px-2 py-2 text-center align-bottom">
                   <span className="flex flex-col items-center gap-0.5">
-                    <span className="inline-flex max-w-40 items-center gap-1.5 text-sm font-semibold normal-case text-[rgb(var(--text-primary))]">
+                    <span className="inline-flex max-w-48 items-center gap-1.5 text-sm font-semibold normal-case text-[rgb(var(--text-primary))]">
                       <span className={cn('h-2 w-2 flex-none rounded-full', c.linked ? 'bg-[rgb(var(--crayon-violet))]' : 'bg-[rgb(var(--text-tertiary))]')} aria-hidden="true" />
                       {c.linked ? (
                         <button type="button" onClick={onOpenClasswork} className="truncate hover:underline" title={c.name}>{c.name}</button>
                       ) : (
                         <span className="truncate" title={c.name}>{c.name}</span>
+                      )}
+                      {manage && !c.linked && (
+                        <AssessmentMenu
+                          column={c}
+                          at={{ schoolId: manage.schoolId, sectionId: manage.sectionId, courseId: manage.courseId, termId: manage.termId }}
+                          marked={allRows.filter((r) => (r.cells[c.id]?.kind ?? 'blank') !== 'blank').length}
+                          nameOf={nameOf}
+                          t={t}
+                        />
                       )}
                     </span>
                     <span className="font-normal normal-case">

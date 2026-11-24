@@ -12,10 +12,6 @@ import { createBackendPending } from '@edforge/ui'
  */
 export type PendingEndpoint =
   | 'POST /academics/sections/:id/close'
-  | 'DELETE /academics/section-attendance · clear a saved mark'
-  | 'GET /academics/attendance/overview · academicYearId, meetsToday, policy rates'
-  | 'GET /academics/grades/summary · policy pass mark, termId'
-  | 'PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'
   | 'POST /messages · classroom teachers, guardians of absent students'
   | 'GET /academics/learning-standards (edforge#1255)'
   | 'PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'

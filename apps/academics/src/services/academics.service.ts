@@ -123,8 +123,13 @@ import type {
 import type {
   AdmissionBody,
   AdmissionResponse,
+  AssessmentChangeResult,
+  AssessmentRef,
+  BulkUnfinalizeBody,
+  BulkUnfinalizeResult,
   CheckSectionRequest,
   CheckSectionResponse,
+  ChronicAbsencePage,
   CourseCodeAvailabilityResponse,
   CourseImpactResponse,
   CourseUsageResponse,
@@ -137,6 +142,7 @@ import type {
   GenericImportResult,
   GenericStudentImportBody,
   GradeLevelRulesResponse,
+  GradingPolicySchemeFields,
   HistoricalStudent,
   ImportMapping,
   ImportMappingList,
@@ -164,6 +170,7 @@ import type {
   StudentMergeBody,
   StudentMergeResult,
   StudentWave1,
+  UpdateAssessmentBody,
   UpdateCourseBody,
   UpdateSectionBody,
   ValidateCourseRequest,
@@ -1513,6 +1520,14 @@ export async function updateSectionAttendance(
 }
 
 /**
+ * Clear one student's saved mark for a date, audited
+ * DELETE /academics/section-attendance/:date/:sectionId/:studentId?schoolId=
+ */
+export async function clearSectionAttendance(date: string, sectionId: string, studentId: string, schoolId: string): Promise<void> {
+  await apiDelete(`/academics/section-attendance/${date}/${sectionId}/${studentId}?schoolId=${encodeURIComponent(schoolId)}`)
+}
+
+/**
  * Resolve the effective attendance policy (mode + counting policy) for a school.
  * Mode is the realigned enum (daily_presence | per_section_granular); legacy
  * daily/period/both values are coerced server-side. Source is school override →
@@ -1785,8 +1800,8 @@ export type { AssessmentCategory } from '@aibrains/shared-types'
 export type GradingScaleEntry = GradingScaleEntryDto
 export type CategoryWeight = CategoryWeightDto
 export type GradingPolicyResponse = GradingPolicyResponseDto
-export type CreateGradingPolicyParams = CreateGradingPolicyDto
-export type UpdateGradingPolicyParams = UpdateGradingPolicyDto
+export type CreateGradingPolicyParams = CreateGradingPolicyDto & GradingPolicySchemeFields
+export type UpdateGradingPolicyParams = UpdateGradingPolicyDto & GradingPolicySchemeFields
 
 /**
  * List grading policies for a school
@@ -2024,6 +2039,31 @@ export async function bulkFinalizeGrades(
   data: BulkFinalizeParams
 ): Promise<BulkFinalizeResponse> {
   return apiPost<BulkFinalizeResponse>('/academics/grades/finalize/bulk', data)
+}
+
+/**
+ * Reopen a classroom's finalized grades for a term, audited with the reason
+ * POST /academics/grades/unfinalize/bulk
+ */
+export async function bulkUnfinalizeGrades(data: BulkUnfinalizeBody): Promise<BulkUnfinalizeResult> {
+  return apiPost<BulkUnfinalizeResult>('/academics/grades/unfinalize/bulk', data)
+}
+
+/**
+ * Rename an assessment or change its points on every grade in the classroom term
+ * PATCH /academics/grades/assessments/:assignmentId
+ */
+export async function updateAssessment(assignmentId: string, data: UpdateAssessmentBody): Promise<AssessmentChangeResult> {
+  return apiPatch<AssessmentChangeResult>(`/academics/grades/assessments/${encodeURIComponent(assignmentId)}`, data)
+}
+
+/**
+ * Delete an assessment and its marks from every grade in the classroom term
+ * DELETE /academics/grades/assessments/:assignmentId?schoolId=&sectionId=&courseId=&termId=
+ */
+export async function deleteAssessment(assignmentId: string, ref: AssessmentRef): Promise<AssessmentChangeResult> {
+  const query = new URLSearchParams({ schoolId: ref.schoolId, sectionId: ref.sectionId, courseId: ref.courseId, termId: ref.termId })
+  return apiDelete<AssessmentChangeResult>(`/academics/grades/assessments/${encodeURIComponent(assignmentId)}?${query}`)
 }
 
 // ============================================================================
@@ -2328,6 +2368,17 @@ export async function getAttendanceOverview(
   // Signal lets react-query abort a superseded fetch — rapid date navigation
   // would otherwise stack heavy aggregate requests on the server.
   return apiGet<AttendanceOverviewResponse>('/academics/attendance/overview', params, { signal })
+}
+
+/**
+ * Students chronically absent between two dates, worst first, paged
+ * GET /academics/attendance/chronic?schoolId=&academicYearId=&startDate=&endDate=&limit=&cursor=
+ */
+export async function getChronicAbsence(
+  params: { schoolId: string; academicYearId: string; startDate: string; endDate: string; limit?: number; cursor?: string },
+  signal?: AbortSignal,
+): Promise<ChronicAbsencePage> {
+  return apiGet<ChronicAbsencePage>('/academics/attendance/chronic', params, { signal })
 }
 
 // ============================================================================

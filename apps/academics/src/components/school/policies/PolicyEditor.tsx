@@ -1,20 +1,17 @@
 /**
  * The grading policy editor (?tab=policies&mode=edit&policy=<id>, mode=new):
  * name and use, letters and GPA with a live ruler and inline errors, pass
- * mark, NG, GPA scale, categories with weights and drop-lowest, rounding,
- * and a "Before you save" panel listing problems and the scores that would
- * change letter. Save goes to the first problem; leaving with unsaved
- * changes asks first.
+ * mark, NG, GPA scale, the result scheme (letter and GPA, or Division bands),
+ * categories with weights and drop-lowest, rounding, and a "Before you save"
+ * panel listing problems and the scores that would change letter. Save goes
+ * to the first problem; leaving with unsaved changes asks first.
  *
- * The default can only move to another policy, never vanish. A GPA scale
- * change on a saved policy and a newly added NG wait on the backend
- * (edforge#1249) and say so in a toast instead of reporting success.
+ * The default can only move to another policy, never vanish.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { Button, Checkbox, Input, RadioGroup, Select, Switch, Textarea, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { backendPending } from '../../../lib/backend-pending'
 import { useCreateGradingPolicy, useUpdateGradingPolicy } from '../../../hooks/useGrades'
 import { type GradingPolicyResponse } from '../../../services/academics.service'
 import { letterBands } from '../../../lib/school/policy'
@@ -27,6 +24,7 @@ import {
   weightsTotal,
   type Draft,
   type DraftCategory,
+  type DraftDivision,
   type DraftLetter,
   type SavedPolicy,
 } from '../../../lib/school/policy-edit'
@@ -113,6 +111,7 @@ export function PolicyEditor({
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const setLetter = (k: string, patch: Partial<DraftLetter>) => setDraft((d) => ({ ...d, letters: d.letters.map((l) => (l.key === k ? { ...l, ...patch } : l)) }))
   const setCategory = (k: string, patch: Partial<DraftCategory>) => setDraft((d) => ({ ...d, categories: d.categories.map((c) => (c.key === k ? { ...c, ...patch } : c)) }))
+  const setDivision = (k: string, patch: Partial<DraftDivision>) => setDraft((d) => ({ ...d, divisions: d.divisions.map((b) => (b.key === k ? { ...b, ...patch } : b)) }))
 
   const goTo = (target: string) => {
     const el = document.getElementById(targetId(target))
@@ -128,19 +127,10 @@ export function PolicyEditor({
       goTo(problems[0].target)
       return
     }
-    const terminal = (policy?.letterGrades ?? []).filter((l) => l.isTerminalFail)
-    const addingNg = draft.ng && terminal.length === 0
-    if (addingNg) backendPending(t('school.policies.ng'), ['PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'], { everyClick: true })
-    const full = draftToPayload({ ...draft, ng: draft.ng && !addingNg }, terminal)
-    // An edit leaves gpaScale out while its write is stubbed (backendPending below); a new policy needs it.
-    const { gpaScale: _gpaScale, ...edit } = full
+    const payload = draftToPayload(draft, (policy?.letterGrades ?? []).filter((l) => l.isTerminalFail))
     try {
-      if (policy) {
-        if (draft.gpaScale !== policy.gpaScale) backendPending(t('school.policies.gpaScale'), ['PATCH /academics/grading-policies/:id · gpaScale, schemeType, divisions'], { everyClick: true })
-        await updatePolicy.mutateAsync({ policyId: policy.policyId, schoolId, data: edit })
-      } else {
-        await createPolicy.mutateAsync({ ...full, schoolId })
-      }
+      if (policy) await updatePolicy.mutateAsync({ policyId: policy.policyId, schoolId, data: payload })
+      else await createPolicy.mutateAsync({ ...payload, schoolId })
       onDone()
     } catch {
       // The mutation hooks show the refusal's copy (lib/school/policy-errors) and reload on a conflict;
@@ -241,7 +231,59 @@ export function PolicyEditor({
             </div>
           </Section>
 
-          <Section n={3} title={t('school.policies.sec.categories')} id={targetId('categories')}>
+          <Section n={3} title={t('school.policies.sec.scheme')} id={targetId('divisions')}>
+            <RadioGroup
+              aria-label={t('school.policies.sec.scheme')}
+              name="scheme"
+              variant="card"
+              direction="horizontal"
+              value={draft.scheme}
+              onChange={(v) => set({ scheme: v as Draft['scheme'] })}
+              options={(['letter_gpa', 'division'] as const).map((s) => ({
+                value: s,
+                label: t(`school.policies.scheme.${s}`),
+                description: t(`school.policies.scheme.${s}Help`),
+              }))}
+            />
+            {draft.scheme === 'division' && (
+              <>
+                <div role="table" aria-label={t('school.policies.divisionsTable')} className="flex flex-col gap-1.5">
+                  <div role="row" className="grid grid-cols-[1fr_120px_32px] gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+                    {['division', 'from'].map((k) => <span key={k} role="columnheader">{t(`school.policies.col.${k}`)}</span>)}
+                    <span role="columnheader"><span className="sr-only">{t('school.policies.remove')}</span></span>
+                  </div>
+                  {draft.divisions.map((b) => {
+                    const msgs = show(`division:${b.key}`)
+                    return (
+                      <div key={b.key} role="row" className="flex flex-col gap-1">
+                        <div className="grid grid-cols-[1fr_120px_32px] items-center gap-2">
+                          <Input id={targetId(`division:${b.key}`)} value={b.label} onChange={(e) => setDivision(b.key, { label: e.target.value })} maxLength={60} aria-label={t('school.policies.col.division')} aria-invalid={msgs.length > 0} />
+                          <Input type="number" step={0.01} min={0} max={100} value={b.min} onChange={(e) => setDivision(b.key, { min: e.target.value })} aria-label={t('school.policies.divisionFrom', { label: b.label || '?' })} />
+                          <button
+                            type="button"
+                            onClick={() => setDraft((d) => ({ ...d, divisions: d.divisions.filter((x) => x.key !== b.key) }))}
+                            aria-label={t('school.policies.removeDivision', { label: b.label || '?' })}
+                            className="grid h-8 w-8 place-items-center rounded-lg text-[rgb(var(--text-tertiary))] hover:bg-[rgb(var(--background-tertiary))]"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                        <FieldError messages={msgs} />
+                      </div>
+                    )
+                  })}
+                </div>
+                <FieldError messages={show('divisions')} />
+                <Button variant="outline" size="sm" className="w-fit" onClick={() => setDraft((d) => ({ ...d, divisions: [...d.divisions, { key: rowKey(), label: '', min: '' }] }))}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('school.policies.addDivision')}
+                </Button>
+                <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.policies.divisionsHint')}</p>
+              </>
+            )}
+          </Section>
+
+          <Section n={4} title={t('school.policies.sec.categories')} id={targetId('categories')}>
             <p className={cn('text-sm font-semibold', Math.abs(weightsTotal(draft) - 100) > 0.001 ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--crayon-teal-ink))]')}>{t('school.policies.total', { total: Math.round(weightsTotal(draft) * 100) / 100 })}</p>
             <div role="table" aria-label={t('school.policies.categoriesTable')} className="flex flex-col gap-1.5">
               <div role="row" className="grid grid-cols-[1fr_90px_140px_90px_32px] gap-2 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
@@ -286,7 +328,7 @@ export function PolicyEditor({
             <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.policies.usuallyHint')}</p>
           </Section>
 
-          <Section n={4} title={t('school.policies.sec.rounding')}>
+          <Section n={5} title={t('school.policies.sec.rounding')}>
             <RadioGroup
               aria-label={t('school.policies.rounding')}
               name="rounding"

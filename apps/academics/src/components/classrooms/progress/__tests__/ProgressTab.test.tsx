@@ -224,6 +224,26 @@ describe('ProgressTab', () => {
     expect(within(table).queryAllByRole('button', { name: /, Quiz \d: / })).toHaveLength(0)
   })
 
+  it('offers Unfinalize on a finalized term, and its confirm says what reopens', async () => {
+    const user = userEvent.setup()
+    final = true
+    renderTab()
+    await user.click(screen.getByRole('button', { name: 'Unfinalize…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Unfinalize First term?' })
+    expect(dialog).toHaveTextContent('Reopens 3 finalized grades in')
+  })
+
+  it('puts the edit and delete menu on term assessments only, never on classwork or a finalized term', () => {
+    const { unmount } = renderTab()
+    expect(screen.getByRole('button', { name: 'Actions for Quiz 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Actions for Quiz 2' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Unfinalize…' })).not.toBeInTheDocument()
+    unmount()
+    final = true
+    renderTab()
+    expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
+  })
+
   it('switches to the Register lens with the last school days', async () => {
     const user = userEvent.setup()
     const { again } = renderTab()

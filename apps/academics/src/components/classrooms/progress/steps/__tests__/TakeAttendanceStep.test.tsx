@@ -29,6 +29,7 @@ vi.mock('../../../../../hooks/useSections', () => ({
 vi.mock('../../../../../hooks/useSectionAttendance', () => ({
   useSectionAttendanceRecords: () => ({ isLoading: false, data: records }),
   useRecordBulkSectionAttendance: () => ({ mutateAsync: vi.fn() }),
+  useClearSectionAttendance: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('../../../../../hooks/useAttendance', () => ({
   useCalendarDate: () => ({ data: calendarDay }),
