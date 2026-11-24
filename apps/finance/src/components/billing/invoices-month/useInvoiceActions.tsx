@@ -19,11 +19,6 @@ import { AgreementCoversDraftDialog } from '../AgreementCoversDraftDialog'
 import { CancelInvoiceDialog } from '../invoice-detail'
 import { BulkPdfExportDrawer } from '../BulkPdfExportDrawer'
 
-/** Drafts and issued invoices with nothing paid can be cancelled from the list; anything with money on it goes to the invoice page. */
-export function canCancelFromList(inv: Pick<Invoice, 'status' | 'amountPaid'>): boolean {
-  return (inv.status === 'draft' || inv.status === 'issued' || inv.status === 'overdue') && (inv.amountPaid ?? 0) === 0
-}
-
 export function useInvoiceActions(schoolId: string, format: (amount: number) => string) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()

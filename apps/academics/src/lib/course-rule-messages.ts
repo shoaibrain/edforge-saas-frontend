@@ -110,8 +110,14 @@ export function courseRefusal(err: unknown): CourseRuleIssue | null {
   } as CourseRuleIssue
 }
 
-/** The refusal in plain words, or null when the error is not a course rule. */
+/**
+ * The refusal in plain words, or null when the error is not a course rule.
+ * The archive refusals are worded whatever acadCourseArchive says here.
+ */
 export function courseRefusalText(err: unknown, t: Translate): string | null {
+  const { code } = readApiError(err)
+  if (code === 'COURSE_ARCHIVE_NOT_ENABLED') return t('courses.errors.archiveNotEnabled')
+  if (code === 'COURSE_ARCHIVED') return t('courses.errors.archived')
   const issue = courseRefusal(err)
   return issue ? courseIssueText(issue, t) : null
 }

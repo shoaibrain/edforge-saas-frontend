@@ -24,7 +24,7 @@ vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
 vi.mock('@edforge/ui/motion', () => ({ AnimatedIcon: () => <span /> }))
 vi.mock('../../../hooks/useSchool', () => ({ useAcademicYears: () => ({ data: [{ yearId: 'ay-83', name: '2083' }] }) }))
-vi.mock('@edforge/date-utils', () => ({ useSchoolDate: () => ({ format: (day: string) => day }) }))
+vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), useSchoolDate: () => ({ format: (day: string) => day }) }))
 
 let profile: { data?: unknown; isLoading: boolean; isError: boolean; error?: unknown } = { isLoading: false, isError: false }
 let atSchool: { data?: unknown } = {}

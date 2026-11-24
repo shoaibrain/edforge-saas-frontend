@@ -1,16 +1,20 @@
 /**
  * Users & Access (/settings/access): the URL state, the `GET /users` params
- * it sends, the pulse-band counts and what each account row says.
+ * it sends, the pulse-band counts, what each account row says and offers,
+ * and every refusal in plain words.
  */
 
-import { isCode } from '@edforge/api-client/errors'
-import { normalizeServerSearch } from '@edforge/ui'
+import type { MouseEvent } from 'react'
+import { readApiError } from '@edforge/api-client/errors'
+import { isVersionConflict, normalizeServerSearch } from '@edforge/ui'
 import type { AbacSchoolRole, AccountStatus } from '@aibrains/shared-types'
 import type { GlobalRole } from '@edforge/types'
-import type { ListUsersParams, UserListItem, UserListResponseDto } from '../services/users.service'
+import type { ListUsersParams, UserListItem, UserListResponseDto, UserResponseDto } from '../services/users.service'
 
 export const ACCOUNT_STATUSES: readonly AccountStatus[] = ['active', 'invited', 'expired', 'disabled']
 export const GLOBAL_ROLES: readonly GlobalRole[] = ['TenantAdmin', 'StandardUser']
+/** The order the role choices are offered in, each with its explanation (`usersAccess.globalRoleHelp`). */
+export const GLOBAL_ROLE_CHOICES: readonly GlobalRole[] = ['StandardUser', 'TenantAdmin']
 
 /** An invitation's temporary password stops working this many days after it was sent. */
 export const INVITE_VALID_DAYS = 7
@@ -27,6 +31,8 @@ export interface AccessSearch {
   role?: GlobalRole
   school?: string
   view?: 'cards'
+  /** The person open in the drawer. */
+  person?: string
 }
 
 export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch {
@@ -37,7 +43,16 @@ export function validateAccessSearch(raw: Record<string, unknown>): AccessSearch
   if (GLOBAL_ROLES.includes(raw.role as GlobalRole)) out.role = raw.role as GlobalRole
   if (typeof raw.school === 'string' && raw.school !== '') out.school = raw.school
   if (raw.view === 'cards') out.view = 'cards'
+  if (typeof raw.person === 'string' && raw.person !== '') out.person = raw.person
   return out
+}
+
+export const PERSON_DRAWER_ID = 'person-drawer'
+
+/** A row or card click opens the drawer, unless it landed on one of the row's own controls. */
+export function openUnlessControl(event: MouseEvent<HTMLElement>, open: () => void) {
+  if ((event.target as HTMLElement).closest('button, a, input, label, [role="menu"], [role="menuitem"]')) return
+  open()
 }
 
 export function hasFilters(search: AccessSearch): boolean {
@@ -101,6 +116,10 @@ export function personName(user: Pick<UserListItem, 'firstName' | 'lastName' | '
   return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email
 }
 
+export function firstNameOf(user: Pick<UserListItem, 'firstName' | 'lastName' | 'email'>): string {
+  return user.firstName || personName(user)
+}
+
 export type AccountNote =
   | { key: 'invited' | 'expired'; date: string }
   | { key: 'invitedUndated' | 'expiredUndated' | 'active' | 'disabled' }
@@ -151,10 +170,119 @@ export function inviteActionOf(status: AccountStatus): InviteAction | null {
   return null
 }
 
-export type InviteRefusal = 'alreadyActive' | 'disabled'
+/** Never signed in: no sign-in on record and the account still waits on its invite. */
+export function neverSignedIn(user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt'>): boolean {
+  return !user.lastLoginAt && (user.accountStatus === 'invited' || user.accountStatus === 'expired')
+}
 
-export function inviteRefusal(err: unknown): InviteRefusal | null {
-  if (isCode(err, 'ACCOUNT_ALREADY_ACTIVE')) return 'alreadyActive'
-  if (isCode(err, 'ACCOUNT_DISABLED')) return 'disabled'
+export type RowAction = 'changeRole' | 'disable' | 'enable' | 'delete'
+
+/**
+ * A row's "More actions": Change role, Disable (or Enable once disabled), and
+ * Delete only for an account that never signed in. Nobody changes or disables
+ * their own account, and the server keeps a disabled account's role as it is.
+ */
+export function rowActionsOf(user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt'>, isSelf: boolean): { action: RowAction; disabled: boolean }[] {
+  const disabled = user.accountStatus === 'disabled'
+  const actions = [
+    { action: 'changeRole' as const, disabled: isSelf || disabled },
+    disabled ? { action: 'enable' as const, disabled: false } : { action: 'disable' as const, disabled: isSelf },
+  ]
+  return !isSelf && neverSignedIn(user) ? [...actions, { action: 'delete', disabled: false }] : actions
+}
+
+// ============================================================================
+// REFUSALS
+// ============================================================================
+
+/** Red: blocked. Gold: fix something first. Blue: their details were reloaded. */
+export type RefusalTone = 'danger' | 'warning' | 'info'
+
+export interface Refusal {
+  code: string
+  text: string
+  tone: RefusalTone
+}
+
+const DELEGATION_REASONS = ['SELF_MUTATION', 'TARGET_NOT_JUNIOR', 'ASSIGNER_NOT_ACTIVE', 'REACTIVATION_ADMIN_ONLY', 'OVERRIDES_ADMIN_ONLY']
+
+const REFUSALS: Record<string, { key: string; tone: RefusalTone }> = {
+  LAST_TENANT_ADMIN: { key: 'lastTenantAdmin', tone: 'danger' },
+  SELF_DEACTIVATION_FORBIDDEN: { key: 'self', tone: 'danger' },
+  EMAIL_IN_USE: { key: 'emailInUse', tone: 'danger' },
+  ACCOUNT_ALREADY_ACTIVE: { key: 'alreadyActive', tone: 'warning' },
+  ACCOUNT_DISABLED: { key: 'disabled', tone: 'warning' },
+}
+
+/**
+ * Any Users & Access write the server refused, in the same words wherever it
+ * shows; null for an error to show as is. `name` is the person's first name.
+ * A stale read (`VERSION_CONFLICT`) is the caller's cue to reload them.
+ */
+export function accessRefusal(err: unknown, t: Translate, name = ''): Refusal | null {
+  const { code, payload } = readApiError(err)
+  if (code && REFUSALS[code]) return { code, text: t(`usersAccess.refusal.${REFUSALS[code].key}`, { name }), tone: REFUSALS[code].tone }
+  if (code === 'DELEGATION_DENIED') {
+    const reason = typeof payload.reason === 'string' && DELEGATION_REASONS.includes(payload.reason) ? payload.reason : 'other'
+    return { code, text: t(`usersAccess.refusal.delegation.${reason}`), tone: 'warning' }
+  }
+  if (isVersionConflict(err)) return { code: code ?? 'VERSION_CONFLICT', text: t('usersAccess.refusal.versionConflict'), tone: 'info' }
   return null
+}
+
+// ============================================================================
+// BULK ACTIONS
+// ============================================================================
+
+export type BulkSkip = 'self' | 'disabled' | 'sameRole'
+
+/**
+ * Who a bulk change applies to. Nobody changes their own account; a disabled
+ * account is neither disabled again nor given a role; a role change skips
+ * those who already hold it.
+ */
+export function bulkEligible<T extends Pick<UserListItem, 'userId' | 'accountStatus' | 'globalRole'>>(
+  users: readonly T[],
+  currentUserId: string,
+  target: GlobalRole | 'disable',
+): { eligible: T[]; skipped: { user: T; reason: BulkSkip }[] } {
+  const eligible: T[] = []
+  const skipped: { user: T; reason: BulkSkip }[] = []
+  for (const user of users) {
+    const reason: BulkSkip | null =
+      user.userId === currentUserId ? 'self' : user.accountStatus === 'disabled' ? 'disabled' : user.globalRole === target ? 'sameRole' : null
+    if (reason) skipped.push({ user, reason })
+    else eligible.push(user)
+  }
+  return { eligible, skipped }
+}
+
+// ============================================================================
+// INVITE A PERSON
+// ============================================================================
+
+export const INVITE_FIELDS = ['email', 'firstName', 'lastName'] as const
+export type InviteField = (typeof INVITE_FIELDS)[number]
+
+export type InviteFailure = { kind: 'keyInvalid' | 'keyReused' } | { kind: 'invalid'; fields: InviteField[] }
+
+/**
+ * A refused `POST /users` beyond `accessRefusal` (which covers `EMAIL_IN_USE`);
+ * null for an error that only needs "try again". A 400 without a code is the
+ * validation pipe, naming fields in `errors[].path`.
+ */
+export function inviteFailure(err: unknown): InviteFailure | null {
+  const { code, status, payload } = readApiError(err)
+  if (code === 'INVALID_IDEMPOTENCY_KEY') return { kind: 'keyInvalid' }
+  if (code === 'IDEMPOTENCY_KEY_REUSE_WITH_DIFFERENT_BODY') return { kind: 'keyReused' }
+  if (status !== 400) return null
+  const issues: unknown[] = Array.isArray(payload.errors) ? payload.errors : []
+  const named = new Set(issues.map((issue) => (issue as { path?: unknown[] } | null)?.path?.[0]))
+  return { kind: 'invalid', fields: INVITE_FIELDS.filter((field) => named.has(field)) }
+}
+
+/** When a new account's invite stops working: `INVITE_VALID_DAYS` after the server sent it. */
+export function inviteExpiresAt(user: Pick<UserResponseDto, 'lastInvitedAt' | 'createdAt'>, now: number = Date.now()): string {
+  const sentAt = Date.parse(user.lastInvitedAt ?? user.createdAt ?? '')
+  return new Date((Number.isFinite(sentAt) ? sentAt : now) + INVITE_VALID_DAYS * 86_400_000).toISOString()
 }

@@ -100,7 +100,6 @@ export function AttendanceBySectionCard({
   const navigate = useNavigate()
   const { t } = useTranslation('dashboard')
   const takenCount = sections.filter((s) => s.status === 'taken').length
-  const recordedCount = sections.filter((s) => s.status !== 'pending').length
 
   // Ticket 2.3: navigate to section attendance page
   const handleRowClick = useCallback(
@@ -129,10 +128,10 @@ export function AttendanceBySectionCard({
       {/* Ticket 2.4: Summary header bar */}
       {!isLoading && sections.length > 0 && (
         <div className="flex items-center gap-3 mb-3 text-xs text-[rgb(var(--text-tertiary))]">
-          <span>{sections.length} section{sections.length !== 1 ? 's' : ''} total</span>
+          <span>{t('homeV2.attendance.sectionsTotal', { count: sections.length })}</span>
           <span className="text-[rgb(var(--border-primary)/0.35)]">·</span>
           <span className={takenCount === sections.length ? 'text-[rgb(var(--accent-enrollment-text))]' : ''}>
-            {recordedCount}/{sections.length} recorded
+            {t('homeV2.attendance.takenOf', { taken: takenCount, total: sections.length })}
           </span>
           {todayRate != null && (
             <>
@@ -141,7 +140,7 @@ export function AttendanceBySectionCard({
                 // allow-presentation-style: overall attendance-rate severity color
                 style={{ color: getRateColor(todayRate) }}
               >
-                {todayRate.toFixed(1)}% overall
+                {t('homeV2.attendance.overallRate', { rate: todayRate.toFixed(1) })}
               </span>
             </>
           )}
@@ -173,7 +172,7 @@ export function AttendanceBySectionCard({
           <table className="w-full" style={{ borderCollapse: 'separate', borderSpacing: 0 }}>
             {/* Ticket 2.6: visually hidden caption */}
             <caption className="sr-only">
-              Today&apos;s classroom attendance status by section. {takenCount} of {sections.length} sections have recorded attendance.
+              {t('homeV2.attendance.captionPrefix')} {t('homeV2.attendance.takenOf', { taken: takenCount, total: sections.length })}
             </caption>
             <thead>
               <tr>
@@ -349,7 +348,7 @@ export function AttendanceBySectionCard({
         </span>
         {todayRate != null && (
           <span className="text-xs font-medium text-[rgb(var(--state-warning-fg))]">
-            {todayRate.toFixed(1)}% today
+            {t('homeV2.attendance.todayRate', { rate: todayRate.toFixed(1) })}
           </span>
         )}
       </div>

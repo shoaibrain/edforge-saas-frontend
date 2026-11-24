@@ -10,13 +10,27 @@ import type { AgreementPayment, NextStep } from './page-model'
 
 const CARD = 'overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]'
 
-export function AgreementPayments({ payments, money, calendar, lang }: { payments: AgreementPayment[]; money: (n: number) => string; calendar: CalendarKind; lang: 'en' | 'ne' }) {
+export function AgreementPayments({ payments, read, money, calendar, lang }: {
+  payments: AgreementPayment[]
+  /** The payments read: still loading, failed, or short of some children who could not be looked up. */
+  read: { loading: boolean; failed: boolean; onRetry: () => void; missing: number }
+  money: (n: number) => string
+  calendar: CalendarKind
+  lang: 'en' | 'ne'
+}) {
   const { t } = useTranslation('payments')
-  const k = (key: string) => t(`agreementPage.${key}`)
+  const k = (key: string, o?: Record<string, unknown>) => t(`agreementPage.${key}`, o)
   return (
     <section aria-labelledby="ag-pay" className={CARD}>
       <h2 id="ag-pay" className="border-b border-[rgb(var(--border-secondary))] px-4 py-3 text-base font-bold text-[rgb(var(--text-primary))]">{k('payments.title')}</h2>
-      {payments.length === 0 ? (
+      {read.loading ? (
+        <p role="status" className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{k('payments.loading')}</p>
+      ) : read.failed ? (
+        <p role="alert" className="px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
+          {k('payments.failed')}{' '}
+          <button type="button" className="font-semibold underline" onClick={read.onRetry}>{k('payments.retry')}</button>
+        </p>
+      ) : payments.length === 0 ? (
         <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{k('payments.none')}</p>
       ) : (
         <ul className="text-sm">
@@ -35,6 +49,9 @@ export function AgreementPayments({ payments, money, calendar, lang }: { payment
             </li>
           ))}
         </ul>
+      )}
+      {!read.loading && !read.failed && read.missing > 0 && (
+        <p className="border-t border-[rgb(var(--border-secondary))] px-4 py-2.5 text-xs text-[rgb(var(--text-secondary))]">{k('payments.missing', { count: read.missing })}</p>
       )}
     </section>
   )

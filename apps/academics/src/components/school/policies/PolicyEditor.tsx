@@ -4,12 +4,15 @@
  * mark, NG, GPA scale, the result scheme (letter and GPA, or Division bands),
  * categories with weights and drop-lowest, rounding, and a "Before you save"
  * panel listing problems and the scores that would change letter. Save goes
- * to the first problem; leaving with unsaved changes asks first.
+ * to the first problem; leaving with unsaved changes asks first. While the
+ * server re-derives letters (acadRederiveLetters), saving the policy that
+ * grades every classroom asks first, because it rewrites saved letters.
  *
  * The default can only move to another policy, never vanish.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import { useAcadFlag } from '@edforge/abac'
 import { Button, Checkbox, Input, RadioGroup, Select, Switch, Textarea, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useCreateGradingPolicy, useUpdateGradingPolicy } from '../../../hooks/useGrades'
@@ -82,7 +85,9 @@ export function PolicyEditor({
   }, [saved, policies.length])
   const [draft, setDraft] = useState<Draft>(initial)
   const [leaving, setLeaving] = useState(false)
+  const [rewriting, setRewriting] = useState(false)
   const [tried, setTried] = useState(false)
+  const rederives = useAcadFlag('acadRederiveLetters')
   const createPolicy = useCreateGradingPolicy()
   const updatePolicy = useUpdateGradingPolicy()
   const saving = createPolicy.isPending || updatePolicy.isPending
@@ -121,12 +126,9 @@ export function PolicyEditor({
 
   const leave = () => (dirty ? setLeaving(true) : onDone())
 
-  const save = async () => {
-    setTried(true)
-    if (problems.length > 0) {
-      goTo(problems[0].target)
-      return
-    }
+  const rewritesLetters = rederives && draft.isDefault
+
+  const persist = async () => {
     const payload = draftToPayload(draft, (policy?.letterGrades ?? []).filter((l) => l.isTerminalFail))
     try {
       if (policy) await updatePolicy.mutateAsync({ policyId: policy.policyId, schoolId, data: payload })
@@ -136,6 +138,16 @@ export function PolicyEditor({
       // The mutation hooks show the refusal's copy (lib/school/policy-errors) and reload on a conflict;
       // the editor stays open so nothing typed is lost.
     }
+  }
+
+  const save = () => {
+    setTried(true)
+    if (problems.length > 0) {
+      goTo(problems[0].target)
+      return
+    }
+    if (rewritesLetters) setRewriting(true)
+    else void persist()
   }
 
   return (
@@ -369,7 +381,7 @@ export function PolicyEditor({
               <dd className="font-semibold text-[rgb(var(--text-primary))]">{draft.isDefault ? t('school.policies.allClassrooms', { count: classrooms }) : t('school.policies.noneUntilDefault')}</dd>
             </div>
           </dl>
-          {policy && <p className="text-xs text-[rgb(var(--text-secondary))]">{t('school.policies.savedGrades')}</p>}
+          {policy && <p className="text-xs text-[rgb(var(--text-secondary))]">{t(rewritesLetters ? 'school.policies.savedGradesRewritten' : 'school.policies.savedGrades')}</p>}
           {policy && (
             <div className="flex flex-col gap-1.5">
               <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('school.policies.changes')}</h4>
@@ -395,6 +407,18 @@ export function PolicyEditor({
         </aside>
       </div>
 
+      <ConfirmationDialog
+        open={rewriting}
+        onClose={() => setRewriting(false)}
+        onConfirm={() => {
+          setRewriting(false)
+          void persist()
+        }}
+        title={t('school.policies.rewriteTitle')}
+        description={t('school.policies.rewriteBody')}
+        confirmText={t('school.policies.rewriteGo')}
+        cancelText={t('school.policies.keepEditing')}
+      />
       <ConfirmationDialog
         open={leaving}
         onClose={() => setLeaving(false)}

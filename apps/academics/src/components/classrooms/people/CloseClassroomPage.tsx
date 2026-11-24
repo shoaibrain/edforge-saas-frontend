@@ -8,25 +8,27 @@
  * 2. The closing date (school calendar, today by default) and a reason.
  * 3. What stays.
  *
- * Closing waits on the backend (shoaibrain/edforge#1246, item 6).
+ * Closing sends one POST /sections/:id/close: the in-grade students move to
+ * the chosen classroom, every other place ends on the closing date.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { Archive, Check, Users } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, DateInput, RadioGroup, Select } from '@edforge/ui'
+import { Button, DateInput, InlineAlert, RadioGroup, Select } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useCourse } from '../../../hooks/useCourses'
-import { useAllSchoolSections, useSectionRoster } from '../../../hooks/useSections'
+import { useAllSchoolSections, useCloseSection, useSectionRoster } from '../../../hooks/useSections'
 import { isGradeInList } from '../../../lib/course-rules'
-import { classroomBackendPending } from '../../../lib/classroom-checks'
+import { CLOSE_REASONS, closeRefusal, type CloseReasonChoice } from '../../../lib/classroom-lifecycle'
 import { classroomTitle, sameCourseClassrooms } from '../../../lib/add-students'
 import { firstName, gradeCounts } from '../../../lib/people-insights'
 import { longDate } from '../../../lib/school-date'
 import { gradeLabel } from './PeopleViews'
 import { schoolToday } from '@edforge/date-utils'
 
-const REASONS = ['endOfYear', 'merged', 'mistake'] as const
+const REASONS = Object.keys(CLOSE_REASONS) as CloseReasonChoice[]
 const END_HERE = 'end'
 const NAMES_SHOWN = 4
 
@@ -48,11 +50,13 @@ export function CloseClassroomPage({
   section,
   schoolId,
   onCancel,
+  onClosed,
   onDelete,
 }: {
   section: SectionResponseDto
   schoolId: string
   onCancel: () => void
+  onClosed: () => void
   /** Offered when the classroom has no students and the user may delete. */
   onDelete?: () => void
 }) {
@@ -62,8 +66,10 @@ export function CloseClassroomPage({
   const calendar = regional?.calendarSystem ?? 'gregorian'
   const today = schoolToday(regional?.timezone)
   const [closesOn, setClosesOn] = useState(today)
-  const [reason, setReason] = useState<string>('endOfYear')
+  const [reason, setReason] = useState<CloseReasonChoice>('endOfYear')
   const [moveTo, setMoveTo] = useState<string | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+  const close = useCloseSection()
 
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
   const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: !!section.courseId })
@@ -107,6 +113,32 @@ export function CloseClassroomPage({
   )
   const moveChoice = moveTo ?? targets.find((o) => !o.disabled)?.value ?? END_HERE
   const isToday = closesOn === today
+
+  const submit = async () => {
+    setRefused(null)
+    const moving = moveChoice !== END_HERE && inGrade.length > 0
+    try {
+      const result = await close.mutateAsync({
+        sectionId: section.sectionId,
+        schoolId,
+        body: {
+          endDate: closesOn,
+          reason: CLOSE_REASONS[reason],
+          ...(moving && { moves: [{ studentIds: inGrade.map((s) => s.studentId), toSectionId: moveChoice }] }),
+          endRemaining: true,
+        },
+      })
+      toast.success(t('classrooms.close.done', { name: title }), {
+        description: t('classrooms.close.doneCounts', { moved: result.moved, ended: result.ended }),
+      })
+      onClosed()
+    } catch (err) {
+      setRefused(closeRefusal(err, t, (id) => {
+        const other = sections.find((s) => s.sectionId === id)
+        return other ? classroomTitle(other) : undefined
+      }))
+    }
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg">
@@ -182,6 +214,7 @@ export function CloseClassroomPage({
               onChange={(d) => setClosesOn(d || today)}
               calendarSystem={calendar}
               today={today}
+              max={today}
             />
           </div>
           <fieldset className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -190,7 +223,7 @@ export function CloseClassroomPage({
               name="close-reason"
               direction="horizontal"
               value={reason}
-              onChange={setReason}
+              onChange={(v) => setReason(v as CloseReasonChoice)}
               options={REASONS.map((r) => ({ value: r, label: t(`classrooms.close.reasons.${r}`) }))}
             />
           </fieldset>
@@ -208,11 +241,19 @@ export function CloseClassroomPage({
         </ul>
       </Step>
 
+      {refused && (
+        <div className="border-t border-[rgb(var(--border-secondary))] px-6 py-4">
+          <InlineAlert variant="danger" title={t('classrooms.close.refusedTitle')}>
+            {refused}
+          </InlineAlert>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] px-6 py-4">
-        <Button variant="danger" onClick={() => classroomBackendPending('close', { everyClick: true })}>
+        <Button variant="danger" onClick={submit} isLoading={close.isPending} disabled={close.isPending || roster.isLoading}>
           {isToday ? t('classrooms.close.closeToday') : t('classrooms.close.closeOn', { date: longDate(closesOn, calendar) })}
         </Button>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button variant="ghost" onClick={onCancel} disabled={close.isPending}>
           {t('classrooms.close.cancel')}
         </Button>
         <span className="flex-1" />

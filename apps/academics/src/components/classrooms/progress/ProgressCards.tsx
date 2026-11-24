@@ -116,6 +116,7 @@ export function MarksCard({
   termName,
   marks,
   passMark,
+  unjudged = false,
   gradesDue,
   calendar,
   hasYear,
@@ -127,6 +128,8 @@ export function MarksCard({
   termName: string | null
   marks: MarksSummary
   passMark: number | null
+  /** A pre-primary classroom while pre-primary is not judged. */
+  unjudged?: boolean
   gradesDue: string | null
   calendar: string
   hasYear: boolean
@@ -188,7 +191,7 @@ export function MarksCard({
             {gradesDue && <Kv label={t('classrooms.progress.marks.gradesDue')} value={longDate(gradesDue, calendar)} />}
           </div>
           {!hasTerms && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.marks.noTerms')}</p>}
-          {passMark === null && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.marks.noPolicy')}</p>}
+          {passMark === null && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t(unjudged ? 'classrooms.progress.marks.notJudged' : 'classrooms.progress.marks.noPolicy')}</p>}
         </>
       )}
     </section>

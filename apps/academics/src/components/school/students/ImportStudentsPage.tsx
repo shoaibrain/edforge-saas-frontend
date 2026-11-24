@@ -26,6 +26,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { longDate } from '../../../lib/school-date'
 import { useCurrentAcademicYear, useSchoolProfile } from '../../../hooks/useSchool'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
 import {
   useIemisImportJob,
@@ -142,6 +143,7 @@ export function ImportStudentsPage() {
   const data = useStudentsData(schoolId)
   const { data: profile } = useSchoolProfile(schoolId)
   const { data: year } = useCurrentAcademicYear(schoolId)
+  const yearName = useYearLabel()(year)
   const grades = useSchoolEnabledGradeOptions(schoolId).options.map((o) => o.value)
   const preview = usePreviewIemisImport()
   const start = useStartIemisImport()
@@ -517,7 +519,7 @@ export function ImportStudentsPage() {
 
           <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3">
             {year && (
-              <Checkbox checked={admit} onChange={(e) => toggleAdmit(e.target.checked)} label={t('school.students.import.admit', { year: year.name })} />
+              <Checkbox checked={admit} onChange={(e) => toggleAdmit(e.target.checked)} label={t('school.students.import.admit', { year: yearName })} />
             )}
             <span className="flex-1" />
             {counts.fix > 0 && (
@@ -553,7 +555,7 @@ export function ImportStudentsPage() {
             <Results t={t}>
               {job.data.status === 'failed' && <li className="text-[rgb(var(--state-danger-fg))]">{t('school.students.import.jobFailed', { error: job.data.error ?? '' })}</li>}
               <li>{t('school.students.import.added', { count: job.data.studentsCreated })}</li>
-              {job.data.studentsEnrolled > 0 && <li>{t('school.students.import.enrolled', { count: job.data.studentsEnrolled, year: year?.name ?? '' })}</li>}
+              {job.data.studentsEnrolled > 0 && <li>{t('school.students.import.enrolled', { count: job.data.studentsEnrolled, year: yearName })}</li>}
               {job.data.skipped > 0 && <li>{t('school.students.import.leftAlone', { count: job.data.skipped })}</li>}
               {job.data.failed > 0 && <li>{t('school.students.import.failed', { count: job.data.failed })}</li>}
             </Results>
@@ -561,7 +563,7 @@ export function ImportStudentsPage() {
           {finished && source !== 'register' && (result || genericJob.data) && (
             <GenericResults
               t={t}
-              year={year?.name ?? ''}
+              year={yearName}
               outcome={result ? { added: result.imported, enrolled: result.enrolled, skipped: result.counts.skip, failed: result.counts.fix } : jobOutcome(genericJob.data as GenericImportJob)}
               jobError={genericJob.data?.status === 'failed' ? genericJob.data.error ?? '' : null}
               truncated={!!genericJob.data?.rowOutcomesTruncated}

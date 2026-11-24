@@ -11,7 +11,8 @@ import { AlertTriangle, ArrowLeft, Check, CircleAlert, Lock } from 'lucide-react
 import { Button, Checkbox, cn } from '@edforge/ui'
 import { UserAvatar } from '../../../common/UserAvatar'
 import { gradeKeys } from '../../../../hooks/useGrades'
-import { bulkFinalizeGrades, parseApiError } from '../../../../services/academics.service'
+import { bulkFinalizeGrades } from '../../../../services/academics.service'
+import { gradeRefusal } from '../../../../lib/grade-refusals'
 import { longDate } from '../../../../lib/school-date'
 import type { MarkRow } from '../../../../lib/progress'
 import { finalizeSummary } from '../../../../lib/progress-steps'
@@ -33,8 +34,11 @@ export interface FinalizeStepProps {
   classroomName: string
   markRows: MarkRow[]
   passMark: number | null
+  /** A pre-primary classroom while pre-primary is not judged: no letter, pass or fail. */
+  unjudged?: boolean
   calendar: string
-  onRecordMarks: () => void
+  /** Offered only to those who may record marks. */
+  onRecordMarks?: () => void
   onDone: () => void
   t: Translate
 }
@@ -44,7 +48,7 @@ interface Outcome {
   failed: Array<{ name: string; reason: string }>
 }
 
-export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue, termEnd, today, classroomName, markRows, passMark, calendar, onRecordMarks, onDone, t }: FinalizeStepProps) {
+export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue, termEnd, today, classroomName, markRows, passMark, unjudged = false, calendar, onRecordMarks, onDone, t }: FinalizeStepProps) {
   const queryClient = useQueryClient()
   const summary = finalizeSummary(markRows)
   // The school-wide rule: three weeks before grades are due, else two before the term ends.
@@ -65,7 +69,7 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
       setOutcome({ finalized: res.finalized, failed: (res.errors ?? []).map((e) => ({ name: nameOf(e.studentId), reason: e.error })) })
       await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
     } catch (err) {
-      setError(parseApiError(err).message)
+      setError(gradeRefusal(err, t, nameOf).text)
     } finally {
       setRunning(false)
     }
@@ -133,8 +137,13 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
               <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
               <span>
                 <b className="font-semibold">{t('classrooms.progress.finalize.blanks', { count: blankNames.length, names: blankNames.slice(0, 5).join(', ') + (blankNames.length > 5 ? ` +${blankNames.length - 5}` : '') })}</b>{' '}
-                {t('classrooms.progress.finalize.blanksBody')}{' '}
-                <button type="button" onClick={onRecordMarks} className="font-semibold underline">{t('classrooms.progress.finalize.blanksAction')}</button>
+                {t('classrooms.progress.finalize.blanksBody')}
+                {onRecordMarks && (
+                  <>
+                    {' '}
+                    <button type="button" onClick={onRecordMarks} className="font-semibold underline">{t('classrooms.progress.finalize.blanksAction')}</button>
+                  </>
+                )}
               </span>
             </div>
           )}
@@ -177,10 +186,10 @@ export function FinalizeStep({ sectionId, schoolId, termId, termName, gradesDue,
                       </span>
                     </th>
                     <td className="py-2 font-semibold tabular-nums text-[rgb(var(--text-primary))]">{r.term ? `${r.term.percent}%` : '—'}</td>
-                    <td className={cn('py-2 font-semibold', r.belowPass ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{r.term?.letter || '—'}</td>
+                    <td className={cn('py-2 font-semibold', r.belowPass ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{unjudged ? '—' : r.term?.letter || '—'}</td>
                     <td className="py-2">
                       <span className={cn('inline-flex h-6 items-center rounded-full px-2 text-xs font-semibold', r.belowPass ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]')}>
-                        {r.belowPass ? t('classrooms.progress.finalize.belowPass') : t('classrooms.progress.finalize.pass')}
+                        {unjudged ? t('classrooms.progress.notJudged') : r.belowPass ? t('classrooms.progress.finalize.belowPass') : t('classrooms.progress.finalize.pass')}
                       </span>
                     </td>
                   </tr>

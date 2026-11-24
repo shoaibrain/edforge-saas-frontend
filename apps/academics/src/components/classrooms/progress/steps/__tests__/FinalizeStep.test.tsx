@@ -22,16 +22,16 @@ const rows = [
   row('s3', 'Bikash Gurung', { term: null }),
 ]
 
-function Harness({ today = '2026-12-30' }: { today?: string }) {
+function Harness({ today = '2026-12-30', canRecord = true }: { today?: string; canRecord?: boolean }) {
   const { t } = useAcademicsI18n()
   return (
-    <FinalizeStep sectionId="sec-1" schoolId="sch" termId="t3" termName="Term 3" gradesDue="2027-01-14" termEnd={null} today={today} classroomName="World Around US" markRows={rows} passMark={35} calendar="gregorian" onRecordMarks={onRecordMarks} onDone={vi.fn()} t={t} />
+    <FinalizeStep sectionId="sec-1" schoolId="sch" termId="t3" termName="Term 3" gradesDue="2027-01-14" termEnd={null} today={today} classroomName="World Around US" markRows={rows} passMark={35} calendar="gregorian" onRecordMarks={canRecord ? onRecordMarks : undefined} onDone={vi.fn()} t={t} />
   )
 }
 
-function renderStep(today?: string) {
+function renderStep(today?: string, canRecord?: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}><Harness today={today} /></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><Harness today={today} canRecord={canRecord} /></QueryClientProvider>)
 }
 
 describe('FinalizeStep', () => {
@@ -47,6 +47,12 @@ describe('FinalizeStep', () => {
     expect(screen.getByText("1 of 2 are below the 35% pass mark set in the school's grading policy.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Record them, or mark them Missing' }))
     expect(onRecordMarks).toHaveBeenCalled()
+  })
+
+  it('names the blanks without offering to record them to someone who may not', () => {
+    renderStep(undefined, false)
+    expect(screen.getByText('1 student has a blank mark: Aaisha Khatun.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Record them, or mark them Missing' })).not.toBeInTheDocument()
   })
 
   it('finalizes only after the confirm box, and offers a retry for failures', async () => {

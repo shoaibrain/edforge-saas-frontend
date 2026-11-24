@@ -10,14 +10,16 @@ export interface GradeRefusal {
 }
 
 /**
- * A refused gradebook write (unfinalize a term, edit or delete an assessment)
- * in plain words, by its code. `nameOf` turns `meta.studentIds` into names.
- * TERM_FINALIZED and COURSE_ARCHIVED only refuse while their lock is on, and
- * are worded here whatever the flag. Unknown codes keep the server's message.
+ * A refused gradebook write (marks, finalize or unfinalize a term, edit or delete an
+ * assessment) in plain words, by its code. `nameOf` turns student ids in `meta` into
+ * names. TERM_FINALIZED and COURSE_ARCHIVED only refuse while their lock is on, and
+ * GRADE_OTHER_SECTION and SECTION_STUDENT_NOT_ENROLLED only reach staff writing as
+ * the classroom's staff; all are worded here whatever the flag. Unknown codes keep
+ * the server's message.
  */
 export function gradeRefusal(err: unknown, t: T, nameOf: (studentId: string) => string = (id) => id): GradeRefusal {
   const { code, message, payload } = readApiError(err)
-  const meta = (payload.meta ?? {}) as { studentIds?: unknown }
+  const meta = (payload.meta ?? {}) as { studentIds?: unknown; studentId?: unknown }
   const names = Array.isArray(meta.studentIds) ? (meta.studentIds as string[]).map(nameOf).join(', ') : ''
   const say = (key: string, values?: Record<string, unknown>, reload = false): GradeRefusal => ({ code, text: t(`classrooms.progress.refusal.${key}`, values), reload })
   switch (code) {
@@ -29,6 +31,10 @@ export function gradeRefusal(err: unknown, t: T, nameOf: (studentId: string) => 
       return say('courseArchived')
     case 'SECTION_CLOSED':
       return say('sectionClosed')
+    case 'GRADE_OTHER_SECTION':
+      return typeof meta.studentId === 'string' ? say('otherSectionName', { name: nameOf(meta.studentId) }) : say('otherSection')
+    case 'SECTION_STUDENT_NOT_ENROLLED':
+      return names ? say('notEnrolledNames', { names }) : say('notEnrolled')
     case 'ASSESSMENT_NOT_FOUND':
       return say('assessmentGone', undefined, true)
     case 'ASSESSMENT_POINTS_BELOW_MARK':

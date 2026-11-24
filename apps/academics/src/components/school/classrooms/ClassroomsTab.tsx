@@ -21,6 +21,8 @@ import { backendPending } from '../../../lib/backend-pending'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { rosterFileName } from '../../../lib/roster'
 import { longDate } from '../../../lib/school-date'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
@@ -93,9 +95,12 @@ export function ClassroomsTab() {
   const schedPerms = useResourcePermissions('scheduling')
   const gradePerms = useResourcePermissions('grades')
   const canTake = usePermission('create', 'attendance')
+  const isOnStaff = useClassroomStaffWrite()
+  const canRecordIn = (r: ClassroomRow) => gradePerms.create || isOnStaff(r)
 
   const data = useClassroomsData(schoolId, search.year)
   const { rows, year, term, today, todayKind, calendarSystem } = data
+  const yearName = useYearLabel()(year)
 
   const view = search.view === 'list' ? 'list' : 'class'
   const group: ClassroomGroup = search.group ?? 'teacher'
@@ -163,7 +168,7 @@ export function ClassroomsTab() {
     today: (r: ClassroomRow) => todayText(r.today, t),
     marks: (r: ClassroomRow) => marksText(r, t).text,
   }
-  const exportRows = (list: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(list, csvLabels), `classrooms-${year?.name ?? 'export'}.csv`)
+  const exportRows = (list: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(list, csvLabels), `classrooms-${yearName || 'export'}.csv`)
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -179,8 +184,6 @@ export function ClassroomsTab() {
     setSearch({ sel: undefined })
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-classroom-open="${id}"]`)?.focus())
   }
-
-  const yearOptions = data.years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))
 
   const rosterPdf = useDownloadRosterPdf()
   const [printing, setPrinting] = useState(false)
@@ -211,7 +214,7 @@ export function ClassroomsTab() {
         label={t('school.classrooms.heroLabel')}
         head={
           <>
-            {year && <YearChip years={yearOptions} value={year.yearId} onChange={(id) => { setSelected(new Set()); setSearch({ year: id, sel: undefined }) }} />}
+            {year && <YearChip years={data.years} value={year.yearId} onChange={(id) => { setSelected(new Set()); setSearch({ year: id, sel: undefined }) }} />}
             {term && <span>{dueLabel ? t('school.classrooms.termDue', { term: term.name, date: dueLabel }) : term.name}</span>}
             <span className="flex-1" />
             <span>{todayHeading}</span>
@@ -247,7 +250,7 @@ export function ClassroomsTab() {
             tone="blue"
             label={t('school.classrooms.hero.classrooms')}
             value={String(inStatus.length)}
-            unit={t('school.classrooms.hero.classroomsUnit', { year: year?.name ?? '' })}
+            unit={t('school.classrooms.hero.classroomsUnit', { year: yearName })}
             caption={t('school.classrooms.hero.yearClosed')}
           />
         )}
@@ -420,7 +423,7 @@ export function ClassroomsTab() {
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
             <School className="h-6 w-6" />
           </span>
-          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.classrooms.emptyTitle', { year: year?.name ?? '' })}</p>
+          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.classrooms.emptyTitle', { year: yearName })}</p>
           <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('school.classrooms.emptyBody')}</p>
           {schedPerms.create && (
             <Button onClick={() => navigate({ to: '/classrooms/create' })}>
@@ -434,7 +437,7 @@ export function ClassroomsTab() {
       ) : view === 'class' ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map((r) => (
-            <ClassroomTile key={r.id} row={r} t={t} termName={termName} termId={term?.termId ?? null} canTake={canTake} canRecord={gradePerms.create} />
+            <ClassroomTile key={r.id} row={r} t={t} termName={termName} termId={term?.termId ?? null} canTake={canTake} canRecord={canRecordIn(r)} />
           ))}
         </div>
       ) : (
@@ -466,7 +469,7 @@ export function ClassroomsTab() {
                 todayLabel={todayLong}
                 passMark={data.passMark}
                 canTake={canTake}
-                canRecord={gradePerms.create}
+                canRecord={canRecordIn(openRow)}
                 canEdit={schedPerms.edit}
                 onClose={closeQuickLook}
               />

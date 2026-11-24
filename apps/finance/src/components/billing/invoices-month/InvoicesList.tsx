@@ -11,7 +11,7 @@ import { Avatar, Pager, cn } from '@edforge/ui'
 import { Checkbox } from '@edforge/ui/forms'
 import type { Invoice } from '@edforge/types'
 import { adShort, dayLabel, daysPastDue, isLate, pageOf, PAGE_SIZES, type CalendarKind } from '../../../lib/finance'
-import { gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
+import { STATUS_TONE, gradeOf, groupByStudent, type InvoiceSignals } from './invoice-view'
 
 export interface InvoicesListProps {
   rows: readonly Invoice[]
@@ -37,16 +37,6 @@ export interface InvoicesListProps {
   compact?: boolean
 }
 
-const STATUS_TONE: Record<string, string> = {
-  draft: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  issued: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  overdue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  partially_paid: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
-  paid: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  written_off: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-  cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
-}
-
 const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
 const TD = 'px-3 py-3 align-middle'
 
@@ -70,7 +60,7 @@ export function InvoicesList({ rows, grouped, signals, schoolToday, calendar, la
     const days = daysPastDue(inv.dueDate, schoolToday)
     const pct = inv.grandTotal > 0 ? Math.min(100, Math.round((inv.amountPaid / inv.grandTotal) * 100)) : 0
     const status = k(`status.${inv.status}`)
-    const notes = [signals.sameFee.has(inv.id) ? k('table.sameFee') : '', signals.test.has(inv.id) ? k('table.test') : ''].filter(Boolean).join(' · ')
+    const notes = [signals.repeats.has(inv.id) ? k('table.sameFee') : '', signals.test.has(inv.id) ? k('table.test') : ''].filter(Boolean).join(' · ')
     return (
       <tr
         key={inv.id}

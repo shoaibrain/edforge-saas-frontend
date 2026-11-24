@@ -16,6 +16,7 @@ import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { classworkKeys } from '../../../hooks/useClasswork'
 import { gradeKeys } from '../../../hooks/useGrades'
 import { createClassworkItem, createClassworkTopic, parseApiError, recordBulkGrades, updateClassworkItem } from '../../../services/academics.service'
+import { gradeRefusal } from '../../../lib/grade-refusals'
 import { longDate } from '../../../lib/school-date'
 import {
   GRADED,
@@ -41,6 +42,7 @@ export function ClassworkEditor({
   data,
   item,
   initialType,
+  canRecordMarks,
   onDone,
   t,
 }: {
@@ -49,6 +51,8 @@ export function ClassworkEditor({
   data: ClassworkData
   item: StreamItem | null
   initialType: ClassworkType
+  /** grades:create, or staff on this classroom: what adding the marks column needs. */
+  canRecordMarks: boolean
   onDone: (itemId?: string) => void
   t: Translate
 }) {
@@ -77,7 +81,7 @@ export function ClassworkEditor({
   const shownErrors = tried ? errors : {}
   const dirty = JSON.stringify(form) !== JSON.stringify(start) || !!newTopic.trim()
   const category = data.categories.find((c) => c.id === form.categoryId)
-  const canLink = graded && !editing && Number(form.possiblePoints) > 0 && !!data.termId && !!data.yearId && !!section.courseId && !!section.primaryTeacherId
+  const canLink = canRecordMarks && graded && !editing && Number(form.possiblePoints) > 0 && !!data.termId && !!data.yearId && !!section.courseId && !!section.primaryTeacherId
   const set = <K extends keyof EditorForm>(key: K, value: EditorForm[K]) => setForm((f) => ({ ...f, [key]: value }))
 
   const resolveTopic = async (): Promise<string> => {
@@ -125,7 +129,7 @@ export function ClassworkEditor({
             })
             await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
           } catch (err) {
-            toast.error(t('classrooms.cw.editor.linkFailed', { reason: parseApiError(err).message }))
+            toast.error(t('classrooms.cw.editor.linkFailed', { reason: gradeRefusal(err, t).text }))
           }
         }
       }
@@ -238,7 +242,7 @@ export function ClassworkEditor({
         </section>
 
         <div className="flex flex-col gap-4 xl:w-96 xl:flex-none">
-          {graded && !editing && (
+          {graded && !editing && canRecordMarks && (
             <section aria-labelledby="cw-marks-h" className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5 text-sm">
               <h3 id="cw-marks-h" className="text-base font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.cw.marksHeading')}</h3>
               <Checkbox

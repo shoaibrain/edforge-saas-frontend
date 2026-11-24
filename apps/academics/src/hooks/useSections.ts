@@ -30,6 +30,8 @@ import {
   moveSectionStudent,
   getSectionRosterPdf,
   setSectionRollNumbers,
+  closeSection,
+  reopenSection,
   parseApiError,
   type SectionFilterDto,
   type SectionResponseDto,
@@ -39,6 +41,8 @@ import {
 } from '../services/academics.service'
 import {
   SECTION_BATCH_ENROLL_MAX,
+  type CloseSectionBody,
+  type CloseSectionResponse,
   type CreateSectionBody,
   type MoveSectionStudentBody,
   type RollNumberItem,
@@ -46,6 +50,7 @@ import {
   type SectionBatchEnrollResponse,
   type SectionMoveResponse,
   type SectionRosterPdfQuery,
+  type SectionWave1,
   type UpdateSectionBody,
 } from '../types/wave1'
 import { saveFile } from '../lib/download'
@@ -161,7 +166,7 @@ interface UseSectionOptions {
  * Hook to fetch a single section by ID
  */
 export function useSection({ sectionId, schoolId, enabled = true }: UseSectionOptions) {
-  return useQuery<SectionResponseDto, Error>({
+  return useQuery<SectionWave1, Error>({
     queryKey: sectionKeys.detail(sectionId),
     queryFn: () => getSection(sectionId, schoolId),
     enabled: enabled && !!sectionId && !!schoolId,
@@ -279,6 +284,34 @@ export function useDeleteSection() {
       const parsed = parseApiError(error)
       toast.error(parsed.message)
     },
+  })
+}
+
+// ============================================================================
+// CLOSE / REOPEN SECTION
+// ============================================================================
+
+/**
+ * Closes a classroom. Students move to other classrooms, so every section
+ * read is refreshed, whatever the outcome: a refused close can stop part-way.
+ */
+export function useCloseSection() {
+  const queryClient = useQueryClient()
+
+  return useMutation<CloseSectionResponse, Error, { sectionId: string; schoolId: string; body: CloseSectionBody }>({
+    mutationFn: ({ sectionId, schoolId, body }) => closeSection(sectionId, schoolId, body),
+    onSuccess: (result, { sectionId }) => queryClient.setQueryData(sectionKeys.detail(sectionId), result.section),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: sectionKeys.all }),
+  })
+}
+
+export function useReopenSection() {
+  const queryClient = useQueryClient()
+
+  return useMutation<SectionWave1, Error, { sectionId: string; schoolId: string }>({
+    mutationFn: ({ sectionId, schoolId }) => reopenSection(sectionId, schoolId),
+    onSuccess: (section, { sectionId }) => queryClient.setQueryData(sectionKeys.detail(sectionId), section),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: sectionKeys.all }),
   })
 }
 

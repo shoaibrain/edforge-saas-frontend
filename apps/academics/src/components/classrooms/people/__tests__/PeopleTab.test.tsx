@@ -55,9 +55,10 @@ vi.mock('../AddStudentsWorkspace', () => ({
   ),
 }))
 vi.mock('../StudentPanel', () => ({
-  StudentPanel: ({ row, onClose }: { row: { name: string }; onClose: () => void }) => (
+  StudentPanel: ({ row, onClose, onRemoved }: { row: { name: string }; onClose: () => void; onRemoved?: () => void }) => (
     <aside aria-label={`Panel for ${row.name}`}>
       <button type="button" onClick={onClose}>Close panel</button>
+      {onRemoved && <button type="button">Remove from panel</button>}
     </aside>
   ),
 }))
@@ -110,11 +111,11 @@ const section = {
   currentEnrollment: 4,
 } as SectionResponseDto
 
-function renderTab() {
+function renderTab(closed = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const ui = () => (
     <QueryClientProvider client={client}>
-      <PeopleTab section={section} />
+      <PeopleTab section={section} closed={closed} />
     </QueryClientProvider>
   )
   const view = render(ui())
@@ -297,5 +298,22 @@ describe('PeopleTab', () => {
     again()
     expect(search.mode).toBeUndefined()
     expect(screen.getByText('John Smith')).toBeInTheDocument()
+  })
+
+  it('reads only for a closed classroom: no Add students, no Remove, and never the add workspace', async () => {
+    search = { mode: 'add' }
+    const user = userEvent.setup()
+    const { again } = renderTab(true)
+    expect(screen.queryByRole('heading', { name: 'Add students workspace' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add students' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Roster PDF/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await user.click(screen.getByRole('button', { name: /^Aafrin Khatun/ }))
+    expect(screen.getByText('Selected: 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove from classroom' })).not.toBeInTheDocument()
+    search = { student: 's2' }
+    again()
+    const panel = screen.getByRole('complementary', { name: 'Panel for Aashiya Khatun' })
+    expect(within(panel).queryByRole('button', { name: 'Remove from panel' })).not.toBeInTheDocument()
   })
 })

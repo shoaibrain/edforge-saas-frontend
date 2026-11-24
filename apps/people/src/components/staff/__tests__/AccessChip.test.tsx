@@ -25,9 +25,14 @@ describe('staffAccessOf', () => {
     expect(staffAccessOf({ accessStatus: 'none', employmentStatus: 'on_leave' })).toBe('none')
   })
 
-  it('shows terminated staff as disabled even if the row still says active', () => {
-    expect(staffAccessOf({ accessStatus: 'active', employmentStatus: 'terminated' })).toBe('disabled')
-    expect(staffAccessOf({ accessStatus: undefined, employmentStatus: 'terminated' })).toBe('disabled')
+  it.each(['terminated', 'resigned', 'retired'] as const)('shows %s staff as disabled even if the row still says active', (employmentStatus) => {
+    expect(staffAccessOf({ accessStatus: 'active', employmentStatus })).toBe('disabled')
+    expect(staffAccessOf({ accessStatus: undefined, employmentStatus })).toBe('disabled')
+  })
+
+  it('leaves suspended and on-leave staff to the server', () => {
+    expect(staffAccessOf({ accessStatus: 'active', employmentStatus: 'on_leave' })).toBe('active')
+    expect(staffAccessOf({ accessStatus: 'disabled', employmentStatus: 'suspended' })).toBe('disabled')
   })
 
   it('is unknown, never active, when the server sent no accessStatus', () => {

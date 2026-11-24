@@ -1,0 +1,124 @@
+{
+  "roles": [
+    {
+      "role": "Principal",
+      "permissions": [
+        "students:*",
+        "teachers:*",
+        "staff:*",
+        "grades:*",
+        "attendance:*",
+        "enrollment:*",
+        "courses:*",
+        "scheduling:*",
+        "reports:*",
+        "settings:school",
+        "education-organizations:*",
+        "staff-assignments:*",
+        "employment-history:view",
+        "billing:*",
+        "branding:configure",
+        "branding:view",
+        "pdf-templates:view",
+        "gradelevels:*"
+      ]
+    },
+    {
+      "role": "VicePrincipal",
+      "permissions": [
+        "students:view,edit",
+        "teachers:view,edit",
+        "staff:view",
+        "grades:view,edit",
+        "attendance:*",
+        "enrollment:view,edit,export",
+        "courses:view",
+        "scheduling:view,edit",
+        "reports:view,export",
+        "education-organizations:view",
+        "staff-assignments:view,create,edit",
+        "employment-history:view",
+        "billing:view,create,edit",
+        "gradelevels:view,edit"
+      ]
+    },
+    {
+      "role": "Teacher",
+      "permissions": [
+        "students:view",
+        "grades:view,edit",
+        "attendance:view,create,edit",
+        "courses:view",
+        "scheduling:view",
+        "gradelevels:view"
+      ]
+    },
+    {
+      "role": "Accountant",
+      "permissions": [
+        "students:view",
+        "billing:*",
+        "payroll:view",
+        "expenses:*",
+        "reports:finance"
+      ]
+    },
+    {
+      "role": "Staff",
+      "permissions": [
+        "students:view",
+        "attendance:view",
+        "scheduling:view",
+        "billing:view",
+        "gradelevels:view"
+      ]
+    },
+    {
+      "role": "Counselor",
+      "permissions": [
+        "students:view",
+        "special-programs:*",
+        "scheduling:view"
+      ]
+    },
+    {
+      "role": "Nurse",
+      "permissions": [
+        "students:view",
+        "health-records:*"
+      ]
+    },
+    {
+      "role": "Student",
+      "permissions": [
+        "student-portal:grades",
+        "student-portal:attendance",
+        "student-portal:schedule",
+        "student-portal:assignments",
+        "students:view",
+        "grades:view",
+        "attendance:view",
+        "scheduling:view",
+        "courses:view",
+        "enrollment:view",
+        "billing:view"
+      ]
+    },
+    {
+      "role": "Parent",
+      "permissions": [
+        "parent-portal:grades",
+        "parent-portal:attendance",
+        "parent-portal:schedule",
+        "parent-portal:fees",
+        "students:view",
+        "grades:view",
+        "attendance:view",
+        "scheduling:view",
+        "courses:view",
+        "enrollment:view",
+        "billing:view"
+      ]
+    }
+  ]
+}

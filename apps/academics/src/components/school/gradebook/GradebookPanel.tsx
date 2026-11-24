@@ -1,6 +1,7 @@
 /**
  * The Gradebook quick panel (?tab=gradebook&sel=<id>): a classroom's letters
- * so far, its assessments with blanks, students with zero on everything and
+ * so far ("Not judged" for pre-primary while it is not judged), its
+ * assessments with blanks, students with zero on everything and
  * categories with no assessment, with links into the classroom's Progress
  * page, where marks are recorded and the term is finalized.
  */
@@ -87,7 +88,12 @@ export function GradebookPanel({
               <span className="flex-1" />
               {m?.classAverage != null && <span className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.gradebook.panel.average', { avg: m.classAverage.toFixed(1) })}</span>}
             </div>
-            {detail.letters.length === 0 ? (
+            {row.prePrimary ? (
+              <p className="flex flex-col gap-0.5 text-sm">
+                <b className="font-semibold text-[rgb(var(--crayon-violet-ink))]">{t('school.gradebook.notJudged')}</b>
+                <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.gradebook.panel.prePrimary')}</span>
+              </p>
+            ) : detail.letters.length === 0 ? (
               <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.marks.none')}</p>
             ) : (
               <ul className="flex flex-wrap gap-1.5">
@@ -96,11 +102,7 @@ export function GradebookPanel({
                     key={l.letter}
                     className={cn(
                       'flex min-w-12 flex-col items-center rounded-lg px-2.5 py-1.5',
-                      row.prePrimary
-                        ? 'bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]'
-                        : l.passing
-                          ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]'
-                          : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
+                      l.passing ? 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]' : 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
                     )}
                   >
                     <b className="text-sm font-bold">{l.letter}</b>
@@ -109,7 +111,6 @@ export function GradebookPanel({
                 ))}
               </ul>
             )}
-            {row.prePrimary && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.gradebook.panel.prePrimary')}</p>}
           </div>
 
           <div className="flex flex-col gap-2 border-b border-[rgb(var(--border-secondary))] px-5 py-4">

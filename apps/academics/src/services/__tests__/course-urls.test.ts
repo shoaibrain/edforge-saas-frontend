@@ -1,7 +1,8 @@
 /**
- * Service-URL guard for the course rules, impact, usage, grade-level rules
- * and the isActive PATCH: each asserts the exact URL and params the backend
- * serves (courses.controller, grade-level-rules.controller).
+ * Service-URL guard for the course rules, impact, usage, grade-level rules,
+ * the isActive and archived PATCH and the archived list: each asserts the
+ * exact URL and params the backend serves (courses.controller,
+ * grade-level-rules.controller).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -60,6 +61,18 @@ describe('course URLs', () => {
   it('updateCourse with isActive → PATCH /academics/courses/:id?schoolId= { isActive }', async () => {
     await updateCourse('c-1', SCHOOL, { isActive: false })
     expect(patch).toHaveBeenCalledWith(`/academics/courses/c-1?schoolId=${SCHOOL}`, { isActive: false })
+  })
+
+  it('updateCourse with archived → PATCH /academics/courses/:id?schoolId= { archived } (archive and unarchive)', async () => {
+    await updateCourse('c-1', SCHOOL, { archived: true })
+    expect(patch).toHaveBeenCalledWith(`/academics/courses/c-1?schoolId=${SCHOOL}`, { archived: true })
+    await updateCourse('c-1', SCHOOL, { archived: false })
+    expect(patch).toHaveBeenLastCalledWith(`/academics/courses/c-1?schoolId=${SCHOOL}`, { archived: false })
+  })
+
+  it("getCourses passes archived as the list's own param ('true' lists only archived courses)", async () => {
+    await getCourses({ schoolId: SCHOOL, archived: 'true', limit: 200 })
+    expect(get).toHaveBeenCalledWith('/academics/courses', { schoolId: SCHOOL, archived: 'true', limit: 200 })
   })
 
   it('the course count reads one row with the filters; the first page carries total', async () => {

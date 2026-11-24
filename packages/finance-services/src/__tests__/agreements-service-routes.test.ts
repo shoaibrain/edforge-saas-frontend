@@ -27,6 +27,7 @@ import {
   activateAgreement,
   cancelAgreement,
   getStudentAgreementSummary,
+  getStudentAgreements,
   updateAgreement,
 } from '../services/agreements.service'
 
@@ -150,6 +151,19 @@ describe('agreements.service route shapes', () => {
       { schoolId: SCHOOL },
     )
     expect(res.items).toHaveLength(1)
+  })
+
+  it('getStudentAgreements → GET /finance/students/:studentId/agreements?schoolId= (every status)', async () => {
+    mockApiGet.mockResolvedValueOnce({ items: [{ id: AGREEMENT }] })
+    const res = await getStudentAgreements('stu-1', SCHOOL)
+    expect(mockApiGet).toHaveBeenCalledWith('/finance/students/stu-1/agreements', { schoolId: SCHOOL })
+    expect(res).toEqual([{ id: AGREEMENT }])
+  })
+
+  it('getStudentAgreements forwards ?status, and tolerates a body without items', async () => {
+    mockApiGet.mockResolvedValueOnce({})
+    expect(await getStudentAgreements('stu-1', SCHOOL, 'superseded')).toEqual([])
+    expect(mockApiGet).toHaveBeenCalledWith('/finance/students/stu-1/agreements', { schoolId: SCHOOL, status: 'superseded' })
   })
 
   it('getStudentAgreementSummary tolerates a body without items', async () => {

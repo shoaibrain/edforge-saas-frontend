@@ -20,8 +20,8 @@ vi.mock('../../lib/api', () => ({
   apiDelete: vi.fn(),
 }))
 
-import { apiPatch } from '../../lib/api'
-import { patchSchoolGradeLevels } from '../tenant.service'
+import { apiGet, apiPatch } from '../../lib/api'
+import { getMyPermissions, patchSchoolGradeLevels } from '../tenant.service'
 
 describe('tenant.service route shapes', () => {
   beforeEach(() => {
@@ -63,6 +63,15 @@ describe('tenant.service route shapes', () => {
       })
       const [url] = (apiPatch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]
       expect(url).toBe('/schools/21aea5da-511f-4dfa-a6f2-6971f63a719f/grade-levels')
+    })
+  })
+
+  describe('getMyPermissions', () => {
+    it('GETs /users/me/permissions with no params', async () => {
+      ;(apiGet as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ userId: 'u', globalRole: 'StandardUser', isFullAccess: false, schools: [], schoolPermissions: [] })
+      await getMyPermissions()
+      expect(apiGet).toHaveBeenCalledTimes(1)
+      expect(apiGet).toHaveBeenCalledWith('/users/me/permissions')
     })
   })
 })

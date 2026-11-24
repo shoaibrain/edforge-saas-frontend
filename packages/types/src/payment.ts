@@ -276,7 +276,13 @@ export interface DashboardSummary {
   truncated?: boolean
   overdue: number
   collectionRate: number // 0-100
+  /** Counts by stored status; a past-due partly paid invoice counts under both `overdue` and `partially_paid`. */
   invoicesByStatus: Record<string, number>
+  /** The overlap in `invoicesByStatus`: past-due partly paid invoices and what they still owe. */
+  pastDuePartiallyPaid: { count: number; amount: number }
+  /** Drafts among the filtered invoices: how many and their grand total, whatever `excludeDrafts` says. */
+  draftTotals: { count: number; amount: number }
+  /** A number of completed payments per gateway, not money. */
   paymentsByGateway: Record<string, number>
   byFeeType: Array<{
     feeType: string
@@ -327,10 +333,10 @@ export interface DashboardSummary {
     createdAt: string
   }>
   /**
-   * Family-billing (FB) — agreement-coverage rollup for the dashboard.
-   * Optional: absent until agreements exist for the school.
+   * Agreements in force today and the children they cover, whatever the
+   * period; `invoicedViaAgreement` counts the filtered invoices priced by one.
    */
-  agreementCoverage?: {
+  agreementCoverage: {
     studentsCovered: number
     activeAgreements: number
     invoicedViaAgreement: {

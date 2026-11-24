@@ -8,6 +8,7 @@
  */
 
 import { bsToGregorian, getBsMonthDays, gregorianToBs } from '@aibrains/shared-types'
+import { academicYearLabel } from '@edforge/date-utils'
 
 export type PeriodKey = 'thisMonth' | 'lastMonth' | 'academicYear' | 'all' | 'custom'
 
@@ -86,7 +87,7 @@ export function statementPeriods(options: {
       key: 'academicYear',
       from: yearStart,
       to: yearEnd && yearEnd < today ? yearEnd : today,
-      name: { kind: 'year', name: academicYear.name },
+      name: { kind: 'year', name: academicYearLabel(academicYear, calendarSystem) },
     })
   }
   periods.push({ key: 'all', from: ALL_FROM, to: today })

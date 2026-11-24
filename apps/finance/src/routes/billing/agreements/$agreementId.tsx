@@ -35,7 +35,7 @@ import {
   useCancelAgreement,
   useAcademicYears,
   useFeeStructures,
-  useSchoolPaymentHistory,
+  usePaymentsOfStudents,
 } from '@edforge/finance-services'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { calendarKind, dayLabel, standingOf, termOnYear } from '../../../lib/finance'
@@ -47,7 +47,7 @@ import { AgreementBand } from '../../../components/billing/agreement-page/Agreem
 import { AgreementChildren } from '../../../components/billing/agreement-page/AgreementChildren'
 import { AgreementReplaces } from '../../../components/billing/agreement-page/AgreementReplaces'
 import { AgreementNext, AgreementPayments } from '../../../components/billing/agreement-page/AgreementSideCards'
-import { nextSteps, pageStandard, paymentsOn } from '../../../components/billing/agreement-page/page-model'
+import { nextSteps, pageStandard, paymentSearchesOf, paymentsOn } from '../../../components/billing/agreement-page/page-model'
 import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { buttonVariants, cn } from '@edforge/ui'
@@ -102,7 +102,6 @@ export default function AgreementDetailPage() {
   const today = useSchoolToday()
   const feeQuery = useFeeStructures(schoolId ?? '')
   const feeStructures = Array.isArray(feeQuery.data) ? feeQuery.data : []
-  const paymentHistory = useSchoolPaymentHistory(schoolId ?? '')
   const yearStart = (useAcademicYears(schoolId ?? '').data ?? []).find((y) => y.isCurrent)?.startDate?.slice(0, 10)
   const gradeLabel = (code: string | undefined) => (code ? gradeLabelOf(code, t) : '')
   const pg = (key: string, o?: Record<string, unknown>) => t(`agreementPage.${key}`, o)
@@ -114,6 +113,8 @@ export default function AgreementDetailPage() {
     error,
     refetch,
   } = useAgreement(schoolId ?? '', agreementId)
+  const searches = paymentSearchesOf(agreement)
+  const paymentsRead = usePaymentsOfStudents(schoolId ?? '', searches.terms)
   const { data: versionsData } = useAgreementVersions(schoolId ?? '', agreementId)
   const versions = Array.isArray(versionsData) ? versionsData : []
 
@@ -250,7 +251,7 @@ export default function AgreementDetailPage() {
     (key, o) => t(`agreementsList.${key}`, o),
   )
   const termYear = termOnYear(detail.effectiveFrom, detail.effectiveTo, yearStart ?? detail.effectiveFrom, calendar, today)
-  const payments = paymentsOn(detail, paymentHistory.data ?? [])
+  const payments = paymentsOn(detail, paymentsRead.data ?? [])
   const steps = nextSteps(detail, standard, today)
   const owing = standard.children.find((c) => c.owed > 0)
   const owedTotal = standard.children.reduce((n, c) => n + c.owed, 0)
@@ -351,7 +352,15 @@ export default function AgreementDetailPage() {
         </div>
         <div className="flex max-w-full flex-[1_1_320px] flex-col gap-4">
           <AgreementNext steps={steps} money={money} calendar={calendar} lang={lang} />
-          {everInForce && <AgreementPayments payments={payments} money={money} calendar={calendar} lang={lang} />}
+          {everInForce && (
+            <AgreementPayments
+              payments={payments}
+              read={{ loading: paymentsRead.isLoading, failed: paymentsRead.isError, onRetry: () => void paymentsRead.refetch(), missing: searches.missing }}
+              money={money}
+              calendar={calendar}
+              lang={lang}
+            />
+          )}
           <AgreementPayerCard detail={detail} />
           <AgreementTermsCard detail={detail} versions={versions} settings={settings} />
           {detail.notes && <AgreementNotesCard notes={detail.notes} />}

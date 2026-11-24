@@ -12,7 +12,8 @@ import { ChevronRight, Lock, Plus } from 'lucide-react'
 import { Input, cn } from '@edforge/ui'
 import { UserAvatar } from '../../common/UserAvatar'
 import { gradeKeys } from '../../../hooks/useGrades'
-import { parseApiError, recordGrade } from '../../../services/academics.service'
+import { recordGrade } from '../../../services/academics.service'
+import { gradeRefusal } from '../../../lib/grade-refusals'
 import { longDate } from '../../../lib/school-date'
 import { dayLabel, parseMark, type MarkCell, type MarkRow, type ProgressColumn, type RegisterCode, type RegisterDay } from '../../../lib/progress'
 import type { PeopleRow } from '../../../lib/people-insights'
@@ -101,8 +102,10 @@ export function MarksLens({
   columns,
   categories,
   canEdit,
+  canManage = false,
   save,
   passMark,
+  unjudged = false,
   openStudentId,
   onOpenStudent,
   onAddAssessment,
@@ -115,9 +118,14 @@ export function MarksLens({
   allRows: MarkRow[]
   columns: ProgressColumn[]
   categories: PolicyCategory[]
+  /** Mark cells save through POST /grades/record, which checks grades:create. */
   canEdit: boolean
+  /** The assessment menu edits and deletes through /grades/assessments, which checks grades:edit. */
+  canManage?: boolean
   save: SaveContext | null
   passMark: number | null
+  /** A pre-primary classroom while pre-primary is not judged: "Not judged" instead of letters. */
+  unjudged?: boolean
   openStudentId: string | null
   onOpenStudent: (id: string) => void
   onAddAssessment?: () => void
@@ -139,7 +147,7 @@ export function MarksLens({
   const left = rows.filter((r) => r.left)
   const ordered = [...current, ...left]
   // A finalized term reads only, so its assessments can't change either.
-  const manage = canEdit && save && !allRows.some((r) => r.isFinal) ? save : null
+  const manage = canManage && save && !allRows.some((r) => r.isFinal) ? save : null
   const nameOf = (id: string) => allRows.find((r) => r.studentId === id)?.name ?? id
   const keyOf = (r: MarkRow, c: ProgressColumn) => `${r.studentId}:${c.id}`
   const shown = (r: MarkRow, c: ProgressColumn): MarkCell => {
@@ -196,7 +204,7 @@ export function MarksLens({
       await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
       setAnnounce(value === null ? t('classrooms.progress.lens.cleared', { name: r.name }) : t('classrooms.progress.lens.saved', { name: r.name, mark: `${value} / ${c.possible}` }))
     } catch (err) {
-      toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: parseApiError(err).message }))
+      toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: gradeRefusal(err, t, nameOf).text }))
     } finally {
       setPending((p) => {
         const next = { ...p }
@@ -340,7 +348,7 @@ export function MarksLens({
       </td>
       <td className="px-3 py-1 text-center">
         <span className="inline-flex items-center gap-1 font-semibold text-[rgb(var(--text-primary))]">
-          {r.term?.letter || '—'}
+          {unjudged && r.term ? <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.notJudged')}</span> : r.term?.letter || '—'}
           {r.isFinal && <Lock className="h-3 w-3 text-[rgb(var(--text-tertiary))]" aria-label={t('classrooms.progress.lens.final')} />}
         </span>
       </td>

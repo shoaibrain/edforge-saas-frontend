@@ -1,12 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLASSROOM_PENDING, classroomBackendPending, evaluateClassroomChecks, type ClassroomCheckInput } from './classroom-checks'
+import { describe, expect, it } from 'vitest'
+import { evaluateClassroomChecks, type ClassroomCheckInput } from './classroom-checks'
 import type { SectionRuleIssue } from '../types/wave1'
 import type { SectionLike } from './classroom-rules'
-import { resetBackendPendingForTest } from './backend-pending'
-
-const toastInfo = vi.hoisted(() => vi.fn())
-const toastDismiss = vi.hoisted(() => vi.fn())
-vi.mock('sonner', () => ({ toast: { info: toastInfo, dismiss: toastDismiss } }))
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri']
 const Y = 'year-2083'
@@ -226,40 +221,5 @@ describe('evaluateClassroomChecks with the server’s dry run', () => {
   it('ignores an answer for an older draft', () => {
     const checks = byId({ ...base, server: { status: 'checking', errors: [clash], warnings: [] } })
     expect(checks.teacherClash).toMatchObject({ status: 'ok', key: 'teacherFree' })
-  })
-})
-
-describe('classroomBackendPending', () => {
-  beforeEach(() => {
-    resetBackendPendingForTest()
-    toastInfo.mockClear()
-    toastDismiss.mockClear()
-  })
-
-  it('logs every endpoint of a feature and toasts once', () => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
-    classroomBackendPending('close')
-    classroomBackendPending('close')
-    expect(info).toHaveBeenCalledWith('[backend-pending] Close classroom: POST /academics/sections/:id/close')
-    expect(toastInfo).toHaveBeenCalledTimes(1)
-    info.mockRestore()
-  })
-
-  it('answers every click with a fresh toast for a button that does nothing yet', () => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
-    toastInfo.mockReturnValueOnce('t1').mockReturnValueOnce('t2')
-    classroomBackendPending('close', { everyClick: true })
-    classroomBackendPending('close', { everyClick: true })
-    expect(toastInfo).toHaveBeenCalledTimes(2)
-    expect(toastInfo).toHaveBeenLastCalledWith('Close classroom: waiting on the backend', {
-      description: 'POST /academics/sections/:id/close',
-    })
-    expect(toastDismiss).toHaveBeenCalledTimes(1)
-    expect(toastDismiss).toHaveBeenCalledWith('t1')
-    info.mockRestore()
-  })
-
-  it('waits on the backend only for closing a classroom', () => {
-    expect(Object.keys(CLASSROOM_PENDING)).toEqual(['close'])
   })
 })

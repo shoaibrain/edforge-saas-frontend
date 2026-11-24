@@ -6,6 +6,7 @@
 import { InlineAlert } from '@edforge/ui'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useAcademicYears } from '../../../hooks/useSchool'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { HistoricalStudent } from '../../../types/wave1'
 
@@ -13,7 +14,8 @@ export function HistoricalRecordBanner({ record }: { record: HistoricalStudent }
   const { t } = useAcademicsI18n()
   const { format } = useSchoolDate()
   const years = useAcademicYears(record.historicalSchoolId)
-  const yearName = (id: string) => years.data?.find((y) => y.yearId === id)?.name
+  const yearLabel = useYearLabel()
+  const yearName = (id: string) => yearLabel(years.data?.find((y) => y.yearId === id))
   const day = (value: string) => format(value, 'medium', { secondary: true })
   const statusWord = (status: string) => {
     const word = t(`status.${status}`)
@@ -27,7 +29,7 @@ export function HistoricalRecordBanner({ record }: { record: HistoricalStudent }
         <ul aria-label={t('school.students.historical.list')} className="mt-2 flex flex-col gap-1">
           {record.enrollmentsAtSchool.map((e) => (
             <li key={`${e.academicYearId}-${e.gradeLevel}`} className="text-[rgb(var(--text-primary))]">
-              <b className="font-semibold">{yearName(e.academicYearId) ?? t('school.students.historical.year')}</b>
+              <b className="font-semibold">{yearName(e.academicYearId) || t('school.students.historical.year')}</b>
               {' · '}
               {t('gradeLabel', { level: e.gradeLevel })}
               {' · '}
