@@ -12,7 +12,8 @@ import { ChevronRight, Lock, Plus } from 'lucide-react'
 import { Input, cn } from '@edforge/ui'
 import { UserAvatar } from '../../common/UserAvatar'
 import { gradeKeys } from '../../../hooks/useGrades'
-import { parseApiError, recordGrade } from '../../../services/academics.service'
+import { recordGrade } from '../../../services/academics.service'
+import { gradeRefusal } from '../../../lib/grade-refusals'
 import { longDate } from '../../../lib/school-date'
 import { dayLabel, parseMark, type MarkCell, type MarkRow, type ProgressColumn, type RegisterCode, type RegisterDay } from '../../../lib/progress'
 import type { PeopleRow } from '../../../lib/people-insights'
@@ -196,7 +197,7 @@ export function MarksLens({
       await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
       setAnnounce(value === null ? t('classrooms.progress.lens.cleared', { name: r.name }) : t('classrooms.progress.lens.saved', { name: r.name, mark: `${value} / ${c.possible}` }))
     } catch (err) {
-      toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: parseApiError(err).message }))
+      toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: gradeRefusal(err, t).text }))
     } finally {
       setPending((p) => {
         const next = { ...p }

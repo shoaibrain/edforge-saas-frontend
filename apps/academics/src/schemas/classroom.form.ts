@@ -39,6 +39,7 @@ export const classroomFormSchema = z.object({
     .max(5, 'At most 5 co-teachers'),
   locationId: z.string().optional(),
   meetings: z.array(z.object({ dayId: z.string(), periodId: z.string() })),
+  keepsDailyRegister: z.boolean(),
 })
 
 export type ClassroomFormData = z.infer<typeof classroomFormSchema>
@@ -56,4 +57,5 @@ export const defaultClassroomFormData: ClassroomFormData = {
   coTeachers: [],
   locationId: '',
   meetings: [],
+  keepsDailyRegister: false,
 }

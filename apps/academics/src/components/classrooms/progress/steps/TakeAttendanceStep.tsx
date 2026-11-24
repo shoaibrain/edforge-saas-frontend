@@ -4,7 +4,8 @@
  * group. Today takes the roll; a past day corrects it; a day the school
  * calendar marks as not a school day reads only. Rows another classroom has
  * already marked as attending (daily presence) take only Tardy or Excused.
- * Unmarking a saved row clears its mark on the server, after a confirm.
+ * Unmarking a saved row clears its mark on the server, after a confirm. A
+ * closed classroom's register reads only.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
@@ -70,12 +71,14 @@ export interface TakeAttendanceStepProps {
   today: string
   calendar: string
   canTake: boolean
+  /** A closed classroom (acadSectionClosedLock on): the register reads only. */
+  closed?: boolean
   onBack: () => void
   onDay: (day: string) => void
   t: Translate
 }
 
-export function TakeAttendanceStep({ section, schoolId, day, today, calendar, canTake, onBack, onDay, t }: TakeAttendanceStepProps) {
+export function TakeAttendanceStep({ section, schoolId, day, today, calendar, canTake, closed = false, onBack, onDay, t }: TakeAttendanceStepProps) {
   const sectionId = section.sectionId
   const roster = useSectionRoster({ sectionId, schoolId, enabled: !!schoolId })
   const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
@@ -89,7 +92,7 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
   const holiday = calendarDay.data != null && !calendarDay.data.isInstructionalDay
   const holidayReason = calendarDay.data?.calendarEvents?.[0]?.description ?? ''
   const correcting = !holiday && day < today
-  const readOnly = holiday || !canTake
+  const readOnly = holiday || !canTake || closed
 
   const students = useMemo<RollStudent[]>(
     () => (roster.data?.students ?? []).map((s) => ({ studentId: s.studentId, name: s.studentName?.trim() || s.studentNumber || s.studentId, number: s.studentNumber ?? '' })),
@@ -306,8 +309,10 @@ export function TakeAttendanceStep({ section, schoolId, day, today, calendar, ca
           <span><b className="font-semibold">{t('classrooms.progress.roll.holidayTitle')}</b> {holidayReason || t('classrooms.progress.roll.holidayBody')}</span>
         </div>
       )}
-      {!canTake && !holiday && (
-        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.roll.readOnly')}</p>
+      {(closed || !canTake) && !holiday && (
+        <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">
+          {closed ? t('classrooms.progress.roll.closedReadOnly') : t('classrooms.progress.roll.readOnly')}
+        </p>
       )}
       {lockedShown.length > 0 && !readOnly && (
         <div className="flex items-start gap-3 rounded-xl bg-[rgb(var(--state-info-bg))] px-4 py-3 text-sm text-[rgb(var(--state-info-fg))]">

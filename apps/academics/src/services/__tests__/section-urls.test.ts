@@ -21,6 +21,7 @@ vi.mock('../../lib/api', () => ({
 import { readApiError } from '@edforge/api-client/errors'
 import {
   checkSection,
+  closeSection,
   createSection,
   enrollStudentsInSection,
   getSectionAvailability,
@@ -30,6 +31,7 @@ import {
   getSectionImpact,
   getSectionRosterPdf,
   moveSectionStudent,
+  reopenSection,
   updateSection,
 } from '../academics.service'
 
@@ -39,6 +41,22 @@ const STUDENT = '33333333-3333-3333-3333-333333333333'
 
 describe('classroom URLs', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('closeSection → POST /academics/sections/:id/close?schoolId= with the moves, reason and last day as sent', async () => {
+    const body = {
+      endDate: '2026-11-20',
+      reason: 'merged' as const,
+      moves: [{ studentIds: [STUDENT], toSectionId: 'other-section' }],
+      endRemaining: true,
+    }
+    await closeSection(SECTION, SCHOOL, body)
+    expect(apiMock.apiPost).toHaveBeenCalledWith(`/academics/sections/${SECTION}/close?schoolId=${SCHOOL}`, body)
+  })
+
+  it('reopenSection → POST /academics/sections/:id/reopen?schoolId= with an empty body', async () => {
+    await reopenSection(SECTION, SCHOOL)
+    expect(apiMock.apiPost).toHaveBeenCalledWith(`/academics/sections/${SECTION}/reopen?schoolId=${SCHOOL}`, {})
+  })
 
   it('checkSection → POST /academics/sections/check with the mode and draft as sent', async () => {
     const body = { mode: 'update' as const, schoolId: SCHOOL, sectionId: SECTION, section: { maxEnrollment: 30, effectiveDate: '2026-11-20' } }

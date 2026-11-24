@@ -15,7 +15,8 @@ import type { SectionResponseDto } from '@aibrains/shared-types'
 import { UserAvatar } from '../../../common/UserAvatar'
 import { ConfirmationDialog } from '../../../common/ConfirmationDialog'
 import { gradeKeys } from '../../../../hooks/useGrades'
-import { parseApiError, recordBulkGrades } from '../../../../services/academics.service'
+import { recordBulkGrades } from '../../../../services/academics.service'
+import { gradeRefusal } from '../../../../lib/grade-refusals'
 import type { MarkCell, MarkRow, ProgressColumn } from '../../../../lib/progress'
 import { longDate } from '../../../../lib/school-date'
 import {
@@ -201,7 +202,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
       }
       onDone()
     } catch (err) {
-      toast.error(t('classrooms.progress.marksStep.saveFailed', { reason: parseApiError(err).message }))
+      toast.error(t('classrooms.progress.marksStep.saveFailed', { reason: gradeRefusal(err, t).text }))
     } finally {
       setSaving(false)
     }

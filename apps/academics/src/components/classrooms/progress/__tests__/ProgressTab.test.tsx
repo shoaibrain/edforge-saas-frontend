@@ -34,9 +34,9 @@ vi.mock('../../../../services/academics.service', async () => ({
   recordGrade: (...a: unknown[]) => recordGrade(...a),
 }))
 vi.mock('../steps/TakeAttendanceStep', () => ({
-  TakeAttendanceStep: ({ day, onBack }: { day: string; onBack: () => void }) => (
+  TakeAttendanceStep: ({ day, onBack, closed }: { day: string; onBack: () => void; closed?: boolean }) => (
     <div>
-      <p>Roll call for {day}</p>
+      <p>Roll call for {day}{closed ? ', read-only' : ''}</p>
       <button type="button" onClick={onBack}>Back to progress</button>
     </div>
   ),
@@ -134,11 +134,11 @@ const section = {
   currentEnrollment: 3,
 } as SectionResponseDto
 
-function renderTab() {
+function renderTab(closed = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const ui = () => (
     <QueryClientProvider client={client}>
-      <ProgressTab section={section} />
+      <ProgressTab section={section} closed={closed} />
     </QueryClientProvider>
   )
   const view = render(ui())
@@ -283,5 +283,28 @@ describe('ProgressTab', () => {
     expect(screen.getByText('Roll call for 2026-11-17')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Back to progress' }))
     expect(search.mode).toBeUndefined()
+  })
+
+  it('reads only for a closed classroom: no attendance, marks, assessment changes or finalizing', () => {
+    renderTab(true)
+    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Not taken yet')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalize' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
+    const table = screen.getByRole('table', { name: /Marks for each student/ })
+    expect(within(table).queryAllByRole('button', { name: /, Quiz \d: / })).toHaveLength(0)
+  })
+
+  it('opens a closed classroom’s day read-only, and never the marks or finalize steps', () => {
+    search = { mode: 'attendance' }
+    const { again } = renderTab(true)
+    expect(screen.getByText('Roll call for 2026-11-17, read-only')).toBeInTheDocument()
+    search = { mode: 'marks' }
+    again()
+    expect(screen.queryByText(/Record marks step/)).not.toBeInTheDocument()
+    search = { mode: 'finalize' }
+    again()
+    expect(screen.queryByText(/Finalize step/)).not.toBeInTheDocument()
   })
 })

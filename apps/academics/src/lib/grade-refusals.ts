@@ -10,7 +10,7 @@ export interface GradeRefusal {
 }
 
 /**
- * A refused gradebook write (unfinalize a term, edit or delete an assessment)
+ * A refused gradebook write (marks, unfinalize a term, edit or delete an assessment)
  * in plain words, by its code. `nameOf` turns `meta.studentIds` into names.
  * TERM_FINALIZED and COURSE_ARCHIVED only refuse while their lock is on, and
  * are worded here whatever the flag. Unknown codes keep the server's message.

@@ -12,15 +12,18 @@
  *
  * On edit, course, year and term are fixed: attendance and marks already
  * belong to them. Teacher, room and timetable changes take a start date
- * (today or earlier); earlier days keep the old assignment.
+ * (today or earlier); earlier days keep the old assignment. Close classroom
+ * opens the classroom's close step. The daily-register toggle shows and
+ * saves only under acadRegisterSections.
  */
-import { useAcadFlag } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
   FormProvider,
   SelectField,
   TextField,
+  ToggleField,
   useFieldArray,
   useForm,
   zodResolver,
@@ -67,7 +70,7 @@ import {
   teacherLoad,
   TEACHER_LOAD_LIMIT,
 } from '../../../lib/classroom-rules'
-import { classroomBackendPending, evaluateClassroomChecks, toRuleDraft } from '../../../lib/classroom-checks'
+import { evaluateClassroomChecks, toRuleDraft } from '../../../lib/classroom-checks'
 import { sectionIssueText, sectionSaveRefusal, type SectionIssueContext } from '../../../lib/section-rule-messages'
 import { longDate } from '../../../lib/school-date'
 import type { SectionRuleField, SectionWave1 } from '../../../types/wave1'
@@ -93,7 +96,7 @@ const ENVIRONMENT_KEY: Record<(typeof EDUCATIONAL_ENVIRONMENTS)[number], string>
 
 const STEP_FIELDS = {
   course: ['courseId', 'academicYearId', 'termId'],
-  name: ['sectionNumber', 'sectionName', 'maxEnrollment', 'educationalEnvironment', 'instructionLanguage'],
+  name: ['sectionNumber', 'sectionName', 'maxEnrollment', 'educationalEnvironment', 'instructionLanguage', 'keepsDailyRegister'],
   teachers: ['primaryTeacherId', 'coTeachers'],
   week: ['locationId', 'meetings'],
 } as const
@@ -174,6 +177,7 @@ function formValuesFrom(section: SectionWave1): ClassroomFormData {
     primaryTeacherId: section.primaryTeacherId,
     coTeachers,
     locationId: section.locationId ?? '',
+    keepsDailyRegister: section.keepsDailyRegister === true,
   }
 }
 
@@ -197,11 +201,16 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   const createMutation = useCreateSection()
   const updateMutation = useUpdateSection()
   const saving = createMutation.isPending || updateMutation.isPending
-  const [showDiscard, setShowDiscard] = useState(false)
+  // Where to go once unsaved changes are discarded.
+  const [leaveTo, setLeaveTo] = useState<(() => void) | null>(null)
   const [pendingSave, setPendingSave] = useState<ClassroomFormData | null>(null)
   const isEdit = mode === 'edit' && !!section
   // Closing ends every membership and reopening doesn't restore them; hidden until the backend lock is on.
-  const canClose = useAcadFlag('acadSectionClosedLock')
+  // The server takes a close from people who may delete classrooms.
+  const closeFlag = useAcadFlag('acadSectionClosedLock')
+  const schedPerms = useResourcePermissions('scheduling')
+  const canClose = closeFlag && schedPerms.delete && section?.status !== 'closed'
+  const registerOn = useAcadFlag('acadRegisterSections')
   const selfId = isEdit ? section.sectionId : undefined
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
@@ -317,6 +326,7 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
   }
   const environmentText = (e: ClassroomFormData['educationalEnvironment']) => tp(`environments.${ENVIRONMENT_KEY[e]}`)
   const languageText = (l: ClassroomFormData['instructionLanguage']) => (l ? tp(`languages.${l}`) : '—')
+  const yesNo = (on: boolean) => t(on ? 'yesNo.yes' : 'yesNo.no')
   const weekText = (meetings: ClassroomFormData['meetings']) =>
     meetings.length
       ? days
@@ -335,6 +345,9 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
         { field: 'instructionLanguage', label: tp('fields.language'), before: languageText(initialValues.instructionLanguage), after: languageText(values.instructionLanguage) },
         { field: 'locationId', label: tp('fields.room'), before: roomName(initialValues.locationId), after: roomName(values.locationId) },
         { field: 'meetings', label: tp('fields.week'), before: weekText(initialMeetings), after: weekText(values.meetings) },
+        ...(registerOn
+          ? [{ field: 'keepsDailyRegister', label: tp('register.label'), before: yesNo(initialValues.keepsDailyRegister), after: yesNo(values.keepsDailyRegister) }]
+          : []),
       ].filter((c) => c.before !== c.after)
     : []
   // Teacher, room and timetable changes are the ones Ed-Fi dates (StaffSectionAssociation, the section's periods).
@@ -419,7 +432,9 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
   const goBack = () =>
     isEdit ? navigate({ to: `/classrooms/${section.sectionId}` }) : navigate({ to: '/classrooms', search: { tab: undefined } })
-  const cancel = () => (isDirty ? setShowDiscard(true) : goBack())
+  const leave = (go: () => void) => (isDirty ? setLeaveTo(() => go) : go())
+  const cancel = () => leave(goBack)
+  const openClose = () => leave(() => navigate({ to: `/classrooms/${section?.sectionId}`, search: { mode: 'close' } as never }))
 
   // A refused save marks the field it was refused for; the mutation hook also says it in a toast.
   const markRefusal = (err: unknown) => {
@@ -433,7 +448,10 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
 
   const save = async (data: ClassroomFormData) => {
     setSaveRefused(null)
-    const fields = sectionWriteFields(data, days)
+    const fields = {
+      ...sectionWriteFields(data, days),
+      ...(registerOn && { keepsDailyRegister: data.keepsDailyRegister }),
+    }
     if (isEdit) {
       try {
         await updateMutation.mutateAsync({
@@ -824,6 +842,9 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   helperText={tp('fields.languageHelp')}
                   clearable
                 />
+                {registerOn && (
+                  <ToggleField name="keepsDailyRegister" label={tp('register.label')} description={tp('register.help')} size="sm" />
+                )}
               </div>
             </FormStep>
 
@@ -985,18 +1006,13 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
                   <h2 id="close-classroom" className="text-base font-semibold text-[rgb(var(--text-primary))]">
                     {tp('close.title')}
                   </h2>
-                  <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">
-                    {enrolled > 0
-                      ? tp('close.blocked', { count: enrolled, course: course?.courseName ?? section.courseName ?? '' })
-                      : tp('close.body')}
-                  </p>
+                  <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{tp('close.body')}</p>
                 </div>
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={enrolled > 0}
-                  onClick={() => classroomBackendPending('close', { everyClick: true })}
-                  className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))] disabled:border-[rgb(var(--border-primary))] disabled:text-[rgb(var(--text-tertiary))]"
+                  onClick={openClose}
+                  className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))]"
                 >
                   {tp('close.action')}
                 </Button>
@@ -1007,9 +1023,13 @@ export function ClassroomFormPage({ mode, section }: ClassroomFormPageProps) {
       </FormProvider>
 
       <ConfirmationDialog
-        open={showDiscard}
-        onClose={() => setShowDiscard(false)}
-        onConfirm={goBack}
+        open={leaveTo !== null}
+        onClose={() => setLeaveTo(null)}
+        onConfirm={() => {
+          const go = leaveTo
+          setLeaveTo(null)
+          go?.()
+        }}
         title={isEdit ? tp('discard.editTitle') : tp('discard.title')}
         description={tp('discard.body')}
         confirmText={tp('discard.confirm')}

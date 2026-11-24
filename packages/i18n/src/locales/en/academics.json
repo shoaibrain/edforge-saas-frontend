@@ -1,7 +1,9 @@
 {
   "courses": {
     "errors": {
-      "hasActiveSections": "{{count}} classrooms still use this course. Close or move them first."
+      "hasActiveSections": "{{count}} classrooms still use this course. Close or move them first.",
+      "archiveNotEnabled": "Archiving courses isn't switched on for this school yet.",
+      "archived": "This course is archived, so it can't get new classrooms or offerings. Unarchive it first."
     },
     "rule": {
       "codeTaken": "This code is already used in this school.",
@@ -1945,8 +1947,7 @@
       "editLede": "Name, size, teachers, room and timetable can change. Attendance already taken stays with the teacher and periods it was taken under.",
       "close": {
         "title": "Close classroom",
-        "body": "Ends the classroom on a date and keeps all of its history. No students are enrolled.",
-        "blocked": "Ends the classroom on a date and keeps all of its history. First move its {{count}} students to another {{course}} classroom.",
+        "body": "Ends the classroom on a date and keeps all of its history. You choose where its students go.",
         "action": "Close classroom"
       },
       "impact": {
@@ -1954,6 +1955,10 @@
         "summary": "Students {{students}} · Attendance days {{days}} · Marks {{marks}} · Classwork {{classwork}}.",
         "since": "First record on {{date}}.",
         "failed": "Couldn’t load what’s recorded for this classroom."
+      },
+      "register": {
+        "label": "Daily register",
+        "help": "This classroom takes the daily register."
       }
     },
     "people": {
@@ -2221,7 +2226,8 @@
       "reasons": {
         "endOfYear": "End of the year",
         "merged": "Merged with another classroom",
-        "mistake": "Made by mistake"
+        "mistake": "Made by mistake",
+        "other": "Other"
       },
       "staysTitle": "What stays",
       "stayRecords": "Attendance, marks and classwork stay on each student's record and in reports.",
@@ -2231,7 +2237,23 @@
       "closeOn": "Close classroom on {{date}}",
       "cancel": "Cancel",
       "deleteInstead": "Made by mistake, with no students?",
-      "deleteLink": "Delete it instead"
+      "deleteLink": "Delete it instead",
+      "done": "{{name}} is closed.",
+      "doneCounts": "Moved: {{moved}} · places ended: {{ended}}",
+      "refusedTitle": "The classroom wasn't closed",
+      "refusal": {
+        "endDate": "The last day can be today or an earlier date.",
+        "atCapacity": "That classroom has {{count}} seat free. Pick another or end their place here.",
+        "atCapacity_other": "That classroom has {{count}} seats free. Pick another or end their place here.",
+        "atCapacityIn": "{{classroom}} has {{count}} seat free. Pick another classroom or end their place here.",
+        "atCapacityIn_other": "{{classroom}} has {{count}} seats free. Pick another classroom or end their place here.",
+        "differentCourse": "Students move only to an open classroom of the same course and year. The list is fresh now; choose again.",
+        "rosterChanged": "The students here changed. The list is fresh now; check where they go and close again.",
+        "joined": "{{count}} student joined while it was closing. Close again to move them or end their place.",
+        "joined_other": "{{count}} students joined while it was closing. Close again to move them or end their places.",
+        "unfinished": "The roster changed while closing, so it stopped part-way. Close again to finish.",
+        "stateChanged": "The classroom changed while closing. Try again."
+      }
     },
     "progress": {
       "title": "Progress",
@@ -2411,7 +2433,8 @@
         "clearKeep": "Keep them",
         "cleared": "Cleared {{count}} mark",
         "cleared_other": "Cleared {{count}} marks",
-        "clearFailed": "Couldn't clear {{count}}: {{names}}"
+        "clearFailed": "Couldn't clear {{count}}: {{names}}",
+        "closedReadOnly": "This classroom is closed. You can see this day's attendance; it can't change."
       },
       "marksStep": {
         "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
@@ -2719,6 +2742,22 @@
       "glanceClasswork": "items · {{graded}} graded · drafts: {{drafts}}",
       "recent": "Recent classwork",
       "allClasswork": "All classwork"
+    },
+    "closed": {
+      "title": "Closed on {{date}}",
+      "titleNoDate": "This classroom is closed",
+      "body": "Attendance, marks and the roster are read-only. Everything recorded stays.",
+      "status": "Closed",
+      "reopen": "Reopen classroom",
+      "reopenTitle": "Reopen {{name}}?",
+      "reopenBody": "It takes attendance, marks and students again. Students whose place ended when it closed stay out; add them again from People.",
+      "reopenKeep": "Keep it closed",
+      "reopened": "{{name}} is open again.",
+      "refusal": {
+        "notClosed": "It's already open. The page is fresh now.",
+        "stateChanged": "The classroom changed. The page is fresh now; try again.",
+        "notFound": "This classroom is no longer there."
+      }
     }
   },
   "calendarModule": {
@@ -3853,7 +3892,8 @@
       "statusOption": {
         "active": "Active",
         "inactive": "Inactive",
-        "all": "All"
+        "all": "All",
+        "archived": "Archived"
       },
       "sortLabel": "Sort courses",
       "sort": {
@@ -4092,6 +4132,30 @@
           "doneOne": "{{name}} is active again.",
           "doneMany": "{{count}} courses are active again."
         }
+      },
+      "archiveCourse": "Archive course",
+      "unarchive": "Unarchive",
+      "archive": {
+        "archive": {
+          "title": "Archive {{name}}?",
+          "body": "Archived courses leave the course list and can't get new classrooms. Their marks, report cards and history stay. You can unarchive it from the Archived filter.",
+          "confirm": "Archive course",
+          "done": "{{name}} is archived."
+        },
+        "unarchive": {
+          "title": "Unarchive {{name}}?",
+          "body": "It goes back to the course list and can get new classrooms again.",
+          "confirm": "Unarchive",
+          "done": "{{name}} is back in the course list."
+        },
+        "checking": "Checking where this course is used…",
+        "checkFailed": "Couldn't check where this course is used. If an active classroom uses it, it won't be archived.",
+        "blocked": "{{count}} active classroom uses this course. Close or move it first, then archive the course.",
+        "blocked_other": "{{count}} active classrooms use this course. Close or move them first, then archive the course.",
+        "unused": "No active classroom uses it.",
+        "refusedTitle": "The course wasn't changed",
+        "none": "No course is archived.",
+        "listFailed": "Couldn't load the archived courses."
       }
     },
     "students": {

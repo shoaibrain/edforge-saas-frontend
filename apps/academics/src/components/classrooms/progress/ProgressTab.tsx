@@ -6,6 +6,7 @@
  * (?focus=), the term pills pick the term (?term=), and a student opens the
  * same panel as on People (?student=). Taking attendance is a page step
  * (?mode=attendance&date=). Unfinalize on the marks card reopens the term.
+ * A closed classroom reads only: no attendance, marks or finalizing.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -50,7 +51,7 @@ const TONE: Record<Tone, { tile: string; act: string }> = {
   orange: { tile: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', act: 'text-[rgb(var(--crayon-orange-ink))]' },
 }
 
-export function ProgressTab({ section }: { section: SectionResponseDto }) {
+export function ProgressTab({ section, closed = false }: { section: SectionResponseDto; closed?: boolean }) {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || section.schoolId
@@ -120,9 +121,11 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
           teacherId: section.primaryTeacherId,
         }
       : null
-  const canEditMarks = gradePerms.edit && !!save
+  const canEditMarks = gradePerms.edit && !!save && !closed
   // A finalized term reads only: no new marks, no blanks to chase.
-  const canRecord = gradePerms.create && !!save && !marks.allFinal
+  const canRecord = gradePerms.create && !!save && !marks.allFinal && !closed
+  const canTake = canTakeAttendance && !closed
+  const canFinalize = gradePerms.edit && !!termId && !closed
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
 
   if (search.mode === 'attendance') {
@@ -136,6 +139,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
         today={data.today}
         calendar={data.calendarSystem}
         canTake={canTakeAttendance}
+        closed={closed}
         onBack={closeStep}
         onDay={(d) => setSearch({ date: d === data.today ? undefined : d })}
         t={t}
@@ -172,7 +176,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
       />
     )
   }
-  if (search.mode === 'finalize' && termId && gradePerms.edit) {
+  if (search.mode === 'finalize' && termId && canFinalize) {
     return (
       <FinalizeStep
         sectionId={section.sectionId}
@@ -194,7 +198,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
   }
 
   const tiles: Array<{ key: string; tone: Tone; icon: typeof ClipboardCheck; big: string; label: string; act: string; pressed: boolean; onClick: () => void }> = []
-  if (todayDay && !todayDay.taken && canTakeAttendance) {
+  if (todayDay && !todayDay.taken && canTake) {
     tiles.push({ key: 'today', tone: 'blue', icon: ClipboardCheck, big: t('classrooms.progress.ribbon.notTaken'), label: t('classrooms.progress.ribbon.todayLabel'), act: t('classrooms.progress.takeAttendance'), pressed: false, onClick: () => openDay(undefined) })
   } else if (todayDay?.taken && absentToday > 0) {
     tiles.push({ key: 'today', tone: 'teal', icon: ClipboardCheck, big: String(absentToday), label: t('classrooms.progress.ribbon.absentToday'), act: t('classrooms.progress.ribbon.showThem'), pressed: focus === 'today', onClick: () => setSearch({ focus: focus === 'today' ? undefined : 'today', lens: 'register' }) })
@@ -250,7 +254,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
               {t('classrooms.progress.recordMarks')}
             </Button>
           )}
-          {canTakeAttendance && (
+          {canTake && (
             <Button onClick={() => openDay(undefined)}>
               <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
               {t('classrooms.progress.takeAttendance')}
@@ -305,8 +309,8 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
             calendar={data.calendarSystem}
             hasYear={data.hasYear}
             hasTerms={data.periods.length > 0}
-            onFinalize={gradePerms.edit && termId ? () => setSearch({ mode: 'finalize', student: undefined }) : undefined}
-            onUnfinalize={gradePerms.edit && termId ? () => setUnfinalizing(true) : undefined}
+            onFinalize={canFinalize ? () => setSearch({ mode: 'finalize', student: undefined }) : undefined}
+            onUnfinalize={canFinalize ? () => setUnfinalizing(true) : undefined}
             t={t}
           />
         </div>
@@ -421,7 +425,7 @@ export function ProgressTab({ section }: { section: SectionResponseDto }) {
             schoolId={schoolId}
             thresholds={people.thresholds}
             onClose={() => closeStudent(`[data-student-open="${panelRow.studentId}"]`)}
-            onRemoved={() => closeStudent('#progress-students')}
+            onRemoved={closed ? undefined : () => closeStudent('#progress-students')}
           />
         </div>
       )}

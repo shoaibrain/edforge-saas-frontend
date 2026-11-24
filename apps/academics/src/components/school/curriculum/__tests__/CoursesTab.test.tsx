@@ -25,7 +25,11 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn(), info: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: perms.edit }) }))
+let flags: Record<string, boolean> = {}
+vi.mock('@edforge/abac', () => ({
+  useResourcePermissions: () => ({ create: true, edit: perms.edit }),
+  useAcadFlag: (flag: string) => flags[flag] ?? false,
+}))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 
 const apiGet = vi.fn()
@@ -61,6 +65,7 @@ vi.mock('../useCurriculumData', () => ({ useCurriculumData: () => curriculum }))
 let totals: { active: number | undefined; inactive: number | undefined }
 let impact: CourseImpactResponse
 let refuse: Record<string, unknown>
+let archived: { items: CurriculumCourse[] } | Error
 
 const envelope = (status: number, code: string, message: string, meta: Record<string, unknown> = {}) =>
   Object.assign(new Error(message), { response: { status, data: { statusCode: status, errorCode: 'BAD_REQUEST', code, message, meta } } })
@@ -69,6 +74,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   search = {}
   perms.edit = true
+  flags = {}
+  archived = { items: [c('old1', 'Old Geography', ['9', '10'], { academicSubject: 'social_studies', archived: true } as Partial<CurriculumCourse>)] }
   totals = { active: 6, inactive: 1 }
   impact = { activeSectionCount: 0, activeSectionsByGrade: [], examCount: 0, timetableSlots: 0 }
   refuse = {}
@@ -87,6 +94,9 @@ beforeEach(() => {
     isLoading: false,
   }
   apiGet.mockImplementation((url: string, params?: Record<string, unknown>) => {
+    if (url === '/academics/courses' && params?.archived === 'true') {
+      return archived instanceof Error ? Promise.reject(archived) : Promise.resolve({ ...archived, hasMore: false, total: archived.items.length })
+    }
     if (url === '/academics/courses') {
       return Promise.resolve({ items: [], hasMore: false, total: params?.isActive ? totals.active : totals.inactive })
     }
@@ -94,7 +104,7 @@ beforeEach(() => {
     if (m) return Promise.resolve(impact)
     return Promise.reject(new Error(`unexpected GET ${url}`))
   })
-  apiPatch.mockImplementation((url: string, body: { isActive: boolean }) => {
+  apiPatch.mockImplementation((url: string, body: Record<string, unknown>) => {
     const id = /^\/academics\/courses\/([^/?]+)/.exec(url)?.[1] ?? ''
     if (refuse[id]) return Promise.reject(refuse[id])
     return Promise.resolve({ ...courses.find((x) => x.courseId === id), ...body })
@@ -346,5 +356,111 @@ describe('CoursesTab list', () => {
     expect(screen.queryByRole('menuitem', { name: 'Make inactive' })).not.toBeInTheDocument()
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Make active' }))
     expect(await screen.findByRole('dialog', { name: 'Make GB2 smoke course active?' })).toBeInTheDocument()
+  })
+})
+
+describe('CoursesTab archive (acadCourseArchive)', () => {
+  const pickStatus = async (label: string) => {
+    await userEvent.click(screen.getByRole('button', { name: /^Status/ }))
+    await userEvent.click(await screen.findByRole('option', { name: label }))
+  }
+
+  it('offers no Archived filter and no Archive while the flag is off', async () => {
+    search = { view: 'list', sel: 'alg1' }
+    renderTab()
+    await userEvent.click(screen.getByRole('button', { name: /^Status/ }))
+    expect(screen.queryByRole('option', { name: 'Archived' })).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    const ql = screen.getByRole('complementary', { name: 'Algebra I' })
+    await userEvent.click(within(ql).getByRole('button', { name: 'More for Algebra I' }))
+    expect(screen.queryByRole('menuitem', { name: 'Archive course' })).not.toBeInTheDocument()
+    expect(apiGet).not.toHaveBeenCalledWith('/academics/courses', expect.objectContaining({ archived: 'true' }))
+  })
+
+  it("with the flag on, Archived lists the server's archived courses", async () => {
+    flags = { acadCourseArchive: true }
+    renderTab()
+    await pickStatus('Archived')
+    await waitFor(() => expect(tiles()).toEqual(['/curriculum/old1']))
+    expect(apiGet).toHaveBeenCalledWith('/academics/courses', { schoolId: 'school-1', archived: 'true', limit: 200 })
+  })
+
+  it('says when no course is archived, and when the archived list failed', async () => {
+    flags = { acadCourseArchive: true }
+    archived = { items: [] }
+    const view = renderTab()
+    await pickStatus('Archived')
+    expect(await screen.findByText('No course is archived.')).toBeInTheDocument()
+    view.unmount()
+
+    archived = Object.assign(new Error('boom'), { response: { status: 500, data: { statusCode: 500, message: 'boom' } } })
+    renderTab()
+    await pickStatus('Archived')
+    expect(await screen.findByText("Couldn't load the archived courses.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('archives from the quick look after a confirm: PATCH { archived: true }', async () => {
+    flags = { acadCourseArchive: true }
+    search = { view: 'list', sel: 'alg1' }
+    renderTab()
+    const ql = screen.getByRole('complementary', { name: 'Algebra I' })
+    await userEvent.click(within(ql).getByRole('button', { name: 'More for Algebra I' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive course' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Algebra I?' })
+    expect(within(dialog).getByText(/You can unarchive it from the Archived filter/)).toBeInTheDocument()
+    expect(await within(dialog).findByText('No active classroom uses it.')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Archive course' }))
+
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/academics/courses/alg1?schoolId=school-1', { archived: true }))
+    expect(toastSuccess).toHaveBeenCalledWith('Algebra I is archived.')
+    expect(search.sel).toBeUndefined()
+  })
+
+  it('keeps Archive off while active classrooms use the course', async () => {
+    flags = { acadCourseArchive: true }
+    impact = { activeSectionCount: 2, activeSectionsByGrade: [], examCount: 0, timetableSlots: 2 }
+    search = { view: 'list', sel: 'opt910' }
+    renderTab()
+    await userEvent.click(screen.getByRole('button', { name: 'More for Opt. Mathematics' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive course' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Opt. Mathematics?' })
+    expect(await within(dialog).findByText('2 active classrooms use this course. Close or move them first, then archive the course.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Archive course' })).toBeDisabled()
+  })
+
+  it('words the archive refusals from a real envelope', async () => {
+    flags = { acadCourseArchive: true }
+    refuse = { alg1: envelope(400, 'COURSE_ARCHIVE_NOT_ENABLED', 'Archiving courses is not enabled yet.') }
+    search = { view: 'list', sel: 'alg1' }
+    renderTab()
+    await userEvent.click(screen.getByRole('button', { name: 'More for Algebra I' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive course' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Algebra I?' })
+    await within(dialog).findByText('No active classroom uses it.')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Archive course' }))
+    expect(await within(dialog).findByText("Archiving courses isn't switched on for this school yet.")).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Archive course' })).not.toBeInTheDocument()
+  })
+
+  it('an archived course shows Archived and offers Unarchive: PATCH { archived: false }', async () => {
+    flags = { acadCourseArchive: true }
+    search = { view: 'list' }
+    const view = renderTab()
+    await pickStatus('Archived')
+    await userEvent.click(await screen.findByRole('button', { name: 'Quick look at Old Geography OLD1' }))
+    view.rerender()
+    const ql = screen.getByRole('complementary', { name: 'Old Geography' })
+    expect(within(ql).getByText('Archived')).toBeInTheDocument()
+    expect(within(ql).queryByText('Open a classroom for this course')).not.toBeInTheDocument()
+    await userEvent.click(within(ql).getByRole('button', { name: 'More for Old Geography' }))
+    expect(screen.queryByRole('menuitem', { name: 'Make inactive' })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Unarchive' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Unarchive Old Geography?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Unarchive' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/academics/courses/old1?schoolId=school-1', { archived: false }))
+    expect(toastSuccess).toHaveBeenCalledWith('Old Geography is back in the course list.')
+    expect(apiGet).not.toHaveBeenCalledWith('/academics/courses/old1/impact', expect.anything())
   })
 })

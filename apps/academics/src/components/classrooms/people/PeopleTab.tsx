@@ -6,7 +6,7 @@
  *
  * Opening a student shows the student panel beside the roster
  * (?student=<id>). Add students and Roster PDF turn the tab into their own
- * pages (?mode=add, ?mode=roster).
+ * pages (?mode=add, ?mode=roster). A closed classroom's roster reads only.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -32,7 +32,7 @@ type PeopleSearch = { roster?: 'list'; focus?: PeopleFocus; grade?: string; stud
 const FOCUS_VALUES: PeopleFocus[] = ['today', 'attendance', 'marks', 'grade']
 const SORTS: PeopleSort[] = ['needs', 'name', 'attendance', 'marks', 'newest']
 
-export function PeopleTab({ section }: { section: SectionResponseDto }) {
+export function PeopleTab({ section, closed = false }: { section: SectionResponseDto; closed?: boolean }) {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -149,7 +149,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
   const att = insight('attendance', 'gold')
   const marks = insight('marks', 'red')
 
-  if (search.mode === 'add') {
+  if (search.mode === 'add' && !closed) {
     return <AddStudentsWorkspace section={section} schoolId={schoolId} onDone={() => setSearch({ mode: undefined })} />
   }
   if (search.mode === 'roster') {
@@ -159,7 +159,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-6">
-        <TeachersStrip teachers={teachers} t={t} onAddCoTeacher={() => navigate({ to: `/classrooms/${section.sectionId}/edit` })} />
+        <TeachersStrip teachers={teachers} t={t} onAddCoTeacher={closed ? undefined : () => navigate({ to: `/classrooms/${section.sectionId}/edit` })} />
 
         <section aria-labelledby="people-students" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -172,10 +172,12 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
             </span>
             <span className="flex-1" />
             <PdfAction label={t('classrooms.people.rosterPdf')} onClick={openRoster} />
-            <Button onClick={openAdd}>
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              {t('classrooms.people.addStudents')}
-            </Button>
+            {!closed && (
+              <Button onClick={openAdd}>
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                {t('classrooms.people.addStudents')}
+              </Button>
+            )}
           </div>
 
           {summary.outsideGrades > 0 && (
@@ -291,14 +293,16 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
               <span>{t('classrooms.people.selectedCount', { count: selected.size })}</span>
               <span className="flex-1" />
               <PdfAction size="inline" label={t('classrooms.people.rosterForThese')} onClick={openRoster} />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setConfirmRemove(true)}
-                className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))]"
-              >
-                {t('classrooms.people.removeFromClassroom')}
-              </Button>
+              {!closed && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmRemove(true)}
+                  className="border-[rgb(var(--state-danger-border))] text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))]"
+                >
+                  {t('classrooms.people.removeFromClassroom')}
+                </Button>
+              )}
             </div>
           )}
 
@@ -312,8 +316,10 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
               <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true"><UserPlus className="h-6 w-6" /></span>
               <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.people.emptyTitle')}</p>
-              <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.emptyBody', { grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') || '—' })}</p>
-              <Button onClick={openAdd}>{t('classrooms.people.addStudents')}</Button>
+              <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">
+                {closed ? t('classrooms.roster.closed') : t('classrooms.people.emptyBody', { grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') || '—' })}
+              </p>
+              {!closed && <Button onClick={openAdd}>{t('classrooms.people.addStudents')}</Button>}
             </div>
           ) : shown.length === 0 ? (
             <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.noMatch')}</p>
@@ -388,7 +394,7 @@ export function PeopleTab({ section }: { section: SectionResponseDto }) {
             schoolId={schoolId}
             thresholds={thresholds}
             onClose={() => closeStudent(`[data-student-open="${panelRow.studentId}"]`)}
-            onRemoved={() => closeStudent('#people-students')}
+            onRemoved={closed ? undefined : () => closeStudent('#people-students')}
           />
         </div>
       )}

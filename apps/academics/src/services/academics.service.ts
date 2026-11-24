@@ -130,6 +130,9 @@ import type {
   CheckSectionRequest,
   CheckSectionResponse,
   ChronicAbsencePage,
+  CloseSectionBody,
+  CloseSectionResponse,
+  CourseListFilter,
   CourseCodeAvailabilityResponse,
   CourseImpactResponse,
   CourseUsageResponse,
@@ -149,6 +152,7 @@ import type {
   MoveSectionStudentBody,
   MovementsResponse,
   ReEnrollStudentBody,
+  ReopenSectionBody,
   SaveImportMappingBody,
   SectionAvailabilityQuery,
   SectionAvailabilityResponse,
@@ -160,6 +164,7 @@ import type {
   SectionImpactResponse,
   SectionMoveResponse,
   SectionRosterPdfQuery,
+  SectionWave1,
   SharedContact,
   SharedContactMember,
   SiblingDismissal,
@@ -801,7 +806,7 @@ export async function getMovements(schoolId: string, query: { from: string; to: 
  * GET /academics/courses
  */
 export async function getCourses(
-  params: CourseFilterDto & PaginationQuery
+  params: CourseListFilter & PaginationQuery
 ): Promise<CourseListResponseDto> {
   const queryParams: Record<string, unknown> = {}
 
@@ -814,6 +819,7 @@ export async function getCourses(
   if (params.academicYearId) queryParams.academicYearId = params.academicYearId
   if (params.isActive !== undefined) queryParams.isActive = params.isActive
   if (params.searchTerm) queryParams.search = params.searchTerm
+  if (params.archived) queryParams.archived = params.archived
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
 
@@ -960,8 +966,8 @@ export async function getSections(
 export async function getSection(
   sectionId: string,
   schoolId: string
-): Promise<SectionResponseDto> {
-  return apiGet<SectionResponseDto>(`/academics/sections/${sectionId}`, { schoolId })
+): Promise<SectionWave1> {
+  return apiGet<SectionWave1>(`/academics/sections/${sectionId}`, { schoolId })
 }
 
 /**
@@ -998,6 +1004,23 @@ export async function deleteSection(
   schoolId: string
 ): Promise<void> {
   return apiDelete(`/academics/sections/${sectionId}?schoolId=${schoolId}`)
+}
+
+/**
+ * Close a classroom: move the listed students, end the rest, mark it closed.
+ * A close that stopped part-way is finished by sending it again.
+ * POST /academics/sections/:id/close?schoolId=
+ */
+export async function closeSection(sectionId: string, schoolId: string, body: CloseSectionBody): Promise<CloseSectionResponse> {
+  return apiPost<CloseSectionResponse>(`/academics/sections/${sectionId}/close?schoolId=${schoolId}`, body)
+}
+
+/**
+ * Reopen a closed classroom; memberships ended by the close stay ended.
+ * POST /academics/sections/:id/reopen?schoolId=
+ */
+export async function reopenSection(sectionId: string, schoolId: string, body: ReopenSectionBody = {}): Promise<SectionWave1> {
+  return apiPost<SectionWave1>(`/academics/sections/${sectionId}/reopen?schoolId=${schoolId}`, body)
 }
 
 // ============================================================================
