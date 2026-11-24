@@ -22,6 +22,7 @@ import { UuidBadge } from '@edforge/archetype'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCurrentAcademicYear, useGradingPeriods } from '../../hooks'
 import { useStudentGrades } from '../../hooks/useGrades'
+import { useYearLabel } from '../../hooks/useYearLabel'
 import { NoCurrentAcademicYearEmptyState } from '../../components/common'
 import { useAcademicsI18n } from '../../lib/i18n'
 
@@ -57,6 +58,7 @@ export function ReportCardPage() {
 
   const schoolId = useActiveSchoolId() || ''
   const { data: currentYear } = useCurrentAcademicYear(schoolId)
+  const yearName = useYearLabel()(currentYear)
   const { data: gradingPeriods } = useGradingPeriods(
     schoolId,
     currentYear?.yearId || '',
@@ -185,7 +187,7 @@ export function ReportCardPage() {
           <div className="text-center">
             <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{t('gradesModule.reportCard.printTitle')}</h1>
             <p className="text-[rgb(var(--text-tertiary))] mt-1">
-              {currentYear?.name || t('gradesModule.reportCard.academicYearFallback')}{selectedTermId ? ` - ${gradingPeriods?.find((gp) => (gp.termId ?? gp.periodId) === selectedTermId)?.name || t('gradesModule.reportCard.termFallback')}` : ''}
+              {yearName || t('gradesModule.reportCard.academicYearFallback')}{selectedTermId ? ` - ${gradingPeriods?.find((gp) => (gp.termId ?? gp.periodId) === selectedTermId)?.name || t('gradesModule.reportCard.termFallback')}` : ''}
             </p>
           </div>
           <div className="mt-4 flex justify-between text-sm text-[rgb(var(--text-secondary))]">

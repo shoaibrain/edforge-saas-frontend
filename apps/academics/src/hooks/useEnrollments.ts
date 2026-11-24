@@ -4,6 +4,7 @@
  * React Query hooks for enrollment management, withdrawal, and transfer.
  */
 
+import { useEffect, useMemo } from 'react'
 import {
   useQuery,
   useInfiniteQuery,
@@ -20,6 +21,8 @@ import {
   markNoShow,
   updateStudentEnrollment,
   closeAcademicYearEnrollments,
+  reEnrollStudent,
+  getMovements,
   parseApiError,
   type EnrollmentListResponse,
   type EnrollmentSummaryResponse,
@@ -28,6 +31,7 @@ import {
   type TransferStudentParams,
   type EnrollmentResponseDto,
 } from '../services/academics.service'
+import type { MovementsResponse, ReEnrollStudentBody, StudentMovement } from '../types/wave1'
 
 // ============================================================================
 // QUERY KEYS
@@ -41,6 +45,7 @@ export const enrollmentKeys = {
   summaries: () => [...enrollmentKeys.all, 'summary'] as const,
   summary: (schoolId: string, yearId: string) =>
     [...enrollmentKeys.summaries(), schoolId, yearId] as const,
+  movements: (schoolId: string, from: string, to: string) => [...enrollmentKeys.all, 'movements', schoolId, from, to] as const,
 }
 
 // ============================================================================
@@ -143,6 +148,45 @@ export function useWithdrawStudent() {
       toast.error(parsed.message)
     },
   })
+}
+
+// ============================================================================
+// RE-ENROLL A RETURNING STUDENT
+// ============================================================================
+
+/** A student who left comes back on the same record. Refusals are the caller's to show. */
+export function useReEnrollStudent() {
+  const queryClient = useQueryClient()
+  return useMutation<EnrollmentResponseDto, Error, { schoolId: string; yearId: string; studentId: string; body: ReEnrollStudentBody }>({
+    mutationFn: ({ schoolId, yearId, studentId, body }) => reEnrollStudent(schoolId, yearId, studentId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['students'] })
+    },
+  })
+}
+
+// ============================================================================
+// MOVEMENTS
+// ============================================================================
+
+/** Every entry and exit between two dates (every page), with the server's counts for the range. */
+export function useMovements(schoolId: string, from: string, to: string, enabled = true) {
+  const query = useInfiniteQuery<MovementsResponse, Error>({
+    queryKey: enrollmentKeys.movements(schoolId, from, to),
+    queryFn: ({ pageParam }) => getMovements(schoolId, { from, to, cursor: pageParam as string | undefined }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
+    enabled: enabled && !!schoolId && !!from && !!to,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  const items = useMemo<StudentMovement[]>(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data])
+  return { items, counts: query.data?.pages[0]?.counts ?? null, isLoading: query.isLoading || !!hasNextPage, error: query.error }
 }
 
 // ============================================================================

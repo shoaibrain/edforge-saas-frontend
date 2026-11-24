@@ -171,7 +171,9 @@ function PolicyCard({
             {policy.isDefault && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{t('school.policies.default')}</span>}
           </h3>
           <p className="text-sm text-[rgb(var(--text-secondary))]">
-            {policy.isDefault ? t('school.policies.gradesAll', { count: classrooms, scale: policy.gpaScale }) : t('school.policies.notUsed', { scale: policy.gpaScale })}
+            {policy.schemeType === 'division'
+              ? policy.isDefault ? t('school.policies.gradesAllDivision', { count: classrooms }) : t('school.policies.notUsedDivision')
+              : policy.isDefault ? t('school.policies.gradesAll', { count: classrooms, scale: policy.gpaScale }) : t('school.policies.notUsed', { scale: policy.gpaScale })}
           </p>
           {policy.description && <p className="mt-1 text-sm text-[rgb(var(--text-tertiary))]">{policy.description}</p>}
         </div>

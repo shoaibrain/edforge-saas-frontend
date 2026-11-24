@@ -163,7 +163,7 @@ export function changedRecords(
   return out
 }
 
-/** Rows cleared here that the server still holds; the backend has no delete. */
+/** Rows unmarked here that the server still holds: saving clears them there. */
 export function clearedOnServer(ids: readonly string[], entries: Readonly<Record<string, RollEntry>>, server: ReadonlyMap<string, RollServerRecord>): string[] {
   return ids.filter((id) => server.has(id) && (entries[id]?.status ?? null) === null)
 }

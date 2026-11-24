@@ -5,7 +5,7 @@
  * type chips and sort, then the stream by topic. Selecting an item opens a
  * side panel (?item=); creating and editing are page steps (?mode=new&type=,
  * ?mode=edit&item=). Writing needs the scheduling permissions; everyone else
- * reads.
+ * reads. Marks are recorded on grades:create, or by staff on this classroom.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -15,6 +15,7 @@ import { useResourcePermissions } from '@edforge/abac'
 import { Button, Input, Select, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import {
@@ -59,6 +60,9 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   const schoolId = useActiveSchoolId() || section.schoolId
   const search = useSearch({ strict: false }) as CwSearch
   const perms = useResourcePermissions('scheduling')
+  const gradePerms = useResourcePermissions('grades')
+  const isOnStaff = useClassroomStaffWrite()
+  const canRecordMarks = gradePerms.create || isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
   const data = useClassworkData(section, schoolId)
   const [query, setQuery] = useState('')
   const [type, setType] = useState<ClassworkType | null>(null)
@@ -96,6 +100,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
         data={data}
         item={item}
         initialType={TYPES.includes(search.type as ClassworkType) ? (search.type as ClassworkType) : 'assignment'}
+        canRecordMarks={canRecordMarks}
         onDone={(itemId) => setSearch({ mode: undefined, type: undefined, item: itemId })}
         t={t}
       />
@@ -250,7 +255,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
               requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-cw-open="${panelItem.itemId}"]`)?.focus())
             }}
             onEdit={() => setSearch({ mode: 'edit', item: panelItem.itemId })}
-            onRecordMarks={(assessment) => navigate({ search: { tab: 'progress', mode: 'marks', assessment } as never })}
+            onRecordMarks={canRecordMarks ? (assessment) => navigate({ search: { tab: 'progress', mode: 'marks', assessment } as never }) : undefined}
             t={t}
           />
         </div>
@@ -464,7 +469,7 @@ function ItemPanel({
   canDelete: boolean
   onClose: () => void
   onEdit: () => void
-  onRecordMarks: (assessment: string) => void
+  onRecordMarks?: (assessment: string) => void
   t: Translate
 }) {
   const update = useUpdateClassworkItem(section.sectionId)
@@ -506,7 +511,7 @@ function ItemPanel({
           ) : (
             <span className="text-[rgb(var(--text-secondary))]">{t('classrooms.cw.notLinked')}</span>
           )}
-          {typeof item.possiblePoints === 'number' && item.possiblePoints > 0 && (
+          {onRecordMarks && typeof item.possiblePoints === 'number' && item.possiblePoints > 0 && (
             <Button variant="outline" size="sm" className="self-start" onClick={() => onRecordMarks(progress?.linked ? item.itemId : `cw:${item.itemId}`)}>{t('classrooms.progress.recordMarks')}</Button>
           )}
         </div>

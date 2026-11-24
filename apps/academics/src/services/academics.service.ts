@@ -7,7 +7,7 @@
 
 import { readApiError } from '@edforge/api-client/errors'
 import axios from 'axios'
-import { api, apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
+import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
 import type {
   ExamResponseDto,
   ExamListResponseDto,
@@ -24,6 +24,9 @@ import type {
   BulkExamScoreResponseDto,
   ResultCardResponseDto,
   ResultCardListResponseDto,
+  GuardianDirectoryPageDto,
+  GuardianDirectoryQueryDto,
+  GuardianLinkResultDto,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -118,14 +121,39 @@ import type {
   CreateClassworkItemDto,
 } from '@aibrains/shared-types'
 import type {
+  AdmissionBody,
+  AdmissionResponse,
+  AssessmentChangeResult,
+  AssessmentRef,
+  BulkUnfinalizeBody,
+  BulkUnfinalizeResult,
   CheckSectionRequest,
   CheckSectionResponse,
+  ChronicAbsencePage,
+  CloseSectionBody,
+  CloseSectionResponse,
+  CourseListFilter,
   CourseCodeAvailabilityResponse,
   CourseImpactResponse,
   CourseUsageResponse,
   CreateSectionBody,
+  DuplicateCandidatesResponse,
+  FamilySearchPage,
+  GenericImportJob,
+  GenericImportJobAck,
+  GenericImportJobList,
+  GenericImportResult,
+  GenericStudentImportBody,
   GradeLevelRulesResponse,
+  GradingPolicySchemeFields,
+  HistoricalStudent,
+  ImportMapping,
+  ImportMappingList,
   MoveSectionStudentBody,
+  MovementsResponse,
+  ReEnrollStudentBody,
+  ReopenSectionBody,
+  SaveImportMappingBody,
   SectionAvailabilityQuery,
   SectionAvailabilityResponse,
   SectionBatchEnrollResponse,
@@ -136,6 +164,18 @@ import type {
   SectionImpactResponse,
   SectionMoveResponse,
   SectionRosterPdfQuery,
+  SectionWave1,
+  SharedContact,
+  SharedContactMember,
+  SiblingDismissal,
+  SiblingDismissalList,
+  StudentListSort,
+  StudentLoginBody,
+  StudentLoginResult,
+  StudentMergeBody,
+  StudentMergeResult,
+  StudentWave1,
+  UpdateAssessmentBody,
   UpdateCourseBody,
   UpdateSectionBody,
   ValidateCourseRequest,
@@ -421,7 +461,7 @@ export async function getDashboardOverview(
  * GET /academics/students
  */
 export async function getStudents(
-  params: StudentFilterDto & PaginationQuery & { total?: boolean }
+  params: StudentFilterDto & PaginationQuery & { total?: boolean; sort?: StudentListSort }
 ): Promise<StudentListResponseDto> {
   if (DEBUG) console.debug('[Academics Service] getStudents', {
     schoolId: params.schoolId,
@@ -440,6 +480,7 @@ export async function getStudents(
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
   if (params.total) queryParams.total = true
+  if (params.sort) queryParams.sort = params.sort
 
   return apiGet<StudentListResponseDto>('/academics/students', queryParams)
 }
@@ -452,6 +493,15 @@ export async function getStudent(studentId: string, schoolId?: string): Promise<
   const params: Record<string, unknown> = {}
   if (schoolId) params.schoolId = schoolId
   return apiGet<StudentResponseDto>(`/academics/students/${studentId}`, params)
+}
+
+/**
+ * The student as this school sees them: the full record, or, for a school the
+ * student left, the historical view with their enrollments there.
+ * GET /academics/students/:id?schoolId=
+ */
+export async function getStudentAtSchool(studentId: string, schoolId: string): Promise<StudentWave1 | HistoricalStudent> {
+  return apiGet<StudentWave1 | HistoricalStudent>(`/academics/students/${studentId}`, { schoolId })
 }
 
 /**
@@ -570,25 +620,64 @@ export async function checkDuplicateStudents(
   return apiPost<DuplicateCheckResult>('/academics/students/check-duplicate', data)
 }
 
-// ============================================================================
-// CSV STUDENT IMPORT (Sprint 4)
-// ============================================================================
-
-export interface CsvImportResult {
-  imported: number
-  skipped: number
-  errors: Array<{ row: number; field: string; message: string }>
-  duplicates: Array<{ row: number; matches: DuplicateMatch[] }>
+/**
+ * Groups of the school's records that may be the same child, each matching pair with its reasons.
+ * GET /academics/students/duplicate-candidates?schoolId&limit&cursor
+ */
+export async function getDuplicateCandidates(schoolId: string, cursor?: string): Promise<DuplicateCandidatesResponse> {
+  return apiGet<DuplicateCandidatesResponse>('/academics/students/duplicate-candidates', { schoolId, limit: 50, ...(cursor && { cursor }) })
 }
 
 /**
- * Bulk import students from CSV data
- * POST /academics/students/import
+ * Merge `duplicateStudentId` into `survivorStudentId`. A dry run reports what would move and is always allowed;
+ * the merge itself answers 409 STUDENT_MERGE_DISABLED while `acadStudentMerge` is off.
+ * POST /academics/students/:survivorId/merge
  */
-export async function importStudentsCsv(
-  data: { students: Record<string, unknown>[]; schoolId: string }
-): Promise<CsvImportResult> {
-  return apiPost<CsvImportResult>('/academics/students/import', data)
+export async function mergeStudents(survivorStudentId: string, body: StudentMergeBody): Promise<StudentMergeResult> {
+  return apiPost<StudentMergeResult>(`/academics/students/${survivorStudentId}/merge`, body)
+}
+
+// ============================================================================
+// GENERIC STUDENT IMPORT (template and other files)
+// POST /academics/students/import classifies every row the same way for the
+// dry run, the import and the background job.
+// ============================================================================
+
+type ImportRows = Omit<GenericStudentImportBody, 'dryRun' | 'background'>
+
+/** Every row's outcome, nothing written (up to 1000 rows). */
+export async function previewStudentImport(body: ImportRows): Promise<GenericImportResult> {
+  return apiPost<GenericImportResult>('/academics/students/import', { ...body, dryRun: true })
+}
+
+/** Import at once (up to 200 rows, no enrollment). */
+export async function importStudents(body: Omit<ImportRows, 'enrollInAcademicYearId'>): Promise<GenericImportResult> {
+  return apiPost<GenericImportResult>('/academics/students/import', body)
+}
+
+/** Queue the import as a background job (up to 1000 rows, optionally enrolling); 202 with the job id. */
+export async function startStudentImport(body: ImportRows): Promise<GenericImportJobAck> {
+  return apiPost<GenericImportJobAck>('/academics/students/import', { ...body, background: true })
+}
+
+/** The school's generic import jobs, newest first. GET /academics/students/import/jobs */
+export async function getStudentImportJobs(schoolId: string, limit: number): Promise<GenericImportJobList> {
+  return apiGet<GenericImportJobList>('/academics/students/import/jobs', { schoolId, limit })
+}
+
+/** One job, with every row's outcome once it ends. GET /academics/students/import/jobs/:jobId */
+export async function getStudentImportJob(jobId: string, schoolId: string): Promise<GenericImportJob> {
+  return apiGet<GenericImportJob>(`/academics/students/import/jobs/${jobId}`, { schoolId })
+}
+
+/** GET /academics/schools/:schoolId/import-mappings */
+export async function getImportMappings(schoolId: string): Promise<ImportMappingList> {
+  return apiGet<ImportMappingList>(`/academics/schools/${schoolId}/import-mappings`)
+}
+
+/** Replaces the source's saved mapping. PUT /academics/schools/:schoolId/import-mappings/:source */
+export async function saveImportMapping(schoolId: string, source: string, body: SaveImportMappingBody): Promise<ImportMapping> {
+  return apiPut<ImportMapping>(`/academics/schools/${schoolId}/import-mappings/${source}`, body)
 }
 
 // ============================================================================
@@ -684,6 +773,30 @@ export async function createEnrollment(
   return apiPost<EnrollmentResponseDto>('/academics/enrollments', data)
 }
 
+/**
+ * Admit a student: the new student (or a returning one), the year's enrollment and the family, in one transaction.
+ * POST /academics/schools/:schoolId/years/:yearId/admissions
+ */
+export async function admitStudent(schoolId: string, yearId: string, body: AdmissionBody): Promise<AdmissionResponse> {
+  return apiPost<AdmissionResponse>(`/academics/schools/${schoolId}/years/${yearId}/admissions`, body)
+}
+
+/**
+ * Re-enroll a student who left, on the same record: a new enrollment for the year.
+ * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/re-enroll
+ */
+export async function reEnrollStudent(schoolId: string, yearId: string, studentId: string, body: ReEnrollStudentBody): Promise<EnrollmentResponseDto> {
+  return apiPost<EnrollmentResponseDto>(`/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/re-enroll`, body)
+}
+
+/**
+ * Who joined and who left the school between two dates (inclusive, at most 400 days), oldest first.
+ * GET /academics/schools/:schoolId/movements?from&to&limit&cursor
+ */
+export async function getMovements(schoolId: string, query: { from: string; to: string; cursor?: string }): Promise<MovementsResponse> {
+  return apiGet<MovementsResponse>(`/academics/schools/${schoolId}/movements`, { from: query.from, to: query.to, limit: 200, ...(query.cursor && { cursor: query.cursor }) })
+}
+
 // ============================================================================
 // COURSE CRUD OPERATIONS
 // ============================================================================
@@ -693,7 +806,7 @@ export async function createEnrollment(
  * GET /academics/courses
  */
 export async function getCourses(
-  params: CourseFilterDto & PaginationQuery
+  params: CourseListFilter & PaginationQuery
 ): Promise<CourseListResponseDto> {
   const queryParams: Record<string, unknown> = {}
 
@@ -706,6 +819,7 @@ export async function getCourses(
   if (params.academicYearId) queryParams.academicYearId = params.academicYearId
   if (params.isActive !== undefined) queryParams.isActive = params.isActive
   if (params.searchTerm) queryParams.search = params.searchTerm
+  if (params.archived) queryParams.archived = params.archived
   if (params.limit) queryParams.limit = params.limit
   if (params.cursor) queryParams.cursor = params.cursor
 
@@ -852,8 +966,8 @@ export async function getSections(
 export async function getSection(
   sectionId: string,
   schoolId: string
-): Promise<SectionResponseDto> {
-  return apiGet<SectionResponseDto>(`/academics/sections/${sectionId}`, { schoolId })
+): Promise<SectionWave1> {
+  return apiGet<SectionWave1>(`/academics/sections/${sectionId}`, { schoolId })
 }
 
 /**
@@ -890,6 +1004,23 @@ export async function deleteSection(
   schoolId: string
 ): Promise<void> {
   return apiDelete(`/academics/sections/${sectionId}?schoolId=${schoolId}`)
+}
+
+/**
+ * Close a classroom: move the listed students, end the rest, mark it closed.
+ * A close that stopped part-way is finished by sending it again.
+ * POST /academics/sections/:id/close?schoolId=
+ */
+export async function closeSection(sectionId: string, schoolId: string, body: CloseSectionBody): Promise<CloseSectionResponse> {
+  return apiPost<CloseSectionResponse>(`/academics/sections/${sectionId}/close?schoolId=${schoolId}`, body)
+}
+
+/**
+ * Reopen a closed classroom; memberships ended by the close stay ended.
+ * POST /academics/sections/:id/reopen?schoolId=
+ */
+export async function reopenSection(sectionId: string, schoolId: string, body: ReopenSectionBody = {}): Promise<SectionWave1> {
+  return apiPost<SectionWave1>(`/academics/sections/${sectionId}/reopen?schoolId=${schoolId}`, body)
 }
 
 // ============================================================================
@@ -1412,6 +1543,14 @@ export async function updateSectionAttendance(
 }
 
 /**
+ * Clear one student's saved mark for a date, audited
+ * DELETE /academics/section-attendance/:date/:sectionId/:studentId?schoolId=
+ */
+export async function clearSectionAttendance(date: string, sectionId: string, studentId: string, schoolId: string): Promise<void> {
+  await apiDelete(`/academics/section-attendance/${date}/${sectionId}/${studentId}?schoolId=${encodeURIComponent(schoolId)}`)
+}
+
+/**
  * Resolve the effective attendance policy (mode + counting policy) for a school.
  * Mode is the realigned enum (daily_presence | per_section_granular); legacy
  * daily/period/both values are coerced server-side. Source is school override →
@@ -1684,8 +1823,8 @@ export type { AssessmentCategory } from '@aibrains/shared-types'
 export type GradingScaleEntry = GradingScaleEntryDto
 export type CategoryWeight = CategoryWeightDto
 export type GradingPolicyResponse = GradingPolicyResponseDto
-export type CreateGradingPolicyParams = CreateGradingPolicyDto
-export type UpdateGradingPolicyParams = UpdateGradingPolicyDto
+export type CreateGradingPolicyParams = CreateGradingPolicyDto & GradingPolicySchemeFields
+export type UpdateGradingPolicyParams = UpdateGradingPolicyDto & GradingPolicySchemeFields
 
 /**
  * List grading policies for a school
@@ -1923,6 +2062,31 @@ export async function bulkFinalizeGrades(
   data: BulkFinalizeParams
 ): Promise<BulkFinalizeResponse> {
   return apiPost<BulkFinalizeResponse>('/academics/grades/finalize/bulk', data)
+}
+
+/**
+ * Reopen a classroom's finalized grades for a term, audited with the reason
+ * POST /academics/grades/unfinalize/bulk
+ */
+export async function bulkUnfinalizeGrades(data: BulkUnfinalizeBody): Promise<BulkUnfinalizeResult> {
+  return apiPost<BulkUnfinalizeResult>('/academics/grades/unfinalize/bulk', data)
+}
+
+/**
+ * Rename an assessment or change its points on every grade in the classroom term
+ * PATCH /academics/grades/assessments/:assignmentId
+ */
+export async function updateAssessment(assignmentId: string, data: UpdateAssessmentBody): Promise<AssessmentChangeResult> {
+  return apiPatch<AssessmentChangeResult>(`/academics/grades/assessments/${encodeURIComponent(assignmentId)}`, data)
+}
+
+/**
+ * Delete an assessment and its marks from every grade in the classroom term
+ * DELETE /academics/grades/assessments/:assignmentId?schoolId=&sectionId=&courseId=&termId=
+ */
+export async function deleteAssessment(assignmentId: string, ref: AssessmentRef): Promise<AssessmentChangeResult> {
+  const query = new URLSearchParams({ schoolId: ref.schoolId, sectionId: ref.sectionId, courseId: ref.courseId, termId: ref.termId })
+  return apiDelete<AssessmentChangeResult>(`/academics/grades/assessments/${encodeURIComponent(assignmentId)}?${query}`)
 }
 
 // ============================================================================
@@ -2229,48 +2393,64 @@ export async function getAttendanceOverview(
   return apiGet<AttendanceOverviewResponse>('/academics/attendance/overview', params, { signal })
 }
 
+/**
+ * Students chronically absent between two dates, worst first, paged
+ * GET /academics/attendance/chronic?schoolId=&academicYearId=&startDate=&endDate=&limit=&cursor=
+ */
+export async function getChronicAbsence(
+  params: { schoolId: string; academicYearId: string; startDate: string; endDate: string; limit?: number; cursor?: string },
+  signal?: AbortSignal,
+): Promise<ChronicAbsencePage> {
+  return apiGet<ChronicAbsencePage>('/academics/attendance/chronic', params, { signal })
+}
+
 // ============================================================================
 // PARENT PORTAL ACCESS
 // ============================================================================
 
 /**
- * Create a parent portal account via Identity service
+ * Repair one guardian's portal link from their email: an existing account is
+ * linked, else one is made and invited (or queued, answering `missing`).
+ * POST /academics/students/:id/guardians/:guardianId/repair-link?schoolId=
  */
-export async function createParentAccount(data: {
-  email: string
-  firstName: string
-  lastName: string
-  phone?: string
-  schoolId: string
-  studentId: string
-  guardianId?: string
-}): Promise<{ userId: string; email: string; schoolRole: string }> {
-  return apiPost('/users/parent-accounts', data)
+export async function repairGuardianLink(studentId: string, guardianId: string, schoolId: string): Promise<GuardianLinkResultDto> {
+  return apiPost<GuardianLinkResultDto>(`/academics/students/${studentId}/guardians/${guardianId}/repair-link?schoolId=${schoolId}`)
 }
 
 /**
- * Create a student portal account via Identity service
+ * Give a student a portal login: a new account with an emailed invitation, or their existing account linked.
+ * POST /academics/students/:id/account?schoolId=
  */
-export async function createStudentAccount(data: {
-  email: string
-  firstName: string
-  lastName: string
-  schoolId: string
-  studentId: string
-}): Promise<{ userId: string; email: string; schoolRole: string }> {
-  return apiPost('/users/student-accounts', data)
+export async function createStudentAccount(studentId: string, schoolId: string, body: StudentLoginBody): Promise<StudentLoginResult> {
+  return apiPost<StudentLoginResult>(`/academics/students/${studentId}/account?schoolId=${schoolId}`, body)
 }
 
 /**
- * Link a guardian record to a user account (portal access)
+ * The school's guardians, found by name, contact or child, with contacts masked for roles that may not see them.
+ * GET /academics/schools/:schoolId/guardians
  */
-export async function linkGuardianToUser(
-  studentId: string,
-  data: { userId: string; guardianId?: string; guardianEmail: string },
-  schoolId?: string
-): Promise<{ linked: boolean }> {
-  const qs = schoolId ? `?schoolId=${schoolId}` : ''
-  return apiPost(`/academics/students/${studentId}/link-guardian${qs}`, data)
+export async function getGuardianDirectory(schoolId: string, query: GuardianDirectoryQueryDto = {}): Promise<GuardianDirectoryPageDto> {
+  return apiGet<GuardianDirectoryPageDto>(`/academics/schools/${schoolId}/guardians`, query)
+}
+
+/** Every guardian of the school's current students, every page; for lists built in the browser. */
+export async function getEveryGuardian(schoolId: string): Promise<GuardianDirectoryPageDto['items']> {
+  const out: GuardianDirectoryPageDto['items'] = []
+  let cursor: string | undefined
+  do {
+    const page = await getGuardianDirectory(schoolId, { limit: 100, ...(cursor ? { cursor } : {}) })
+    out.push(...page.items)
+    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+  } while (cursor)
+  return out
+}
+
+/**
+ * Link guardian rows of different students as one person (409 SHARED_CONTACTS_DISABLED while `acadSharedContacts` is off).
+ * POST /academics/schools/:schoolId/contacts
+ */
+export async function linkSharedContact(schoolId: string, members: SharedContactMember[]): Promise<SharedContact> {
+  return apiPost<SharedContact>(`/academics/schools/${schoolId}/contacts`, { members })
 }
 
 // ============================================================================
@@ -2808,6 +2988,24 @@ export async function removeFamilyMember(
   )
 }
 
+/**
+ * Households by guardian phone or name, child name, student number or family name.
+ * GET /academics/schools/:schoolId/families/search
+ */
+export async function searchFamilies(schoolId: string, query: { q: string; limit?: number; cursor?: string }): Promise<FamilySearchPage> {
+  return apiGet<FamilySearchPage>(`/academics/schools/${schoolId}/families/search`, query)
+}
+
+/** Sibling suggestions the school marked "not a family". GET /academics/schools/:schoolId/sibling-dismissals */
+export async function getSiblingDismissals(schoolId: string): Promise<SiblingDismissalList> {
+  return apiGet<SiblingDismissalList>(`/academics/schools/${schoolId}/sibling-dismissals`)
+}
+
+/** Mark a sibling suggestion "not a family"; repeating it keeps the first. POST /academics/schools/:schoolId/sibling-dismissals */
+export async function dismissSiblingSuggestion(schoolId: string, studentIds: string[]): Promise<SiblingDismissal> {
+  return apiPost<SiblingDismissal>(`/academics/schools/${schoolId}/sibling-dismissals`, { studentIds })
+}
+
 // ============================================================================
 // EXPORTED SERVICE OBJECT
 // ============================================================================
@@ -2871,8 +3069,10 @@ export const academicsService = {
   deleteCourseOffering,
   // De-duplication (Sprint 4)
   checkDuplicateStudents,
-  // CSV Import (Sprint 4)
-  importStudentsCsv,
+  // Generic import
+  previewStudentImport,
+  importStudents,
+  startStudentImport,
   // Cross-service (Identity)
   getClassPeriods,
   getLocations,
@@ -2901,9 +3101,8 @@ export const academicsService = {
   getAttendanceTrend,
   getAttendanceAlerts,
   // Portal Access
-  createParentAccount,
   createStudentAccount,
-  linkGuardianToUser,
+  repairGuardianLink,
   // Family (family-billing)
   getStudentFamily,
   listFamilies,

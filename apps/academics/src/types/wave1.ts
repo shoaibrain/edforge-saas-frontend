@@ -1,18 +1,35 @@
 /**
  * Academics Wave 1 contracts the backend serves today that published
  * @aibrains/shared-types 0.105.1 does not carry: course-rules.schema,
- * grade-level-rules.schema, section-rules.schema and the course and section
- * additions.
+ * grade-level-rules.schema, section-rules.schema, the course and section
+ * additions, the student, admission, merge and movement schemas, and the
+ * student-import, family-search, sibling-dismissal and shared-contact schemas,
+ * the grading-policy scheme on writes, bulk unfinalize, assessment edit and
+ * delete, chronic absence, course archive, and closing and reopening a
+ * classroom.
  *
  * Delete this file when @aibrains/shared-types 0.106.0 is published, and
  * import these types from there instead.
  */
 import type {
   AcademicSubjectDescriptor,
+  CourseFilterDto,
+  CourseResponseDto,
   CourseType,
+  CreateEnrollmentDto,
+  CreateFamilyDto,
   CreateSectionDto,
+  CreateStudentDto,
   CreditType,
+  DivisionBand,
+  EnrollmentType,
+  FamilyResponseDto,
+  GradingSchemeType,
+  GuardianDirectoryItemDto,
   SectionResponseDto,
+  StudentProfileResponseDto,
+  StudentResponseDto,
+  StudentStatus,
   UpdateCourseDto,
   UpdateSectionDto,
 } from '@aibrains/shared-types'
@@ -121,8 +138,14 @@ export interface CourseUsageResponse {
   items: CourseUsageItem[]
 }
 
-/** `archived` is left out on purpose: archive is flag-gated and can't be undone once the flag is on. */
-export type UpdateCourseBody = UpdateCourseDto & { isActive?: boolean }
+/** `archived` is refused with COURSE_ARCHIVE_NOT_ENABLED while acadCourseArchive is off on the server. */
+export type UpdateCourseBody = UpdateCourseDto & { isActive?: boolean; archived?: boolean }
+
+/** Archived is apart from isActive: an archived course leaves the lists and takes no new classrooms. */
+export type CourseWave1 = CourseResponseDto & { archived?: boolean; archivedAt?: string }
+
+/** `archived`: 'true' lists only archived courses, 'any' both; absent leaves them out. */
+export type CourseListFilter = CourseFilterDto & { archived?: 'true' | 'any' }
 
 // ---------------------------------------------------------------------------
 // GET /academics/grade-level-rules
@@ -202,6 +225,8 @@ export interface SectionWriteFields {
   educationalEnvironment?: EducationalEnvironment
   /** ISO 639-2, e.g. `eng`, `nep`. */
   instructionLanguage?: string
+  /** Stored always; the school's daily register follows it only under acadRegisterSections. */
+  keepsDailyRegister?: boolean
 }
 
 export type CreateSectionBody = CreateSectionDto & SectionWriteFields
@@ -212,12 +237,47 @@ export type UpdateSectionBody = UpdateSectionDto &
     effectiveDate?: string
   }
 
+export type SectionStatus = 'open' | 'closed'
+export type SectionCloseReason = 'end_of_year' | 'merged' | 'created_by_mistake' | 'other'
+
 /** The section as the server returns it now; `meetings` is empty on classrooms saved with one period for every day. */
 export type SectionWave1 = SectionResponseDto & {
   meetings?: SectionMeeting[]
   staff?: Array<SectionStaff & { beginDate?: string }>
   educationalEnvironment?: EducationalEnvironment
   instructionLanguage?: string
+  keepsDailyRegister?: boolean
+  /** A closed classroom is read-only; apart from isActive (soft delete). */
+  status?: SectionStatus
+  closedAt?: string
+  /** The classroom's last day, when closed. */
+  endDate?: string
+  closeReason?: SectionCloseReason
+}
+
+// ---------------------------------------------------------------------------
+// Close and reopen a classroom (POST /sections/:id/close, /reopen)
+// ---------------------------------------------------------------------------
+
+export interface CloseSectionBody {
+  /** The last day, today or earlier (default today). */
+  endDate?: string
+  reason: SectionCloseReason
+  note?: string
+  /** Students moved to another open classroom of the same course and year first; at most 20 moves of 500. */
+  moves?: Array<{ studentIds: string[]; toSectionId: string }>
+  /** End every other student's place on endDate (default true). */
+  endRemaining?: boolean
+}
+
+export interface CloseSectionResponse {
+  section: SectionWave1
+  moved: number
+  ended: number
+}
+
+export interface ReopenSectionBody {
+  note?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -399,4 +459,433 @@ export interface SectionGradeMismatchReport {
     courseGrades: string[]
     students: Array<{ studentId: string; studentName?: string; studentNumber?: string; gradeLevel?: string }>
   }>
+}
+
+// ---------------------------------------------------------------------------
+// Students: login state, list sort, duplicates and merge (student.schema)
+// ---------------------------------------------------------------------------
+
+/** What the student read and the list add today: whether a portal login exists (no account id), a merged record, a test record. */
+export interface StudentWave1Fields {
+  hasLogin?: boolean
+  mergedIntoStudentId?: string
+  isTestRecord?: boolean
+}
+
+export type StudentWave1 = StudentResponseDto & StudentWave1Fields
+
+export type StudentProfileWave1 = StudentProfileResponseDto & StudentWave1Fields
+
+/** `name`: surname, given name; `grade`: the school's grade order, then name; `enrollmentDate`: oldest first. */
+export type StudentListSort = 'name' | 'grade' | 'enrollmentDate'
+
+export type StudentMatchReason = 'name_dob_exact' | 'name_dob_similar' | 'surname_dob' | 'name_phone' | 'guardian_phone'
+
+export interface DuplicateCandidateStudent {
+  studentId: string
+  firstName: string
+  lastName: string
+  studentNumber?: string
+  dateOfBirth: string
+  currentGradeLevel: string
+  status: StudentStatus
+}
+
+/** Records linked by a high or medium match, with each matching pair and why; strongest first. */
+export interface DuplicateCandidateGroup {
+  confidence: 'high' | 'medium'
+  students: DuplicateCandidateStudent[]
+  pairs: Array<{ studentIds: [string, string]; confidence: 'high' | 'medium'; reasonCodes: StudentMatchReason[] }>
+}
+
+export interface DuplicateCandidatesResponse {
+  items: DuplicateCandidateGroup[]
+  lastEvaluatedKey?: string
+  hasMore: boolean
+}
+
+/** The path's student survives; `dryRun` reports what would move and writes nothing. */
+export interface StudentMergeBody {
+  schoolId: string
+  duplicateStudentId: string
+  reason?: string
+  dryRun?: boolean
+}
+
+export interface StudentMergeResult {
+  survivorStudentId: string
+  duplicateStudentId: string
+  dryRun: boolean
+  /** Rows moved (or that would move), by entity type, e.g. ENROLLMENT, SEC_ENROLL, GRADE. */
+  moved: Record<string, number>
+  guardiansAdded: number
+  survivorStatus: StudentStatus
+}
+
+// ---------------------------------------------------------------------------
+// Student login (POST /academics/students/:id/account) and the historical read
+// ---------------------------------------------------------------------------
+
+/** Without `email`, the student's contact email is used. */
+export interface StudentLoginBody {
+  email?: string
+}
+
+export interface StudentLoginResult {
+  studentId: string
+  /** `invited`: a new account was made and its invitation emailed; `linked`: an existing account of the student was linked. */
+  loginStatus: 'invited' | 'linked'
+}
+
+export interface HistoricalEnrollment {
+  academicYearId: string
+  gradeLevel: string
+  status: string
+  entryDate?: string
+  exitWithdrawDate?: string
+}
+
+/** What a school the student left may still read: who they were and their enrollments there. */
+export interface HistoricalStudent {
+  historical: true
+  studentId: string
+  /** The school the student belongs to now. */
+  schoolId: string
+  /** The school asked about, which the student has left. */
+  historicalSchoolId: string
+  firstName: string
+  lastName: string
+  fullName: string
+  studentNumber?: string
+  emisStudentId?: string
+  currentGradeLevel: string
+  status: StudentStatus
+  enrollmentDate?: string
+  enrollmentsAtSchool: HistoricalEnrollment[]
+}
+
+// ---------------------------------------------------------------------------
+// Admission, re-enroll and movements (admission.schema, enrollment.schema)
+// ---------------------------------------------------------------------------
+
+export type AdmissionEnrollment = Omit<CreateEnrollmentDto, 'studentId' | 'schoolId' | 'academicYearId'>
+
+export type AdmissionFamily =
+  | { familyId: string; relationshipNote?: string }
+  | { create: Omit<CreateFamilyDto, 'schoolId'>; relationshipNote?: string }
+
+/** A new student (`student`) or a returning one (`reEnrollStudentId`), the year's enrollment and the family, in one transaction. */
+export interface AdmissionBody {
+  /** A retry with the same id returns the admission already made. */
+  requestId?: string
+  student?: CreateStudentDto
+  reEnrollStudentId?: string
+  enrollment: AdmissionEnrollment
+  family?: AdmissionFamily
+  /** Admit although the duplicate check found a likely match. */
+  confirmNewStudent?: boolean
+}
+
+export interface AdmissionResponse {
+  studentId: string
+  studentNumber: string
+  enrollmentId: string
+  familyId?: string
+  outcome: 'admitted' | 're-enrolled'
+}
+
+/** A student who left (withdrawn, transferred, graduated or inactive) gets a new enrollment for the year on the same record. */
+export interface ReEnrollStudentBody {
+  gradeLevel: string
+  entryDate: string
+  enrollmentType?: 'returning'
+  previousSchoolName?: string
+  notes?: string
+}
+
+/** At most this many days between `from` and `to`. */
+export const MOVEMENTS_MAX_DAYS = 400
+
+export interface StudentMovement {
+  kind: 'entry' | 'exit'
+  date: string
+  studentId: string
+  studentName?: string
+  gradeLevel: string
+  academicYearId: string
+  enrollmentId: string
+  enrollmentType?: EnrollmentType
+  previousSchoolName?: string
+  exitStatus?: 'withdrawn' | 'transferred'
+  exitWithdrawTypeDescriptor?: string
+  exitCode?: string
+  note?: string
+}
+
+export interface MovementsResponse {
+  schoolId: string
+  from: string
+  to: string
+  items: StudentMovement[]
+  lastEvaluatedKey?: string
+  hasMore: boolean
+  total?: number
+  /** Entries and exits in the whole range. */
+  counts: { entries: number; exits: number }
+}
+
+// ---------------------------------------------------------------------------
+// Generic student import (student-import.schema): dry run, background job,
+// row outcomes and saved column mappings
+// ---------------------------------------------------------------------------
+
+/** A dry run reads up to this many rows; a background job takes as many. */
+export const GENERIC_IMPORT_MAX_ROWS = 1000
+/** An import without `background` takes at most this many rows. */
+export const GENERIC_IMPORT_SYNC_MAX_ROWS = 200
+
+/** Rows as the template names them: firstName, lastName, birthDate (YYYY-MM-DD), gender, gradeLevel, guardianName, guardianPhone, guardianEmail. */
+export interface GenericStudentImportBody {
+  students: Array<Record<string, string>>
+  schoolId: string
+  /** Classify every row and write nothing. */
+  dryRun?: boolean
+  /** Queue a job (202 with its id); needed to enroll on import. */
+  background?: boolean
+  /** Enroll each created student into this active year (background only); on a dry run, returning students are classified for it. */
+  enrollInAcademicYearId?: string
+}
+
+export type ImportRowOutcome = 'new' | 'update' | 'fix' | 'skip'
+
+export type ImportRowReasonCode =
+  | 'empty_row'
+  | 'first_name_required'
+  | 'last_name_required'
+  | 'birth_date_invalid'
+  | 'gender_unknown'
+  | 'grade_required'
+  | 'repeated_in_file'
+  | 'already_here'
+  | 'possible_duplicate'
+  | 'create_failed'
+  | 'enrollment_failed'
+  | 'returning_student'
+  | 'returning_needs_year'
+  | 'ambiguous_match'
+  | 'reenroll_failed'
+
+export interface ImportRowReason {
+  code: ImportRowReasonCode
+  field?: string
+  message: string
+  /** The existing record(s) the row matched. */
+  studentIds?: string[]
+  /** For repeated_in_file: the earlier row. */
+  otherRow?: number
+}
+
+export interface ImportRowResult {
+  /** 1-based data row of the `students` array sent. */
+  row: number
+  outcome: ImportRowOutcome
+  reasons: ImportRowReason[]
+  /** The record written (apply) or matched (skip). */
+  studentId?: string
+}
+
+export interface GenericImportResult {
+  dryRun: boolean
+  imported: number
+  enrolled: number
+  skipped: number
+  errors: Array<{ row: number; field: string; message: string }>
+  rows: ImportRowResult[]
+  counts: Record<ImportRowOutcome, number>
+}
+
+export interface GenericImportJobAck {
+  jobId: string
+  status: 'queued'
+  totalRows: number
+  schoolId: string
+  enrollInAcademicYearId?: string
+}
+
+export type ImportJobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
+
+/** GET /academics/students/import/jobs/:jobId; the list leaves `rowOutcomes` out. */
+export interface GenericImportJob {
+  jobId: string
+  schoolId: string
+  status: ImportJobStatus
+  totalRows: number
+  enrollInAcademicYearId?: string
+  studentsCreated: number
+  studentsEnrolled: number
+  failed: number
+  skipped: number
+  createdAt: string
+  completedAt?: string
+  error?: string
+  rowOutcomes?: ImportRowResult[]
+  /** Messages were shortened or rows left out to fit the job record. */
+  rowOutcomesTruncated?: boolean
+}
+
+export interface GenericImportJobList {
+  items: GenericImportJob[]
+  nextCursor?: string
+}
+
+export type ImportMappingField = 'firstName' | 'lastName' | 'fullName' | 'dateOfBirth' | 'gender' | 'gradeLevel' | 'reportingId' | 'guardianName' | 'guardianPhone' | 'guardianEmail'
+
+/** PUT /academics/schools/:schoolId/import-mappings/:source — the file header each field reads from. */
+export interface SaveImportMappingBody {
+  label?: string
+  columns: Partial<Record<ImportMappingField, string>>
+}
+
+export interface ImportMapping {
+  source: string
+  label?: string
+  columns: Partial<Record<ImportMappingField, string>>
+  updatedBy: string
+  updatedAt: string
+}
+
+export interface ImportMappingList {
+  items: ImportMapping[]
+}
+
+// ---------------------------------------------------------------------------
+// Families: search, dismissed sibling suggestions (family.schema)
+// ---------------------------------------------------------------------------
+
+export type FamilySearchMatch = 'guardian_phone' | 'guardian_name' | 'child_name' | 'student_number' | 'family_name'
+
+/** A family group with every child in it, or a matched child in no family (`family: null`); guardians as the directory gives them. */
+export interface FamilySearchItem {
+  family: FamilyResponseDto | null
+  children: Array<{ studentId: string; firstName: string; lastName: string; studentNumber?: string; gradeLevel?: string; status: string }>
+  guardians: GuardianDirectoryItemDto[]
+  matchedOn: FamilySearchMatch[]
+}
+
+export interface FamilySearchPage {
+  items: FamilySearchItem[]
+  lastEvaluatedKey?: string
+  hasMore: boolean
+  total: number
+}
+
+/** At most this many students in one "not a family". */
+export const SIBLING_DISMISSAL_MAX_STUDENTS = 10
+
+export interface SiblingDismissal {
+  /** The sorted student ids joined by commas: the Families tab's suggestion key. */
+  key: string
+  studentIds: string[]
+  dismissedBy: string
+  dismissedAt: string
+}
+
+export interface SiblingDismissalList {
+  items: SiblingDismissal[]
+  total: number
+}
+
+// ---------------------------------------------------------------------------
+// Shared contacts (shared-contact.schema): one guardian linked across siblings
+// ---------------------------------------------------------------------------
+
+export interface SharedContactMember {
+  studentId: string
+  guardianId: string
+}
+
+export interface SharedContact {
+  contactUniqueId: string
+  schoolId: string
+  firstName: string
+  lastName: string
+  members: Array<SharedContactMember & { relationship: string; studentFirstName: string; studentLastName: string }>
+  /** Guardian rows this call wrote. */
+  updated: number
+}
+
+// ---------------------------------------------------------------------------
+// Grading policy writes: 0.105.1 reads schemeType and divisions but its create
+// and update schemas leave them out
+// ---------------------------------------------------------------------------
+
+export interface GradingPolicySchemeFields {
+  schemeType?: GradingSchemeType
+  /** Bands by aggregate percent, highest first; below the lowest band fails. */
+  divisions?: DivisionBand[]
+}
+
+// ---------------------------------------------------------------------------
+// Grades: reopen a classroom's finalized term, edit or delete an assessment
+// ---------------------------------------------------------------------------
+
+export interface BulkUnfinalizeBody {
+  sectionId: string
+  termId: string
+  schoolId: string
+  /** Kept on each grade's audit row; at most 500 characters. */
+  reason?: string
+}
+
+export interface BulkUnfinalizeResult {
+  unfinalized: number
+  notFinal: number
+  errors: Array<{ studentId: string; courseId: string; error: string }>
+}
+
+/** The classroom term an assessment column belongs to. */
+export interface AssessmentRef {
+  schoolId: string
+  sectionId: string
+  courseId: string
+  termId: string
+}
+
+/** At least one of the name, points or due date; `dueDate: null` clears it. */
+export interface UpdateAssessmentBody extends AssessmentRef {
+  assignmentName?: string
+  possiblePoints?: number
+  dueDate?: string | null
+}
+
+export interface AssessmentChangeResult {
+  assignmentId: string
+  /** Grades renamed, repointed, or with the assessment removed. */
+  changed: number
+  errors: Array<{ studentId: string; error: string }>
+}
+
+// ---------------------------------------------------------------------------
+// Chronic absence (GET /academics/attendance/chronic)
+// ---------------------------------------------------------------------------
+
+export interface ChronicAbsenceStudent {
+  studentId: string
+  studentName: string
+  gradeLevel?: string
+  attendanceRate: number
+  recordedDays: number
+  absentDays: number
+}
+
+/** Worst first. `total` counts every chronic student; students under `minimumRecordedDays` count only in `tooNewCount`. */
+export interface ChronicAbsencePage {
+  items: ChronicAbsenceStudent[]
+  total: number
+  tooNewCount: number
+  chronicThresholdPct: number
+  minimumRecordedDays: number
+  hasMore: boolean
+  lastEvaluatedKey?: string
+  partial?: true
 }

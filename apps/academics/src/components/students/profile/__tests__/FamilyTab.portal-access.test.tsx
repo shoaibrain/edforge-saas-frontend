@@ -1,11 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
- * FamilyTab — Grant Portal Access visibility (#373 F3).
+ * FamilyTab — portal link status and the one action that links or repairs it.
  *
- * The control used to be gated on `!hasPortalAccess`, so it disappeared for
- * exactly the guardians whose portal link was broken (flag true, user link
- * destroyed). These tests pin the widened condition: the control follows
- * `email` + the handler, never the advisory flag.
+ * The badge reads the server's `linkStatus`, never `hasPortalAccess` (which
+ * can read true while the account link is gone). The action follows the
+ * status: none for linked or invited guardians, "Give portal access" when no
+ * link was ever asked for, "Repair link" when it is missing, "Try again" when
+ * it failed; and only with an email to link from.
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
@@ -33,7 +34,6 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
 type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]
 
-const GRANT_LABEL = 'actions.grantPortalAccess'
 
 function makeGuardian(overrides: Partial<Guardian> = {}): Guardian {
   return {
@@ -60,95 +60,59 @@ function makeStudent(guardians: Guardian[]): StudentProfileResponseDto {
   } as unknown as StudentProfileResponseDto
 }
 
-/** The row's action bar only exists once the row is expanded. */
-function expandFirstRow() {
-  fireEvent.click(screen.getByLabelText('Expand'))
-}
-
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
 
-describe('FamilyTab — Grant Portal Access control visibility', () => {
-  it('renders the control for a guardian whose hasPortalAccess is already true', () => {
-    const onGrantPortalAccess = vi.fn()
-    render(
-      <FamilyTab
-        student={makeStudent([makeGuardian({ hasPortalAccess: true })])}
-        onGrantPortalAccess={onGrantPortalAccess}
-        canEdit
-      />,
-    )
-    expandFirstRow()
-
-    expect(screen.getByText(GRANT_LABEL)).toBeInTheDocument()
+describe('FamilyTab — portal link status and repair', () => {
+  it('shows the link status, not hasPortalAccess, and offers nothing for a linked guardian', () => {
+    render(<FamilyTab student={makeStudent([makeGuardian({ hasPortalAccess: true, linkStatus: 'linked' })])} onRepairLink={vi.fn()} canEdit />)
+    expect(screen.getByText('guardian.link.linked')).toBeInTheDocument()
+    expect(screen.queryByText('guardian.portalAccess')).toBeNull()
+    expect(screen.queryByRole('button', { name: /guardian\.repair/ })).toBeNull()
   })
 
-  it('still renders the control for a guardian whose hasPortalAccess is false', () => {
-    render(
-      <FamilyTab
-        student={makeStudent([makeGuardian({ hasPortalAccess: false })])}
-        onGrantPortalAccess={vi.fn()}
-        canEdit
-      />,
-    )
-    expandFirstRow()
-
-    expect(screen.getByText(GRANT_LABEL)).toBeInTheDocument()
+  it('offers nothing while the invitation is out', () => {
+    render(<FamilyTab student={makeStudent([makeGuardian({ linkStatus: 'invited' })])} onRepairLink={vi.fn()} canEdit />)
+    expect(screen.getByText('guardian.link.invited')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /guardian\.repair/ })).toBeNull()
   })
 
-  it('invokes the handler with the guardian when the control is clicked in the flag-true state', () => {
-    const onGrantPortalAccess = vi.fn()
-    const guardian = makeGuardian({ hasPortalAccess: true })
-    render(
-      <FamilyTab
-        student={makeStudent([guardian])}
-        onGrantPortalAccess={onGrantPortalAccess}
-        canEdit
-      />,
-    )
-    expandFirstRow()
-    fireEvent.click(screen.getByText(GRANT_LABEL))
-
-    expect(onGrantPortalAccess).toHaveBeenCalledTimes(1)
-    expect(onGrantPortalAccess).toHaveBeenCalledWith(
-      expect.objectContaining({ guardianId: 'g-1', hasPortalAccess: true }),
-    )
+  it('repairs a missing link with the guardian', () => {
+    const onRepairLink = vi.fn()
+    render(<FamilyTab student={makeStudent([makeGuardian({ hasPortalAccess: true, linkStatus: 'missing' })])} onRepairLink={onRepairLink} canEdit />)
+    expect(screen.getByText('guardian.link.missing')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'guardian.repair.repair' }))
+    expect(onRepairLink).toHaveBeenCalledWith(expect.objectContaining({ guardianId: 'g-1' }))
   })
 
-  it('hides the control when the guardian has no email address', () => {
-    render(
-      <FamilyTab
-        student={makeStudent([makeGuardian({ hasPortalAccess: true, email: undefined })])}
-        onGrantPortalAccess={vi.fn()}
-        canEdit
-      />,
-    )
-    expandFirstRow()
-
-    expect(screen.queryByText(GRANT_LABEL)).toBeNull()
+  it('says why a link failed and offers to try again', () => {
+    render(<FamilyTab student={makeStudent([makeGuardian({ linkStatus: 'failed', linkFailureCode: 'ACCOUNT_DISABLED' })])} onRepairLink={vi.fn()} canEdit />)
+    expect(screen.getByText('guardian.link.failed')).toBeInTheDocument()
+    expect(screen.getByText('guardian.linkFailure.ACCOUNT_DISABLED')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'guardian.repair.retry' })).toBeInTheDocument()
   })
 
-  it('hides the control when no grant handler is supplied (read-only viewer)', () => {
-    render(
-      <FamilyTab student={makeStudent([makeGuardian({ hasPortalAccess: true })])} canEdit />,
-    )
-    expandFirstRow()
-
-    expect(screen.queryByText(GRANT_LABEL)).toBeNull()
+  it('offers portal access to a guardian who never had a link', () => {
+    render(<FamilyTab student={makeStudent([makeGuardian()])} onRepairLink={vi.fn()} canEdit />)
+    expect(screen.queryByText(/guardian\.link\./)).toBeNull()
+    expect(screen.getByRole('button', { name: 'guardian.repair.give' })).toBeInTheDocument()
   })
 
-  it('hides the control when the operator cannot edit', () => {
-    render(
-      <FamilyTab
-        student={makeStudent([makeGuardian({ hasPortalAccess: true })])}
-        onGrantPortalAccess={vi.fn()}
-        canEdit={false}
-      />,
-    )
-    expandFirstRow()
+  it('disables the action while that guardian is being repaired', () => {
+    render(<FamilyTab student={makeStudent([makeGuardian({ linkStatus: 'missing' })])} onRepairLink={vi.fn()} repairingId="g-1" canEdit />)
+    expect(screen.getByRole('button', { name: 'guardian.repair.repair' })).toBeDisabled()
+  })
 
-    expect(screen.queryByText(GRANT_LABEL)).toBeNull()
+  it('offers nothing without an email, without a handler, or to a reader who cannot edit', () => {
+    const { unmount } = render(<FamilyTab student={makeStudent([makeGuardian({ linkStatus: 'missing', email: undefined })])} onRepairLink={vi.fn()} canEdit />)
+    expect(screen.queryByRole('button', { name: /guardian\.repair/ })).toBeNull()
+    unmount()
+    const second = render(<FamilyTab student={makeStudent([makeGuardian({ linkStatus: 'missing' })])} canEdit />)
+    expect(screen.queryByRole('button', { name: /guardian\.repair/ })).toBeNull()
+    second.unmount()
+    render(<FamilyTab student={makeStudent([makeGuardian({ linkStatus: 'missing' })])} onRepairLink={vi.fn()} canEdit={false} />)
+    expect(screen.queryByRole('button', { name: /guardian\.repair/ })).toBeNull()
   })
 })

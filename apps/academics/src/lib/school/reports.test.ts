@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { censusCheck, classListCsv, guardianContactsCsv, latestReturn, movementsBetween, movementsCsv, submissions, yearDigits, type SnapshotLike } from './reports'
+import { censusCheck, classListCsv, daysBetween, guardianContactsCsv, latestReturn, movementHow, movementsCsv, submissions, yearDigits, type SnapshotLike } from './reports'
+import type { StudentMovement } from '../../types/wave1'
 import type { StudentLike } from './students'
 
 const snap = (id: string, templateId: string, year: string, status: SnapshotLike['status'], createdAt: string, extra: Partial<SnapshotLike> = {}): SnapshotLike => ({ snapshotId: id, templateId, academicYearBs: year, status, createdAt, ...extra })
@@ -82,14 +83,28 @@ describe('everyday lists', () => {
     expect(csv.split('\n').slice(1)).toEqual(['Grade 4,Kiran Thapa,Sita Thapa,mother,,Primary,Yes', 'Grade 4,Kiran Thapa,Ram Thapa,father,9841000007,,Yes'])
     expect(withoutPhone).toBe(1)
   })
-  it('lists joins and leavings between two dates', () => {
-    const enr = [
-      { enrollmentId: 'e1', studentId: '1', studentName: 'Asha Rai', gradeLevel: '10', status: 'enrolled', enrollmentType: 'transfer', entryDate: '2026-05-07' },
-      { enrollmentId: 'e2', studentId: '5', studentName: 'Old Leaver', gradeLevel: '5', status: 'withdrawn', entryDate: '2026-04-14', exitWithdrawDate: '2026-08-01', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
-      { enrollmentId: 'e3', studentId: '6', studentName: 'Ram', gradeLevel: '5', status: 'withdrawn', exitWithdrawDate: '2026-12-01', exitWithdrawTypeDescriptor: 'No show' },
+  it('says how each server movement joined or left, and writes the joined-and-left list', () => {
+    const base = { academicYearId: 'y83', enrollmentId: 'e', studentId: '1' }
+    const moves: StudentMovement[] = [
+      { ...base, kind: 'entry', date: '2026-05-07', studentName: 'Asha Rai', gradeLevel: '10', enrollmentType: 'transfer' },
+      { ...base, kind: 'exit', date: '2026-08-01', studentName: 'Old Leaver', gradeLevel: '5', exitStatus: 'withdrawn', exitWithdrawTypeDescriptor: 'uri://ed-fi.org/ExitWithdrawTypeDescriptor#Migrated' },
+      { ...base, kind: 'exit', date: '2026-08-02', studentName: 'Ram', gradeLevel: '5', exitStatus: 'withdrawn', exitWithdrawTypeDescriptor: 'No show' },
+      { ...base, kind: 'exit', date: '2026-08-03', studentName: 'Sita', gradeLevel: '5', exitStatus: 'transferred' },
+      { ...base, kind: 'entry', date: '2026-08-04', studentName: 'Hari', gradeLevel: '2' },
     ]
-    const rows = movementsBetween(enr, '2026-05-01', '2026-11-18')
-    expect(rows.map((m) => [m.date, m.kind, m.name, m.how])).toEqual([['2026-05-07', 'joined', 'Asha Rai', 'transfer_in'], ['2026-08-01', 'left', 'Old Leaver', 'moved']])
-    expect(movementsCsv(rows, { headers: ['Date', 'Student', 'Grade', 'Movement', 'How'], kind: (k) => k, grade, how: (m) => m.how, date: (d) => d }).split('\n')[2]).toBe('2026-08-01,Old Leaver,Grade 5,left,moved')
+    expect(moves.map(movementHow)).toEqual([
+      { kind: 'joined', how: 'transfer_in' },
+      { kind: 'left', how: 'moved' },
+      { kind: 'left', how: 'noshow' },
+      { kind: 'left', how: 'transferred' },
+      { kind: 'joined', how: 'new' },
+    ])
+    const rows = movementsCsv(moves, { headers: ['Date', 'Student', 'Grade', 'Movement', 'How'], kind: (k) => k, grade, how: (m) => m.how, date: (d) => d }).split('\n')
+    expect(rows[1]).toBe('2026-05-07,Asha Rai,Grade 10,joined,transfer_in')
+    expect(rows[2]).toBe('2026-08-01,Old Leaver,Grade 5,left,moved')
+  })
+  it('counts the days between two dates', () => {
+    expect(daysBetween('2026-04-14', '2027-04-13')).toBe(364)
+    expect(daysBetween('2026-05-02', '2026-05-01')).toBe(-1)
   })
 })

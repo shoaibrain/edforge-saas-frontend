@@ -11,7 +11,7 @@
  * Sprint 2 - Ticket 2.9: Assemble Student Profile Page
  */
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { useResourcePermissions } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { Button, Tabs, type TabItem } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { useStudentProfile, useStudentProfileActions, useGrantPortalAccess } from '../../hooks'
+import { useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { NotFound, PermissionDenied } from '../../components/common'
 import {
@@ -45,6 +45,10 @@ import { EditStudentModal } from '../../components/students/EditStudentModal'
 import { AddToSectionModal } from '../../components/students/profile/AddToSectionModal'
 import { AddGuardianModal } from '../../components/students/profile/AddGuardianModal'
 import { EditGuardianModal } from '../../components/students/profile/EditGuardianModal'
+import { HistoricalRecordBanner } from '../../components/students/profile/HistoricalRecordBanner'
+import { useGuardianLinkRepair } from '../../components/students/profile/useGuardianLinkRepair'
+import { GiveLoginDialog } from '../../components/students/GiveLoginDialog'
+import type { StudentProfileWave1 } from '../../types/wave1'
 
 // ============================================================================
 // CONSTANTS
@@ -162,10 +166,15 @@ export function StudentProfilePage() {
 
   // Actions hook — must be called before any conditional returns (Rules of Hooks)
   const actions = useStudentProfileActions()
-  const grantPortalAccess = useGrantPortalAccess()
+  const linkRepair = useGuardianLinkRepair(studentId, schoolId)
+  const [givingLogin, setGivingLogin] = useState(false)
 
   // Validate UUID format
   const isValidId = isValidUUID(studentId)
+
+  // A school the student left reads only who they were and their years there.
+  const atSchool = useStudentAtSchool(studentId, schoolId, isValidId)
+  const historical = atSchool.data && 'historical' in atSchool.data ? atSchool.data : null
 
   // Fetch student profile — pass schoolId to avoid "School context required" 403
   const {
@@ -188,6 +197,18 @@ export function StudentProfilePage() {
   // Loading state
   if (isLoading) {
     return <ProfileLoadingState />
+  }
+
+  // The profile is closed to this school, but its record of the student stays readable.
+  if (isError && historical) {
+    return (
+      <div className="min-h-full">
+        <div className="max-w-full mx-auto px-6 py-6 flex flex-col gap-4">
+          <h1 className="text-2xl font-bold tracking-tight text-[rgb(var(--text-primary))]">{historical.fullName}</h1>
+          <HistoricalRecordBanner record={historical} />
+        </div>
+      </div>
+    )
   }
 
   // Error state
@@ -222,13 +243,15 @@ export function StudentProfilePage() {
     <div className="min-h-full">
       <div className="max-w-full mx-auto px-6 py-6 space-y-0">
         {/* Profile Header */}
-        <div className="pb-6">
+        <div className="pb-6 flex flex-col gap-4">
           <ProfileHeader
-            student={student}
+            student={student as StudentProfileWave1}
             onEdit={canEdit ? actions.openEdit : undefined}
             onEnroll={canEdit ? actions.openEnroll : undefined}
+            onGiveLogin={canEdit && schoolId && (student as StudentProfileWave1).hasLogin === false ? () => setGivingLogin(true) : undefined}
             canEdit={canEdit}
           />
+          {historical && <HistoricalRecordBanner record={historical} />}
         </div>
 
         {/* Tabs — shared @edforge/ui primitive (house standard, accessible) */}
@@ -281,23 +304,8 @@ export function StudentProfilePage() {
                   schoolId={schoolId || undefined}
                   onAddGuardian={canEdit ? actions.openAddGuardian : undefined}
                   onEditGuardian={canEdit ? actions.openEditGuardian : undefined}
-                  onGrantPortalAccess={
-                    canEdit
-                      ? (guardian) => {
-                          if (!guardian.email || !schoolId) return
-                          grantPortalAccess.mutate({
-                            email: guardian.email,
-                            firstName: guardian.firstName,
-                            lastName: guardian.lastName,
-                            phone: guardian.phone,
-                            schoolId,
-                            studentId: student.studentId,
-                            guardianId: guardian.guardianId,
-                          })
-                        }
-                      : undefined
-                  }
-                  isGrantingAccess={grantPortalAccess.isPending}
+                  onRepairLink={canEdit && schoolId ? linkRepair.repair : undefined}
+                  repairingId={linkRepair.repairingId}
                   canEdit={canEdit}
                 />
               )}
@@ -338,6 +346,16 @@ export function StudentProfilePage() {
             student={student}
             guardianId={actions.editGuardianId}
           />
+          {givingLogin && schoolId && (
+            <GiveLoginDialog
+              studentId={student.studentId}
+              name={student.fullName}
+              email={student.contactInfo?.email}
+              schoolId={schoolId}
+              t={t}
+              onClose={() => setGivingLogin(false)}
+            />
+          )}
         </>
       )}
     </div>

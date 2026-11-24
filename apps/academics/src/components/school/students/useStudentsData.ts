@@ -1,25 +1,29 @@
 /**
- * Everything the Students tabs show, from endpoints that exist today: every
- * student in the school (all pages, every status) with the server's count of
- * them, 30-day attendance for the active ones (50 a call), the low-attendance
- * total, today's marks, how many of this year's classrooms each student is in,
- * and family links when families are on. Checks always cover the whole roster.
+ * Everything the Students tabs show: every student in the school (all pages,
+ * every status, in the server's name order) with the server's count of them,
+ * 30-day attendance for the active ones (50 a call), the low-attendance total,
+ * today's marks, how many of this year's classrooms each student is in, family
+ * links when families are on, and the server's duplicate candidates for those
+ * who may add students. Checks always cover the whole roster.
  *
- * The list sends no guardian phones (shoaibrain/edforge#1257), so the phone
- * check stays unknown until it does.
+ * The list carries `hasPhone` for each guardian instead of the phone, which is
+ * what the no-phone check reads.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
+import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
-import { flattenStudentPages, getTotalFromPages, useStudents } from '../../../hooks/useStudents'
+import { flattenStudentPages, getTotalFromPages, useDuplicateCandidates, useStudents } from '../../../hooks/useStudents'
 import { useAllSchoolSections, useBulkSectionRosters } from '../../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { familyKeys, useFamilies } from '../../../hooks/useFamily'
 import { getAttendanceAlertSummary, getFamilyMembers } from '../../../services/academics.service'
 import { addDays } from '../../../lib/progress'
-import { duplicateMatches, statusGroup, studentChecks, type DuplicateMatch, type FamilyRef, type StudentCheck } from '../../../lib/school/students'
+import { duplicateIndex, statusGroup, studentChecks, type DuplicateMatch, type FamilyRef, type StudentCheck } from '../../../lib/school/students'
+import { duplicatePairs, type DuplicatePair } from '../../../lib/school/merge'
 import { useStudentRates } from '../gradebook/useStudentRates'
 import { schoolToday } from '@edforge/date-utils'
 
@@ -50,13 +54,18 @@ export interface StudentsData {
   total: number | null
   today: string
   yearId: string | null
-  yearName: string | null
+  /** The year as captions show it ("2083"), not its generated name. */
+  yearLabel: string | null
   rates: ReadonlyMap<string, number>
   classrooms: ReadonlyMap<string, number> | null
   /** This year's classrooms by student, and every classroom of the year, by title. */
   classroomsOf: ReadonlyMap<string, ClassroomRef[]>
   sections: ClassroomRef[]
   duplicates: ReadonlyMap<string, DuplicateMatch>
+  /** The server's candidate pairs to review; empty for a reader who can't add students. */
+  duplicatePairs: DuplicatePair[]
+  duplicatesFailed: boolean
+  retryDuplicates: () => void
   familyOf: ReadonlyMap<string, FamilyRef>
   /** Linked families with their primary contact and member student IDs (empty when families are off). */
   families: FamilyEntry[]
@@ -65,7 +74,7 @@ export interface StudentsData {
   /** Students under the threshold over 30 days, from the server's total (alerts list is capped). */
   lowAttendanceTotal: number | null
   todayMarks: TodayMarks | null
-  loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean }
+  loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean; duplicates: boolean }
 }
 
 export function useStudentsData(schoolId: string): StudentsData {
@@ -73,7 +82,7 @@ export function useStudentsData(schoolId: string): StudentsData {
   const today = schoolToday(regional?.timezone)
   const from = addDays(today, -30)
 
-  const roster = useStudents({ schoolId, limit: 200 })
+  const roster = useStudents({ schoolId, limit: 200, sort: 'name' })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
@@ -83,6 +92,7 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   const { data: year } = useCurrentAcademicYear(schoolId)
   const yearId = year?.yearId ?? null
+  const yearLabel = useYearLabel()(year) || null
 
   const activeIds = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active').map((s) => s.studentId), [students])
   const { rates, isLoading: ratesLoading } = useStudentRates(schoolId, activeIds, from, today, !rosterLoading)
@@ -158,7 +168,10 @@ export function useStudentsData(schoolId: string): StudentsData {
     return map
   }, [familyEntries])
 
-  const duplicates = useMemo(() => duplicateMatches(students), [students])
+  const canAdd = !!useResourcePermissions('students').create
+  const candidates = useDuplicateCandidates(schoolId, canAdd)
+  const duplicates = useMemo(() => duplicateIndex(candidates.groups), [candidates.groups])
+  const pairs = useMemo(() => duplicatePairs(candidates.groups), [candidates.groups])
   const checksOf = useMemo(() => {
     const cache = new Map<string, StudentCheck[]>()
     return (s: StudentResponseDto) => {
@@ -176,18 +189,21 @@ export function useStudentsData(schoolId: string): StudentsData {
     total: getTotalFromPages(roster.data) ?? null,
     today,
     yearId,
-    yearName: year?.name ?? null,
+    yearLabel,
     rates,
     classrooms,
     classroomsOf,
     sections: sectionRefs,
     duplicates,
+    duplicatePairs: pairs,
+    duplicatesFailed: canAdd && candidates.isError,
+    retryDuplicates: () => void candidates.refetch(),
     familyOf,
     families: familyEntries,
     familiesOn,
     checksOf,
     lowAttendanceTotal: alerts.data?.total ?? null,
     todayMarks,
-    loading: { roster: rosterLoading, rates: ratesLoading, classrooms: classrooms === null && !!yearId, families: families.isLoading || members.some((m) => m.isLoading) },
+    loading: { roster: rosterLoading, rates: ratesLoading, classrooms: classrooms === null && !!yearId, families: families.isLoading || members.some((m) => m.isLoading), duplicates: canAdd && candidates.isLoading },
   }
 }

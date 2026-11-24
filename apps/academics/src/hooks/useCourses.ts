@@ -22,12 +22,11 @@ import {
   updateCourse,
   deleteCourse,
   parseApiError,
-  type CourseFilterDto,
   type CourseResponseDto,
   type CourseListResponseDto,
   type CreateCourseDto,
 } from '../services/academics.service'
-import type { UpdateCourseBody } from '../types/wave1'
+import type { CourseListFilter, CourseWave1, UpdateCourseBody } from '../types/wave1'
 import { courseRefusalText } from '../lib/course-rule-messages'
 
 const translate = (key: string, values?: Record<string, unknown>) => String(i18n.t(`academics:${key}`, values))
@@ -39,7 +38,7 @@ const translate = (key: string, values?: Record<string, unknown>) => String(i18n
 export const courseKeys = {
   all: ['courses'] as const,
   lists: () => [...courseKeys.all, 'list'] as const,
-  list: (filters: Partial<CourseFilterDto>) => [...courseKeys.lists(), filters] as const,
+  list: (filters: Partial<CourseListFilter>) => [...courseKeys.lists(), filters] as const,
   details: () => [...courseKeys.all, 'detail'] as const,
   detail: (id: string) => [...courseKeys.details(), id] as const,
 }
@@ -50,7 +49,7 @@ export const courseKeys = {
 
 interface UseCoursesOptions {
   schoolId: string
-  filters?: Omit<CourseFilterDto, 'schoolId'>
+  filters?: Omit<CourseListFilter, 'schoolId'>
   limit?: number
   enabled?: boolean
 }
@@ -86,12 +85,17 @@ export function useCourses({
 }
 
 /**
- * Every course in the school, loading page after page, with the server's count
- * of them (`total`, undefined when the server could not count).
+ * Every course in the school matching `filters` (archived ones are left out
+ * unless asked for), loading page after page, with the server's count of them
+ * (`total`, undefined when the server could not count).
  */
-export function useAllSchoolCourses(schoolId: string): { courses: CourseResponseDto[]; total: number | undefined; isLoading: boolean } {
-  const query = useCourses({ schoolId, limit: 200 })
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+export function useAllSchoolCourses(
+  schoolId: string,
+  filters: Omit<CourseListFilter, 'schoolId'> = {},
+  enabled = true,
+): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; retry: () => void } {
+  const query = useCourses({ schoolId, filters, limit: 200, enabled })
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
@@ -99,6 +103,8 @@ export function useAllSchoolCourses(schoolId: string): { courses: CourseResponse
     courses: flattenCoursePages(query.data),
     total: getCourseTotalFromPages(query.data),
     isLoading: query.isLoading || !!hasNextPage,
+    isError: query.isError,
+    retry: () => void refetch(),
   }
 }
 
@@ -106,7 +112,7 @@ export function useAllSchoolCourses(schoolId: string): { courses: CourseResponse
  * The server's count of the school's courses matching `filters`: one row is
  * read, and the first page carries the count. Null when the server could not count.
  */
-export function useCourseTotal(schoolId: string, filters: Omit<CourseFilterDto, 'schoolId'> = {}) {
+export function useCourseTotal(schoolId: string, filters: Omit<CourseListFilter, 'schoolId'> = {}) {
   return useQuery<number | null, Error>({
     queryKey: [...courseKeys.lists(), 'total', { schoolId, ...filters }],
     queryFn: async () => (await getCourses({ schoolId, ...filters, limit: 1 })).total ?? null,
@@ -239,6 +245,25 @@ export function useSetCoursesActive() {
       }
       return result
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: courseKeys.lists() }),
+  })
+}
+
+// ============================================================================
+// ARCHIVE / UNARCHIVE
+// ============================================================================
+
+/**
+ * Archives or unarchives one course: PATCH { archived }. The server refuses
+ * while acadCourseArchive is off (COURSE_ARCHIVE_NOT_ENABLED) and archiving a
+ * course with active classrooms (COURSE_HAS_ACTIVE_SECTIONS); the caller words it.
+ */
+export function useSetCourseArchived() {
+  const queryClient = useQueryClient()
+
+  return useMutation<CourseResponseDto, Error, { courseId: string; schoolId: string; archived: boolean }>({
+    mutationFn: ({ courseId, schoolId, archived }) => updateCourse(courseId, schoolId, { archived }),
+    onSuccess: (saved, { courseId }) => queryClient.setQueryData(courseKeys.detail(courseId), saved),
     onSettled: () => queryClient.invalidateQueries({ queryKey: courseKeys.lists() }),
   })
 }

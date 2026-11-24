@@ -8,6 +8,7 @@
  */
 import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
+import type { DuplicateCandidateGroup, StudentMatchReason } from '../../types/wave1'
 
 export interface GuardianLike {
   guardianId?: string
@@ -17,9 +18,9 @@ export interface GuardianLike {
   isPrimary?: boolean
   canPickup?: boolean
   hasPortalAccess?: boolean
-  /** Not on the list payload today (shoaibrain/edforge#1257); present on the full record. */
+  /** On the full record only; the list never carries it. */
   phone?: string | null
-  /** A non-PII marker the list may carry instead of the phone. */
+  /** Whether a phone is on record, which the list carries instead of the phone. */
   hasPhone?: boolean
   /** A custody or no-contact restriction: staff see the contact, other guardians and portals do not. */
   contactRestricted?: boolean
@@ -43,6 +44,13 @@ export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 
   if (g.contactMasked) return 'hidden'
   if (!g.contactRestricted) return null
   return g.email || g.phone || g.alternatePhone ? 'restricted' : 'hidden'
+}
+
+const KNOWN_LINK_FAILURES = new Set(['NO_EMAIL', 'ACCOUNT_DISABLED'])
+
+/** The key under `guardian.linkFailure` for the code a failed portal link carries. */
+export function linkFailureKey(code: string | undefined): string {
+  return code && KNOWN_LINK_FAILURES.has(code) ? code : 'other'
 }
 
 export interface StudentLike {
@@ -135,7 +143,7 @@ function hasPhone(g: GuardianLike): boolean | null {
   return digits(g.phone).length >= 7
 }
 
-/** True when no guardian has a phone; null when the data does not say (phones are not on the list today). */
+/** True when no guardian has a phone; null when the data does not say (a restricted guardian's marker can be left out). */
 export function noGuardianPhone(s: StudentLike): boolean | null {
   const gs = s.guardians ?? []
   if (gs.length === 0) return true
@@ -165,49 +173,29 @@ export function attendanceBand(rate: number | null | undefined): AttendanceBand 
 
 export interface DuplicateMatch {
   otherIds: string[]
-  reason: 'name_birthday' | 'name_guardian'
+  reasons: StudentMatchReason[]
   /** Another of the records has left: likely a returning child, not a second one. */
   readmitted: boolean
 }
 
-function guardianKey(s: StudentLike): string | null {
-  const p = primaryGuardian(s)
-  if (!p) return null
-  const phone = digits(p.phone)
-  return phone.length >= 7 ? `p:${phone}` : `n:${normalizeName(`${p.firstName} ${p.lastName}`)}`
-}
-
 /**
- * Students who may be the same child: same name and birthday, or same name and
- * the same primary guardian (phone when known, else name). Twins share a
+ * Each student in the server's duplicate candidates: the records it may be
+ * the same child as, why, and whether one of those has left. Twins share a
  * birthday and a guardian, so this only ever says "may be".
  */
-export function duplicateMatches(students: readonly StudentLike[]): Map<string, DuplicateMatch> {
-  const byKey = new Map<string, { reason: DuplicateMatch['reason']; ids: StudentLike[] }>()
-  const add = (key: string, reason: DuplicateMatch['reason'], s: StudentLike) => {
-    const e = byKey.get(key) ?? { reason, ids: [] }
-    e.ids.push(s)
-    byKey.set(key, e)
-  }
-  for (const s of students) {
-    const name = normalizeName(`${s.firstName} ${s.lastName}`)
-    if (s.dateOfBirth) add(`b|${name}|${s.dateOfBirth.slice(0, 10)}`, 'name_birthday', s)
-    const gk = guardianKey(s)
-    if (gk) add(`g|${name}|${gk}`, 'name_guardian', s)
-  }
+export function duplicateIndex(groups: readonly DuplicateCandidateGroup[]): Map<string, DuplicateMatch> {
   const out = new Map<string, DuplicateMatch>()
-  for (const { reason, ids } of byKey.values()) {
-    if (ids.length < 2) continue
-    const anyLeft = ids.some((x) => statusGroup(x.status) === 'left')
-    for (const s of ids) {
-      const prev = out.get(s.studentId)
-      const others = ids.filter((x) => x !== s).map((x) => x.studentId)
-      const merged = [...new Set([...(prev?.otherIds ?? []), ...others])]
-      out.set(s.studentId, {
-        otherIds: merged,
-        reason: prev?.reason === 'name_birthday' ? prev.reason : reason,
-        readmitted: (prev?.readmitted ?? false) || (anyLeft && statusGroup(s.status) !== 'left'),
-      })
+  for (const group of groups) {
+    const left = new Map(group.students.map((x) => [x.studentId, statusGroup(x.status) === 'left']))
+    for (const { studentIds: [a, b], reasonCodes } of group.pairs) {
+      for (const [self, other] of [[a, b], [b, a]] as const) {
+        const prev = out.get(self) ?? { otherIds: [], reasons: [], readmitted: false }
+        out.set(self, {
+          otherIds: prev.otherIds.includes(other) ? prev.otherIds : [...prev.otherIds, other],
+          reasons: [...new Set([...prev.reasons, ...reasonCodes])],
+          readmitted: prev.readmitted || (!!left.get(other) && !left.get(self)),
+        })
+      }
     }
   }
   return out
@@ -251,6 +239,8 @@ export function studentChecks(s: StudentLike, ctx: CheckContext): StudentCheck[]
 
 export interface StudentFilter {
   query?: string
+  /** Students the server matched for the query (a guardian's phone): shown too. */
+  queryMatches?: ReadonlySet<string> | null
   grade?: string | null
   status?: StatusFilter
   check?: StudentCheck | null
@@ -281,7 +271,7 @@ export function filterStudents<S extends StudentLike>(
   const status = skip === 'status' ? 'all' : f.status ?? 'active_pending'
   return students.filter((s) => {
     if (!matchesStatus(s.status, status)) return false
-    if (skip !== 'query' && f.query && !matchesQuery(s, f.query)) return false
+    if (skip !== 'query' && f.query && !matchesQuery(s, f.query) && !f.queryMatches?.has(s.studentId)) return false
     if (skip !== 'grade' && f.grade && s.currentGradeLevel !== f.grade) return false
     if (skip !== 'check' && f.check && !checksOf(s).includes(f.check)) return false
     return true
@@ -299,10 +289,6 @@ export function checkCounts<S extends StudentLike>(students: readonly S[], check
 // Grouping
 // ---------------------------------------------------------------------------
 
-function byName(a: StudentLike, b: StudentLike): number {
-  return a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName) || (a.studentNumber ?? '').localeCompare(b.studentNumber ?? '')
-}
-
 export interface StudentGroup<S extends StudentLike> {
   key: string
   kind: 'grade' | 'family' | 'none'
@@ -310,10 +296,10 @@ export interface StudentGroup<S extends StudentLike> {
   students: S[]
 }
 
-/** Grades in school order (PG, NUR … 12), students by family name inside each. */
+/** Grades in school order (PG, NUR … 12); students keep the order they came in (the server sorts by name). */
 export function groupByGrade<S extends StudentLike>(students: readonly S[]): StudentGroup<S>[] {
   const grades = sortGradeCodes(students.map((s) => s.currentGradeLevel))
-  return grades.map((g) => ({ key: g, kind: 'grade' as const, label: g, students: students.filter((s) => s.currentGradeLevel === g).sort(byName) }))
+  return grades.map((g) => ({ key: g, kind: 'grade' as const, label: g, students: students.filter((s) => s.currentGradeLevel === g) }))
 }
 
 export interface FamilyRef {
@@ -321,7 +307,7 @@ export interface FamilyRef {
   name: string
 }
 
-/** Linked families by name, then everyone not linked to a family. Never grouped by surname. */
+/** Linked families by name, then everyone not linked to a family; students keep the order they came in. Never grouped by surname. */
 export function groupByFamily<S extends StudentLike>(students: readonly S[], familyOf: ReadonlyMap<string, FamilyRef>): StudentGroup<S>[] {
   const fams = new Map<string, { name: string; students: S[] }>()
   const loose: S[] = []
@@ -334,8 +320,8 @@ export function groupByFamily<S extends StudentLike>(students: readonly S[], fam
   }
   const groups: StudentGroup<S>[] = [...fams.entries()]
     .sort((a, b) => a[1].name.localeCompare(b[1].name))
-    .map(([id, e]) => ({ key: id, kind: 'family' as const, label: e.name, students: e.students.sort(byName) }))
-  if (loose.length) groups.push({ key: 'none', kind: 'family', label: null, students: loose.sort(byName) })
+    .map(([id, e]) => ({ key: id, kind: 'family' as const, label: e.name, students: e.students }))
+  if (loose.length) groups.push({ key: 'none', kind: 'family', label: null, students: loose })
   return groups
 }
 

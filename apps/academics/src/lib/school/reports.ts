@@ -2,12 +2,14 @@
  * Student reports rules: the newest version of each official return, what the
  * census would count that it should not (test records enrolled this year),
  * this year's submissions, and the everyday lists the office prints (class
- * lists, guardian contacts, joined and left between two dates). Pure, so the
- * page and tests share one implementation.
+ * lists, guardian contacts with the directory's phones, joined and left
+ * between two dates). Pure, so the page and tests share one implementation.
  */
 import { csvCell } from '@edforge/ui/csv'
+import type { GuardianDirectoryItemDto } from '@aibrains/shared-types'
 import { sortGradeCodes } from '../../schemas/course.form'
-import { exitReason, joinedAs, stageOf, type EnrollmentLike } from './enrollments'
+import type { StudentMovement } from '../../types/wave1'
+import { exitReason, isNoShow, joinedAs, type ExitReason, type Joined } from './enrollments'
 import { looksLikeTest, statusGroup, type StudentLike } from './students'
 
 export type ReturnStatus = 'generating' | 'generated' | 'submitted' | 'verified' | 'failed'
@@ -104,20 +106,33 @@ export interface ContactLabels {
   restricted: string
 }
 
+const phoneKey = (studentId: string, guardianId: string) => `${studentId}|${guardianId}`
+
+/** Each guardian row's phone from the guardian directory, by student and guardian row; masked contacts are left out. */
+export function directoryPhones(items: readonly GuardianDirectoryItemDto[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const g of items) {
+    if (g.contactMasked || !g.phone) continue
+    for (const s of g.students) if (s.guardianId) out.set(phoneKey(s.studentId, s.guardianId), g.phone)
+  }
+  return out
+}
+
 /**
  * One row per guardian of each current student, by grade. A phone comes only
- * from that guardian's own record: never from another contact matched by
- * name, which could put a restricted or masked guardian's number on the list.
- * Restricted guardians are flagged.
+ * from that guardian's own record (or the directory's entry for that same
+ * guardian row): never from another contact matched by name, which could put
+ * a restricted or masked guardian's number on the list. Restricted guardians
+ * are flagged.
  */
-export function guardianContactsCsv(students: readonly StudentLike[], labels: ContactLabels): { csv: string; withoutPhone: number } {
+export function guardianContactsCsv(students: readonly StudentLike[], labels: ContactLabels, phones: ReadonlyMap<string, string> = new Map()): { csv: string; withoutPhone: number } {
   const rows: string[][] = [[...labels.headers]]
   let withoutPhone = 0
   for (const s of byGradeThenName(current(students))) {
     const guardians = s.guardians ?? []
     if (guardians.length === 0) rows.push([labels.grade(s.currentGradeLevel), `${s.firstName} ${s.lastName}`, '', '', '', '', ''])
     for (const g of guardians) {
-      const phone = g.phone ?? ''
+      const phone = g.phone ?? (g.guardianId ? phones.get(phoneKey(s.studentId, g.guardianId)) : undefined) ?? ''
       if (!phone) withoutPhone++
       rows.push([
         labels.grade(s.currentGradeLevel),
@@ -133,29 +148,26 @@ export function guardianContactsCsv(students: readonly StudentLike[], labels: Co
   return { csv: csv(rows), withoutPhone }
 }
 
-export interface Movement {
-  date: string
-  kind: 'joined' | 'left'
-  studentId: string
-  name: string
-  grade: string
-  how: string
+export type MovementHow = { kind: 'joined'; how: Joined } | { kind: 'left'; how: ExitReason | 'noshow' }
+
+/** How a student joined, or why they left (a no-show, an exit reason, else other), from the server's movement. */
+export function movementHow(m: StudentMovement): MovementHow {
+  if (m.kind === 'entry') return { kind: 'joined', how: joinedAs({ ...m, status: 'enrolled' }) }
+  const exit = { ...m, status: m.exitStatus ?? 'withdrawn' }
+  return { kind: 'left', how: isNoShow(exit) ? 'noshow' : exitReason(exit) ?? 'other' }
 }
 
-/** Joins (entry date) and leavings (exit date) between two dates, inclusive, oldest first. */
-export function movementsBetween(enrollments: readonly EnrollmentLike[], from: string, to: string): Movement[] {
-  const out: Movement[] = []
-  const inRange = (d: string | undefined) => !!d && d.slice(0, 10) >= from && d.slice(0, 10) <= to
-  for (const e of enrollments) {
-    const entry = e.entryDate ?? e.enrollmentDate
-    if (inRange(entry)) out.push({ date: (entry as string).slice(0, 10), kind: 'joined', studentId: e.studentId, name: e.studentName ?? '', grade: e.gradeLevel, how: joinedAs(e) })
-    const st = stageOf(e)
-    const exit = e.exitWithdrawDate ?? e.withdrawalDate
-    if ((st === 'left' || st === 'noshow') && inRange(exit)) out.push({ date: (exit as string).slice(0, 10), kind: 'left', studentId: e.studentId, name: e.studentName ?? '', grade: e.gradeLevel, how: st === 'noshow' ? 'noshow' : exitReason(e) ?? 'other' })
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+export function movementsCsv(rows: readonly StudentMovement[], labels: { headers: readonly [string, string, string, string, string]; kind: (k: MovementHow['kind']) => string; grade: (g: string) => string; how: (m: MovementHow) => string; date: (d: string) => string }): string {
+  return csv([
+    [...labels.headers],
+    ...rows.map((m) => {
+      const how = movementHow(m)
+      return [labels.date(m.date), m.studentName ?? '', labels.grade(m.gradeLevel), labels.kind(how.kind), labels.how(how)]
+    }),
+  ])
 }
 
-export function movementsCsv(rows: readonly Movement[], labels: { headers: readonly [string, string, string, string, string]; kind: (k: Movement['kind']) => string; grade: (g: string) => string; how: (m: Movement) => string; date: (d: string) => string }): string {
-  return csv([[...labels.headers], ...rows.map((m) => [labels.date(m.date), m.name, labels.grade(m.grade), labels.kind(m.kind), labels.how(m)])])
+/** Whole days from one date to another (both YYYY-MM-DD); negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 }

@@ -14,6 +14,7 @@ import { Checkbox, PdfAction, RadioGroup, Select } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useDownloadRosterPdf, useSectionRoster } from '../../../hooks/useSections'
 import { useAcademicYears, useSchoolProfile } from '../../../hooks/useSchool'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { classroomTitle } from '../../../lib/add-students'
 import { rosterPdfError } from '../../../lib/roster-errors'
 import { rosterFileName, rosterRows, type RosterOrder } from '../../../lib/roster'
@@ -51,6 +52,7 @@ export function RosterWorkspace({
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
   const profile = useSchoolProfile(schoolId)
   const years = useAcademicYears(schoolId)
+  const yearLabel = useYearLabel()
 
   const [showId, setShowId] = useState(true)
   const [showGrade, setShowGrade] = useState(true)
@@ -71,7 +73,7 @@ export function RosterWorkspace({
   const school = profile.data?.name ?? ''
   const initials = school.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w[0]).join('').toUpperCase()
   const download = useDownloadRosterPdf()
-  const yearName = years.data?.find((y) => y.yearId === section.academicYearId)?.name
+  const yearName = yearLabel(years.data?.find((y) => y.yearId === section.academicYearId))
   const fileDay = isBs ? formatSchoolDate(today, 'numeric', { calendar }) : today
   const fileName = rosterFileName(title, fileDay)
   const pages = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE))

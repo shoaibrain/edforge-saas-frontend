@@ -24,6 +24,9 @@ import {
   getStudentGrades,
   finalizeGrade,
   bulkFinalizeGrades,
+  bulkUnfinalizeGrades,
+  updateAssessment,
+  deleteAssessment,
   parseApiError,
   type GradingPolicyResponse,
   type CreateGradingPolicyParams,
@@ -35,6 +38,7 @@ import {
   type BulkFinalizeParams,
   type BulkFinalizeResponse,
 } from '../services/academics.service'
+import type { AssessmentChangeResult, AssessmentRef, BulkUnfinalizeBody, BulkUnfinalizeResult, UpdateAssessmentBody } from '../types/wave1'
 
 // ============================================================================
 // QUERY KEYS
@@ -275,6 +279,40 @@ export function useBulkFinalizeGrades() {
     onError: (error) => {
       const parsed = parseApiError(error)
       toast.error(parsed.message)
+    },
+  })
+}
+
+/** Reopens a classroom's finalized term; the caller words the outcome and any refusal. */
+export function useBulkUnfinalizeGrades() {
+  const queryClient = useQueryClient()
+  return useMutation<BulkUnfinalizeResult, Error, BulkUnfinalizeBody>({
+    mutationFn: (data) => bulkUnfinalizeGrades(data),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
+      queryClient.invalidateQueries({ queryKey: gradeKeys.studentGrades() })
+    },
+  })
+}
+
+export function useUpdateAssessment() {
+  const queryClient = useQueryClient()
+  return useMutation<AssessmentChangeResult, Error, { assignmentId: string; data: UpdateAssessmentBody }>({
+    mutationFn: ({ assignmentId, data }) => updateAssessment(assignmentId, data),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
+      queryClient.invalidateQueries({ queryKey: gradeKeys.studentGrades() })
+    },
+  })
+}
+
+export function useDeleteAssessment() {
+  const queryClient = useQueryClient()
+  return useMutation<AssessmentChangeResult, Error, { assignmentId: string; ref: AssessmentRef }>({
+    mutationFn: ({ assignmentId, ref }) => deleteAssessment(assignmentId, ref),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
+      queryClient.invalidateQueries({ queryKey: gradeKeys.studentGrades() })
     },
   })
 }

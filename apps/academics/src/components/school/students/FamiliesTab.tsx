@@ -5,25 +5,30 @@
  * contact and the children still at school.
  *
  * Suggestions come from a guardian the students share (phone, or name and
- * relationship while the list leaves phones out, shoaibrain/edforge#1257).
- * "Not a family" is kept for this browser session only until the backend can
- * store it (shoaibrain/edforge#1261). With families off the cards give way to
- * a short notice and the suggestions still show.
+ * relationship, since the list leaves phones out). "Not a family" is stored
+ * on the server for the school, with who and when, and is not suggested
+ * again. Typing two characters searches households on the server, by
+ * guardian phone or name, child name, student number or family name; a
+ * matched child in no family shows as a household of one. With families off
+ * the cards give way to a short notice and the suggestions still show.
  */
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Download, Home, Phone, Search } from 'lucide-react'
-import { Button, Input, cn } from '@edforge/ui'
+import { toast } from 'sonner'
+import { Button, InlineAlert, Input, cn } from '@edforge/ui'
 import { useResourcePermissions } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { backendPending } from '../../../lib/backend-pending'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { noGuardianPhone, siblingSuggestions, statusGroup, type SiblingSuggestion } from '../../../lib/school/students'
-import { familiesToCsv, familyStats, familyViews, linkPlan, matchesFamily, matchesSize, sharedGuardian, type FamilySize } from '../../../lib/school/families'
-import { useAddFamilyMember, useCreateFamily } from '../../../hooks/useFamily'
+import { familiesToCsv, familySearchViews, familyStats, familyViews, linkPlan, matchesSize, sharedGuardian, type FamilySize } from '../../../lib/school/families'
+import { useAddFamilyMember, useCreateFamily, useDismissSiblings, useFamilySearch, useSiblingDismissals } from '../../../hooks/useFamily'
+import { useDebounce } from '../../../hooks/useDebounce'
 import { UserAvatar } from '../../common/UserAvatar'
+import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { Flag, PulseBand, PulseSection } from '@edforge/ui'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
@@ -66,24 +71,13 @@ function parentNames(s: StudentResponseDto | undefined, t: (k: string, v?: Recor
   return names.join(t('school.students.families.and'))
 }
 
-function storageKey(schoolId: string): string {
-  return `edforge.students.notFamily.${schoolId}`
-}
-
-function readDismissed(schoolId: string): Set<string> {
-  try {
-    return new Set(JSON.parse(sessionStorage.getItem(storageKey(schoolId)) ?? '[]') as string[])
-  } catch {
-    return new Set()
-  }
-}
-
-function writeDismissed(schoolId: string, keys: ReadonlySet<string>): void {
-  try {
-    sessionStorage.setItem(storageKey(schoolId), JSON.stringify([...keys]))
-  } catch {
-    // Private windows can refuse storage; the choice still holds until reload.
-  }
+/** A refused family read or write in plain words; unknown codes keep the server's message. */
+function familyRefusal(err: unknown, t: (k: string) => string): string {
+  const { code, message } = readApiError(err)
+  if (code === 'SIBLING_DISMISSAL_NEEDS_TWO') return t('school.students.families.refusal.needsTwo')
+  if (code === 'STUDENT_NOT_FOUND') return t('school.students.families.refusal.studentGone')
+  if (code === 'FAMILIES_STAFF_ONLY' || code === 'FAMILY_SEARCH_STAFF_ONLY') return t('school.students.families.refusal.staffOnly')
+  return message
 }
 
 export function FamiliesTab() {
@@ -95,27 +89,38 @@ export function FamiliesTab() {
   const [size, setSize] = useState<FamilySize>('all')
   const [focus, setFocus] = useState<Focus>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const [dismissed, setDismissed] = useState<Set<string>>(() => readDismissed(schoolId))
   const [linking, setLinking] = useState<string | null>(null)
   const [allSuggestions, setAllSuggestions] = useState(false)
   const createFamily = useCreateFamily(schoolId)
   const addMember = useAddFamilyMember(schoolId)
+  const dismissals = useSiblingDismissals(schoolId)
+  const dismiss = useDismissSiblings(schoolId)
+  const term = useDebounce(query, 300).trim()
+  const searching = data.familiesOn && term.length >= 2
+  const found = useFamilySearch(schoolId, term, { enabled: searching })
+  const dismissed = useMemo(() => new Set((dismissals.data?.items ?? []).map((d) => d.key)), [dismissals.data])
 
   const byId = useMemo(() => new Map(data.students.map((s) => [s.studentId, s])), [data.students])
   const views = useMemo(() => (data.familiesOn ? familyViews(data.families, data.students) : []), [data.familiesOn, data.families, data.students])
   const stats = useMemo(() => familyStats(views, data.students), [views, data.students])
-  const suggestions = useMemo(() => siblingSuggestions(data.students, data.familyOf, data.duplicates, dismissed), [data.students, data.familyOf, data.duplicates, dismissed])
-  const shown = views.filter((f) => matchesSize(f, size) && matchesFamily(f, query))
+  // Wait for the stored "not a family" choices, so a dismissed suggestion never flashes up.
+  const suggestions = useMemo(
+    () => (dismissals.isLoading ? [] : siblingSuggestions(data.students, data.familyOf, data.duplicates, dismissed)),
+    [dismissals.isLoading, data.students, data.familyOf, data.duplicates, dismissed],
+  )
+  const hits = useMemo(() => familySearchViews(found.data?.pages.flatMap((p) => p.items) ?? []), [found.data])
+  const shown = (searching ? hits : views).filter((f) => matchesSize(f, size))
   const current = data.students.filter((s) => statusGroup(s.status) !== 'left')
   const toCheck = focus === 'no_guardian' ? current.filter((s) => (s.guardians ?? []).length === 0) : focus === 'no_phone' ? current.filter((s) => noGuardianPhone(s) === true) : []
 
-  const notFamily = (key: string) => {
-    const next = new Set(dismissed).add(key)
-    setDismissed(next)
-    writeDismissed(schoolId, next)
-    setOpen(null)
-    backendPending(t('school.students.families.notFamily'), ['Guardian roles, shared guardians, family search (edforge#1261)'])
-  }
+  const notFamily = (sug: SiblingSuggestion) =>
+    dismiss.mutate(sug.studentIds, {
+      onSuccess: () => {
+        setOpen(null)
+        toast.success(t('school.students.families.dismissed'))
+      },
+      onError: (err) => toast.error(familyRefusal(err, t)),
+    })
 
   const link = async (sug: SiblingSuggestion, key: string) => {
     const plan = linkPlan(sug.studentIds, data.familyOf)
@@ -159,7 +164,7 @@ export function FamiliesTab() {
     { key: 'no_guardian' as const, count: stats.noGuardian, tone: 'red' as const },
   ].filter((f) => f.count > 0)
 
-  const loading = data.loading.roster || data.loading.families
+  const loading = data.loading.roster || data.loading.families || (searching && found.isLoading)
 
   return (
     <div className="flex flex-col gap-4">
@@ -176,15 +181,7 @@ export function FamiliesTab() {
           label={t('school.students.families.hero.reachable')}
           value={stats.reachable === null ? '—' : `${stats.reachable}%`}
           unit={t('school.students.families.hero.reachableUnit')}
-          caption={
-            stats.reachable === null ? (
-              <button type="button" className="font-semibold text-[rgb(var(--crayon-blue-ink))] hover:underline" onClick={() => backendPending(t('school.students.families.hero.reachable'), ['GET /academics/students · sort, guardian phone and search (edforge#1257)'], { everyClick: true })}>
-                {t('school.students.families.hero.whyUnknown')}
-              </button>
-            ) : (
-              t('school.students.families.hero.reachableHow')
-            )
-          }
+          caption={stats.reachable === null ? undefined : t('school.students.families.hero.reachableHow')}
         />
         <PulseSection tone="orange" label={t('school.students.hero.toCheck')} caption={flags.length ? t('school.students.families.hero.pick') : t('school.students.hero.nothingToCheck')}>
           {flags.length > 0 && (
@@ -247,7 +244,9 @@ export function FamiliesTab() {
                         <Button size="sm" variant="outline" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
                           {open === key ? t('school.students.add.hide') : t('school.students.families.review')}
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => notFamily(key)}>{t('school.students.families.notFamily')}</Button>
+                        {perms.edit && data.familiesOn && (
+                          <Button size="sm" variant="ghost" disabled={dismiss.isPending} onClick={() => notFamily(sug)}>{t('school.students.families.notFamily')}</Button>
+                        )}
                       </span>
                     </div>
                     {open === key && (
@@ -295,11 +294,18 @@ export function FamiliesTab() {
               <p role="note" className="rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-4 text-sm text-[rgb(var(--text-secondary))]">
                 <b className="text-[rgb(var(--text-primary))]">{t('school.students.families.offTitle')}</b> {t('school.students.families.offBody')}
               </p>
+            ) : searching && found.isError ? (
+              <InlineAlert variant="danger">
+                <span className="flex flex-wrap items-center justify-between gap-3">
+                  {t('school.students.families.searchFailed', { reason: familyRefusal(found.error, t) })}
+                  <Button variant="outline" size="sm" onClick={() => void found.refetch()}>{t('school.students.families.retry')}</Button>
+                </span>
+              </InlineAlert>
             ) : loading ? (
-              <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.students.families.loading')}</p>
+              <p className="text-sm text-[rgb(var(--text-tertiary))]">{t(searching ? 'school.students.families.searching' : 'school.students.families.loading')}</p>
             ) : shown.length === 0 ? (
               <p className="rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">
-                {views.length === 0 ? t('school.students.families.none') : t('school.students.families.noMatch')}
+                {searching ? t('school.students.families.noMatch') : views.length === 0 ? t('school.students.families.none') : t('school.students.families.noneOfSize')}
               </p>
             ) : (
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label={t('school.students.families.list')}>
@@ -310,17 +316,22 @@ export function FamiliesTab() {
                       <span className="flex min-w-0 flex-1 flex-col">
                         <b className="truncate font-bold text-[rgb(var(--text-primary))]">{f.name}</b>
                         <span className="text-xs text-[rgb(var(--text-secondary))]">
-                          {t('school.students.families.children', { count: f.children.length })}
-                          {f.children.length > 1 && ` · ${t('school.students.families.billedTogether')}`}
+                          {f.inFamily === false ? t('school.students.families.notInFamily') : t('school.students.families.children', { count: f.children.length })}
+                          {f.inFamily !== false && f.children.length > 1 && ` · ${t('school.students.families.billedTogether')}`}
                         </span>
                       </span>
                     </div>
+                    {f.matchedOn && f.matchedOn.length > 0 && (
+                      <span className="text-xs font-semibold text-[rgb(var(--crayon-teal-ink))]">{t('school.students.families.matchedOn', { what: f.matchedOn.map((m) => t(`school.students.families.match.${m}`)).join(', ') })}</span>
+                    )}
                     <div className="flex items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-blue-soft)/0.6)] px-3 py-2 text-sm">
                       <span className="flex min-w-0 flex-1 flex-col">
                         <b className="truncate font-semibold text-[rgb(var(--text-primary))]">{f.contact.name}</b>
                         <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.families.primaryContact')}</span>
                       </span>
-                      {f.contact.phone ? (
+                      {f.contact.masked ? (
+                        <GuardianContactMarker guardian={{ contactMasked: true }} />
+                      ) : f.contact.phone ? (
                         <a href={`tel:${f.contact.phone}`} className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--crayon-blue-ink))] hover:underline">
                           <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                           {f.contact.phone}
@@ -344,6 +355,14 @@ export function FamiliesTab() {
                 ))}
               </ul>
             ))}
+          {focus !== 'suggest' && searching && found.hasNextPage && (
+            <p className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
+              {t('school.students.families.partial', { count: hits.length, total: found.data?.pages[0]?.total ?? hits.length })}{' '}
+              <Button variant="link" size="sm" className="h-auto px-0" onClick={() => void found.fetchNextPage()} isLoading={found.isFetchingNextPage}>
+                {t('school.students.families.loadMore')}
+              </Button>
+            </p>
+          )}
         </>
       )}
 

@@ -33,6 +33,8 @@ export interface CourseClassroom {
 export interface CurriculumYear {
   yearId: string
   name: string
+  startDate?: string
+  endDate?: string
 }
 
 export interface CurriculumData {
@@ -61,7 +63,7 @@ export function useCurriculumData(schoolId: string): CurriculumData {
   const year = useMemo<CurriculumYear | null>(() => {
     const years = [...(yearsQuery.data ?? [])].sort((a, b) => (b.startDate ?? '').localeCompare(a.startDate ?? ''))
     const pick = years.find((y) => y.isCurrent) ?? years[0]
-    return pick ? { yearId: pick.yearId, name: pick.name } : null
+    return pick ? { yearId: pick.yearId, name: pick.name, startDate: pick.startDate, endDate: pick.endDate } : null
   }, [yearsQuery.data])
 
   const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, year?.yearId)
