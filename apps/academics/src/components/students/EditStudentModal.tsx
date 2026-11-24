@@ -36,17 +36,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
-
-/** The school's calendar day (YYYY-MM-DD) in its own time zone; the device's day when unknown. */
-function schoolToday(timeZone: string | undefined): string {
-  try {
-    if (timeZone) return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-  } catch {
-    /* fall through */
-  }
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
+import { schoolToday } from '@edforge/date-utils'
 
 /** The refusal the opening-balance PUT answered with, if any. */
 function refusalOf(error: unknown): { code?: string; params?: Record<string, unknown> } {

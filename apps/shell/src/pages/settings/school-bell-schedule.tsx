@@ -52,6 +52,7 @@ import type {
   UpdateBellScheduleDto,
   ClassPeriodDto,
 } from '@aibrains/shared-types'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // CONSTANTS
@@ -607,7 +608,7 @@ export default function SchoolBellSchedulePage({ schoolId }: SchoolBellScheduleP
         {
           bellScheduleName: name,
           dayType: 'regular',
-          effectiveDate: new Date().toISOString().split('T')[0],
+          effectiveDate: schoolToday(),
           isDefault: bellSchedules.length === 0,
           isActive: true,
           classPeriods,
@@ -646,7 +647,7 @@ export default function SchoolBellSchedulePage({ schoolId }: SchoolBellScheduleP
       {
         bellScheduleName: 'Regular Day',
         dayType: 'regular',
-        effectiveDate: new Date().toISOString().split('T')[0],
+        effectiveDate: schoolToday(),
         isDefault: true,
         isActive: true,
         classPeriods,

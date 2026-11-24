@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { ContextBar, useServerSearch, lastPagePartial } from '@edforge/ui'
+import { useSchoolDate } from '@edforge/date-utils'
 import { useSchoolStaffPages, useStaffSummary } from '../../hooks/useStaff'
 import { TeacherTable } from '../../components/teachers/TeacherTable'
 import { TeacherDetailDrawer } from '../../components/teachers/TeacherDetailDrawer'
@@ -58,7 +59,8 @@ function StatCard({
 // ============================================================================
 
 export function TeachersModule() {
-  const { t, formatNumber, formatDate } = useAcademicsI18n()
+  const { t, formatNumber } = useAcademicsI18n()
+  const schoolDate = useSchoolDate()
   const schoolId = useActiveSchoolId() || ''
   const search = useServerSearch('academics.teachers')
   const [status, setStatus] = useState('')
@@ -92,15 +94,7 @@ export function TeachersModule() {
         <div className="px-6 py-5">
           <ContextBar
             divider={false}
-            meta={
-              <span>
-                {formatDate(new Date(), {
-                  weekday: 'long',
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </span>
-            }
+            meta={<span>{schoolDate.format(schoolDate.today, 'weekday', { secondary: true })}</span>}
             description={
               <p className="text-sm text-text-secondary">
                 {t('teachersModule.description')}

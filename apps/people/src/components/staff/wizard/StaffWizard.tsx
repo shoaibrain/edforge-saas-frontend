@@ -36,6 +36,7 @@ import {
   AssignmentStep,
   ReviewStep,
 } from './steps'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // STEP CONFIGURATION
@@ -140,7 +141,7 @@ export function StaffWizard({ onCancel, onSuccess, initialSchoolId }: StaffWizar
   const initialData = useMemo(
     () => ({
       ...defaultStaffFormData,
-      hireDate: new Date().toISOString().split('T')[0],
+      hireDate: schoolToday(),
       ...(initialSchoolId ? { primarySchoolId: initialSchoolId } : {}),
     }),
     [initialSchoolId],

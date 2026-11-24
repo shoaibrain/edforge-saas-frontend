@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, Info } from 'lucide-react'
-import { formatSchoolDate, type SectionResponseDto } from '@aibrains/shared-types'
+import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Checkbox, PdfAction, RadioGroup, Select } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -18,7 +18,7 @@ import { classroomTitle } from '../../../lib/add-students'
 import { rosterFileName, rosterRows, type RosterOrder } from '../../../lib/roster'
 import { adDate, longDate } from '../../../lib/school-date'
 import { gradeLabel } from './PeopleViews'
-import { schoolToday } from './usePeopleData'
+import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 
 const ROWS_PER_PAGE = 28
 const ORDERS: RosterOrder[] = ['name', 'studentId', 'grade']
@@ -71,7 +71,7 @@ export function RosterWorkspace({
   const school = profile.data?.name ?? ''
   const initials = school.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w[0]).join('').toUpperCase()
   const yearName = years.data?.find((y) => y.yearId === section.academicYearId)?.name
-  const fileDay = isBs ? formatSchoolDate(today, calendar) : today
+  const fileDay = isBs ? formatSchoolDate(today, 'numeric', { calendar }) : today
   const fileName = rosterFileName(title, fileDay)
   const pages = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE))
   const firstPage = rows.slice(0, ROWS_PER_PAGE)

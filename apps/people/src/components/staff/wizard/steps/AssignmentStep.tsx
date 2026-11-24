@@ -17,6 +17,7 @@ import {
 } from '../staff-wizard.utils'
 import { getRoleI18nKey } from '../../StaffRoleBadge'
 import { AnimatedInput, AnimatedSelect, SectionHeader } from './shared'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // SCHOOL DATA HOOK
@@ -88,7 +89,7 @@ function emptyAssignment(): AdditionalAssignment {
   return {
     schoolId: '',
     role: '',
-    beginDate: new Date().toISOString().split('T')[0],
+    beginDate: schoolToday(),
     fullTimeEquivalency: 0.5,
     departmentId: '',
   }

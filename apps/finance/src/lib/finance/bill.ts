@@ -4,7 +4,7 @@
  * presets, and the extra copies of a fee a student already carries.
  */
 import { bsToGregorian } from '@aibrains/shared-types'
-import { addIsoDays } from '../../utils/school-date'
+import { addIsoDays } from '@edforge/date-utils'
 import { monthKey, monthOf, nextMonth, sameMonth, type CalendarKind, type CalendarMonth } from './calendar'
 import { billedForAll, invoiceLabel, normalisePeriodKey, type BillingPeriod, type InvoiceForPeriods } from './periods'
 

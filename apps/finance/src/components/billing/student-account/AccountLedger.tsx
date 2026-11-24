@@ -23,7 +23,8 @@ import { Button, DateInput, PdfAction, SegmentedControl, Select, Skeleton, cn } 
 import { useTranslation } from '@edforge/i18n'
 import { STATEMENT_PDF_MAX_LINES, useAccountStatement, useDownloadStatementPdf } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDate } from '../../../utils/format-date'
+import { formatSchoolDate, formatSchoolDateRange } from '@edforge/date-utils'
+import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
 import {
   ledgerFigures,
@@ -234,7 +235,7 @@ export function AccountLedger({
             <span className="text-xs text-[rgb(var(--text-tertiary))]">
               {periodKey === 'all'
                 ? t('studentAccount.ledger.periods.allSub')
-                : `${formatDate(statement.periodFrom, settings)} – ${formatDate(statement.periodTo, settings)}`}
+                : formatSchoolDateRange(statement.periodFrom, statement.periodTo, 'medium', schoolDateOptions(settings, i18n.language))}
               {periodKey !== 'custom' && periodKey !== 'all' && name ? ` · ${name}` : ''}
             </span>
           </div>
@@ -302,7 +303,7 @@ export function AccountLedger({
                 {periodKey !== 'all' && (
                   <>
                     <span className="text-sm text-[rgb(var(--text-secondary))]">
-                      {t('studentAccount.ledger.broughtForwardBefore', { date: formatDate(statement.periodFrom, settings) })}
+                      {t('studentAccount.ledger.broughtForwardBefore', { date: formatSchoolDate(statement.periodFrom, 'medium', schoolDateOptions(settings, i18n.language)) })}
                     </span>
                     <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">
                       {format(statement.previousBalance)}

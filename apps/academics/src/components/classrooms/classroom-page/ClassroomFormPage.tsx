@@ -80,6 +80,7 @@ import {
   type UpdateSectionDto,
 } from '../../../services/academics.service'
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
+import { schoolToday } from '@edforge/date-utils'
 
 /** i18n keys for the Ed-Fi environment values, which carry spaces and slashes. */
 const ENVIRONMENT_KEY: Record<(typeof EDUCATIONAL_ENVIRONMENTS)[number], string> = {
@@ -132,19 +133,6 @@ function errorItems(errors: UseFormReturn<ClassroomFormData>['formState']['error
   }
   walk(errors, '')
   return items
-}
-
-/** The school's calendar day (YYYY-MM-DD) in its own time zone; the device's day when unknown. */
-function schoolToday(timeZone: string | undefined): string {
-  try {
-    if (timeZone) {
-      return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-    }
-  } catch {
-    /* fall through */
-  }
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
 function formValuesFrom(section: SectionResponseDto): ClassroomFormData {

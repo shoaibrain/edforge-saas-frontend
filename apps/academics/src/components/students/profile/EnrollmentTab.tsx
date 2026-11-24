@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Button, DateDisplay } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { useSchoolDate } from '@edforge/date-utils'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -55,6 +56,7 @@ function getStatusStyle(status: string) {
 
 function CurrentEnrollmentSection({ enrollment }: { enrollment: CurrentEnrollment }) {
   const { t } = useTranslation('academics')
+  const schoolDate = useSchoolDate()
 
   return (
     <div className="mb-8">
@@ -79,7 +81,7 @@ function CurrentEnrollmentSection({ enrollment }: { enrollment: CurrentEnrollmen
             <p className="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-1">{t('tableHeaders.entryDate')}</p>
             <p className="text-sm text-text-primary flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-text-tertiary" />
-              <DateDisplay date={enrollment.enrollmentDate} format="long" />
+              {schoolDate.format(enrollment.enrollmentDate, 'long', { secondary: true })}
             </p>
           </div>
         </div>

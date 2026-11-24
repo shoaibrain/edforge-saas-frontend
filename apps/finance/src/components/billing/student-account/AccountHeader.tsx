@@ -11,7 +11,8 @@ import { Avatar, buttonVariants, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import type { FamilySummaryResponse } from '@edforge/types'
-import { formatDate } from '../../../utils/format-date'
+import { formatSchoolDate } from '@edforge/date-utils'
+import { schoolDateOptions } from '../../../utils/format-date'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { StatementDownload } from './StatementDownload'
 import type { PeriodKey } from './statement-periods'
@@ -52,7 +53,7 @@ export function AccountHeader({
   money,
   onSetDues,
 }: AccountHeaderProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
 
   const copyLink = () => {
     const copied = navigator.clipboard?.writeText(window.location.href)
@@ -88,7 +89,7 @@ export function AccountHeader({
           {openedAt && (
             <>
               <Dot />
-              <span>{t('studentAccount.page.opened', { date: formatDate(openedAt, settings) })}</span>
+              <span>{t('studentAccount.page.opened', { date: formatSchoolDate(openedAt, 'medium', schoolDateOptions(settings, i18n.language)) })}</span>
             </>
           )}
           <Dot />

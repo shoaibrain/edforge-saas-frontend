@@ -28,6 +28,7 @@ import { parseApiError } from '../../services/academics.service'
 import { useSchoolEnabledGradeOptions } from '../../hooks/useGradeOptions'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { schoolToday } from '@edforge/date-utils'
 
 // ============================================================================
 // TYPES
@@ -106,7 +107,7 @@ export function EnrollExistingStudentModal({
     resolver: zodResolver(enrollFormSchema),
     defaultValues: {
       academicYearId: '',
-      enrollmentDate: new Date().toISOString().split('T')[0],
+      enrollmentDate: schoolToday(),
       gradeLevel: student.currentGradeLevel || '',
       enrollmentType: 'new',
       entryTypeDescriptor: '',
@@ -120,7 +121,7 @@ export function EnrollExistingStudentModal({
     if (open) {
       reset({
         academicYearId: activeYears.length === 1 ? activeYears[0].yearId : '',
-        enrollmentDate: new Date().toISOString().split('T')[0],
+        enrollmentDate: schoolToday(),
         gradeLevel: student.currentGradeLevel || '',
         enrollmentType: 'new',
         entryTypeDescriptor: '',

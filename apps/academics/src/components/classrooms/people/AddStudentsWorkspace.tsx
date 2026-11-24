@@ -26,7 +26,7 @@ import { longDate } from '../../../lib/school-date'
 import { UserAvatar } from '../../common/UserAvatar'
 import { GradeChip, gradeLabel, type Translate } from './PeopleViews'
 import { useAddStudentsData } from './useAddStudentsData'
-import { schoolToday } from './usePeopleData'
+import { schoolToday } from '@edforge/date-utils'
 
 function GroupHead({ id, label, count, tone, children }: { id: string; label: string; count: number; tone: string; children?: ReactNode }) {
   return (

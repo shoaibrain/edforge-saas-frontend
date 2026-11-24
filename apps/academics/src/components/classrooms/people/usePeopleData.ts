@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { schoolToday } from '@edforge/date-utils'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useSectionRoster } from '../../../hooks/useSections'
 import { useCourse } from '../../../hooks/useCourses'
@@ -23,18 +24,6 @@ import { isPrePrimaryCourse, passMark as passMarkOf } from '../../../lib/school/
 /** The student-trends endpoint reads at most 50 ids a call. */
 const TREND_CHUNK = 50
 const TREND_DAYS = 30
-
-/** The school's calendar day (YYYY-MM-DD) in its own time zone; the device's day when unknown. */
-export function schoolToday(timeZone: string | undefined, now = new Date()): string {
-  try {
-    if (timeZone) {
-      return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-    }
-  } catch {
-    /* fall through */
-  }
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
 
 function daysBefore(isoDate: string, days: number): string {
   const d = new Date(`${isoDate}T00:00:00Z`)

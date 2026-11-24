@@ -21,7 +21,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/Fi
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
-import { addIsoDays } from '../../../utils/school-date'
+import { addIsoDays } from '@edforge/date-utils'
 import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, paymentMethod, paymentMoment, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
