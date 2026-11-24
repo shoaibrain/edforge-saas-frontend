@@ -138,7 +138,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
           </span>
         )}
         {draftCount > 0 && (
-          <Link to="/invoices" search={{ status: 'draft' } as never} className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm hover:border-[rgb(var(--crayon-gold-ink))]">
+          <Link to="/invoices" search={{ flag: 'drafts' }} className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm hover:border-[rgb(var(--crayon-gold-ink))]">
             <PencilLine className="h-4 w-4 text-[rgb(var(--crayon-gold-ink))]" aria-hidden="true" />
             <span>
               <b className="block text-[rgb(var(--text-primary))]">{k('drafts', { count: draftCount })}</b>
