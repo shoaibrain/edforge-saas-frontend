@@ -71,6 +71,7 @@ import {
   PeopleSettingsPage,
   BrandingSettingsPage,
 } from './pages/settings'
+import { validateAccessSearch } from './lib/users-access'
 import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
@@ -561,7 +562,8 @@ const settingsWorkspaceRoute = createRoute({
 const settingsAccessRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/access',
-  component: PeopleSettingsPage, // Legacy route
+  component: PeopleSettingsPage,
+  validateSearch: validateAccessSearch,
 })
 
 const settingsSecurityPoliciesRoute = createRoute({
