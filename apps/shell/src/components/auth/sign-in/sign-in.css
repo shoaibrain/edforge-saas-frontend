@@ -150,12 +150,11 @@ html[lang='ne'] .si-tagline { font-family: 'Mukta', sans-serif; font-weight: 700
 /* ---------- auth column ---------- */
 .si-auth {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   gap: 16px;
   padding: 6px 8px 4px;
   min-width: 0;
 }
-.si-auth-top { display: flex; justify-content: flex-end; z-index: 4; }
 .si-center { display: grid; place-items: center; min-width: 0; }
 
 .si-card {
@@ -317,8 +316,6 @@ html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700
 .si-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
 .si-foot a { color: var(--si-ink-3); text-decoration: none; padding: 4px 0; border-radius: 4px; }
 .si-foot a:hover { text-decoration: underline; }
-.si-lock { display: inline-flex; gap: 6px; align-items: center; }
-.si-lock svg { width: 13px; height: 13px; flex: none; }
 
 .si-root a:focus-visible,
 .si-root button:focus-visible {
@@ -370,7 +367,6 @@ html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700
   .si-tagline { font-size: clamp(26px, 4.6vw, 40px); }
   .si-town { flex: none; height: clamp(150px, 30vw, 260px); min-height: 0; }
   .si-auth { padding: 0; }
-  .si-auth-top { position: absolute; top: calc(max(14px, env(safe-area-inset-top, 0px)) + 18px); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 16px); }
   .si-card { width: min(480px, 100%); }
 }
 @media (max-width: 900px) and (min-height: 1000px) {
@@ -394,7 +390,6 @@ html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700
   .si-tagline { font-size: clamp(22px, 6.6vw, 30px); }
   .si-sub { display: none; }
   .si-town { height: clamp(120px, 38vw, 170px); }
-  .si-auth-top { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 14px); right: calc(max(10px, env(safe-area-inset-right, 0px)) + 12px); }
   .si-card { padding: 18px 20px 24px; border-radius: 24px; }
   .si-logo svg { --si-logo: 156px; }
   .si-heading { font-size: 23px; }
@@ -413,7 +408,6 @@ html[lang='ne'] .si-heading { font-family: 'Mukta', sans-serif; font-weight: 700
   .si-sub, .si-logo-caption { display: none; }
   .si-greet { font-size: 24px; }
   .si-town { flex: 1 1 auto; height: auto; min-height: 90px; }
-  .si-auth-top { position: static; }
   .si-card { padding: 16px 22px 20px; }
   .si-logo svg { --si-logo: 112px; }
 }

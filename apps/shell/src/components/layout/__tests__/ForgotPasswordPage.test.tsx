@@ -38,11 +38,6 @@ vi.mock('@edforge/i18n', () => ({
   }),
 }))
 
-vi.mock('@edforge/ui', async () => {
-  const actual = await vi.importActual<Record<string, unknown>>('@edforge/ui')
-  return { ...actual, LanguageSwitcher: () => null }
-})
-
 vi.mock('framer-motion', () => ({ useReducedMotion: () => true }))
 vi.mock('sonner', () => ({ toast: { success: (...args: unknown[]) => toastSuccess(...args) } }))
 

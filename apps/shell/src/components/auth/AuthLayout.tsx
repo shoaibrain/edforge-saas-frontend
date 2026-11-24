@@ -1,14 +1,12 @@
 /**
  * Frame shared by the public auth pages (sign in, password reset): the
  * "school town" scene with the brand and greeting, and the card column with
- * the language switcher and the legal footer. Pages supply the card.
+ * the legal footer. Pages supply the card.
  */
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useReducedMotion } from 'framer-motion'
-import { Lock } from 'lucide-react'
-import { LanguageSwitcher } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { getTimeOfDay, type TimeOfDay } from '../../lib/greeting'
 import { SchoolTownScene } from './sign-in/SchoolTownScene'
@@ -70,19 +68,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </SchoolTownScene>
 
         <main className="si-auth">
-          <div className="si-auth-top">
-            <LanguageSwitcher />
-          </div>
-
           <div className="si-center">
             <div className="si-card">{children}</div>
           </div>
 
           <footer className="si-foot">
-            <span className="si-lock">
-              <Lock aria-hidden="true" />
-              <span>{t('secureAuth', 'Secure authentication powered by AWS Cognito')}</span>
-            </span>
             <nav>
               <Link to="/privacy">{t('legal.privacy', 'Privacy')}</Link>
               <Link to="/terms">{t('legal.terms', 'Terms')}</Link>
