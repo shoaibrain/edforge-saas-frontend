@@ -100,7 +100,6 @@ import type {
   CourseListResponseDto,
   CourseFilterDto,
   CreateCourseDto,
-  UpdateCourseDto,
   SectionResponseDto,
   SectionListResponseDto,
   SectionFilterDto,
@@ -120,6 +119,15 @@ import type {
   SectionClassworkResponseDto,
   CreateClassworkItemDto,
 } from '@aibrains/shared-types'
+import type {
+  CourseCodeAvailabilityResponse,
+  CourseImpactResponse,
+  CourseUsageResponse,
+  GradeLevelRulesResponse,
+  UpdateCourseBody,
+  ValidateCourseRequest,
+  ValidateCourseResponse,
+} from '../types/wave1'
 
 // ============================================================================
 // API ERROR HANDLING
@@ -738,7 +746,7 @@ export async function createCourse(
 export async function updateCourse(
   courseId: string,
   schoolId: string,
-  data: UpdateCourseDto
+  data: UpdateCourseBody
 ): Promise<CourseResponseDto> {
   return apiPatch<CourseResponseDto>(`/academics/courses/${courseId}?schoolId=${schoolId}`, data)
 }
@@ -752,6 +760,50 @@ export async function deleteCourse(
   schoolId: string
 ): Promise<void> {
   return apiDelete(`/academics/courses/${courseId}?schoolId=${schoolId}`)
+}
+
+// ============================================================================
+// COURSE RULES, IMPACT AND USAGE
+// ============================================================================
+
+/**
+ * Dry run of a create or an edit: every course rule, errors and warnings, nothing written.
+ * POST /academics/courses/validate
+ */
+export async function validateCourse(body: ValidateCourseRequest): Promise<ValidateCourseResponse> {
+  return apiPost<ValidateCourseResponse>('/academics/courses/validate', body)
+}
+
+/**
+ * Whether a course code is free in the school, with a free suggestion when it isn't.
+ * GET /academics/courses/code-availability?schoolId=&code=
+ */
+export async function getCourseCodeAvailability(schoolId: string, code: string): Promise<CourseCodeAvailabilityResponse> {
+  return apiGet<CourseCodeAvailabilityResponse>('/academics/courses/code-availability', { schoolId, code })
+}
+
+/**
+ * What a change to the course touches: active classrooms (by grade), exams, timetable slots.
+ * GET /academics/courses/:id/impact?schoolId=
+ */
+export async function getCourseImpact(courseId: string, schoolId: string): Promise<CourseImpactResponse> {
+  return apiGet<CourseImpactResponse>(`/academics/courses/${courseId}/impact`, { schoolId })
+}
+
+/**
+ * Per course for one year: offerings, active classrooms, teachers and enrolled students.
+ * GET /academics/courses/usage?schoolId=&academicYearId=
+ */
+export async function getCourseUsage(schoolId: string, academicYearId: string): Promise<CourseUsageResponse> {
+  return apiGet<CourseUsageResponse>('/academics/courses/usage', { schoolId, academicYearId })
+}
+
+/**
+ * The archetype's curriculum bands for the school: compulsory subjects, optional groups, streams.
+ * GET /academics/grade-level-rules?schoolId=
+ */
+export async function getGradeLevelRules(schoolId: string): Promise<GradeLevelRulesResponse> {
+  return apiGet<GradeLevelRulesResponse>('/academics/grade-level-rules', { schoolId })
 }
 
 // ============================================================================

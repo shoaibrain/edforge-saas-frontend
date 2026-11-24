@@ -10,14 +10,14 @@
  * The `?tab=` URL is the source of truth.
  */
 
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { Button, Tabs } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { useAllSchoolCourses } from '../../hooks/useCourses'
+import { useCourseTotal } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
 import { GradeMapTab } from '../../components/school/curriculum/GradeMapTab'
 import { StandardsTab } from '../../components/school/curriculum/StandardsTab'
@@ -46,8 +46,7 @@ export function CurriculumModule() {
     [navigate],
   )
 
-  const { courses, isLoading } = useAllSchoolCourses(schoolId)
-  const activeCount = useMemo(() => courses.filter((c) => c.isActive !== false).length, [courses])
+  const activeCount = useCourseTotal(schoolId, { isActive: true }).data
 
   const tabItems = TABS.map((tab) => ({
     id: tab.id,
@@ -62,7 +61,7 @@ export function CurriculumModule() {
         )}
       </span>
     ),
-    count: tab.id === 'courses' && !isLoading ? activeCount : undefined,
+    count: tab.id === 'courses' && typeof activeCount === 'number' ? activeCount : undefined,
   }))
   const activeTabLabel = t(TABS.find((x) => x.id === activeTab)?.labelKey ?? 'curriculumModule.tabs.courses')
 

@@ -42,7 +42,9 @@ export function creditText(facts: CourseFacts, t: Translate): string {
   return facts.credits === null ? t('school.curriculum.creditsUnset') : t('school.curriculum.credits', { count: facts.credits })
 }
 
-export function offeredText(usage: CourseUsage | undefined, t: Translate): string {
+/** `null`: this year's use isn't known (still loading, or it failed). */
+export function offeredText(usage: CourseUsage | undefined | null, t: Translate): string {
+  if (usage === null) return t('school.curriculum.usageUnknown')
   if (!usage) return t('school.curriculum.notOffered')
   return t('school.curriculum.offered', {
     classrooms: t('school.curriculum.classroomCount', { count: usage.classrooms }),

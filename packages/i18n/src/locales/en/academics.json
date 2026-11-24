@@ -2,6 +2,21 @@
   "courses": {
     "errors": {
       "hasActiveSections": "{{count}} classrooms still use this course. Close or move them first."
+    },
+    "rule": {
+      "codeTaken": "This code is already used in this school.",
+      "codeTakenTry": "This code is already used in this school. {{code}} is free.",
+      "gradeNotOffered": "This school doesn't run {{grades}}.",
+      "gradeHasSections": "Students of {{grades}} are in active classrooms of this course, so the grade can't be removed.",
+      "prereqCycle": "These prerequisites loop back to this course: {{cycle}}.",
+      "prereqCoreqOverlap": "A course can be a prerequisite or a corequisite, not both.",
+      "creditTypeMismatch": "{{creditType}} credit doesn't fit a {{courseType}} course. Use {{allowed}}.",
+      "studentGradeNotInCourse": "This student is in {{grade}}; the course is for {{grades}}.",
+      "studentNoGrade": "This student has no current grade, so they can't join a course for {{grades}}.",
+      "possibleDuplicate": "Same name and a shared grade as {{codes}}.",
+      "gradeOutsideBand": "The curriculum teaches this subject in {{band}}. Outside it: {{grades}}.",
+      "creditsNotExpected": "Pre-primary isn't credit-bearing; this course carries {{credits}} credits.",
+      "creditsDifferFromDefault": "The curriculum sets {{hours}} credit hours for this subject in these grades; this course carries {{credits}}."
     }
   },
   "tabs": {
@@ -967,8 +982,6 @@
         "gradesHelp": "Your school's own grade levels.",
         "gradesNoteTitle": "Only students in these grades can join this course.",
         "gradesNoteBody": "Every section or classroom made from it takes students from these grades only, and Ed-Fi reports count them under the same grades.",
-        "bandFits": "Fits the curriculum band for this subject (Grades {{from}}–{{to}}).",
-        "bandOutside": "The curriculum teaches this subject in Grades {{from}}–{{to}}. Outside it: {{grades}}.",
         "name": "Course name",
         "namePlaceholder": "e.g. Computer Science",
         "nameHelp": "2–200 characters. Teachers, students and families see it.",
@@ -993,7 +1006,10 @@
         "description": "Description",
         "descriptionPlaceholder": "What students learn in this course",
         "stateCode": "CDC / NEB subject code",
-        "stateCodeHelp": "Only if your board gives one."
+        "stateCodeHelp": "Only if your board gives one.",
+        "codeTakenElsewhere": "{{code}} is already used in this school.",
+        "gradeInUse": "Students of this grade are in {{count}} active classroom of this course. Move them before you remove the grade.",
+        "gradeInUse_other": "Students of this grade are in {{count}} active classrooms of this course. Move them before you remove the grade."
       },
       "courseTypeHints": {
         "required": "Every student in these grades",
@@ -1033,30 +1049,46 @@
         "codeFree": "Code {{code}} is free in this school",
         "codeFixed": "Code is fixed (Ed-Fi key)",
         "gradesPending": "Pick at least one grade",
-        "gradesOffered": "Offered by this school: {{grades}}",
-        "gradesNotOffered": "Not offered by this school: {{grades}}",
-        "duplicatePending": "Name and grades get checked for look-alikes",
-        "duplicateNone": "No other course has this name and these grades",
-        "duplicateFound": "Same name and a shared grade: {{codes}}",
-        "bandFits": "Grades fit the subject's curriculum band",
         "bandOutside": "Outside the subject's band: {{grades}}",
-        "creditOk": "Credit type fits the course type",
-        "creditMismatch": "{{creditType}} credit doesn't fit this course type",
         "rangesOk": "Credits and periods are in range",
         "rangesBad": "Credits or periods are out of range",
-        "serverPending": "Server checks are waiting on the backend",
-        "gradeLocksPending": "Grade locks from active sections wait on the backend",
-        "gradesUnchanged": "No new grades to check"
+        "codeChecking": "Checking whether {{code}} is free",
+        "codeUnchecked": "Couldn't check {{code}}; saving checks it again",
+        "serverIdle": "Course rules get checked as you fill the form",
+        "serverChecking": "Checking the course rules",
+        "serverFailed": "The course rules couldn't be checked; saving checks them again",
+        "serverOk": "Meets every course rule"
       },
       "errors": {
-        "summaryTitle": "Fix these before you save ({{total}})",
-        "codeTaken": "This code is already used in this school. Use another code or a suggested free one."
+        "summaryTitle": "Fix these before you save ({{total}})"
       },
       "discard": {
         "title": "Discard your changes?",
         "description": "What you entered on this page will be lost.",
         "confirm": "Discard",
         "keep": "Keep editing"
+      },
+      "issue": {
+        "error": "Needs a fix",
+        "warning": "Warning"
+      },
+      "curriculum": {
+        "title": "In the curriculum:",
+        "compulsory": "{{grades}} compulsory",
+        "compulsoryAs": "{{grades}} compulsory, as {{name}}",
+        "optional": "{{grades}} optional ({{group}}, pick {{count}})",
+        "stream": "{{grades}} in the {{streams}} stream",
+        "none": "not in any band; the school adds it on its own."
+      },
+      "impact": {
+        "loading": "Checking where this course is used…",
+        "failed": "Couldn't check where this course is used. Saving still checks the rules.",
+        "none": "No active classroom or exam uses this course yet.",
+        "inUse": "Used by {{classrooms}} ({{slots}} on the timetable) and {{exams}}. Your changes reach them.",
+        "classrooms": "{{count}} active classroom",
+        "classrooms_other": "{{count}} active classrooms",
+        "exams": "{{count}} exam",
+        "exams_other": "{{count}} exams"
       }
     }
   },
@@ -3865,6 +3897,51 @@
             "title": "Tag assessments.",
             "body": "Teachers pick outcomes when they create classwork or an exam; tagged ones count as assessed."
           }
+        }
+      },
+      "makeActive": "Make active",
+      "usageUnknown": "This year: —",
+      "partialTitle": "Showing {{loaded}} of {{total}} courses.",
+      "partialBody": "The rest didn't load, so the lists below miss them. The counts above are the server's.",
+      "usageFailedTitle": "This year's classroom and student counts didn't load.",
+      "usageFailedBody": "Courses show \"This year: —\" until they do.",
+      "tryAgain": "Try again",
+      "activation": {
+        "changed": "It changed since the list loaded. The list is fresh now; try again.",
+        "failed": "{{count}} course wasn't changed",
+        "failed_other": "{{count}} courses weren't changed",
+        "close": "Close",
+        "cancel": "Cancel",
+        "taughtTitle": "{{count}} of these is taught this year",
+        "taughtTitle_other": "{{count}} of these are taught this year",
+        "taughtBody": "{{names}}. A course stays active while active classrooms use it; the others change.",
+        "notTaught": "None of these is taught this year.",
+        "useUnknown": "This year's use didn't load. Courses that active classrooms use stay active; the others change.",
+        "impactLoading": "Checking where this course is used…",
+        "impactFailed": "Couldn't check where this course is used. If active classrooms use it, it stays active.",
+        "classrooms": "{{count}} active classroom uses",
+        "classrooms_other": "{{count}} active classrooms use",
+        "exams": "{{count}} exam",
+        "exams_other": "{{count}} exams",
+        "blockedTitle": "{{classrooms}} this course.",
+        "blockedBody": "{{slots}} of them are on the timetable. End or move those classrooms first, then make the course inactive.",
+        "inExams": "No active classroom uses it. It stays in {{exams}}.",
+        "unused": "No active classroom or exam uses it.",
+        "deactivate": {
+          "titleOne": "Make {{name}} inactive?",
+          "titleMany": "Make {{count}} courses inactive?",
+          "body": "Inactive courses keep their report cards and history, but new classrooms can't be opened for them. You can make them active again at any time.",
+          "confirm": "Make inactive",
+          "doneOne": "{{name}} is inactive now.",
+          "doneMany": "{{count}} courses are inactive now."
+        },
+        "activate": {
+          "titleOne": "Make {{name}} active?",
+          "titleMany": "Make {{count}} courses active?",
+          "body": "Active courses show in the catalog again and can get new classrooms.",
+          "confirm": "Make active",
+          "doneOne": "{{name}} is active again.",
+          "doneMany": "{{count}} courses are active again."
         }
       }
     },

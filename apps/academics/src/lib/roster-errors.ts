@@ -1,4 +1,5 @@
 import { readApiError } from '@edforge/api-client/errors'
+import { courseRefusalText } from './course-rule-messages'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
@@ -23,6 +24,8 @@ export function rosterRefusal(err: unknown, t: T, seats?: number): RosterRefusal
       return { alreadyIn: false, reload: true, message: t('classrooms.roster.enrollmentChanged') }
     case 'SECTION_AT_CAPACITY':
       return { alreadyIn: false, reload: false, message: t('classrooms.roster.atCapacity', { seats: meta.maxEnrollment ?? meta.capacity ?? seats ?? '' }) }
+    case 'SECTION_STUDENT_GRADE_NOT_IN_COURSE':
+      return { alreadyIn: false, reload: false, message: courseRefusalText(err, t) ?? message }
     default:
       return { alreadyIn: false, reload: false, message }
   }

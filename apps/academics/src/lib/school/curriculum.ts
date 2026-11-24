@@ -20,6 +20,8 @@ export interface CurriculumCourse {
   gradeLevels?: readonly string[] | null
   credits?: number | null
   isActive?: boolean
+  /** Stored by the server, or derived there for older rows; absent from older responses. */
+  requirement?: Requirement
 }
 
 export type SubjectGroup =
@@ -79,10 +81,12 @@ export function subjectGroup(course: CurriculumCourse): SubjectGroup {
 export type Requirement = 'compulsory' | 'optional' | 'school_added'
 
 /**
- * Optional subjects are a choice in Grades 9 and up; taught below Grade 9 the
- * school adds them on its own. Elective course types are optional too.
+ * The server's requirement when the response carries one. Otherwise: optional
+ * subjects are a choice in Grades 9 and up; taught below Grade 9 the school
+ * adds them on its own. Elective course types are optional too.
  */
 export function requirement(course: CurriculumCourse): Requirement {
+  if (course.requirement) return course.requirement
   const subject = course.academicSubject ?? ''
   const optionalSubject = OPTIONAL_SUBJECTS.has(subject)
   if (optionalSubject) {
