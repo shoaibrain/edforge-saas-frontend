@@ -157,7 +157,8 @@
       "active": "सक्रिय",
       "noneYet": "अहिलेसम्म छैन",
       "countedWhenLoaded": "पूरा सूची लोड भएपछि गनिन्छ",
-      "noAccess": "{{count}} पहुँच छैन"
+      "noAccess": "{{count}} पहुँच छैन",
+      "notForRole": "तपाईंको भूमिकाका लागि देखाइँदैन"
     }
   },
   "tableHeaders": {
@@ -418,7 +419,6 @@
       "addressCount_other": "{{count}} ठेगानाहरू",
       "contactCount": "{{count}} सम्पर्क",
       "contactCount_other": "{{count}} सम्पर्कहरू",
-      "assigned": "नियुक्त",
       "userAccountWillBeCreated": "प्रयोगकर्ता खाता सिर्जना हुनेछ",
       "noUserAccount": "प्रयोगकर्ता खाता छैन",
       "loginSummary": "{{email}} का लागि {{role}} रूपमा लगइन",

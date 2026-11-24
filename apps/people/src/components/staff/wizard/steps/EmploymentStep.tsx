@@ -10,14 +10,16 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Briefcase, GraduationCap, UserPlus } from 'lucide-react'
 import type { WizardStepProps } from '@edforge/wizard'
 import { useTranslation } from '@edforge/i18n'
+import { useTenantContext } from '@edforge/forms'
 import {
   STAFF_ROLE_OPTIONS,
   EMPLOYMENT_TYPE_OPTIONS,
   GLOBAL_ROLE_OPTIONS,
   TEACHING_ROLES,
   optionValueToI18nKey,
+  usesUsStaffReporting,
 } from '../staff-wizard.utils'
-import { AnimatedInput, AnimatedSelect, AnimatedCheckbox, SectionHeader } from './shared'
+import { AnimatedInput, AnimatedSelect, AnimatedCheckbox, SchoolDateField, SectionHeader } from './shared'
 import { getRoleI18nKey } from '../../StaffRoleBadge'
 
 export function EmploymentStep({ data, updateData, errors, clearError }: WizardStepProps) {
@@ -25,6 +27,7 @@ export function EmploymentStep({ data, updateData, errors, clearError }: WizardS
   const role = data.role as string
   const isTeachingRole = TEACHING_ROLES.includes(role)
   const createAccount = data.createUserAccount === true
+  const usReporting = usesUsStaffReporting(useTenantContext().archetype)
   const roleOptions = STAFF_ROLE_OPTIONS.map((option) => ({
     ...option,
     label: t(`roles.${getRoleI18nKey(option.value)}`, { defaultValue: option.label }),
@@ -78,12 +81,15 @@ export function EmploymentStep({ data, updateData, errors, clearError }: WizardS
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <AnimatedInput
+          <SchoolDateField
             label={t('fields.hireDate')}
+            id="staff-hire-date"
             required
-            type="date"
             value={(data.hireDate as string) || ''}
-            onChange={handleChange('hireDate')}
+            onChange={(day) => {
+              updateData({ hireDate: day })
+              clearError('hireDate')
+            }}
             error={errors.hireDate}
           />
           <AnimatedInput
@@ -110,12 +116,14 @@ export function EmploymentStep({ data, updateData, errors, clearError }: WizardS
               icon={<GraduationCap className="w-4 h-4" />}
             />
 
-            <AnimatedCheckbox
-              label={t('wizard.employment.highlyQualifiedTeacher')}
-              checked={data.highlyQualifiedTeacher === true}
-              onChange={(checked) => updateData({ highlyQualifiedTeacher: checked })}
-              helpText={t('wizard.employment.highlyQualifiedHelp')}
-            />
+            {usReporting && (
+              <AnimatedCheckbox
+                label={t('wizard.employment.highlyQualifiedTeacher')}
+                checked={data.highlyQualifiedTeacher === true}
+                onChange={(checked) => updateData({ highlyQualifiedTeacher: checked })}
+                helpText={t('wizard.employment.highlyQualifiedHelp')}
+              />
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <AnimatedInput

@@ -7,7 +7,8 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Input, Select } from '@edforge/ui'
+import { DateInput, Field, Input, Select } from '@edforge/ui'
+import { useSchoolDate } from '@edforge/date-utils'
 
 // ============================================================================
 // ANIMATED INPUT
@@ -70,27 +71,44 @@ export function AnimatedSelect({ label, error, required, options, helpText, id, 
   const selectableOptions = options.filter((opt) => opt.value !== '')
 
   return (
-    <div className="space-y-1.5">
-      {label && (
-        <label htmlFor={fieldId} className="block text-sm font-medium text-[rgb(var(--text-secondary))]">
-          {label}
-          {required && <span className="text-rust-500 ml-0.5">*</span>}
-        </label>
-      )}
-      <Select
-        controlId={fieldId}
-        options={selectableOptions}
-        value={value || null}
-        onChange={(v) => onChange?.({ target: { value: v ?? '' } } as React.ChangeEvent<HTMLSelectElement>)}
-        placeholder={placeholderOption?.label}
-        invalid={Boolean(error)}
-      />
-      {helpText && !error && <p className="text-xs text-[rgb(var(--text-tertiary))]">{helpText}</p>}
-      {error && <p className="text-xs text-rust-500">{error}</p>}
-    </div>
+    <Select
+      label={label}
+      required={required}
+      helperText={helpText}
+      error={error}
+      controlId={fieldId}
+      options={selectableOptions}
+      value={value || null}
+      onChange={(v) => onChange?.({ target: { value: v ?? '' } } as React.ChangeEvent<HTMLSelectElement>)}
+      placeholder={placeholderOption?.label}
+    />
   )
 }
 AnimatedSelect.displayName = 'AnimatedSelect'
+
+// ============================================================================
+// SCHOOL DATE FIELD
+// ============================================================================
+
+interface SchoolDateFieldProps {
+  label: string
+  id: string
+  value: string
+  onChange: (isoDate: string) => void
+  required?: boolean
+  error?: string
+  helpText?: string
+}
+
+/** A date in the school's calendar (Bikram Sambat first where the school uses it), as the other staff dates are picked. */
+export function SchoolDateField({ label, id, value, onChange, required, error, helpText }: SchoolDateFieldProps) {
+  const { today, calendar } = useSchoolDate()
+  return (
+    <Field label={label} required={required} error={error} helperText={helpText} controlId={id}>
+      <DateInput id={id} value={value} onChange={onChange} calendarSystem={calendar} today={today} />
+    </Field>
+  )
+}
 
 // ============================================================================
 // ANIMATED CHECKBOX
