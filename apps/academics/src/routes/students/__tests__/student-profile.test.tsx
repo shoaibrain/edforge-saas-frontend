@@ -1,7 +1,9 @@
 /**
  * The student profile (/students/$studentId): a student who left this school
  * shows the historical banner with their years here, also when the full
- * profile is closed to this school; a student with no login offers Give login.
+ * profile is closed to this school; a student with no login offers Give login;
+ * the status reads in the roster's words, and a student who left offers
+ * Re-enroll.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
@@ -28,7 +30,9 @@ vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), use
 
 let profile: { data?: unknown; isLoading: boolean; isError: boolean; error?: unknown } = { isLoading: false, isError: false }
 let atSchool: { data?: unknown } = {}
+let currentYear: { yearId: string } | undefined = { yearId: 'ay-83' }
 vi.mock('../../../hooks', async () => ({
+  useCurrentAcademicYear: () => ({ data: currentYear }),
   useStudentProfile: () => ({ ...profile, refetch: vi.fn() }),
   useStudentAtSchool: () => atSchool,
   useStudentProfileActions: (await vi.importActual<{ useStudentProfileActions: unknown }>('../../../hooks/useStudentProfileActions')).useStudentProfileActions,
@@ -50,6 +54,9 @@ vi.mock('../../../components/students/profile/AddToSectionModal', () => ({ AddTo
 vi.mock('../../../components/students/profile/AddGuardianModal', () => ({ AddGuardianModal: () => null }))
 vi.mock('../../../components/students/profile/EditGuardianModal', () => ({ EditGuardianModal: () => null }))
 vi.mock('../../../components/common', () => ({ NotFound: () => <div>not found</div>, PermissionDenied: () => <div>denied</div> }))
+vi.mock('../../../components/school/students/ReEnrollDialog', () => ({
+  ReEnrollStudentDialog: ({ student: s, schoolId }: { student: { studentId: string }; schoolId: string }) => <div role="dialog" aria-label="Re-enroll">{`${s.studentId} ${schoolId}`}</div>,
+}))
 vi.mock('../../../components/students/GiveLoginDialog', () => ({
   GiveLoginDialog: ({ studentId, email }: { studentId: string; email?: string }) => <div role="dialog" aria-label="Give login">{`${studentId} ${email ?? ''}`}</div>,
 }))
@@ -83,6 +90,7 @@ const historical = {
 beforeEach(() => {
   profile = { data: student, isLoading: false, isError: false }
   atSchool = { data: student }
+  currentYear = { yearId: 'ay-83' }
 })
 
 describe('student profile', () => {
@@ -130,5 +138,35 @@ describe('student profile', () => {
     expect(screen.getByText('school.students.login.has')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
     expect(screen.queryByRole('button', { name: 'school.students.login.action' })).not.toBeInTheDocument()
+  })
+
+  it('reads a left student’s status as the roster does, and offers Re-enroll in the actions', async () => {
+    profile = { data: { ...student, status: 'inactive', hasLogin: true }, isLoading: false, isError: false }
+    render(<StudentProfilePage />)
+    expect(screen.getByText('school.students.status.left')).toBeInTheDocument()
+    expect(screen.queryByText('status.inactive')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'school.students.reEnroll.action' }))
+    expect(screen.getByRole('dialog', { name: 'Re-enroll' })).toHaveTextContent(`${STUDENT_ID} school-1`)
+  })
+
+  it.each(['withdrawn', 'transferred', 'graduated'])('offers Re-enroll to a %s student', async (status) => {
+    profile = { data: { ...student, status }, isLoading: false, isError: false }
+    render(<StudentProfilePage />)
+    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
+    expect(screen.getByRole('button', { name: 'school.students.reEnroll.action' })).toBeInTheDocument()
+  })
+
+  it('offers no Re-enroll to an active student, or when the school has no current year', async () => {
+    const view = render(<StudentProfilePage />)
+    expect(screen.getByText('school.students.status.active')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
+    expect(screen.queryByRole('button', { name: 'school.students.reEnroll.action' })).not.toBeInTheDocument()
+    view.unmount()
+    profile = { data: { ...student, status: 'withdrawn' }, isLoading: false, isError: false }
+    currentYear = undefined
+    render(<StudentProfilePage />)
+    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
+    expect(screen.queryByRole('button', { name: 'school.students.reEnroll.action' })).not.toBeInTheDocument()
   })
 })

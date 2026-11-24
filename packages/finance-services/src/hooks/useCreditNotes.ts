@@ -77,6 +77,20 @@ export async function loadSchoolCreditNotes(schoolId: string): Promise<SchoolCre
 }
 
 /**
+ * Every credit note of the school, read page by page up to a budget: what
+ * the Credit notes band counts. Create, apply and cancel invalidate it with
+ * the list, so the two move together.
+ */
+export function useSchoolCreditNotes(schoolId: string) {
+  return useQuery({
+    queryKey: creditNoteKeys.wholeSchool(schoolId),
+    queryFn: () => loadSchoolCreditNotes(schoolId),
+    enabled: !!schoolId,
+    staleTime: 60 * 1000,
+  })
+}
+
+/**
  * One student's credit notes. The server cannot filter by student, so this
  * reads the school's notes (one cached read shared by every student) and
  * keeps this student's.

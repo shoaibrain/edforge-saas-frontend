@@ -20,6 +20,8 @@ import type * as EdforgeUi from '@edforge/ui'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
 const mutateAsyncSpy = vi.fn().mockResolvedValue({ studentId: 's-1' })
+const toastSuccess = vi.fn()
+vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn() } }))
 vi.mock('../../../../hooks', () => ({
   useUpdateStudent: () => ({
     mutateAsync: mutateAsyncSpy,
@@ -79,6 +81,7 @@ describe('EditGuardianModal', () => {
   beforeEach(() => {
     cleanup()
     mutateAsyncSpy.mockClear()
+    toastSuccess.mockClear()
   })
 
   it('hydrates the form from the guardian matched by guardianId', () => {
@@ -131,6 +134,15 @@ describe('EditGuardianModal', () => {
     expect(data.guardians[1]).toEqual(GUARDIAN_B)
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('says the guardian was saved, not the student', async () => {
+    const { container } = render(
+      <EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-1" />,
+    )
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Guardian saved'))
+    expect(mutateAsyncSpy.mock.calls[0][0]).toMatchObject({ silent: true })
   })
 
   it('accepts a relationship outside the add-form subset', () => {

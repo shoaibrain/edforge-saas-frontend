@@ -4,6 +4,7 @@
  * one-line re-admission or duplicate note with a merge preview, the family
  * (primary guardian with call and message, the other guardians as stacked
  * avatars linking to the profile's Family tab, linked siblings) and this year.
+ * A student who left can be re-enrolled from here.
  * Esc closes it and returns focus to the row.
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
@@ -23,6 +24,7 @@ import { LoginState } from '../../students/profile/ProfileHeader'
 import { ICON_BUTTON } from '../classrooms/styles'
 import { gradeName } from '../curriculum/labels'
 import type { ClassroomRef } from './useStudentsData'
+import { StudentStatusBadge } from './StudentStatusBadge'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -33,13 +35,6 @@ const OUTLINE = cn(BUTTON, 'border border-[rgb(var(--border-primary)/0.5)] text-
 const GHOST = cn(BUTTON, 'text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]')
 const AV = 'grid h-6 w-6 place-items-center rounded-full text-2xs font-bold ring-2 ring-[rgb(var(--background-secondary))]'
 const HUES = ['bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]', 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]', 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]']
-
-const STATUS_BADGE = {
-  active: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  pending: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  suspended: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  left: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
-} as const
 
 function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -78,6 +73,7 @@ export function StudentQuickLook({
   onMerge,
   onGiveLogin,
   onTestRecord,
+  onReEnroll,
   onClose,
 }: {
   student: StudentResponseDto
@@ -96,6 +92,8 @@ export function StudentQuickLook({
   onGiveLogin?: (student: StudentResponseDto) => void
   /** Marks the record as a test record, or counts it again. */
   onTestRecord?: (student: StudentWave1) => void
+  /** Opens the re-enroll dialog; given only for a student who left. */
+  onReEnroll?: () => void
   onClose: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -143,7 +141,7 @@ export function StudentQuickLook({
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{gradeName(student.currentGradeLevel, t)}</span>
-            <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_BADGE[group])}>{t(`school.students.status.${group}`)}</span>
+            <StudentStatusBadge group={group} t={t} />
             <LoginState hasLogin={person.hasLogin} label={(key) => t(`school.students.login.${key}`)} />
             {person.isTestRecord && (
               <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-gold-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-gold-ink))]">
@@ -260,6 +258,11 @@ export function StudentQuickLook({
           <Link to="/students/$studentId" params={params} search={{ tab: 'profile' }} className={GHOST}>
             {t('school.students.ql.edit')}
           </Link>
+        )}
+        {onReEnroll && (
+          <button type="button" onClick={onReEnroll} className={GHOST}>
+            {t('school.students.reEnroll.action')}
+          </button>
         )}
         <span className="flex-1" />
         {((group !== 'left' && (canEdit || giveLogin)) || testRecord) && (

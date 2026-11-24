@@ -1,7 +1,8 @@
 /**
  * Credit notes (#630): an apply keeps its idempotency key across retries of
  * the same request until the server answers; one student's notes come from
- * the school's pages, filtered in the browser.
+ * the school's pages, filtered in the browser; the school's notes are read
+ * again after a create.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
@@ -18,7 +19,7 @@ vi.mock('@edforge/api-client', () => ({
   apiPut: vi.fn(),
 }))
 
-import { useApplyCreditNote, useStudentCreditNotes } from '../hooks/useCreditNotes'
+import { useApplyCreditNote, useCreateCreditNote, useSchoolCreditNotes, useStudentCreditNotes } from '../hooks/useCreditNotes'
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>{children}</QueryClientProvider>
@@ -80,5 +81,18 @@ describe('useStudentCreditNotes', () => {
     const { result } = renderHook(() => useStudentCreditNotes('s-1', 'st-1'), { wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data?.complete).toBe(false)
+  })
+})
+
+describe('useSchoolCreditNotes', () => {
+  it('reads every page, and again after a create', async () => {
+    apiGet.mockResolvedValueOnce({ items: [{ id: 'a' }], hasMore: false }).mockResolvedValueOnce({ items: [{ id: 'a' }, { id: 'b' }], hasMore: false })
+    apiPost.mockResolvedValueOnce({ id: 'b' })
+    const { result } = renderHook(() => ({ school: useSchoolCreditNotes('s-1'), create: useCreateCreditNote('s-1') }), { wrapper })
+    await waitFor(() => expect(result.current.school.data?.items).toHaveLength(1))
+    await act(async () => { await result.current.create.mutateAsync({ studentId: 'st-1' } as never) })
+    await waitFor(() => expect(result.current.school.data?.items).toHaveLength(2))
+    expect(apiGet).toHaveBeenCalledTimes(2)
+    expect(apiGet).toHaveBeenLastCalledWith('/finance/schools/s-1/credit-notes', { limit: 100 })
   })
 })

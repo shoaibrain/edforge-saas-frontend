@@ -1,11 +1,13 @@
 /**
  * Apply a credit note from an invoice (#630), mocked at the API boundary:
  * the student's notes come from the school list filtered in the browser,
- * only notes that apply today are offered, the amount starts at the most
- * that can go on, and every documented refusal reads in plain words.
+ * only notes that apply today are offered, the pick is required, the amount
+ * starts empty with a button for the most that can go on, and every
+ * documented refusal reads in plain words.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useApplyCreditNote } from '@edforge/finance-services'
 import { note } from './credit-note-fixture'
@@ -60,6 +62,8 @@ const envelope = (status: number, code: string) => ({
   response: { status, data: { statusCode: status, errorCode: status === 404 ? 'NOT_FOUND' : status === 409 ? 'CONFLICT' : 'BAD_REQUEST', code, message: 'raw server text', timestamp: '2026-11-24T00:00:00Z', path: '/x' } },
 })
 const submit = () => screen.getByRole('button', { name: 'creditNotes.apply.submit' }) as HTMLButtonElement
+const amountInput = () => document.getElementById('apply-credit-amount') as HTMLInputElement
+const useFull = async () => fireEvent.click(await screen.findByRole('button', { name: 'creditNotes.apply.useFull {"amount":"Rs 2500"}' }))
 
 beforeEach(() => {
   h.apiGet.mockReset().mockResolvedValue({ items: NOTES, hasMore: false })
@@ -73,13 +77,40 @@ afterEach(() => {
 })
 
 describe('ApplyCreditNoteDialog from an invoice', () => {
-  it('offers only the student’s notes that apply today and starts at what the invoice owes', async () => {
+  it('offers only the student’s notes that apply today; the amount starts empty and one click fills what the invoice owes', async () => {
     renderDialog()
     const group = await screen.findByRole('radiogroup')
     expect(within(group).getAllByRole('radio')).toHaveLength(1)
     expect(screen.getByText(/creditNotes.apply.others .*"count":1/)).toBeTruthy()
-    expect((document.getElementById('apply-credit-amount') as HTMLInputElement).value).toBe('2500')
+    expect(amountInput().value).toBe('')
+    expect(amountInput().placeholder).toBe('2500')
+    expect(submit().disabled).toBe(true)
+    await useFull()
+    expect(amountInput().value).toBe('2500')
+    expect(submit().disabled).toBe(false)
     expect(h.apiGet).toHaveBeenCalledWith('/finance/schools/school-1/credit-notes', { limit: 100 })
+  })
+
+  it('what is typed is the amount, with nothing in front of it', async () => {
+    renderDialog()
+    await screen.findByRole('radiogroup')
+    await userEvent.type(amountInput(), '100')
+    expect(amountInput().value).toBe('100')
+  })
+
+  it('marks the pick required and says so on the field when Apply is pressed without one', async () => {
+    h.apiGet.mockResolvedValue({ items: [...NOTES, note({ id: 'cn-2', remainingAmount: 1000 })], hasMore: false })
+    renderDialog()
+    const group = await screen.findByRole('radiogroup')
+    expect(within(group).getAllByRole('radio')).toHaveLength(2)
+    const label = screen.getByText('creditNotes.apply.pickNote', { selector: 'label' })
+    expect(label.textContent).not.toMatch(/optional/)
+    expect(submit().disabled).toBe(false)
+    fireEvent.click(submit())
+    expect((await screen.findByRole('alert')).textContent).toBe('creditNotes.apply.blocked.pickNote')
+    expect(h.apiPost).not.toHaveBeenCalled()
+    fireEvent.click(within(group).getAllByRole('radio')[0]!)
+    expect(screen.queryByText('creditNotes.apply.blocked.pickNote')).toBeNull()
   })
 
   it('blocks an amount above what is left or owed', async () => {
@@ -94,7 +125,7 @@ describe('ApplyCreditNoteDialog from an invoice', () => {
     const done = vi.fn()
     h.apiPost.mockResolvedValue(note({ id: 'cn-1', remainingAmount: 1500 }))
     renderDialog(done)
-    await screen.findByRole('radiogroup')
+    await useFull()
     fireEvent.click(submit())
     await waitFor(() => expect(done).toHaveBeenCalled())
     expect(h.apiPost).toHaveBeenCalledWith('/finance/schools/school-1/credit-notes/cn-1/apply', { invoiceId: 'inv-1', amount: 2500, idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/) })
@@ -116,7 +147,7 @@ describe('ApplyCreditNoteDialog from an invoice', () => {
   ])('%s %s reads as %s', async (status, code, message) => {
     h.apiPost.mockRejectedValue(envelope(status, code))
     renderDialog()
-    await screen.findByRole('radiogroup')
+    await useFull()
     fireEvent.click(submit())
     expect((await screen.findByRole('alert')).textContent).toBe(message)
   })
@@ -124,7 +155,7 @@ describe('ApplyCreditNoteDialog from an invoice', () => {
   it('withdraws applying for the session when the switch is off', async () => {
     h.apiPost.mockRejectedValue(envelope(404, 'CHARGE_ADJUSTMENTS_DISABLED'))
     renderDialog()
-    await screen.findByRole('radiogroup')
+    await useFull()
     expect(chargeAdjustmentsEnabled()).toBe(true)
     fireEvent.click(submit())
     await screen.findByRole('alert')

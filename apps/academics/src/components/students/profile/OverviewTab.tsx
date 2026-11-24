@@ -701,7 +701,9 @@ export function OverviewTab({ student }: OverviewTabProps) {
   const hasPermissionError = is403Error(attendanceError) || is403Error(gradesError)
   const hasNoData = classrooms.length === 0 && !effectiveSummary && !hasPermissionError
 
-  const attendanceRate = effectiveSummary?.attendanceRate
+  // The server answers a rate of 0 for a student with no attendance marked: that is no rate, not a critical one.
+  const recorded = (effectiveSummary?.totalDays ?? 0) > 0
+  const attendanceRate = recorded ? effectiveSummary?.attendanceRate : undefined
   const rateTheme = attendanceRate != null ? getRateTheme(attendanceRate) : null
 
   const gpa = gradesData?.gpa
@@ -754,7 +756,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
           icon={Target}
           label={tAcad('stats.attendance')}
           value={attendanceRate != null ? `${attendanceRate.toFixed(1)}%` : '—'}
-          subLabel={rateTheme?.labelKey ? tAcad(rateTheme.labelKey) : undefined}
+          subLabel={rateTheme ? tAcad(rateTheme.labelKey) : effectiveSummary ? tAcad('studentProfile.overview.noAttendanceYet') : undefined}
           accent={rateTheme?.accent || 'text-text-tertiary'}
           bg={rateTheme?.bg || 'bg-surface-tertiary'}
         />
@@ -802,7 +804,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
         </div>
         <AttendanceTrendChart studentId={student.studentId} />
         <AttendanceDailyStrip studentId={student.studentId} />
-        {effectiveSummary && effectiveSummary.attendanceRate < 90 && (
+        {attendanceRate != null && attendanceRate < 90 && (
           <div className="mt-3 p-3 rounded-lg bg-amber-50 dark:bg-[rgb(var(--state-warning-fg))]/10 border border-amber-200/50 dark:border-amber-500/20">
             <p className="text-sm text-amber-800 dark:text-amber-400 flex items-center gap-2">
               <TrendingDown className="w-4 h-4 flex-shrink-0" />
@@ -810,7 +812,7 @@ export function OverviewTab({ student }: OverviewTabProps) {
             </p>
           </div>
         )}
-        {effectiveSummary && effectiveSummary.attendanceRate >= 98 && (
+        {attendanceRate != null && attendanceRate >= 98 && (
           <div className="mt-3 p-3 rounded-lg bg-[rgb(var(--state-success-bg)/0.18)] dark:bg-[rgb(var(--state-success-bg)/0.18)] border border-[rgb(var(--state-success-border)/0.35)] dark:border-[rgb(var(--state-success-border))]/20">
             <p className="text-sm text-[rgb(var(--state-success-fg))]  flex items-center gap-2">
               <TrendingUp className="w-4 h-4 flex-shrink-0" />

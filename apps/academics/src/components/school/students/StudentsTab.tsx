@@ -3,13 +3,14 @@
  * here today, what to check), then every student grouped by grade or by
  * linked family. With "may be duplicates" picked, the server's candidate
  * pairs list above the table, each with a merge preview.
- * Grade, check, group and status live in the URL; search is page state. A
- * search with digits also asks the server, which matches guardian phones.
+ * Grade, check, group, status and the search (?q=, written once typing
+ * settles) live in the URL. A search with digits also asks the server, which
+ * matches guardian phones.
  *
  * Replaces the KPI band, the attention drawer and the legacy table, which
  * loaded one page of 50 and counted from it.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { ChevronRight, Download, Search, Users } from 'lucide-react'
@@ -32,6 +33,7 @@ import {
   STATUS_FILTERS,
   STUDENT_CHECKS,
   attendanceBand,
+  canReEnroll,
   checkCounts,
   filterStudents,
   groupByFamily,
@@ -56,6 +58,8 @@ import { DuplicateReview } from './DuplicateReview'
 import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
 import { GiveLoginDialog } from '../../students/GiveLoginDialog'
 import { TestRecordDialog } from './TestRecordDialog'
+import { ReEnrollStudentDialog } from './ReEnrollDialog'
+import { StudentStatusBadge } from './StudentStatusBadge'
 import { defaultKeep } from '../../../lib/school/merge'
 import { ICON_BUTTON } from '../classrooms/styles'
 
@@ -66,13 +70,6 @@ const BAND_FILL = {
   low: 'bg-[rgb(var(--crayon-gold))]',
   bad: 'bg-[rgb(var(--crayon-red))]',
   none: 'bg-transparent',
-} as const
-
-const STATUS_BADGE = {
-  active: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
-  pending: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
-  suspended: 'bg-[rgb(var(--crayon-orange-soft))] text-[rgb(var(--crayon-orange-ink))]',
-  left: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 } as const
 
 function chip(on: boolean): string {
@@ -101,14 +98,16 @@ export function StudentsTab() {
   const data = useStudentsData(schoolId)
   const enrolled = useEnrolledThisYear(schoolId || null)
   const { students, checksOf, rates, classrooms, familyOf } = data
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(search.q ?? '')
+  const settledQuery = useDebounce(query.trim(), 300)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [dialog, setDialog] = useState<{ action: StudentAction; student: StudentResponseDto } | null>(null)
   const [merging, setMerging] = useState<{ students: [MergeStudent, MergeStudent]; keep: string } | null>(null)
   const [givingLogin, setGivingLogin] = useState<StudentResponseDto | null>(null)
   const [testRecord, setTestRecord] = useState<StudentWave1 | null>(null)
+  const [reEnrolling, setReEnrolling] = useState<StudentResponseDto | null>(null)
   const testRecordsOn = useAcadFlag('acadTestRecords')
-  const phoneMatches = useStudentSearchIds(schoolId, useDebounce(query.trim(), 300))
+  const phoneMatches = useStudentSearchIds(schoolId, settledQuery)
   const perms = useResourcePermissions('students')
   const schedPerms = useResourcePermissions('scheduling')
   const enabledGrades = useSchoolEnabledGradeOptions(schoolId)
@@ -119,6 +118,19 @@ export function StudentsTab() {
     (patch: Partial<StudentsModuleSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true }),
     [navigate],
   )
+  // The box follows ?q= when the URL changes (back, a link); typing writes ?q= once it settles.
+  const writtenQuery = useRef(search.q)
+  useEffect(() => {
+    if (search.q === writtenQuery.current) return
+    writtenQuery.current = search.q
+    setQuery(search.q ?? '')
+  }, [search.q])
+  useEffect(() => {
+    const q = settledQuery || undefined
+    if (q === writtenQuery.current) return
+    writtenQuery.current = q
+    setSearch({ q })
+  }, [settledQuery, setSearch])
 
   const filter = useMemo(
     () => ({ query, queryMatches: phoneMatches, grade: search.grade ?? null, status, check: search.check ?? null }),
@@ -183,7 +195,8 @@ export function StudentsTab() {
   const filterOn = !!(query || search.grade || search.check || search.status)
   const showAll = () => {
     setQuery('')
-    setSearch({ grade: undefined, check: undefined, status: undefined })
+    writtenQuery.current = undefined
+    setSearch({ q: undefined, grade: undefined, check: undefined, status: undefined })
   }
 
   const toggle = (id: string) =>
@@ -476,6 +489,7 @@ export function StudentsTab() {
               onMerge={perms.delete ? mergeWith(open) : undefined}
               onGiveLogin={perms.edit ? (person) => setGivingLogin(person) : undefined}
               onTestRecord={testRecordsOn && perms.delete ? (person) => setTestRecord(person) : undefined}
+              onReEnroll={perms.edit && data.yearId && canReEnroll(open.status) ? () => setReEnrolling(open) : undefined}
               onClose={closeQuickLook}
             />
           </div>
@@ -509,6 +523,8 @@ export function StudentsTab() {
           onClose={() => setGivingLogin(null)}
         />
       )}
+
+      {reEnrolling && <ReEnrollStudentDialog student={reEnrolling} schoolId={schoolId} onClose={() => setReEnrolling(null)} onDone={() => setReEnrolling(null)} />}
 
       {testRecord && (
         <TestRecordDialog
@@ -600,7 +616,7 @@ function Row({
         </span>
       </td>}
       <td className="px-3 py-2.5">
-        <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-xs font-semibold', STATUS_BADGE[group])}>{t(`school.students.status.${group}`)}</span>
+        <StudentStatusBadge group={group} t={t} />
       </td>
       <td className="px-3 py-2.5 text-right">
         <button
@@ -635,7 +651,7 @@ function ColourKey({ t }: { t: Translate }) {
       <span className="flex flex-wrap items-center gap-1.5">
         <span className={k}>{t('school.students.col.status')}</span>
         {(['active', 'pending', 'left'] as const).map((g) => (
-          <span key={g} className={cn('inline-flex h-6 items-center rounded-md px-2 font-semibold', STATUS_BADGE[g])}>{t(`school.students.status.${g}`)}</span>
+          <StudentStatusBadge key={g} group={g} t={t} />
         ))}
       </span>
     </div>

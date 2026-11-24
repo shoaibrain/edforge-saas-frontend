@@ -106,6 +106,7 @@ export {
   useCreditNotes,
   useCreditNote,
   useStudentCreditNotes,
+  useSchoolCreditNotes,
   loadSchoolCreditNotes,
   useCreateCreditNote,
   useApplyCreditNote,
@@ -358,6 +359,7 @@ export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
 export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
 export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
+export { useInvoiceNumbers } from './hooks/useInvoiceNumbers'
 
 // Whole-list reads and school calendar data for the redesigned Finance pages
 export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'
