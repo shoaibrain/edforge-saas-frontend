@@ -16,6 +16,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Button, Input, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { periodId, type MarkRow, type ProgressFocus } from '../../../lib/progress'
 import { StudentPanel } from '../people/StudentPanel'
@@ -59,6 +60,8 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const locale = getSchoolContext().resolvedSettings?.locale ?? 'en-US'
   const gradePerms = useResourcePermissions('grades')
   const canTakeAttendance = usePermission('create', 'attendance')
+  const isOnStaff = useClassroomStaffWrite()
+  const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
 
   const data = useProgressData(section, schoolId, search.term)
   const { people, marks, term, termId } = data
@@ -121,9 +124,9 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
           teacherId: section.primaryTeacherId,
         }
       : null
-  const canEditMarks = gradePerms.edit && !!save && !closed
+  const canEditMarks = (gradePerms.edit || onStaff) && !!save && !closed
   // A finalized term reads only: no new marks, no blanks to chase.
-  const canRecord = gradePerms.create && !!save && !marks.allFinal && !closed
+  const canRecord = (gradePerms.create || onStaff) && !!save && !marks.allFinal && !closed
   const canTake = canTakeAttendance && !closed
   const canFinalize = gradePerms.edit && !!termId && !closed
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
@@ -168,6 +171,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
         categories={data.categories}
         policy={data.policy as PolicyLike | null}
         passMark={passMark}
+        unjudged={people.unjudged}
         today={data.today}
         calendar={data.calendarSystem}
         onAssessment={(id) => setSearch({ assessment: id })}
@@ -189,6 +193,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
         classroomName={classroomTitle(section)}
         markRows={data.markRows}
         passMark={passMark}
+        unjudged={people.unjudged}
         calendar={data.calendarSystem}
         onRecordMarks={() => openMarks(undefined)}
         onDone={closeStep}
@@ -305,6 +310,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
             termName={term?.name ?? null}
             marks={marks}
             passMark={passMark}
+            unjudged={people.unjudged}
             gradesDue={term?.gradesDueDate ?? null}
             calendar={data.calendarSystem}
             hasYear={data.hasYear}
@@ -377,6 +383,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
                 canEdit={canEditMarks}
                 save={save}
                 passMark={passMark}
+                unjudged={people.unjudged}
                 openStudentId={panelRow?.studentId ?? null}
                 onOpenStudent={openStudent}
                 onAddAssessment={canRecord ? () => openMarks('new') : undefined}

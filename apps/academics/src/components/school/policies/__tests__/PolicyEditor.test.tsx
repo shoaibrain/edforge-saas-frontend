@@ -1,8 +1,9 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * The grading policy editor's PATCH, mocked at the API boundary: the GPA
- * scale, NG, the Division scheme and its bands round-trip, and a field
- * refusal from a real envelope keeps the editor open.
+ * scale, NG, the Division scheme and its bands round-trip, a field refusal
+ * from a real envelope keeps the editor open, and while the server re-derives
+ * letters (acadRederiveLetters) saving the school's policy asks first.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
@@ -15,6 +16,11 @@ import { PolicyEditor } from '../PolicyEditor'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
+let rederiveOn = false
+vi.mock('@edforge/abac', async () => ({
+  ...(await vi.importActual<object>('@edforge/abac')),
+  useAcadFlag: (flag: string) => flag === 'acadRederiveLetters' && rederiveOn,
+}))
 
 import { apiPatch } from '../../../../lib/api'
 
@@ -41,10 +47,10 @@ const standard = {
 } as unknown as GradingPolicyResponse
 
 const onDone = vi.fn()
-const renderEditor = () =>
+const renderEditor = (policy: GradingPolicyResponse = standard, policies: GradingPolicyResponse[] = [standard]) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
-      <PolicyEditor schoolId="school-1" policy={standard} policies={[standard]} classrooms={8} onDone={onDone} />
+      <PolicyEditor schoolId="school-1" policy={policy} policies={policies} classrooms={8} onDone={onDone} />
     </QueryClientProvider>,
   )
 
@@ -66,7 +72,10 @@ async function makeDivisionPolicy(user: ReturnType<typeof userEvent.setup>) {
 // The save hooks word refusals through the shared i18n instance, as the app does.
 initI18n()
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  rederiveOn = false
+})
 
 describe('PolicyEditor save', () => {
   it('sends the GPA scale, the NG letter and the Division bands in one PATCH', async () => {
@@ -118,5 +127,50 @@ describe('PolicyEditor save', () => {
     await user.click(screen.getByRole('button', { name: 'Save policy' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("These fields can't be saved: divisions.0.label."))
     expect(onDone).not.toHaveBeenCalled()
+  })
+})
+
+describe('PolicyEditor re-derive warning', () => {
+  it('saves at once while saved letters are not rewritten', async () => {
+    const user = userEvent.setup()
+    patch.mockResolvedValue(standard)
+    renderEditor()
+    expect(screen.getByText(/Saved term grades keep their letters until marks are recorded again/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save policy' }))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: 'Rewrite saved letters?' })).not.toBeInTheDocument()
+  })
+
+  it("warns before saving the school's policy once letters are re-derived, and saves only on confirm", async () => {
+    rederiveOn = true
+    const user = userEvent.setup()
+    patch.mockResolvedValue(standard)
+    renderEditor()
+    expect(screen.getByText(/Saving rewrites the letter, grade points and pass or fail on every term grade not yet finalized/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save policy' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Rewrite saved letters?' })
+    expect(dialog).toHaveTextContent('Saving rewrites the letters on existing results.')
+    expect(patch).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rewrite saved letters?' })).not.toBeInTheDocument())
+    expect(patch).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Save policy' }))
+    await user.click(await screen.findByRole('button', { name: 'Save and rewrite letters' }))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1))
+    expect(patch.mock.calls[0][0]).toBe('/academics/grading-policies/p1?schoolId=school-1')
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+  })
+
+  it('does not warn for a policy that grades no classroom', async () => {
+    rederiveOn = true
+    const user = userEvent.setup()
+    const spare = { ...standard, policyId: 'p2', policyName: 'Pre-primary descriptive', isDefault: false } as GradingPolicyResponse
+    patch.mockResolvedValue(spare)
+    renderEditor(spare, [standard, spare])
+    await user.click(screen.getByRole('button', { name: 'Save policy' }))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: 'Rewrite saved letters?' })).not.toBeInTheDocument()
   })
 })

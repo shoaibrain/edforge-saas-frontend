@@ -6,7 +6,8 @@
  * - Each student counts once: their classwork average is the mean of their
  *   term marks across the classrooms shown.
  * - Blanks are left out; classrooms with no marks yet are in no number.
- * - Pre-primary students (by their own grade) are shown but never judged.
+ * - While pre-primary is not judged (acadPrePrimaryUnjudged), pre-primary
+ *   students (by their own grade) are shown without pass, fail or a letter.
  */
 import { buildColumns, buildMarkRows, type ProgressGrade, type ProgressRosterEntry } from '../progress'
 import type { ClassroomRow } from './classrooms'
@@ -51,7 +52,8 @@ export interface Insights {
   prePrimaryCount: number
   belowPass: StudentMark[]
   zero: ZeroStudent[]
-  letters: { letter: string; min: number; max: number; passing: boolean; upper: number; pre: number }[]
+  /** How many judged students each letter has. */
+  letters: { letter: string; min: number; max: number; passing: boolean; count: number }[]
   byGrade: { grade: string; average: number; count: number; prePrimary: boolean }[]
   gradesWithoutMarks: string[]
   byCategory: { categoryId: string; name: string; weight: number | null; average: number | null; assessments: number }[]
@@ -68,8 +70,10 @@ export function buildInsights(input: {
   passMark: number | null
   courseId?: string | null
   gradeOrder: (grades: string[]) => string[]
+  prePrimaryUnjudged: boolean
 }): Insights {
   const { books, policy, passMark } = input
+  const unjudged = (grade: string | undefined) => input.prePrimaryUnjudged && isPrePrimary(grade)
   const rows = input.rows.filter((r) => r.isActive && (!input.courseId || r.courseId === input.courseId))
   const rule = policy?.roundingRule ?? 'nearest'
 
@@ -156,28 +160,24 @@ export function buildInsights(input: {
     name: s.name,
     grade: s.grade,
     average: Math.round((mean(s.marks) ?? 0) * 10) / 10,
-    prePrimary: isPrePrimary(s.grade),
+    prePrimary: unjudged(s.grade),
     classroomIds: s.classroomIds,
   }))
   const judged = students.filter((s) => !s.prePrimary)
 
-  const bandCounts = new Map<string, { upper: number; pre: number }>()
-  for (const s of students) {
+  const bandCounts = new Map<string, number>()
+  for (const s of judged) {
     const band = letterFor(s.average, policy)
-    if (!band) continue
-    const c = bandCounts.get(band.letter) ?? { upper: 0, pre: 0 }
-    if (s.prePrimary) c.pre += 1
-    else c.upper += 1
-    bandCounts.set(band.letter, c)
+    if (band) bandCounts.set(band.letter, (bandCounts.get(band.letter) ?? 0) + 1)
   }
-  const letters = letterBands(policy).map((b) => ({ letter: b.letter, min: b.min, max: b.max, passing: b.passing, ...(bandCounts.get(b.letter) ?? { upper: 0, pre: 0 }) }))
+  const letters = letterBands(policy).map((b) => ({ letter: b.letter, min: b.min, max: b.max, passing: b.passing, count: bandCounts.get(b.letter) ?? 0 }))
 
   const gradeGroups = new Map<string, number[]>()
   for (const s of students) gradeGroups.set(s.grade, [...(gradeGroups.get(s.grade) ?? []), s.average])
   const shownGrades = new Set(rows.flatMap((r) => r.grades))
   const byGrade = input
     .gradeOrder([...gradeGroups.keys()])
-    .map((grade) => ({ grade, average: roundPercent(mean(gradeGroups.get(grade) ?? []) ?? 0, rule), count: gradeGroups.get(grade)?.length ?? 0, prePrimary: isPrePrimary(grade) }))
+    .map((grade) => ({ grade, average: roundPercent(mean(gradeGroups.get(grade) ?? []) ?? 0, rule), count: gradeGroups.get(grade)?.length ?? 0, prePrimary: unjudged(grade) }))
   const gradesWithoutMarks = input.gradeOrder([...shownGrades].filter((g) => !gradeGroups.has(g)))
 
   const weights = policy?.categoryWeights ?? []
@@ -191,7 +191,7 @@ export function buildInsights(input: {
 
   const courses = [...byCourse.values()].map(({ studentIds, marks, ...c }) => {
     const avg = mean(marks)
-    const judgedHere = [...studentIds].filter((id) => !isPrePrimary(perStudent.get(id)?.grade))
+    const judgedHere = [...studentIds].filter((id) => !unjudged(perStudent.get(id)?.grade))
     return {
       ...c,
       withMarks: studentIds.size,

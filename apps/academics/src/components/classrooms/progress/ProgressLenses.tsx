@@ -104,6 +104,7 @@ export function MarksLens({
   canEdit,
   save,
   passMark,
+  unjudged = false,
   openStudentId,
   onOpenStudent,
   onAddAssessment,
@@ -119,6 +120,8 @@ export function MarksLens({
   canEdit: boolean
   save: SaveContext | null
   passMark: number | null
+  /** A pre-primary classroom while pre-primary is not judged: "Not judged" instead of letters. */
+  unjudged?: boolean
   openStudentId: string | null
   onOpenStudent: (id: string) => void
   onAddAssessment?: () => void
@@ -197,7 +200,7 @@ export function MarksLens({
       await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
       setAnnounce(value === null ? t('classrooms.progress.lens.cleared', { name: r.name }) : t('classrooms.progress.lens.saved', { name: r.name, mark: `${value} / ${c.possible}` }))
     } catch (err) {
-      toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: gradeRefusal(err, t).text }))
+      toast.error(t('classrooms.progress.lens.saveFailed', { name: r.name, reason: gradeRefusal(err, t, nameOf).text }))
     } finally {
       setPending((p) => {
         const next = { ...p }
@@ -341,7 +344,7 @@ export function MarksLens({
       </td>
       <td className="px-3 py-1 text-center">
         <span className="inline-flex items-center gap-1 font-semibold text-[rgb(var(--text-primary))]">
-          {r.term?.letter || '—'}
+          {unjudged && r.term ? <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.notJudged')}</span> : r.term?.letter || '—'}
           {r.isFinal && <Lock className="h-3 w-3 text-[rgb(var(--text-tertiary))]" aria-label={t('classrooms.progress.lens.final')} />}
         </span>
       </td>

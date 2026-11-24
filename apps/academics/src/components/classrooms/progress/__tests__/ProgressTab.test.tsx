@@ -24,9 +24,14 @@ const recordGrade = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
+const gradePerms = { view: true, create: true, edit: true, delete: false }
+let staffOf: string | null = null
 vi.mock('@edforge/abac', () => ({
-  useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: false }),
+  useResourcePermissions: () => gradePerms,
   usePermission: () => true,
+}))
+vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({
+  useClassroomStaffWrite: () => (c: { teacherId: string; coTeacherIds: string[] }) => !!staffOf && (c.teacherId === staffOf || c.coTeacherIds.includes(staffOf)),
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../../services/academics.service', async () => ({
@@ -53,6 +58,7 @@ const TODAY = '2026-11-17'
 const DAYS = ['2026-11-16', TODAY]
 let todayTaken = false
 let final = false
+let unjudged = false
 
 vi.mock('../useProgressData', () => ({
   REGISTER_DAYS: 10,
@@ -82,7 +88,7 @@ vi.mock('../useProgressData', () => ({
         ],
       },
     ]
-    const thresholds = { atRiskPct: 90, passMark: 35, minDays: 5 }
+    const thresholds = { atRiskPct: 90, passMark: unjudged ? null : 35, minDays: 5 }
     const rows = buildPeopleRows({
       roster,
       trends: {
@@ -95,12 +101,12 @@ vi.mock('../useProgressData', () => ({
       thresholds,
     })
     const columns = buildColumns(grades, new Set(['q2']))
-    const markRows = buildMarkRows({ roster, grades, columns, passMark: 35 })
+    const markRows = buildMarkRows({ roster, grades, columns, passMark: thresholds.passMark })
     const records = { '2026-11-16': [{ studentId: 's1', status: 'present' }, { studentId: 's2', status: 'late' }], [TODAY]: todayTaken ? [{ studentId: 's1', status: 'present' }] : [] }
     return {
       today: TODAY,
       calendarSystem: 'gregorian',
-      people: { rows, summary: summarizePeople(rows, todayTaken), thresholds, teachers: [], courseGrades: [], isLoading: false },
+      people: { rows, summary: summarizePeople(rows, todayTaken), thresholds, teachers: [], courseGrades: [], unjudged, isLoading: false },
       yearId: 'y1',
       hasYear: true,
       yearLoading: false,
@@ -151,6 +157,9 @@ describe('ProgressTab', () => {
     search = {}
     todayTaken = false
     final = false
+    unjudged = false
+    staffOf = null
+    Object.assign(gradePerms, { create: true, edit: true })
     recordGrade.mockResolvedValue(undefined)
   })
 
@@ -294,6 +303,37 @@ describe('ProgressTab', () => {
     expect(screen.queryByRole('button', { name: 'Actions for Quiz 1' })).not.toBeInTheDocument()
     const table = screen.getByRole('table', { name: /Marks for each student/ })
     expect(within(table).queryAllByRole('button', { name: /, Quiz \d: / })).toHaveLength(0)
+  })
+
+  it('without the grades permission, staff on this classroom record and edit marks while staff writes are on', () => {
+    Object.assign(gradePerms, { create: false, edit: false })
+    const { again } = renderTab()
+    const editable = () => within(screen.getByRole('table', { name: /Marks for each student/ })).queryAllByRole('button', { name: /, Quiz \d: / })
+    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+    expect(editable()).toHaveLength(0)
+
+    staffOf = 'someone-else'
+    again()
+    expect(screen.queryByRole('button', { name: 'Record marks' })).not.toBeInTheDocument()
+
+    staffOf = 'staff-1'
+    again()
+    expect(screen.getByRole('button', { name: 'Record marks' })).toBeInTheDocument()
+    expect(editable().length).toBeGreaterThan(0)
+  })
+
+  it('a pre-primary classroom shows "Not judged" instead of letters and pass or fail while pre-primary is not judged', () => {
+    const { again } = renderTab()
+    const table = () => screen.getByRole('table', { name: /Marks for each student/ })
+    expect(within(table()).getByText('A+')).toBeInTheDocument()
+    expect(within(table()).queryByText('Not judged')).not.toBeInTheDocument()
+
+    unjudged = true
+    again()
+    expect(within(table()).queryByText('A+')).not.toBeInTheDocument()
+    expect(within(table()).getAllByText('Not judged')).toHaveLength(3)
+    expect(screen.queryByText(/below the 35% pass mark/)).not.toBeInTheDocument()
+    expect(screen.getByText("Pre-primary isn't judged: marks show without letters, pass or fail.")).toBeInTheDocument()
   })
 
   it('opens a closed classroom’s day read-only, and never the marks or finalize steps', () => {

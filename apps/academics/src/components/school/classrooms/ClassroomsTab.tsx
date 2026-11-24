@@ -21,6 +21,7 @@ import { backendPending } from '../../../lib/backend-pending'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { rosterFileName } from '../../../lib/roster'
 import { longDate } from '../../../lib/school-date'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
@@ -93,6 +94,8 @@ export function ClassroomsTab() {
   const schedPerms = useResourcePermissions('scheduling')
   const gradePerms = useResourcePermissions('grades')
   const canTake = usePermission('create', 'attendance')
+  const isOnStaff = useClassroomStaffWrite()
+  const canRecordIn = (r: ClassroomRow) => gradePerms.create || isOnStaff(r)
 
   const data = useClassroomsData(schoolId, search.year)
   const { rows, year, term, today, todayKind, calendarSystem } = data
@@ -434,7 +437,7 @@ export function ClassroomsTab() {
       ) : view === 'class' ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map((r) => (
-            <ClassroomTile key={r.id} row={r} t={t} termName={termName} termId={term?.termId ?? null} canTake={canTake} canRecord={gradePerms.create} />
+            <ClassroomTile key={r.id} row={r} t={t} termName={termName} termId={term?.termId ?? null} canTake={canTake} canRecord={canRecordIn(r)} />
           ))}
         </div>
       ) : (
@@ -466,7 +469,7 @@ export function ClassroomsTab() {
                 todayLabel={todayLong}
                 passMark={data.passMark}
                 canTake={canTake}
-                canRecord={gradePerms.create}
+                canRecord={canRecordIn(openRow)}
                 canEdit={schedPerms.edit}
                 onClose={closeQuickLook}
               />

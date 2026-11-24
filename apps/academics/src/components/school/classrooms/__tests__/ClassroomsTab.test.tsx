@@ -32,6 +32,10 @@ vi.mock('@edforge/abac', () => ({
   useResourcePermissions: (resource: string) =>
     resource === 'grades' ? { create: perms.record, edit: perms.record } : { create: perms.create, edit: perms.edit, delete: false },
 }))
+let staffOf: string | null = null
+vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({
+  useClassroomStaffWrite: () => (c: { teacherId: string; coTeacherIds: string[] }) => !!staffOf && (c.teacherId === staffOf || c.coTeacherIds.includes(staffOf)),
+}))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../../../../lib/api', () => ({
@@ -117,6 +121,7 @@ beforeEach(() => {
   apiGetRaw.mockReset().mockResolvedValue({ data: new Blob(['%PDF'], { type: 'application/pdf' }) })
   saved.length = 0
   Object.assign(perms, { take: true, record: true, edit: true, create: true })
+  staffOf = null
 })
 
 describe('ClassroomsTab hero', () => {
@@ -161,6 +166,15 @@ describe('ClassroomsTab class view', () => {
     expect(screen.queryByRole('link', { name: /Take attendance for/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Record marks for/ })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /^Open / })).toHaveLength(4)
+  })
+
+  it('without grades:create, a teacher records marks only in classrooms they teach, while staff writes are on', () => {
+    perms.record = false
+    staffOf = 'st'
+    render(<ClassroomsTab />)
+    expect(screen.getByRole('link', { name: 'Record marks for Grade 5 Section B' })).toHaveAttribute('href', `/classrooms/${ID.g5b}?tab=progress&term=t1`)
+    expect(screen.queryByRole('link', { name: 'Record marks for Social Studies 5B' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Record marks for World Around Us' })).not.toBeInTheDocument()
   })
 
   it('narrows by search and offers Show all', async () => {

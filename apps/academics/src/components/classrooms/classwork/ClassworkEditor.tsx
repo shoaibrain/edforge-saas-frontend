@@ -16,6 +16,7 @@ import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { classworkKeys } from '../../../hooks/useClasswork'
 import { gradeKeys } from '../../../hooks/useGrades'
 import { createClassworkItem, createClassworkTopic, parseApiError, recordBulkGrades, updateClassworkItem } from '../../../services/academics.service'
+import { gradeRefusal } from '../../../lib/grade-refusals'
 import { longDate } from '../../../lib/school-date'
 import {
   GRADED,
@@ -125,7 +126,7 @@ export function ClassworkEditor({
             })
             await queryClient.invalidateQueries({ queryKey: gradeKeys.sectionGrades() })
           } catch (err) {
-            toast.error(t('classrooms.cw.editor.linkFailed', { reason: parseApiError(err).message }))
+            toast.error(t('classrooms.cw.editor.linkFailed', { reason: gradeRefusal(err, t).text }))
           }
         }
       }

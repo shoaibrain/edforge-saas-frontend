@@ -17,6 +17,7 @@ import { csvCell } from '@edforge/ui/csv'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useExams } from '../../../hooks/useExams'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { longDate } from '../../../lib/school-date'
 import { periodId, pickTerm } from '../../../lib/progress'
 import { gradesLabel, teachesHere, type ClassroomRow, downloadCsv } from '../../../lib/school/classrooms'
@@ -75,6 +76,7 @@ export function GradebookTab() {
   const schoolId = useActiveSchoolId() || ''
   const search = useSearch({ strict: false }) as GradebookSearch
   const gradePerms = useResourcePermissions('grades')
+  const isOnStaff = useClassroomStaffWrite()
   const data = useClassroomsData(schoolId, search.year, search.term)
   const { year, term, periods, policy, calendarSystem, today } = data
   const [teacherId, setTeacherId] = useState<string | null>(null)
@@ -158,7 +160,7 @@ export function GradebookTab() {
 
   if (search.gview === 'insights' && year) {
     const exportStudents = () => {
-      const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes })
+      const ins = buildInsights({ rows: data.rows, books: data.books, policy, passMark: pass, courseId, gradeOrder: sortGradeCodes, prePrimaryUnjudged: data.prePrimaryUnjudged })
       const header = ['student', 'grade', 'average', 'classrooms'].map((k) => t(`school.insights.csv.${k}`))
       const lines = ins.students.map((st) => [st.name, gradesLabel([st.grade], t), st.average, st.classroomIds.length].map(csvCell).join(','))
       downloadCsv([header.map(csvCell).join(','), ...lines].join('\r\n') + '\r\n', `gradebook-insights-${year.name}-${termName}.csv`)
@@ -194,6 +196,7 @@ export function GradebookTab() {
           yearStart={(year.startDate ?? today).slice(0, 10)}
           today={today}
           courseId={courseId}
+          prePrimaryUnjudged={data.prePrimaryUnjudged}
         />
       </div>
     )
@@ -341,7 +344,10 @@ export function GradebookTab() {
                 ))
               )}
             </div>
-            <p className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">{t('school.gradebook.footnote')}</p>
+            <p className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
+              {t('school.gradebook.footnote')}
+              {data.prePrimaryUnjudged && ` ${t('school.gradebook.footnotePrePrimary')}`}
+            </p>
           </div>
           {openRow && (
             <div className="order-first xl:sticky xl:top-4 xl:order-none xl:w-96 xl:flex-none">
@@ -352,7 +358,7 @@ export function GradebookTab() {
                 policy={policy}
                 termName={termName}
                 termId={termId ?? null}
-                canRecord={gradePerms.create}
+                canRecord={gradePerms.create || isOnStaff(openRow)}
                 onClose={() => {
                   const id = search.sel
                   setSearch({ sel: undefined })

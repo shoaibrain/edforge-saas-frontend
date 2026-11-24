@@ -51,6 +51,8 @@ export interface RecordMarksStepProps {
   categories: PolicyCategory[]
   policy: PolicyLike | null
   passMark: number | null
+  /** A pre-primary classroom while pre-primary is not judged: no letter. */
+  unjudged?: boolean
   today: string
   calendar: string
   onAssessment: (id: string) => void
@@ -71,7 +73,7 @@ interface Choice {
 }
 
 export function RecordMarksStep(props: RecordMarksStepProps) {
-  const { section, schoolId, termId, yearId, termName, assessment, columns, markRows, gradable, categories, policy, passMark, today, calendar, onAssessment, onDone, t } = props
+  const { section, schoolId, termId, yearId, termName, assessment, columns, markRows, gradable, categories, policy, passMark, unjudged = false, today, calendar, onAssessment, onDone, t } = props
   const queryClient = useQueryClient()
   const columnIds = useMemo(() => new Set(columns.map((c) => c.id)), [columns])
   const freshItems = gradable.filter((g) => !columnIds.has(g.itemId))
@@ -202,7 +204,8 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
       }
       onDone()
     } catch (err) {
-      toast.error(t('classrooms.progress.marksStep.saveFailed', { reason: gradeRefusal(err, t).text }))
+      const nameOf = (id: string) => students.find((s) => s.studentId === id)?.name ?? id
+      toast.error(t('classrooms.progress.marksStep.saveFailed', { reason: gradeRefusal(err, t, nameOf).text }))
     } finally {
       setSaving(false)
     }
@@ -330,7 +333,7 @@ export function RecordMarksStep(props: RecordMarksStepProps) {
                     {err && <span id={`mark-err-${s.studentId}`} className="text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{err === 'over' ? t('classrooms.progress.lens.over', { max }) : t('classrooms.progress.lens.notNumber')}</span>}
                   </span>
                   <span className={cn('text-sm tabular-nums', below ? 'font-semibold text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-secondary))]')}>{pct === null ? '—' : `${pct}%`}</span>
-                  <span className={cn('text-sm font-semibold', below ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{pct === null ? '—' : letterFor(pct, policy)?.letter ?? '—'}</span>
+                  <span className={cn('text-sm font-semibold', below ? 'text-[rgb(var(--crayon-red-ink))]' : 'text-[rgb(var(--text-primary))]')}>{pct === null || unjudged ? '—' : letterFor(pct, policy)?.letter ?? '—'}</span>
                   <Select
                     value={d.status}
                     onChange={(v) => v && setDraft(s.studentId, v === 'marked' ? { value: d.value, status: 'marked' } : { value: '', status: v as MarkStatus })}
