@@ -18,7 +18,6 @@ import { useSettings } from '../lib/shell-context'
 import {
   getAcademicsOverview,
   getEnrollmentSummary,
-  getAttendanceSummaryForDate,
   getAttendanceAlerts,
   getAttendanceTrend,
   getAttendanceOverview,
@@ -88,10 +87,6 @@ export const homeKeys = {
     [...homeKeys.all, 'overview', schoolId, yearId, date] as const,
   enrollmentFallback: (schoolId: string, yearId: string) =>
     [...homeKeys.all, 'enrollment-fallback', schoolId, yearId] as const,
-  attendanceFallback: (schoolId: string, date: string) =>
-    [...homeKeys.all, 'attendance-fallback', schoolId, date] as const,
-  sectionsFallback: (schoolId: string) =>
-    [...homeKeys.all, 'sections-fallback', schoolId] as const,
   alerts: (schoolId: string, yearId: string) =>
     [...homeKeys.all, 'alerts', schoolId, yearId] as const,
   trend: (schoolId: string) =>
@@ -121,10 +116,7 @@ export function useHomeAcademicYear(schoolId: string | null) {
 }
 
 // ============================================================================
-// HOOK: useAcademicsSnapshot — Core KPI data for admin
-// Ticket 1.3a: per-field availability flags
-// Ticket 1.3b: conditional fallback queries for partial responses
-// Ticket 1.2: debug logging + exponential backoff
+// HOOK: useAcademicsSnapshot — enrolled this year and active classrooms
 // ============================================================================
 
 export function useAcademicsSnapshot(
@@ -134,10 +126,10 @@ export function useAcademicsSnapshot(
   const today = schoolToday(useSettings().timezone)
   const enabled = !!schoolId && !!academicYearId
 
-  // Primary: unified dashboard overview endpoint.
-  // Enrollment + attendance + sections change on user action (roll submission,
-  // student enrollment), not on a clock. React Query revalidates on navigation
-  // back to Home after staleTime; explicit mutations invalidate this key.
+  // The server counts both figures the way the Students and Classrooms pages
+  // do: enrollments of the year that are enrolled, and the year's open
+  // classrooms. Enrollment and classrooms change on user action, not on a
+  // clock, so there is no polling; mutations invalidate this key.
   const dashboard = useQuery<AcademicsOverviewResponse, Error>({
     queryKey: homeKeys.overview(schoolId!, academicYearId!, today),
     queryFn: () => getAcademicsOverview(schoolId!, academicYearId!, today),
@@ -148,112 +140,28 @@ export function useAcademicsSnapshot(
     retryDelay,
   })
 
-  // Ticket 1.3a: derive per-field availability flags
-  const hasEnrollment = dashboard.isSuccess && dashboard.data?.enrollment != null
-  const hasAttendance = dashboard.isSuccess && dashboard.data?.attendance != null
-  const hasSections = dashboard.isSuccess && dashboard.data?.activeSectionsCount != null
-
-  // Ticket 1.3b: individual fallback queries — enabled when unified fails
-  // OR when unified succeeds but a specific field is null
-  const unifiedFailed = dashboard.isError
-
+  // The year's enrollment summary is the same server count, so it can stand
+  // in. A list of classrooms can't: a capped page is not a total.
   const enrollment = useQuery<EnrollmentSummaryResponse, Error>({
     queryKey: homeKeys.enrollmentFallback(schoolId!, academicYearId!),
     queryFn: () => getEnrollmentSummary(schoolId!, academicYearId!),
-    enabled: enabled && (unifiedFailed || (dashboard.isSuccess && !hasEnrollment)),
+    enabled: enabled && dashboard.isError,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: 2,
     retryDelay,
   })
 
-  const attendance = useQuery<DailyAttendanceSummary, Error>({
-    queryKey: homeKeys.attendanceFallback(schoolId!, today),
-    queryFn: () => getAttendanceSummaryForDate(schoolId!, today),
-    enabled: enabled && (unifiedFailed || (dashboard.isSuccess && !hasAttendance)),
-    staleTime: 2 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retry: 2,
-    retryDelay,
-  })
-
-  const sections = useQuery<{ items: TeacherSectionItem[] }, Error>({
-    queryKey: homeKeys.sectionsFallback(schoolId!),
-    queryFn: () => getTeacherSections(schoolId!, academicYearId),
-    enabled: enabled && (unifiedFailed || (dashboard.isSuccess && !hasSections)),
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retry: 2,
-    retryDelay,
-  })
-
-  // Ticket 1.2: debug logging for query strategy changes
-  const prevStrategyRef = useRef<string>('')
   useEffect(() => {
-    const strategy = unifiedFailed
-      ? 'fallback-all'
-      : dashboard.isSuccess
-        ? (!hasEnrollment || !hasAttendance || !hasSections)
-          ? 'partial-fallback'
-          : 'unified'
-        : 'loading'
-
-    if (strategy !== prevStrategyRef.current) {
-      prevStrategyRef.current = strategy
-      debugLog('snapshot', `Strategy: ${strategy}`, {
-        hasEnrollment,
-        hasAttendance,
-        hasSections,
-        unifiedFailed,
-      })
-    }
-
-    if (unifiedFailed) {
-      debugLog('snapshot', 'Fallback states:', {
-        enrollment: enrollment.status,
-        attendance: attendance.status,
-        sections: sections.status,
-      })
-    }
-
-    // Log data consistency warnings
-    if (dashboard.isSuccess && dashboard.data) {
-      if (!hasEnrollment) debugLog('snapshot', 'WARN: unified response has null enrollment')
-      if (!hasAttendance) debugLog('snapshot', 'WARN: unified response has null attendance')
-      if (!hasSections) debugLog('snapshot', 'WARN: unified response has null activeSectionsCount')
-    }
-  }, [
-    unifiedFailed, dashboard.isSuccess, dashboard.data,
-    hasEnrollment, hasAttendance, hasSections,
-    enrollment.status, attendance.status, sections.status,
-  ])
-
-  // Ticket 1.3b: merge — prefer unified data per field, then fallback per field
-  const totalEnrolled = hasEnrollment
-    ? dashboard.data!.enrollment!.totalEnrolled
-    : enrollment.data?.totalEnrolled ?? null
-
-  const activeSections = hasSections
-    ? dashboard.data!.activeSectionsCount!
-    : sections.data ? sections.data.items.length : null
-
-  const todayAttendanceRate = hasAttendance
-    ? dashboard.data!.attendance!.attendanceRate
-    : attendance.data?.attendanceRate ?? null
-
-  const isLoading = unifiedFailed
-    ? enrollment.isLoading || attendance.isLoading || sections.isLoading
-    : dashboard.isLoading
-
-  const isError = unifiedFailed
-    && enrollment.isError && attendance.isError && sections.isError
+    if (dashboard.isError) debugLog('snapshot', 'overview failed; enrolled count from the enrollment summary')
+  }, [dashboard.isError])
 
   return {
-    totalEnrolled,
-    activeSections,
-    todayAttendanceRate,
-    isLoading,
-    isError,
+    totalEnrolled: dashboard.data?.enrollment?.totalEnrolled ?? enrollment.data?.totalEnrolled ?? null,
+    activeSections: dashboard.data?.activeSectionsCount ?? null,
+    enrolledFailed: dashboard.isError && enrollment.isError,
+    sectionsFailed: dashboard.isError,
+    isLoading: dashboard.isLoading || enrollment.isLoading,
     refetch: dashboard.refetch,
   }
 }
@@ -505,6 +413,55 @@ export function useHomeTeacherSections(
 }
 
 // ============================================================================
+// HOOK: useAttendanceOverview — today's attendance, per classroom
+// ============================================================================
+
+function useAttendanceOverview(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+) {
+  const today = schoolToday(useSettings().timezone)
+  return useQuery<AttendanceOverviewResponse, Error>({
+    queryKey: homeKeys.attendanceOverview(schoolId!, academicYearId!, today),
+    queryFn: () => getAttendanceOverview(schoolId!, academicYearId!, today),
+    enabled: !!schoolId && !!academicYearId,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 2,
+    retryDelay,
+  })
+}
+
+export interface TodayAttendance {
+  status: 'loading' | 'failed' | 'no_school' | 'ready'
+  /** Classrooms whose whole roster is marked today. */
+  taken: number
+  /** Classrooms expected to take attendance today. */
+  total: number
+  /** Null until someone has recorded attendance today. */
+  rate: number | null
+}
+
+/** One source for today's attendance on Home: the attendance overview. */
+export function useTodayAttendance(
+  schoolId: string | null,
+  academicYearId: string | undefined,
+): TodayAttendance {
+  const { data, isError } = useAttendanceOverview(schoolId, academicYearId)
+  const empty = { taken: 0, total: 0, rate: null }
+  if (isError || data?.sectionCompletion?.unavailable) return { status: 'failed', ...empty }
+  if (!data) return { status: 'loading', ...empty }
+  if (data.isInstructionalDay === false) return { status: 'no_school', ...empty }
+  const recorded = data.todaySummary?.totalRecorded ?? 0
+  return {
+    status: 'ready',
+    taken: data.sectionCompletion?.sectionsWithAttendance ?? 0,
+    total: data.sectionCompletion?.totalSections ?? 0,
+    rate: recorded > 0 ? data.todaySummary.attendanceRate : null,
+  }
+}
+
+// ============================================================================
 // HOOK: useSectionAttendanceItems — Real section attendance from overview API
 // ============================================================================
 
@@ -512,18 +469,8 @@ export function useSectionAttendanceItems(
   schoolId: string | null,
   academicYearId: string | undefined,
 ): { sections: SectionAttendanceItem[]; isLoading: boolean } {
-  const today = schoolToday(useSettings().timezone)
   const enabled = !!schoolId && !!academicYearId
-
-  const overview = useQuery<AttendanceOverviewResponse, Error>({
-    queryKey: homeKeys.attendanceOverview(schoolId!, academicYearId!, today),
-    queryFn: () => getAttendanceOverview(schoolId!, academicYearId!, today),
-    enabled,
-    staleTime: 2 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retry: 2,
-    retryDelay,
-  })
+  const overview = useAttendanceOverview(schoolId, academicYearId)
 
   // Fallback to teacher sections list if overview endpoint not available
   const { sections: teacherSections, isLoading: sectionsLoading } =
