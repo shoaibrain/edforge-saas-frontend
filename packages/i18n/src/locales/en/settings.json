@@ -2137,5 +2137,83 @@
       "keep_grant": "Access kept",
       "remove_staff_grant": "Staff access removed"
     }
+  },
+  "yearEnd": {
+    "open": "Close the year",
+    "title": "Close {{year}}",
+    "description": "Promote students into next year first, then close this year's enrollments.",
+    "noGrades": "This school has no grade levels yet. Pick them in Grade levels first.",
+    "grade": "Grade {{grade}}",
+    "retry": "Try again",
+    "refusal": {
+      "role": "Your role can't do this.",
+      "notFound": "This year or school wasn't found. Reload and try again.",
+      "failed": "Something went wrong. Try again."
+    },
+    "status": {
+      "graduated": "graduated",
+      "withdrawn": "withdrawn",
+      "transferred": "transferred",
+      "inactive": "inactive"
+    },
+    "promote": {
+      "noTarget": "Create next year first in Years, then come back to promote students into it.",
+      "targetLabel": "Students move up into",
+      "targetHelp": "Promotion is judged on {{year}}'s results and attendance.",
+      "targetPlaceholder": "Choose next year",
+      "gradesAria": "Grades",
+      "gradeDone": "Done",
+      "committed": "{{count}} decision saved for {{grade}}.",
+      "committed_other": "{{count}} decisions saved for {{grade}}.",
+      "failedTitle": "{{count}} student not saved",
+      "failedTitle_other": "{{count}} students not saved",
+      "unnamed": "Unnamed student",
+      "retry": "Try {{count}} again",
+      "linePromoted": "{{count}} moves up to {{grade}} in {{year}}",
+      "linePromoted_other": "{{count}} move up to {{grade}} in {{year}}",
+      "lineRetained": "{{count}} repeats {{grade}}. They aren't added to {{year}} yet; enroll them there afterwards.",
+      "lineRetained_other": "{{count}} repeat {{grade}}. They aren't added to {{year}} yet; enroll them there afterwards.",
+      "lineGraduated": "{{count}} graduates and leaves the school today",
+      "lineGraduated_other": "{{count}} graduate and leave the school today",
+      "decision": {
+        "promoted": "Move up to {{grade}}",
+        "retained": "Repeat {{grade}}",
+        "graduated": "Graduate"
+      },
+      "colStudent": "Student",
+      "colWhy": "Why",
+      "colDecision": "Decision",
+      "changed": "Changed from the suggestion",
+      "decisionFor": "Decision for {{name}}",
+      "endedTitle": "{{count}} already left",
+      "endedTitle_other": "{{count}} already left",
+      "endedLine": "{{name}} · {{status}}",
+      "previewTitle": "What happens to {{grade}}",
+      "previewSummary": "From {{from}} into {{to}}",
+      "loading": "Working out each student's suggestion…",
+      "empty": "No students in {{grade}} need a decision.",
+      "finalWarning": "Decisions are saved once and can't be changed afterwards.",
+      "confirm": "I've checked every decision.",
+      "apply": "Apply for {{grade}}",
+      "roleRead": "Your role can see the suggestions but can't apply them.",
+      "reason": {
+        "passed": "Passed every subject · attendance {{pct}}%",
+        "passedNoAttendance": "Passed every subject",
+        "subjects": "Below {{pass}}% in {{count}} subject",
+        "subjects_other": "Below {{pass}}% in {{count}} subjects",
+        "attendance": "Attendance {{pct}}%, needs {{min}}%",
+        "required": "Missing a required subject",
+        "noResult": "No final exam result yet; check before deciding",
+        "noAttendance": "Attendance couldn't be read; check before deciding"
+      },
+      "failure": {
+        "nextYearExists": "Already enrolled in the next year.",
+        "changed": "Changed meanwhile or already decided. Reopen the grade to check.",
+        "closed": "This year's enrollment is already closed. Promote before closing the year.",
+        "ended": "Already left the school.",
+        "notFound": "Enrollment not found in this year.",
+        "transient": "Not saved this time. Try again."
+      }
+    }
   }
 }

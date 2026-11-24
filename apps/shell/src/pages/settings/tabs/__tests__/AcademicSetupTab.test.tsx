@@ -72,6 +72,8 @@ vi.mock('@edforge/i18n', async () => {
   }
 })
 
+vi.mock('@/components/year-end/CloseYearButton', () => ({ CloseYearButton: () => null }))
+
 vi.mock('@/hooks/useCalendar', () => ({
   useAcademicSessions: () => ({ data: { items: [] } }),
   useCalendarStats: () => ({ data: { totalDays: 0 } }),

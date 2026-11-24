@@ -40,6 +40,7 @@ import {
 } from '@/components/calendar/event-types'
 // Sprint C4-FE — multi-day Calendar Blocks (Dashain, vacations, exam windows).
 import { BlocksPanel } from '@/components/calendar/BlocksPanel'
+import { CloseYearButton } from '@/components/year-end/CloseYearButton'
 // Sprint C4-FE — curated single-day event dropdown (audit Q2). Replaces the
 // raw enum dropdown with operator-friendly labelled options (Holiday /
 // Staff PD / Early Release — Students / etc.).
@@ -348,6 +349,7 @@ export default function AcademicSetupTab({ schoolId, school }: AcademicSetupTabP
       <div>
         {activeStep === 'years' && (
           <YearsStep
+            schoolId={schoolId}
             years={years}
             isLoading={yearsLoading}
             calendarSystem={schoolCalendarSystem}
@@ -737,6 +739,7 @@ function ActivateConfirmModal({ isOpen, year, onClose, onConfirm, isLoading }: {
 // ============================================================================
 
 function YearsStep({
+  schoolId,
   years,
   isLoading,
   calendarSystem,
@@ -748,6 +751,7 @@ function YearsStep({
   onSetCurrentYear,
   setCurrentPending,
 }: {
+  schoolId: string
   years: any[]
   isLoading: boolean
   calendarSystem: string
@@ -761,6 +765,7 @@ function YearsStep({
 }) {
   const { t, i18n } = useTranslation('settings')
   const isBikramSambat = calendarSystem === 'bikram_sambat'
+  const yearOptions = years.map((y: any) => ({ id: y.yearId || y.id, name: y.name, status: y.status }))
 
   return (
     <div>
@@ -888,6 +893,9 @@ function YearsStep({
                         <Star className="w-3 h-3" />
                         {t('academicSetup.actions.setAsCurrent')}
                       </button>
+                    )}
+                    {year.isCurrent === true && (
+                      <CloseYearButton schoolId={schoolId} year={{ id: year.yearId || year.id, name: year.name, status: year.status }} years={yearOptions} />
                     )}
                     {year.status === 'planning' && (
                       <button onClick={() => onActivateYear(year)} className="px-2.5 py-1 text-xs font-medium rounded-lg bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] hover:opacity-90 transition-opacity">
