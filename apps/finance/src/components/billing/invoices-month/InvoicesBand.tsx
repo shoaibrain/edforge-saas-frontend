@@ -75,7 +75,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
       sub: billed > 0 ? `${m.percent}%` : undefined,
       now: m.key === p.currentMonthKey,
       later: m.key > p.currentMonthKey,
-      ariaLabel: k('strip.aria', { month: name, billed: p.money(billed), percent: m.percent }),
+      ariaLabel: k(p.by === 'due' ? 'strip.aria' : 'strip.ariaIssued', { month: name, billed: p.money(billed), percent: m.percent }),
     }
   })
 
@@ -137,7 +137,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
           months={months}
           value={picked?.key ?? null}
           onChange={p.onMonth}
-          label={k('strip.label')}
+          label={p.by === 'due' ? k('strip.label') : k('strip.labelIssued')}
           nowLabel={k('strip.now')}
           accent="gold"
           all={{
@@ -158,7 +158,7 @@ export function InvoicesBand(p: InvoicesBandProps) {
     >
       <PulseSection
         tone="gold"
-        label={picked ? k('due.label', { month: monthName(picked.month, calendar, lang) }) : k('due.labelYear', { year: p.yearName })}
+        label={picked ? k(p.by === 'due' ? 'due.label' : 'due.labelIssued', { month: monthName(picked.month, calendar, lang) }) : k('due.labelYear', { year: p.yearName })}
         value={p.money(f.billed)}
         unit={
           p.loading ? k('counting') : <>

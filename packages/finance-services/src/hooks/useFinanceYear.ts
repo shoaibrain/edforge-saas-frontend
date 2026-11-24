@@ -87,7 +87,7 @@ export function useSchoolStudentAccounts(schoolId: string) {
   })
 }
 
-export function useSchoolPaymentHistory(schoolId: string) {
+export function useSchoolPaymentHistory(schoolId: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: financeYearKeys.payments(schoolId),
     queryFn: () =>
@@ -95,7 +95,7 @@ export function useSchoolPaymentHistory(schoolId: string) {
         maxPages: MAX_PAGES,
         keyOf: (p) => p.id,
       }),
-    enabled: !!schoolId,
+    enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 60 * 1000,
   })
 }

@@ -2,11 +2,11 @@
  * "Needs you": what the school should act on, each with its count, the money
  * it holds and the page that clears it, most money first. Every row is
  * counted with the rule its target page uses, so opening it shows the same
- * number. Cheques waiting to clear stay out until the server knows
- * (edforge#1505).
+ * number. Drafts are the server's count for the year (`draftTotals`).
+ * Cheques waiting to clear stay out until the server knows (edforge#1505).
  */
 import type { AgreementListItem, FeeStructure } from '@edforge/types'
-import { appliesToGrade, feeGroupOf, isBilled, looksLikeTest, monthKey, monthOf, perBill, standingOf, type CalendarKind } from '../../lib/finance'
+import { appliesToGrade, feeGroupOf, looksLikeTest, monthKey, monthOf, perBill, standingOf, type CalendarKind } from '../../lib/finance'
 import { collapseFees } from '../billing/generate-invoice/catalog'
 import type { AccountRow } from '../billing/accounts-list/accounts-view'
 import type { OverviewInvoice } from './overview-view'
@@ -25,7 +25,8 @@ export interface Need {
 
 export function needsYou(input: {
   rows: readonly AccountRow[]
-  invoices: readonly (OverviewInvoice & { studentId?: string | null; lineItems?: readonly { feeStructureId?: string; total: number }[] })[]
+  invoices: readonly (OverviewInvoice & { studentId?: string | null })[]
+  drafts: { count: number; amount: number }
   fees: readonly FeeStructure[]
   agreements: readonly AgreementListItem[]
   years: readonly { yearId: string; name: string; status: string; startDate?: string; isCurrent?: boolean }[]
@@ -33,7 +34,7 @@ export function needsYou(input: {
   today: string
   kind: CalendarKind
 }): Need[] {
-  const { rows, invoices, fees, agreements, today, kind } = input
+  const { rows, invoices, drafts, fees, agreements, today, kind } = input
   const out: Need[] = []
 
   const late = rows.filter((r) => r.age.late > 0)
@@ -46,8 +47,7 @@ export function needsYou(input: {
     })
   }
 
-  const drafts = invoices.filter((i) => i.status === 'draft')
-  if (drafts.length) out.push({ id: 'drafts', count: drafts.length, money: roundMoney(drafts.reduce((n, i) => n + i.grandTotal, 0)) })
+  if (drafts.count) out.push({ id: 'drafts', count: drafts.count, money: roundMoney(drafts.amount) })
 
   const twice = rows.filter((r) => r.repeats.count > 0)
   if (twice.length) out.push({ id: 'twice', count: twice.length, money: roundMoney(twice.reduce((n, r) => n + r.repeats.owed, 0)) })
@@ -79,28 +79,4 @@ export function needsYou(input: {
   if (next && !fees.some((f) => f.academicYearId === next.yearId)) out.push({ id: 'nextYear', count: 0, money: 0, extra: { year: next.name, yearId: next.yearId } })
 
   return out.sort((a, b) => b.money - a.money)
-}
-
-export interface FeeGroupFigures {
-  group: string
-  billed: number
-  paid: number
-}
-
-/** Billed and paid by fee group over invoices already billed (drafts and cancelled out); a line's paid share is its invoice's. */
-export function byFeeGroup(invoices: readonly (OverviewInvoice & { lineItems?: readonly { feeStructureId?: string; total: number }[] })[], fees: readonly FeeStructure[]): FeeGroupFigures[] {
-  const groupOf = new Map(fees.map((f) => [f.id, feeGroupOf(f)]))
-  const acc = new Map<string, { billed: number; paid: number }>()
-  for (const inv of invoices) {
-    if (!isBilled(inv)) continue
-    const share = inv.grandTotal > 0 ? Math.min(1, inv.amountPaid / inv.grandTotal) : 0
-    for (const l of inv.lineItems ?? []) {
-      const g = (l.feeStructureId && groupOf.get(l.feeStructureId)) || 'other'
-      const hit = acc.get(g) ?? { billed: 0, paid: 0 }
-      hit.billed += l.total
-      hit.paid += l.total * share
-      acc.set(g, hit)
-    }
-  }
-  return [...acc].map(([group, v]) => ({ group, billed: roundMoney(v.billed), paid: roundMoney(v.paid) })).sort((a, b) => b.billed - a.billed)
 }

@@ -1631,15 +1631,17 @@
       "bill": "Bill students"
     },
     "strip": {
-      "label": "Month",
+      "label": "Due in month",
       "now": "Now",
       "allYear": "All year",
-      "aria": "{{month}}: {{billed}} falls due, {{percent}}% collected",
+      "aria": "Due in {{month}}: {{billed}}, {{percent}}% collected",
       "allAria": "All year: {{billed}} billed, {{percent}}% collected",
-      "fallsDue": "Falls due",
-      "issuedKey": "Issued",
+      "fallsDue": "Due in the month",
+      "issuedKey": "Billed in the month",
       "collected": "Collected on it",
-      "percent": "% collected"
+      "percent": "% collected",
+      "labelIssued": "Billed in month",
+      "ariaIssued": "Billed in {{month}}: {{billed}}, {{percent}}% collected"
     },
     "due": {
       "label": "Due in {{month}}",
@@ -1650,7 +1652,8 @@
       "drafts_other": "{{count}} drafts not counted",
       "caption": "{{collected}} collected · {{percent}}% · {{owed}} still owed",
       "report": "Month report",
-      "bar": "{{percent}}% collected"
+      "bar": "{{percent}}% collected",
+      "labelIssued": "Billed in {{month}}"
     },
     "late": {
       "label": "Late, whole school",
@@ -1932,7 +1935,11 @@
       "closeDay": "Count and close the day",
       "send": "Send to guardians"
     },
-    "counting": "Counting…"
+    "counting": "Counting…",
+    "totals": {
+      "failed": "The totals didn't load.",
+      "truncated": "“All year” and Collected may be short: the server stopped counting before the last payment."
+    }
   },
   "bill": {
     "title": "Bill students",
@@ -2189,11 +2196,6 @@
     "subtitle": "Find the child or the guardian; brothers and sisters come along. The money goes to the oldest due first.",
     "selectSchool": "Pick a school to take a payment.",
     "cancel": "Cancel",
-    "drawer": "cash in the drawer",
-    "todayCount_one": "{{count}} payment",
-    "todayCount_other": "{{count}} payments",
-    "lastAt": "today · last at {{time}}",
-    "noneToday": "none yet today",
     "find": "Who is paying?",
     "findHint": "Search a student or a family. Brothers and sisters come along.",
     "loading": "Loading what they owe…",
@@ -2315,7 +2317,6 @@
       "partly": "{{count}} more could not be recorded: {{message}}. Nothing above was recorded twice; take the rest as a new payment.",
       "open": "Open receipt"
     },
-    "drawerOut": "paid out today, more than came in",
     "findPlaceholder": "Search a student or a family",
     "discount": {
       "refusal": {
@@ -2345,6 +2346,14 @@
         "owed": "At most {{max}} off: that is what is still owed.",
         "reason": "Add the reason."
       }
+    },
+    "today": {
+      "count_one": "{{count}} payment today, after refunds",
+      "count_other": "{{count}} payments today, after refunds",
+      "counting": "Counting today…",
+      "failed": "Today's total didn't load.",
+      "retry": "Try again",
+      "short": "May be short: the server stopped counting early."
     }
   },
   "agreementsList": {
@@ -3428,13 +3437,13 @@
       "yearEnded": "all of {{year}}"
     },
     "strip": {
-      "label": "Month",
+      "label": "Billed in month",
       "now": "Now",
       "allYear": "All year",
-      "billed": "Billed that month",
+      "billed": "Billed in the month",
       "paid": "Paid on those bills so far",
       "percent": "% paid",
-      "aria": "{{month}}: billed {{billed}}, {{pct}}% paid",
+      "aria": "Billed in {{month}}: {{billed}}, {{pct}}% paid",
       "later": "{{month}}: not started",
       "allAria": "The whole year: billed {{billed}}, {{pct}}% paid"
     },
@@ -3597,6 +3606,7 @@
       "behindValue_one": "1 · {{amount}}",
       "behindValue_other": "{{count}} · {{amount}}",
       "none": "none"
-    }
+    },
+    "truncated": "Billed in {{year}}, drafts, agreements and By fee may be short: the server stopped reading before the last record."
   }
 }

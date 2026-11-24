@@ -8,7 +8,8 @@ import { AlertCircle, CalendarPlus, Copy, FileClock, Handshake, ReceiptText } fr
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
 import { GROUP_TONE } from '../configuration/fees-page/fees-view'
-import type { Need, NeedId, FeeGroupFigures } from './needs-you'
+import type { FeeGroupFigures } from '../../lib/finance'
+import type { Need, NeedId } from './needs-you'
 
 export function Card({ title, sub, link, children, className }: { title: string; sub?: string; link?: ReactNode; children: ReactNode; className?: string }) {
   return (

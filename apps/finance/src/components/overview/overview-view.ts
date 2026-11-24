@@ -5,11 +5,12 @@
  * - Money in: payments received by payment day, voided out, refunds netted
  *   (Payments' `totalsByMonth`; today's counter nets refunds made today).
  * - Billed: invoices issued in the period, and the share of those invoices
- *   paid so far (Invoices' `figuresByMonth` on the issued view).
+ *   paid so far (Invoices' `figuresByMonth` on the issued view). The whole
+ *   year is the server's: the year's invoices net of credits (`yearBilledOf`).
  *
  * Money received is never divided by money billed.
  */
-import { counterDay, figuresByMonth, isBilled, monthKey, monthOf, paymentDay, totalsByMonth, type CalendarKind, type CalendarMonth, type CounterPayment, type InvoiceFigures, type MonthFigures, type PaymentMethod } from '../../lib/finance'
+import { counterDay, figuresByMonth, isBilled, monthKey, monthOf, paymentDay, totalsByMonth, type CalendarKind, type CalendarMonth, type CounterPayment, type InvoiceFigures, type MonthFigures, type PaymentMethod, type YearBilled } from '../../lib/finance'
 import { roundMoney } from '../../utils/amount'
 
 export type OverviewPeriod = { kind: 'year' } | { kind: 'month'; key: string } | { kind: 'today' }
@@ -61,6 +62,7 @@ export function buildOverview(input: {
   months: readonly CalendarMonth[]
   invoices: readonly OverviewInvoice[]
   payments: readonly CounterPayment[]
+  year: YearBilled
   period: OverviewPeriod
   today: string
   timeZone: string | undefined
@@ -79,12 +81,7 @@ export function buildOverview(input: {
     const f = issued.months.get(key)
     return { key, month, billed: roundMoney(f?.billed ?? 0), paid: roundMoney(f?.collected ?? 0), percent: pct(f?.collected ?? 0, f?.billed ?? 0) }
   })
-  const yearFigures = strip.reduce<MonthFigures>((n, m) => {
-    const f = issued.months.get(m.key)
-    if (!f) return n
-    return { ...n, billed: n.billed + f.billed, collected: n.collected + f.collected, billedCount: n.billedCount + f.billedCount }
-  }, { billed: 0, collected: 0, credited: 0, owed: 0, billedCount: 0, draftCount: 0, draftTotal: 0 })
-  const year = billedOf(yearFigures, discountsIn((i) => keys.has(monthOfInvoice(i))))
+  const year: BilledFigures = { ...input.year, percent: pct(input.year.paid, input.year.billed), discounts: roundMoney(discountsIn(() => true)) }
 
   const empty = (): Record<PaymentMethod, number> => ({ cash: 0, bank_transfer: 0, cheque: 0, online: 0 })
   let moneyIn: MoneyIn

@@ -4,7 +4,7 @@
  * money on the right. Route: /finance/payments/record.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { Banknote, ReceiptText, Wallet } from 'lucide-react'
+import { ReceiptText, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import { useDownloadReceiptPdf, useSchoolFamilies } from '@edforge/finance-services'
@@ -36,6 +36,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
   const families = useSchoolFamilies(schoolId)
   const download = useDownloadReceiptPdf()
   const p = useTakePayment(schoolId, search)
+  const today = p.todayTotals
   // A counter discount is a concession: the same people who may adjust a charge.
   const discountApprover = useIsConcessionApprover(schoolId)
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
@@ -55,17 +56,18 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
           <p className="text-sm text-[rgb(var(--text-secondary))]">{k('subtitle')}</p>
         </div>
         <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
-          <Banknote className="h-4 w-4 text-[rgb(var(--crayon-orange-ink))]" aria-hidden="true" />
-          <span>
-            <b className="block text-[rgb(var(--text-primary))]">{money(Math.abs(p.drawer.inDrawer))}</b>
-            <span className="text-xs text-[rgb(var(--text-secondary))]">{p.drawer.inDrawer < 0 ? k('drawerOut') : k('drawer')}</span>
-          </span>
-        </span>
-        <span className="flex items-center gap-3 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm">
           <ReceiptText className="h-4 w-4 text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true" />
           <span>
-            <b className="block text-[rgb(var(--text-primary))]">{k('todayCount', { count: p.todayCount })}</b>
-            <span className="text-xs text-[rgb(var(--text-secondary))]">{p.lastAt ? k('lastAt', { time: timeOf(p.lastAt, timeZone) }) : k('noneToday')}</span>
+            <b className="block text-[rgb(var(--text-primary))]">{today.received ? money(today.received.net) : '—'}</b>
+            <span className="text-xs text-[rgb(var(--text-secondary))]">
+              {today.received ? k('today.count', { count: today.received.count }) : today.failed ? (
+                <>
+                  {k('today.failed')}{' '}
+                  <button type="button" className="font-semibold text-[rgb(var(--text-primary))] hover:underline" onClick={today.retry}>{k('today.retry')}</button>
+                </>
+              ) : k('today.counting')}
+            </span>
+            {today.truncated && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{k('today.short')}</span>}
           </span>
         </span>
         <Button variant="secondary" onClick={() => void navigate({ to: '/payments' })}>

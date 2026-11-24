@@ -3,8 +3,10 @@
  *
  * One band (the year, the twelve months by method, Collected in the month,
  * Cash in the drawer today, the month's things to check), then search, the
- * method chips and the payments grouped by day. Every number comes from the
- * school's payments through `lib/finance`; the URL holds the view.
+ * method chips and the payments grouped by day. "All year" and Collected are
+ * the server's payments summary; the rest is counted from the school's
+ * payments through `lib/finance`, which the list needs anyway (the payment
+ * list has no date filter). The URL holds the view.
  * Route: /finance/payments.
  */
 import { useMemo, useRef, useState } from 'react'
@@ -12,7 +14,7 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, PillSelect, SearchPill, SelectionContextBar, cn, type SelectionAction } from '@edforge/ui'
-import { useAcademicYears, useExportPaymentsCsv, useSchoolPaymentHistory } from '@edforge/finance-services'
+import { useAcademicYears, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
@@ -22,7 +24,7 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
-import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, paymentMethod, paymentMoment, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
+import { calendarKind, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { PaymentsList } from '../../../components/billing/payments-month/PaymentsList'
 import { PaymentQuickLook } from '../../../components/billing/payments-month/PaymentQuickLook'
@@ -98,6 +100,13 @@ export default function PaymentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- who/applied only read settings and t, which `all`/`effective` re-render with
     [all, months, effective, calendar, timeZone, schoolToday, twins],
   )
+
+  const yearPeriod = monthsPeriod(months, calendar)
+  const pickedPeriod = view.picked ? monthsPeriod([view.picked.month], calendar) : yearPeriod
+  const yearSummary = usePaymentsSummary(schoolId, yearPeriod, { enabled: !!yearPeriod })
+  const pickedSummary = usePaymentsSummary(schoolId, pickedPeriod, { enabled: !!pickedPeriod })
+  const summaryFailed = yearSummary.isError || pickedSummary.isError
+  const summaryTruncated = !!yearSummary.data?.truncated || !!pickedSummary.data?.truncated
 
   const quick = search.sel ? byId.get(search.sel) : undefined
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
@@ -185,6 +194,15 @@ export default function PaymentsPage() {
         <>
           <PaymentsBand
             view={view}
+            received={{
+              year: yearSummary.data ? receivedOf(yearSummary.data) : undefined,
+              period: pickedSummary.data ? receivedOf(pickedSummary.data) : undefined,
+              failed: summaryFailed,
+              onRetry: () => {
+                if (yearSummary.isError) void yearSummary.refetch()
+                if (pickedSummary.isError) void pickedSummary.refetch()
+              },
+            }}
             years={years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))}
             yearId={year?.yearId ?? ''}
             yearName={year?.name ?? ''}
@@ -204,6 +222,7 @@ export default function PaymentsPage() {
             onMonthReport={() => backendPending(k('pending.monthReport'), ['GET /finance/schools/:s/reports/monthly · month report'], { everyClick: true })}
             onCloseDay={() => backendPending(k('pending.closeDay'), ['POST /finance/schools/:s/payments/day-close · count and close the day'], { everyClick: true })}
           />
+          {summaryTruncated && <InlineAlert variant="warning">{k('totals.truncated')}</InlineAlert>}
           {paymentsQuery.isLoading ? (
             <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">
               {k('loading')}
