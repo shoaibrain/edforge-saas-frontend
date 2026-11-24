@@ -568,7 +568,7 @@ const NOTE_TONE = {
 
 function Notes({ rows, todayKind, t }: { rows: ClassroomRow[]; todayKind: string; t: (k: string, v?: Record<string, unknown>) => string }) {
   const notes: { key: string; tone: keyof typeof NOTE_TONE; text: string }[] = []
-  if (todayKind === 'school') notes.push({ key: 'meetings', tone: 'blue', text: t('school.classrooms.notes.meetings') })
+  if (todayKind === 'school' && rows.some((r) => r.isActive && !r.hasMeetings)) notes.push({ key: 'meetings', tone: 'blue', text: t('school.classrooms.notes.meetings') })
   const pre = [...new Set(rows.filter((r) => r.prePrimary).flatMap((r) => r.grades))]
   if (pre.length > 0) notes.push({ key: 'pre', tone: 'violet', text: t('school.classrooms.notes.prePrimary', { grades: pre.join(', '), count: pre.length }) })
   if (rows.some((r) => r.grades.length > 1)) notes.push({ key: 'multi', tone: 'teal', text: t('school.classrooms.notes.multiGrade') })

@@ -37,7 +37,7 @@ function marks(p: Partial<ClassroomMarks> = {}): ClassroomMarks {
   return { assessments: 1, entered: 5, cells: 15, blanks: 10, classAverage: 88.2, graded: 5, belowPass: 0, zeroOnEverything: [], missingCategories: [], status: 'marking', ...p }
 }
 function row(p: Partial<ClassroomRow> & { id: string; title: string }): ClassroomRow {
-  return { courseId: 'c', courseName: 'Course', courseCode: 'C1', grades: ['5'], teacherId: 'ra', teacherName: 'Ramesh Adhikari', coTeacherIds: [], enrolled: 15, max: 30, isActive: true, period: null, room: null, today: { state: 'taken', recorded: 15, total: 15 }, marks: marks(), prePrimary: false, ...p }
+  return { courseId: 'c', courseName: 'Course', courseCode: 'C1', grades: ['5'], teacherId: 'ra', teacherName: 'Ramesh Adhikari', coTeacherIds: [], enrolled: 15, max: 30, isActive: true, period: null, room: null, today: { state: 'taken', recorded: 15, total: 15 }, marks: marks(), prePrimary: false, hasMeetings: true, ...p }
 }
 const rows = [
   row({ id: 'wau', title: 'World Around Us', grades: ['UKG'], prePrimary: true, enrolled: 17, marks: marks({ assessments: 4, entered: 65, cells: 68, blanks: 3, classAverage: 42.2, belowPass: null, zeroOnEverything: ['s1', 's2'] }) }),

@@ -17,7 +17,7 @@ const downloadCsv = vi.fn()
 const backendPending = vi.fn()
 const withdraw = vi.fn().mockResolvedValue(undefined)
 const updateEnrollment = vi.fn().mockResolvedValue(undefined)
-const perms = { edit: true, delete: true }
+const perms = { create: true, edit: true, delete: true }
 const flags = new Set<string>()
 let phoneMatches: ReadonlySet<string> | null = null
 const searchTerms: string[] = []
@@ -31,7 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({
-  useResourcePermissions: () => ({ create: true, edit: perms.edit, delete: perms.delete }),
+  useResourcePermissions: () => ({ create: perms.create, edit: perms.edit, delete: perms.delete }),
   useAcadFlag: (flag: string) => flags.has(flag),
 }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
@@ -111,11 +111,12 @@ const familyOf = new Map([['081', { familyId: 'f1', name: 'Gupta family' }], ['1
 const ENROLLED = { total: 261, byGrade: { ECD: 30, '3': 40, '6': 100, '7': 50, '8': 41 }, yearId: 'y83', loading: false, allowed: true }
 let enrolled: Record<string, unknown> = ENROLLED
 let roster: { total: number | null; loading: boolean } = { total: 8, loading: false }
+let rosterStudents: StudentLike[] = students
 
 vi.mock('../../../../hooks/useAcademicsOverview', () => ({ useEnrolledThisYear: () => enrolled }))
 vi.mock('../useStudentsData', () => ({
   useStudentsData: () => ({
-    students,
+    students: rosterStudents,
     total: roster.total,
     today: '2026-11-18',
     yearId: 'y83',
@@ -133,7 +134,7 @@ vi.mock('../useStudentsData', () => ({
     classroomsOf: new Map([['267', [{ sectionId: 's1', title: 'Maths 6' }, { sectionId: 's2', title: 'Nepali 6' }]]]),
     sections: [{ sectionId: 's1', title: 'Maths 6' }, { sectionId: 's2', title: 'Nepali 6' }],
     lowAttendanceTotal: 9,
-    todayMarks: { present: 61, absentOrLate: 2, marked: 63, total: 261 },
+    todayMarks: { present: 60, absent: 1, late: 1, marked: 62, total: 261 },
     loading: { roster: roster.loading, rates: false, classrooms: false, duplicates: dupState.loading },
   }),
 }))
@@ -148,8 +149,10 @@ beforeEach(() => {
   withdraw.mockClear()
   updateEnrollment.mockClear()
   retryDuplicates.mockClear()
+  perms.create = true
   perms.edit = true
   perms.delete = true
+  rosterStudents = students
   flags.clear()
   phoneMatches = null
   searchTerms.length = 0
@@ -165,8 +168,9 @@ describe('StudentsTab hero', () => {
     expect(within(hero).getByText('students')).toBeInTheDocument()
     expect(within(hero).getByText('Pre-primary and Grades 1–5 70 · 6–8 191 · 9–12 0')).toBeInTheDocument()
     expect(within(hero).getByText('· 5 grades')).toBeInTheDocument()
-    expect(within(hero).getByText('61')).toBeInTheDocument()
-    expect(within(hero).getByText('198 of 261 not marked yet')).toBeInTheDocument()
+    expect(within(hero).getByText('60')).toBeInTheDocument()
+    expect(within(hero).getByText('present · 1 absent · 1 late')).toBeInTheDocument()
+    expect(within(hero).getByText('199 of 261 not marked yet')).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '9below 90% attendance · last 30 days' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1in no classroom' })).toBeInTheDocument()
     expect(within(hero).getByRole('button', { name: '1look like test records' })).toBeInTheDocument()
@@ -221,6 +225,11 @@ describe('StudentsTab list', () => {
     const liam = screen.getByRole('button', { name: 'Quick look at Liam Import_49159' }).closest('tr') as HTMLElement
     expect(within(liam).getByText('Looks like a test record')).toBeInTheDocument()
     expect(within(liam).getByText('Pending')).toBeInTheDocument()
+  })
+
+  it("links a student's name to their profile (S-11)", () => {
+    render(<StudentsTab />)
+    expect(screen.getByRole('link', { name: 'Chandan Gurung' })).toHaveAttribute('href', '/students/207')
   })
 
   it('groups by linked family, unlinked students last', () => {
@@ -349,6 +358,16 @@ describe('StudentsTab selection and quick look', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Change grade' }))
     dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Change grade' })).toBeDisabled()
+  })
+
+  it('with no students, offers adding them to someone who may, and tells a teacher their classrooms are empty (T-3)', () => {
+    rosterStudents = []
+    const view = render(<StudentsTab />)
+    expect(screen.getByText('No students yet')).toBeInTheDocument()
+    perms.create = false
+    view.rerender(<StudentsTab />)
+    expect(screen.getByText('You have no students in your classrooms yet')).toBeInTheDocument()
+    expect(screen.queryByText(/import a list/)).not.toBeInTheDocument()
   })
 
   it('hides the actions without edit permission', () => {

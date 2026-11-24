@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
+import { usePermission } from '@edforge/abac'
 import { getAttendanceStudentTrends, type StudentAttendanceTrend } from '../../../services/academics.service'
 
 /** The student-trends endpoint reads at most 50 ids a call. */
@@ -13,11 +14,12 @@ export function useStudentTrends(schoolId: string, studentIds: readonly string[]
     for (let i = 0; i < ids.length; i += CHUNK) out.push(ids.slice(i, i + CHUNK))
     return out
   }, [studentIds])
+  const canViewAttendance = usePermission('view', 'attendance', schoolId)
   const queries = useQueries({
     queries: chunks.map((chunk) => ({
       queryKey: ['attendance', 'studentTrends', schoolId, chunk.join(','), from, to],
       queryFn: ({ signal }: { signal: AbortSignal }) => getAttendanceStudentTrends(schoolId, chunk, from, to, signal),
-      enabled: enabled && !!schoolId && !!from && !!to,
+      enabled: enabled && canViewAttendance && !!schoolId && !!from && !!to,
       staleTime: 10 * 60 * 1000,
     })),
   })

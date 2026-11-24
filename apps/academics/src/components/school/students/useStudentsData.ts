@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { useResourcePermissions } from '@edforge/abac'
+import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { flattenStudentPages, getTotalFromPages, useDuplicateCandidates, useStudents } from '../../../hooks/useStudents'
@@ -19,9 +19,10 @@ import { useAllSchoolSections, useBulkSectionRosters } from '../../../hooks/useS
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
-import { familyKeys, useFamilies } from '../../../hooks/useFamily'
+import { familyKeys, useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
 import { getAttendanceAlertSummary, getFamilyMembers } from '../../../services/academics.service'
 import { addDays } from '../../../lib/progress'
+import { dayMarks } from '../../../lib/school/attendance'
 import {
   LOW_ATTENDANCE_THRESHOLD,
   LOW_ATTENDANCE_WINDOW_DAYS,
@@ -38,7 +39,8 @@ import { schoolToday } from '@edforge/date-utils'
 
 export interface TodayMarks {
   present: number
-  absentOrLate: number
+  absent: number
+  late: number
   marked: number
   total: number
 }
@@ -104,13 +106,14 @@ export function useStudentsData(schoolId: string): StudentsData {
   const yearLabel = useYearLabel()(year) || null
   const yearFileLabel = useYearFileLabel()(year) || null
 
+  const canViewAttendance = usePermission('view', 'attendance', schoolId)
   const activeIds = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active').map((s) => s.studentId), [students])
   const { rates, isLoading: ratesLoading } = useStudentRates(schoolId, activeIds, from, today, !rosterLoading)
 
   const alerts = useQuery({
     queryKey: ['attendance', 'alertSummary', schoolId, yearId, LOW_ATTENDANCE_THRESHOLD, from, today],
     queryFn: () => getAttendanceAlertSummary(schoolId, yearId as string, LOW_ATTENDANCE_THRESHOLD, from, today),
-    enabled: !!schoolId && !!yearId,
+    enabled: !!schoolId && !!yearId && canViewAttendance,
     staleTime: 5 * 60 * 1000,
   })
 
@@ -118,9 +121,8 @@ export function useStudentsData(schoolId: string): StudentsData {
   const summary = overview.todayAttendanceSummary
   const todayMarks = useMemo<TodayMarks | null>(() => {
     if (!summary) return null
-    const absentOrLate = (summary.absent ?? 0) + (summary.late ?? 0)
-    const marked = summary.totalRecorded ?? (summary.present ?? 0) + absentOrLate + (summary.excused ?? 0) + (summary.halfDay ?? 0)
-    return { present: summary.present ?? 0, absentOrLate, marked, total: summary.totalStudents }
+    const marked = summary.totalRecorded ?? (summary.present ?? 0) + (summary.absent ?? 0) + (summary.excused ?? 0)
+    return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked, total: summary.totalStudents }
   }, [summary])
 
   const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, yearId ?? undefined)
@@ -151,7 +153,7 @@ export function useStudentsData(schoolId: string): StudentsData {
   }, [yearId, sectionsLoading, rostersLoading, classroomsOf])
 
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
-  const familiesOn = !families.isError
+  const familiesOn = useCanListFamilies(schoolId) && !families.isError
   const familyList = families.data?.items ?? []
   const members = useQueries({
     queries: familyList.map((f) => ({

@@ -7,6 +7,7 @@
  * success. Mirrors useStudents.ts conventions.
  */
 
+import { useContext } from 'react'
 import {
   useInfiniteQuery,
   useQuery,
@@ -15,6 +16,7 @@ import {
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
+import { ABACContext } from '@edforge/abac'
 import type {
   StudentFamily,
   FamilyResponse,
@@ -80,15 +82,32 @@ export function useStudentFamily(
 }
 
 /** Families for a school, optionally filtered by name prefix. */
+/**
+ * The school's family list and search are refused (403 FAMILIES_STAFF_ONLY) to
+ * every role but these. The server decides on the role, not a permission, so
+ * this mirrors its list.
+ */
+const FAMILY_LIST_ROLES = new Set(['Principal', 'VicePrincipal', 'Staff', 'Accountant'])
+
+export function useCanListFamilies(schoolId: string): boolean {
+  const abac = useContext(ABACContext)
+  const user = abac?.user
+  if (!user) return false
+  if (user.globalRole === 'TenantAdmin' || abac.isFullAccess) return true
+  const roles = [user.assignments?.[schoolId], ...(user.schoolRoles?.[schoolId] ?? [])]
+  return roles.some((role) => !!role && FAMILY_LIST_ROLES.has(role))
+}
+
 export function useFamilies(
   schoolId: string,
   params?: FamilyListParams,
   options: { enabled?: boolean } = {},
 ) {
+  const allowed = useCanListFamilies(schoolId)
   return useQuery<FamilyListResponse, Error>({
     queryKey: familyKeys.list(schoolId, params),
     queryFn: () => listFamilies(schoolId, params),
-    enabled: (options.enabled ?? true) && !!schoolId,
+    enabled: (options.enabled ?? true) && !!schoolId && allowed,
     staleTime: 60 * 1000,
   })
 }
@@ -110,12 +129,13 @@ export function useFamilyMembers(
 /** Households matching a guardian phone or name, a child's name, a student number or a family name (at least 2 characters). */
 export function useFamilySearch(schoolId: string, q: string, options: { enabled?: boolean } = {}) {
   const term = q.trim()
+  const allowed = useCanListFamilies(schoolId)
   return useInfiniteQuery<FamilySearchPage, Error>({
     queryKey: familyKeys.search(schoolId, term),
     queryFn: ({ pageParam }) => searchFamilies(schoolId, { q: term, limit: 20, ...(pageParam ? { cursor: pageParam as string } : {}) }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
-    enabled: (options.enabled ?? true) && !!schoolId && term.length >= 2,
+    enabled: (options.enabled ?? true) && !!schoolId && term.length >= 2 && allowed,
     staleTime: 30 * 1000,
     retry: false,
   })

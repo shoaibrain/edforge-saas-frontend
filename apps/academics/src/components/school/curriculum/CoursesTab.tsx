@@ -280,19 +280,21 @@ export function CoursesTab() {
             ]}
           />
         </PulseSection>
-        <PulseSection
-          tone="orange"
-          label={t('school.curriculum.hero.toCheck')}
-          caption={CHECK_ORDER.some((k) => checks[k] > 0) ? t('school.curriculum.hero.pickFlag') : t('school.curriculum.hero.nothingToCheck')}
-        >
-          {CHECK_ORDER.some((k) => checks[k] > 0) && (
-            <div role="group" aria-label={t('school.curriculum.hero.checkFlags')} className="flex flex-wrap gap-2">
-              {CHECK_ORDER.filter((k) => checks[k] > 0).map((k) => (
-                <Flag key={k} tone={CHECK_TONE[k]} count={checks[k]} label={t(`school.curriculum.flag.${k}`)} pressed={search.check === k} onClick={() => pickCheck(k)} />
-              ))}
-            </div>
-          )}
-        </PulseSection>
+        {perms.edit && (
+          <PulseSection
+            tone="orange"
+            label={t('school.curriculum.hero.toCheck')}
+            caption={CHECK_ORDER.some((k) => checks[k] > 0) ? t('school.curriculum.hero.pickFlag') : t('school.curriculum.hero.nothingToCheck')}
+          >
+            {CHECK_ORDER.some((k) => checks[k] > 0) && (
+              <div role="group" aria-label={t('school.curriculum.hero.checkFlags')} className="flex flex-wrap gap-2">
+                {CHECK_ORDER.filter((k) => checks[k] > 0).map((k) => (
+                  <Flag key={k} tone={CHECK_TONE[k]} count={checks[k]} label={t(`school.curriculum.flag.${k}`)} pressed={search.check === k} onClick={() => pickCheck(k)} />
+                ))}
+              </div>
+            )}
+          </PulseSection>
+        )}
       </PulseBand>
 
       <div className="flex flex-wrap items-center gap-2.5">

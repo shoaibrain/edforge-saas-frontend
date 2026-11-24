@@ -404,11 +404,12 @@ export function useAttendanceTrendData(
 ) {
   const today = useSchoolToday()
   const startDate = addIsoDays(today, -30)
+  const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
 
   const { data, isLoading, isError } = useQuery<DailyAttendanceSummary[], Error>({
     queryKey: [...overviewKeys.all, 'trend', schoolId, startDate, today],
     queryFn: () => getAttendanceTrend(schoolId!, startDate, today),
-    enabled: enabled && !!schoolId,
+    enabled: enabled && !!schoolId && canViewAttendance,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
@@ -464,12 +465,13 @@ function useAttendanceAlertItems(
 ): { alerts: AcademicAlert[]; rawStudents: AttendanceAlert[]; isLoading: boolean } {
   const today = useSchoolToday()
   const startDate = addIsoDays(today, -90)
+  const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
 
   const { data, isLoading } = useQuery<AttendanceAlert[], Error>({
     queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId],
     queryFn: () =>
       getAttendanceAlerts(schoolId!, academicYearId!, 90, startDate, today),
-    enabled: enabled && !!schoolId && !!academicYearId,
+    enabled: enabled && !!schoolId && !!academicYearId && canViewAttendance,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })

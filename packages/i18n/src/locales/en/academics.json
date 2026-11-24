@@ -213,7 +213,10 @@
       "linked": "{{name}} is linked to their existing account.",
       "invited": "{{name}} is invited. The invitation went to {{email}}.",
       "missing": "{{name}}'s account is being set up. The invitation goes out shortly.",
-      "failed": "{{name}} couldn't be linked."
+      "failed": "{{name}} couldn't be linked.",
+      "confirmTitle": "Give {{name}} portal access?",
+      "confirmBody": "Their existing account is linked, or an invitation is emailed to {{email}}.",
+      "requested": "Portal access for {{name}} is on its way."
     }
   },
   "studentProfile": {
@@ -1174,7 +1177,9 @@
       "selectSchoolTitle": "Select a school",
       "selectSchoolDescription": "Choose a school from the sidebar to view the academics overview.",
       "noAcademicYearTitle": "No active academic year",
-      "noAcademicYearDescription": "Set up and activate an academic year in your school calendar to see overview data."
+      "noAcademicYearDescription": "Set up and activate an academic year in your school calendar to see overview data.",
+      "roleTitle": "Not shown for your role",
+      "roleDescription": "Your role can't see the school's academic figures. Ask a school admin if you need them."
     },
     "actions": {
       "enrollStudent": "Enroll Student",
@@ -1215,7 +1220,8 @@
       "below80": "{{count}} below 80%",
       "riskBreakdown": "{{critical}} critical · {{warning}} warning",
       "below90Threshold": "below 90% threshold",
-      "region": "Key metrics"
+      "region": "Key metrics",
+      "notTakenYet": "Not taken yet"
     },
     "needsAttention": {
       "title": "Needs Attention"
@@ -1574,6 +1580,10 @@
       "viewLive": "View live",
       "viewAwaiting": "View awaiting",
       "viewUpcoming": "View upcoming"
+    },
+    "refused": {
+      "title": "Exams aren't shown for your role",
+      "description": "Ask a school admin if you need to see or set up exams."
     }
   },
   "classrooms": {
@@ -1799,7 +1809,7 @@
         "noSiblings": "This is the first classroom of {{course}} this year.",
         "gradesNoteTitle": "Only students in Grades {{grades}} can join this classroom.",
         "gradesNoteMissing": "This course has no grades set yet.",
-        "gradesNoteBody": "They are the grades of {{course}}, and Ed-Fi reports count the students under them. To change who can join, edit the course.",
+        "gradesNoteBody": "They are the grades of {{course}}. To change who can join, edit the course.",
         "identifier": "Classroom identifier",
         "identifierSuggested": "Suggested from the course and its other classrooms.",
         "identifierCustom": "Your own identifier.",
@@ -2780,7 +2790,8 @@
         "scheduled": "Scheduled {{name}} for {{when}}",
         "at": "{{date}} at {{time}}",
         "publishes": "Publishes"
-      }
+      },
+      "emptyBodyReadOnly": "Assignments, quizzes and materials show here once they're posted."
     },
     "ov": {
       "today": "Today",
@@ -3330,7 +3341,7 @@
       "noMatch": "No classroom matches these filters.",
       "notes": {
         "label": "About these classrooms",
-        "meetings": "Meeting days aren't set for classrooms yet, so every open classroom counts as expected each school day.",
+        "meetings": "Some classrooms have no meeting days set, so they count as expected each school day.",
         "prePrimary": "{{grades}} is pre-primary. Its marks show for reference, without pass or fail.",
         "prePrimary_other": "{{grades}} are pre-primary. Their marks show for reference, without pass or fail.",
         "multiGrade": "A classroom that teaches more than one grade shows under each of its grade chips."
@@ -4472,8 +4483,7 @@
         "notAllowed": "Enrollment counts aren't shown for your role.",
         "bands": "Pre-primary and Grades 1–5 {{primary}} · 6–8 {{lower}} · 9–12 {{upper}}",
         "today": "Here today",
-        "todayUnit": "present · {{count}} absent or late",
-        "todayUnit_other": "present · {{count}} absent or late",
+        "todayUnit": "present · {{absent}} absent · {{late}} late",
         "noMarks": "no attendance marked yet today",
         "notMarked": "{{n}} of {{total}} not marked yet",
         "todayBar": "{{marked}} of {{total}} students marked today",
@@ -5457,7 +5467,9 @@
         "cancel": "Cancel",
         "marked": "{{name}} is a test record now. It's left out of counts.",
         "unmarked": "{{name}} counts again."
-      }
+      },
+      "emptyTitleOwn": "You have no students in your classrooms yet",
+      "emptyBodyOwn": "Students show here once they join a classroom you teach."
     }
   },
   "content": {

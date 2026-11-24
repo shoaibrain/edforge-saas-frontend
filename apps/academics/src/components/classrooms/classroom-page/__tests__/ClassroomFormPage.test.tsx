@@ -81,6 +81,7 @@ vi.mock('../../../../hooks/useScheduleResources', () => ({
   useSchoolClassPeriods: () => ({
     data: {
       items: [
+        { periodId: 'early', classPeriodName: 'Early', startTime: '08:00', endTime: '08:45', sortOrder: 0, isAcademic: true },
         { periodId: 'p1', classPeriodName: 'Period 1', startTime: '10:00', endTime: '10:45', sortOrder: 1, isAcademic: true },
         { periodId: 'p2', classPeriodName: 'Period 2', startTime: '10:45', endTime: '11:30', sortOrder: 2, isAcademic: true },
         { periodId: 'tiffin', classPeriodName: 'Tiffin', startTime: '11:30', endTime: '12:00', sortOrder: 3, isAcademic: false },
@@ -90,8 +91,10 @@ vi.mock('../../../../hooks/useScheduleResources', () => ({
   }),
 }))
 vi.mock('../../../../hooks/useSchoolDays', () => ({
-  useSchoolDays: () => ({ days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'], isLoading: false }),
+  useSchoolDays: () => ({ days: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'], hours: schoolHours, isLoading: false }),
 }))
+
+let schoolHours: { startTime: string; endTime: string } | null = { startTime: '10:00', endTime: '16:00' }
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -129,6 +132,7 @@ describe('ClassroomFormPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     flags = {}
+    schoolHours = { startTime: '10:00', endTime: '16:00' }
     createSection.mockResolvedValue({ sectionId: 'new-classroom' })
     apiPost.mockResolvedValue({ errors: [], warnings: [] })
     serverReads()
@@ -199,6 +203,16 @@ describe('ClassroomFormPage', () => {
     await startScience(user)
     expect(await within(checks()).findByText('Science 7 A is already used this year. Next free: Science 7 B.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Use Science 7 B' })).toBeInTheDocument()
+  })
+
+  it('leaves out periods outside school hours, which the server refuses (S-5)', async () => {
+    const view = render(<ClassroomFormPage mode="create" />)
+    expect(screen.queryByText('Early')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Period 1').length).toBeGreaterThan(0)
+    view.unmount()
+    schoolHours = null
+    render(<ClassroomFormPage mode="create" />)
+    expect(screen.getAllByText('Early').length).toBeGreaterThan(0)
   })
 
   it('stripes the busy periods the server reports for the chosen teacher', async () => {

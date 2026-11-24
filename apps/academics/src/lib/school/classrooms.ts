@@ -33,6 +33,8 @@ export interface ClassroomRow {
   /** null until the term's marks have loaded, and for a closed classroom. */
   marks: ClassroomMarks | null
   prePrimary: boolean
+  /** The classroom has weekly meeting days; without them it is expected every school day. */
+  hasMeetings: boolean
 }
 
 export type StatusFilter = 'active' | 'closed' | 'all'

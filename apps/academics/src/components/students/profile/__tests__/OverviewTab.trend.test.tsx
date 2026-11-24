@@ -30,8 +30,9 @@ vi.mock('recharts', () => ({
   Tooltip: () => null,
   ReferenceLine: () => null,
 }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+vi.mock('../../../school/gradebook/useStudentRates', () => ({ useStudentTrends: () => ({ trends: new Map(), isLoading: false }) }))
 vi.mock('../../../../hooks/useAttendance', () => ({
-  useStudentAttendanceSummary: () => ({ data: undefined, error: null }),
   useStudentAttendance: () => ({
     data: [
       { date: '2026-11-16', status: 'absent' },

@@ -14,7 +14,10 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 vi.mock('../../../stores', () => ({ useActiveSchoolId: () => 'school-1' }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: () => true }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return { useResourcePermissions: () => ({ create: true }), usePermission: () => true, ABACContext: createContext({ user: { globalRole: 'TenantAdmin' } }) }
+})
 vi.mock('../../../components/school/students/StudentsTab', () => ({ StudentsTab: () => <div /> }))
 vi.mock('../../../components/school/students/EnrollmentsTab', () => ({ EnrollmentsTab: () => <div /> }))
 vi.mock('../../../components/school/students/FamiliesTab', () => ({ FamiliesTab: () => <div /> }))

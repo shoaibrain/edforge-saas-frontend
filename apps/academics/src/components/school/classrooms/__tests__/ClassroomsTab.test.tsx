@@ -75,6 +75,7 @@ function row(p: Partial<ClassroomRow> & { id: string; title: string }): Classroo
     today: { state: 'not_taken', recorded: 0, total: 15 },
     marks: marks(),
     prePrimary: false,
+    hasMeetings: true,
     ...p,
   }
 }
@@ -122,6 +123,18 @@ beforeEach(() => {
   saved.length = 0
   Object.assign(perms, { take: true, record: true, edit: true, create: true })
   staffOf = null
+})
+
+describe('ClassroomsTab notes', () => {
+  it('says meeting days are missing only when an open classroom has none (T-12)', () => {
+    const view = render(<ClassroomsTab />)
+    expect(screen.queryByText(/no meeting days set/)).not.toBeInTheDocument()
+    view.unmount()
+    rows[2].hasMeetings = false
+    render(<ClassroomsTab />)
+    expect(screen.getByText(/no meeting days set/)).toBeInTheDocument()
+    rows[2].hasMeetings = true
+  })
 })
 
 describe('ClassroomsTab hero', () => {

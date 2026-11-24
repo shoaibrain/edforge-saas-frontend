@@ -18,7 +18,10 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={`${to.replace('$studentId', params?.studentId ?? '')}${s ? `?${new URLSearchParams(s)}` : ''}`} {...rest}>{children}</a>
   ),
 }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return { useResourcePermissions: () => ({ edit: true }), ABACContext: createContext({ user: { globalRole: 'TenantAdmin' } }) }
+})
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../common/UserAvatar', () => ({ UserAvatar: () => <span /> }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))

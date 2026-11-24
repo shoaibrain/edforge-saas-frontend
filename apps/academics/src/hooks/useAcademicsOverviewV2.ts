@@ -14,6 +14,7 @@
 import { useMemo, useState, useCallback } from 'react'
 import { toast } from 'sonner'
 import { usePermission } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
 import { getEnrollmentExportUrl } from '../services/academics.service'
 import { downloadAuthenticatedFile } from '../lib/download'
 import {
@@ -48,6 +49,8 @@ export interface AcademicsV2Data {
     endDate: string | undefined
     isLoading: boolean
     isError: boolean
+    /** The server refused this role the school year (403). */
+    isRefused: boolean
   }
   // Core KPIs
   overview: AcademicsOverviewData
@@ -85,6 +88,7 @@ export interface AcademicsV2Data {
   calendar: AcademicCalendarContext
   // Permissions
   canViewEnrollment: boolean
+  canViewAttendance: boolean
   // Filters
   filters: {
     from: string
@@ -111,6 +115,7 @@ export interface AcademicsV2Data {
 export function useAcademicsOverviewV2(schoolId: string): AcademicsV2Data {
   // ABAC: check enrollment visibility
   const canViewEnrollment = usePermission('view', 'enrollment', schoolId)
+  const canViewAttendance = usePermission('view', 'attendance', schoolId)
 
   // Academic year
   const yearQuery = useCurrentAcademicYear(schoolId)
@@ -197,6 +202,7 @@ export function useAcademicsOverviewV2(schoolId: string): AcademicsV2Data {
       endDate: yearQuery.data?.endDate,
       isLoading: yearQuery.isLoading,
       isError: yearQuery.isError,
+      isRefused: yearQuery.isError && readApiError(yearQuery.error).status === 403,
     },
     overview,
     teachers,
@@ -220,6 +226,7 @@ export function useAcademicsOverviewV2(schoolId: string): AcademicsV2Data {
     },
     calendar,
     canViewEnrollment,
+    canViewAttendance,
     filters: {
       from: fromDate,
       to: toDate,
