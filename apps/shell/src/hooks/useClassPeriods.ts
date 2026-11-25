@@ -5,8 +5,6 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { extractApiErrorMessage } from '@edforge/api-client'
 import {
   getClassPeriods,
   getClassPeriod,
@@ -67,10 +65,6 @@ export function useCreateClassPeriod(schoolId: string) {
     mutationFn: (data: CreateClassPeriodDto) => createClassPeriod(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classPeriodKeys.list(schoolId) })
-      toast.success('Class period created')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -83,10 +77,6 @@ export function useUpdateClassPeriod(schoolId: string) {
       updateClassPeriod(schoolId, periodId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classPeriodKeys.list(schoolId) })
-      toast.success('Class period updated')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -98,10 +88,6 @@ export function useDeleteClassPeriod(schoolId: string) {
     mutationFn: (periodId: string) => deleteClassPeriod(schoolId, periodId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classPeriodKeys.list(schoolId) })
-      toast.success('Class period deleted')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
