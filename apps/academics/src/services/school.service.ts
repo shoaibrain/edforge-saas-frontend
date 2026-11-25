@@ -44,6 +44,7 @@ export interface GradingPeriodResponseDto {
   endDate: string
   sequence: number
   isCurrent: boolean
+  isActive?: boolean
   gradesDueDate?: string
   reportCardDate?: string
   createdAt: string
@@ -95,7 +96,8 @@ export async function getGradingPeriods(
   const raw = await apiGet<GradingPeriodResponseDto[] | { items: GradingPeriodResponseDto[] }>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods`
   )
-  return Array.isArray(raw) ? raw : (raw?.items ?? [])
+  // Removed periods stay in the list with isActive false (the server has no delete).
+  return (Array.isArray(raw) ? raw : (raw?.items ?? [])).filter((p) => p.isActive !== false)
 }
 
 // ============================================================================
