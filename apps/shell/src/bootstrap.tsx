@@ -16,7 +16,9 @@ import { SpeedInsights } from '@vercel/speed-insights/react'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
 import { router } from './router'
 import { queryClient } from './lib/query-client'
-import '@edforge/theme'
+// index.css imports @edforge/theme itself. Importing the theme again here emitted it
+// as a second stylesheet that could load after index.css and override its
+// responsive utilities (e.g. list + quick-look grids collapsed to one column).
 import './index.css'
 
 // Initialize i18n for internationalization (must be before React render)
