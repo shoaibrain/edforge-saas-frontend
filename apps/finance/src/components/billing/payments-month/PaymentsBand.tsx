@@ -1,7 +1,9 @@
 /**
  * The one hero band on Payments: the year, the period and the page actions;
  * the twelve months as cash, bank and cheque; then Collected in the month,
- * Cash in the drawer today, and the month's things to check.
+ * Cash in the drawer today, and the month's things to check. "All year" and
+ * Collected are the server's totals; the months, the method split, the
+ * drawer and the checks are counted from the loaded payments.
  */
 import { Download, FilePlus2, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -9,8 +11,18 @@ import { Flag, MonthStrip, MonthStripKey, PulseBand, PulseSection, YearChip, cn,
 import { monthName, type CalendarKind, type PaymentsSearch } from '../../../lib/finance'
 import type { PaymentsView } from './payment-view'
 
+export interface ServerReceived {
+  /** The year's months; undefined while loading. */
+  year?: { net: number; count: number }
+  /** The period on screen: the picked month, or the year; undefined while loading. */
+  period?: { net: number; count: number }
+  failed: boolean
+  onRetry: () => void
+}
+
 export interface PaymentsBandProps {
   view: PaymentsView
+  received: ServerReceived
   years: readonly YearOption[]
   yearId: string
   yearName: string
@@ -55,6 +67,12 @@ export function PaymentsBand(p: PaymentsBandProps) {
   const name = picked ? monthName(picked.month, calendar, lang) : ''
   const state = picked ? (picked.key === p.currentMonthKey ? k('period.inProgress') : picked.key < p.currentMonthKey ? k('period.closed') : k('period.notStarted')) : ''
   const totals = picked?.totals ?? view.year
+  const { year, period } = p.received
+  const retry = (
+    <button type="button" className={LINK} onClick={p.received.onRetry}>
+      {k('error.retry')}
+    </button>
+  )
 
   const months: MonthStripMonth[] = view.months.map((m) => {
     const label = monthName(m.month, calendar, lang)
@@ -122,7 +140,12 @@ export function PaymentsBand(p: PaymentsBandProps) {
           label={k('strip.label')}
           nowLabel={k('strip.now')}
           accent="gold"
-          all={{ label: k('strip.allYear'), value: p.short(view.year.kept), sub: String(view.year.count), ariaLabel: k('strip.allAria', { kept: p.money(view.year.kept), count: view.year.count }) }}
+          all={{
+            label: k('strip.allYear'),
+            value: year ? p.short(year.net) : '—',
+            sub: year ? String(year.count) : undefined,
+            ariaLabel: year ? k('strip.allAria', { kept: p.money(year.net), count: year.count }) : `${k('strip.allYear')}: ${p.received.failed ? k('totals.failed') : k('counting')}`,
+          }}
           legend={
             <>
               <MonthStripKey tone="orange">{k('strip.cash')}</MonthStripKey>
@@ -138,8 +161,8 @@ export function PaymentsBand(p: PaymentsBandProps) {
       <PulseSection
         tone="teal"
         label={picked ? k('collected.label', { month: name }) : k('collected.labelYear', { year: p.yearName })}
-        value={p.money(totals.kept)}
-        unit={p.loading ? k('counting') : k('collected.unit', { count: totals.count })}
+        value={period ? p.money(period.net) : '—'}
+        unit={period ? k('collected.unit', { count: period.count }) : p.received.failed ? <>{k('totals.failed')} {retry}</> : k('counting')}
         caption={k('collected.caption', { cash: p.money(totals.cash), bank: p.money(totals.bank_transfer), cheque: p.money(totals.cheque) })}
         action={
           <button type="button" className={LINK} onClick={p.onMonthReport}>

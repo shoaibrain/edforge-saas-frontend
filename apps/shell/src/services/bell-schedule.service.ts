@@ -6,7 +6,9 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
+import type { ExtraConfig } from '@edforge/api-client'
 import type {
+  ApplyBellSchedulePresetDto,
   BellScheduleResponseDto,
   BellScheduleListResponseDto,
   CreateBellScheduleDto,
@@ -27,30 +29,35 @@ export async function getBellSchedule(schoolId: string, bellScheduleId: string):
 
 export async function createBellSchedule(
   schoolId: string,
-  data: CreateBellScheduleDto
+  data: CreateBellScheduleDto,
+  config?: ExtraConfig
 ): Promise<BellScheduleResponseDto> {
   return apiPost<BellScheduleResponseDto, CreateBellScheduleDto>(
     `/schools/${schoolId}/bell-schedules`,
-    data
+    data,
+    config
   )
 }
 
 export async function updateBellSchedule(
   schoolId: string,
   bellScheduleId: string,
-  data: UpdateBellScheduleDto
+  data: UpdateBellScheduleDto,
+  config?: ExtraConfig
 ): Promise<BellScheduleResponseDto> {
   return apiPatch<BellScheduleResponseDto, UpdateBellScheduleDto>(
     `/schools/${schoolId}/bell-schedules/${bellScheduleId}`,
-    data
+    data,
+    config
   )
 }
 
 export async function deleteBellSchedule(
   schoolId: string,
-  bellScheduleId: string
+  bellScheduleId: string,
+  config?: ExtraConfig
 ): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/bell-schedules/${bellScheduleId}`)
+  return apiDelete<void>(`/schools/${schoolId}/bell-schedules/${bellScheduleId}`, config)
 }
 
 export async function setDefaultBellSchedule(
@@ -60,6 +67,19 @@ export async function setDefaultBellSchedule(
   return apiPost<BellScheduleResponseDto, Record<string, never>>(
     `/schools/${schoolId}/bell-schedules/${bellScheduleId}/set-default`,
     {}
+  )
+}
+
+/** The tenant's archetype picks the preset's periods on the server. */
+export async function applyBellSchedulePreset(
+  schoolId: string,
+  data: ApplyBellSchedulePresetDto,
+  config?: ExtraConfig
+): Promise<BellScheduleResponseDto> {
+  return apiPost<BellScheduleResponseDto, ApplyBellSchedulePresetDto>(
+    `/schools/${schoolId}/bell-schedules/preset`,
+    data,
+    config
   )
 }
 
@@ -73,5 +93,6 @@ export const bellScheduleService = {
   createBellSchedule,
   updateBellSchedule,
   deleteBellSchedule,
+  applyBellSchedulePreset,
   setDefaultBellSchedule,
 }

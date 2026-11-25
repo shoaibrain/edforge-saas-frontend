@@ -193,6 +193,8 @@ export interface MarksSummary {
   belowPass: number
   pass: number
   allFinal: boolean
+  /** Finalized term grades in the classroom, students who left included: what unfinalize reopens. */
+  finalized: number
 }
 
 export function summarizeMarks(rows: readonly MarkRow[], columns: readonly ProgressColumn[]): MarksSummary {
@@ -212,6 +214,7 @@ export function summarizeMarks(rows: readonly MarkRow[], columns: readonly Progr
     belowPass: withTerm.filter((r) => r.belowPass).length,
     pass: withTerm.filter((r) => !r.belowPass).length,
     allFinal: withTerm.length > 0 && withTerm.every((r) => r.isFinal),
+    finalized: rows.filter((r) => r.isFinal).length,
   }
 }
 

@@ -6,7 +6,9 @@ import {
   addIsoDays,
   formatSchoolDate,
   formatSchoolDateRange,
+  formatSchoolTime,
   isoDateInTimeZone,
+  localDigits,
   schoolDateRangeParts,
   schoolDayOf,
   schoolToday,
@@ -143,5 +145,30 @@ describe('formatSchoolDateRange', () => {
     })
     expect(formatSchoolDateRange('2026-04-14', '2027-04-13', 'medium', { calendar: 'gregorian' })).toBe('Apr 14, 2026 – Apr 13, 2027')
     expect(formatSchoolDateRange('2026-04-14', null)).toBe('—')
+  })
+})
+
+describe('localDigits', () => {
+  it('writes digits in Devanagari for Nepali and leaves English as it is', () => {
+    expect(localDigits(2083, 'ne')).toBe('२०८३')
+    expect(localDigits('2082-83', 'ne-NP')).toBe('२०८२-८३')
+    expect(localDigits(1234, 'en')).toBe('1234')
+    expect(localDigits('2083', undefined)).toBe('2083')
+  })
+})
+
+describe('formatSchoolTime', () => {
+  it("reads a timestamp in the school's zone, in the UI language", () => {
+    broadcastSchoolChange('school-1', 'active', PABSON)
+    expect(formatSchoolTime('2026-11-24T03:10:00Z')).toBe('8:55 AM')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { language: 'ne' })).toContain('८:५५')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { language: 'ne' })).not.toMatch(/[0-9]/)
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'UTC' })).toBe('3:10 AM')
+  })
+
+  it('is empty for an unreadable value and falls back to the device zone for an unknown one', () => {
+    expect(formatSchoolTime(null)).toBe('')
+    expect(formatSchoolTime('not a time')).toBe('')
+    expect(formatSchoolTime('2026-11-24T03:10:00Z', { timeZone: 'Nowhere/Unknown' })).toBe('9:10 PM')
   })
 })

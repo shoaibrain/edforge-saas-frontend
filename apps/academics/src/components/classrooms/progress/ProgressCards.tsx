@@ -1,9 +1,10 @@
 /**
  * The two cards under the Progress ribbon: attendance (the class's 30-day
  * school-wide rate and the last ten school days for this classroom) and the
- * term's marks (average, assessments, blanks, pass and below, Finalize).
+ * term's marks (average, assessments, blanks, pass and below, Finalize and
+ * Unfinalize).
  */
-import { CalendarCheck, GraduationCap, Lock } from 'lucide-react'
+import { CalendarCheck, GraduationCap, Lock, LockOpen } from 'lucide-react'
 import { Button, cn } from '@edforge/ui'
 import { longDate } from '../../../lib/school-date'
 import { dayLabel, type MarksSummary, type RegisterDay } from '../../../lib/progress'
@@ -115,21 +116,27 @@ export function MarksCard({
   termName,
   marks,
   passMark,
+  unjudged = false,
   gradesDue,
   calendar,
   hasYear,
   hasTerms,
   onFinalize,
+  onUnfinalize,
   t,
 }: {
   termName: string | null
   marks: MarksSummary
   passMark: number | null
+  /** A pre-primary classroom while pre-primary is not judged. */
+  unjudged?: boolean
   gradesDue: string | null
   calendar: string
   hasYear: boolean
   hasTerms: boolean
   onFinalize?: () => void
+  /** Offered while any grade in the term is finalized. */
+  onUnfinalize?: () => void
   t: Translate
 }) {
   const total = marks.pass + marks.belowPass
@@ -150,6 +157,11 @@ export function MarksCard({
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.progress.marks.finalize')}
           </Button>
         ) : null}
+        {onUnfinalize && marks.finalized > 0 && (
+          <Button variant="ghost" size="sm" onClick={onUnfinalize}>
+            <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />{t('classrooms.progress.marks.unfinalize')}
+          </Button>
+        )}
       </div>
       {!hasYear ? (
         <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.marks.noYear')}</p>
@@ -179,7 +191,7 @@ export function MarksCard({
             {gradesDue && <Kv label={t('classrooms.progress.marks.gradesDue')} value={longDate(gradesDue, calendar)} />}
           </div>
           {!hasTerms && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.marks.noTerms')}</p>}
-          {passMark === null && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.progress.marks.noPolicy')}</p>}
+          {passMark === null && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t(unjudged ? 'classrooms.progress.marks.notJudged' : 'classrooms.progress.marks.noPolicy')}</p>}
         </>
       )}
     </section>

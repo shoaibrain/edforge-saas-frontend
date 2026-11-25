@@ -27,7 +27,7 @@ import { StaffRoleChip } from './StaffRoleChip'
 import { getStatusI18nKey } from './StaffStatusBadge'
 import { AccessChip } from './AccessChip'
 import { staffAccessOf } from '../../lib/staff-access'
-import { formatDate } from '../../lib/utils'
+import { SchoolDate } from './SchoolDate'
 
 // ============================================================================
 // TYPES
@@ -170,7 +170,7 @@ export function StaffTable({
         size: 120,
         cell: ({ row }) => (
           <span className="text-xs text-[rgb(var(--text-tertiary))] tabular-nums">
-            {formatDate(row.original.hireDate)}
+            <SchoolDate value={row.original.hireDate} />
           </span>
         ),
       },

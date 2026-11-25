@@ -48,6 +48,7 @@ function row(p: Partial<ClassroomRow> & { id: string }): ClassroomRow {
     today: { state: 'taken', recorded: 15, total: 15 },
     marks: marks(),
     prePrimary: false,
+    hasMeetings: true,
     ...p,
   }
 }

@@ -11,8 +11,12 @@ import { cn, focusRing } from '../../utils'
 export interface QuickLookPanelProps {
   /** Accessible name, e.g. "Invoice quick look". */
   label: string
-  /** The record's id or name, shown first. */
-  title: ReactNode
+  /**
+   * The record's id or name, shown first. Leave it out when `top` opens with
+   * the record's own heading: `top` then takes the first line, beside the
+   * status and the close button.
+   */
+  title?: ReactNode
   /** A status word or chip beside the title. */
   status?: ReactNode
   onClose: () => void
@@ -48,6 +52,16 @@ export function QuickLookPanel({ label, title, status, onClose, closeLabel, retu
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
+  const closeButton = (
+    <button
+      type="button"
+      onClick={close}
+      aria-label={closeLabel}
+      className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-md text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]', focusRing)}
+    >
+      <X className="h-4 w-4" aria-hidden="true" />
+    </button>
+  )
   return (
     <aside
       aria-label={label}
@@ -57,20 +71,23 @@ export function QuickLookPanel({ label, title, status, onClose, closeLabel, retu
       )}
     >
       <div className="flex flex-col gap-3 bg-[rgb(var(--background-primary))] px-5 pb-4 pt-3.5">
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 truncate font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{title}</span>
-          <span className="flex-1" />
-          {status}
-          <button
-            type="button"
-            onClick={close}
-            aria-label={closeLabel}
-            className={cn('grid h-7 w-7 place-items-center rounded-md text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]', focusRing)}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-        {top}
+        {title === undefined ? (
+          <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">{top}</div>
+            {status}
+            {closeButton}
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 truncate font-mono text-xs font-semibold text-[rgb(var(--text-primary))]">{title}</span>
+              <span className="flex-1" />
+              {status}
+              {closeButton}
+            </div>
+            {top}
+          </>
+        )}
       </div>
       {(children || actions || footer) && (
         <div className="flex flex-col gap-4 px-5 py-4">
@@ -83,11 +100,19 @@ export function QuickLookPanel({ label, title, status, onClose, closeLabel, retu
   )
 }
 
-/** A titled block of detail inside QuickLookPanel. */
-export function QuickLookBlock({ title, children }: { title: string; children: ReactNode }) {
+/** A titled block of detail inside QuickLookPanel, with an optional action beside the title. */
+export function QuickLookBlock({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  const heading = <h3 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{title}</h3>
   return (
     <section className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{title}</h3>
+      {aside ? (
+        <div className="flex items-center justify-between gap-2">
+          {heading}
+          {aside}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
   )

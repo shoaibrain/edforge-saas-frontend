@@ -223,7 +223,6 @@ export default function PreferencesPage() {
     queryFn: () => usersService.getPreferences(user!.id),
     enabled: !!user?.id,
     staleTime: 5 * 60 * 1000,
-    retry: 1,
   })
 
   // Update preferences mutation

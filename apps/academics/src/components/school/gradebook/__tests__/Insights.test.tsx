@@ -32,6 +32,23 @@ describe('Insights', () => {
     expect(screen.getByText('No classroom has marks in First term yet, so there is nothing to compare.')).toBeInTheDocument()
   })
 
+  describe('pre-primary', () => {
+    const ukgBooks = new Map<string, InsightsBook>([
+      ...books,
+      ['ukg', { roster: [{ studentId: 'u', studentName: 'Ujjwal', currentGradeLevel: 'UKG' }], grades: [grade('u', 20, { p: 2 })] }],
+    ])
+    const ukg = { ...rows[0], id: 'ukg', title: 'World Around Us', courseId: 'w', courseName: 'World Around Us', courseCode: 'W', grades: ['UKG'], enrolled: 1, prePrimary: true } as ClassroomRow
+
+    it('shows "Not judged" without a letter, pass or fail', () => {
+      render(<Insights schoolId="s" rows={[...rows, ukg]} books={ukgBooks} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)
+      expect(screen.getByRole('figure', { name: 'Students by letter: A 1, E 1' })).toBeInTheDocument()
+      expect(screen.getByText("1 pre-primary student isn't judged, so has no letter.")).toBeInTheDocument()
+      const course = screen.getByRole('table', { name: 'By course' })
+      expect(within(course).getByText('Not judged')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: "Check Ujjwal's marks" })).not.toBeInTheDocument()
+    })
+  })
+
   it('reads attendance only once every classroom has loaded', () => {
     const second = { ...rows[0], id: 'g6', title: 'Grade 6' } as ClassroomRow
     render(<Insights schoolId="s" rows={[...rows, second]} books={books} policy={policy} passMark={35} termName="First term" termId="t1" yearStart="2026-04-14" today="2026-11-18" courseId={null} />)

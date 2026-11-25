@@ -1,15 +1,17 @@
 /**
  * The course quick look beside the list (?sel=<id>): this year's classrooms
- * of the course, its classification, standards (coming) and description,
- * with the course's actions. Esc closes it and returns focus to the row.
+ * of the course, its classification, standards and description,
+ * with the course's actions (Make inactive, or Make active for an inactive
+ * course; Archive, or Unarchive for an archived one, when `onArchive` is
+ * given). Esc closes it and returns focus to the row.
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
 import { AlertTriangle, MoreHorizontal, X } from 'lucide-react'
 import { cn } from '@edforge/ui'
-import type { CourseResponseDto } from '@aibrains/shared-types'
 import type { CourseFacts } from '../../../lib/school/curriculum'
+import type { CourseStandardIds, CourseWave1 } from '../../../types/wave1'
 import { SUBJECT_COVER } from '../../../lib/school/subject'
 import { ACADEMIC_SUBJECT_OPTIONS, CURRICULUM_OPTIONS, getDurationLabel, sortGradeCodes } from '../../../schemas/course.form'
 import { ICON_BUTTON } from '../classrooms/styles'
@@ -19,6 +21,7 @@ import { CHECK_ORDER, GROUP_STYLE, REQUIREMENT_BADGE, creditText, gradeChipLabel
 const BUTTON = 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const OUTLINE = cn(BUTTON, 'border border-[rgb(var(--border-primary)/0.5)] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]')
 const GHOST = cn(BUTTON, 'text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]')
+const MENU_ITEM = 'flex h-9 items-center rounded-lg px-2.5 text-left text-sm data-[focus]:bg-[rgb(var(--background-tertiary))]'
 
 function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -49,21 +52,25 @@ export function CourseQuickLook({
   courseName,
   canEdit,
   canOpenClassroom,
-  onMakeInactive,
+  onSetActive,
+  onArchive,
   onClose,
   t,
 }: {
-  facts: CourseFacts<CourseResponseDto>
+  facts: CourseFacts<CourseWave1>
   classrooms: readonly CourseClassroom[]
   yearName: string | null
   courseName: (courseId: string) => string | null
   canEdit: boolean
   canOpenClassroom: boolean
-  onMakeInactive: () => void
+  onSetActive: (isActive: boolean) => void
+  /** Missing while archiving is switched off (acadCourseArchive). */
+  onArchive?: (archive: boolean) => void
   onClose: () => void
   t: Translate
 }) {
   const c = facts.course
+  const archived = c.archived === true
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus()
@@ -77,6 +84,11 @@ export function CourseQuickLook({
     .filter(Boolean)
     .join(' · ')
   const needs = (c.prerequisites ?? []).map((id) => courseName(id) ?? id)
+  const listed = (c as CourseStandardIds).learningStandardIds?.length ?? 0
+  const standards = [
+    listed > 0 ? t('school.curriculum.ql.standardsListed', { count: listed }) : null,
+    c.standards?.length ? t('school.curriculum.ql.standardsCopied', { count: c.standards.length }) : null,
+  ].filter((x): x is string => x !== null)
   const params = { courseId: c.courseId }
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return
@@ -123,6 +135,11 @@ export function CourseQuickLook({
             >
               {c.isActive !== false ? t('school.curriculum.statusOption.active') : t('school.curriculum.inactive')}
             </span>
+            {archived && (
+              <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">
+                {t('school.curriculum.statusOption.archived')}
+              </span>
+            )}
           </span>
         </div>
         <button type="button" onClick={onClose} aria-label={t('school.curriculum.closeQuickLook')} className={ICON_BUTTON}>
@@ -163,7 +180,7 @@ export function CourseQuickLook({
             ))}
           </ul>
         )}
-        {canOpenClassroom && c.isActive !== false && (
+        {canOpenClassroom && c.isActive !== false && !archived && (
           <Link to="/classrooms/create" className="self-start text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
             {t('school.curriculum.ql.openClassroom')}
           </Link>
@@ -178,8 +195,11 @@ export function CourseQuickLook({
         {needs.length > 0 && <Line label={t('school.curriculum.ql.needs')}>{needs.join(', ')}</Line>}
       </Block>
 
-      <Block title={t('school.curriculum.ql.standards')} aside={<span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.curriculum.soon')}</span>}>
-        <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.curriculum.ql.standardsBody')}</p>
+      <Block title={t('school.curriculum.ql.standards')}>
+        <p className="text-sm text-[rgb(var(--text-secondary))]">{standards.join(' · ') || t('school.curriculum.ql.standardsNone')}</p>
+        <Link to="/curriculum" search={{ tab: 'standards' }} className="self-start text-sm font-semibold text-[rgb(var(--crayon-violet-ink))] hover:underline">
+          {t('school.curriculum.ql.openStandards')}
+        </Link>
       </Block>
 
       {c.description && (
@@ -198,7 +218,7 @@ export function CourseQuickLook({
           </Link>
         )}
         <span className="flex-1" />
-        {canEdit && c.isActive !== false && (
+        {canEdit && (
           <Menu as="div" className="relative">
             <MenuButton aria-label={t('school.curriculum.ql.more', { name: c.courseName })} className={ICON_BUTTON}>
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -207,11 +227,32 @@ export function CourseQuickLook({
               anchor="top end"
               className="z-50 flex min-w-48 flex-col gap-0.5 rounded-xl bg-[rgb(var(--background-secondary))] p-1.5 shadow-lg ring-1 ring-[rgb(var(--border-primary)/0.3)] focus:outline-none"
             >
-              <MenuItem>
-                <button type="button" onClick={onMakeInactive} className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--state-danger-fg))] data-[focus]:bg-[rgb(var(--background-tertiary))]">
-                  {t('school.curriculum.makeInactive')}
-                </button>
-              </MenuItem>
+              {!archived && (
+                <MenuItem>
+                  {c.isActive !== false ? (
+                    <button type="button" onClick={() => onSetActive(false)} className={cn(MENU_ITEM, 'text-[rgb(var(--state-danger-fg))]')}>
+                      {t('school.curriculum.makeInactive')}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => onSetActive(true)} className={cn(MENU_ITEM, 'text-[rgb(var(--text-primary))]')}>
+                      {t('school.curriculum.makeActive')}
+                    </button>
+                  )}
+                </MenuItem>
+              )}
+              {onArchive && (
+                <MenuItem>
+                  {archived ? (
+                    <button type="button" onClick={() => onArchive(false)} className={cn(MENU_ITEM, 'text-[rgb(var(--text-primary))]')}>
+                      {t('school.curriculum.unarchive')}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => onArchive(true)} className={cn(MENU_ITEM, 'text-[rgb(var(--state-danger-fg))]')}>
+                      {t('school.curriculum.archiveCourse')}
+                    </button>
+                  )}
+                </MenuItem>
+              )}
             </MenuItems>
           </Menu>
         )}

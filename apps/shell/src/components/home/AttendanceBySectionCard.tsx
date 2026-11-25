@@ -17,6 +17,7 @@
 import { useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Check, Clock, Users, Settings } from 'lucide-react'
+import { localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 
 // Ticket 2.1: extended type with optional attendanceRate
@@ -98,9 +99,9 @@ export function AttendanceBySectionCard({
   bare,
 }: AttendanceBySectionCardProps) {
   const navigate = useNavigate()
-  const { t } = useTranslation('dashboard')
+  const { t, i18n } = useTranslation('dashboard')
+  const fmt = (n: number, digits = 0) => localDigits(n.toFixed(digits), i18n.language)
   const takenCount = sections.filter((s) => s.status === 'taken').length
-  const recordedCount = sections.filter((s) => s.status !== 'pending').length
 
   // Ticket 2.3: navigate to section attendance page
   const handleRowClick = useCallback(
@@ -129,10 +130,10 @@ export function AttendanceBySectionCard({
       {/* Ticket 2.4: Summary header bar */}
       {!isLoading && sections.length > 0 && (
         <div className="flex items-center gap-3 mb-3 text-xs text-[rgb(var(--text-tertiary))]">
-          <span>{sections.length} section{sections.length !== 1 ? 's' : ''} total</span>
+          <span>{t('homeV2.attendance.sectionsTotal', { count: sections.length, classrooms: fmt(sections.length) })}</span>
           <span className="text-[rgb(var(--border-primary)/0.35)]">·</span>
           <span className={takenCount === sections.length ? 'text-[rgb(var(--accent-enrollment-text))]' : ''}>
-            {recordedCount}/{sections.length} recorded
+            {t('homeV2.attendance.takenOf', { taken: fmt(takenCount), total: fmt(sections.length) })}
           </span>
           {todayRate != null && (
             <>
@@ -141,7 +142,7 @@ export function AttendanceBySectionCard({
                 // allow-presentation-style: overall attendance-rate severity color
                 style={{ color: getRateColor(todayRate) }}
               >
-                {todayRate.toFixed(1)}% overall
+                {t('homeV2.attendance.overallRate', { rate: fmt(todayRate, 1) })}
               </span>
             </>
           )}
@@ -173,7 +174,7 @@ export function AttendanceBySectionCard({
           <table className="w-full" style={{ borderCollapse: 'separate', borderSpacing: 0 }}>
             {/* Ticket 2.6: visually hidden caption */}
             <caption className="sr-only">
-              Today&apos;s classroom attendance status by section. {takenCount} of {sections.length} sections have recorded attendance.
+              {t('homeV2.attendance.captionPrefix')} {t('homeV2.attendance.takenOf', { taken: fmt(takenCount), total: fmt(sections.length) })}
             </caption>
             <thead>
               <tr>
@@ -253,7 +254,7 @@ export function AttendanceBySectionCard({
                       {section.studentCount != null ? (
                         <span className="inline-flex items-center gap-1 text-xs text-[rgb(var(--text-tertiary))]">
                           <Users className="w-2.5 h-2.5" />
-                          {section.studentCount}
+                          {fmt(section.studentCount)}
                         </span>
                       ) : (
                         <span className="text-xs text-[rgb(var(--text-disabled))]">—</span>
@@ -267,7 +268,7 @@ export function AttendanceBySectionCard({
                     >
                       {section.recordedCount != null && section.studentCount != null ? (
                         <span className={`text-xs ${section.recordedCount === section.studentCount ? 'text-[rgb(var(--accent-enrollment-text))]' : 'text-[rgb(var(--text-tertiary))]'}`}>
-                          {section.recordedCount}/{section.studentCount}
+                          {fmt(section.recordedCount)}/{fmt(section.studentCount)}
                         </span>
                       ) : (
                         <span className="text-xs text-[rgb(var(--text-disabled))]">—</span>
@@ -286,7 +287,7 @@ export function AttendanceBySectionCard({
                           className="text-xs font-medium"
                           style={{ color: getRateColor(rate) }}
                         >
-                          {rate.toFixed(0)}%
+                          {fmt(rate)}%
                         </span>
                       ) : (
                         <span className="text-xs text-[rgb(var(--text-disabled))]">—</span>
@@ -349,7 +350,7 @@ export function AttendanceBySectionCard({
         </span>
         {todayRate != null && (
           <span className="text-xs font-medium text-[rgb(var(--state-warning-fg))]">
-            {todayRate.toFixed(1)}% today
+            {t('homeV2.attendance.todayRate', { rate: todayRate.toFixed(1) })}
           </span>
         )}
       </div>

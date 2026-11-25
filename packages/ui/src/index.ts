@@ -351,6 +351,7 @@ export {
   DEFAULT_ATTENTION_LABELS,
   DEFAULT_SELECTION_LABELS,
   type AttentionCornerProps,
+  type AttentionCornerPillProps,
   type AttentionCornerLabels,
   type Signal,
   type SignalSeverity,
@@ -364,7 +365,7 @@ export * from './components/page-kit'
 
 // Hooks
 export { useFocusTrap } from './hooks/useFocusTrap'
-export { useSignalAcks } from './hooks/useSignalAcks'
+export { clearSignalAcks, useSignalAcks } from './hooks/useSignalAcks'
 
 // MFE infrastructure
 export {

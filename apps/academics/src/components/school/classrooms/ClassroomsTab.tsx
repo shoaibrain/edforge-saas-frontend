@@ -10,13 +10,20 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { toast } from 'sonner'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { Download, LayoutGrid, List, Plus, School, Search } from 'lucide-react'
-import { Button, Input, Select, cn } from '@edforge/ui'
+import { Button, InlineAlert, Input, Select, cn } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
-import { formatSchoolDate } from '@edforge/date-utils'
+import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { useDownloadRosterPdf } from '../../../hooks/useSections'
+import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
+import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
+import { rosterFileName } from '../../../lib/roster'
 import { longDate } from '../../../lib/school-date'
 import { todayLabel as todayText } from '../../../lib/school/attendance'
 import {
@@ -88,9 +95,13 @@ export function ClassroomsTab() {
   const schedPerms = useResourcePermissions('scheduling')
   const gradePerms = useResourcePermissions('grades')
   const canTake = usePermission('create', 'attendance')
+  const isOnStaff = useClassroomStaffWrite()
+  const canRecordIn = (r: ClassroomRow) => gradePerms.create || isOnStaff(r)
 
   const data = useClassroomsData(schoolId, search.year)
   const { rows, year, term, today, todayKind, calendarSystem } = data
+  const yearName = useYearLabel()(year)
+  const yearFile = useYearFileLabel()(year)
 
   const view = search.view === 'list' ? 'list' : 'class'
   const group: ClassroomGroup = search.group ?? 'teacher'
@@ -158,7 +169,7 @@ export function ClassroomsTab() {
     today: (r: ClassroomRow) => todayText(r.today, t),
     marks: (r: ClassroomRow) => marksText(r, t).text,
   }
-  const exportRows = (list: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(list, csvLabels), `classrooms-${year?.name ?? 'export'}.csv`)
+  const exportRows = (list: readonly ClassroomRow[]) => downloadCsv(classroomsToCsv(list, csvLabels), `classrooms-${yearFile || 'export'}.csv`)
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -175,7 +186,28 @@ export function ClassroomsTab() {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-classroom-open="${id}"]`)?.focus())
   }
 
-  const yearOptions = data.years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))
+  const rosterPdf = useDownloadRosterPdf()
+  const [printing, setPrinting] = useState(false)
+  const printRosters = async () => {
+    const printedOn = schoolToday(getSchoolContext().resolvedSettings?.timezone)
+    const fileDay = calendarSystem === 'bikram_sambat' ? formatSchoolDate(printedOn, 'numeric', { calendar: calendarSystem }) : printedOn
+    setPrinting(true)
+    let failed = 0
+    for (const r of selectedRows) {
+      try {
+        await rosterPdf.mutateAsync({
+          sectionId: r.id,
+          schoolId,
+          fileName: rosterFileName(r.title, fileDay),
+          query: { include: ['studentId', 'grade'], order: 'name', printedOn },
+        })
+      } catch {
+        failed += 1
+      }
+    }
+    setPrinting(false)
+    if (failed > 0) toast.error(t('school.classrooms.rosterPdfsFailed', { count: failed, total: selectedRows.length }))
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -183,7 +215,7 @@ export function ClassroomsTab() {
         label={t('school.classrooms.heroLabel')}
         head={
           <>
-            {year && <YearChip years={yearOptions} value={year.yearId} onChange={(id) => { setSelected(new Set()); setSearch({ year: id, sel: undefined }) }} />}
+            {year && <YearChip years={data.years} value={year.yearId} onChange={(id) => { setSelected(new Set()); setSearch({ year: id, sel: undefined }) }} />}
             {term && <span>{dueLabel ? t('school.classrooms.termDue', { term: term.name, date: dueLabel }) : term.name}</span>}
             <span className="flex-1" />
             <span>{todayHeading}</span>
@@ -219,7 +251,7 @@ export function ClassroomsTab() {
             tone="blue"
             label={t('school.classrooms.hero.classrooms')}
             value={String(inStatus.length)}
-            unit={t('school.classrooms.hero.classroomsUnit', { year: year?.name ?? '' })}
+            unit={t('school.classrooms.hero.classroomsUnit', { year: yearName })}
             caption={t('school.classrooms.hero.yearClosed')}
           />
         )}
@@ -364,7 +396,7 @@ export function ClassroomsTab() {
         <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-violet-soft))] px-4 py-2.5 font-semibold text-[rgb(var(--crayon-violet-ink))]">
           <span>{t('school.classrooms.selectedCount', { count: selected.size })}</span>
           <span className="flex-1" />
-          <Button variant="outline" size="sm" onClick={() => backendPending(t('school.classrooms.rosterPdfs'), ['GET /academics/sections/:id/roster.pdf'], { everyClick: true })}>
+          <Button variant="outline" size="sm" onClick={printRosters} isLoading={printing} disabled={printing}>
             {t('school.classrooms.rosterPdfs')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => exportRows(selectedRows)}>
@@ -379,6 +411,8 @@ export function ClassroomsTab() {
         </div>
       )}
 
+      {year && <GradeMismatches schoolId={schoolId} yearId={year.yearId} t={t} />}
+
       {data.isLoading ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -390,7 +424,7 @@ export function ClassroomsTab() {
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-[rgb(var(--crayon-violet-soft))] text-[rgb(var(--crayon-violet-ink))]" aria-hidden="true">
             <School className="h-6 w-6" />
           </span>
-          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.classrooms.emptyTitle', { year: year?.name ?? '' })}</p>
+          <p className="font-semibold text-[rgb(var(--text-primary))]">{t('school.classrooms.emptyTitle', { year: yearName })}</p>
           <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('school.classrooms.emptyBody')}</p>
           {schedPerms.create && (
             <Button onClick={() => navigate({ to: '/classrooms/create' })}>
@@ -404,7 +438,7 @@ export function ClassroomsTab() {
       ) : view === 'class' ? (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map((r) => (
-            <ClassroomTile key={r.id} row={r} t={t} termName={termName} termId={term?.termId ?? null} canTake={canTake} canRecord={gradePerms.create} />
+            <ClassroomTile key={r.id} row={r} t={t} termName={termName} termId={term?.termId ?? null} canTake={canTake} canRecord={canRecordIn(r)} />
           ))}
         </div>
       ) : (
@@ -436,7 +470,7 @@ export function ClassroomsTab() {
                 todayLabel={todayLong}
                 passMark={data.passMark}
                 canTake={canTake}
-                canRecord={gradePerms.create}
+                canRecord={canRecordIn(openRow)}
                 canEdit={schedPerms.edit}
                 onClose={closeQuickLook}
               />
@@ -447,6 +481,41 @@ export function ClassroomsTab() {
 
       {rows.length > 0 && <Notes rows={shown} todayKind={todayKind} t={t} />}
     </div>
+  )
+}
+
+const MISMATCH_SHOWN = 5
+
+/** Students sitting in classrooms whose course doesn't take their grade, from the server's school-wide report. */
+function GradeMismatches({ schoolId, yearId, t }: { schoolId: string; yearId: string; t: (k: string, v?: Record<string, unknown>) => string }) {
+  const navigate = useNavigate()
+  const report = useSectionGradeMismatches(schoolId, yearId).data
+  if (!report || report.mismatchCount === 0) return null
+  const classrooms = report.sections.filter((s) => s.students.length > 0)
+  return (
+    <InlineAlert variant="warning" title={t('school.classrooms.mismatch.title', { count: report.mismatchCount })}>
+      <p>{t('school.classrooms.mismatch.body')}</p>
+      <ul aria-label={t('school.classrooms.mismatch.list')} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {classrooms.slice(0, MISMATCH_SHOWN).map((s) => (
+          <li key={s.sectionId}>
+            <button
+              type="button"
+              className={GO}
+              onClick={() =>
+                navigate({
+                  to: '/classrooms/$sectionId',
+                  params: { sectionId: s.sectionId },
+                  search: { tab: 'people', focus: 'grade', roster: 'list' } as never,
+                })
+              }
+            >
+              {t('school.classrooms.mismatch.classroom', { name: s.sectionName, count: s.students.length })}
+            </button>
+          </li>
+        ))}
+        {classrooms.length > MISMATCH_SHOWN && <li>{t('school.classrooms.mismatch.more', { count: classrooms.length - MISMATCH_SHOWN })}</li>}
+      </ul>
+    </InlineAlert>
   )
 }
 
@@ -499,7 +568,7 @@ const NOTE_TONE = {
 
 function Notes({ rows, todayKind, t }: { rows: ClassroomRow[]; todayKind: string; t: (k: string, v?: Record<string, unknown>) => string }) {
   const notes: { key: string; tone: keyof typeof NOTE_TONE; text: string }[] = []
-  if (todayKind === 'school') notes.push({ key: 'meetings', tone: 'blue', text: t('school.classrooms.notes.meetings') })
+  if (todayKind === 'school' && rows.some((r) => r.isActive && !r.hasMeetings)) notes.push({ key: 'meetings', tone: 'blue', text: t('school.classrooms.notes.meetings') })
   const pre = [...new Set(rows.filter((r) => r.prePrimary).flatMap((r) => r.grades))]
   if (pre.length > 0) notes.push({ key: 'pre', tone: 'violet', text: t('school.classrooms.notes.prePrimary', { grades: pre.join(', '), count: pre.length }) })
   if (rows.some((r) => r.grades.length > 1)) notes.push({ key: 'multi', tone: 'teal', text: t('school.classrooms.notes.multiGrade') })

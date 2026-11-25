@@ -1,9 +1,9 @@
 /**
- * Attendance rules for the school-wide tabs: a classroom's status today, the
- * share of students at school so far, and whether a student's absences make
- * them chronically absent. Counting follows the school's attendance policy:
- * its attending categories (tardy and remote count as present by default), a
- * half day as half, and excused as absent unless the policy says otherwise.
+ * Attendance rules for the school-wide tabs: a classroom's status today and
+ * the share of students at school so far. Counting follows the school's
+ * attendance policy: its attending categories (tardy and remote count as
+ * present by default), a half day as half, and excused as absent unless the
+ * policy says otherwise.
  */
 
 export type TodayState = 'taken' | 'in_progress' | 'not_taken' | 'off'
@@ -81,21 +81,6 @@ export function atSchool(records: ReadonlyArray<{ studentId: string; status: str
   return { marked, present, absent, tardy, rate: marked > 0 ? Math.min(100, Math.round((present / marked) * 1000) / 10) : null }
 }
 
-export type AbsenceStanding = 'chronic' | 'ok' | 'too_new'
-
-/** Fewer school days than this since joining and a student is not judged yet. */
-export const MIN_SCHOOL_DAYS = 10
-
-/**
- * Chronically absent: missed at least the policy's chronic share of school
- * days since joining (10% by default). `rate` is the share attended, 0–100.
- */
-export function absenceStanding(rate: number, schoolDays: number, policy: CountingPolicy = {}): AbsenceStanding {
-  if (schoolDays < MIN_SCHOOL_DAYS) return 'too_new'
-  const chronic = policy.chronicThresholdPct ?? 10
-  return 100 - rate >= chronic ? 'chronic' : 'ok'
-}
-
 /** Today in words, for the chip and for screen readers. */
 export function todayLabel(today: ClassroomToday, t: (k: string, v?: Record<string, unknown>) => string, present?: number): string {
   switch (today.state) {
@@ -108,4 +93,13 @@ export function todayLabel(today: ClassroomToday, t: (k: string, v?: Record<stri
     default:
       return t('school.today.notTaken')
   }
+}
+
+/**
+ * Today's marks as the attendance step counts them. The day summary's
+ * present/absent/excused split the students, and late is an overlay on
+ * present, so a late student is taken out of present here.
+ */
+export function dayMarks(summary: { present: number; absent: number; late: number }): { present: number; absent: number; late: number } {
+  return { present: Math.max(0, summary.present - summary.late), absent: summary.absent, late: summary.late }
 }

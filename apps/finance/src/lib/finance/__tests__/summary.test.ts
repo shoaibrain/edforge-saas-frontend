@@ -1,0 +1,76 @@
+import { describe, it, expect } from 'vitest'
+import { bsToGregorian, getBsMonthDays } from '@aibrains/shared-types'
+import { feeGroupsOf, monthsPeriod, receivedOf, yearBilledOf } from '../summary'
+import { paymentsSummaryOf, summaryOf } from './summary-fixture'
+
+describe('monthsPeriod', () => {
+  it('is a BS month as the AD days it covers', () => {
+    expect(monthsPeriod([{ year: 2083, month: 8 }], 'bs')).toEqual({ from: bsToGregorian(2083, 8, 1), to: bsToGregorian(2083, 8, getBsMonthDays(2083, 8)) })
+  })
+
+  it('runs from the first day of the first month to the last day of the last', () => {
+    expect(monthsPeriod([{ year: 2026, month: 12 }, { year: 2027, month: 1 }, { year: 2027, month: 2 }], 'ad')).toEqual({ from: '2026-12-01', to: '2027-02-28' })
+  })
+
+  it('is nothing without months', () => {
+    expect(monthsPeriod([], 'bs')).toBeUndefined()
+  })
+
+  it("ends a year's range on the year's last day, as the server's `to` is inclusive", () => {
+    const year = { startDate: '2026-04-14', endDate: '2027-04-13' }
+    const months = Array.from({ length: 12 }, (_, i) => ({ year: 2083, month: i + 1 }))
+    expect(monthsPeriod(months, 'bs')?.to).toBe('2027-04-14')
+    expect(monthsPeriod(months, 'bs', year)).toEqual({ from: '2026-04-14', to: '2027-04-13' })
+  })
+
+  it('keeps a month inside the year and leaves a month within it alone', () => {
+    const year = { startDate: '2026-04-14', endDate: '2027-04-13' }
+    expect(monthsPeriod([{ year: 2083, month: 12 }], 'bs', year)).toEqual({ from: bsToGregorian(2083, 12, 1), to: '2027-04-13' })
+    expect(monthsPeriod([{ year: 2083, month: 8 }], 'bs', year)).toEqual(monthsPeriod([{ year: 2083, month: 8 }], 'bs'))
+  })
+})
+
+describe('yearBilledOf', () => {
+  it('counts each billed invoice once, taking the past-due partly paid overlap out', () => {
+    const s = summaryOf({
+      totalInvoiced: 19000.004,
+      totalCollected: 11000,
+      invoicesByStatus: { draft: 4, issued: 5, partially_paid: 3, paid: 7, overdue: 2, cancelled: 1 },
+      pastDuePartiallyPaid: { count: 1, amount: 500 },
+    })
+    expect(yearBilledOf(s)).toEqual({ billed: 19000, paid: 11000, invoices: 16 })
+  })
+})
+
+describe('feeGroupsOf', () => {
+  it('groups fee types the way the fee catalog does, most billed first', () => {
+    const s = summaryOf({
+      byFeeType: [
+        { feeType: 'tuition', invoiceCount: 3, totalAmount: 8400, collectedAmount: 4200 },
+        { feeType: 'transport', invoiceCount: 1, totalAmount: 1500, collectedAmount: 0 },
+        { feeType: 'hostel', invoiceCount: 1, totalAmount: 900, collectedAmount: 900 },
+        { feeType: 'uniform', invoiceCount: 1, totalAmount: 700, collectedAmount: 300 },
+        { feeType: 'exam', invoiceCount: 1, totalAmount: 0, collectedAmount: 0 },
+      ],
+    })
+    expect(feeGroupsOf(s)).toEqual([
+      { group: 'tuition', billed: 8400, paid: 4200 },
+      { group: 'other', billed: 1600, paid: 1200 },
+      { group: 'transport', billed: 1500, paid: 0 },
+    ])
+  })
+})
+
+describe('receivedOf', () => {
+  it('keeps the money after refunds and counts every payment that came in, refunded ones too', () => {
+    const s = paymentsSummaryOf({
+      completed: { count: 4, amount: 8000 },
+      partiallyRefunded: { count: 1, amount: 3000, refundedAmount: 1000, netAmount: 2000 },
+      refunded: { count: 1, amount: 500 },
+      voided: { count: 2, amount: 700 },
+      pending: { count: 1, amount: 100 },
+      netCollected: 10000,
+    })
+    expect(receivedOf(s)).toEqual({ net: 10000, count: 6 })
+  })
+})

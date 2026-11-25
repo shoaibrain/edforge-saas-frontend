@@ -11,6 +11,7 @@ import {
   useQueryClient,
   type UseQueryOptions,
 } from '@tanstack/react-query'
+import { useIsSchoolLead } from '@edforge/abac'
 import type {
   StaffResponseDto,
   StaffFilterDto,
@@ -35,6 +36,8 @@ import type {
   RejectLeaveDto,
   CancelLeaveDto,
   StaffSummaryDto,
+  StaffLifecyclePlanDto,
+  StaffAccountResultDto,
 } from '@aibrains/shared-types'
 import { isCode } from '@edforge/api-client/errors'
 import { staffService, type EmploymentStatusChangeResult } from '../services/staff.service'
@@ -94,17 +97,19 @@ export function useStaffList(filters?: Partial<Omit<StaffFilterDto, 'limit' | 'c
 
 /**
  * The school's directory counts (`GET /staff/summary`), over the same people
- * as the school's staff list. TenantAdmin and the school's leaders only; any
- * other caller gets STAFF_SUMMARY_RESTRICTED, which is not retried.
+ * as the school's staff list. TenantAdmin and the school's leaders only: anyone
+ * else is not sent, and `restricted` says the counts are not theirs to see.
  */
 export function useStaffSummary(schoolId: string | null | undefined) {
-  return useQuery<StaffSummaryDto, Error>({
+  const canRead = useIsSchoolLead(schoolId)
+  const query = useQuery<StaffSummaryDto, Error>({
     queryKey: staffKeys.summary(schoolId ?? ''),
     queryFn: () => staffService.getStaffSummary(schoolId!),
-    enabled: !!schoolId,
+    enabled: !!schoolId && canRead,
     staleTime: 30_000,
     retry: (failures, error) => !isCode(error, 'STAFF_SUMMARY_RESTRICTED') && failures < 2,
   })
+  return { ...query, restricted: !canRead || isCode(query.error, 'STAFF_SUMMARY_RESTRICTED') }
 }
 
 /**
@@ -203,16 +208,34 @@ export function useUpdateStaff() {
 }
 
 /**
- * Delete a staff member (soft delete)
+ * Archive a staff member; `terminate` ends a still-running employment today first.
  */
-export function useDeleteStaff() {
+export function useArchiveStaff() {
   const queryClient = useQueryClient()
 
-  return useMutation<void, Error, string>({
-    mutationFn: (staffId) => staffService.deleteStaff(staffId),
-    onSuccess: () => {
+  return useMutation<void, Error, { staffId: string; terminate?: boolean }>({
+    mutationFn: ({ staffId, terminate }) => staffService.archiveStaff(staffId, { terminate }),
+    onSettled: (_, __, { staffId }) => {
       queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
       queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
+    },
+  })
+}
+
+/**
+ * Give a staff member a login (link their account or create and invite one).
+ */
+export function useGiveLogin() {
+  const queryClient = useQueryClient()
+
+  return useMutation<StaffAccountResultDto, Error, string>({
+    mutationFn: (staffId) => staffService.giveLogin(staffId),
+    onSettled: (_, __, staffId) => {
+      queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
+      queryClient.invalidateQueries({ queryKey: staffKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: staffKeys.summaries() })
+      queryClient.invalidateQueries({ queryKey: ['users'] })
     },
   })
 }
@@ -270,6 +293,30 @@ export function useRemoveAssignment() {
       queryClient.invalidateQueries({ queryKey: staffKeys.assignments(staffId) })
       queryClient.invalidateQueries({ queryKey: staffKeys.detail(staffId) })
     },
+  })
+}
+
+/**
+ * What an employment status change would do, read when `request` is set (a
+ * dry run; nothing is written, nothing is cached).
+ */
+export function useEmploymentStatusPlan(staffId: string, request: UpdateEmploymentStatusDto | null) {
+  return useQuery<StaffLifecyclePlanDto, Error>({
+    queryKey: [...staffKeys.all, 'plan', staffId, request],
+    queryFn: () => staffService.previewEmploymentStatus(staffId, request!),
+    enabled: !!request,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
+/**
+ * The same dry run, asked for on demand.
+ */
+export function usePreviewEmploymentStatus() {
+  return useMutation<StaffLifecyclePlanDto, Error, { staffId: string; data: UpdateEmploymentStatusDto }>({
+    mutationFn: ({ staffId, data }) => staffService.previewEmploymentStatus(staffId, data),
   })
 }
 

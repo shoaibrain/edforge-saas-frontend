@@ -46,3 +46,33 @@ describe('retrySingleHolder', () => {
     expect(singleHolderMessageKey(holder('OTHER'))).toBeUndefined()
   })
 })
+
+import { isRefusal, retryTransient } from '../errors'
+
+const refused = wire(403, { statusCode: 403, errorCode: 'FORBIDDEN', message: 'Insufficient permissions', timestamp: 't', requestId: 'r', path: '/x' })
+
+describe('retryTransient', () => {
+  const retry = retryTransient(2)
+
+  it('never retries a refusal or another 4xx', () => {
+    expect(retry(0, refused)).toBe(false)
+    expect(retry(0, wire(400, { message: 'Bad' }))).toBe(false)
+    expect(retry(0, wire(404, { message: 'Missing' }))).toBe(false)
+  })
+
+  it('retries a timeout, a rate limit, a 5xx and a dropped connection, up to the limit', () => {
+    expect(retry(0, wire(408, {}))).toBe(true)
+    expect(retry(1, wire(429, {}))).toBe(true)
+    expect(retry(0, wire(503, {}))).toBe(true)
+    expect(retry(0, new Error('Network Error'))).toBe(true)
+    expect(retry(2, wire(503, {}))).toBe(false)
+  })
+})
+
+describe('isRefusal', () => {
+  it('is a 403 and nothing else', () => {
+    expect(isRefusal(refused)).toBe(true)
+    expect(isRefusal(wire(401, {}))).toBe(false)
+    expect(isRefusal(new Error('Network Error'))).toBe(false)
+  })
+})

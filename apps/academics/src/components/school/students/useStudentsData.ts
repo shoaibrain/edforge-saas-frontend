@@ -1,33 +1,46 @@
 /**
- * Everything the Students tabs show, from endpoints that exist today: every
- * student in the school (all pages, every status), 30-day attendance for the
- * active ones (50 a call), the low-attendance total, today's marks, how many
- * of this year's classrooms each student is in, and family links when
- * families are on. Counts and checks always cover the whole roster.
+ * Everything the Students tabs show: every student in the school (all pages,
+ * every status, in the server's name order) with the server's count of them,
+ * 30-day attendance for the active ones (50 a call), the low-attendance total,
+ * today's marks, how many of this year's classrooms each student is in, family
+ * links when families are on, and the server's duplicate candidates for those
+ * who may add students. Checks always cover the whole roster.
  *
- * The list sends no total and no guardian phones (shoaibrain/edforge#1257),
- * so the roster is paged in full and the phone check stays unknown until it does.
+ * The list carries `hasPhone` for each guardian instead of the phone, which is
+ * what the no-phone check reads.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
+import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentResponseDto } from '@aibrains/shared-types'
-import { flattenStudentPages, useStudents } from '../../../hooks/useStudents'
+import { flattenStudentPages, getTotalFromPages, useDuplicateCandidates, useStudents } from '../../../hooks/useStudents'
 import { useAllSchoolSections, useBulkSectionRosters } from '../../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
-import { familyKeys, useFamilies } from '../../../hooks/useFamily'
+import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
+import { familyKeys, useCanListFamilies, useFamilies } from '../../../hooks/useFamily'
 import { getAttendanceAlertSummary, getFamilyMembers } from '../../../services/academics.service'
 import { addDays } from '../../../lib/progress'
-import { duplicateMatches, statusGroup, studentChecks, type DuplicateMatch, type FamilyRef, type StudentCheck } from '../../../lib/school/students'
+import { dayMarks } from '../../../lib/school/attendance'
+import {
+  LOW_ATTENDANCE_THRESHOLD,
+  LOW_ATTENDANCE_WINDOW_DAYS,
+  duplicateIndex,
+  statusGroup,
+  studentChecks,
+  type DuplicateMatch,
+  type FamilyRef,
+  type StudentCheck,
+} from '../../../lib/school/students'
+import { duplicatePairs, type DuplicatePair } from '../../../lib/school/merge'
 import { useStudentRates } from '../gradebook/useStudentRates'
 import { schoolToday } from '@edforge/date-utils'
 
-export const LOW_ATTENDANCE_THRESHOLD = 90
-
 export interface TodayMarks {
   present: number
-  absentOrLate: number
+  absent: number
+  late: number
   marked: number
   total: number
 }
@@ -46,32 +59,41 @@ export interface FamilyEntry {
 
 export interface StudentsData {
   students: StudentResponseDto[]
+  /** The server's count of student records, every status; null until the first page arrives. */
+  total: number | null
   today: string
   yearId: string | null
-  yearName: string | null
+  /** The year as captions show it ("2083"), not its generated name. */
+  yearLabel: string | null
+  /** The same year in ASCII digits, for the export file name. */
+  yearFileLabel: string | null
   rates: ReadonlyMap<string, number>
   classrooms: ReadonlyMap<string, number> | null
   /** This year's classrooms by student, and every classroom of the year, by title. */
   classroomsOf: ReadonlyMap<string, ClassroomRef[]>
   sections: ClassroomRef[]
   duplicates: ReadonlyMap<string, DuplicateMatch>
+  /** The server's candidate pairs to review; empty for a reader who can't add students. */
+  duplicatePairs: DuplicatePair[]
+  duplicatesFailed: boolean
+  retryDuplicates: () => void
   familyOf: ReadonlyMap<string, FamilyRef>
   /** Linked families with their primary contact and member student IDs (empty when families are off). */
   families: FamilyEntry[]
   familiesOn: boolean
   checksOf: (s: StudentResponseDto) => StudentCheck[]
-  /** Students under the threshold over 30 days, from the server's total (alerts list is capped). */
+  /** Students under the threshold over the window, from the server's total (alerts list is capped). */
   lowAttendanceTotal: number | null
   todayMarks: TodayMarks | null
-  loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean }
+  loading: { roster: boolean; rates: boolean; classrooms: boolean; families: boolean; duplicates: boolean }
 }
 
 export function useStudentsData(schoolId: string): StudentsData {
   const regional = getSchoolContext().resolvedSettings
   const today = schoolToday(regional?.timezone)
-  const from = addDays(today, -30)
+  const from = addDays(today, -LOW_ATTENDANCE_WINDOW_DAYS)
 
-  const roster = useStudents({ schoolId, limit: 200 })
+  const roster = useStudents({ schoolId, limit: 200, sort: 'name' })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
@@ -81,14 +103,17 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   const { data: year } = useCurrentAcademicYear(schoolId)
   const yearId = year?.yearId ?? null
+  const yearLabel = useYearLabel()(year) || null
+  const yearFileLabel = useYearFileLabel()(year) || null
 
+  const canViewAttendance = usePermission('view', 'attendance', schoolId)
   const activeIds = useMemo(() => students.filter((s) => statusGroup(s.status) === 'active').map((s) => s.studentId), [students])
   const { rates, isLoading: ratesLoading } = useStudentRates(schoolId, activeIds, from, today, !rosterLoading)
 
   const alerts = useQuery({
     queryKey: ['attendance', 'alertSummary', schoolId, yearId, LOW_ATTENDANCE_THRESHOLD, from, today],
     queryFn: () => getAttendanceAlertSummary(schoolId, yearId as string, LOW_ATTENDANCE_THRESHOLD, from, today),
-    enabled: !!schoolId && !!yearId,
+    enabled: !!schoolId && !!yearId && canViewAttendance,
     staleTime: 5 * 60 * 1000,
   })
 
@@ -96,10 +121,9 @@ export function useStudentsData(schoolId: string): StudentsData {
   const summary = overview.todayAttendanceSummary
   const todayMarks = useMemo<TodayMarks | null>(() => {
     if (!summary) return null
-    const absentOrLate = (summary.absent ?? 0) + (summary.late ?? 0)
-    const marked = summary.totalRecorded ?? (summary.present ?? 0) + absentOrLate + (summary.excused ?? 0) + (summary.halfDay ?? 0)
-    return { present: summary.present ?? 0, absentOrLate, marked, total: summary.totalStudents ?? students.length }
-  }, [summary, students.length])
+    const marked = summary.totalRecorded ?? (summary.present ?? 0) + (summary.absent ?? 0) + (summary.excused ?? 0)
+    return { ...dayMarks({ present: summary.present ?? 0, absent: summary.absent ?? 0, late: summary.late ?? 0 }), marked, total: summary.totalStudents }
+  }, [summary])
 
   const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, yearId ?? undefined)
   const sectionIds = useMemo(() => sections.map((s) => s.sectionId), [sections])
@@ -129,7 +153,7 @@ export function useStudentsData(schoolId: string): StudentsData {
   }, [yearId, sectionsLoading, rostersLoading, classroomsOf])
 
   const families = useFamilies(schoolId, { limit: 200 }, { enabled: !!schoolId })
-  const familiesOn = !families.isError
+  const familiesOn = useCanListFamilies(schoolId) && !families.isError
   const familyList = families.data?.items ?? []
   const members = useQueries({
     queries: familyList.map((f) => ({
@@ -156,7 +180,10 @@ export function useStudentsData(schoolId: string): StudentsData {
     return map
   }, [familyEntries])
 
-  const duplicates = useMemo(() => duplicateMatches(students), [students])
+  const canAdd = !!useResourcePermissions('students').create
+  const candidates = useDuplicateCandidates(schoolId, canAdd)
+  const duplicates = useMemo(() => duplicateIndex(candidates.groups), [candidates.groups])
+  const pairs = useMemo(() => duplicatePairs(candidates.groups), [candidates.groups])
   const checksOf = useMemo(() => {
     const cache = new Map<string, StudentCheck[]>()
     return (s: StudentResponseDto) => {
@@ -171,20 +198,25 @@ export function useStudentsData(schoolId: string): StudentsData {
 
   return {
     students,
+    total: getTotalFromPages(roster.data) ?? null,
     today,
     yearId,
-    yearName: year?.name ?? null,
+    yearLabel,
+    yearFileLabel,
     rates,
     classrooms,
     classroomsOf,
     sections: sectionRefs,
     duplicates,
+    duplicatePairs: pairs,
+    duplicatesFailed: canAdd && candidates.isError,
+    retryDuplicates: () => void candidates.refetch(),
     familyOf,
     families: familyEntries,
     familiesOn,
     checksOf,
     lowAttendanceTotal: alerts.data?.total ?? null,
     todayMarks,
-    loading: { roster: rosterLoading, rates: ratesLoading, classrooms: classrooms === null && !!yearId, families: families.isLoading || members.some((m) => m.isLoading) },
+    loading: { roster: rosterLoading, rates: ratesLoading, classrooms: classrooms === null && !!yearId, families: families.isLoading || members.some((m) => m.isLoading), duplicates: canAdd && candidates.isLoading },
   }
 }

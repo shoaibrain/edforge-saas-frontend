@@ -18,6 +18,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel, monthName, monthOf, yearMonths } from '../../../lib/finance'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { sanitizeAmountInput } from '../../../utils/amount'
@@ -46,6 +47,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
   const years = useAcademicYears(schoolId).data ?? []
+  const { label: yearLabel } = useYearLabel()
   const current = years.find((y) => y.isCurrent) ?? years.find((y) => y.status === 'active') ?? years[0]
   const fees = useFeeStructures(schoolId).data ?? []
   const { gradeCodes } = useSchoolGradeOptions(schoolId)
@@ -105,7 +107,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
     <div className="flex flex-col gap-5 p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{editing ? k('editTitle', { name: fee.name }) : k('newTitle', { year: year?.name ?? '' })}</h1>
+          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{editing ? k('editTitle', { name: fee.name }) : k('newTitle', { year: yearLabel(year) })}</h1>
           <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{editing ? k('editSub') : k('newSub')}</p>
         </div>
       </header>
@@ -177,7 +179,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
           <Section title={k('when')}>
             <div className="grid gap-4 md:grid-cols-3">
               <Field label={k('year')} readOnly={editing}>
-                <Select options={years.map((y) => ({ value: y.yearId, label: y.name }))} value={d.academicYearId} disabled={editing} onChange={(v) => put({ academicYearId: v ?? '', effectiveTo: years.find((y) => y.yearId === v)?.endDate?.slice(0, 10) ?? d.effectiveTo })} />
+                <Select options={years.map((y) => ({ value: y.yearId, label: yearLabel(y) }))} value={d.academicYearId} disabled={editing} onChange={(v) => put({ academicYearId: v ?? '', effectiveTo: years.find((y) => y.yearId === v)?.endDate?.slice(0, 10) ?? d.effectiveTo })} />
               </Field>
               <DateInput id="fee-from" label={k('from')} value={d.effectiveFrom} onChange={(v) => put({ effectiveFrom: v })} calendarSystem={settings.calendarSystem} today={today} error={shownError('effectiveFrom')} />
               <DateInput id="fee-to" label={k('to')} value={d.effectiveTo} onChange={(v) => put({ effectiveTo: v })} calendarSystem={settings.calendarSystem} today={today} error={shownError('effectiveTo')} />
@@ -189,7 +191,7 @@ export function FeeFormPage({ fee }: { fee?: FeeStructure }) {
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-4" aria-label={k('preview')}>
           <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] shadow-sm">
-            <div className="flex justify-between bg-[rgb(var(--crayon-gold-soft))] px-4 py-3 text-sm font-bold text-[rgb(var(--crayon-gold-ink))]"><span>{k('preview')}</span><span>{year?.name}</span></div>
+            <div className="flex justify-between bg-[rgb(var(--crayon-gold-soft))] px-4 py-3 text-sm font-bold text-[rgb(var(--crayon-gold-ink))]"><span>{k('preview')}</span><span>{yearLabel(year)}</span></div>
             <div className="flex flex-col gap-3 px-4 py-4">
               <span className="flex items-baseline gap-2">
                 <b className="text-2xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(d.frequency === 'one_time' ? preview.perBill : preview.perYear)}</b>

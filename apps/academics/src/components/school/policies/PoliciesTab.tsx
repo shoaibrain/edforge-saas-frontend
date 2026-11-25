@@ -2,7 +2,8 @@
  * Grading policies (/classrooms?tab=policies): the default policy as a card
  * with its letter scale on a ruler, letter tiles, category weights, pass
  * mark, rounding, the missing-work rule and a health line; other policies
- * below with Make default; Try a score beside them. ?mode=edit&policy=<id>
+ * below with Make default; Try a score beside them; the promotion rules
+ * under the policies. ?mode=edit&policy=<id>
  * and ?mode=new open the full-page editor.
  *
  * Replaces GradingPolicyList and its modal form.
@@ -27,6 +28,7 @@ import { letterBands, letterFor, roundPercent } from '../../../lib/school/policy
 import { draftFrom, validateDraft, type SavedPolicy } from '../../../lib/school/policy-edit'
 import { ScaleRuler } from './ScaleRuler'
 import { PolicyEditor } from './PolicyEditor'
+import { PromotionRules } from './PromotionRules'
 import { problemText, ROUNDING_EXAMPLE } from './labels'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -128,6 +130,8 @@ export function PoliciesTab() {
             </Button>
           </div>
         )}
+
+        <PromotionRules schoolId={schoolId} />
       </div>
 
       {def && <TryScore policy={def} t={t} />}
@@ -171,7 +175,9 @@ function PolicyCard({
             {policy.isDefault && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--crayon-violet-soft))] px-2 text-xs font-semibold text-[rgb(var(--crayon-violet-ink))]">{t('school.policies.default')}</span>}
           </h3>
           <p className="text-sm text-[rgb(var(--text-secondary))]">
-            {policy.isDefault ? t('school.policies.gradesAll', { count: classrooms, scale: policy.gpaScale }) : t('school.policies.notUsed', { scale: policy.gpaScale })}
+            {policy.schemeType === 'division'
+              ? policy.isDefault ? t('school.policies.gradesAllDivision', { count: classrooms }) : t('school.policies.notUsedDivision')
+              : policy.isDefault ? t('school.policies.gradesAll', { count: classrooms, scale: policy.gpaScale }) : t('school.policies.notUsed', { scale: policy.gpaScale })}
           </p>
           {policy.description && <p className="mt-1 text-sm text-[rgb(var(--text-tertiary))]">{policy.description}</p>}
         </div>

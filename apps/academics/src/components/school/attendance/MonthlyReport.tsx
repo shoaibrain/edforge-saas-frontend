@@ -25,6 +25,7 @@ import { monthsOfYear, monthState, type SchoolMonth } from '../../../lib/school/
 import { downloadCsv, gradesLabel } from '../../../lib/school/classrooms'
 import { groupByGrade, monthDays, rowRate, type ReportRow, type ReportSort } from '../../../lib/school/monthly-report'
 import { YearChip } from '../YearChip'
+import { useYearLabel } from '../../../hooks/useYearLabel'
 import type { YearInfo } from '../classrooms/useClassroomsData'
 
 interface ReportSearch {
@@ -59,6 +60,7 @@ export function MonthlyReport({
   onBack: () => void
 }) {
   const { t } = useAcademicsI18n()
+  const yearLabel = useYearLabel()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as ReportSearch
   const setSearch = (patch: Partial<ReportSearch>) => navigate({ search: ((prev: Record<string, unknown>) => ({ ...prev, ...patch })) as never, replace: true })
@@ -144,7 +146,7 @@ export function MonthlyReport({
       <section aria-label={t('school.report.monthPicker')} className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
         <div className="flex flex-wrap items-center gap-3">
           <YearChip years={years} value={year.yearId} onChange={(id) => { setSearch({ month: undefined }); onYear(id) }} />
-          {!year.isCurrent && <span className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.closedYear', { year: year.name })}</span>}
+          {!year.isCurrent && <span className="text-sm text-[rgb(var(--text-secondary))]">{t('school.report.closedYear', { year: yearLabel(year) })}</span>}
         </div>
         <div role="group" aria-label={t('school.report.month')} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
           {months.map((m) => {

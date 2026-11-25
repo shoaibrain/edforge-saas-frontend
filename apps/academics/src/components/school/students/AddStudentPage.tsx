@@ -5,28 +5,44 @@
  * nothing blocks it. `?finish=<id>` finishes the admission of a pending
  * student; `?sibling=<id>` starts with that student's family chosen.
  *
- * Admit makes the student, then the year's enrollment, then the family link.
- * They are separate calls until shoaibrain/edforge#1259: when the enrollment
- * fails the page says so and offers Finish admission instead of a silent
- * half-made record.
+ * Admit is one admission: the student, the year's enrollment and the family
+ * are written together or not at all, and a retry of the same admission
+ * returns the one already made. A child who studied here before is
+ * re-enrolled on their old record instead. Finishing a pending student
+ * enrolls the record it already has. With shared guardians on, a child
+ * joining a sibling's family can have the carried-over guardians linked with
+ * the sibling's as the same people. With student documents on, the photo and
+ * certificates chosen here upload once the student is admitted, with their
+ * progress on the welcome.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
-import { Button, Checkbox, DateInput, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
+import { toast } from 'sonner'
+import { Button, Checkbox, DateInput, InlineAlert, Input, RadioGroup, Select, Textarea, cn } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
+import { useAcadFlag } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { isCode, readApiError } from '@edforge/api-client/errors'
+import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { DISABILITY_DESCRIPTOR_CATALOG, ETHNICITY_DESCRIPTOR_CATALOG, LANGUAGE_DESCRIPTOR_CATALOG, type StudentResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { backendPending } from '../../../lib/backend-pending'
+import { studentRefusal } from '../../../lib/student-refusals'
+import { contentRefusal } from '../../../lib/content-refusals'
+import { documentAccept, documentFileCheck } from '../../../lib/file-checks'
+import { useUploadQueue, type UploadOne } from '../../../hooks/useUploadQueue'
+import { uploadStudentDocument } from '../../../services/academic-files.service'
+import { UploadList } from '../../common/UploadList'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useSchoolEnabledGradeOptions } from '../../../hooks/useGradeOptions'
-import { useCheckDuplicate, useCreateEnrollment, useCreateStudent, useStudent } from '../../../hooks/useStudents'
+import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useLinkSharedContact, useStudent } from '../../../hooks/useStudents'
 import { useAddFamilyMember, useCreateFamily } from '../../../hooks/useFamily'
 import { GRADE_LEVEL_DESCRIPTORS } from '../../../schemas/edfi-descriptors'
-import { parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../services/academics.service'
+import { getStudent, parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../services/academics.service'
 import {
+  admissionBody,
   admissionChecks,
   canAdmit,
   canSavePending,
@@ -37,6 +53,7 @@ import {
   guardiansFromSibling,
   parentsFromGuardians,
   openDuplicates,
+  sharedGuardianPairs,
   studentPayload,
   usualAges,
   type AdmissionDraft,
@@ -48,6 +65,8 @@ import { UserAvatar } from '../../common/UserAvatar'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { AdmissionWelcome, type AdmittedStudent } from './AdmissionWelcome'
+import { ReEnrollDialog } from './ReEnrollDialog'
+import type { AdmissionFamily, StudentDocumentType } from '../../../types/wave1'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -123,7 +142,17 @@ export function AddStudentPage() {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ studentId: string; message: string } | null>(null)
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const [possible, setPossible] = useState<Array<{ studentId: string; status?: string }> | null>(null)
+  const [reEnrolling, setReEnrolling] = useState<{ studentId: string; name: string } | null>(null)
   const [admitted, setAdmitted] = useState<AdmittedStudent | null>(null)
+  const [shareGuardians, setShareGuardians] = useState(false)
+  const sharedContacts = useAcadFlag('acadSharedContacts')
+  const linkContact = useLinkSharedContact(schoolId)
+  const requestIds = useRef(new IdempotencyKeys()).current
+  const docsOn = useAcadFlag('acadStudentDocuments')
+  const describeDoc = useCallback((err: unknown) => contentRefusal(err, t), [t])
+  const docQueue = useUploadQueue(describeDoc)
 
   // Finishing a pending student: fill the draft from the record once.
   const finishStudent = finishing.data
@@ -196,12 +225,32 @@ export function AddStudentPage() {
     start: !!draft.gradeLevel && checks[5].state === 'ok',
   }
   const official = archetype === 'PABSON'
+  const docs = docsOn ? docQueue.items.filter((d) => d.tag !== 'transfer_certificate' || draft.joinedAs === 'transfer_in') : []
+  const chosenDoc = (type: StudentDocumentType) => docs.find((d) => d.tag === type)
+  const pickDoc = (type: StudentDocumentType, file: File) => {
+    for (const d of docQueue.items) if (d.tag === type) docQueue.remove(d.id)
+    docQueue.add([file], documentFileCheck(type, t), type)
+  }
+  const docUpload = (studentId: string): UploadOne => (file, onProgress, tag) => uploadStudentDocument(studentId, schoolId, file, { documentType: tag as StudentDocumentType }, onProgress)
 
   const createStudent = useCreateStudent()
   const createEnrollment = useCreateEnrollment()
+  const admitStudent = useAdmitStudent()
   const createFamily = useCreateFamily(schoolId)
   const addMember = useAddFamilyMember(schoolId)
+  const address = draft.copyAddress ? (siblingData?.contactInfo?.address as Record<string, unknown> | undefined) : undefined
+  const gradeDescriptor = GRADE_LEVEL_DESCRIPTORS[draft.gradeLevel]
+  const welcome = (studentId: string, number: string | null): AdmittedStudent => ({ studentId, name: `${draft.firstName} ${draft.lastName}`, number, grade: draft.gradeLevel, familyName: draft.familyMode === 'join' ? familyName : null, siblings: chosen ? [chosen.firstName] : [], primary: primary ? `${primary.firstName} ${primary.lastName}` : null, reportingId: draft.reportingId.trim() || null })
 
+  /** The family the admission joins: the sibling's, or a new one made with it. */
+  const admissionFamily = (): AdmissionFamily | undefined => {
+    if (draft.familyMode !== 'join' || !draft.siblingId || !data.familiesOn) return undefined
+    if (chosenFamily) return { familyId: chosenFamily.familyId }
+    const p = draft.guardians.find((g) => g.isPrimary) ?? draft.guardians[0]
+    return { create: { name: t('school.students.add.familyOf', { name: draft.lastName.trim() }), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
+  }
+
+  /** Finishing a pending student: its record exists, so the family link is made on its own. */
   const linkFamily = async (studentId: string) => {
     if (draft.familyMode !== 'join' || !draft.siblingId || !data.familiesOn) return
     try {
@@ -218,31 +267,74 @@ export function AddStudentPage() {
     }
   }
 
-  const admit = async (pendingOnly: boolean) => {
+  /** Behind `acadSharedContacts`: the carried-over guardians become one person with the sibling's, so one edit reaches both. The admission stands if this fails. */
+  const shareWithSibling = async (studentId: string) => {
+    if (!sharedContacts || !shareGuardians || draft.familyMode !== 'join' || !siblingData) return
+    try {
+      const child = await getStudent(studentId, schoolId)
+      for (const members of sharedGuardianPairs(siblingData, child)) await linkContact.mutateAsync(members)
+    } catch (err) {
+      toast.error(t('school.students.add.shareFailed'), { description: studentRefusal(err, t).text })
+    }
+  }
+
+  const savePending = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await createStudent.mutateAsync(studentPayload({ draft, schoolId, address }) as unknown as CreateStudentDto)
+      navigate({ to: '/students', search: { tab: 'enrollments', stage: 'pending' } as never })
+    } catch {
+      // createStudent toasts its own error; nothing was saved.
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const finishAdmission = async (student: StudentResponseDto, yearId: string) => {
+    try {
+      await createEnrollment.mutateAsync(enrollmentPayload(draft, student.studentId, schoolId, yearId, gradeDescriptor) as unknown as CreateEnrollmentDto)
+    } catch (err) {
+      setFailure({ studentId: student.studentId, message: parseApiError(err).message })
+      return
+    }
+    await linkFamily(student.studentId)
+    setAdmitted(welcome(student.studentId, student.studentNumber ?? null))
+    void docQueue.run(docs, docUpload(student.studentId))
+  }
+
+  const admit = async (confirmNewStudent = false) => {
     if (busy || !year?.yearId) return
     setBusy(true)
     setFailure(null)
+    setRefusal(null)
+    setPossible(null)
     try {
-      let student: StudentResponseDto
       if (search.finish && finishStudent) {
-        student = finishStudent
-      } else {
-        student = await createStudent.mutateAsync(studentPayload({ draft, schoolId, address: draft.copyAddress ? (siblingData?.contactInfo?.address as Record<string, unknown> | undefined) : undefined }) as unknown as CreateStudentDto)
-      }
-      if (pendingOnly) {
-        navigate({ to: '/students', search: { tab: 'enrollments', stage: 'pending' } as never })
+        await finishAdmission(finishStudent, year.yearId)
         return
       }
+      const family = admissionFamily()
+      const body = admissionBody({ draft, schoolId, address, gradeDescriptor, family, confirmNewStudent })
       try {
-        await createEnrollment.mutateAsync(enrollmentPayload(draft, student.studentId, schoolId, year.yearId, GRADE_LEVEL_DESCRIPTORS[draft.gradeLevel]) as unknown as CreateEnrollmentDto)
+        const made = await admitStudent.mutateAsync({ schoolId, yearId: year.yearId, body: { ...body, requestId: requestIds.keyFor(body) } })
+        requestIds.settle(body)
+        if (family && 'create' in family && made.familyId && draft.siblingId) {
+          // The new family holds only the new child; the sibling joins it here. A failure is toasted by the hook and the admission stands.
+          await addMember.mutateAsync({ familyId: made.familyId, data: { studentId: draft.siblingId } }).catch(() => undefined)
+        }
+        await shareWithSibling(made.studentId)
+        setAdmitted(welcome(made.studentId, made.studentNumber || null))
+        void docQueue.run(docs, docUpload(made.studentId))
       } catch (err) {
-        setFailure({ studentId: student.studentId, message: parseApiError(err).message })
-        return
+        requestIds.settle(body, err)
+        if (isCode(err, 'ADMISSION_POSSIBLE_DUPLICATE')) {
+          const meta = readApiError(err).payload.meta as { matches?: Array<{ studentId: string; status?: string }> } | undefined
+          setPossible(meta?.matches ?? [])
+        } else {
+          setRefusal(studentRefusal(err, t).text)
+        }
       }
-      await linkFamily(student.studentId)
-      setAdmitted({ studentId: student.studentId, name: `${draft.firstName} ${draft.lastName}`, number: student.studentNumber ?? null, grade: draft.gradeLevel, familyName: draft.familyMode === 'join' ? familyName : null, siblings: chosen ? [chosen.firstName] : [], primary: primary ? `${primary.firstName} ${primary.lastName}` : null, reportingId: draft.reportingId.trim() || null })
-    } catch {
-      // createStudent toasts its own error; nothing was saved.
     } finally {
       setBusy(false)
     }
@@ -262,8 +354,10 @@ export function AddStudentPage() {
       <AdmissionWelcome
         student={admitted}
         t={t}
-        onAnother={() => { setAdmitted(null); setDraft(emptyDraft(data.today)); setQuery(''); navigate({ to: '/students/new', search: {} as never, replace: true }) }}
-        onSibling={() => { const id = admitted.studentId; setAdmitted(null); setDraft({ ...emptyDraft(data.today), siblingId: id }); navigate({ to: '/students/new', search: { sibling: id } as never, replace: true }) }}
+        documents={docs}
+        onRetryDocument={(d) => void docQueue.run([d], docUpload(admitted.studentId))}
+        onAnother={() => { setAdmitted(null); docQueue.clear(); setDraft(emptyDraft(data.today)); setQuery(''); navigate({ to: '/students/new', search: {} as never, replace: true }) }}
+        onSibling={() => { const id = admitted.studentId; setAdmitted(null); docQueue.clear(); setDraft({ ...emptyDraft(data.today), siblingId: id }); navigate({ to: '/students/new', search: { sibling: id } as never, replace: true }) }}
       />
     )
   }
@@ -307,6 +401,28 @@ export function AddStudentPage() {
         </span>
       </nav>
 
+      {refusal && <InlineAlert variant="danger" className="mt-4">{refusal}</InlineAlert>}
+
+      {possible && (
+        <InlineAlert variant="warning" className="mt-4" title={t('school.students.add.possibleTitle')}>
+          <span className="block">{t('school.students.add.possibleBody')}</span>
+          <span className="mt-2 flex flex-wrap items-center gap-3">
+            {possible.map((m, i) =>
+              statusGroup(m.status ?? 'active') === 'left' ? (
+                <Button key={m.studentId} size="sm" variant="outline" onClick={() => setReEnrolling({ studentId: m.studentId, name: t('school.students.add.earlierRecord', { n: i + 1 }) })}>
+                  {t('school.students.add.reEnrollRecord', { n: i + 1 })}
+                </Button>
+              ) : (
+                <Link key={m.studentId} to="/students/$studentId" params={{ studentId: m.studentId }} search={{ tab: undefined }} className="font-semibold underline">
+                  {t('school.students.add.openRecordN', { n: i + 1 })}
+                </Link>
+              ),
+            )}
+            <Button size="sm" onClick={() => admit(true)} disabled={busy}>{t('school.students.add.admitAnyway')}</Button>
+          </span>
+        </InlineAlert>
+      )}
+
       {failure && (
         <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
           <AlertTriangle className="h-4 w-4" aria-hidden="true" />
@@ -344,7 +460,7 @@ export function AddStudentPage() {
                   <span key={m.studentId} className="flex flex-wrap items-center gap-2">
                     <span className="min-w-0 flex-1">{t(statusGroup(m.status ?? 'active') === 'left' ? 'school.students.add.dupLeft' : 'school.students.add.dupCurrent', { name: `${m.firstName} ${m.lastName}`, grade: m.currentGradeLevel ? gradeName(m.currentGradeLevel, t) : '—' })}</span>
                     {statusGroup(m.status ?? 'active') === 'left' ? (
-                      <Button size="sm" variant="outline" onClick={() => backendPending(t('school.students.add.reEnroll'), ['POST /academics/schools/:s/years/:y/students/:id/re-enroll · merge records, test flag (edforge#1258)'], { everyClick: true })}>
+                      <Button size="sm" variant="outline" onClick={() => setReEnrolling({ studentId: m.studentId, name: `${m.firstName} ${m.lastName}` })}>
                         {t('school.students.add.reEnroll')}
                       </Button>
                     ) : (
@@ -461,6 +577,11 @@ export function AddStudentPage() {
                 <div className="rounded-xl bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-sm">
                   <Checkbox checked={draft.copyAddress} onChange={(e) => set({ copyAddress: e.target.checked })} label={t('school.students.add.address')} description={t('school.students.add.addressSub')} />
                 </div>
+                {sharedContacts && (
+                  <div className="rounded-xl bg-[rgb(var(--background-secondary))] px-3 py-2.5 text-sm">
+                    <Checkbox checked={shareGuardians} onChange={(e) => setShareGuardians(e.target.checked)} label={t('school.students.add.share', { sibling: chosen?.firstName ?? '' })} description={t('school.students.add.shareSub')} />
+                  </div>
+                )}
                 {data.familiesOn && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.add.billedTogether', { sibling: chosen?.firstName ?? '' })}</span>}
                 <EmergencyStrip t={t} name={primary ? `${primary.firstName} ${primary.lastName}` : null} />
               </div>
@@ -540,11 +661,20 @@ export function AddStudentPage() {
 
           <Section id="docs" n={4} done={false} title={t('school.students.add.docs')} optional={t('school.students.add.anyTime')}>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 md:col-span-2">
-              <DocTile hue="violet" icon={<Camera className="h-4 w-4" />} title={t('school.students.add.photo')} sub={t('school.students.add.photoSub')} act={t('school.students.add.add')} onClick={() => backendPending(t('school.students.add.docs'), ['PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'], { everyClick: true })} />
-              <DocTile hue="blue" icon={<FileText className="h-4 w-4" />} title={t('school.students.add.birth')} sub={t('school.students.add.birthSub')} act={t('school.students.add.add')} onClick={() => backendPending(t('school.students.add.docs'), ['PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'], { everyClick: true })} />
-              <DocTile hue="gold" off={draft.joinedAs !== 'transfer_in'} icon={<ShieldCheck className="h-4 w-4" />} title={t('school.students.add.tc')} sub={draft.joinedAs === 'transfer_in' ? t('school.students.add.tcNeeded') : t('school.students.add.tcOnly')} act={draft.joinedAs === 'transfer_in' ? t('school.students.add.add') : t('school.students.add.notNeeded')} onClick={() => backendPending(t('school.students.add.docs'), ['PATCH /academics/students/:id · section, roll, boarder, transport, parents, documents (edforge#1260)'], { everyClick: true })} />
+              {docsOn && (
+                <>
+                  <DocTile hue="violet" icon={<Camera className="h-4 w-4" />} title={t('school.students.add.photo')} sub={chosenDoc('photo')?.file.name ?? t('school.students.add.photoSub')} act={t(chosenDoc('photo') ? 'school.students.add.change' : 'school.students.add.add')} accept={documentAccept('photo')} pickLabel={t('school.students.add.choosePhoto')} onPick={(f) => pickDoc('photo', f)} />
+                  <DocTile hue="blue" icon={<FileText className="h-4 w-4" />} title={t('school.students.add.birth')} sub={chosenDoc('birth_certificate')?.file.name ?? t('school.students.add.birthSub')} act={t(chosenDoc('birth_certificate') ? 'school.students.add.change' : 'school.students.add.add')} accept={documentAccept('birth_certificate')} pickLabel={t('school.students.add.chooseBirth')} onPick={(f) => pickDoc('birth_certificate', f)} />
+                  <DocTile hue="gold" off={draft.joinedAs !== 'transfer_in'} icon={<ShieldCheck className="h-4 w-4" />} title={t('school.students.add.tc')} sub={draft.joinedAs === 'transfer_in' ? chosenDoc('transfer_certificate')?.file.name ?? t('school.students.add.tcNeeded') : t('school.students.add.tcOnly')} act={draft.joinedAs === 'transfer_in' ? t(chosenDoc('transfer_certificate') ? 'school.students.add.change' : 'school.students.add.add') : t('school.students.add.notNeeded')} accept={documentAccept('transfer_certificate')} pickLabel={t('school.students.add.chooseTc')} onPick={(f) => pickDoc('transfer_certificate', f)} />
+                </>
+              )}
               <DocTile hue="teal" icon={<Home className="h-4 w-4" />} title={t('school.students.add.address')} sub={draft.familyMode === 'join' && draft.siblingId && draft.copyAddress ? t('school.students.add.fromFamily') : t('school.students.add.onProfile')} act={draft.familyMode === 'join' && draft.siblingId && draft.copyAddress ? t('school.students.add.filled') : '—'} />
             </div>
+            {docs.length > 0 && (
+              <div className="md:col-span-2">
+                <UploadList items={docs} label={t('school.students.add.docsChosen')} t={t} waitingText={t('school.students.add.docOnAdmit')} onRemove={(d) => docQueue.remove(d.id)} />
+              </div>
+            )}
           </Section>
 
           <Section id="health" n={5} done={false} title={t('school.students.add.health')} body={t('school.students.add.healthBody')} optional={t('school.students.add.anyTime')}>
@@ -591,12 +721,12 @@ export function AddStudentPage() {
               <span className="h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                 <span className="block h-full rounded-full bg-[rgb(var(--crayon-teal))]" style={{ width: `${Math.round((passing / checks.length) * 100)}%` }} />
               </span>
-              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => admit(false)} className="w-full">
+              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => admit()} className="w-full">
                 {t('school.students.add.admit', { name: draft.firstName.trim() || t('school.students.add.student') })}
               </Button>
               {!search.finish && (
                 <>
-                  <Button variant="tonal" disabled={!canSavePending(draft) || busy} onClick={() => admit(true)} aria-describedby="add-pending-h" className="w-full">
+                  <Button variant="tonal" disabled={!canSavePending(draft) || busy} onClick={savePending} aria-describedby="add-pending-h" className="w-full">
                     <Clock className="h-4 w-4" aria-hidden="true" />
                     {t('school.students.add.savePending')}
                   </Button>
@@ -607,6 +737,23 @@ export function AddStudentPage() {
           </div>
         </aside>
       </div>
+
+      {reEnrolling && year?.yearId && (
+        <ReEnrollDialog
+          studentId={reEnrolling.studentId}
+          name={reEnrolling.name}
+          schoolId={schoolId}
+          year={year}
+          grades={grades}
+          grade={draft.gradeLevel}
+          startDate={draft.startDate}
+          today={data.today}
+          calendarSystem={calendarSystem}
+          t={t}
+          onClose={() => setReEnrolling(null)}
+          onDone={(studentId) => navigate({ to: '/students/$studentId', params: { studentId }, search: { tab: undefined } as never })}
+        />
+      )}
     </div>
   )
 }
@@ -665,21 +812,39 @@ function EmergencyStrip({ t, name }: { t: Translate; name: string | null }) {
     <div className="flex items-center gap-2.5 rounded-xl bg-[rgb(var(--crayon-red-soft))] px-3 py-2 text-sm text-[rgb(var(--crayon-red-ink))]">
       <AlertTriangle className="h-4 w-4 flex-none" aria-hidden="true" />
       <span className="min-w-0 flex-1"><b>{name ? t('school.students.add.emergencyNamed', { name }) : t('school.students.add.emergency')}</b> {t('school.students.add.emergencyAuto')}</span>
-      <Button size="sm" variant="ghost" onClick={() => backendPending(t('school.students.add.emergencyOther'), ['Guardian roles, shared guardians, family search (edforge#1261)'], { everyClick: true })}>{t('school.students.add.emergencyOther')}</Button>
+      <Button size="sm" variant="ghost" onClick={() => backendPending(t('school.students.add.emergencyOther'), ['Guardian roles · name another emergency contact (edforge#1261)'], { everyClick: true })}>{t('school.students.add.emergencyOther')}</Button>
     </div>
   )
 }
 
-function DocTile({ hue, icon, title, sub, act, off, onClick }: { hue: keyof typeof TILE; icon: ReactNode; title: string; sub: string; act: string; off?: boolean; onClick?: () => void }) {
+function DocTile({ hue, icon, title, sub, act, off, accept, pickLabel, onPick }: { hue: keyof typeof TILE; icon: ReactNode; title: string; sub: string; act: string; off?: boolean; accept?: readonly string[]; pickLabel?: string; onPick?: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null)
   const body = (
     <>
       <span className={cn('grid h-8 w-8 flex-none place-items-center rounded-lg', off ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]' : cn(TILE[hue][1], 'text-[rgb(var(--action-primary-fg))]'))} aria-hidden="true">{icon}</span>
-      <span className="flex min-w-0 flex-1 flex-col leading-tight"><b className="text-sm">{title}</b><small className="text-xs opacity-85">{sub}</small></span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight"><b className="text-sm">{title}</b><small className="truncate text-xs opacity-85">{sub}</small></span>
       <em className="whitespace-nowrap text-xs font-bold not-italic">{act}</em>
     </>
   )
   const cls = cn('flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left', off ? 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-tertiary))]' : TILE[hue][0])
-  return onClick && !off ? <button type="button" className={cls} onClick={onClick}>{body}</button> : <div className={cls}>{body}</div>
+  if (!onPick || off) return <div className={cls}>{body}</div>
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept={accept?.join(',')}
+        aria-label={pickLabel}
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) onPick(file)
+        }}
+      />
+      <button type="button" className={cls} onClick={() => input.current?.click()}>{body}</button>
+    </>
+  )
 }
 
 function HealthField({ hue, icon, label, value, onChange, hint }: { hue: keyof typeof TILE; icon: ReactNode; label: string; value: string; onChange: (v: string) => void; hint: string }) {

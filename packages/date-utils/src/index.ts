@@ -63,14 +63,20 @@ export {
   addIsoDays,
   formatSchoolDate,
   formatSchoolDateRange,
+  formatSchoolTime,
   isIsoDay,
   isoDateInTimeZone,
+  localDigits,
   schoolDateParts,
   schoolDateRangeParts,
   schoolDayOf,
   schoolToday,
 } from './school-date'
 export type { SchoolDateOptions, SchoolDateParts, SchoolDateStyle } from './school-date'
+
+// A short academic-year name for captions and pickers
+export { academicYearLabel, isAcademicYearSlug } from './academic-year-label'
+export type { AcademicYearForLabel } from './academic-year-label'
 
 // React components
 export { BSDateInput } from './components/BSDateInput'

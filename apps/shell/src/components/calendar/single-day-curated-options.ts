@@ -22,7 +22,6 @@
  * Consumers
  * =========
  *   - AcademicSetupTab.tsx → CalendarStep → DateEditPanel
- *   - school-calendar.tsx → legacy single-date drawer (audit follow-up #2)
  *
  * Bidirectional contract
  * ======================

@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  classroomTitle,
-  groupCandidates,
-  matchesSearch,
-  pickAll,
-  placesByStudent,
-  sameCourseClassrooms,
-  seatsLeft,
-  sharedTimeClassrooms,
-  type CandidateStudent,
-} from './add-students'
+import { candidatesFrom, classroomTitle, matchesSearch, pickAll, sameCourseClassrooms, seatsLeft } from './add-students'
+import type { SectionEligibleStudent } from '../types/wave1'
 
-const DAYS = ['sun', 'mon', 'tue']
 const here = {
   sectionId: 'ecd-a',
   courseId: 'c-ecd',
@@ -26,85 +16,71 @@ const sections = [
   { sectionId: 'ecd-b', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section B', courseName: 'World Around Us', sectionName: 'UKG Section B', primaryTeacherId: 't2', primaryTeacherName: 'Sita Rai', classPeriodId: 'p4' },
   { sectionId: 'ecd-old', courseId: 'c-ecd', academicYearId: 'y-2082', sectionNumber: 'ECD A', primaryTeacherId: 't2', classPeriodId: 'p2' },
   { sectionId: 'ecd-closed', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'ECD C', primaryTeacherId: 't2', classPeriodId: 'p1', isActive: false },
-  { sectionId: 'rhymes', courseId: 'c-rhymes', academicYearId: 'y-2083', sectionNumber: 'Rhymes and Play', courseName: 'Rhymes', primaryTeacherId: 't3', classPeriodId: 'p2' },
-  { sectionId: 'art', courseId: 'c-art', academicYearId: 'y-2083', sectionNumber: 'Art A', primaryTeacherId: 't4', classPeriodId: 'p5' },
 ]
-
-const student = (id: string, over: Partial<CandidateStudent> = {}): CandidateStudent => ({
-  studentId: id,
-  fullName: `Student ${id}`,
-  studentNumber: `DPPSW-2026-${id}`,
-  currentGradeLevel: 'ECD',
-  status: 'active',
-  ...over,
-})
 
 describe('related classrooms', () => {
   it('finds other live classrooms of the course this year only', () => {
     expect(sameCourseClassrooms(here, sections).map((s) => s.sectionId)).toEqual(['ecd-b'])
   })
 
-  it('finds classrooms of other courses that meet at the same period', () => {
-    expect(sharedTimeClassrooms(here, sections, DAYS)).toEqual([{ section: sections[4], periodId: 'p2' }])
-    expect(sharedTimeClassrooms({ ...here, classPeriodId: undefined }, sections, DAYS)).toEqual([])
-  })
-
-  it('indexes rosters by student and names classrooms the way people say them', () => {
-    const places = placesByStudent([{ section: sections[1], studentIds: ['s1'] }])
-    expect(places.get('s1')).toEqual({ sectionId: 'ecd-b', label: 'UKG Section B', teacherName: 'Sita Rai', periodId: undefined })
+  it('names classrooms the way people say them', () => {
     expect(classroomTitle({ sectionNumber: 'ECD A', courseName: 'World Around Us' })).toBe('World Around Us ECD A')
   })
 })
 
-describe('groupCandidates', () => {
-  const groups = groupCandidates({
-    students: [
-      student('ready'),
-      student('alias', { currentGradeLevel: 'NUR' }),
-      student('grade1', { currentGradeLevel: '1' }),
-      student('here'),
-      student('move'),
-      student('busy'),
-      student('pending', { status: 'pending' }),
-      student('withdrawn', { status: 'withdrawn' }),
-      student('ready'),
-    ],
-    courseGrades: ['ECD'],
-    hereIds: new Set(['here']),
-    sameCourse: new Map([['move', { sectionId: 'ecd-b', label: 'UKG Section B', teacherName: 'Sita Rai' }]]),
-    busy: new Map([
-      ['busy', { sectionId: 'rhymes', label: 'Rhymes and Play', periodId: 'p2' }],
-      ['move', { sectionId: 'rhymes', label: 'Rhymes and Play', periodId: 'p2' }],
-    ]),
+describe('candidatesFrom', () => {
+  const s = (id: string, over: Partial<SectionEligibleStudent> = {}): SectionEligibleStudent => ({
+    studentId: id,
+    studentName: `Student ${id}`,
+    studentNumber: `DPPSW-2026-${id}`,
+    currentGradeLevel: 'ECD',
+    enrollmentStatus: 'enrolled',
+    eligible: true,
+    ...over,
   })
+  const places: Record<string, { label: string; teacherName?: string }> = {
+    'ecd-b': { label: 'UKG Section B', teacherName: 'Sita Rai' },
+    rhymes: { label: 'Rhymes and Play' },
+  }
+  const groups = candidatesFrom(
+    [
+      s('ready'),
+      s('move', { eligible: false, reason: 'SECTION_COURSE_ALREADY_TAKEN', meta: { sectionId: 'ecd-b' } }),
+      s('busy', { eligible: false, reason: 'SECTION_STUDENT_CLASH', meta: { sectionId: 'rhymes', dayOfWeek: 1, classPeriodId: 'p2' } }),
+      s('inactive', { eligible: false, reason: 'STUDENT_NOT_ACTIVE' }),
+      s('withdrawn', { eligible: false, reason: 'STUDENT_NOT_ENROLLED_FOR_YEAR', enrollmentStatus: 'withdrawn' }),
+      s('none', { eligible: false, reason: 'STUDENT_NOT_ENROLLED_FOR_YEAR', enrollmentStatus: 'enrolled' }),
+      s('nameless', { studentName: undefined }),
+    ],
+    (id) => places[id],
+  )
   const byId = new Map(groups.map((g) => [g.studentId, g]))
 
-  it('lists only the course grades as the server matches them, once each, never someone already here', () => {
-    // ECD is a band that matches only itself, as the server's grade check does.
-    expect(groups.map((g) => g.studentId).sort()).toEqual(['busy', 'move', 'pending', 'ready', 'withdrawn'])
-    const padded = groupCandidates({ students: [student('six', { currentGradeLevel: '06' })], courseGrades: ['6'], hereIds: new Set(), sameCourse: new Map(), busy: new Map() })
-    expect(padded.map((g) => g.studentId)).toEqual(['six'])
+  it('offers the students the server says can join', () => {
+    expect(byId.get('ready')).toMatchObject({ group: 'ready', name: 'Student ready', number: 'DPPSW-2026-ready', grade: 'ECD' })
+    expect(byId.get('nameless')).toMatchObject({ group: 'ready', name: 'DPPSW-2026-nameless' })
   })
 
-  it('puts a student of the same course under Check first as a move, ahead of a clash', () => {
-    expect(byId.get('move')).toMatchObject({ group: 'check', reason: 'sameCourse', place: { label: 'UKG Section B' } })
+  it('puts a student of the same course under Check first as a move, naming the other classroom', () => {
+    expect(byId.get('move')).toMatchObject({
+      group: 'check',
+      reason: 'sameCourse',
+      place: { sectionId: 'ecd-b', label: 'UKG Section B', teacherName: 'Sita Rai' },
+    })
   })
 
-  it('puts a student busy at this period under Check first', () => {
-    expect(byId.get('busy')).toMatchObject({ group: 'check', reason: 'busy', place: { periodId: 'p2' } })
+  it('puts a student busy at this time under Check first, with the shared period', () => {
+    expect(byId.get('busy')).toMatchObject({ group: 'check', reason: 'busy', place: { sectionId: 'rhymes', label: 'Rhymes and Play', periodId: 'p2' } })
   })
 
-  it("puts students who aren't active under Can't join with their status", () => {
-    expect(byId.get('pending')).toMatchObject({ group: 'cant', reason: 'pending' })
+  it("puts students who can't join under Can't join with the reason", () => {
+    expect(byId.get('inactive')).toMatchObject({ group: 'cant', reason: 'inactive' })
     expect(byId.get('withdrawn')).toMatchObject({ group: 'cant', reason: 'withdrawn' })
+    expect(byId.get('none')).toMatchObject({ group: 'cant', reason: 'notEnrolled' })
   })
 
-  it('lists every grade when the course has none', () => {
-    const all = groupCandidates({ students: [student('a'), student('b', { currentGradeLevel: '9' })], courseGrades: [], hereIds: new Set(), sameCourse: new Map(), busy: new Map() })
-    expect(all).toHaveLength(2)
-  })
-
-  it('searches by name or student ID', () => {
+  it('sorts by name and searches by name or student ID', () => {
+    expect(groups.map((g) => g.name)).toEqual([...groups.map((g) => g.name)].sort((a, b) => a.localeCompare(b)))
     expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, '00301')).toBe(true)
     expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, 'pratima')).toBe(true)
     expect(matchesSearch({ name: 'Pratima Rai', number: 'DPPSW-2026-00301' }, 'sujal')).toBe(false)

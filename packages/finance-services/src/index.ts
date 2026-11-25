@@ -14,12 +14,14 @@ export {
   updateInvoice,
   issueInvoice,
   cancelInvoice,
+  cancelInvoicesOneByOne,
   adjustInvoiceCharge,
   getStudentAccounts,
   getStudentAccountSummary,
   getStudentLedger,
   bulkGenerateInvoices,
   bulkIssueInvoices,
+  bulkCancelDrafts,
   issueInvoicesInChunks,
   ISSUE_CHUNK_SIZE,
   downloadInvoicePdf,
@@ -38,11 +40,14 @@ export type {
   BulkGenerateResult,
   BulkIssueInvoicesDto,
   BulkIssueInvoicesResponse,
+  BulkCancelDraftsDto,
+  BulkCancelDraftsResult,
   BulkPreviewParams,
   BulkPreviewResponse,
   GradePreview,
   GradePreviewRequest,
   IssueInChunksResult,
+  CancelInvoicesResult,
 } from './services/invoices.service'
 export type {
   FinancePaginatedResponse,
@@ -77,6 +82,7 @@ export {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreements,
   getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
@@ -85,6 +91,46 @@ export {
   agreementsService,
 } from './services/agreements.service'
 export type { AgreementListParams, AgreementListResponse } from './services/agreements.service'
+
+// Credit notes (scholarships, grants, fee waivers)
+export {
+  getCreditNotes,
+  getCreditNote,
+  createCreditNote,
+  applyCreditNote,
+  cancelCreditNote,
+} from './services/credit-notes.service'
+export type { CreditNoteListParams } from './services/credit-notes.service'
+export {
+  creditNoteKeys,
+  useCreditNotes,
+  useCreditNote,
+  useStudentCreditNotes,
+  useSchoolCreditNotes,
+  loadSchoolCreditNotes,
+  useCreateCreditNote,
+  useApplyCreditNote,
+  useCancelCreditNote,
+} from './hooks/useCreditNotes'
+export type { CreditNoteFilters, SchoolCreditNotes, ApplyCreditNoteRequest } from './hooks/useCreditNotes'
+
+// Discount rules (sibling discounts applied by invoice generation)
+export {
+  getDiscountRules,
+  getDiscountRule,
+  createDiscountRule,
+  updateDiscountRule,
+  deleteDiscountRule,
+} from './services/discount-rules.service'
+export type { DiscountRuleListParams } from './services/discount-rules.service'
+export {
+  discountRuleKeys,
+  useDiscountRules,
+  useDiscountRule,
+  useCreateDiscountRule,
+  useUpdateDiscountRule,
+  useDeleteDiscountRule,
+} from './hooks/useDiscountRules'
 
 export {
   getFeeStructures,
@@ -99,10 +145,11 @@ export {
 export {
   searchStudents,
   listAllStudents,
+  getStudent,
   getStudentFamily,
   getGradeCounts,
 } from './services/students.service'
-export type { StudentSearchResult, GradeCount } from './services/students.service'
+export type { StudentSearchResult, StudentRecord, GradeCount } from './services/students.service'
 
 // Pilot Onboarding Hardening PD.3.1 — opening-balance write
 export { setOpeningBalance } from './services/student-accounts.service'
@@ -169,8 +216,10 @@ export {
   useGenerateInvoice,
   useIssueInvoice,
   useCancelInvoice,
+  useCancelInvoices,
   useAdjustInvoiceCharge,
   useInvoicePayments,
+  usePaymentsOfStudents,
   useRereadInvoice,
   useFamilyOpenInvoices,
   useFamilySummary,
@@ -194,6 +243,7 @@ export {
   useBulkPreview,
   useBulkPreviewByGrade,
   useBulkIssueInvoices,
+  useBulkCancelDrafts,
   useIssueInvoicesInChunks,
   useDashboardSummary,
   usePaymentsSummary,
@@ -203,6 +253,7 @@ export {
   useDownloadInvoicePdf,
   studentKeys,
   useSearchStudents,
+  useStudent,
   useStudentFamily,
   useEnrolledStudents,
   useGradeCounts,
@@ -215,6 +266,7 @@ export {
   useSchoolAgreements,
   useAgreement,
   useAgreementVersions,
+  useStudentAgreements,
   useStudentAgreementSummary,
   useCreateAgreement,
   useActivateAgreement,
@@ -296,10 +348,18 @@ export {
   type LedgerAuditShare,
   type LedgerAuditSubjectType,
 } from './services/ledger-audit.service'
+export {
+  getFinanceAuditEvents,
+  type FinanceAuditEvent,
+  type FinanceAuditEventType,
+  type FinanceAuditQuery,
+} from './services/finance-audit.service'
+export { useExportFinanceAudit, type FinanceAuditExport } from './hooks/useFinanceAudit'
 export { getUserDisplayName } from './services/user-names.service'
 export { useLedgerAudit, ledgerAuditKeys } from './hooks/useLedgerAudit'
 export { useUserDisplayNames, useUserDisplayNamesState, isUserId, userNameKeys } from './hooks/useUserDisplayNames'
 export { useStudentNames, studentNameKeys } from './hooks/useStudentNames'
+export { useInvoiceNumbers } from './hooks/useInvoiceNumbers'
 
 // Whole-list reads and school calendar data for the redesigned Finance pages
 export { getFamilyMembers, getGradingPeriods, listFamilies, type GradingPeriod } from './services/school-calendar.service'

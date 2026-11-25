@@ -5,7 +5,9 @@
  * type chips and sort, then the stream by topic. Selecting an item opens a
  * side panel (?item=); creating and editing are page steps (?mode=new&type=,
  * ?mode=edit&item=). Writing needs the scheduling permissions; everyone else
- * reads.
+ * reads. Marks are recorded on grades:create, or by staff on this classroom.
+ * The panel lists the item's files and, for a scheduled item, when it
+ * publishes.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -15,6 +17,7 @@ import { useResourcePermissions } from '@edforge/abac'
 import { Button, Input, Select, cn } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import {
@@ -30,6 +33,7 @@ import {
   dueState,
   isGraded,
   moveWithin,
+  publishTimeText,
   streamLook,
   typeCounts,
   TILE,
@@ -42,6 +46,7 @@ import {
 import { ConfirmationDialog } from '../../common/ConfirmationDialog'
 import { useClassworkData, type ClassworkData } from './useClassworkData'
 import { ClassworkEditor } from './ClassworkEditor'
+import { ClassworkFiles } from './ClassworkFiles'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 type CwSearch = { item?: string; mode?: string; type?: string }
@@ -59,6 +64,9 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   const schoolId = useActiveSchoolId() || section.schoolId
   const search = useSearch({ strict: false }) as CwSearch
   const perms = useResourcePermissions('scheduling')
+  const gradePerms = useResourcePermissions('grades')
+  const isOnStaff = useClassroomStaffWrite()
+  const canRecordMarks = gradePerms.create || isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
   const data = useClassworkData(section, schoolId)
   const [query, setQuery] = useState('')
   const [type, setType] = useState<ClassworkType | null>(null)
@@ -96,6 +104,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
         data={data}
         item={item}
         initialType={TYPES.includes(search.type as ClassworkType) ? (search.type as ClassworkType) : 'assignment'}
+        canRecordMarks={canRecordMarks}
         onDone={(itemId) => setSearch({ mode: undefined, type: undefined, item: itemId })}
         t={t}
       />
@@ -207,7 +216,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
         ) : data.items.length === 0 && data.topics.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-12 text-center">
             <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.cw.emptyTitle')}</p>
-            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.cw.emptyBody')}</p>
+            <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t(perms.create ? 'classrooms.cw.emptyBody' : 'classrooms.cw.emptyBodyReadOnly')}</p>
           </div>
         ) : sections.length === 0 || sections.every((s) => s.items.length === 0 && !s.topic) ? (
           <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.cw.noMatch')}</p>
@@ -250,7 +259,7 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
               requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-cw-open="${panelItem.itemId}"]`)?.focus())
             }}
             onEdit={() => setSearch({ mode: 'edit', item: panelItem.itemId })}
-            onRecordMarks={(assessment) => navigate({ search: { tab: 'progress', mode: 'marks', assessment } as never })}
+            onRecordMarks={canRecordMarks ? (assessment) => navigate({ search: { tab: 'progress', mode: 'marks', assessment } as never }) : undefined}
             t={t}
           />
         </div>
@@ -464,7 +473,7 @@ function ItemPanel({
   canDelete: boolean
   onClose: () => void
   onEdit: () => void
-  onRecordMarks: (assessment: string) => void
+  onRecordMarks?: (assessment: string) => void
   t: Translate
 }) {
   const update = useUpdateClassworkItem(section.sectionId)
@@ -497,6 +506,7 @@ function ItemPanel({
         {graded && <Kv label={t('classrooms.cw.pointsLabel')} value={typeof item.possiblePoints === 'number' ? String(item.possiblePoints) : '—'} />}
         {graded && <Kv label={t('classrooms.cw.categoryLabel')} value={category ? category.name : '—'} />}
         <Kv label={t('classrooms.cw.topicLabel')} value={topicName ?? t('classrooms.cw.noTopic')} />
+        {item.status === 'scheduled' && item.scheduledAt && <Kv label={t('classrooms.cw.schedule.publishes')} value={publishTimeText(item.scheduledAt, data.calendar, data.timeZone, t)} />}
       </dl>
       {graded && (
         <div className="flex flex-col gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-4 text-sm">
@@ -506,7 +516,7 @@ function ItemPanel({
           ) : (
             <span className="text-[rgb(var(--text-secondary))]">{t('classrooms.cw.notLinked')}</span>
           )}
-          {typeof item.possiblePoints === 'number' && item.possiblePoints > 0 && (
+          {onRecordMarks && typeof item.possiblePoints === 'number' && item.possiblePoints > 0 && (
             <Button variant="outline" size="sm" className="self-start" onClick={() => onRecordMarks(progress?.linked ? item.itemId : `cw:${item.itemId}`)}>{t('classrooms.progress.recordMarks')}</Button>
           )}
         </div>
@@ -514,6 +524,9 @@ function ItemPanel({
       <div className="flex flex-col gap-1.5 border-t border-[rgb(var(--border-secondary))] px-5 py-4 text-sm">
         <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{item.type === 'question' ? t('classrooms.cw.questionHeading') : t('classrooms.cw.instructions')}</span>
         <p className="whitespace-pre-wrap text-[rgb(var(--text-primary))]">{item.description?.trim() || t('classrooms.cw.noInstructions')}</p>
+      </div>
+      <div className="border-t border-[rgb(var(--border-secondary))] px-5 py-4">
+        <ClassworkFiles itemId={item.itemId} schoolId={schoolId} sectionId={section.sectionId} canEdit={canEdit} t={t} />
       </div>
       {canEdit && (
         <div className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] px-5 py-4">
@@ -524,7 +537,7 @@ function ItemPanel({
             onChange={(v) => moveTo(v || null)}
             options={[{ value: '', label: t('classrooms.cw.noTopic') }, ...data.topics.map((x) => ({ value: x.topicId, label: x.name }))]}
           />
-          {item.status === 'scheduled' && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.cw.scheduledNote')}</p>}
+          {item.status === 'scheduled' && !item.scheduledAt && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('classrooms.cw.scheduledNote')}</p>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 bg-[rgb(var(--background-primary))] px-5 py-4">

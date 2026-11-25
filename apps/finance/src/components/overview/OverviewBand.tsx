@@ -10,6 +10,7 @@ import { MonthStrip, MonthStripKey, PulseBand, PulseSection, StackBar, cn, type 
 import { monthName, type CalendarKind, type PaymentMethod } from '../../lib/finance'
 import type { AccountsBand } from '../billing/accounts-list/accounts-view'
 import type { OverviewFigures, OverviewPeriod } from './overview-view'
+import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 
 const METHOD_TONE: Record<PaymentMethod, string> = {
   cash: 'bg-[rgb(var(--crayon-gold))]',
@@ -34,7 +35,8 @@ export function OverviewBand(p: {
   accountsLink: ReactNode
 }) {
   const { t } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, o)
+  const { num, vals } = useLocalNumbers()
+  const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, vals(o))
   const f = p.figures
   const m = f.moneyIn
   const b = f.billed
@@ -49,7 +51,7 @@ export function OverviewBand(p: {
       label: name,
       series: [{ tone: 'gold', value: s.billed }, { tone: 'teal', value: s.paid }],
       value: s.billed > 0 ? p.short(s.billed) : '—',
-      sub: s.billed > 0 ? `${s.percent}%` : undefined,
+      sub: s.billed > 0 ? `${num(s.percent)}%` : undefined,
       now: s.key === f.currentKey,
       later: s.key > f.currentKey,
       ariaLabel: s.key > f.currentKey ? k('strip.later', { month: name }) : k('strip.aria', { month: name, billed: p.money(s.billed), pct: s.percent }),
@@ -74,7 +76,7 @@ export function OverviewBand(p: {
           label={k('strip.label')}
           nowLabel={k('strip.now')}
           accent="gold"
-          all={{ label: k('strip.allYear'), value: L ? '—' : p.short(f.year.billed), sub: `${f.year.percent}%`, ariaLabel: k('strip.allAria', { billed: p.money(f.year.billed), pct: f.year.percent }) }}
+          all={{ label: k('strip.allYear'), value: L ? '—' : p.short(f.year.billed), sub: `${num(f.year.percent)}%`, ariaLabel: k('strip.allAria', { billed: p.money(f.year.billed), pct: f.year.percent }) }}
           legend={
             <>
               <MonthStripKey tone="gold">{k('strip.billed')}</MonthStripKey>
@@ -100,7 +102,7 @@ export function OverviewBand(p: {
             {methods.map((x) => (
               <span key={x} className="inline-flex items-center gap-1.5">
                 <i className={cn('inline-block h-2 w-2 rounded-sm', METHOD_TONE[x])} aria-hidden="true" />
-                {k(`methods.${x}`)} {methodTotal > 0 ? Math.round((m.byMethod[x] / methodTotal) * 100) : 0}%
+                {k(`methods.${x}`)} {num(methodTotal > 0 ? Math.round((m.byMethod[x] / methodTotal) * 100) : 0)}%
               </span>
             ))}
           </span>
@@ -119,7 +121,7 @@ export function OverviewBand(p: {
               className="grid h-14 w-14 flex-none place-items-center rounded-full"
               // allow-presentation-style: the ring's fill is the share paid, a value only known at render
               style={{ background: `conic-gradient(rgb(var(--crayon-teal)) ${b.percent}%, rgb(var(--background-tertiary)) 0)` }}>
-              <b className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--background-primary))] text-sm font-bold tabular-nums text-[rgb(var(--text-primary))]">{b.percent}%</b>
+              <b className="grid h-10 w-10 place-items-center rounded-full bg-[rgb(var(--background-primary))] text-sm font-bold tabular-nums text-[rgb(var(--text-primary))]">{num(b.percent)}%</b>
             </span>
           )}
           <span className="flex flex-col">

@@ -1,8 +1,10 @@
 /**
  * The Enrollments tab (/students?tab=enrollments): every movement in and out
  * of the school this year. A stage strip (pending, enrolled, left, finished,
- * no-show) filters the table; each row says what happened, when (BS first),
+ * no-show) filters the table; Enrolled is the server's count for the year,
+ * as everywhere else. Each row says what happened, when (BS first),
  * how the student joined, and the next step. Year and stage live in the URL.
+ * A leaver given a transfer certificate shows its number and issue date.
  *
  * Replaces Enrollment records, which sorted grades as text, showed an
  * unlabeled year bar and called every row "Enrolled · New".
@@ -18,13 +20,14 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { longDate } from '../../../lib/school-date'
 import { useAcademicYears } from '../../../hooks/useSchool'
-import { flattenEnrollmentPages, useEnrollments } from '../../../hooks/useEnrollments'
+import { flattenEnrollmentPages, useEnrollmentSummary, useEnrollments } from '../../../hooks/useEnrollments'
 import { useDeleteStudent } from '../../../hooks/useStudents'
 import { STAGES, dayOfYear, exitReason, joinedAs, sortForStage, stageCounts, stageDate, stageOf, type Joined, type Stage } from '../../../lib/school/enrollments'
 import { looksLikeTest, normalizeName, statusGroup } from '../../../lib/school/students'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import type { EnrollmentResponseDto } from '../../../services/academics.service'
+import type { EnrollmentTransferCertificate } from '../../../types/wave1'
 import { UserAvatar } from '../../common/UserAvatar'
 import { ConfirmationDialog } from '../../common'
 import { YearChip } from '../YearChip'
@@ -55,6 +58,7 @@ interface Row {
   joined: Joined | null
   test: boolean
   noClassroom: boolean
+  certificate: { number: string; issued: string | null } | null
 }
 
 export function EnrollmentsTab() {
@@ -96,6 +100,12 @@ export function EnrollmentsTab() {
   const byId = useMemo(() => new Map(data.students.map((s) => [s.studentId, s])), [data.students])
   const pendingStudents = useMemo(() => (isCurrent ? data.students.filter((s) => statusGroup(s.status) === 'pending') : []), [data.students, isCurrent])
   const counts = stageCounts(enrollments, pendingStudents.length)
+  const summary = useEnrollmentSummary({ schoolId, yearId })
+  const stageValue = (s: Stage): string => {
+    if (s !== 'enrolled') return loading ? '…' : String(counts[s])
+    if (summary.data) return String(summary.data.totalEnrolled)
+    return summary.isLoading ? '…' : '—'
+  }
   const stage: Stage = search.stage ?? (counts.pending > 0 ? 'pending' : 'enrolled')
 
   const rows = useMemo<Row[]>(() => {
@@ -112,12 +122,14 @@ export function EnrollmentsTab() {
         joined: null,
         test: looksLikeTest(s),
         noClassroom: false,
+        certificate: null,
       }))
     }
     return sortForStage(enrollments.filter((e) => stageOf(e) === stage)).map((e) => {
       const s = byId.get(e.studentId)
       const reason = exitReason(e)
       const st = stageOf(e)
+      const tc = e as EnrollmentResponseDto & EnrollmentTransferCertificate
       const what = st === 'enrolled' ? t('school.students.enrollments.what.enrolled') : st === 'finished' ? t('school.students.enrollments.what.finished') : st === 'noshow' ? t('school.students.enrollments.what.noshow') : reason ? t(`school.students.enrollments.reason.${reason}`) : t('school.students.enrollments.what.left')
       return {
         key: e.enrollmentId,
@@ -131,6 +143,7 @@ export function EnrollmentsTab() {
         joined: joinedAs(e),
         test: s ? looksLikeTest(s) : false,
         noClassroom: st === 'enrolled' && isCurrent && !!data.classrooms && (data.classrooms.get(e.studentId) ?? 0) === 0,
+        certificate: tc.transferCertificateNumber ? { number: tc.transferCertificateNumber, issued: tc.transferCertificateIssueDate ?? null } : null,
       }
     })
   }, [stage, pendingStudents, enrollments, byId, t, isCurrent, data.classrooms])
@@ -175,7 +188,7 @@ export function EnrollmentsTab() {
               <i className={cn('block h-2 w-2 rounded-full', DOT[s])} aria-hidden="true" />
               {t(`school.students.enrollments.stage.${s}`)}
             </span>
-            <b className="text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{loading ? '…' : counts[s]}</b>
+            <b className="text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{stageValue(s)}</b>
             <span className="text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.enrollments.stageCap.${s}`)}</span>
           </button>
         ))}
@@ -236,6 +249,13 @@ export function EnrollmentsTab() {
                       {r.test && <span className="text-xs font-semibold text-[rgb(var(--state-warning-fg))]">· {t('school.students.flag.test')}</span>}
                       {r.noClassroom && <span className="text-xs text-[rgb(var(--text-tertiary))]">· {t('school.students.noClassroom')}</span>}
                     </span>
+                    {r.certificate && (
+                      <span className="mt-0.5 block text-xs text-[rgb(var(--text-secondary))]">
+                        {r.certificate.issued
+                          ? t('school.students.enrollments.certificate', { number: r.certificate.number, date: longDate(r.certificate.issued, calendarSystem) })
+                          : t('school.students.enrollments.certificateNoDate', { number: r.certificate.number })}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 tabular-nums">
                     {r.date ? (

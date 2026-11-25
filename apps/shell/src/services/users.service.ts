@@ -9,7 +9,19 @@ import { apiGet, apiPatch, apiPost, apiDelete } from '../lib/api'
 import type { ExtraConfig } from '../lib/api'
 import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import type { GlobalRole } from '@edforge/types'
-import type { AccountStatus, SendInvitationResultDto, UserSchoolRolesDto } from '@aibrains/shared-types'
+import type {
+  AbacSchoolRole,
+  AccountStatus,
+  RoleAssignmentResponseDto,
+  RoleDefaultsResponseDto,
+  SendInvitationResultDto,
+  SessionListResponseDto,
+  UserInvitationListDto,
+  UserRolesResponseDto,
+  UserSchoolRolesDto,
+  UserTimelinePageDto,
+  UpdateRoleDto,
+} from '@aibrains/shared-types'
 
 // ============================================================================
 // ADDRESS TYPES
@@ -435,8 +447,81 @@ export async function createUser(
  * Assign role to user
  * POST /users/:id/roles
  */
-export async function assignRole(userId: string, data: AssignRoleDto): Promise<void> {
-  return apiPost(`/users/${userId}/roles`, data)
+export async function assignRole(userId: string, data: AssignRoleDto, config?: ExtraConfig): Promise<void> {
+  return apiPost(`/users/${userId}/roles`, data, config)
+}
+
+/** GET /users/:id/roles: one row per school with every live role there (`role` is the most senior). */
+export async function getUserRoles(userId: string): Promise<UserRolesResponseDto> {
+  return apiGet<UserRolesResponseDto>(`/users/${userId}/roles`)
+}
+
+/** POST /users/:id/roles/:schoolId/change: swaps the school's most senior role for `newRole`; the others stay. */
+export async function changeSchoolRole(
+  userId: string,
+  schoolId: string,
+  newRole: AbacSchoolRole,
+  config?: ExtraConfig
+): Promise<RoleAssignmentResponseDto> {
+  return apiPost<RoleAssignmentResponseDto>(`/users/${userId}/roles/${schoolId}/change`, { newRole }, config)
+}
+
+/** GET /users/:id/roles/:schoolId: the person's role at one school, with where each role comes from. */
+export async function getSchoolRole(userId: string, schoolId: string): Promise<RoleAssignmentResponseDto> {
+  return apiGet<RoleAssignmentResponseDto>(`/users/${userId}/roles/${schoolId}`)
+}
+
+/** PATCH /users/:id/roles/:schoolId: department, end date and permission exceptions (exceptions are tenant-admin only). */
+export async function updateSchoolRole(
+  userId: string,
+  schoolId: string,
+  data: UpdateRoleDto,
+  config?: ExtraConfig
+): Promise<RoleAssignmentResponseDto> {
+  return apiPatch<RoleAssignmentResponseDto, UpdateRoleDto>(`/users/${userId}/roles/${schoolId}`, data, config)
+}
+
+/** One entry of the server's permission registry. */
+export interface PermissionDefinition {
+  resource: string
+  actions: string[]
+  description: string
+  category: string
+}
+
+/** GET /users/:id/roles/permissions/catalog: every resource and its actions. The path needs a user; any signed-in user may read it. */
+export async function getPermissionCatalog(userId: string): Promise<{ permissions: PermissionDefinition[] }> {
+  return apiGet<{ permissions: PermissionDefinition[] }>(`/users/${userId}/roles/permissions/catalog`)
+}
+
+/** GET /roles/defaults: each school role's default permission patterns. */
+export async function getRoleDefaults(): Promise<RoleDefaultsResponseDto> {
+  return apiGet<RoleDefaultsResponseDto>('/roles/defaults')
+}
+
+/** DELETE /users/:id/roles/:schoolId with `{ reason }`: ends every role at the school (404 when none is live). */
+export async function endSchoolRole(userId: string, schoolId: string, reason: string, config?: ExtraConfig): Promise<void> {
+  return apiDelete(`/users/${userId}/roles/${schoolId}`, { ...config, data: { reason } })
+}
+
+/** GET /users/:id/invitations: every invite sent to the user, newest first. */
+export async function listInvitations(userId: string): Promise<UserInvitationListDto> {
+  return apiGet<UserInvitationListDto>(`/users/${userId}/invitations`)
+}
+
+/** GET /users/:id/timeline: one page of the access timeline, newest first. Keep paging while `hasMore`. */
+export async function getUserTimeline(userId: string, params: { limit: number; cursor?: string }): Promise<UserTimelinePageDto> {
+  return apiGet<UserTimelinePageDto>(`/users/${userId}/timeline`, params.cursor ? { limit: params.limit, cursor: params.cursor } : { limit: params.limit })
+}
+
+/** GET /sessions/user/:userId: every session row of the user, whatever its status. */
+export async function listUserSessions(userId: string): Promise<SessionListResponseDto> {
+  return apiGet<SessionListResponseDto>(`/sessions/user/${userId}`)
+}
+
+/** POST /sessions/user/:userId/revoke-all: ends every session and signs the user out of Cognito everywhere. */
+export async function revokeUserSessions(userId: string): Promise<{ revokedCount: number }> {
+  return apiPost<{ revokedCount: number }>(`/sessions/user/${userId}/revoke-all`, {})
 }
 
 /**
@@ -657,6 +742,11 @@ export const usersService = {
   sendInvitation,
   createUser,
   assignRole,
+  getUserRoles,
+  changeSchoolRole,
+  endSchoolRole,
+  listInvitations,
+  getUserTimeline,
   updateUser,
   changeGlobalRole,
   deleteUser,
@@ -673,4 +763,6 @@ export const usersService = {
   revokeSession,
   revokeAllSessions,
   getLoginHistory,
+  listUserSessions,
+  revokeUserSessions,
 }

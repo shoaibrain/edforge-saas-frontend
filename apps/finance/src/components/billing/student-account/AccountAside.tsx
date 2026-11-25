@@ -1,6 +1,8 @@
 /**
  * The account page's side column: the family (when there is one), the
- * previous balance (when one was set), the agreements that apply to the student, the student, and the account record.
+ * previous balance (when one was set), the agreements that apply to the
+ * student and, for people who manage billing, every agreement that ever named
+ * them; the student's credit notes, the student, and the account record.
  */
 
 import type { ReactNode } from 'react'
@@ -8,6 +10,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { Avatar, cn } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
+import { usePermission } from '@edforge/abac'
 import type { StudentAccount } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatSchoolDate } from '@edforge/date-utils'
@@ -15,6 +18,8 @@ import { formatDate, schoolDateOptions } from '../../../utils/format-date'
 import type { PreviousBalance } from './account-figures'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { AccountAgreementCard } from './AccountAgreementCard'
+import { AccountAgreementHistory } from './AccountAgreementHistory'
+import { AccountCreditNotes } from './AccountCreditNotes'
 import { AccountFamily } from './AccountFamily'
 import type { FamilySummaryResponse } from '@edforge/types'
 
@@ -57,6 +62,7 @@ export function AccountAside({
   family?: FamilySummaryResponse | null
 }) {
   const { t, i18n } = useTranslation('payments')
+  const managesBilling = usePermission('manage', 'billing', schoolId)
   const settled = previous ? Math.max(0, previous.amount - previous.remaining) : 0
   const settledPct = previous && previous.amount > 0 ? Math.min(100, (settled / previous.amount) * 100) : 0
 
@@ -109,6 +115,10 @@ export function AccountAside({
       )}
 
       <AccountAgreementCard schoolId={schoolId} studentId={account.studentId} settings={settings} format={format} />
+
+      {managesBilling && <AccountAgreementHistory schoolId={schoolId} studentId={account.studentId} settings={settings} />}
+
+      <AccountCreditNotes schoolId={schoolId} studentId={account.studentId} name={name} settings={settings} format={format} />
 
       <Card title={t('studentAccount.aside.student')}>
         <div className="flex items-center gap-3 px-4 py-3.5">

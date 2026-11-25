@@ -5,6 +5,7 @@
  * chips and the list can never disagree.
  */
 import type { Invoice } from '@edforge/types'
+import { isoDateInTimeZone } from '@edforge/date-utils'
 import {
   chipCounts,
   collectedPercent,
@@ -17,7 +18,7 @@ import {
   lateSummary,
   looksLikeTest,
   monthKey,
-  sameFeeTwice,
+  repeatedFees,
   statusChip,
   type CalendarKind,
   type CalendarMonth,
@@ -26,21 +27,47 @@ import {
   type MonthView,
 } from '../../../lib/finance'
 
+/** The status pill's colours, by invoice status. */
+export const STATUS_TONE: Record<string, string> = {
+  draft: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+  issued: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  overdue: 'bg-[rgb(var(--crayon-blue-soft))] text-[rgb(var(--crayon-blue-ink))]',
+  partially_paid: 'bg-[rgb(var(--crayon-gold-soft))] text-[rgb(var(--crayon-gold-ink))]',
+  paid: 'bg-[rgb(var(--crayon-teal-soft))] text-[rgb(var(--crayon-teal-ink))]',
+  written_off: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
+  cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]',
+}
+
 /** Grade on a list row: the server sends it with list items, though the shared type omits it. */
 export function gradeOf(inv: Invoice): string | undefined {
   return (inv as Invoice & { gradeLevel?: string }).gradeLevel || undefined
 }
 
 export interface InvoiceSignals {
-  sameFee: Map<string, string[]>
+  /** Invoice id → the other invoices of the same student carrying a fee it repeats. */
+  repeats: Map<string, string[]>
+  /** The extra copies Review repeats counts: every invoice in a repeat but the copy kept, each once. */
+  extraCopies: Set<string>
   test: Set<string>
 }
 
-export function invoiceSignals(invoices: readonly Invoice[]): InvoiceSignals {
+/** Repeats by the rule Review repeats, Needs you and the student account use (`repeatedFees`), per student. */
+export function invoiceSignals(invoices: readonly Invoice[], onceFees: ReadonlySet<string>): InvoiceSignals {
   const test = new Set(
     invoices.filter((i) => looksLikeTest(i.studentName) || i.lineItems?.some((l) => looksLikeTest(l.description))).map((i) => i.id),
   )
-  return { sameFee: sameFeeTwice(invoices), test }
+  const byStudent = new Map<string, Invoice[]>()
+  for (const inv of invoices) byStudent.set(inv.studentId, [...(byStudent.get(inv.studentId) ?? []), inv])
+  const others = new Map<string, Set<string>>()
+  const extraCopies = new Set<string>()
+  for (const mine of byStudent.values()) {
+    for (const r of repeatedFees(mine, onceFees)) {
+      const ids = [r.keep.id, ...r.extras.map((e) => e.id)]
+      for (const id of ids) others.set(id, new Set([...(others.get(id) ?? []), ...ids.filter((o) => o !== id)]))
+      for (const e of r.extras) extraCopies.add(e.id)
+    }
+  }
+  return { repeats: new Map([...others].map(([id, set]) => [id, [...set]])), extraCopies, test }
 }
 
 export interface MonthBand {
@@ -92,7 +119,7 @@ export function buildInvoicesView(args: {
     if (search.term && !(i.billingPeriod ?? '').toLowerCase().includes(search.term.toLowerCase())) return false
     if (q && !`${i.invoiceNumber} ${i.studentName} ${i.billingPeriod ?? ''}`.toLowerCase().includes(q)) return false
     if (search.flag === 'drafts' && i.status !== 'draft') return false
-    if (search.flag === 'same_fee' && !signals.sameFee.has(i.id)) return false
+    if (search.flag === 'same_fee' && !signals.extraCopies.has(i.id)) return false
     if (search.flag === 'test' && !signals.test.has(i.id)) return false
     return true
   })
@@ -116,6 +143,29 @@ export function buildInvoicesView(args: {
     lateCount,
     drafts: listed.filter((i) => i.status === 'draft').length,
     rows: sortInvoices(rows, search.sort ?? 'late', schoolToday),
+  }
+}
+
+/** The ages Cancel old drafts offers, in days. */
+export const DRAFT_AGE_CHOICES = [7, 30, 90] as const
+export type DraftAgeChoice = (typeof DRAFT_AGE_CHOICES)[number]
+
+export interface DraftAges {
+  /** Days since the oldest draft was made; null when there are none. */
+  oldestDays: number | null
+  /** Drafts made at least that many days ago, per choice. */
+  atLeast: Record<DraftAgeChoice, number>
+}
+
+/** How old the drafts are, in school-calendar days since each was made (`createdAt`, as the server ages them). */
+export function draftAges(invoices: readonly Pick<Invoice, 'status' | 'createdAt'>[], schoolToday: string, timeZone: string | undefined): DraftAges {
+  const days = invoices
+    .filter((i) => i.status === 'draft' && !Number.isNaN(Date.parse(i.createdAt)))
+    .map((i) => daysPastDue(isoDateInTimeZone(timeZone, new Date(i.createdAt)), schoolToday))
+  const atLeast = (n: number) => days.filter((d) => d >= n).length
+  return {
+    oldestDays: days.length > 0 ? Math.max(...days) : null,
+    atLeast: { 7: atLeast(7), 30: atLeast(30), 90: atLeast(90) },
   }
 }
 

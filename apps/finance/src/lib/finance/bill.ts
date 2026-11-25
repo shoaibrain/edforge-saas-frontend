@@ -6,6 +6,7 @@
 import { bsToGregorian } from '@aibrains/shared-types'
 import { addIsoDays } from '@edforge/date-utils'
 import { monthKey, monthOf, nextMonth, sameMonth, type CalendarKind, type CalendarMonth } from './calendar'
+import { canCancelFromList } from './invoices'
 import { billedForAll, invoiceLabel, normalisePeriodKey, type BillingPeriod, type InvoiceForPeriods } from './periods'
 
 // ── Who ─────────────────────────────────────────────────────────────────────
@@ -202,7 +203,7 @@ export interface InvoiceForCopies {
 export interface RepeatedFee {
   feeStructureId: string
   name: string
-  /** The copy kept: the oldest. */
+  /** The copy kept: the oldest one with a payment, else the oldest. */
   keep: InvoiceForCopies
   /** The others, oldest first. */
   extras: InvoiceForCopies[]
@@ -215,7 +216,8 @@ export interface RepeatedFee {
 /**
  * A fee a student carries on more than one live invoice where it should be
  * once: a once-a-year or once-ever fee on any two, or any fee twice in the
- * same billing period. The oldest copy is the one kept.
+ * same billing period. The copy kept is the oldest one paid, so the family's
+ * money stays where it is; with nothing paid, the oldest.
  */
 export function repeatedFees(invoices: readonly InvoiceForCopies[], onceFees: ReadonlySet<string>): RepeatedFee[] {
   const live = invoices.filter((i) => i.status !== 'cancelled' && i.status !== 'written_off')
@@ -235,17 +237,58 @@ export function repeatedFees(invoices: readonly InvoiceForCopies[], onceFees: Re
   for (const g of groups.values()) {
     if (g.list.length < 2) continue
     const sorted = [...g.list].sort((a, b) => (at(a) === at(b) ? a.invoiceNumber.localeCompare(b.invoiceNumber) : at(a) < at(b) ? -1 : 1))
-    const [keep, ...extras] = sorted
+    const keep = sorted.find((i) => i.amountPaid > 0) ?? sorted[0]!
+    const extras = sorted.filter((i) => i !== keep)
     out.push({
       feeStructureId: g.fee,
       name: g.name,
-      keep: keep!,
+      keep,
       extras,
       extraAmount: extras.reduce((n, i) => n + (g.amount.get(i.id) ?? 0), 0),
       paidExtras: extras.filter((i) => i.amountPaid > 0).length,
     })
   }
   return out.sort((a, b) => b.extraAmount - a.extraAmount)
+}
+
+/** Why an extra copy stays: it holds a payment, it also bills a fee that is not a repeat, or it is overdue and needs an approver. */
+export type CopyHold = 'paid' | 'otherFees' | 'approver'
+
+export interface CopyVerdict {
+  /** Absent when the copy can be cancelled. */
+  hold?: CopyHold
+  /** Fees on the copy that are not repeats: a cancel would take them away too. */
+  otherFees: string[]
+}
+
+/**
+ * What can happen to each extra copy among one student's repeats, by invoice
+ * id. A copy is cancelled only when that loses nothing: nothing is paid on
+ * it, a list cancel may end it, and every fee on it is a repeat. An overdue
+ * copy needs a concession approver, as the server asks.
+ */
+export function copyVerdicts(repeats: readonly RepeatedFee[], approver: boolean): Map<string, CopyVerdict> {
+  const extras = new Map<string, { invoice: InvoiceForCopies; fees: Set<string> }>()
+  for (const r of repeats) {
+    for (const inv of r.extras) {
+      const hit = extras.get(inv.id) ?? { invoice: inv, fees: new Set<string>() }
+      hit.fees.add(r.feeStructureId)
+      extras.set(inv.id, hit)
+    }
+  }
+  const out = new Map<string, CopyVerdict>()
+  for (const [id, { invoice, fees }] of extras) {
+    const otherFees = [...new Set((invoice.lineItems ?? []).filter((l) => !l.feeStructureId || !fees.has(l.feeStructureId)).map((l) => l.description ?? ''))]
+    const hold: CopyHold | undefined = !canCancelFromList(invoice)
+      ? 'paid'
+      : otherFees.length > 0
+        ? 'otherFees'
+        : invoice.status === 'overdue' && !approver
+          ? 'approver'
+          : undefined
+    out.set(id, { hold, otherFees })
+  }
+  return out
 }
 
 /** The student's draft already carrying this label, if any. */

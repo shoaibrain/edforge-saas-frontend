@@ -6,6 +6,7 @@
 
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import { ROLE_PERMISSIONS, type Action, type Resource } from './permissions'
+import { serverDecides, type ServerPermissions } from './server-permissions'
 
 // ============================================================================
 // PERMISSION CONTEXT
@@ -36,8 +37,22 @@ function rolesGrant(roles: SchoolRole[], resource: Resource, action: Action): bo
   return roles.some((role) => (ROLE_PERMISSIONS[role]?.[resource] ?? []).includes(action))
 }
 
-function allSchoolIds(user: UserIdentity): string[] {
-  return Array.from(new Set([...Object.keys(user.assignments), ...Object.keys(user.schoolRoles ?? {})]))
+/** The server's set decides the pairs it enforces; ROLE_PERMISSIONS decides the rest, and everything until the set has loaded. */
+function grantsAt(user: UserIdentity, schoolId: string, resource: Resource, action: Action, server?: ServerPermissions): boolean {
+  const roles = rolesAtSchool(user, schoolId)
+  const granted = server?.permissionsBySchool
+  const decided = granted ? serverDecides(resource, action, roles, granted[schoolId] ?? []) : undefined
+  return decided ?? rolesGrant(roles, resource, action)
+}
+
+function allSchoolIds(user: UserIdentity, server?: ServerPermissions): string[] {
+  return Array.from(
+    new Set([
+      ...Object.keys(user.assignments),
+      ...Object.keys(user.schoolRoles ?? {}),
+      ...Object.keys(server?.permissionsBySchool ?? {}),
+    ]),
+  )
 }
 
 // ============================================================================
@@ -50,25 +65,24 @@ function allSchoolIds(user: UserIdentity): string[] {
  */
 export function can(
   user: UserIdentity | null,
-  context: PermissionContext
+  context: PermissionContext,
+  server?: ServerPermissions
 ): boolean {
   if (!user) return false
 
   const { action, resource, schoolId } = context
 
   // TenantAdmin has full access to everything
-  if (user.globalRole === 'TenantAdmin') {
+  if (user.globalRole === 'TenantAdmin' || server?.isFullAccess) {
     return true
   }
 
-  // For StandardUsers, we need a school context
-  const targetSchoolId = schoolId
-  if (!targetSchoolId) {
-    // No school context - can only check if user has ANY school with permission
-    return allSchoolIds(user).some((id) => rolesGrant(rolesAtSchool(user, id), resource, action))
+  // No school context - can only check if user has ANY school with permission
+  if (!schoolId) {
+    return allSchoolIds(user, server).some((id) => grantsAt(user, id, resource, action, server))
   }
 
-  return rolesGrant(rolesAtSchool(user, targetSchoolId), resource, action)
+  return grantsAt(user, schoolId, resource, action, server)
 }
 
 /**
@@ -77,10 +91,13 @@ export function can(
 export function canAccess(
   user: UserIdentity | null,
   resource: Resource,
-  schoolId?: string
+  schoolId?: string,
+  server?: ServerPermissions
 ): boolean {
-  return can(user, { action: 'view', resource, schoolId })
+  return can(user, { action: 'view', resource, schoolId }, server)
 }
+
+const ALL_ACTIONS: Action[] = ['view', 'create', 'edit', 'delete', 'manage', 'approve', 'send', 'export', 'configure']
 
 /**
  * Get all permissions a user has for a specific resource
@@ -88,7 +105,8 @@ export function canAccess(
 export function getPermissions(
   user: UserIdentity | null,
   resource: Resource,
-  schoolId?: string
+  schoolId?: string,
+  server?: ServerPermissions
 ): Action[] {
   if (!user) return []
 
@@ -97,15 +115,7 @@ export function getPermissions(
     return ['view', 'create', 'edit', 'delete', 'manage', 'approve', 'send', 'export']
   }
 
-  const targetSchoolId = schoolId
-  const schoolIds = targetSchoolId ? [targetSchoolId] : allSchoolIds(user)
-  const allPermissions = new Set<Action>()
-  for (const id of schoolIds) {
-    for (const role of rolesAtSchool(user, id)) {
-      for (const p of ROLE_PERMISSIONS[role]?.[resource] ?? []) allPermissions.add(p)
-    }
-  }
-  return Array.from(allPermissions)
+  return ALL_ACTIONS.filter((action) => can(user, { action, resource, schoolId }, server))
 }
 
 /**
@@ -114,7 +124,8 @@ export function getPermissions(
 export function getSchoolsWithPermission(
   user: UserIdentity | null,
   action: Action,
-  resource: Resource
+  resource: Resource,
+  server?: ServerPermissions
 ): string[] {
   if (!user) return []
 
@@ -123,7 +134,7 @@ export function getSchoolsWithPermission(
     return Object.keys(user.assignments)
   }
 
-  return allSchoolIds(user).filter((id) => rolesGrant(rolesAtSchool(user, id), resource, action))
+  return allSchoolIds(user, server).filter((id) => grantsAt(user, id, resource, action, server))
 }
 
 // ============================================================================
@@ -153,7 +164,8 @@ export interface EntityContext {
 export function canAccessEntity(
   user: UserIdentity | null,
   action: Action,
-  entity: EntityContext
+  entity: EntityContext,
+  server?: ServerPermissions
 ): boolean {
   if (!user) return false
 
@@ -173,7 +185,7 @@ export function canAccessEntity(
   const resource = resourceMap[entity.entityType]
 
   // Check basic permission for the resource in entity's school
-  if (!can(user, { action, resource, schoolId: entity.ownerSchoolId })) {
+  if (!can(user, { action, resource, schoolId: entity.ownerSchoolId }, server)) {
     return false
   }
 

@@ -72,6 +72,7 @@ const NAV_SIGNATURE: Record<string, IconName> = {
   'workspace-settings': 'workspace',
   organization: 'organization',
   'rbac-security': 'rbac',
+  'audit-trail': 'auditlog',
   'auth-debug': 'authdebug',
 }
 

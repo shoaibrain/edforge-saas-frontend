@@ -8,6 +8,7 @@
 import { useMemo, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { usePermission } from '@edforge/abac'
+import { retryTransient } from '@edforge/api-client/errors'
 import { addIsoDays, schoolToday, useSchoolToday } from '@edforge/date-utils'
 import {
   getDashboardOverview,
@@ -103,7 +104,7 @@ export function useAcademicsOverview(
     enabled,
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
@@ -117,7 +118,7 @@ export function useAcademicsOverview(
     enabled: fallbackEnabled && canViewEnrollment,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
@@ -133,7 +134,7 @@ export function useAcademicsOverview(
     enabled: fallbackEnabled,
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
@@ -143,7 +144,7 @@ export function useAcademicsOverview(
     enabled: fallbackEnabled,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: retryTransient(2),
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10000),
   })
 
@@ -248,6 +249,40 @@ export function useAcademicsOverview(
     isLoading,
     isPartiallyLoaded,
     errors,
+  }
+}
+
+// ============================================================================
+// HOOK: useEnrolledThisYear — the one student count
+// ============================================================================
+
+/**
+ * Students enrolled this year: the current year's enrollment records that are
+ * enrolled or active, test records left out, counted by the server. Every
+ * student headline reads this, so they all show the same number.
+ */
+export interface EnrolledThisYear {
+  total: number | null
+  byGrade: Readonly<Record<string, number>>
+  yearId: string | null
+  loading: boolean
+  /** False when the reader's role may not see enrollment. */
+  allowed: boolean
+}
+
+const NO_GRADES: Readonly<Record<string, number>> = {}
+
+export function useEnrolledThisYear(schoolId: string | null): EnrolledThisYear {
+  const year = useCurrentAcademicYear(schoolId ?? '', !!schoolId)
+  const yearId = year.data?.yearId
+  const overview = useAcademicsOverview(schoolId, yearId)
+  const allowed = usePermission('view', 'enrollment', schoolId ?? undefined)
+  return {
+    total: overview.totalEnrolled,
+    byGrade: overview.enrollmentByGradeLevel ?? NO_GRADES,
+    yearId: yearId ?? null,
+    loading: year.isLoading || overview.isLoading,
+    allowed,
   }
 }
 
@@ -370,11 +405,12 @@ export function useAttendanceTrendData(
 ) {
   const today = useSchoolToday()
   const startDate = addIsoDays(today, -30)
+  const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
 
   const { data, isLoading, isError } = useQuery<DailyAttendanceSummary[], Error>({
     queryKey: [...overviewKeys.all, 'trend', schoolId, startDate, today],
     queryFn: () => getAttendanceTrend(schoolId!, startDate, today),
-    enabled: enabled && !!schoolId,
+    enabled: enabled && !!schoolId && canViewAttendance,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
@@ -430,12 +466,13 @@ function useAttendanceAlertItems(
 ): { alerts: AcademicAlert[]; rawStudents: AttendanceAlert[]; isLoading: boolean } {
   const today = useSchoolToday()
   const startDate = addIsoDays(today, -90)
+  const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
 
   const { data, isLoading } = useQuery<AttendanceAlert[], Error>({
     queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId],
     queryFn: () =>
       getAttendanceAlerts(schoolId!, academicYearId!, 90, startDate, today),
-    enabled: enabled && !!schoolId && !!academicYearId,
+    enabled: enabled && !!schoolId && !!academicYearId && canViewAttendance,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })

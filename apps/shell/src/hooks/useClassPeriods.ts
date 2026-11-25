@@ -5,8 +5,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { extractApiErrorMessage } from '@edforge/api-client'
+import { REFUSAL_SHOWN } from './useWriteErrorToast'
 import {
   getClassPeriods,
   getClassPeriod,
@@ -64,13 +63,9 @@ export function useCreateClassPeriod(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: CreateClassPeriodDto) => createClassPeriod(schoolId, data),
+    mutationFn: (data: CreateClassPeriodDto) => createClassPeriod(schoolId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classPeriodKeys.list(schoolId) })
-      toast.success('Class period created')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -80,13 +75,9 @@ export function useUpdateClassPeriod(schoolId: string) {
 
   return useMutation({
     mutationFn: ({ periodId, data }: { periodId: string; data: UpdateClassPeriodDto }) =>
-      updateClassPeriod(schoolId, periodId, data),
+      updateClassPeriod(schoolId, periodId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classPeriodKeys.list(schoolId) })
-      toast.success('Class period updated')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -95,13 +86,9 @@ export function useDeleteClassPeriod(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (periodId: string) => deleteClassPeriod(schoolId, periodId),
+    mutationFn: (periodId: string) => deleteClassPeriod(schoolId, periodId, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: classPeriodKeys.list(schoolId) })
-      toast.success('Class period deleted')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }

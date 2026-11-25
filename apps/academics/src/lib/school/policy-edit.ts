@@ -3,12 +3,13 @@
  * (gaps, overlaps, start at 0, reach 100, pass mark starts a letter, weights
  * total 100), the payload it saves and which scores would change letter.
  * Terminal-fail letters (NG) sit outside the scale and are not checked for
- * gaps.
+ * gaps. A Division scheme adds bands by aggregate percent.
  */
 import { letterBands, type PolicyLike } from './policy'
 
 export type RoundingRule = 'nearest' | 'up' | 'down'
 export type GpaScale = '4.0' | '5.0'
+export type SchemeType = 'letter_gpa' | 'division'
 
 export interface DraftLetter {
   key: string
@@ -16,6 +17,12 @@ export interface DraftLetter {
   from: string
   to: string
   gpa: string
+}
+
+export interface DraftDivision {
+  key: string
+  label: string
+  min: string
 }
 
 export interface DraftCategory {
@@ -38,6 +45,9 @@ export interface Draft {
   passMark: string
   categories: DraftCategory[]
   rounding: RoundingRule
+  scheme: SchemeType
+  /** Highest first; used only by the Division scheme. */
+  divisions: DraftDivision[]
 }
 
 export interface SavedPolicy {
@@ -50,12 +60,17 @@ export interface SavedPolicy {
   dropLowestScores?: { categoryId: string; count: number }[]
   roundingRule: RoundingRule
   minimumPassingGrade: number
+  schemeType?: SchemeType
+  divisions?: { label: string; minPercentage: number }[]
 }
 
 let seq = 0
 const key = () => `k${(seq += 1)}`
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v))
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100))
+
+/** The terminal-fail letter a policy gets when NG is turned on and it had none. */
+const NG_LETTER = { letter: 'NG', minPercentage: 0, maxPercentage: 0, gpaPoints: 0, isPassing: false, isTerminalFail: true }
 
 /** A sensible starting scale for a new policy: A+ to E, pass at 35 (the NEB letters). */
 export const STARTER_LETTERS: [string, number, number, number][] = [
@@ -81,6 +96,8 @@ export function draftFrom(policy: SavedPolicy | null): Draft {
       passMark: '35',
       categories: [{ key: key(), categoryId: '', name: '', weight: '100', usually: '', dropLowest: '0' }],
       rounding: 'nearest',
+      scheme: 'letter_gpa',
+      divisions: [],
     }
   }
   const drops = new Map((policy.dropLowestScores ?? []).map((d) => [d.categoryId, d.count]))
@@ -104,6 +121,10 @@ export function draftFrom(policy: SavedPolicy | null): Draft {
       dropLowest: String(drops.get(c.categoryId) ?? c.dropLowest ?? 0),
     })),
     rounding: policy.roundingRule,
+    scheme: policy.schemeType ?? 'letter_gpa',
+    divisions: [...(policy.divisions ?? [])]
+      .sort((a, b) => b.minPercentage - a.minPercentage)
+      .map((b) => ({ key: key(), label: b.label, min: fmt(b.minPercentage) })),
   }
 }
 
@@ -124,10 +145,14 @@ export type ProblemCode =
   | 'weightInvalid'
   | 'weightsTotal'
   | 'dropInvalid'
+  | 'divisionsRequired'
+  | 'divisionLabelRequired'
+  | 'divisionMinInvalid'
+  | 'divisionDuplicate'
 
 export interface Problem {
   code: ProblemCode
-  /** Where to send focus: 'name', 'pass', 'letters', 'categories', or `letter:<key>` / `category:<key>`. */
+  /** Where to send focus: 'name', 'pass', 'letters', 'categories', 'divisions', or `letter:<key>` / `category:<key>` / `division:<key>`. */
   target: string
   values?: Record<string, string | number>
 }
@@ -184,6 +209,18 @@ export function validateDraft(d: Draft): Problem[] {
   }
   const total = d.categories.reduce((n, c) => n + (num(c.weight) || 0), 0)
   if (d.categories.length > 0 && Math.abs(total - 100) > 0.001) out.push({ code: 'weightsTotal', target: 'categories', values: { total: fmt(total) } })
+
+  if (d.scheme === 'division') {
+    if (d.divisions.length === 0) out.push({ code: 'divisionsRequired', target: 'divisions' })
+    const floors = new Set<number>()
+    for (const b of d.divisions) {
+      if (!b.label.trim()) out.push({ code: 'divisionLabelRequired', target: `division:${b.key}` })
+      const min = num(b.min)
+      if (!(min >= 0 && min <= 100)) out.push({ code: 'divisionMinInvalid', target: `division:${b.key}`, values: { label: b.label.trim() || '?' } })
+      else if (floors.has(min)) out.push({ code: 'divisionDuplicate', target: `division:${b.key}`, values: { min: fmt(min) } })
+      floors.add(min)
+    }
+  }
   return out
 }
 
@@ -199,7 +236,10 @@ function slug(name: string, taken: Set<string>): string {
   return id
 }
 
-/** What the editor saves. Drop-lowest goes in `dropLowestScores`, the field term grades read. */
+/**
+ * What the editor saves. Drop-lowest goes in `dropLowestScores`, the field
+ * term grades read. NG keeps the policy's own terminal letter, or adds one.
+ */
 export function draftToPayload(d: Draft, keepTerminal: SavedPolicy['letterGrades']) {
   const pass = num(d.passMark)
   const taken = new Set(d.categories.map((c) => c.categoryId).filter(Boolean))
@@ -211,7 +251,7 @@ export function draftToPayload(d: Draft, keepTerminal: SavedPolicy['letterGrades
     policyName: d.name.trim(),
     description: d.description.trim() || undefined,
     gpaScale: d.gpaScale,
-    letterGrades: d.ng ? [...letters, ...keepTerminal] : letters,
+    letterGrades: d.ng ? [...letters, ...(keepTerminal.length > 0 ? keepTerminal : [NG_LETTER])] : letters,
     categoryWeights: categories.map((c) => ({
       categoryId: c.categoryId,
       categoryName: c.name.trim(),
@@ -222,6 +262,10 @@ export function draftToPayload(d: Draft, keepTerminal: SavedPolicy['letterGrades
     roundingRule: d.rounding,
     minimumPassingGrade: pass,
     isDefault: d.isDefault,
+    schemeType: d.scheme,
+    ...(d.scheme === 'division'
+      ? { divisions: d.divisions.map((b) => ({ label: b.label.trim(), minPercentage: num(b.min) })).sort((a, b) => b.minPercentage - a.minPercentage) }
+      : {}),
   }
 }
 

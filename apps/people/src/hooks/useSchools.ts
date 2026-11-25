@@ -44,12 +44,18 @@ export function useSchools(): UseSchoolsResult {
           localEducationAgencyName?: string
         }>
       }>('/schools')
-      return (response.items || []).map((s) => ({
-        schoolId: s.schoolId,
-        name: s.name,
-        schoolCode: s.schoolCode,
-        localEducationAgencyName: s.localEducationAgencyName,
-      }))
+      // The list can name a school more than once; offer each school once.
+      const byId = new Map<string, School>()
+      for (const s of response.items || []) {
+        if (byId.has(s.schoolId)) continue
+        byId.set(s.schoolId, {
+          schoolId: s.schoolId,
+          name: s.name,
+          schoolCode: s.schoolCode,
+          localEducationAgencyName: s.localEducationAgencyName,
+        })
+      }
+      return [...byId.values()]
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   })

@@ -1,9 +1,10 @@
 /**
- * Service-URL guard for the portal-account endpoints on the identity service.
- * Pins the exact apiPost URLs against the deployed API-B routes.
+ * Service-URL guard for the portal-account endpoints. Pins the exact apiPost
+ * URLs against the deployed API-B routes: the student login and the guardian
+ * link repair, both on academics.
  *
- * These two calls shipped with an `/identity` prefix that does not exist in the
- * deployed spec, so API Gateway fell through to IAM auth and returned 403 —
+ * These calls once shipped with an `/identity` prefix that does not exist in
+ * the deployed spec, so API Gateway fell through to IAM auth and returned 403 —
  * which the shell surfaced as an "Access Denied" toast, misattributing a
  * routing bug as a permissions problem.
  */
@@ -19,7 +20,7 @@ vi.mock('../../lib/api', () => ({
 }))
 
 import { apiPost } from '../../lib/api'
-import { createParentAccount, createStudentAccount } from '../academics.service'
+import { createStudentAccount, repairGuardianLink } from '../academics.service'
 
 const post = apiPost as unknown as ReturnType<typeof vi.fn>
 
@@ -29,49 +30,27 @@ const STUDENT = 'stu-1'
 describe('portal account service URLs', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('createParentAccount → POST /users/parent-accounts with body', async () => {
-    const body = {
-      email: 'guardian@example.com',
-      firstName: 'Guardian',
-      lastName: 'One',
-      phone: '9800000000',
-      schoolId: SCHOOL,
-      studentId: STUDENT,
-      guardianId: 'grd-1',
-    }
-    await createParentAccount(body)
-    expect(post).toHaveBeenCalledWith('/users/parent-accounts', body)
+  it('repairGuardianLink → POST /academics/students/:id/guardians/:guardianId/repair-link?schoolId= with no body', async () => {
+    await repairGuardianLink(STUDENT, 'grd-1', SCHOOL)
+    expect(post).toHaveBeenCalledWith(`/academics/students/${STUDENT}/guardians/grd-1/repair-link?schoolId=${SCHOOL}`)
   })
 
-  it('createStudentAccount → POST /users/student-accounts with body', async () => {
-    const body = {
-      email: 'student@example.com',
-      firstName: 'Student',
-      lastName: 'One',
-      schoolId: SCHOOL,
-      studentId: STUDENT,
-    }
-    await createStudentAccount(body)
-    expect(post).toHaveBeenCalledWith('/users/student-accounts', body)
+  it('createStudentAccount → POST /academics/students/:id/account?schoolId= with the email only', async () => {
+    await createStudentAccount(STUDENT, SCHOOL, { email: 'student@example.com' })
+    expect(post).toHaveBeenCalledWith(`/academics/students/${STUDENT}/account?schoolId=${SCHOOL}`, { email: 'student@example.com' })
   })
 
-  it('neither portal-account URL carries an /identity prefix', async () => {
-    await createParentAccount({
-      email: 'guardian@example.com',
-      firstName: 'Guardian',
-      lastName: 'One',
-      schoolId: SCHOOL,
-      studentId: STUDENT,
-    })
-    await createStudentAccount({
-      email: 'student@example.com',
-      firstName: 'Student',
-      lastName: 'One',
-      schoolId: SCHOOL,
-      studentId: STUDENT,
-    })
+  it('createStudentAccount without an email sends an empty body, so the record email is used', async () => {
+    await createStudentAccount(STUDENT, SCHOOL, {})
+    expect(post).toHaveBeenCalledWith(`/academics/students/${STUDENT}/account?schoolId=${SCHOOL}`, {})
+  })
+
+  it('no portal-account URL carries an /identity prefix or goes to /users', async () => {
+    await repairGuardianLink(STUDENT, 'grd-1', SCHOOL)
+    await createStudentAccount(STUDENT, SCHOOL, {})
     for (const [url] of post.mock.calls) {
       expect(url).not.toMatch(/^\/identity\//)
+      expect(url).not.toMatch(/^\/users\//)
     }
   })
 })

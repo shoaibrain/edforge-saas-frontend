@@ -17,6 +17,11 @@ describe('school calendar routes', () => {
     expect(await getGradingPeriods('s-1', 'y-1')).toEqual([{ termId: 't2' }])
   })
 
+  it('leaves out removed grading periods', async () => {
+    apiGet.mockResolvedValueOnce({ items: [{ termId: 't1' }, { termId: 't2', isActive: false }] })
+    expect(await getGradingPeriods('s-1', 'y-1')).toEqual([{ termId: 't1' }])
+  })
+
   it('lists families from the academics route with limit and cursor', async () => {
     apiGet.mockResolvedValueOnce({ items: [{ id: 'f1' }], hasMore: true, lastEvaluatedKey: 'c2' })
     const page = await listFamilies('s-1', { limit: 100, cursor: 'c1' })

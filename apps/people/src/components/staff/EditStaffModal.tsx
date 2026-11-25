@@ -5,50 +5,28 @@
  * Features dirty form warning when closing with unsaved changes.
  */
 
-import { isVersionConflict, onVersionConflict } from '@edforge/ui'
-import { useEffect } from 'react'
+import { Field, InlineAlert, Input, isVersionConflict, onVersionConflict } from '@edforge/ui'
+import { useEffect, useState } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Loader2, Save } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { readApiError } from '@edforge/api-client/errors'
 import { updateStaffSchema, type UpdateStaffDto, type StaffResponseDto } from '@aibrains/shared-types'
 import { Modal, ModalFooter, Button } from '../ui'
 import { TextField, SelectField, DateField } from '@edforge/forms'
 import { staffService } from '../../services/staff.service'
 import { useDepartments } from './wizard/steps/AssignmentStep'
-import { optionValueToI18nKey } from './wizard/staff-wizard.utils'
 import { parseApiError } from '../../services/people.service'
+import { roleLabel, statusLabel } from '../../lib/staff-lifecycle'
 
 export interface EditStaffModalProps {
   open: boolean
   onClose: () => void
   staff: StaffResponseDto | null
 }
-
-const ROLE_OPTIONS = [
-  { value: 'teacher', label: 'Teacher' },
-  { value: 'principal', label: 'Principal' },
-  { value: 'vice_principal', label: 'Vice Principal' },
-  { value: 'counselor', label: 'Counselor' },
-  { value: 'librarian', label: 'Librarian' },
-  { value: 'nurse', label: 'Nurse' },
-  { value: 'admin_staff', label: 'Admin Staff' },
-  { value: 'support_staff', label: 'Support Staff' },
-  { value: 'it_staff', label: 'IT Staff' },
-  { value: 'substitute', label: 'Substitute' },
-  { value: 'contractor', label: 'Contractor' },
-] as const
-
-const EMPLOYMENT_STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'on_leave', label: 'On Leave' },
-  { value: 'suspended', label: 'Suspended' },
-  { value: 'terminated', label: 'Terminated' },
-  { value: 'retired', label: 'Retired' },
-  { value: 'resigned', label: 'Resigned' },
-] as const
 
 // Sprint B.9 — 5 S4.1 IEMIS Staff fields. These shipped on the backend in
 // April 2026 (Sprint 4 S4.1 — emisStaffId 16-digit format, S4.6 validator)
@@ -99,6 +77,8 @@ export function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
   const methods = useForm<UpdateStaffDto>({
     resolver: zodResolver(updateStaffSchema),
   })
+  /** Fields the server refused to change (STAFF_FIELD_NOT_EDITABLE), each with where it is changed. */
+  const [lockedFields, setLockedFields] = useState<string[]>([])
 
   const {
     register,
@@ -111,14 +91,13 @@ export function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
   // Reset form when staff changes or modal opens
   useEffect(() => {
     if (open && staff) {
+      setLockedFields([])
       reset({
         firstName: staff.firstName,
         lastSurname: staff.lastSurname,
         phone: staff.phone || '',
-        role: staff.role,
-        departmentId: staff.departmentId || '',
+        departmentId: staff.departmentId || undefined,
         title: staff.title || '',
-        employmentStatus: staff.employmentStatus,
         // Sprint B.9 — IEMIS Staff fields (S4.1 backend, never wired to UI)
         emisStaffId: (staff as any).emisStaffId || '',
         nationality: (staff as any).nationality || '',
@@ -153,6 +132,12 @@ export function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
       if (isVersionConflict(error)) {
         void onVersionConflict(queryClient, [['staff']], t('common:conflict.reloaded'))
         onClose()
+        return
+      }
+      const { code, payload } = readApiError(error)
+      if (code === 'STAFF_FIELD_NOT_EDITABLE') {
+        const fields = Array.isArray(payload.fields) ? payload.fields : []
+        setLockedFields(fields.map((f) => (f && typeof f === 'object' ? String((f as { field?: unknown }).field ?? '') : '')).filter(Boolean))
         return
       }
       const parsed = parseApiError(error)
@@ -193,6 +178,16 @@ export function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
     >
       <FormProvider {...methods}>
         <form onSubmit={onSubmit} className="space-y-4">
+          {lockedFields.length > 0 && (
+            <InlineAlert variant="warning" title={t('editStaff.notEditable')}>
+              <ul className="list-disc pl-4">
+                {lockedFields.map((field) => (
+                  <li key={field}>{t(`editStaff.lockedField.${field}`, { defaultValue: field })}</li>
+                ))}
+              </ul>
+            </InlineAlert>
+          )}
+
           {/* Email (read-only) */}
           <div>
             <label className="block text-sm font-medium text-text-primary mb-1.5">
@@ -234,23 +229,14 @@ export function EditStaffModal({ open, onClose, staff }: EditStaffModalProps) {
             />
           </div>
 
-          {/* Role & Employment Status */}
+          {/* Role & Employment Status: changed elsewhere, so a change runs its effects */}
           <div className="grid grid-cols-2 gap-4">
-            <SelectField
-              name="role"
-              label={t('fields.role')}
-              options={ROLE_OPTIONS.map((o) => ({ value: o.value, label: t(`roles.${o.value.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`, { defaultValue: o.label }) }))}
-              disabled={isSubmitting}
-            />
-            <SelectField
-              name="employmentStatus"
-              label={t('filters.employmentStatus')}
-              options={EMPLOYMENT_STATUS_OPTIONS.map((o) => ({
-                value: o.value,
-                label: t(`employmentStatus.${optionValueToI18nKey(o.value)}`, { defaultValue: o.label }),
-              }))}
-              disabled={isSubmitting}
-            />
+            <Field label={t('fields.role')} optionalText={null} readOnly lockedReason={t('editStaff.locked.role')}>
+              <Input value={roleLabel(t, staff.role)} readOnly />
+            </Field>
+            <Field label={t('filters.employmentStatus')} optionalText={null} readOnly lockedReason={t('editStaff.locked.employmentStatus')}>
+              <Input value={statusLabel(t, staff.employmentStatus)} readOnly />
+            </Field>
           </div>
 
           {/* Department & Title */}

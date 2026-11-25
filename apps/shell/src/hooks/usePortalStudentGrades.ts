@@ -14,6 +14,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
+import { usePortalRequest } from '../lib/portal-role'
 import type { StudentGradesResponseDto } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -50,6 +51,7 @@ export function usePortalStudentGrades(
   schoolId: string,
   options?: UsePortalStudentGradesOptions
 ) {
+  const request = usePortalRequest()
   return useQuery({
     queryKey: portalGradeKeys.detail(studentId),
     queryFn: () =>
@@ -59,7 +61,8 @@ export function usePortalStudentGrades(
           schoolId,
           ...(options?.academicYearId && { academicYearId: options.academicYearId }),
           ...(options?.termId && { termId: options.termId }),
-        }
+        },
+        request
       ),
     enabled: !!studentId && !!schoolId,
     staleTime: 5 * 60 * 1000, // 5 minutes — grades don't change frequently

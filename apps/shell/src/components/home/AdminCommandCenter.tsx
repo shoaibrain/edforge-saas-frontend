@@ -26,7 +26,10 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { useCurrency } from '@edforge/types/use-currency'
+import { isRefusal } from '@edforge/api-client/errors'
+import { ATTENDANCE_TARGET } from '@edforge/config/attendance'
+import { useStudentAccountSummary } from '@edforge/finance-services'
+import { academicYearLabel, localDigits } from '@edforge/date-utils'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { useGettingStarted } from '../../hooks/useGettingStarted'
 import { GettingStartedGuide } from './GettingStartedGuide'
@@ -42,10 +45,12 @@ import {
   useHomeAttendanceTrend,
   useFinanceSummary,
   useSectionAttendanceItems,
+  useTodayAttendance,
   useRecentActivityItems,
   useOnlineStatus,
   useDayChangeDetection,
-  ATTENDANCE_THRESHOLD,
+  formatRate,
+  useShortMoney,
   type HomeAlert,
 } from '../../hooks/useHomeData'
 import { useHomeStore } from '../../stores/home.store'
@@ -75,11 +80,13 @@ interface AdminCommandCenterProps {
 }
 
 export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
-  const { t } = useTranslation('dashboard')
+  const { t, i18n } = useTranslation('dashboard')
+  const language = i18n.language
+  const count = (n: number) => localDigits(n.toLocaleString('en-US'), language)
   const navigate = useNavigate()
   const settings = useSettings()
   const { availableSchools } = useShell()
-  const { formatShort } = useCurrency(settings)
+  const formatShort = useShortMoney()
   const setActiveAcademicYear = useHomeStore((s) => s.setActiveAcademicYear)
   const gettingStarted = useGettingStarted()
 
@@ -90,15 +97,24 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   useDayChangeDetection()
 
   // ── Data fetching (parallel) ────────────────────────────────────────────
-  const { data: academicYear } = useHomeAcademicYear(schoolId)
+  const { data: academicYear, error: yearError } = useHomeAcademicYear(schoolId)
   const academicYearId = academicYear?.yearId
+  const noYear = academicYear === null
+  // A role the server refuses school-year reads has no academic figures at all.
+  const yearRefused = isRefusal(yearError)
 
   const snapshot = useAcademicsSnapshot(schoolId, academicYearId)
+  const today = useTodayAttendance(schoolId, academicYearId)
   // Finance is staff-only: a role without billing:view neither sees nor fetches it.
   const canViewBilling = usePermission('view', 'billing', schoolId ?? undefined)
   const { data: financeSummary, isLoading: financeLoading, isError: financeError, refetch: financeRefetch } =
     useFinanceSummary(canViewBilling ? schoolId : null)
-  const trend = useHomeAttendanceTrend(schoolId, !!schoolId)
+  // The same figure and source as Finance's "Owed now": every account's balance, previous dues included.
+  const owed = useStudentAccountSummary(canViewBilling && schoolId ? schoolId : '')
+  const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
+  const trend = useHomeAttendanceTrend(schoolId, !!schoolId && canViewAttendance)
+  const showTrend = canViewAttendance && !trend.isRefused
+  const showClassroomAttendance = canViewAttendance && !yearRefused && today.status !== 'refused'
 
   // Alerts (deferred until snapshot + finance load)
   const coreLoaded = !snapshot.isLoading
@@ -108,7 +124,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     financeSummary
       ? { overdue: financeSummary.overdue, collectionRate: financeSummary.collectionRate }
       : undefined,
-    snapshot.todayAttendanceRate,
+    today.rate,
     trend.summary?.avg ?? null,
     coreLoaded,
   )
@@ -123,62 +139,69 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
   }, [academicYear, setActiveAcademicYear])
 
   // ── KPI band (calm by default; attention only via state) ────────────────
-  const rate = snapshot.todayAttendanceRate
+  const rate = today.rate
   const attendanceState: StatBandState =
     rate == null ? 'normal' : rate >= 90 ? 'good' : rate >= 75 ? 'warn' : 'critical'
+  const yearLabel = localDigits(academicYearLabel(academicYear, settings?.calendarSystem), language)
+  const failed = t('homeV2.kpi.loadFailed')
+  const noYearSub = t('homeV2.kpi.noYear')
+  const notForRole = t('homeV2.kpi.notForRole')
 
-  const financeMetric: StatMetric =
-    financeSummary && financeSummary.overdue > 0
-      ? {
-          label: t('homeV2.kpi.outstandingFees'),
-          value: formatShort(financeSummary.outstanding),
-          iconSignature: 'fees',
-          state: 'warn',
-          pill: { tone: 'warn', text: t('homeV2.kpi.overdue', { amount: formatShort(financeSummary.overdue) }) },
-          sub: t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) }),
-        }
-      : {
-          label: t('homeV2.kpi.outstandingFees'),
-          value: financeSummary ? formatShort(financeSummary.outstanding) : '—',
-          iconSignature: 'fees',
-          state: 'normal',
-          sub: financeSummary
-            ? t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) })
-            : undefined,
-        }
+  const attendanceBase = { label: t('homeV2.kpi.todaysAttendance'), iconSignature: 'metric_attendance', state: 'normal' } as const
+  const attendanceMetric: StatMetric = yearRefused || today.status === 'refused'
+    ? { ...attendanceBase, value: '—', sub: notForRole }
+    : noYear
+    ? { ...attendanceBase, value: '—', sub: noYearSub }
+    : today.status === 'no_school'
+      ? { ...attendanceBase, value: t('homeV2.kpi.noSchool'), sub: t('homeV2.kpi.noSchoolCaption') }
+      : rate != null
+        ? {
+            ...attendanceBase,
+            value: `${formatRate(rate, language)}%`,
+            state: attendanceState,
+            meter: { pct: rate, target: ATTENDANCE_TARGET },
+            sub: today.total > 0 ? t('homeV2.kpi.takenIn', { count: today.total, taken: count(today.taken), total: count(today.total) }) : undefined,
+          }
+        : today.status === 'ready' && today.total > 0
+          ? { ...attendanceBase, value: t('homeV2.kpi.takenOf', { taken: count(today.taken), total: count(today.total) }), sub: t('homeV2.kpi.takenSoFar') }
+          : {
+              ...attendanceBase,
+              value: '—',
+              sub: today.status === 'failed' ? failed : today.status === 'ready' ? t('homeV2.kpi.noClassroomsToday') : undefined,
+            }
+
+  const owedMetric: StatMetric = {
+    label: t('homeV2.kpi.owedNow'),
+    value: owed.data && !owed.data.truncated ? formatShort(owed.data.totalOutstanding) : '—',
+    iconSignature: 'fees',
+    state: 'normal',
+    sub: owed.data
+      ? owed.data.truncated
+        ? t('homeV2.kpi.owedPartial')
+        : t('homeV2.kpi.owedOn', { count: owed.data.accountsWithBalance, accounts: count(owed.data.accountsWithBalance), total: count(owed.data.totalAccounts) })
+      : owed.isError
+        ? failed
+        : undefined,
+  }
 
   const metrics: StatMetric[] = [
     {
-      label: t('homeV2.kpi.studentsEnrolled'),
-      value: snapshot.totalEnrolled != null ? snapshot.totalEnrolled.toLocaleString() : '—',
+      label: t('homeV2.kpi.enrolledThisYear'),
+      value: snapshot.totalEnrolled != null ? count(snapshot.totalEnrolled) : '—',
       iconSignature: 'students',
       state: 'normal',
       primary: true,
-      sub: t('homeV2.kpi.thisAcademicYear'),
+      sub: yearRefused || snapshot.enrolledRefused ? notForRole : noYear ? noYearSub : snapshot.enrolledFailed ? failed : yearLabel ? t('homeV2.kpi.enrolledCaption', { year: yearLabel }) : undefined,
     },
     {
-      label: t('homeV2.kpi.activeSections'),
-      value: snapshot.activeSections != null ? String(snapshot.activeSections) : '—',
+      label: t('homeV2.kpi.activeClassrooms'),
+      value: snapshot.activeSections != null ? count(snapshot.activeSections) : '—',
       iconSignature: 'sections',
       state: 'normal',
-      sub: t('homeV2.kpi.activeClasses'),
+      sub: yearRefused || snapshot.sectionsRefused ? notForRole : noYear ? noYearSub : snapshot.sectionsFailed ? failed : academicYear ? t('homeV2.kpi.activeClassroomsCaption') : undefined,
     },
-    rate != null
-      ? {
-          label: t('homeV2.kpi.todaysAttendance'),
-          value: `${rate.toFixed(1)}%`,
-          iconSignature: 'metric_attendance',
-          state: attendanceState,
-          meter: { pct: rate, target: ATTENDANCE_THRESHOLD },
-          sub: trend.summary ? t('homeV2.kpi.dayAvg', { avg: trend.summary.avg.toFixed(0) }) : undefined,
-        }
-      : {
-          label: t('homeV2.kpi.todaysAttendance'),
-          value: '—',
-          iconSignature: 'metric_attendance',
-          state: 'normal',
-        },
-    ...(canViewBilling ? [financeMetric] : []),
+    attendanceMetric,
+    ...(canViewBilling ? [owedMetric] : []),
   ]
 
   // ── ⑧ Attention Corner signals (replaces the AlertLane stack). Home has no
@@ -197,7 +220,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
     description: a.description,
     fix: {
       label: a.module === 'finance' ? t('homeV2.alerts.reviewBilling') : t('homeV2.alerts.viewStudents'),
-      onAction: () => navigate({ to: a.href as never }),
+      onAction: () => void navigate({ href: a.href }),
     },
   }))
 
@@ -285,7 +308,7 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               }}
             >
               <div className="flex items-center">
-                <AttentionCornerPill data-testid="attention-pill" />
+                <AttentionCornerPill data-testid="attention-pill" byDomain formatCount={count} />
               </div>
               <AttentionCornerShade className="pt-3" />
             </AttentionCorner>
@@ -304,29 +327,31 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
       <SectionErrorBoundary fallbackMessage={t('homeV2.errors.unableToLoadInsights')}>
         <motion.div variants={sectionVariants} transition={{ duration: 0.2 }}>
           <WidgetGrid>
-            <WidgetCard
-              title={t('homeV2.trend.attendanceTrend')}
-              iconSignature="attendance"
-              subtitle={t('homeV2.trend.rollingAverage')}
-              span={canViewBilling ? 8 : 12}
-              footer={<AttendanceTrendFooter />}
-            >
-              <AttendanceTrendCard
-                chartData={trend.chartData}
-                summary={trend.summary}
-                isLoading={trend.isLoading}
-                bare
-              />
-            </WidgetCard>
+            {showTrend && (
+              <WidgetCard
+                title={t('homeV2.trend.attendanceTrend')}
+                iconSignature="attendance"
+                subtitle={t('homeV2.trend.rollingAverage')}
+                span={canViewBilling ? 8 : 12}
+                footer={<AttendanceTrendFooter />}
+              >
+                <AttendanceTrendCard
+                  chartData={trend.chartData}
+                  summary={trend.summary}
+                  isLoading={trend.isLoading}
+                  bare
+                />
+              </WidgetCard>
+            )}
 
             {canViewBilling && (
               <WidgetCard
                 title={t('homeV2.finance.financialOverview')}
                 iconSignature="fees"
-                span={4}
+                span={showTrend ? 4 : 6}
                 metric={
                   financeSummary && !financeLoading && !financeError
-                    ? t('homeV2.kpi.collected', { rate: financeSummary.collectionRate.toFixed(1) })
+                    ? t('homeV2.kpi.collected', { rate: formatRate(financeSummary.collectionRate, language) })
                     : undefined
                 }
                 footer={<FinanceSummaryFooter />}
@@ -346,30 +371,28 @@ export function AdminCommandCenter({ schoolId }: AdminCommandCenterProps) {
               </WidgetCard>
             )}
 
-            <WidgetCard
-              title={t('homeV2.attendance.classroomAttendance')}
-              iconSignature="sections"
-              span={canViewBilling ? 8 : 12}
-              metric={
-                snapshot.todayAttendanceRate != null
-                  ? `${snapshot.todayAttendanceRate.toFixed(1)}% today`
-                  : undefined
-              }
-            >
-              <AttendanceBySectionCard
-                sections={sectionAttendance.sections}
-                todayRate={snapshot.todayAttendanceRate}
-                isLoading={sectionAttendance.isLoading}
-                academicYearId={academicYearId}
-                bare
-              />
-            </WidgetCard>
+            {showClassroomAttendance && (
+              <WidgetCard
+                title={t('homeV2.attendance.classroomAttendance')}
+                iconSignature="sections"
+                span={canViewBilling ? 8 : 12}
+                metric={rate != null ? t('homeV2.attendance.todayRate', { rate: formatRate(rate, language) }) : undefined}
+              >
+                <AttendanceBySectionCard
+                  sections={sectionAttendance.sections}
+                  todayRate={rate}
+                  isLoading={sectionAttendance.isLoading}
+                  academicYearId={academicYearId}
+                  bare
+                />
+              </WidgetCard>
+            )}
 
             {canViewBilling && (
               <WidgetCard
                 title={t('homeV2.activity.recentActivity')}
                 iconSignature="overview"
-                span={4}
+                span={showClassroomAttendance ? 4 : 6}
                 link={{ label: t('homeV2.activity.viewAll'), href: '/finance/billing' }}
               >
                 <RecentActivityFeed items={activityFeed.items} isLoading={activityFeed.isLoading} bare />

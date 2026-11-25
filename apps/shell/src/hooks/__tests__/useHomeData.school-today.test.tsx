@@ -7,6 +7,7 @@ const service = vi.hoisted(() => ({
   getAcademicsOverview: vi.fn(async () => ({})),
   getAttendanceOverview: vi.fn(async () => ({ sections: [] })),
   getTeacherSections: vi.fn(async () => ({ items: [] })),
+  getYearClassrooms: vi.fn(async () => []),
 }))
 vi.mock('../../services/home.service', () => service)
 vi.mock('../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'Asia/Kathmandu' }) }))

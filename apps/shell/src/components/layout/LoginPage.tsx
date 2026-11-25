@@ -7,21 +7,31 @@
  * and signing in the stem. See docs/design-system/prototypes/sign-in.html.
  *
  * Flows: sign in → /home; NEW_PASSWORD_REQUIRED → set a new password (Cognito
- * policy shown as rule chips) → /home; Cognito errors map to friendly copy.
+ * policy shown as rule chips) → /home; a TOTP second step asks for the
+ * authenticator code; Cognito errors map to friendly copy.
  *
  * Fields use @edforge/forms (React Hook Form + Zod). Email validation is the
  * shared `isValidEmail` from @edforge/auth, so `a@b` or `name@school` is
  * caught here instead of surfacing as "Incorrect email or password".
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useReducedMotion } from 'framer-motion'
 import { AlertCircle } from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@edforge/ui'
+import { Field, Input } from '@edforge/ui/forms'
 import { FormProvider, TextField, useForm, useWatch, zodResolver } from '@edforge/forms'
-import { completeNewPassword, isValidEmail, normalizeEmail, SESSION_REVOKED_REASON, signInDirect } from '@edforge/auth'
+import {
+  completeNewPassword,
+  confirmTotpCode,
+  isValidEmail,
+  mfaCodeErrorOf,
+  normalizeEmail,
+  SESSION_REVOKED_REASON,
+  signInDirect,
+} from '@edforge/auth'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { useAuthStore } from '../../stores/auth.store'
@@ -32,7 +42,12 @@ import { BusyLabel, PasswordToggle } from '../auth/AuthControls'
 import { CrayonLogo } from '../auth/sign-in/CrayonLogo'
 import type { CrayonMode } from '../auth/sign-in/crayonLogoEngine'
 
-type View = 'signin' | 'new-password' | 'done'
+type View = 'signin' | 'new-password' | 'totp' | 'done'
+
+interface SignInStepResult {
+  isSignedIn: boolean
+  nextStep?: { signInStep: string }
+}
 
 interface SignInValues {
   email: string
@@ -58,6 +73,8 @@ export function LoginPage() {
   const [shakeSignal, setShakeSignal] = useState(0)
   const [showPassword, setShowPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
+  const [totpCode, setTotpCode] = useState('')
+  const totpInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('reason') === SESSION_REVOKED_REASON) {
@@ -141,6 +158,40 @@ export function LoginPage() {
     }
   }, [fail, navigate, t])
 
+  const backToSignIn = useCallback(() => {
+    setView('signin')
+    setError(null)
+    setShowNewPassword(false)
+    setTotpCode('')
+    newPasswordForm.reset()
+    signInForm.setValue('password', '')
+  }, [newPasswordForm, signInForm])
+
+  /** Every sign-in call ends here: signed in, or the next step Cognito asks for. */
+  const continueSignIn = useCallback(
+    async (result: SignInStepResult) => {
+      if (result.isSignedIn) {
+        await finishSignIn()
+        return
+      }
+      setSubmitting(false)
+      const step = result.nextStep?.signInStep
+      if (step === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') {
+        setError(null)
+        setView('new-password')
+      } else if (step === 'CONFIRM_SIGN_IN_WITH_TOTP_CODE') {
+        setError(null)
+        setTotpCode('')
+        setView('totp')
+      } else {
+        // The pool offers TOTP as an optional second step only, so a setup step or another factor means its settings changed.
+        backToSignIn()
+        fail(step === 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP' ? t('twoStep.setupAtSignIn') : t('twoStep.unsupportedStep'))
+      }
+    },
+    [backToSignIn, fail, finishSignIn, t],
+  )
+
   const handleSignIn = signInForm.handleSubmit(async ({ email, password }) => {
     setError(null)
     setSubmitting(true)
@@ -148,15 +199,7 @@ export function LoginPage() {
     sessionStorage.removeItem('edforge-session-invalidated')
 
     try {
-      const result = await signInDirect(normalizeEmail(email), password)
-      if (result.isSignedIn) {
-        await finishSignIn()
-      } else if (result.nextStep?.signInStep === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') {
-        setSubmitting(false)
-        setView('new-password')
-      } else {
-        fail(t('authFailed', 'Authentication failed'))
-      }
+      await continueSignIn(await signInDirect(normalizeEmail(email), password))
     } catch (err) {
       if (isCognitoError(err, 'UserAlreadyAuthenticatedException')) {
         await finishSignIn()
@@ -172,9 +215,7 @@ export function LoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      const result = await completeNewPassword(newPassword)
-      if (result.isSignedIn) await finishSignIn()
-      else fail(t('authFailed', 'Authentication failed'))
+      await continueSignIn(await completeNewPassword(newPassword))
     } catch (err) {
       fail(
         isCognitoError(err, 'InvalidPasswordException')
@@ -184,12 +225,24 @@ export function LoginPage() {
     }
   })
 
-  const backToSignIn = () => {
-    setView('signin')
+  const handleTotpCode = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (totpCode.length !== 6 || submitting) return
     setError(null)
-    setShowNewPassword(false)
-    newPasswordForm.reset()
-    signInForm.setValue('password', '')
+    setSubmitting(true)
+    try {
+      await continueSignIn(await confirmTotpCode(totpCode))
+    } catch (err) {
+      const kind = mfaCodeErrorOf(err)
+      if (kind === 'signInExpired') {
+        backToSignIn()
+        fail(t('twoStep.signInExpired'))
+        return
+      }
+      setTotpCode('')
+      fail(kind ? t(`twoStep.${kind}`) : t('twoStep.failed'))
+      totpInput.current?.focus()
+    }
   }
 
   // ---------- crayon logo state ----------
@@ -208,7 +261,7 @@ export function LoginPage() {
   const captionKey =
     view === 'done' ? 'done'
       : submitting ? 'working'
-        : view === 'new-password' ? 'almost'
+        : view === 'new-password' || view === 'totp' ? 'almost'
           : error ? 'oops'
             : emailComplete && passwordEntered ? 'two'
               : emailComplete || passwordEntered ? 'one'
@@ -329,6 +382,46 @@ export function LoginPage() {
               </Button>
             </form>
           </FormProvider>
+          <p className="si-back">
+            <button type="button" className="si-link" onClick={backToSignIn}>
+              {t('backToSignIn', 'Back to sign in')}
+            </button>
+          </p>
+        </>
+      )}
+
+      {view === 'totp' && (
+        <>
+          <h1 className="si-heading">{t('twoStep.heading')}</h1>
+          <p className="si-lede">{t('twoStep.subheading')}</p>
+          {errorAlert}
+          <form className="si-form" onSubmit={handleTotpCode} noValidate>
+            <Field label={t('twoStep.code')} controlId="totpCode" helperText={t('twoStep.hint')} optionalText={null}>
+              <Input
+                ref={totpInput}
+                id="totpCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                autoFocus
+                disabled={submitting}
+                className="si-code min-h-12 rounded-xl"
+              />
+            </Field>
+            <Button
+              type="submit"
+              size="lg"
+              className="si-submit"
+              disabled={submitting || totpCode.length !== 6}
+              aria-busy={submitting || undefined}
+            >
+              {submitting ? <BusyLabel>{t('twoStep.verifying')}</BusyLabel> : t('twoStep.verify')}
+            </Button>
+          </form>
           <p className="si-back">
             <button type="button" className="si-link" onClick={backToSignIn}>
               {t('backToSignIn', 'Back to sign in')}

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { yearMonths, monthKey } from '../calendar'
 import {
   billedFor,
+  copyVerdicts,
   defaultPick,
   draftFor,
   dueDateOf,
@@ -119,18 +120,60 @@ describe('repeatedFees', () => {
     lineItems: [{ feeStructureId: fee, description: fee === 'adm' ? 'Admission Fee' : 'Tech', total: 20000 }],
   })
 
-  it('a once-ever fee on several invoices keeps the oldest and lists the rest', () => {
+  it('a once-ever fee on several invoices keeps the paid copy and lists the rest, oldest first', () => {
     const out = repeatedFees([inv('3', '2026-06-01', 'Second Term 2083', 'adm'), inv('1', '2026-04-20', 'First Term 2083', 'adm'), inv('2', '2026-05-01', 'First Term 2083', 'adm', 500)], new Set(['adm']))
     expect(out).toHaveLength(1)
-    expect(out[0]!.keep.id).toBe('1')
-    expect(out[0]!.extras.map((i) => i.id)).toEqual(['2', '3'])
+    expect(out[0]!.keep.id).toBe('2')
+    expect(out[0]!.extras.map((i) => i.id)).toEqual(['1', '3'])
     expect(out[0]!.extraAmount).toBe(40000)
-    expect(out[0]!.paidExtras).toBe(1)
+    expect(out[0]!.paidExtras).toBe(0)
+  })
+
+  it('with nothing paid keeps the oldest; with two paid keeps the older paid one and the other holds its payment', () => {
+    const none = repeatedFees([inv('3', '2026-06-01', 'Second Term 2083', 'adm'), inv('1', '2026-04-20', 'First Term 2083', 'adm')], new Set(['adm']))
+    expect(none[0]!.keep.id).toBe('1')
+    const two = repeatedFees([inv('3', '2026-06-01', 'Second Term 2083', 'adm', 100), inv('1', '2026-04-20', 'First Term 2083', 'adm'), inv('2', '2026-05-01', 'First Term 2083', 'adm', 500)], new Set(['adm']))
+    expect(two[0]!.keep.id).toBe('2')
+    expect(two[0]!.extras.map((i) => i.id)).toEqual(['1', '3'])
+    expect(two[0]!.paidExtras).toBe(1)
   })
 
   it('a term fee repeats only within the same period', () => {
     expect(repeatedFees([inv('1', '2026-04-20', 'First Term 2083', 'tech'), inv('2', '2026-08-20', 'Second Term 2083', 'tech')], new Set())).toEqual([])
     expect(repeatedFees([inv('1', '2026-04-20', 'First Term 2083', 'tech'), inv('2', '2026-04-21', 'first term 2083', 'tech')], new Set())).toHaveLength(1)
+  })
+
+  describe('copyVerdicts', () => {
+    const line = (fee: string, description: string) => ({ feeStructureId: fee, description, total: 20000 })
+    const copy = (id: string, issuedDate: string, o: Record<string, unknown> = {}) => ({ ...inv(id, issuedDate, 'First Term 2083', 'adm'), ...o })
+
+    it('a copy that only repeats fees, with nothing paid, can be cancelled', () => {
+      const repeats = repeatedFees([copy('1', '2026-04-20'), copy('2', '2026-05-01')], new Set(['adm']))
+      expect(copyVerdicts(repeats, false).get('2')).toEqual({ hold: undefined, otherFees: [] })
+    })
+
+    it('never offers a copy that holds a payment, whatever else it carries', () => {
+      const repeats = repeatedFees([copy('1', '2026-04-20', { amountPaid: 900 }), copy('2', '2026-05-01', { amountPaid: 300, status: 'partially_paid' })], new Set(['adm']))
+      expect(copyVerdicts(repeats, true).get('2')?.hold).toBe('paid')
+    })
+
+    it('keeps a copy that also bills a fee that is not a repeat, naming that fee', () => {
+      const repeats = repeatedFees([copy('1', '2026-04-20'), copy('2', '2026-08-20', { billingPeriod: 'Second Term 2083', lineItems: [line('adm', 'Admission Fee'), line('tui', 'Tuition')] })], new Set(['adm']))
+      expect(copyVerdicts(repeats, true).get('2')).toEqual({ hold: 'otherFees', otherFees: ['Tuition'] })
+    })
+
+    it('a copy repeating two fees with nothing else on it can be cancelled', () => {
+      const both = { lineItems: [line('adm', 'Admission Fee'), line('tui', 'Tuition')] }
+      const repeats = repeatedFees([copy('1', '2026-04-20', both), copy('2', '2026-05-01', both)], new Set(['adm']))
+      expect(repeats).toHaveLength(2)
+      expect(copyVerdicts(repeats, false).get('2')?.hold).toBeUndefined()
+    })
+
+    it('an overdue copy needs an approver', () => {
+      const repeats = repeatedFees([copy('1', '2026-04-20'), copy('2', '2026-05-01', { status: 'overdue' })], new Set(['adm']))
+      expect(copyVerdicts(repeats, false).get('2')?.hold).toBe('approver')
+      expect(copyVerdicts(repeats, true).get('2')?.hold).toBeUndefined()
+    })
   })
 
   it('finds the student draft for a label', () => {

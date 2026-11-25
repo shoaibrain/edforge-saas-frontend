@@ -29,6 +29,7 @@ import { getCapacityPercent } from '../../schemas/section.form'
 import { getCoverForSubjectArea } from '../../lib/classroom-covers'
 import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
+import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
 import { ConfirmationDialog } from '../../components/common/ConfirmationDialog'
 import { classroomTitle } from '../../lib/add-students'
@@ -186,6 +187,11 @@ export function ClassroomDetailPage() {
 
   const percent = getCapacityPercent(section.currentEnrollment, section.maxEnrollment)
   const courseCover = getCoverForSubjectArea(section.subjectArea ?? course?.subjectArea)
+  // Read-only here only while the flag is on; the server refuses writes once its own lock enforces.
+  const closed = canClose && section.status === 'closed'
+  // Closing and reopening need delete on scheduling. A close that stopped part-way is sent again to finish it.
+  const offerClose = canClose && schedPerms.delete && (!closed || section.currentEnrollment > 0)
+  const showClose = closing && offerClose
 
   return (
     <div className="min-h-full">
@@ -206,18 +212,18 @@ export function ClassroomDetailPage() {
           <div className="flex items-center justify-end mb-3">
             <div className="flex items-center gap-2">
               <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                section.isActive
+                section.isActive && !closed
                   ? 'bg-[rgb(var(--background-primary)/0.20)] text-[rgb(var(--action-primary-fg))]'
                   : 'bg-[rgb(var(--background-overlay)/0.20)] text-[rgb(var(--action-primary-fg))]/80'
               }`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${section.isActive ? 'bg-[rgb(var(--background-secondary))]' : 'bg-[rgb(var(--background-primary)/0.50)]'}`} />
-                {section.isActive ? t('status.active') : t('status.inactive')}
+                <div className={`w-1.5 h-1.5 rounded-full ${section.isActive && !closed ? 'bg-[rgb(var(--background-secondary))]' : 'bg-[rgb(var(--background-primary)/0.50)]'}`} />
+                {closed ? t('classrooms.closed.status') : section.isActive ? t('status.active') : t('status.inactive')}
               </div>
               {schedPerms.edit && (
                 <ClassroomActionsMenu
-                  onEdit={() => navigate({ to: `/classrooms/${sectionId}/edit` })}
+                  onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
                   onRosterPdf={() => navigate({ search: { tab: 'people', mode: 'roster' } as never })}
-                  onClose={canClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
+                  onClose={offerClose ? () => navigate({ search: { tab: activeTab, mode: 'close' } as never }) : undefined}
                   onDelete={schedPerms.delete ? () => setConfirmDelete(true) : undefined}
                   canDelete={section.currentEnrollment === 0}
                 />
@@ -256,8 +262,14 @@ export function ClassroomDetailPage() {
         </div>
       </div>
 
+      {closed && !showClose && (
+        <div className="px-4 sm:px-8 pt-4">
+          <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />
+        </div>
+      )}
+
       {/* Tabs — shared @edforge/ui primitive (house standard, accessible) */}
-      {!closing && (
+      {!showClose && (
         <div className="bg-surface-secondary/50">
           <div className="px-4 sm:px-8">
             <Tabs
@@ -280,12 +292,13 @@ export function ClassroomDetailPage() {
 
       )}
 
-      {closing ? (
+      {showClose ? (
         <div className="px-4 sm:px-8 py-6">
           <CloseClassroomPage
             section={section}
             schoolId={schoolId}
             onCancel={() => navigate({ search: { tab: activeTab } as never, replace: true })}
+            onClosed={() => navigate({ search: { tab: activeTab } as never, replace: true })}
             onDelete={schedPerms.delete && section.currentEnrollment === 0 ? () => setConfirmDelete(true) : undefined}
           />
         </div>
@@ -313,13 +326,13 @@ export function ClassroomDetailPage() {
 
               {activeTab === 'people' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.people')}>
-                  <PeopleTab section={section} />
+                  <PeopleTab section={section} closed={closed} />
                 </TabErrorBoundary>
               )}
 
               {activeTab === 'progress' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.progress')}>
-                  <ProgressTab section={section} />
+                  <ProgressTab section={section} closed={closed} />
                 </TabErrorBoundary>
               )}
             </motion.div>

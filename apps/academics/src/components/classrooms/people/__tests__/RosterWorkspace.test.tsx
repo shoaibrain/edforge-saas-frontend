@@ -1,17 +1,24 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { RosterWorkspace } from '../RosterWorkspace'
 
 const SCHOOL = '11111111-1111-1111-1111-111111111111'
-const backendPending = vi.fn()
+const apiGetRaw = vi.fn()
+const toastError = vi.fn()
+const saved: Array<{ name: string; type: string }> = []
 
 vi.mock('@edforge/config/school-context-channel', () => ({
   getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' } }),
 }))
-vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
+vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn() } }))
+vi.mock('../../../../lib/api', () => ({ api: { get: (...a: unknown[]) => apiGetRaw(...a) }, apiGet: vi.fn(), apiPost: vi.fn() }))
+vi.mock('../../../../lib/download', () => ({
+  saveFile: (blob: Blob, name: string) => saved.push({ name, type: blob.type }),
+}))
 vi.mock('../../../../hooks/useSections', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useSections')),
   useSectionRoster: () => ({
@@ -46,7 +53,12 @@ const section = {
 
 function renderRoster(selectedIds: string[] = []) {
   const onDone = vi.fn()
-  render(<RosterWorkspace section={section} schoolId={SCHOOL} selectedIds={selectedIds} onDone={onDone} />)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <RosterWorkspace section={section} schoolId={SCHOOL} selectedIds={selectedIds} onDone={onDone} />
+    </QueryClientProvider>,
+  )
   const preview = screen.getByRole('img', { name: 'Preview of the class list PDF, first page' })
   return { onDone, preview }
 }
@@ -54,7 +66,10 @@ function renderRoster(selectedIds: string[] = []) {
 const names = (preview: HTMLElement) => within(preview).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1].textContent)
 
 describe('RosterWorkspace', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    saved.length = 0
+  })
 
   it('previews the class list on the letterhead, with no phone numbers', () => {
     const { preview } = renderRoster()
@@ -70,7 +85,7 @@ describe('RosterWorkspace', () => {
     expect(screen.getByText(/^World-Around-US_class-list_2083-\d\d-\d\d\.pdf$/)).toBeInTheDocument()
   })
 
-  it('follows the column, date and student choices', async () => {
+  it('follows the column and student choices, and prints dates as the school does', async () => {
     const user = userEvent.setup()
     const { preview } = renderRoster(['s1', 's3'])
     expect(screen.getByRole('radio', { name: /Only the 2 selected/ })).toBeChecked()
@@ -79,10 +94,8 @@ describe('RosterWorkspace', () => {
     expect(names(preview)).toHaveLength(3)
     await user.click(screen.getByRole('checkbox', { name: 'Student ID' }))
     expect(within(preview).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['No.', 'Student', 'Grade'])
-    const printed = within(preview).getByText(/^Printed /)
-    expect(printed.textContent).toMatch(/2083/)
-    await user.click(screen.getByRole('checkbox', { name: 'Dates in Bikram Sambat, with AD beneath' }))
-    expect(within(preview).getByText(/^Printed /).textContent).not.toMatch(/2083/)
+    expect(within(preview).getByText(/^Printed /).textContent).toMatch(/2083/)
+    expect(screen.queryByRole('checkbox', { name: /Bikram Sambat/ })).toBeNull()
   })
 
   it('can only print the selected students when some are selected', () => {
@@ -92,12 +105,36 @@ describe('RosterWorkspace', () => {
     expect(screen.getByRole('radio', { name: /All 3/ })).toBeChecked()
   })
 
-  it('waits on the backend to download, and goes back to people', async () => {
+  it('downloads the server’s PDF with the chosen columns, order and students', async () => {
+    apiGetRaw.mockResolvedValue({ data: new Blob(['%PDF'], { type: 'application/pdf' }) })
     const user = userEvent.setup()
-    const { onDone } = renderRoster()
+    const { onDone } = renderRoster(['s1', 's3'])
+    await user.click(screen.getByRole('checkbox', { name: 'Grade' }))
     await user.click(screen.getByRole('button', { name: 'Download PDF' }))
-    expect(backendPending).toHaveBeenCalledWith('Roster PDF', ['GET /academics/sections/:id/roster.pdf'], { everyClick: true })
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(apiGetRaw).toHaveBeenCalledWith('/academics/sections/sec-1/roster.pdf', {
+      params: {
+        schoolId: SCHOOL,
+        include: 'studentId',
+        order: 'name',
+        students: 's3,s1',
+        printedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      },
+      responseType: 'blob',
+      headers: { Accept: 'application/pdf' },
+    })
+    expect(saved[0]).toEqual({ name: expect.stringMatching(/^World-Around-US_class-list_2083-\d\d-\d\d\.pdf$/), type: 'application/pdf' })
     await user.click(screen.getByRole('button', { name: 'Back to people' }))
     expect(onDone).toHaveBeenCalled()
+  })
+
+  it('says in plain words why the PDF could not be made (403 SECTION_OUT_OF_SCOPE)', async () => {
+    const body = new Blob([JSON.stringify({ statusCode: 403, code: 'SECTION_OUT_OF_SCOPE', message: 'You do not have access to this classroom' })])
+    apiGetRaw.mockRejectedValue({ message: 'Request failed', response: { status: 403, data: body } })
+    const user = userEvent.setup()
+    renderRoster()
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('You can print class lists only for the classrooms you teach or manage.'))
+    expect(saved).toHaveLength(0)
   })
 })

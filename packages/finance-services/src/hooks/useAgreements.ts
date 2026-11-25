@@ -26,6 +26,7 @@ import {
   getAgreements,
   getAgreement,
   getAgreementVersions,
+  getStudentAgreements,
   getStudentAgreementSummary,
   createAgreement,
   activateAgreement,
@@ -48,6 +49,9 @@ export const agreementKeys = {
     [...agreementKeys.all, 'detail', schoolId, agreementId] as const,
   versions: (schoolId: string, agreementId: string) =>
     [...agreementKeys.all, 'versions', schoolId, agreementId] as const,
+  /** Under `lists`, so every agreement mutation refreshes it. */
+  student: (schoolId: string, studentId: string, status?: AgreementStatus) =>
+    [...agreementKeys.lists(schoolId), 'student', studentId, status ?? 'all'] as const,
   studentSummary: (schoolId: string, studentId: string) =>
     [...agreementKeys.all, 'student-summary', schoolId, studentId] as const,
 }
@@ -101,6 +105,25 @@ export function useStudentAgreementSummary(schoolId: string, studentId: string) 
     queryFn: () => getStudentAgreementSummary(studentId, schoolId),
     enabled: !!schoolId && !!studentId,
     staleTime: 30 * 1000,
+  })
+}
+
+/** One student's agreements, every version; a refusal (no billing:manage, agreements off) is not retried. */
+export function useStudentAgreements(
+  schoolId: string,
+  studentId: string,
+  status?: AgreementStatus,
+  options: { enabled?: boolean } = {},
+) {
+  return useQuery<Agreement[]>({
+    queryKey: agreementKeys.student(schoolId, studentId, status),
+    queryFn: () => getStudentAgreements(studentId, schoolId, status),
+    enabled: (options.enabled ?? true) && !!schoolId && !!studentId,
+    staleTime: 30 * 1000,
+    retry: (count, error) => {
+      const status = (error as { response?: { status?: number } } | null)?.response?.status
+      return !(status !== undefined && status >= 400 && status < 500) && count < 2
+    },
   })
 }
 

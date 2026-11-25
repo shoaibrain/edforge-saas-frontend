@@ -8,6 +8,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
+import { usePortalRequest } from '../lib/portal-role'
 
 export const portalGradingPolicyKeys = {
   all: ['portal-grading-policies'] as const,
@@ -46,12 +47,14 @@ export interface GradingPolicy {
 }
 
 export function usePortalGradingPolicy(schoolId: string) {
+  const request = usePortalRequest()
   return useQuery({
     queryKey: portalGradingPolicyKeys.list(schoolId),
     queryFn: () =>
       apiGet<GradingPolicy[]>(
         `/academics/grading-policies`,
-        { schoolId }
+        { schoolId },
+        request
       ),
     enabled: !!schoolId,
     staleTime: 30 * 60 * 1000, // 30 minutes — policies rarely change

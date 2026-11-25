@@ -1,11 +1,12 @@
 /**
  * Words and colours the Curriculum tabs share: subject group styles, grade
- * chip labels, credit and "offered this year" text.
+ * chip labels, credit and "offered this year" text, framework names.
  */
 import type { LucideIcon } from 'lucide-react'
 import { BookOpen, FlaskConical, Globe2, HeartPulse, Landmark, Languages, Leaf, MapPin, Shapes, Sigma, Sparkles } from 'lucide-react'
 import type { CourseCheck, CourseFacts, FactGroup, Requirement, SubjectGroup } from '../../../lib/school/curriculum'
 import type { SubjectTone } from '../../../lib/school/subject'
+import type { ContentStandard } from '../../../types/wave1'
 import type { CourseUsage } from './useCurriculumData'
 
 export type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -42,7 +43,9 @@ export function creditText(facts: CourseFacts, t: Translate): string {
   return facts.credits === null ? t('school.curriculum.creditsUnset') : t('school.curriculum.credits', { count: facts.credits })
 }
 
-export function offeredText(usage: CourseUsage | undefined, t: Translate): string {
+/** `null`: this year's use isn't known (still loading, or it failed). */
+export function offeredText(usage: CourseUsage | undefined | null, t: Translate): string {
+  if (usage === null) return t('school.curriculum.usageUnknown')
   if (!usage) return t('school.curriculum.notOffered')
   return t('school.curriculum.offered', {
     classrooms: t('school.curriculum.classroomCount', { count: usage.classrooms }),
@@ -62,4 +65,8 @@ export function gradeName(code: string, t: Translate): string {
   if (/^\d+$/.test(key)) return t('school.grade.one', { grade: String(Number(key)) })
   const name = t(`school.curriculum.gradeName.${key}`)
   return name === `school.curriculum.gradeName.${key}` ? code : name
+}
+
+export function frameworkLabel(f: Pick<ContentStandard, 'title' | 'version'>, t: Translate): string {
+  return t('school.curriculum.standards.frameworkName', { title: f.title, version: f.version })
 }

@@ -4,6 +4,7 @@
  * grade levels and subjects, teacher names, today's attendance per classroom,
  * and each open classroom's marks for the current term. The roster, grade and
  * attendance reads share their cache keys with the classroom page.
+ * Pre-primary classrooms show marks without pass, fail or letters.
  *
  * Today's state comes from each classroom's own attendance records, not the
  * attendance overview: the overview counts a student's school-day record from
@@ -26,6 +27,7 @@ import { classroomToday } from '../../../lib/school/attendance'
 import { classroomMarks, finalizeWindowOpen } from '../../../lib/school/marks'
 import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school/policy'
 import type { ClassroomRow } from '../../../lib/school/classrooms'
+import type { SectionWave1 } from '../../../types/wave1'
 import type { ProgressGrade, ProgressRosterEntry } from '../../../lib/progress'
 import { schoolToday } from '@edforge/date-utils'
 
@@ -162,6 +164,7 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
   })
   const windowOpen = finalizeWindowOpen(term, today)
 
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
   const rows = useMemo<ClassroomRow[]>(() => {
     const at = new Map(openIds.map((id, i) => [id, i]))
     return sections.map((s) => {
@@ -179,8 +182,10 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
       const onRoster = roster ? new Set((roster.students ?? []).map((x) => x.studentId)) : null
       const recorded = new Set((records ?? []).map((r) => r.studentId).filter((id) => !onRoster || onRoster.has(id))).size
       const total = onRoster ? onRoster.size : s.currentEnrollment
+      const meetings = (s as SectionWave1).meetings ?? []
+      const meetsToday = meetings.length === 0 || meetings.some((m) => m.dayOfWeek === weekday)
       const todayState =
-        todayKind === 'school' ? classroomToday({ studentCount: total, recordedCount: recorded }) : { state: 'off' as const, recorded: 0, total }
+        todayKind === 'school' ? classroomToday({ studentCount: total, recordedCount: recorded }, meetsToday) : { state: 'off' as const, recorded: 0, total }
       return {
         id: s.sectionId,
         title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
@@ -200,9 +205,10 @@ export function useClassroomsData(schoolId: string, yearParam: string | undefine
         today: todayState,
         marks,
         prePrimary,
+        hasMeetings: meetings.length > 0,
       }
     })
-  }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, staffById])
+  }, [sections, openIds, courseById, rosters, grades, todayRecords, pass, weightedCategoryIds, windowOpen, todayKind, weekday, staffById])
 
   const rosterMap = useMemo(() => {
     const map = new Map<string, readonly RosterStudent[]>()

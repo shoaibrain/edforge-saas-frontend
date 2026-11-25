@@ -1,0 +1,352 @@
+/**
+ * Staff lifecycle dialogs, mocked at the apiGet/apiPatch/apiPost/apiDelete
+ * boundary with the real error envelope: the status change previews the
+ * server's plan before it applies or schedules, giving a login creates or
+ * links an account, and archiving ends a running employment only when asked.
+ */
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { render, screen, within, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { initI18n } from '@edforge/i18n'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import type { StaffResponseDto } from '@aibrains/shared-types'
+
+vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+
+import { toast } from 'sonner'
+import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api'
+import { EmploymentStatusDialog } from '../EmploymentStatusDialog'
+import { GiveLoginDialog } from '../GiveLoginDialog'
+import { ArchiveStaffDialog } from '../ArchiveStaffDialog'
+
+const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
+const TZ = 'Asia/Kathmandu'
+const TODAY = schoolToday(TZ)
+const UTC_TODAY = new Date().toISOString().slice(0, 10)
+const LATER = '2026-12-15'
+const when = (day: string) => formatSchoolDate(day, 'medium', { calendar: 'bikram_sambat', timeZone: TZ, language: 'en', secondary: true })
+
+const STAFF = {
+  staffId: 'staff-1',
+  firstName: 'Asha',
+  lastSurname: 'Rai',
+  email: 'asha@school.example',
+  role: 'teacher',
+  employmentStatus: 'active',
+} as StaffResponseDto
+
+const EFFECTS = [
+  { kind: 'end_assignment', schoolId: 'school-hill', role: 'teacher', endDate: TODAY },
+  { kind: 'remove_staff_grant', schoolId: 'school-hill', role: 'Teacher' },
+  { kind: 'keep_grant', schoolId: 'school-hill', role: 'Parent', source: 'guardian' },
+  { kind: 'end_sessions' },
+  { kind: 'disable_login', deferred: true },
+]
+
+const plan = (extra: Record<string, unknown> = {}) => ({ staffId: 'staff-1', from: 'active', to: 'resigned', effectiveDate: TODAY, scheduled: false, effects: EFFECTS, ...extra })
+
+function refused(status: number, code: string, path: string, extra: Record<string, unknown> = {}) {
+  return Object.assign(new Error(`Request failed with status code ${status}`), {
+    response: {
+      status,
+      data: { statusCode: status, errorCode: status === 400 ? 'BAD_REQUEST' : 'CONFLICT', code, message: 'refused', timestamp: '2026-11-24T06:00:00.000Z', requestId: 'req-test', path, ...extra },
+    },
+  })
+}
+
+function wrap(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+const isDryRun = (args: unknown[]) => (args[2] as { params?: { dryRun?: string } } | undefined)?.params?.dryRun === 'true'
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: TZ, calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
+  mock(apiGet).mockImplementation(async (url: string) => {
+    if (url === '/schools') return { items: [{ schoolId: 'school-hill', name: 'Hillside School', schoolCode: 'HS' }] }
+    return {}
+  })
+})
+
+afterEach(() => resetSchoolContext())
+
+async function choose(user: ReturnType<typeof userEvent.setup>, status: string) {
+  const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
+  await user.click(within(dialog).getByRole('button', { name: /New status/ }))
+  await user.click(screen.getByRole('option', { name: status }))
+  await user.click(within(dialog).getByRole('button', { name: 'See what happens' }))
+  return dialog
+}
+
+describe('EmploymentStatusDialog', () => {
+  it('previews the plan with ?dryRun=true, needs a confirm to take access, then applies now', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => (isDryRun(args) ? { outcome: 'planned', plan: plan() } : { ...STAFF, employmentStatus: 'resigned' }))
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={onClose} />)
+
+    const dialog = await choose(user, 'Resigned')
+    expect(apiPatch).toHaveBeenCalledWith('/staff/staff-1/employment-status', { employmentStatus: 'resigned', effectiveDate: TODAY }, { params: { dryRun: 'true' } })
+
+    const lines = within(await within(dialog).findByRole('list', { name: 'What happens' })).getAllByRole('listitem')
+    expect(lines.map((li) => li.textContent)).toEqual([
+      `Teacher at Hillside School ends on ${when(TODAY)}`,
+      'Loses Teacher access at Hillside School',
+      "Keeps Parent access at Hillside SchoolIt isn't part of the job, so it stays.",
+      'Signed out on every device',
+      "Sign-in is turned offHeld back for now: this workspace doesn't change accounts from staff status yet.",
+    ])
+    expect(lines.map((li) => li.getAttribute('data-tone'))).toEqual(['red', 'red', 'teal', 'red', 'muted'])
+    expect(within(dialog).getByText(`Active → Resigned, from ${when(TODAY)}`)).toBeInTheDocument()
+
+    const apply = within(dialog).getByRole('button', { name: 'Apply now' })
+    expect(apply).toBeDisabled()
+    await user.click(within(dialog).getByLabelText('I understand Asha loses this access now.'))
+    await user.click(apply)
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asha Rai is now Resigned.'))
+    expect(mock(apiPatch).mock.calls.at(-1)).toEqual(['/staff/staff-1/employment-status', { employmentStatus: 'resigned', effectiveDate: TODAY }])
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('schedules a change the plan dates later, with the date on the button and a gold note', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => {
+      const scheduled = plan({ effectiveDate: LATER, scheduled: true, effects: [{ kind: 'end_sessions' }] })
+      return isDryRun(args) ? { outcome: 'planned', plan: scheduled } : { outcome: 'scheduled', plan: scheduled, scheduledId: 'lifecycle-staff-1' }
+    })
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'Resigned')
+    expect(await within(dialog).findByText(`Nothing changes until ${when(LATER)}. The change runs that day by itself.`)).toBeInTheDocument()
+    // The date asked for is already today (the server's day can lag the school's), so there is no "today instead".
+    expect(within(dialog).queryByRole('button', { name: 'Apply today instead' })).not.toBeInTheDocument()
+    await user.click(within(dialog).getByLabelText(`I understand Asha loses this access on ${when(LATER)}, without another check.`))
+    await user.click(within(dialog).getByRole('button', { name: `Schedule for ${when(LATER)}` }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(`Scheduled: Asha Rai becomes Resigned on ${when(LATER)}.`))
+    expect(mock(apiPatch).mock.calls.at(-1)).toEqual(['/staff/staff-1/employment-status', { employmentStatus: 'resigned', effectiveDate: LATER }])
+  })
+
+  it('a change the server plans for the school\'s today explains that its day has not turned yet', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ scheduled: true, effects: [{ kind: 'end_sessions' }] }) })
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'Resigned')
+    expect(await within(dialog).findByText("The server's day hasn't turned yet; this will run in a few hours. Pick yesterday to apply now.")).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Nothing changes until/)).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: `Schedule for ${when(TODAY)}` })).toBeInTheDocument()
+  })
+
+  it('closes the status list on choosing, so a click on the date field cannot pick another status', async () => {
+    const user = userEvent.setup()
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
+    const statusField = within(dialog).getByRole('button', { name: /New status/ })
+
+    await user.click(statusField)
+    await user.click(screen.getByRole('option', { name: 'On Leave' }))
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    await user.click(within(dialog).getByLabelText(/From/))
+    expect(statusField).toHaveTextContent('On Leave')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+  })
+
+  it('a cleared date asks for the day it starts instead of doing nothing', async () => {
+    const user = userEvent.setup()
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })
+
+    await user.click(within(dialog).getByRole('button', { name: /New status/ }))
+    await user.click(screen.getByRole('option', { name: 'Resigned' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Clear date' }))
+    await user.click(within(dialog).getByRole('button', { name: 'See what happens' }))
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Pick the day it starts')
+    expect(apiPatch).not.toHaveBeenCalled()
+    expect(within(dialog).getByRole('button', { name: 'See what happens' })).toBeInTheDocument()
+  })
+
+  it('Back from the preview writes nothing', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan() })
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'Resigned')
+    await within(dialog).findByRole('list', { name: 'What happens' })
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }))
+    expect(within(dialog).getByRole('button', { name: 'See what happens' })).toBeInTheDocument()
+    expect(apiPatch).toHaveBeenCalledTimes(1)
+    expect(isDryRun(mock(apiPatch).mock.calls[0])).toBe(true)
+  })
+
+  it('a preview that could not load says so and retries', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockRejectedValueOnce(Object.assign(new Error('Network Error'), { response: undefined })).mockResolvedValue({ outcome: 'planned', plan: plan({ effects: [] }) })
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'On Leave')
+    await user.click(await within(dialog).findByRole('button', { name: 'Try again' }))
+    expect(await within(dialog).findByText('Only the employment status changes. Access stays as it is.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Apply now' })).toBeEnabled()
+  })
+
+  it('INVALID_EMPLOYMENT_TRANSITION goes back to the choice, in plain words, with the server list', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockRejectedValue(refused(409, 'INVALID_EMPLOYMENT_TRANSITION', '/staff/staff-1/employment-status', { allowed: ['active'] }))
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'Resigned')
+    expect(await within(dialog).findByText("That change isn't allowed from Asha's current status. Allowed now: Active.")).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /New status/ }))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Active'])
+  })
+
+  it.each([
+    ['SCHEDULED_TRANSITION_PENDING', 'A change is already scheduled for Asha. Another can be scheduled once it has run.'],
+    ['SELF_LIFECYCLE_FORBIDDEN', "You can't change your own employment status. Ask another tenant admin."],
+  ])('shows %s in place when applying', async (code, words) => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => {
+      if (isDryRun(args)) return { outcome: 'planned', plan: plan({ effects: [] }) }
+      throw refused(409, code, '/staff/staff-1/employment-status')
+    })
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+
+    const dialog = await choose(user, 'Resigned')
+    await user.click(await within(dialog).findByRole('button', { name: 'Apply now' }))
+    expect(await within(dialog).findByText(words)).toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('EMPLOYMENT_STATUS_CHANGED reloads the record and closes', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => {
+      if (isDryRun(args)) return { outcome: 'planned', plan: plan({ effects: [] }) }
+      throw refused(409, 'EMPLOYMENT_STATUS_CHANGED', '/staff/staff-1/employment-status')
+    })
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={onClose} />)
+
+    const dialog = await choose(user, 'Resigned')
+    await user.click(await within(dialog).findByRole('button', { name: 'Apply now' }))
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith("Asha's status changed while this was open. It has been reloaded.", { id: 'version-conflict' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})
+
+describe('GiveLoginDialog', () => {
+  it('creates and invites, or links an existing account, in different words', async () => {
+    const user = userEvent.setup()
+    mock(apiPost).mockResolvedValueOnce({ staffId: 'staff-1', userId: 'u-1', outcome: 'created', accessStatus: 'invited' })
+    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).getByRole('button', { name: 'Give login' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Login created for Asha Rai.', { description: 'An invite was emailed to asha@school.example.' }))
+    expect(apiPost).toHaveBeenCalledWith('/staff/staff-1/account', {})
+    unmount()
+
+    mock(apiPost).mockResolvedValueOnce({ staffId: 'staff-1', userId: 'u-1', outcome: 'linked', accessStatus: 'active' })
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).getByRole('button', { name: 'Give login' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asha Rai is linked to their existing account.', { description: 'They sign in as before, now with their staff roles.' }))
+  })
+
+  it.each([
+    ['USER_LINKED_TO_OTHER_STAFF', "Asha's email already signs in as another staff member. Give Asha their own email first."],
+    ['STAFF_USER_LINK_CONFLICT', 'This staff record or the account is already linked to someone else. Reload the page and check before trying again.'],
+    ['STAFF_NOT_ACTIVE', 'Only staff who are employed can get a login. Bring Asha back to active first.'],
+  ])('shows %s in place', async (code, words) => {
+    const user = userEvent.setup()
+    mock(apiPost).mockRejectedValue(refused(409, code, '/staff/staff-1/account'))
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
+    await user.click(within(dialog).getByRole('button', { name: 'Give login' }))
+    expect(await within(dialog).findByText(words)).toBeInTheDocument()
+  })
+
+  it('STAFF_ALREADY_HAS_LOGIN reloads the record and closes', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiPost).mockRejectedValue(refused(409, 'STAFF_ALREADY_HAS_LOGIN', '/staff/staff-1/account'))
+    wrap(<GiveLoginDialog staff={STAFF} onClose={onClose} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).getByRole('button', { name: 'Give login' }))
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Asha already has a login. Their record has been reloaded.', { id: 'version-conflict' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})
+
+describe('ArchiveStaffDialog', () => {
+  it('archives an ended employment with a plain DELETE', async () => {
+    const user = userEvent.setup()
+    const onArchived = vi.fn()
+    mock(apiDelete).mockResolvedValue(undefined)
+    wrap(<ArchiveStaffDialog staff={{ ...STAFF, employmentStatus: 'resigned' }} onClose={vi.fn()} onArchived={onArchived} onEndEmployment={vi.fn()} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Archive Asha Rai' })).getByRole('button', { name: 'Archive' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Asha Rai is archived.'))
+    expect(apiDelete).toHaveBeenCalledWith('/staff/staff-1', undefined)
+    expect(apiPatch).not.toHaveBeenCalled()
+    expect(onArchived).toHaveBeenCalled()
+  })
+
+  it('for someone still employed, shows what terminating today does, then terminates and archives', async () => {
+    const user = userEvent.setup()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ to: 'terminated', effectiveDate: UTC_TODAY, effects: [{ kind: 'end_sessions' }] }) })
+    mock(apiDelete).mockResolvedValue(undefined)
+    wrap(<ArchiveStaffDialog staff={STAFF} onClose={vi.fn()} onEndEmployment={vi.fn()} />)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Asha Rai' })
+    expect(await within(dialog).findByText('Signed out on every device')).toBeInTheDocument()
+    expect(apiPatch).toHaveBeenCalledWith('/staff/staff-1/employment-status', { employmentStatus: 'terminated', effectiveDate: UTC_TODAY }, { params: { dryRun: 'true' } })
+    await user.click(within(dialog).getByLabelText('I understand Asha loses this access today.'))
+    await user.click(within(dialog).getByRole('button', { name: 'Terminate today and archive' }))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/staff/staff-1', { params: { terminate: 'true' } }))
+    expect(toast.success).toHaveBeenCalledWith('Asha Rai is terminated as of today and archived.')
+  })
+
+  it('"End employment first" hands over to the status dialog', async () => {
+    const user = userEvent.setup()
+    const onEndEmployment = vi.fn()
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ to: 'terminated', effects: [] }) })
+    wrap(<ArchiveStaffDialog staff={STAFF} onClose={vi.fn()} onEndEmployment={onEndEmployment} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Asha Rai' })
+    await user.click(await within(dialog).findByRole('button', { name: 'End employment first' }))
+    expect(onEndEmployment).toHaveBeenCalledWith(STAFF)
+    expect(apiDelete).not.toHaveBeenCalled()
+  })
+
+  it('STAFF_EMPLOYMENT_NOT_ENDED on a stale row says so and offers the employed path', async () => {
+    const user = userEvent.setup()
+    mock(apiDelete).mockRejectedValue(refused(409, 'STAFF_EMPLOYMENT_NOT_ENDED', '/staff/staff-1', { use: 'PATCH /staff/:staffId/employment-status' }))
+    mock(apiPatch).mockResolvedValue({ outcome: 'planned', plan: plan({ to: 'terminated', effects: [] }) })
+    wrap(<ArchiveStaffDialog staff={{ ...STAFF, employmentStatus: 'retired' }} onClose={vi.fn()} onEndEmployment={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Archive Asha Rai' })
+    await user.click(within(dialog).getByRole('button', { name: 'Archive' }))
+    expect(await within(dialog).findByText("Asha's employment hasn't ended. End it first, then archive.")).toBeInTheDocument()
+    expect(await within(dialog).findByRole('button', { name: 'End employment first' })).toBeInTheDocument()
+  })
+
+  it('STAFF_ALREADY_ARCHIVED reloads the list and closes', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    mock(apiDelete).mockRejectedValue(refused(409, 'STAFF_ALREADY_ARCHIVED', '/staff/staff-1'))
+    wrap(<ArchiveStaffDialog staff={{ ...STAFF, employmentStatus: 'terminated' }} onClose={onClose} onEndEmployment={vi.fn()} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Archive Asha Rai' })).getByRole('button', { name: 'Archive' }))
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Asha is already archived. The list has been reloaded.', { id: 'version-conflict' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { familiesToCsv, familyStats, familyViews, linkPlan, matchesFamily, matchesSize, sharedGuardian } from './families'
+import { familiesToCsv, familySearchViews, familyStats, familyViews, linkPlan, matchesSize, sharedGuardian } from './families'
 import type { StudentLike } from './students'
 
 function s(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
@@ -25,15 +25,34 @@ describe('family views', () => {
     expect(v.map((f) => f.name)).toEqual(['Ansari family', 'Gupta family'])
     expect(v[1].children.map((c) => c.firstName)).toEqual(['Aman', 'Aastha'])
   })
-  it('filters by size and search', () => {
+  it('filters by size', () => {
     const [ansari, gupta] = familyViews(entries, students)
     expect(matchesSize(gupta, 'multi')).toBe(true)
     expect(matchesSize(ansari, 'multi')).toBe(false)
     expect(matchesSize(ansari, 'single')).toBe(true)
-    expect(matchesFamily(gupta, 'aman')).toBe(true)
-    expect(matchesFamily(gupta, '1000001')).toBe(true)
-    expect(matchesFamily(gupta, 's-a')).toBe(true)
-    expect(matchesFamily(ansari, 'gupta')).toBe(false)
+  })
+})
+
+describe('family search views', () => {
+  it('shows a family with its contact, and a child in no family through their guardian, hiding a masked phone', () => {
+    const views = familySearchViews([
+      {
+        family: { id: 'f1', schoolId: 'sch', name: 'Gupta family', primaryContact: { name: 'Anil Gupta', phone: '9841000001' }, createdBy: 'u', createdAt: '', updatedAt: '' } as never,
+        children: [{ studentId: 'a', firstName: 'Aastha', lastName: 'Gupta', gradeLevel: '7', status: 'active' }],
+        guardians: [],
+        matchedOn: ['guardian_phone'],
+      },
+      {
+        family: null,
+        children: [{ studentId: 'e', firstName: 'Ram', lastName: 'Thapa', status: 'active' }],
+        guardians: [{ key: 'k', firstName: 'Hari', lastName: 'Thapa', phone: '*******567', contactMasked: true, linkStatus: 'missing', students: [] as never }],
+        matchedOn: ['child_name'],
+      },
+    ])
+    expect(views[0]).toMatchObject({ familyId: 'f1', name: 'Gupta family', contact: { name: 'Anil Gupta', phone: '9841000001' }, inFamily: true, matchedOn: ['guardian_phone'] })
+    expect(views[0].children[0]).toMatchObject({ studentId: 'a', currentGradeLevel: '7' })
+    expect(views[1]).toMatchObject({ familyId: 'student:e', name: 'Ram Thapa', contact: { name: 'Hari Thapa', masked: true }, inFamily: false })
+    expect(views[1].children[0].currentGradeLevel).toBe('')
   })
 })
 
