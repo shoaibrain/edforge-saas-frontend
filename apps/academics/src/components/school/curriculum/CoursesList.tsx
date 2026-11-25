@@ -31,7 +31,7 @@ export function CoursesList({
   shown: CourseFacts[]
   selected: ReadonlySet<string>
   openId: string | null
-  usage: ReadonlyMap<string, CourseUsage>
+  usage: ReadonlyMap<string, CourseUsage> | null
   t: Translate
   onToggle: (id: string) => void
   onToggleAll: () => void
@@ -82,7 +82,7 @@ export function CoursesList({
               <Row
                 key={`${g.key}:${x.course.courseId}`}
                 facts={x}
-                usage={usage.get(x.course.courseId)}
+                usage={usage ? usage.get(x.course.courseId) : null}
                 t={t}
                 columns={columns}
                 compact={compact}
@@ -112,7 +112,7 @@ function Row({
   onOpen,
 }: {
   facts: CourseFacts
-  usage: CourseUsage | undefined
+  usage: CourseUsage | undefined | null
   t: Translate
   columns: string
   compact: boolean

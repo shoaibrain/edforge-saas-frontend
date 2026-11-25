@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost, apiPut, apiDelete, apiPatch } from '../lib/api'
+import type { ExtraConfig } from '@edforge/api-client'
 import type {
   Tenant,
   School,
@@ -24,7 +25,9 @@ import type {
   UpdateDepartmentDto,
   CreateAcademicYearDto,
   UpdateAcademicYearDto,
-  UpdateAcademicYearStatusDto
+  UpdateAcademicYearStatusDto,
+  UserPermissionsResponseDto,
+  HolidaySeedResponse,
 } from '@aibrains/shared-types'
 
 // Local types removed - imported from @edforge/types and @aibrains/shared-types
@@ -62,6 +65,14 @@ export interface UserProfile {
  */
 export async function getCurrentUser(): Promise<UserProfile> {
   return apiGet<UserProfile>('/users/me')
+}
+
+/**
+ * What the signed-in user may do at each school, as the server decides it:
+ * every role held there with its per-user overrides applied, expired roles left out.
+ */
+export async function getMyPermissions(): Promise<UserPermissionsResponseDto> {
+  return apiGet<UserPermissionsResponseDto>('/users/me/permissions')
 }
 
 /**
@@ -472,11 +483,13 @@ export async function getDepartment(schoolId: string, departmentId: string): Pro
  */
 export async function createDepartment(
   schoolId: string,
-  data: CreateDepartmentDto
+  data: CreateDepartmentDto,
+  config?: ExtraConfig
 ): Promise<Department> {
   const result = await apiPost<any, CreateDepartmentDto>(
     `/schools/${schoolId}/departments`,
-    data
+    data,
+    config
   )
   return mapApiDepartment(result)
 }
@@ -488,11 +501,13 @@ export async function createDepartment(
 export async function updateDepartment(
   schoolId: string,
   departmentId: string,
-  data: UpdateDepartmentDto
+  data: UpdateDepartmentDto,
+  config?: ExtraConfig
 ): Promise<Department> {
   const result = await apiPatch<any, UpdateDepartmentDto>(
     `/schools/${schoolId}/departments/${departmentId}`,
-    data
+    data,
+    config
   )
   return mapApiDepartment(result)
 }
@@ -501,8 +516,8 @@ export async function updateDepartment(
  * Delete a department
  * DELETE /schools/{schoolId}/departments/{departmentId}
  */
-export async function deleteDepartment(schoolId: string, departmentId: string): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/departments/${departmentId}`)
+export async function deleteDepartment(schoolId: string, departmentId: string, config?: ExtraConfig): Promise<void> {
+  return apiDelete<void>(`/schools/${schoolId}/departments/${departmentId}`, config)
 }
 
 // ============================================================================
@@ -639,6 +654,8 @@ interface GradingPeriod {
   examStartDate?: string
   examEndDate?: string
   isActive: boolean
+  /** The term (academic session) this grading period belongs to. */
+  academicSessionId?: string
   createdAt: string
   updatedAt: string
 }
@@ -693,14 +710,15 @@ function mapApiGradingPeriod(apiPeriod: any): GradingPeriod {
     examStartDate: apiPeriod.examStartDate,
     examEndDate: apiPeriod.examEndDate,
     isActive: apiPeriod.isActive ?? true,
+    academicSessionId: apiPeriod.academicSessionId,
     createdAt: apiPeriod.createdAt || new Date().toISOString(),
     updatedAt: apiPeriod.updatedAt || new Date().toISOString(),
   }
 }
 
 /**
- * Get all grading periods for an academic year
- * GET /schools/{schoolId}/academic-years/{yearId}/grading-periods
+ * The year's live grading periods. GET /schools/{schoolId}/academic-years/{yearId}/grading-periods
+ * also returns removed ones (there is no delete; removing sets isActive false), so they are left out.
  */
 export async function getGradingPeriods(
   schoolId: string,
@@ -709,7 +727,7 @@ export async function getGradingPeriods(
   const response = await apiGet<GradingPeriodResponse>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods`
   )
-  return (response.items || []).map(item => mapApiGradingPeriod(item))
+  return (response.items || []).filter(item => item.isActive !== false).map(item => mapApiGradingPeriod(item))
 }
 
 /**
@@ -780,11 +798,13 @@ export async function updateGradingPeriod(
   schoolId: string,
   yearId: string,
   termId: string,
-  data: UpdateGradingPeriodDto
+  data: UpdateGradingPeriodDto,
+  config?: ExtraConfig
 ): Promise<GradingPeriodUpdateResult> {
   const result = await apiPut<any, UpdateGradingPeriodDto>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods/${termId}`,
-    data
+    data,
+    config
   )
   return {
     ...mapApiGradingPeriod(result),
@@ -797,6 +817,8 @@ export async function updateGradingPeriod(
 // HOLIDAYS API
 // ============================================================================
 
+export type HolidayType = 'federal' | 'state' | 'school' | 'break' | 'professional_development'
+
 export interface Holiday {
   holidayId: string
   yearId: string
@@ -804,7 +826,7 @@ export interface Holiday {
   name: string
   date: string
   endDate?: string
-  holidayType: 'federal' | 'state' | 'local' | 'school' | 'religious' | 'other'
+  holidayType: HolidayType
   affectsStudents: boolean
   affectsStaff: boolean
   createdAt: string
@@ -814,7 +836,7 @@ export interface CreateHolidayDto {
   name: string
   date: string
   endDate?: string
-  holidayType: 'federal' | 'state' | 'local' | 'school' | 'religious' | 'other'
+  holidayType: HolidayType
   affectsStudents?: boolean
   affectsStaff?: boolean
 }
@@ -845,11 +867,13 @@ export async function getHolidays(
 export async function createHoliday(
   schoolId: string,
   yearId: string,
-  data: CreateHolidayDto
+  data: CreateHolidayDto,
+  config?: ExtraConfig
 ): Promise<Holiday> {
   return apiPost<Holiday, CreateHolidayDto>(
     `/schools/${schoolId}/academic-years/${yearId}/holidays`,
-    data
+    data,
+    config
   )
 }
 
@@ -860,9 +884,18 @@ export async function createHoliday(
 export async function deleteHoliday(
   schoolId: string,
   yearId: string,
-  holidayId: string
+  holidayId: string,
+  config?: ExtraConfig
 ): Promise<void> {
-  await apiDelete(`/schools/${schoolId}/academic-years/${yearId}/holidays/${holidayId}`)
+  await apiDelete(`/schools/${schoolId}/academic-years/${yearId}/holidays/${holidayId}`, config)
+}
+
+/**
+ * The archetype's holiday list for a BS year in a region.
+ * GET /holiday-seeds?archetype=&region=&year=
+ */
+export async function getHolidaySeeds(params: { archetype?: string; region: string; year: number }): Promise<HolidaySeedResponse> {
+  return apiGet<HolidaySeedResponse>('/holiday-seeds', params)
 }
 
 // ============================================================================
@@ -909,6 +942,7 @@ export async function getAuditLog(
 export const tenantService = {
   // User
   getCurrentUser,
+  getMyPermissions,
   getUserAssignments,
 
   // Tenant

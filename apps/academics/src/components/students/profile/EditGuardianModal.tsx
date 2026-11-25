@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
 import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
@@ -162,7 +163,9 @@ export function EditGuardianModal({
       await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: { guardians },
+        silent: true,
       })
+      toast.success(t('studentProfile.guardian.saved'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error)

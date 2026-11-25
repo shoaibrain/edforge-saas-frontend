@@ -3,7 +3,7 @@ import {
   ageOn,
   attendanceBand,
   checkCounts,
-  duplicateMatches,
+  duplicateIndex,
   filterStudents,
   groupByFamily,
   groupByGrade,
@@ -72,23 +72,25 @@ describe('attendance band', () => {
 })
 
 describe('duplicates and test records', () => {
-  it('matches same name and birthday, and marks a re-admission when one record left', () => {
-    const list = [
-      s('267', 'Priya', 'Adhikari', '6', { guardians: [g('Mohan', 'Adhikari')] }),
-      s('257', 'Priya', ' adhikari', '6', { status: 'inactive', guardians: [g('Mohan', 'Adhikari')] }),
-      s('300', 'Priya', 'Adhikari', '6', { dateOfBirth: '2016-01-01', guardians: [g('Ram', 'Adhikari')] }),
-    ]
-    const d = duplicateMatches(list)
-    expect(d.get('267')).toEqual({ otherIds: ['257'], reason: 'name_birthday', readmitted: true })
-    expect(d.get('257')?.readmitted).toBe(false)
-    expect(d.has('300')).toBe(false)
-  })
-  it('matches same name and primary guardian with different birthdays', () => {
-    const d = duplicateMatches([
-      s('104', 'Abdul', 'Karim', '2', { dateOfBirth: '2018-01-01', guardians: [g('Rahim', 'Karim')] }),
-      s('109', 'Abdul', 'Karim', '2', { dateOfBirth: '2018-02-02', guardians: [g('Rahim', 'Karim')] }),
+  it('indexes the server candidates by student, and marks a re-admission when the other record left', () => {
+    const d = duplicateIndex([
+      {
+        confidence: 'high',
+        students: [
+          { studentId: '257', firstName: 'Priya', lastName: 'Adhikari', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'inactive' },
+          { studentId: '267', firstName: 'Priya', lastName: 'Adhikari', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'active' },
+          { studentId: '268', firstName: 'Priya', lastName: 'Adhikary', dateOfBirth: '2015-08-28', currentGradeLevel: '6', status: 'active' },
+        ],
+        pairs: [
+          { studentIds: ['257', '267'], confidence: 'high', reasonCodes: ['name_dob_exact'] },
+          { studentIds: ['267', '268'], confidence: 'medium', reasonCodes: ['name_dob_similar', 'guardian_phone'] },
+        ],
+      },
     ])
-    expect(d.get('104')).toMatchObject({ otherIds: ['109'], reason: 'name_guardian', readmitted: false })
+    expect(d.get('267')).toEqual({ otherIds: ['257', '268'], reasons: ['name_dob_exact', 'name_dob_similar', 'guardian_phone'], readmitted: true })
+    expect(d.get('257')).toEqual({ otherIds: ['267'], reasons: ['name_dob_exact'], readmitted: false })
+    expect(d.get('268')?.readmitted).toBe(false)
+    expect(duplicateIndex([]).size).toBe(0)
   })
   it('spots test records by words and the live import patterns', () => {
     expect(looksLikeTest(s('1', 'Zz Costredesign', 'Acceptance', '1'))).toBe(true)
@@ -119,6 +121,11 @@ describe('checks and filters', () => {
     expect(filterStudents(list, { grade: '6', check: 'test' }, checksOf, 'grade').map((x) => x.studentId)).toEqual(['c'])
     expect(filterStudents(list, { grade: '3' }, checksOf, 'grade')).toHaveLength(3)
   })
+  it('also shows students the server matched for the search (a guardian phone the list does not carry)', () => {
+    expect(filterStudents(list, { query: '9841' }, checksOf)).toHaveLength(0)
+    expect(filterStudents(list, { query: '9841', queryMatches: new Set(['a']) }, checksOf).map((x) => x.studentId)).toEqual(['a'])
+    expect(filterStudents(list, { query: '9841', queryMatches: new Set(['a']) }, checksOf, 'query')).toHaveLength(3)
+  })
   it('finds a student by guardian name or phone digits', () => {
     expect(matchesQuery(list[0], 'hari gur')).toBe(true)
     expect(matchesQuery(list[1], '980-111')).toBe(true)
@@ -134,17 +141,17 @@ describe('grouping', () => {
     s('3', 'Aatif', 'Ansari', 'ECD'),
     s('4', 'Bindu', 'Adhikari', '7'),
   ]
-  it('groups by grade in school order, by family name inside', () => {
+  it('groups by grade in school order, keeping the order the server sent inside each', () => {
     const groups = groupByGrade(list)
     expect(groups.map((x) => x.key)).toEqual(['ECD', '5', '7'])
-    expect(groups[2].students.map((x) => x.firstName)).toEqual(['Bindu', 'Aastha'])
+    expect(groups[2].students.map((x) => x.firstName)).toEqual(['Aastha', 'Bindu'])
   })
   it('groups by linked family, never by surname; unlinked last', () => {
     const fam = new Map([['1', { familyId: 'f1', name: 'Gupta family' }], ['2', { familyId: 'f1', name: 'Gupta family' }]])
     const groups = groupByFamily(list, fam)
     expect(groups.map((x) => [x.label, x.students.map((y) => y.studentId)])).toEqual([
       ['Gupta family', ['1', '2']],
-      [null, ['4', '3']],
+      [null, ['3', '4']],
     ])
   })
 })

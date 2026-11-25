@@ -23,8 +23,10 @@ vi.mock('../../../lib/api', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }))
 
 const admin = { id: 'user-admin', email: 'admin@school.example', globalRole: 'TenantAdmin', assignments: {} }
+const principal = { id: 'user-head', email: 'head@school.example', globalRole: 'StandardUser', assignments: { 'school-hill': 'Principal' } }
+const viewer: { user: Record<string, unknown> } = { user: admin }
 vi.mock('../../../stores/auth.store', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: admin }),
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: viewer.user }),
 }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-hill' }),
@@ -32,7 +34,6 @@ vi.mock('../../../stores/app.store', () => ({
 vi.mock('../../../lib/shell-context', () => ({
   useShell: () => ({ availableSchools: [{ id: 'school-hill', name: 'Hillside School' }] }),
 }))
-vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<object>()), can: () => true }))
 
 import { toast } from 'sonner'
 import { apiGet, apiPost } from '../../../lib/api'
@@ -96,6 +97,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  viewer.user = admin
   broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
   mock(apiGet).mockResolvedValue({ items: ROWS, hasMore: false })
 })
@@ -103,6 +105,14 @@ beforeEach(() => {
 afterEach(() => resetSchoolContext())
 
 describe('Users & Access page', () => {
+  it('is for tenant admins only: a school Principal sees why and the list is never read', async () => {
+    viewer.user = principal
+    renderAt('/settings/access')
+    await screen.findByText("You can't see Users & Access")
+    expect(screen.getByText('Only a tenant admin can see who has an account and change their access.')).toBeInTheDocument()
+    expect(apiGet).not.toHaveBeenCalled()
+  })
+
   it('counts the pulse band from a complete list', async () => {
     renderAt('/settings/access')
     const band = await screen.findByRole('group', { name: 'Accounts at a glance' })
@@ -188,6 +198,17 @@ describe('Users & Access page', () => {
     expect(within(disabled).queryByRole('button', { name: /Resend|New invite/ })).not.toBeInTheDocument()
   })
 
+  it('keeps the row actions in view at 1280 px: below 2xl the global role sits under the name, not in its own column', async () => {
+    mock(apiGet).mockResolvedValue({ items: [row('user-a', 'Avery', 'expired', { globalRole: 'TenantAdmin', lastInvitedAt: '2026-11-10T06:00:00.000Z' })], hasMore: false })
+    renderAt('/settings/access')
+    await screen.findByText('Avery Example')
+    expect(screen.getByRole('columnheader', { name: 'Global role' })).toHaveClass('hidden', '2xl:table-cell')
+    const [underName, inColumn] = within(rowOf('Avery Example')).getAllByText('Tenant admin')
+    expect(underName).toHaveClass('2xl:hidden')
+    expect(inColumn.closest('td')).toHaveClass('hidden', '2xl:table-cell')
+    expect(within(rowOf('Avery Example')).getByRole('button', { name: 'New invite' })).toBeInTheDocument()
+  })
+
   it('Resend sends one invite, toasts its end date and refetches', async () => {
     mock(apiPost).mockResolvedValue({
       userId: 'user-b',
@@ -219,6 +240,71 @@ describe('Users & Access page', () => {
     fireEvent.click(within(rowOf('Casey Example')).getByRole('button', { name: 'New invite' }))
     await waitFor(() => expect(toast.warning).toHaveBeenCalledWith("Casey's account is disabled. Enable it before sending a new invite."))
     expect(apiPost).toHaveBeenCalledWith('/users/user-c/invitations', {})
+  })
+
+  it('puts Invite a person in the page header row above the band, so the toolbar keeps to one row', async () => {
+    renderAt('/settings/access')
+    await screen.findByText('Avery Example')
+    const invite = screen.getByRole('button', { name: 'Invite a person' })
+    const band = screen.getByRole('group', { name: 'Accounts at a glance' })
+    const search = screen.getByRole('searchbox', { name: 'Search people' })
+    const view = screen.getByRole('group', { name: 'View' })
+    const exportCsv = screen.getByRole('button', { name: 'Export as CSV' })
+    expect(invite.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(search.closest('div')?.contains(invite)).toBe(false)
+    expect(exportCsv).toHaveAttribute('title', 'Export as CSV')
+    expect(view.compareDocumentPosition(exportCsv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('drops URL values outside the allowed sets before GET /users, and the pills say All', async () => {
+    renderAt('/settings/access?account=bogus&role=Owner&view=grid')
+    await screen.findByText('Avery Example')
+    expect(mock(apiGet).mock.calls).toEqual([['/users', { limit: 100 }]])
+    expect(screen.getByRole('button', { name: 'Account: All' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Role: All' })).toBeInTheDocument()
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
+
+  it("drops a school that is not one of the tenant's schools, from the request and the URL", async () => {
+    const router = renderAt('/settings/access?school=school-gone&view=cards')
+    await screen.findByText('Avery Example')
+    expect(mock(apiGet).mock.calls.every(([, params]) => !('schoolId' in params))).toBe(true)
+    await waitFor(() => expect(router.state.location.search).toEqual({ view: 'cards' }))
+    expect(screen.getByRole('button', { name: 'School: All' })).toBeInTheDocument()
+  })
+
+  it('cuts a long search to what the server accepts, and the box takes no more', async () => {
+    renderAt(`/settings/access?q=${'a'.repeat(300)}`)
+    await screen.findByText('Avery Example')
+    expect(apiGet).toHaveBeenCalledWith('/users', { limit: 100, search: 'a'.repeat(100) })
+    expect(screen.getByRole('searchbox', { name: 'Search people' })).toHaveAttribute('maxLength', '100')
+  })
+
+  it('asks to check the filters when the server refuses them, and Clear filters drops them', async () => {
+    const invalid = Object.assign(new Error('Request failed with status code 400'), {
+      response: {
+        status: 400,
+        data: {
+          statusCode: 400,
+          errorCode: 'BAD_REQUEST',
+          message: 'Validation failed',
+          errors: [{ path: ['search'], message: 'String must contain at most 100 character(s)', code: 'too_big' }],
+          details: { validationErrors: [{ path: 'search', message: 'String must contain at most 100 character(s)', code: 'too_big' }] },
+          timestamp: '2026-11-24T06:00:00.000Z',
+          requestId: 'req-test',
+          path: '/users',
+        },
+      },
+    })
+    mock(apiGet).mockImplementation((_url: string, params: Record<string, unknown>) =>
+      params.search ? Promise.reject(invalid) : Promise.resolve({ items: ROWS, hasMore: false }),
+    )
+    const router = renderAt('/settings/access?q=casey')
+    await screen.findByText("Check the filters — one of them isn't valid.")
+    expect(screen.queryByText("We couldn't load people just now. Nothing was changed.")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    await screen.findByText('Avery Example')
   })
 
   it('shows the same people as cards, and remembers the view in the URL', async () => {

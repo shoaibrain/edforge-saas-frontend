@@ -2,6 +2,15 @@ import { useCallback, useState } from 'react'
 
 const STORAGE_KEY = 'edforge.signal-acks'
 
+/** Forget this browser's acknowledgements, so the next person to sign in starts clean. */
+export function clearSignalAcks(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    /* storage unavailable — nothing was kept */
+  }
+}
+
 /**
  * Per-user acknowledge store for Attention Corner signals: signalId → epoch ms.
  * Interim persistence is localStorage (per browser ≈ per user), matching the

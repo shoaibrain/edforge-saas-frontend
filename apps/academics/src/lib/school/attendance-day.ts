@@ -1,11 +1,9 @@
 /**
  * The school Attendance tab's rules: stepping between school days (whole
- * calendar days, so UTC+5:45 never skips or sticks), the school's week, the
- * watch list of students missing 10% or more since they joined, attendance
- * by each student's own grade, and grouping today's classrooms.
+ * calendar days, so UTC+5:45 never skips or sticks), the school's week,
+ * attendance by each student's own grade, and grouping today's classrooms.
  */
 import { addDays } from '../progress'
-import { absenceStanding, type CountingPolicy } from './attendance'
 import type { ClassroomRow } from './classrooms'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
@@ -38,44 +36,10 @@ export function schoolWeek(weekend: readonly number[], weekStartsOn: 'sunday' | 
     .map((d) => WEEKDAYS[d])
 }
 
-export interface WatchStudent {
-  studentId: string
-  name: string
-  classroom: string
-  grade: string
-  rate: number
-  missed: number
-  days: number
-}
-
 export interface StudentTrend {
   rate: number
   totalDays: number
   absentDays: number
-}
-
-/** Students missing the policy's share of school days or more since they joined, worst first. */
-export function watchList(
-  students: readonly { studentId: string; name: string; classroom: string; grade: string }[],
-  trends: ReadonlyMap<string, StudentTrend>,
-  policy?: CountingPolicy,
-): { chronic: WatchStudent[]; tooNew: number; judged: number } {
-  const chronic: WatchStudent[] = []
-  let tooNew = 0
-  let judged = 0
-  const seen = new Set<string>()
-  for (const s of students) {
-    if (seen.has(s.studentId)) continue
-    seen.add(s.studentId)
-    const tr = trends.get(s.studentId)
-    if (!tr) continue
-    const rate = Math.min(100, tr.rate)
-    const standing = absenceStanding(rate, tr.totalDays, policy)
-    if (standing === 'too_new') tooNew += 1
-    else judged += 1
-    if (standing === 'chronic') chronic.push({ ...s, rate: Math.round(rate * 10) / 10, missed: tr.absentDays, days: tr.totalDays })
-  }
-  return { chronic: chronic.sort((a, b) => a.rate - b.rate), tooNew, judged }
 }
 
 /** Average share of school days at school, by each student's own grade. */

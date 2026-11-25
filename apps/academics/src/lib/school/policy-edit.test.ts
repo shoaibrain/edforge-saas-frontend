@@ -44,6 +44,14 @@ describe('validateDraft', () => {
     patch(d)
     return validateDraft(d).map((p) => p.code)
   }
+  it('a Division scheme needs named bands with distinct floors from 0 to 100', () => {
+    expect(codes((d) => (d.scheme = 'division'))).toEqual(['divisionsRequired'])
+    expect(codes((d) => {
+      d.scheme = 'division'
+      d.divisions = [{ key: 'a', label: '', min: '60' }, { key: 'b', label: 'Second', min: '60' }, { key: 'c', label: 'Third', min: '120' }]
+    })).toEqual(['divisionLabelRequired', 'divisionDuplicate', 'divisionMinInvalid'])
+    expect(codes((d) => (d.divisions = [{ key: 'a', label: '', min: '' }]))).toEqual([])
+  })
   it('finds gaps, overlaps, start and end', () => {
     expect(codes((d) => (d.letters[1].to = '78'))).toEqual(['gap'])
     expect(codes((d) => (d.letters[1].to = '85'))).toEqual(['overlap'])
@@ -69,6 +77,25 @@ describe('draftToPayload', () => {
     expect(p.dropLowestScores).toEqual([{ categoryId: 'hw', count: 2 }])
     expect(p.categoryWeights.every((c) => !('dropLowest' in c))).toBe(true)
     expect(p.letterGrades.map((l) => [l.letter, l.isPassing])).toEqual([['A', true], ['C', true], ['E', false], ['NG', false]])
+  })
+  it('adds an NG letter when turned on for a policy without one', () => {
+    const d = draftFrom({ ...saved, letterGrades: saved.letterGrades.filter((l) => !l.isTerminalFail) })
+    expect(d.ng).toBe(false)
+    d.ng = true
+    expect(draftToPayload(d, []).letterGrades.at(-1)).toEqual({ letter: 'NG', minPercentage: 0, maxPercentage: 0, gpaPoints: 0, isPassing: false, isTerminalFail: true })
+    d.ng = false
+    expect(draftToPayload(d, []).letterGrades.map((l) => l.letter)).toEqual(['A', 'C', 'E'])
+  })
+  it('sends the scheme, and Division bands highest first only for a Division policy', () => {
+    const d = draftFrom({ ...saved, schemeType: 'division', divisions: [{ label: 'Second', minPercentage: 45 }, { label: 'First', minPercentage: 60 }] })
+    expect(d.divisions.map((b) => b.label)).toEqual(['First', 'Second'])
+    d.divisions.push({ key: 'x', label: ' Distinction ', min: '80' })
+    const p = draftToPayload(d, [])
+    expect(p.schemeType).toBe('division')
+    expect(p.divisions).toEqual([{ label: 'Distinction', minPercentage: 80 }, { label: 'First', minPercentage: 60 }, { label: 'Second', minPercentage: 45 }])
+    d.scheme = 'letter_gpa'
+    expect(draftToPayload(d, [])).not.toHaveProperty('divisions')
+    expect(draftToPayload(d, []).schemeType).toBe('letter_gpa')
   })
   it('gives new categories a stable id from their name', () => {
     const d = draftFrom(saved)

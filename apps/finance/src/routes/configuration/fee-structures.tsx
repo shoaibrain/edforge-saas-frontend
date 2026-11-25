@@ -21,6 +21,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../hooks/useSchoolGradeOptions'
+import { useYearLabel } from '../../hooks/useYearLabel'
 import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, usageByFamily, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { FeesBand } from '../../components/configuration/fees-page/FeesBand'
@@ -56,6 +57,8 @@ export default function FeeStructuresPage() {
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
   const year = years.find((y) => y.yearId === search.year) ?? years.find((y) => y.isCurrent) ?? years[0]
+  const { label: labelOf, options: yearOptions } = useYearLabel()
+  const yearLabel = labelOf(year)
   const feesQuery = useFeeStructures(schoolId)
   const invoicesQuery = useYearInvoices(schoolId, year?.name)
   const agreements = useSchoolAgreements(schoolId).data?.items
@@ -88,7 +91,7 @@ export default function FeeStructuresPage() {
   const per: SheetPer = search.per ?? 'year'
   const printSheet = () => {
     const opened = printFeeSchedule({
-      title: k('sheet.printTitle', { year: year?.name ?? '' }),
+      title: k('sheet.printTitle', { year: yearLabel }),
       subtitle: k('sheet.printSub', { date: dayLabel(today, calendar, lang), per: k(`sheet.${per}`).toLowerCase() }),
       model: sheetModel(view, gradeCodes, per, (e) => `${money(perBill(e.fee))} ${k(`per.${e.fee.frequency}`)}`),
       grades: gradeCodes,
@@ -120,14 +123,14 @@ export default function FeeStructuresPage() {
     <>
       {years.length > 0 && (
         <YearChip
-          years={years.map((y) => ({ yearId: y.yearId, name: y.name, isCurrent: y.isCurrent }))}
+          years={yearOptions(years)}
           value={year?.yearId ?? ''}
           onChange={(yearId) => set({ year: yearId, sel: undefined, grade: undefined })}
           hue="gold"
           labels={{ label: k('year.label'), current: k('year.current'), closed: k('year.closed'), change: (y, state) => k('year.change', { year: y, state }) }}
         />
       )}
-      <span><b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b>{year ? ` · ${k('year.for', { year: year.name })}` : ''}</span>
+      <span><b className="font-semibold text-[rgb(var(--text-primary))]">{k('title')}</b>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
       <span className="flex-1" />
       <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -215,7 +218,7 @@ export default function FeeStructuresPage() {
             selectedId={search.sel}
             compact={!!selected}
             onOpen={(row) => set({ sel: row.fee.id })}
-            emptyText={view.all.length === 0 ? k('empty.none', { year: year?.name ?? '' }) : k('empty.filtered')}
+            emptyText={view.all.length === 0 ? k('empty.none', { year: yearLabel }) : k('empty.filtered')}
             onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, type: undefined, chip: 'all' }) : undefined}
           />
           {selected && (

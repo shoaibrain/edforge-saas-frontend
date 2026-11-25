@@ -1,53 +1,48 @@
 /**
- * The summary rail's check list for the course pages, worked out in the
- * browser from the draft and the school's loaded courses. Returns i18n keys
- * under `curriculumModule.coursePage.checks` so it can be tested without
- * translations. Checks only the server can make are listed as pending.
+ * The summary rail's check list for the course pages. The browser checks what
+ * it can say at once (the code's format, the number ranges); the course rules
+ * come from the server's dry run (POST /courses/validate) and the code check
+ * (GET /courses/code-availability). Rows carry an i18n key under
+ * `curriculumModule.coursePage.checks`, or the server issue to word, so the
+ * list can be tested without translations.
  */
-import type { AcademicSubjectDescriptor } from '@aibrains/shared-types'
-import {
-  allowedCreditTypes,
-  findPossibleDuplicates,
-  gradesOutsideBand,
-  isGradeInList,
-  subjectGradeBand,
-  type CourseLike,
-} from './course-rules'
+import type { CourseRuleIssue } from '../types/wave1'
 
 export type CheckStatus = 'ok' | 'warn' | 'error' | 'pending'
 
 export interface CourseCheck {
   id: string
   status: CheckStatus
-  key: string
+  key?: string
   values?: Record<string, string>
+  issue?: CourseRuleIssue
 }
 
 export interface CourseDraft {
   courseCode?: string
-  courseName?: string
-  academicSubject?: AcademicSubjectDescriptor
   gradeLevels?: string[]
-  courseType?: string
-  creditType?: string
   credits?: number | string
   periodsPerWeek?: number | string
+}
+
+/** Where the server's code check stands for the code in the field. */
+export type CodeCheck = 'checking' | 'free' | 'taken' | 'failed'
+
+export interface ServerRules {
+  /** idle: nothing to check yet. */
+  status: 'idle' | 'checking' | 'failed' | 'done'
+  errors: readonly CourseRuleIssue[]
+  warnings: readonly CourseRuleIssue[]
 }
 
 export interface CourseCheckInput {
   mode: 'create' | 'edit'
   draft: CourseDraft
-  /** The school's courses as loaded (best effort; the server check comes later). */
-  courses: readonly CourseLike[]
-  /** Grades the school offers. Empty means unknown, and the grade check is skipped. */
-  schoolGrades: readonly string[]
-  archetype?: string
-  selfId?: string
-  /** The grades the course had before this edit; only grades added since are checked. */
-  originalGrades?: readonly string[]
+  code?: CodeCheck
+  server: ServerRules
 }
 
-const CODE_PATTERN = /^[A-Z0-9_-]{2,20}$/i
+export const COURSE_CODE_PATTERN = /^[A-Z0-9_-]{2,20}$/i
 
 function inRange(value: number | string | undefined, min: number, max: number, optional: boolean): boolean {
   if (value === undefined || value === '') return optional
@@ -55,81 +50,37 @@ function inRange(value: number | string | undefined, min: number, max: number, o
   return Number.isFinite(n) && n >= min && n <= max
 }
 
-export function courseTakingCode(code: string, courses: readonly CourseLike[], selfId?: string): CourseLike | undefined {
-  const wanted = code.trim().toUpperCase()
-  if (!wanted) return undefined
-  return courses.find((c) => c.courseId !== selfId && c.courseCode.trim().toUpperCase() === wanted)
+function codeCheck(code: string, state: CodeCheck | undefined): CourseCheck {
+  if (!code) return { id: 'code', status: 'pending', key: 'codePending' }
+  if (!COURSE_CODE_PATTERN.test(code)) return { id: 'code', status: 'error', key: 'codeFormat' }
+  if (state === 'taken') return { id: 'code', status: 'error', key: 'codeTaken', values: { code } }
+  if (state === 'free') return { id: 'code', status: 'ok', key: 'codeFree', values: { code } }
+  if (state === 'failed') return { id: 'code', status: 'warn', key: 'codeUnchecked', values: { code } }
+  return { id: 'code', status: 'pending', key: 'codeChecking', values: { code } }
 }
 
-export function evaluateCourseChecks(input: CourseCheckInput): CourseCheck[] {
-  const { mode, draft, courses, schoolGrades, archetype, selfId, originalGrades = [] } = input
-  const grades = draft.gradeLevels ?? []
-  const checks: CourseCheck[] = []
+function serverChecks(server: ServerRules): CourseCheck[] {
+  if (server.status === 'failed') return [{ id: 'server', status: 'warn', key: 'serverFailed' }]
+  if (server.status === 'idle') return [{ id: 'server', status: 'pending', key: 'serverIdle' }]
+  // The code row already answers the code rule.
+  const issues: CourseCheck[] = [
+    ...server.errors.filter((i) => i.code !== 'COURSE_CODE_TAKEN').map((issue) => ({ id: issue.code, status: 'error' as const, issue })),
+    ...server.warnings.map((issue) => ({ id: issue.code, status: 'warn' as const, issue })),
+  ]
+  if (issues.length > 0) return issues
+  if (server.status === 'checking') return [{ id: 'server', status: 'pending', key: 'serverChecking' }]
+  return [{ id: 'server', status: 'ok', key: 'serverOk' }]
+}
 
-  if (mode === 'edit') {
-    checks.push({ id: 'code', status: 'ok', key: 'codeFixed' })
-  } else {
-    const code = draft.courseCode?.trim() ?? ''
-    const taken = code ? courseTakingCode(code, courses) : undefined
-    if (!code) checks.push({ id: 'code', status: 'pending', key: 'codePending' })
-    else if (!CODE_PATTERN.test(code)) checks.push({ id: 'code', status: 'error', key: 'codeFormat' })
-    else if (taken) checks.push({ id: 'code', status: 'error', key: 'codeTaken', values: { code } })
-    else checks.push({ id: 'code', status: 'ok', key: 'codeFree', values: { code } })
-  }
-
-  if (grades.length === 0) {
-    checks.push({ id: 'grades', status: 'pending', key: 'gradesPending' })
-  } else if (schoolGrades.length > 0) {
-    // On edit only grades added since the last save are checked, so older courses stay editable.
-    const toCheck = mode === 'edit' ? grades.filter((g) => !isGradeInList(g, originalGrades)) : grades
-    const notOffered = toCheck.filter((g) => !isGradeInList(g, schoolGrades))
-    checks.push(
-      toCheck.length === 0
-        ? { id: 'grades', status: 'ok', key: 'gradesUnchanged' }
-        : notOffered.length > 0
-          ? { id: 'grades', status: 'error', key: 'gradesNotOffered', values: { grades: notOffered.join(', ') } }
-          : { id: 'grades', status: 'ok', key: 'gradesOffered', values: { grades: toCheck.join(', ') } },
-    )
-  }
-
-  const name = draft.courseName?.trim() ?? ''
-  if (!name || grades.length === 0) {
-    checks.push({ id: 'duplicate', status: 'pending', key: 'duplicatePending' })
-  } else {
-    const matches = findPossibleDuplicates(name, grades, courses, selfId)
-    checks.push(
-      matches.length > 0
-        ? { id: 'duplicate', status: 'warn', key: 'duplicateFound', values: { codes: matches.map((m) => m.courseCode).join(', ') } }
-        : { id: 'duplicate', status: 'ok', key: 'duplicateNone' },
-    )
-  }
-
-  const band = draft.academicSubject ? subjectGradeBand(draft.academicSubject, archetype) : null
-  if (band && grades.length > 0) {
-    const outside = gradesOutsideBand(grades, band)
-    checks.push(
-      outside.length > 0
-        ? { id: 'band', status: 'warn', key: 'bandOutside', values: { grades: outside.join(', ') } }
-        : { id: 'band', status: 'ok', key: 'bandFits' },
-    )
-  }
-
-  if (draft.courseType && draft.creditType) {
-    const allowed = allowedCreditTypes(draft.courseType as Parameters<typeof allowedCreditTypes>[0])
-    checks.push(
-      allowed.includes(draft.creditType as (typeof allowed)[number])
-        ? { id: 'credit', status: 'ok', key: 'creditOk' }
-        : { id: 'credit', status: 'error', key: 'creditMismatch', values: { creditType: draft.creditType } },
-    )
-  }
-
+export function evaluateCourseChecks({ mode, draft, code, server }: CourseCheckInput): CourseCheck[] {
+  const checks: CourseCheck[] = [
+    mode === 'edit' ? { id: 'code', status: 'ok', key: 'codeFixed' } : codeCheck(draft.courseCode?.trim() ?? '', code),
+  ]
+  if ((draft.gradeLevels ?? []).length === 0) checks.push({ id: 'grades', status: 'pending', key: 'gradesPending' })
   checks.push(
     inRange(draft.credits, 0, 12, false) && inRange(draft.periodsPerWeek, 1, 20, true)
       ? { id: 'ranges', status: 'ok', key: 'rangesOk' }
       : { id: 'ranges', status: 'error', key: 'rangesBad' },
   )
-
-  if (mode === 'edit') checks.push({ id: 'gradeLocks', status: 'pending', key: 'gradeLocksPending' })
-  checks.push({ id: 'server', status: 'pending', key: 'serverPending' })
-  return checks
+  return [...checks, ...serverChecks(server)]
 }

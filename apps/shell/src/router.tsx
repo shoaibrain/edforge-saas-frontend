@@ -34,6 +34,7 @@ import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
 import { validateAccessSearch } from './lib/users-access'
+import { validateAuditSearch } from './lib/audit-trail'
 import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
@@ -63,6 +64,7 @@ const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/b
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
 const PeopleSettingsPage = lazyRouteComponent(() => import('./pages/settings/people'))
+const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
 const StudentGradesPage = lazyRouteComponent(() => import('./pages/student-portal/StudentGradesPage'))
 const StudentAttendancePage = lazyRouteComponent(() => import('./pages/student-portal/StudentAttendancePage'))
@@ -574,6 +576,13 @@ const settingsAccessRoute = createRoute({
   validateSearch: validateAccessSearch,
 })
 
+const settingsAuditRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/audit',
+  component: AuditTrailPage,
+  validateSearch: validateAuditSearch,
+})
+
 const settingsSecurityPoliciesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/security-policies',
@@ -945,6 +954,7 @@ const routeTree = rootRoute.addChildren([
       settingsOrgSchoolCreateRoute,
       settingsEdOrgDetailRoute,
       settingsAccessRoute,
+      settingsAuditRoute,
       settingsSecurityPoliciesRoute,
       settingsAuthDebugRoute,
       settingsBrandingRoute,

@@ -13,7 +13,8 @@
     "./school-context-channel": "./src/school-context-channel.ts",
     "./resolved-settings": "./src/resolved-settings.ts",
     "./env": "./src/env.ts",
-    "./acad-flags": "./src/acad-flags.ts"
+    "./acad-flags": "./src/acad-flags.ts",
+    "./attendance": "./src/attendance.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

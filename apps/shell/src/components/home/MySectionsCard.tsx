@@ -9,7 +9,6 @@
  * - ARIA labels on section list items
  */
 
-import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   CalendarDays,
@@ -19,11 +18,13 @@ import {
   ArrowRight,
   BookOpen,
 } from 'lucide-react'
-import type { TeacherSectionItem } from '../../services/home.service'
+import { classroomName, type TeacherSectionItem } from '../../services/home.service'
 import { useTranslation } from '@edforge/i18n'
 
 interface MySectionsCardProps {
   sections: TeacherSectionItem[]
+  /** Different students across the sections; null until counted. */
+  totalStudents: number | null
   isLoading: boolean
   /** Render only the summary + section list (no card chrome / title / link) for WidgetCard framing. */
   bare?: boolean
@@ -39,11 +40,7 @@ function SectionsSkeleton() {
   )
 }
 
-export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProps) {
-  const totalStudents = useMemo(
-    () => sections.reduce((sum, s) => sum + s.currentEnrollment, 0),
-    [sections],
-  )
+export function MySectionsCard({ sections, totalStudents, isLoading, bare }: MySectionsCardProps) {
   const { t } = useTranslation('dashboard')
 
   const content = (
@@ -67,10 +64,12 @@ export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProp
               <CalendarDays className="w-3 h-3" />
               {sections.length} section{sections.length !== 1 ? 's' : ''}
             </span>
-            <span className="flex items-center gap-1">
-              <Users className="w-3 h-3" />
-              {totalStudents} student{totalStudents !== 1 ? 's' : ''}
-            </span>
+            {totalStudents != null && (
+              <span className="flex items-center gap-1">
+                <Users className="w-3 h-3" />
+                {totalStudents} student{totalStudents !== 1 ? 's' : ''}
+              </span>
+            )}
           </div>
 
           <ul
@@ -82,14 +81,11 @@ export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProp
               <li
                 key={section.sectionId}
                 className="flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors bg-[rgb(var(--background-tertiary))]"
-                aria-label={`${section.courseName || section.courseCode || 'Section'} ${section.sectionNumber}, ${section.currentEnrollment} students`}
+                aria-label={`${classroomName(section)}, ${section.currentEnrollment} students`}
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium truncate text-[rgb(var(--text-tertiary))]">
-                    {section.courseName || section.courseCode || 'Section'}{' '}
-                    <span className="font-normal text-[rgb(var(--text-tertiary))]">
-                      — {section.sectionNumber}
-                    </span>
+                    {classroomName(section)}
                   </p>
                   <p className="text-xs mt-0.5 text-[rgb(var(--text-tertiary))]">
                     {section.currentEnrollment}/{section.maxEnrollment} students
@@ -104,7 +100,7 @@ export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProp
                     params={{ _splat: `classrooms/${section.sectionId}?tab=attendance` }}
                     className="p-1.5 rounded-md transition-opacity hover:opacity-70 text-[rgb(var(--state-warning-fg))]"
                     title={t('homeV2.teacher.takeAttendance')}
-                    aria-label={`Take attendance for ${section.courseName || section.sectionNumber}`}
+                    aria-label={`Take attendance for ${classroomName(section)}`}
                   >
                     <ClipboardCheck className="w-3.5 h-3.5" />
                   </Link>
@@ -113,7 +109,7 @@ export function MySectionsCard({ sections, isLoading, bare }: MySectionsCardProp
                     params={{ _splat: `classrooms/${section.sectionId}?tab=gradebook` }}
                     className="p-1.5 rounded-md transition-opacity hover:opacity-70 text-[rgb(var(--crayon-violet-ink))]"
                     title={t('homeV2.teacher.enterGrades')}
-                    aria-label={`Enter grades for ${section.courseName || section.sectionNumber}`}
+                    aria-label={`Enter grades for ${classroomName(section)}`}
                   >
                     <GraduationCap className="w-3.5 h-3.5" />
                   </Link>

@@ -7,6 +7,7 @@
  */
 
 import { usePermission } from '@edforge/abac'
+import { useAppStore } from '../stores/app.store'
 import { Outlet, useLocation } from '@tanstack/react-router'
 import { motion } from 'framer-motion'
 import {
@@ -72,24 +73,23 @@ function SettingsOverviewContent({
   userRole?: string
 }) {
   const { t } = useTranslation('settings')
-  const canViewBilling = usePermission('view', 'billing')
+  const schoolId = useAppStore((s) => s.activeSchoolId) ?? undefined
+  // Only the cards the role can open: each page refuses the same pair.
+  const canViewWorkspace = usePermission('view', 'settings:tenant', schoolId)
+  const canViewBranding = usePermission('view', 'branding', schoolId)
+  const canViewBilling = usePermission('view', 'billing', schoolId)
+  const canManageGateways = usePermission('manage', 'billing', schoolId)
 
-  // Quick action items for the pill row
   const quickActions: QuickActionProps[] = [
     { label: t('account.title'), icon: User, href: '/settings/account', signature: 'account' },
     { label: t('security.title'), icon: Shield, href: '/settings/security', signature: 'security' },
     { label: t('preferences.title'), icon: Palette, href: '/settings/preferences', signature: 'preferences' },
     { label: t('organization.title'), icon: Building2, href: '/settings/organization', signature: 'organization' },
-    { label: t('workspace.title'), icon: Settings, href: '/settings/workspace', signature: 'workspace' },
-    // Sprint M2 — branding read; M3 will toggle the same page into edit
-    // (Branding / Fee Structures / Payment Gateways have no bespoke glyph → generic motion.)
-    { label: t('overview.actions.branding'), icon: Paintbrush, href: '/settings/branding' },
-    ...(canViewBilling
-      ? [
-          { label: t('overview.actions.feeStructures'), icon: CreditCard, href: '/finance/configuration/fee-structures' },
-          { label: t('overview.actions.paymentGateways'), icon: CreditCard, href: '/finance/configuration/payment-gateways' },
-        ]
-      : []),
+    ...(canViewWorkspace ? [{ label: t('workspace.title'), icon: Settings, href: '/settings/workspace', signature: 'workspace' as const }] : []),
+    // Branding / Fee Structures / Payment Gateways have no bespoke glyph → generic motion.
+    ...(canViewBranding ? [{ label: t('overview.actions.branding'), icon: Paintbrush, href: '/settings/branding' }] : []),
+    ...(canViewBilling ? [{ label: t('overview.actions.feeStructures'), icon: CreditCard, href: '/finance/configuration/fee-structures' }] : []),
+    ...(canManageGateways ? [{ label: t('overview.actions.paymentGateways'), icon: CreditCard, href: '/finance/configuration/payment-gateways' }] : []),
   ]
 
   return (

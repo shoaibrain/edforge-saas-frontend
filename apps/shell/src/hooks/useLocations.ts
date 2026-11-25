@@ -1,12 +1,12 @@
 /**
  * Location React Query Hooks
  *
- * Provides data fetching and mutation hooks for Location/Room CRUD.
+ * Provides data fetching and mutation hooks for Location/Room CRUD. Callers
+ * own the toasts, so success and refusal copy stays translated.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { extractApiErrorMessage } from '@edforge/api-client'
+import { REFUSAL_SHOWN } from './useWriteErrorToast'
 import {
   getLocations,
   getLocation,
@@ -64,13 +64,9 @@ export function useCreateLocation(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (data: CreateLocationDto) => createLocation(schoolId, data),
+    mutationFn: (data: CreateLocationDto) => createLocation(schoolId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
-      toast.success('Location created')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -80,13 +76,9 @@ export function useUpdateLocation(schoolId: string) {
 
   return useMutation({
     mutationFn: ({ locationId, data }: { locationId: string; data: UpdateLocationDto }) =>
-      updateLocation(schoolId, locationId, data),
+      updateLocation(schoolId, locationId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
-      toast.success('Location updated')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -95,13 +87,9 @@ export function useDeleteLocation(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (locationId: string) => deleteLocation(schoolId, locationId),
+    mutationFn: (locationId: string) => deleteLocation(schoolId, locationId, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
-      toast.success('Location deleted')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }

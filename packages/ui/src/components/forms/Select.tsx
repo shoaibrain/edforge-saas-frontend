@@ -1,11 +1,5 @@
-import { Fragment, forwardRef, type ReactNode } from 'react'
-import {
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-  Transition,
-} from '@headlessui/react'
+import { forwardRef, type ReactNode } from 'react'
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn, focusRing, focusRingInset } from '../../utils'
@@ -164,61 +158,54 @@ const SelectControl = forwardRef<HTMLButtonElement, SelectControlProps>(
             </span>
           </ListboxButton>
 
-          <Transition
-            as={Fragment}
-            enter="transition ease-enter duration-fast"
-            enterFrom="opacity-0 scale-95"
-            enterTo="opacity-100 scale-100"
-            leave="transition ease-exit duration-instant"
-            leaveFrom="opacity-100 scale-100"
-            leaveTo="opacity-0 scale-95"
+          {/* No leave transition: a closing list stays clickable until it unmounts, and a
+              click on it picks another option. It unmounts the moment an option is chosen. */}
+          <ListboxOptions
+            anchor="bottom start"
+            className={cn(
+              'z-50 [--anchor-gap:4px] max-h-64 min-w-[var(--button-width)] w-max max-w-sm overflow-auto rounded-xl border border-[rgb(var(--border-primary))]',
+              'bg-[rgb(var(--background-elevated))] p-1 shadow-popover focus:outline-none',
+              'animate-fade-in motion-reduce:animate-none',
+              optionsClassName
+            )}
           >
-            <ListboxOptions
-              anchor="bottom start"
-              className={cn(
-                'z-50 [--anchor-gap:4px] max-h-64 min-w-[var(--button-width)] w-max max-w-sm overflow-auto rounded-xl border border-[rgb(var(--border-primary))]',
-                'bg-[rgb(var(--background-elevated))] p-1 shadow-popover focus:outline-none',
-                optionsClassName
-              )}
-            >
-              {loading ? (
-                <div className="px-3 py-2 text-sm text-[rgb(var(--text-tertiary))]">Loading options…</div>
-              ) : options.length === 0 ? (
-                <div className="px-3 py-2 text-sm text-[rgb(var(--text-tertiary))]">{emptyMessage}</div>
-              ) : (
-                options.map((option) => (
-                  <ListboxOption
-                    key={option.value}
-                    value={option.value}
-                    disabled={option.disabled}
-                    className={cn(
-                      'group flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 text-sm',
-                      'text-[rgb(var(--text-primary))] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
-                      'data-[focus]:bg-[rgb(var(--background-tertiary))]',
-                      'data-[selected]:text-[rgb(var(--action-secondary-fg))]',
-                      focusRingInset
-                    )}
-                  >
-                    {option.icon ? (
-                      <span className="mt-0.5 shrink-0 text-[rgb(var(--text-tertiary))]">{option.icon}</span>
+            {loading ? (
+              <div className="px-3 py-2 text-sm text-[rgb(var(--text-tertiary))]">Loading options…</div>
+            ) : options.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-[rgb(var(--text-tertiary))]">{emptyMessage}</div>
+            ) : (
+              options.map((option) => (
+                <ListboxOption
+                  key={option.value}
+                  value={option.value}
+                  disabled={option.disabled}
+                  className={cn(
+                    'group flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 text-sm',
+                    'text-[rgb(var(--text-primary))] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
+                    'data-[focus]:bg-[rgb(var(--background-tertiary))]',
+                    'data-[selected]:text-[rgb(var(--action-secondary-fg))]',
+                    focusRingInset
+                  )}
+                >
+                  {option.icon ? (
+                    <span className="mt-0.5 shrink-0 text-[rgb(var(--text-tertiary))]">{option.icon}</span>
+                  ) : null}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{option.label}</span>
+                    {option.description ? (
+                      <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">
+                        {option.description}
+                      </span>
                     ) : null}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{option.label}</span>
-                      {option.description ? (
-                        <span className="mt-0.5 block text-xs text-[rgb(var(--text-tertiary))]">
-                          {option.description}
-                        </span>
-                      ) : null}
-                    </span>
-                    <Check
-                      className="mt-0.5 h-4 w-4 shrink-0 opacity-0 group-data-[selected]:opacity-100"
-                      aria-hidden="true"
-                    />
-                  </ListboxOption>
-                ))
-              )}
-            </ListboxOptions>
-          </Transition>
+                  </span>
+                  <Check
+                    className="mt-0.5 h-4 w-4 shrink-0 opacity-0 group-data-[selected]:opacity-100"
+                    aria-hidden="true"
+                  />
+                </ListboxOption>
+              ))
+            )}
+          </ListboxOptions>
         </div>
       </Listbox>
     )

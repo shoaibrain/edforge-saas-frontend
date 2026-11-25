@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { absenceStanding, atSchool, classroomToday } from './attendance'
+import { atSchool, classroomToday } from './attendance'
 
 describe('classroomToday', () => {
   it('reads taken, in progress and not taken from the counts', () => {
@@ -47,14 +47,5 @@ describe('atSchool', () => {
 
   it('has no rate when nobody is marked', () => {
     expect(atSchool([]).rate).toBeNull()
-  })
-})
-
-describe('absenceStanding', () => {
-  it('flags missing 10% or more after enough school days', () => {
-    expect(absenceStanding(90, 40)).toBe('chronic')
-    expect(absenceStanding(90.5, 40)).toBe('ok')
-    expect(absenceStanding(50, 4)).toBe('too_new')
-    expect(absenceStanding(85, 40, { chronicThresholdPct: 20 })).toBe('ok')
   })
 })

@@ -11,6 +11,7 @@
 
 import { QueryClient, QueryCache, MutationCache } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { retryTransient } from '@edforge/api-client/errors'
 import { queryMatchesSchool } from './school-queries'
 
 // Errors surface as a toast only when they belong to the school the user
@@ -63,7 +64,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 5 * 60 * 1000, // 5 minutes
-      retry: 1,
+      retry: retryTransient(1),
     },
   },
 })

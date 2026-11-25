@@ -24,6 +24,7 @@ import {
   getAttendanceTrend,
   getAttendanceAlerts,
   getAttendanceOverview,
+  getChronicAbsence,
   getAttendancePolicy,
   getPresenceLocks,
   parseApiError,
@@ -33,6 +34,7 @@ import {
   type BulkAttendanceResponse,
   type DailyAttendanceSummary,
   type StudentAttendanceSummary,
+  type AttendanceRange,
   type AttendanceStatus,
   type CalendarDateInfo,
   type AttendanceAlert,
@@ -42,6 +44,7 @@ import type {
   AttendancePolicyResponseDto,
   PresenceLockResponseDto,
 } from '@aibrains/shared-types'
+import type { ChronicAbsencePage } from '../types/wave1'
 
 // ============================================================================
 // QUERY KEYS
@@ -56,8 +59,8 @@ export const attendanceKeys = {
   studentHistory: (studentId: string, params?: { startDate?: string; endDate?: string }) =>
     [...attendanceKeys.studentHistories(), studentId, params] as const,
   studentSummaries: () => [...attendanceKeys.all, 'student-summary'] as const,
-  studentSummary: (studentId: string) =>
-    [...attendanceKeys.studentSummaries(), studentId] as const,
+  studentSummary: (studentId: string, range?: AttendanceRange) =>
+    [...attendanceKeys.studentSummaries(), studentId, range] as const,
   trend: (schoolId: string, startDate: string, endDate: string) =>
     [...attendanceKeys.all, 'trend', schoolId, startDate, endDate] as const,
   alerts: (schoolId: string) =>
@@ -70,6 +73,8 @@ export const attendanceKeys = {
     [...attendanceKeys.all, 'calendar-date', schoolId, date] as const,
   overview: (schoolId: string, academicYearId: string, date: string) =>
     [...attendanceKeys.all, 'overview', schoolId, academicYearId, date] as const,
+  chronic: (schoolId: string, academicYearId: string, startDate: string, endDate: string, limit: number) =>
+    [...attendanceKeys.all, 'chronic', schoolId, academicYearId, startDate, endDate, limit] as const,
   policy: (schoolId: string) =>
     [...attendanceKeys.all, 'policy', schoolId] as const,
   presenceLocks: (schoolId: string, date: string) =>
@@ -169,7 +174,9 @@ export function useStudentAttendance({
 interface UseStudentAttendanceSummaryOptions {
   studentId: string
   schoolId?: string
+  range?: AttendanceRange
   enabled?: boolean
+  retry?: boolean
 }
 
 /**
@@ -178,13 +185,16 @@ interface UseStudentAttendanceSummaryOptions {
 export function useStudentAttendanceSummary({
   studentId,
   schoolId,
+  range,
   enabled = true,
+  retry,
 }: UseStudentAttendanceSummaryOptions) {
   return useQuery<StudentAttendanceSummary, Error>({
-    queryKey: attendanceKeys.studentSummary(studentId),
-    queryFn: () => getStudentAttendanceSummary(studentId, schoolId),
+    queryKey: attendanceKeys.studentSummary(studentId, range),
+    queryFn: () => getStudentAttendanceSummary(studentId, schoolId, range),
     enabled: enabled && !!studentId,
     staleTime: 2 * 60 * 1000,
+    ...(retry !== undefined && { retry }),
   })
 }
 
@@ -404,6 +414,31 @@ export function useAttendanceOverview({
     enabled: enabled && !!schoolId && !!academicYearId && !!date,
     staleTime: 60 * 1000, // 60 seconds - matches backend cache
     placeholderData: keepPreviousData, // Prevents loading flicker on date change
+  })
+}
+
+/** The first page of chronically absent students between two dates, worst first, with the server's total. */
+export function useChronicAbsence({
+  schoolId,
+  academicYearId,
+  startDate,
+  endDate,
+  limit,
+  enabled = true,
+}: {
+  schoolId: string
+  academicYearId: string
+  startDate: string
+  endDate: string
+  limit: number
+  enabled?: boolean
+}) {
+  return useQuery<ChronicAbsencePage, Error>({
+    queryKey: attendanceKeys.chronic(schoolId, academicYearId, startDate, endDate, limit),
+    queryFn: ({ signal }) => getChronicAbsence({ schoolId, academicYearId, startDate, endDate, limit }, signal),
+    enabled: enabled && !!schoolId && !!academicYearId && !!startDate && !!endDate,
+    staleTime: 60 * 1000,
+    placeholderData: keepPreviousData,
   })
 }
 

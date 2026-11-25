@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -12,6 +12,9 @@ const navigate = vi.fn((opts: { search?: unknown }) => {
   if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
 })
 const backendPending = vi.fn()
+let canEditCalendar = true
+const DAY_ROWS = [{ studentId: 's1', studentName: 'Asha', sectionId: 'a', status: 'late' }, { studentId: 's2', studentName: 'Bina', sectionId: 'a', status: 'absent' }]
+let dayRows: Array<Record<string, unknown>> = DAY_ROWS
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -24,10 +27,13 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian', weekStartsOn: 'sunday' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => canEditCalendar }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('../MonthlyReport', () => ({ MonthlyReport: () => <p>Monthly report page</p> }))
 vi.mock('../../../../services/academics.service', async () => ({ ...(await vi.importActual<object>('../../../../services/academics.service')), getCalendarDays: async () => [] }))
-vi.mock('../../../../hooks/useAttendance', () => ({
+vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
+vi.mock('../../../../hooks/useAttendance', async () => ({
+  ...(await vi.importActual<object>('../../../../hooks/useAttendance')),
   useAttendancePolicy: () => ({ data: { countingPolicy: { chronicThresholdPct: 10, excusedTreatment: 'absent_for_rate' } } }),
   useAttendanceOverview: () => ({
     data: {
@@ -53,7 +59,7 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
       ['a', [{ studentId: 's1', studentName: 'Asha', currentGradeLevel: '5' }, { studentId: 's2', studentName: 'Bina', currentGradeLevel: '5' }]],
       ['b', [{ studentId: 's3', studentName: 'Chet', currentGradeLevel: '4' }]],
     ]),
-    dayRecords: new Map([['a', [{ studentId: 's1', studentName: 'Asha', sectionId: 'a', status: 'late' }, { studentId: 's2', studentName: 'Bina', sectionId: 'a', status: 'absent' }]]]),
+    dayRecords: new Map([['a', dayRows]]),
     day: '2026-11-18',
     today: '2026-11-18',
     todayKind: 'school',
@@ -65,12 +71,29 @@ vi.mock('../../classrooms/useClassroomsData', () => ({
   }),
 }))
 
-const wrap = () => render(<QueryClientProvider client={new QueryClient()}><AttendanceTab /></QueryClientProvider>)
+import { apiGet } from '../../../../lib/api'
+
+const get = apiGet as unknown as ReturnType<typeof vi.fn>
+const chronicPage = (over: Record<string, unknown> = {}) => ({
+  items: [{ studentId: 's1', studentName: 'Asha', gradeLevel: '5', attendanceRate: 80, recordedDays: 60, absentDays: 12 }],
+  total: 1,
+  tooNewCount: 1,
+  chronicThresholdPct: 10,
+  minimumRecordedDays: 10,
+  hasMore: false,
+  ...over,
+})
+
+const wrap = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AttendanceTab /></QueryClientProvider>)
 
 beforeEach(() => {
   search = {}
+  canEditCalendar = true
+  dayRows = DAY_ROWS
   navigate.mockClear()
   backendPending.mockClear()
+  get.mockReset()
+  get.mockImplementation(async (url: string) => (url === '/academics/attendance/chronic' ? chronicPage() : {}))
 })
 
 describe('AttendanceTab', () => {
@@ -83,18 +106,66 @@ describe('AttendanceTab', () => {
     expect(within(hero).getByText('1 absent, no reason yet · 1 tardy, counted present')).toBeInTheDocument()
   })
 
+  it('does not count an absence with a saved reason as having none (T-14)', () => {
+    dayRows = [DAY_ROWS[0], { ...DAY_ROWS[1], excuseReason: 'medical' }]
+    wrap()
+    const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
+    expect(within(hero).getByText('0 absent, no reason yet · 1 tardy, counted present')).toBeInTheDocument()
+  })
+
+  it('offers Mark a day closed only to a role that may edit the calendar (T-15)', () => {
+    const view = wrap()
+    expect(screen.getByRole('link', { name: 'Mark a day closed' })).toBeInTheDocument()
+    view.unmount()
+    canEditCalendar = false
+    wrap()
+    expect(screen.queryByRole('link', { name: 'Mark a day closed' })).not.toBeInTheDocument()
+  })
+
   it('lists not-taken classrooms first, each opening Take attendance', () => {
     wrap()
     const tiles = screen.getAllByRole('link', { name: /Open Take attendance/ })
     expect(tiles[0]).toHaveAttribute('href', '/classrooms/b?tab=progress&mode=attendance')
   })
 
-  it('watch list shows students missing 10% or more and leaves the too-new out', () => {
+  it('the watch list comes from the server for the year so far, with the same display', async () => {
     wrap()
     const watch = screen.getByRole('region', { name: 'missing 10% or more' })
-    expect(within(watch).getByText('Asha')).toBeInTheDocument()
-    expect(within(watch).queryByText('Chet')).not.toBeInTheDocument()
+    expect(await within(watch).findByText('Asha')).toBeInTheDocument()
+    expect(within(watch).getByText('Grade 5 B · missed 12 of 60 days')).toBeInTheDocument()
+    expect(within(watch).getByText('80%')).toBeInTheDocument()
     expect(within(watch).getByText('1 student with fewer than 10 school days since joining is not judged yet.')).toBeInTheDocument()
+    expect(get).toHaveBeenCalledWith(
+      '/academics/attendance/chronic',
+      { schoolId: 'school-1', academicYearId: 'y', startDate: '2026-04-14', endDate: '2026-11-18', limit: 12 },
+      { signal: expect.any(AbortSignal) },
+    )
+    const hero = screen.getByRole('region', { name: "Where the school's attendance stands" })
+    const flag = within(hero).getByRole('link', { name: /missing 10% or more/ })
+    expect(flag).toHaveAttribute('href', '#attendance-watch')
+    expect(flag).toHaveTextContent(/^1missing/)
+  })
+
+  it("counts the server's total, and says when the list is capped or partial", async () => {
+    get.mockImplementation(async (url: string) => (url === '/academics/attendance/chronic' ? chronicPage({ total: 30, hasMore: true, partial: true, chronicThresholdPct: 15 }) : {}))
+    wrap()
+    const watch = await screen.findByRole('region', { name: 'missing 15% or more' })
+    expect(within(watch).getByText('Showing the 1 with the lowest attendance, of 30.')).toBeInTheDocument()
+    expect(within(watch).getByText("Some days couldn't be read, so this list may be short.")).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: "Where the school's attendance stands" })).getByRole('link', { name: /missing 15% or more/ })).toHaveTextContent(/^30missing/)
+  })
+
+  it('a failed read says so and retries', async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url === '/academics/attendance/chronic') throw Object.assign(new Error('Forbidden'), { response: { status: 403, data: { statusCode: 403, code: 'ACADEMIC_AGGREGATES_STAFF_ONLY', message: 'School-wide figures are visible to school staff' } } })
+      return {}
+    })
+    wrap()
+    const watch = screen.getByRole('region', { name: 'missing 10% or more' })
+    expect(await within(watch).findByText("Couldn't load who is chronically absent.")).toBeInTheDocument()
+    const calls = get.mock.calls.length
+    await userEvent.click(within(watch).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(calls))
   })
 
   it('by weekday follows the school week, so Saturday is left out', () => {

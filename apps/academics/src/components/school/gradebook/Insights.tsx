@@ -2,12 +2,12 @@
  * Gradebook insights (?tab=gradebook&gview=insights): classwork marks so far
  * this term, from each classroom's own grades and the default policy. Each
  * student counts once; blanks and classrooms with no marks are left out;
- * pre-primary students are shown without pass or fail.
+ * pre-primary students are shown without pass, fail or a letter.
  *
  * Replaces the Grade Analytics view, which read the school overview endpoint
  * (fixed 60% pass mark and A–F buckets, students counted twice, blanks as 0).
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Info } from 'lucide-react'
 import { cn } from '@edforge/ui'
@@ -23,23 +23,16 @@ import { useStudentRates } from './useStudentRates'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
-function Card({ title, sub, aside, children, className }: { title: string; sub?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+function Card({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
     <section aria-label={title} className={cn('flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5', className)}>
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-base font-bold text-[rgb(var(--text-primary))]">{title}</h3>
-          {sub && <p className="text-sm text-[rgb(var(--text-secondary))]">{sub}</p>}
-        </div>
-        {aside}
+      <div className="min-w-0">
+        <h3 className="text-base font-bold text-[rgb(var(--text-primary))]">{title}</h3>
+        {sub && <p className="text-sm text-[rgb(var(--text-secondary))]">{sub}</p>}
       </div>
       {children}
     </section>
   )
-}
-
-function seg(on: boolean): string {
-  return cn('inline-flex h-7 items-center rounded-md px-2.5 text-xs', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')
 }
 
 export function Insights({
@@ -66,8 +59,10 @@ export function Insights({
   courseId: string | null
 }) {
   const { t } = useAcademicsI18n()
-  const [band, setBand] = useState<'upper' | 'pre'>('upper')
-  const data = useMemo(() => buildInsights({ rows, books, policy, passMark, courseId, gradeOrder: sortGradeCodes }), [rows, books, policy, passMark, courseId])
+  const data = useMemo(
+    () => buildInsights({ rows, books, policy, passMark, courseId, gradeOrder: sortGradeCodes }),
+    [rows, books, policy, passMark, courseId],
+  )
   const ids = useMemo(() => data.students.map((s) => s.studentId), [data.students])
   // Wait for every classroom's grades, so the student list stops growing and earlier reads are not cancelled.
   const allLoaded = rows.filter((r) => r.isActive).every((r) => books.has(r.id))
@@ -75,7 +70,7 @@ export function Insights({
   const grade = (g: string) => gradesLabel([g], t)
 
   const upper = data.students.length - data.prePrimaryCount
-  const letters = data.letters.map((l) => ({ letter: l.letter, range: `${l.min}–${l.max}`, count: band === 'upper' ? l.upper : l.pre, passing: l.passing }))
+  const letters = data.letters.map((l) => ({ letter: l.letter, range: `${l.min}–${l.max}`, count: l.count, passing: l.passing }))
   const points = data.students
     .filter((s) => rates.has(s.studentId))
     .map((s) => ({
@@ -125,25 +120,13 @@ export function Insights({
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          <Card
-            title={t('school.insights.letters')}
-            sub={t('school.insights.lettersSub')}
-            aside={
-              data.prePrimaryCount > 0 && upper > 0 ? (
-                <div role="group" aria-label={t('school.insights.bandToggle')} className="inline-flex gap-0.5 rounded-lg bg-[rgb(var(--background-tertiary))] p-0.5">
-                  <button type="button" aria-pressed={band === 'upper'} onClick={() => setBand('upper')} className={seg(band === 'upper')}>{t('school.insights.upperCount', { count: upper })}</button>
-                  <button type="button" aria-pressed={band === 'pre'} onClick={() => setBand('pre')} className={seg(band === 'pre')}>{t('school.insights.preCount', { count: data.prePrimaryCount })}</button>
-                </div>
-              ) : undefined
-            }
-          >
+          <Card title={t('school.insights.letters')} sub={t('school.insights.lettersSub')}>
             <LetterColumns
               letters={letters}
-              muted={band === 'pre'}
               label={t('school.insights.lettersAria', { list: letters.map((l) => `${l.letter} ${l.count}`).join(', ') })}
               passLabel={passMark === null ? '' : t('school.insights.passLine', { mark: passMark })}
             />
-            {band === 'pre' && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.gradebook.panel.prePrimary')}</p>}
+            {data.prePrimaryCount > 0 && <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.insights.preNoLetters', { count: data.prePrimaryCount })}</p>}
           </Card>
 
           <Card title={t('school.insights.scatter')} sub={t('school.insights.scatterSub')}>

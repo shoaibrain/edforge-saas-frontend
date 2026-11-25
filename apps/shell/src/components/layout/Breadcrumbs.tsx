@@ -167,7 +167,7 @@ const NON_NAVIGABLE_SEGMENTS = new Set(['sea', 'lea', 'esc'])
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
  */
-const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/]
+const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/, /^\/finance\/configuration\/discount-rules\/[^/]+$/]
 
 // ============================================================================
 // BREADCRUMB TYPES

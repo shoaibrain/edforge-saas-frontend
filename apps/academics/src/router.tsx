@@ -119,7 +119,7 @@ const studentProfileRoute = createRoute({
     component: StudentProfilePage,
     validateSearch: (search: Record<string, unknown>) => ({
         tab: z
-            .enum(['overview', 'profile', 'enrollment', 'family', 'demographics'])
+            .enum(['overview', 'profile', 'enrollment', 'family', 'documents', 'demographics'])
             .optional()
             .catch(undefined)
             .parse(search.tab),

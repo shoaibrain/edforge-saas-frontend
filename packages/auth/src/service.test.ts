@@ -1,15 +1,87 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const signOut = vi.fn()
-vi.mock('aws-amplify/auth', () => ({ signOut: (...args: unknown[]) => signOut(...args) }))
+const amplify = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  confirmSignIn: vi.fn(),
+  setUpTOTP: vi.fn(),
+  verifyTOTPSetup: vi.fn(),
+  updateMFAPreference: vi.fn(),
+  fetchMFAPreference: vi.fn(),
+}))
+vi.mock('aws-amplify/auth', () => amplify)
 
-import { logout } from './service'
+import { confirmTotpCode, confirmTotpSetup, disableTotp, getMfaPreference, logout, mfaCodeErrorOf, startTotpSetup } from './service'
+
+beforeEach(() => vi.clearAllMocks())
 
 describe('logout', () => {
   it('signs this device out only, not every device', async () => {
-    signOut.mockResolvedValue(undefined)
+    amplify.signOut.mockResolvedValue(undefined)
     await logout()
-    expect(signOut).toHaveBeenCalledTimes(1)
-    expect(signOut.mock.calls[0][0]?.global).not.toBe(true)
+    expect(amplify.signOut).toHaveBeenCalledTimes(1)
+    expect(amplify.signOut.mock.calls[0][0]?.global).not.toBe(true)
+  })
+})
+
+describe('two-step sign-in', () => {
+  it('answers the TOTP sign-in step with the code', async () => {
+    amplify.confirmSignIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } })
+    await expect(confirmTotpCode('123456')).resolves.toMatchObject({ isSignedIn: true })
+    expect(amplify.confirmSignIn).toHaveBeenCalledWith({ challengeResponse: '123456' })
+  })
+
+  it('starts setup with the secret and an otpauth link naming EdForge and the account', async () => {
+    const getSetupUri = vi.fn(() => new URL('otpauth://totp/EdForge:a%40b.c?secret=ABC&issuer=EdForge'))
+    amplify.setUpTOTP.mockResolvedValue({ sharedSecret: 'ABC', getSetupUri })
+    await expect(startTotpSetup('a@b.c')).resolves.toEqual({ secret: 'ABC', setupUri: 'otpauth://totp/EdForge:a%40b.c?secret=ABC&issuer=EdForge' })
+    expect(getSetupUri).toHaveBeenCalledWith('EdForge', 'a@b.c')
+  })
+
+  it('verifies the first code, then makes TOTP the preferred second step', async () => {
+    amplify.verifyTOTPSetup.mockResolvedValue(undefined)
+    amplify.updateMFAPreference.mockResolvedValue(undefined)
+    await confirmTotpSetup('654321')
+    expect(amplify.verifyTOTPSetup).toHaveBeenCalledWith({ code: '654321' })
+    expect(amplify.updateMFAPreference).toHaveBeenCalledWith({ totp: 'PREFERRED' })
+  })
+
+  it('does not turn TOTP on when the first code is refused', async () => {
+    amplify.verifyTOTPSetup.mockRejectedValue(Object.assign(new Error('bad'), { name: 'EnableSoftwareTokenMFAException' }))
+    await expect(confirmTotpSetup('000000')).rejects.toThrow('bad')
+    expect(amplify.updateMFAPreference).not.toHaveBeenCalled()
+  })
+
+  it('turns TOTP off', async () => {
+    amplify.updateMFAPreference.mockResolvedValue(undefined)
+    await disableTotp()
+    expect(amplify.updateMFAPreference).toHaveBeenCalledWith({ totp: 'DISABLED' })
+  })
+
+  it('reads the preference, with nothing enabled when Cognito sends none', async () => {
+    amplify.fetchMFAPreference.mockResolvedValueOnce({ enabled: ['TOTP'], preferred: 'TOTP' }).mockResolvedValueOnce({})
+    await expect(getMfaPreference()).resolves.toEqual({ enabled: ['TOTP'], preferred: 'TOTP' })
+    await expect(getMfaPreference()).resolves.toEqual({ enabled: [], preferred: undefined })
+  })
+})
+
+describe('mfaCodeErrorOf', () => {
+  const err = (name: string, message = '') => Object.assign(new Error(message), { name })
+
+  it.each([
+    ['CodeMismatchException', 'wrongCode'],
+    ['EnableSoftwareTokenMFAException', 'wrongCode'],
+    ['ExpiredCodeException', 'usedCode'],
+    ['LimitExceededException', 'tooManyTries'],
+    ['TooManyRequestsException', 'tooManyTries'],
+    ['TooManyFailedAttemptsException', 'tooManyTries'],
+  ])('%s is %s', (name, kind) => {
+    expect(mfaCodeErrorOf(err(name))).toBe(kind)
+  })
+
+  it('reads an expired sign-in session as signInExpired, and other refusals as unknown', () => {
+    expect(mfaCodeErrorOf(err('NotAuthorizedException', 'Invalid session for the user, session is expired.'))).toBe('signInExpired')
+    expect(mfaCodeErrorOf(err('NotAuthorizedException', 'Incorrect username or password.'))).toBeUndefined()
+    expect(mfaCodeErrorOf(new Error('network'))).toBeUndefined()
+    expect(mfaCodeErrorOf(undefined)).toBeUndefined()
   })
 })

@@ -40,6 +40,11 @@ export function isListed(inv: Pick<InvoiceFigures, 'status'>): boolean {
   return inv.status !== 'cancelled'
 }
 
+/** Drafts and issued invoices with nothing paid can be cancelled from a list; anything with money on it goes to the invoice page. */
+export function canCancelFromList(inv: { status: string; amountPaid?: number | null }): boolean {
+  return (inv.status === 'draft' || inv.status === 'issued' || inv.status === 'overdue') && (inv.amountPaid ?? 0) === 0
+}
+
 /** Billed to a family: issued, whether or not it has been paid since. */
 export function isBilled(inv: Pick<InvoiceFigures, 'status'>): boolean {
   return OPEN.has(inv.status) || inv.status === 'paid'

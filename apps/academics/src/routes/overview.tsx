@@ -13,9 +13,11 @@
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { motion, useReducedMotion } from 'framer-motion'
-import { UserPlus, ClipboardCheck, CalendarClock, School, AlertTriangle, Flag, Gauge } from 'lucide-react'
+import { UserPlus, ClipboardCheck, CalendarClock, School, AlertTriangle, Flag, Gauge, Lock } from 'lucide-react'
+import { usePermission } from '@edforge/abac'
 import {
   Card,
+  EmptyState,
   PageHeader,
   StatBand,
   type StatMetric,
@@ -32,6 +34,7 @@ import { useTranslation } from '@edforge/i18n'
 import { useActiveSchoolId } from '../stores/app.store'
 import { useAcademicsOverviewV2 } from '../hooks/useAcademicsOverviewV2'
 import { useSignalAcks } from '../hooks/useSignalAcks'
+import { dayMarks } from '../lib/school/attendance'
 
 // V2 chart cards (framed by WidgetCard in `bare` mode)
 import { AttendanceTrendChart, AttendanceTrendChartFooter } from '../components/overview-v2/AttendanceTrendChart'
@@ -101,6 +104,18 @@ function NoAcademicYearGuard() {
   )
 }
 
+function RoleGuard() {
+  const { t } = useTranslation('academics')
+  return (
+    <EmptyState
+      size="page"
+      icon={<Lock className="h-6 w-6" aria-hidden="true" />}
+      title={t('moduleOverview.guards.roleTitle')}
+      description={t('moduleOverview.guards.roleDescription')}
+    />
+  )
+}
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -119,6 +134,8 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
   const { staggerContainer, fadeInUp } = useMotionVariants()
   const locale = i18n.language === 'ne' ? 'ne-NP' : 'en-US'
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale])
+  const canAddStudent = usePermission('create', 'students', schoolId)
+  const canTakeAttendance = usePermission('create', 'attendance', schoolId)
 
   // Compute unrecorded attendance count
   const unrecordedCount = useMemo(() => {
@@ -128,11 +145,18 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
     return unrecorded > 0 ? unrecorded : undefined
   }, [data.overview.todayAttendanceSummary])
 
-  const attendanceRate = data.overview.todayAttendanceRate
+  const todaySummary = data.overview.todayAttendanceSummary
+  const noneTaken =
+    !!todaySummary &&
+    (todaySummary.totalRecorded ?? todaySummary.present + todaySummary.absent + todaySummary.late + todaySummary.excused) === 0
+  const attendanceRate = noneTaken ? null : data.overview.todayAttendanceRate
   const attendanceState: StatBandState =
     attendanceRate == null ? 'normal' : attendanceRate >= 90 ? 'good' : attendanceRate >= 75 ? 'warn' : 'critical'
 
   // Guards
+  if (data.academicYear.isRefused || (!data.canViewAttendance && !data.canViewEnrollment)) {
+    return <RoleGuard />
+  }
   if (!data.academicYear.isLoading && !data.academicYear.id && !data.academicYear.isError) {
     return <NoAcademicYearGuard />
   }
@@ -150,13 +174,15 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
           value: numberFormatter.format(Math.round(enrolled / data.overview.activeSections)),
         })
       : t('moduleOverview.kpis.activeClasses')
-  const attendanceSub = data.overview.todayAttendanceSummary
-    ? t('moduleOverview.kpis.attendanceBreakdown', {
-        present: numberFormatter.format(data.overview.todayAttendanceSummary.present),
-        absent: numberFormatter.format(data.overview.todayAttendanceSummary.absent),
-        late: numberFormatter.format(data.overview.todayAttendanceSummary.late),
-      })
-    : t('moduleOverview.kpis.today')
+  const attendanceSub = noneTaken
+    ? t('moduleOverview.kpis.notTakenYet')
+    : data.overview.todayAttendanceSummary
+      ? t('moduleOverview.kpis.attendanceBreakdown', {
+          present: numberFormatter.format(dayMarks(data.overview.todayAttendanceSummary).present),
+          absent: numberFormatter.format(data.overview.todayAttendanceSummary.absent),
+          late: numberFormatter.format(data.overview.todayAttendanceSummary.late),
+        })
+      : t('moduleOverview.kpis.today')
   const atRiskSub =
     data.alerts.criticalCount > 0 || data.alerts.warningCount > 0
       ? t('moduleOverview.kpis.riskBreakdown', {
@@ -196,11 +222,11 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
     state: 'normal',
     sub: sectionsHint,
   })
-  metrics.push(
-    unrecordedCount
+  if (data.canViewAttendance) metrics.push(
+    unrecordedCount && attendanceRate != null
       ? {
           label: t('moduleOverview.kpis.todayAttendance'),
-          value: attendanceRate != null ? `${attendanceRate.toFixed(1)}%` : '—',
+          value: `${attendanceRate.toFixed(1)}%`,
           iconSignature: 'metric_attendance',
           state: attendanceState,
           pill: { tone: 'neutral', text: t('moduleOverview.kpis.partialData') },
@@ -223,7 +249,7 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
             sub: attendanceSub,
           },
   )
-  metrics.push(
+  if (data.canViewAttendance) metrics.push(
     data.alerts.criticalCount > 0
       ? {
           label: t('moduleOverview.kpis.atRiskStudents'),
@@ -311,19 +337,27 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
               mode="pagebar"
               attention={<AttentionCornerPill />}
               actions={[
-                {
-                  label: t('moduleOverview.actions.enrollStudent'),
-                  icon: <UserPlus className="h-3.5 w-3.5" />,
-                  ariaLabel: t('moduleOverview.actions.enrollStudentAria'),
-                  onClick: () => navigate({ to: '/students/new', search: {} as never }),
-                },
-                {
-                  label: t('moduleOverview.actions.takeAttendance'),
-                  icon: <ClipboardCheck className="h-3.5 w-3.5" />,
-                  primary: true,
-                  ariaLabel: t('moduleOverview.actions.takeAttendanceAria'),
-                  onClick: () => navigate({ to: '/classrooms', search: { tab: 'attendance' } }),
-                },
+                ...(canAddStudent
+                  ? [
+                      {
+                        label: t('moduleOverview.actions.enrollStudent'),
+                        icon: <UserPlus className="h-3.5 w-3.5" />,
+                        ariaLabel: t('moduleOverview.actions.enrollStudentAria'),
+                        onClick: () => navigate({ to: '/students/new', search: {} as never }),
+                      },
+                    ]
+                  : []),
+                ...(canTakeAttendance
+                  ? [
+                      {
+                        label: t('moduleOverview.actions.takeAttendance'),
+                        icon: <ClipboardCheck className="h-3.5 w-3.5" />,
+                        primary: true,
+                        ariaLabel: t('moduleOverview.actions.takeAttendanceAria'),
+                        onClick: () => navigate({ to: '/classrooms', search: { tab: 'attendance' } }),
+                      },
+                    ]
+                  : []),
               ]}
             />
             <AttentionCornerShade className="pt-5" />
@@ -339,6 +373,7 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
           hasActiveFilters={data.hasActiveFilters}
           isExporting={data.isExporting}
           hasAcademicYear={!!data.academicYear.id}
+          canExport={data.canViewEnrollment}
           onFromChange={data.setFromDate}
           onToChange={data.setToDate}
           onGradeLevelChange={data.setGradeLevelFilter}
@@ -354,22 +389,24 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
         {/* ---- ⑤ WidgetCard grid ---- */}
         <motion.div variants={fadeInUp}>
           <WidgetGrid>
-            <WidgetCard
-              title={t('moduleOverview.attendanceTrend.title')}
-              iconSignature="metric_attendance"
-              subtitle={t('moduleOverview.attendanceTrend.subtitle')}
-              span={12}
-              footer={<AttendanceTrendChartFooter />}
-            >
-              <WidgetErrorBoundaryV2 fallbackMessage={t('moduleOverview.errors.attendanceTrend')}>
-                <AttendanceTrendChart
-                  chartData={data.trend.chartData}
-                  summary={data.trend.summary}
-                  isLoading={data.trend.isLoading}
-                  bare
-                />
-              </WidgetErrorBoundaryV2>
+            {data.canViewAttendance && (
+              <WidgetCard
+                title={t('moduleOverview.attendanceTrend.title')}
+                iconSignature="metric_attendance"
+                subtitle={t('moduleOverview.attendanceTrend.subtitle')}
+                span={12}
+                footer={<AttendanceTrendChartFooter />}
+              >
+                <WidgetErrorBoundaryV2 fallbackMessage={t('moduleOverview.errors.attendanceTrend')}>
+                  <AttendanceTrendChart
+                    chartData={data.trend.chartData}
+                    summary={data.trend.summary}
+                    isLoading={data.trend.isLoading}
+                    bare
+                  />
+                </WidgetErrorBoundaryV2>
             </WidgetCard>
+            )}
 
             {data.canViewEnrollment && (
               <WidgetCard
@@ -390,22 +427,24 @@ function OverviewContent({ schoolId }: { schoolId: string }) {
               </WidgetCard>
             )}
 
-            <WidgetCard
-              title={t('moduleOverview.atRisk.title')}
-              iconSignature="atrisk"
-              span={6}
-              metric={t('moduleOverview.atRisk.total', { count: data.alerts.totalCount })}
-              footer={<AtRiskStudentsCardFooter totalAtRisk={data.alerts.totalCount} />}
-            >
-              <WidgetErrorBoundaryV2 fallbackMessage={t('moduleOverview.errors.atRiskStudents')}>
-                <AtRiskStudentsCard
-                  students={data.alerts.students}
-                  totalAtRisk={data.alerts.totalCount}
-                  isLoading={data.alerts.isLoading}
-                  bare
-                />
-              </WidgetErrorBoundaryV2>
+            {data.canViewAttendance && (
+              <WidgetCard
+                title={t('moduleOverview.atRisk.title')}
+                iconSignature="atrisk"
+                span={6}
+                metric={t('moduleOverview.atRisk.total', { count: data.alerts.totalCount })}
+                footer={<AtRiskStudentsCardFooter totalAtRisk={data.alerts.totalCount} />}
+              >
+                <WidgetErrorBoundaryV2 fallbackMessage={t('moduleOverview.errors.atRiskStudents')}>
+                  <AtRiskStudentsCard
+                    students={data.alerts.students}
+                    totalAtRisk={data.alerts.totalCount}
+                    isLoading={data.alerts.isLoading}
+                    bare
+                  />
+                </WidgetErrorBoundaryV2>
             </WidgetCard>
+            )}
 
             <WidgetCard
               title={t('moduleOverview.staffRoster.title')}

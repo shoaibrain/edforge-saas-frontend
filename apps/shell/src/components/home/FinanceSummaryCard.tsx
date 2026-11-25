@@ -9,9 +9,8 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { formatFeeType } from '@edforge/types'
-import { useCurrency } from '@edforge/types/use-currency'
-import { useSettings } from '../../lib/shell-context'
 import { useTranslation } from '@edforge/i18n'
+import { formatRate, useShortMoney } from '../../hooks/useHomeData'
 
 interface FinanceSummaryCardProps {
   totalInvoiced: number
@@ -117,9 +116,8 @@ export function FinanceSummaryCard({
   onRetry,
   bare,
 }: FinanceSummaryCardProps) {
-  const { t } = useTranslation('dashboard')
-  const settings = useSettings()
-  const { formatShort } = useCurrency(settings)
+  const { t, i18n } = useTranslation('dashboard')
+  const formatShort = useShortMoney()
   const total = totalCollected + outstanding
   const collectedPct = total > 0 ? (totalCollected / total) * 100 : 0
   const outstandingPct = total > 0 ? (outstanding / total) * 100 : 0
@@ -156,7 +154,7 @@ export function FinanceSummaryCard({
               <AnimatedBar
                 percentage={collectedPct}
                 color="rgb(var(--crayon-teal))"
-                label={`Collected: ${formatShort(totalCollected)}`}
+                label={`${t('homeV2.finance.collected')}: ${formatShort(totalCollected)}`}
               />
             </div>
 
@@ -173,7 +171,7 @@ export function FinanceSummaryCard({
               <AnimatedBar
                 percentage={outstandingPct}
                 color="rgb(var(--crayon-gold))"
-                label={`Outstanding: ${formatShort(outstanding)}`}
+                label={`${t('homeV2.finance.outstanding')}: ${formatShort(outstanding)}`}
               />
             </div>
 
@@ -190,7 +188,7 @@ export function FinanceSummaryCard({
               <AnimatedBar
                 percentage={overduePct}
                 color="rgb(var(--crayon-red))"
-                label={`Overdue: ${formatShort(overdue)}`}
+                label={`${t('homeV2.finance.overdue')}: ${formatShort(overdue)}`}
               />
             </div>
 
@@ -203,10 +201,10 @@ export function FinanceSummaryCard({
                 {Object.entries(byFeeType).map(([type, breakdown]) => (
                   <div key={type} className="flex items-center justify-between">
                     <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                      {formatFeeType(type)}
+                      {t(`payments:feeStructure.types.${type}`, { defaultValue: formatFeeType(type) })}
                     </span>
                     <span className="text-xs text-[rgb(var(--text-secondary))]">
-                      {formatShort(breakdown.totalAmount)} invoiced
+                      {t('homeV2.finance.invoiced', { amount: formatShort(breakdown.totalAmount) })}
                     </span>
                   </div>
                 ))}
@@ -243,7 +241,7 @@ export function FinanceSummaryCard({
         </h3>
         {!isLoading && !isError && (
           <span className="text-xs text-[rgb(var(--text-disabled))]">
-            {collectionRate.toFixed(1)}% collected
+            {t('homeV2.kpi.collected', { rate: formatRate(collectionRate, i18n.language) })}
           </span>
         )}
       </div>

@@ -21,6 +21,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ABACContext } from '@edforge/abac'
 
 // ----------------------------------------------------------------------------
 // Mocks
@@ -37,10 +38,12 @@ vi.mock('@/services/tenant.service', () => ({
     updateAcademicYear: vi.fn(),
     updateAcademicYearStatus: vi.fn(),
     createGradingPeriods: vi.fn(),
+    getGradingPeriods: () => Promise.resolve([]),
   },
 }))
 
-vi.mock('@edforge/ui', () => ({
+vi.mock('@edforge/ui', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   DateInput: () => null,
   Field: ({ children }: { children?: unknown }) => children,
   Input: () => null,
@@ -72,14 +75,29 @@ vi.mock('@edforge/i18n', async () => {
   }
 })
 
+const mockSessionsRef: { items: unknown[] } = { items: [] }
+
+vi.mock('@/components/year-end/CloseYearButton', () => ({ CloseYearButton: () => null }))
+
 vi.mock('@/hooks/useCalendar', () => ({
-  useAcademicSessions: () => ({ data: { items: [] } }),
+  useAcademicSessions: () => ({ data: { items: mockSessionsRef.items } }),
   useCalendarStats: () => ({ data: { totalDays: 0 } }),
   useCalendarDates: () => ({ data: [] }),
   useUpdateCalendarDate: () => ({ mutate: vi.fn(), isPending: false }),
   useGenerateCalendar: () => ({ mutate: vi.fn(), isPending: false }),
   useLocaleHolidays: () => ({ data: [] }),
   useCreateAcademicSession: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateTerm: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteTerm: () => ({ mutate: vi.fn(), isPending: false }),
+  useRetireGradingPeriod: () => ({ mutate: vi.fn(), isPending: false }),
+  useHolidays: () => ({ data: [] }),
+  useCreateHoliday: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useDeleteHoliday: () => ({ mutate: vi.fn(), isPending: false }),
+  useHolidaySeeds: () => ({ data: undefined, isPending: true }),
+}))
+
+vi.mock('@/lib/shell-context', () => ({
+  useTenant: () => ({ archetype: null, country: null }),
 }))
 
 // C.5 — bell-schedule items are wired through a top-level mutable ref so
@@ -88,10 +106,21 @@ const mockBellSchedulesRef: { items: unknown[] } = { items: [] }
 // P1 — the Set-as-default mutation is captured here so tests can assert the
 // row button fires `setDefault.mutate(bellScheduleId)` exactly once.
 const mockSetDefaultBellMutate = vi.fn()
+const mockApplyPresetMutate = vi.fn()
 vi.mock('@/hooks/useBellSchedules', () => ({
   useBellSchedules: () => ({ data: { items: mockBellSchedulesRef.items } }),
   useCreateBellSchedule: () => ({ mutate: vi.fn(), isPending: false }),
+  useApplyBellSchedulePreset: () => ({ mutate: mockApplyPresetMutate, isPending: false }),
+  useUpdateBellSchedule: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteBellSchedule: () => ({ mutate: vi.fn(), isPending: false }),
   useSetDefaultBellSchedule: () => ({ mutate: mockSetDefaultBellMutate, isPending: false }),
+}))
+
+vi.mock('@/hooks/useClassPeriods', () => ({
+  useClassPeriods: () => ({ data: { items: [] } }),
+  useCreateClassPeriod: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateClassPeriod: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteClassPeriod: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
 // Mutable so a test can flip the Nepal/PABSON signal that drives which
@@ -103,6 +132,8 @@ vi.mock('@/hooks/useLocaleDefaults', () => ({
     isNepal: mockLocaleRef.isNepal,
     timezone: 'UTC',
     weekStart: 'sunday',
+    weekendDays: ['saturday'],
+    schoolDayIndices: [0, 1, 2, 3, 4, 5],
   }),
 }))
 
@@ -153,7 +184,9 @@ import AcademicSetupTab from '../AcademicSetupTab'
 // Test harness
 // ----------------------------------------------------------------------------
 
-function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram_sambat' = 'gregorian') {
+const ADMIN = { id: 'u-admin', email: 'admin@school.example', name: 'Admin', globalRole: 'TenantAdmin' as const, tenantId: 't-1', assignments: {} }
+
+function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram_sambat' = 'gregorian', step = 'Academic Years') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -165,6 +198,7 @@ function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram
   mockGetAcademicYears.mockResolvedValue(seededYears)
   const utils = render(
     <QueryClientProvider client={queryClient}>
+      <ABACContext.Provider value={{ user: ADMIN, activeSchoolId: 'school-1' }}>
       <AcademicSetupTab
         schoolId="school-1"
         school={{
@@ -177,13 +211,14 @@ function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram
           calendarSystem,
         }}
       />
+      </ABACContext.Provider>
     </QueryClientProvider>
   )
   // The wizard auto-advances to the first incomplete step. With a seeded
   // year, the 'years' step is marked complete and the wizard jumps to
   // 'sessions'. Click the sidebar "Academic Years" entry to navigate back
   // — that's the step under test here.
-  fireEvent.click(utils.getByText('Academic Years'))
+  fireEvent.click(utils.getByText(step))
   return utils
 }
 
@@ -212,6 +247,7 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   mockBellSchedulesRef.items = []
+  mockSessionsRef.items = []
   mockLocaleRef.isNepal = false
 })
 
@@ -229,6 +265,31 @@ describe('AcademicSetupTab — year dates', () => {
   it('shows a Gregorian school its years in AD only', () => {
     const { getByText } = renderTab([ay()])
     expect(getByText('Aug 15, 2026 – Jun 15, 2027')).toBeTruthy()
+  })
+})
+
+describe('AcademicSetupTab — terms list', () => {
+  const term = {
+    academicSessionId: 'sess-1', schoolId: 'school-1', academicYearId: 'year-1', sessionName: 'First Term',
+    beginDate: '2026-04-14', endDate: '2026-07-13', termDescriptor: 'first_quarter',
+  }
+
+  it('shows a Bikram Sambat school its terms in BS with a readable term type', () => {
+    mockSessionsRef.items = [term]
+    const { getByText, queryByText, container } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13' })], 'bikram_sambat', 'Sessions & Terms')
+
+    expect(getByText('1 Baishakh 2083 – 29 Ashadh 2083')).toBeTruthy()
+    expect(getByText('First Quarter')).toBeTruthy()
+    expect(queryByText('first_quarter')).toBeNull()
+    expect(queryByText('4/14/2026 – 7/13/2026')).toBeNull()
+    expect(container.textContent).not.toMatch(/Ed-Fi|GradingPeriodDescriptor/)
+  })
+
+  it('shows a Gregorian school its terms in AD', () => {
+    mockSessionsRef.items = [term]
+    const { getByText } = renderTab([ay()], 'gregorian', 'Sessions & Terms')
+
+    expect(getByText('Apr 14, 2026 – Jul 13, 2026')).toBeTruthy()
   })
 })
 
@@ -461,9 +522,9 @@ describe('AcademicSetupTab — P1 default management', () => {
 })
 
 // ============================================================================
-// Archetype-relevant templates — a Nepal/PABSON school must not see US presets
+// Templates come from the server's archetype presets
 // ============================================================================
-describe('AcademicSetupTab — archetype-relevant templates', () => {
+describe('AcademicSetupTab — bell-schedule presets', () => {
   function renderBellStep() {
     // Empty bell-schedules → setup mode → the template gallery is expanded.
     const utils = renderTab([ay()])
@@ -471,21 +532,19 @@ describe('AcademicSetupTab — archetype-relevant templates', () => {
     return utils
   }
 
-  it('Nepal/PABSON school shows Nepal + PABSON Exam Day, hides US templates', () => {
-    mockLocaleRef.isNepal = true
+  it('offers the standard day and exam day presets with no country-specific names', () => {
     const { getByText, queryByText } = renderBellStep()
-    expect(getByText(/Nepal Standard/)).toBeTruthy()
-    expect(getByText('PABSON Exam Day')).toBeTruthy()
-    expect(queryByText('Elementary Schedule (US)')).toBeNull()
-    expect(queryByText('High School Schedule (US)')).toBeNull()
+    expect(getByText('Standard school day')).toBeTruthy()
+    expect(getByText('Exam day')).toBeTruthy()
+    expect(queryByText(/PABSON|Nepal|\(US\)/)).toBeNull()
   })
 
-  it('non-Nepal school shows US templates, hides Nepal/PABSON', () => {
-    mockLocaleRef.isNepal = false
-    const { getByText, queryByText } = renderBellStep()
-    expect(getByText('Elementary Schedule (US)')).toBeTruthy()
-    expect(getByText('High School Schedule (US)')).toBeTruthy()
-    expect(queryByText('PABSON Exam Day')).toBeNull()
-    expect(queryByText(/Nepal Standard/)).toBeNull()
+  it('applies the standard day as the default when the school has no real default', () => {
+    const { getAllByText } = renderBellStep()
+    fireEvent.click(getAllByText('Apply template')[0])
+    expect(mockApplyPresetMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'academic', isDefault: true }),
+      expect.anything(),
+    )
   })
 })

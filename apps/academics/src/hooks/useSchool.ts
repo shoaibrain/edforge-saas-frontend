@@ -5,7 +5,7 @@
  * academic years and grading periods (terms).
  */
 
-import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client/errors'
+import { retrySingleHolder, retryTransient, singleHolderMessageKey } from '@edforge/api-client/errors'
 import { i18n } from '@edforge/i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -91,11 +91,7 @@ export function useCurrentAcademicYear(schoolId: string, enabled = true) {
     enabled: enabled && !!schoolId,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    // Don't retry on 404 — new schools won't have a current academic year yet
-    retry: (failureCount, error) => {
-      if ((error as { response?: { status?: number } } | null)?.response?.status === 404) return false
-      return failureCount < 2
-    },
+    retry: retryTransient(2),
   })
 }
 

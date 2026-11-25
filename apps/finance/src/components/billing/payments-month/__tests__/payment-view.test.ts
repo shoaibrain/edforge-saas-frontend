@@ -24,6 +24,11 @@ describe('buildPaymentsView', () => {
     expect(v.voided).toBe(1)
   })
 
+  it("the year adds up the year's months, not every payment the school has", () => {
+    const v = build([...rows, pay({ id: 'old', receiptNumber: 'R0', amount: 7000, paidAt: '2025-06-01T04:00:00Z', createdAt: '2025-06-01T04:00:00Z' })])
+    expect(v.year).toMatchObject({ kept: 1500, count: 2, cash: 500, bank_transfer: 1000 })
+  })
+
   it('a method narrows the rows but not the chip counts', () => {
     const v = build(rows, { method: 'bank_transfer' })
     expect(v.rowCount).toBe(1)

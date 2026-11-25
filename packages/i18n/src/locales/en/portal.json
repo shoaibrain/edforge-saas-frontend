@@ -1,12 +1,38 @@
 {
-  "scope": {
-    "unavailable": "We couldn't load your children's records just now. Try again shortly.",
-    "retry": "Try again"
+  "access": {
+    "scopeUnavailable": "We couldn't check what you can see just now.",
+    "scopeUnavailableHint": "This is usually brief. Try again in a moment.",
+    "parentNotHeld": "Your account isn't set up as a parent at this school.",
+    "studentNotHeld": "Your account isn't set up as a student at this school.",
+    "notHeldHint": "If this is wrong, ask the school office to check your account.",
+    "invalidRole": "We couldn't open this view.",
+    "invalidRoleHint": "Reload the page. If it keeps happening, tell the school office.",
+    "childrenFailed": "We couldn't load your children's records just now.",
+    "studentFailed": "We couldn't load your student record just now.",
+    "failedHint": "Try again in a moment.",
+    "retry": "Try again",
+    "home": "Go to Home"
   },
   "noChildren": {
     "title": "No children found",
     "body": "We couldn't find any student records linked to your account. Please contact your school administrator if this issue persists.",
     "home": "Go to Home"
+  },
+  "noStudent": {
+    "title": "No student record found",
+    "body": "We couldn't find a student record linked to your account. Ask the school office if this keeps happening.",
+    "home": "Go to Home"
+  },
+  "family": {
+    "heading": "Family",
+    "subheading": "How the school groups your children for bills and notices.",
+    "contact": "Contact on file",
+    "siblings": "Also in this family",
+    "grade": "Grade {{grade}}",
+    "view": "View",
+    "viewChild": "View {{name}}",
+    "staffOnly": "The school shares family details with staff only.",
+    "failed": "We couldn't load family details just now."
   },
   "pages": {
     "home": "Home",

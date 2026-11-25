@@ -67,7 +67,7 @@ export interface LetterColumn {
 }
 
 /** One column per letter, best on the left, with a divider at the pass mark. */
-export function LetterColumns({ letters, label, passLabel, muted }: { letters: readonly LetterColumn[]; label: string; passLabel: string; muted?: boolean }) {
+export function LetterColumns({ letters, label, passLabel }: { letters: readonly LetterColumn[]; label: string; passLabel: string }) {
   const max = Math.max(1, ...letters.map((l) => l.count))
   const firstFail = letters.findIndex((l) => !l.passing)
   return (
@@ -83,10 +83,7 @@ export function LetterColumns({ letters, label, passLabel, muted }: { letters: r
             <span className="text-sm font-semibold tabular-nums text-[rgb(var(--text-primary))]">{l.count}</span>
             <span className="flex h-28 w-full items-end">
               <span
-                className={cn(
-                  'block w-full rounded-t',
-                  muted ? 'bg-[rgb(var(--crayon-violet)/0.4)]' : l.passing ? 'bg-[rgb(var(--crayon-teal))]' : 'bg-[rgb(var(--crayon-red))]',
-                )}
+                className={cn('block w-full rounded-t', l.passing ? 'bg-[rgb(var(--crayon-teal))]' : 'bg-[rgb(var(--crayon-red))]')}
                 style={{ height: `${l.count === 0 ? 0 : Math.max(4, (l.count / max) * 100)}%` }}
               />
             </span>

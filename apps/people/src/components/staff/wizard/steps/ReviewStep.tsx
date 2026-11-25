@@ -10,8 +10,12 @@ import { User, Mail, Briefcase, Building2, Pencil, UserPlus } from 'lucide-react
 import type { WizardStepProps } from '@edforge/wizard'
 import { useWizard } from '@edforge/wizard'
 import { useTranslation } from '@edforge/i18n'
+import { useTenantContext } from '@edforge/forms'
+import { useSchoolDate } from '@edforge/date-utils'
+import { useSchools } from '../../../../hooks/useSchools'
 import {
   optionValueToI18nKey,
+  usesUsStaffReporting,
 } from '../staff-wizard.utils'
 import { getRoleI18nKey } from '../../StaffRoleBadge'
 
@@ -87,6 +91,10 @@ interface AdditionalAssignment {
 
 export function ReviewStep({ data }: WizardStepProps) {
   const { t } = useTranslation('people')
+  const usReporting = usesUsStaffReporting(useTenantContext().archetype)
+  const { format } = useSchoolDate()
+  const { schoolMap } = useSchools()
+  const day = (value: unknown) => (typeof value === 'string' && value ? format(value, 'medium') : undefined)
   const createAccount = data.createUserAccount === true
   const addresses = (data.addresses as Array<Record<string, string>>) || []
   const emergencyContacts = (data.emergencyContacts as Array<Record<string, string>>) || []
@@ -123,9 +131,9 @@ export function ReviewStep({ data }: WizardStepProps) {
       <SummaryCard title={t('wizard.review.sections.personal')} icon={<User className="w-4 h-4" />} stepIndex={0}>
         <DetailRow label={t('fields.name')} value={`${data.firstName || ''} ${data.middleName ? (data.middleName as string) + ' ' : ''}${data.lastSurname || ''}${data.generationCodeSuffix ? ' ' + (data.generationCodeSuffix as string) : ''}`} />
         <DetailRow label={t('fields.staffId')} value={data.staffUniqueId as string} />
-        <DetailRow label={t('fields.dateOfBirth')} value={data.birthDate as string} />
+        <DetailRow label={t('fields.dateOfBirth')} value={day(data.birthDate)} />
         <DetailRow label={t('fields.gender')} value={genderLabel(data.gender as string)} />
-        <DetailRow label={t('fields.hispanicLatino')} value={data.hispanicLatinoEthnicity as boolean} />
+        {usReporting && <DetailRow label={t('fields.hispanicLatino')} value={data.hispanicLatinoEthnicity as boolean} />}
         {(data.maidenName as string) && <DetailRow label={t('fields.maidenName')} value={data.maidenName as string} />}
       </SummaryCard>
 
@@ -157,9 +165,9 @@ export function ReviewStep({ data }: WizardStepProps) {
       <SummaryCard title={t('wizard.stepMeta.employment.title')} icon={<Briefcase className="w-4 h-4" />} stepIndex={2}>
         <DetailRow label={t('fields.role')} value={roleLabel(data.role as string)} />
         <DetailRow label={t('fields.employmentType')} value={employmentTypeLabel(data.employmentType as string)} />
-        <DetailRow label={t('fields.hireDate')} value={data.hireDate as string} />
+        <DetailRow label={t('fields.hireDate')} value={day(data.hireDate)} />
         <DetailRow label={t('fields.title')} value={data.title as string} />
-        {data.highlyQualifiedTeacher !== undefined && (
+        {usReporting && data.highlyQualifiedTeacher !== undefined && (
           <DetailRow label={t('wizard.employment.highlyQualifiedTeacher')} value={data.highlyQualifiedTeacher as boolean} />
         )}
         {typeof data.yearsOfPriorTeachingExperience === 'number' && (
@@ -172,7 +180,8 @@ export function ReviewStep({ data }: WizardStepProps) {
 
       {/* Assignment */}
       <SummaryCard title={t('sections.schoolAssignments')} icon={<Building2 className="w-4 h-4" />} stepIndex={3}>
-        <DetailRow label={t('fields.primarySchool')} value={data.primarySchoolId ? t('wizard.review.assigned') : undefined} />
+        <DetailRow label={t('fields.primarySchool')} value={schoolMap.get(data.primarySchoolId as string)} />
+        <DetailRow label={t('fields.beginDate')} value={day(data.primaryAssignmentBeginDate || data.hireDate)} />
         <DetailRow label={t('fields.department')} value={data.departmentName as string} />
         <DetailRow label={t('wizard.assignment.primaryFte')} value={primaryFte.toFixed(2)} />
         {additionalAssignments.length > 0 && (

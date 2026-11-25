@@ -12,6 +12,7 @@ vi.mock('../../../layouts/FinanceLayout', () => ({
 }))
 vi.mock('../../../components/configuration/GatewayConfigCard', () => ({ GatewayConfigCard: () => null }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }) }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 
 import PaymentGatewaysPage from '../payment-gateways'
 

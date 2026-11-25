@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  admissionBody,
   admissionChecks,
   ageFits,
   canAdmit,
@@ -120,6 +121,25 @@ describe('payloads', () => {
     expect(enrollmentPayload(draft({ joinedAs: 'transfer_in', previousSchool: 'Bal Batika', lastGradePassed: '5' }), 'stu', 'sch', 'y83', 'Sixth grade')).toMatchObject({
       studentId: 'stu', academicYearId: 'y83', gradeLevel: '6', enrollmentType: 'transfer', enrollmentDate: TODAY, previousSchoolName: 'Bal Batika', notes: 'Last grade passed: 5', entryGradeLevelDescriptor: 'Sixth grade',
     })
+  })
+})
+
+describe('admission body', () => {
+  it('is the new student, the enrollment without ids and the family, in one body', () => {
+    const body = admissionBody({ draft: draft(), schoolId: 'sch', gradeDescriptor: 'Sixth grade', family: { familyId: 'fam-1' } })
+    expect(body.student).toMatchObject({ firstName: 'Sujal', schoolId: 'sch', currentGradeLevel: '6' })
+    expect(body.enrollment).toMatchObject({ gradeLevel: '6', enrollmentType: 'new', enrollmentDate: TODAY, entryGradeLevelDescriptor: 'Sixth grade' })
+    expect(body.enrollment).not.toHaveProperty('studentId')
+    expect(body.enrollment).not.toHaveProperty('schoolId')
+    expect(body.enrollment).not.toHaveProperty('academicYearId')
+    expect(body.family).toEqual({ familyId: 'fam-1' })
+    expect(body.confirmNewStudent).toBeUndefined()
+    expect(body).not.toHaveProperty('requestId')
+  })
+  it('confirms a new child when the person said why it is not the matched record, or asked to', () => {
+    expect(admissionBody({ draft: draft({ duplicateReason: 'twin' }), schoolId: 'sch' }).confirmNewStudent).toBe(true)
+    expect(admissionBody({ draft: draft(), schoolId: 'sch', confirmNewStudent: true }).confirmNewStudent).toBe(true)
+    expect(admissionBody({ draft: draft(), schoolId: 'sch' })).not.toHaveProperty('family')
   })
 })
 

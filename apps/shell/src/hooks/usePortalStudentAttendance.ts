@@ -7,6 +7,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
+import { usePortalRequest } from '../lib/portal-role'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -56,6 +57,7 @@ export function usePortalAttendanceSummary(
   schoolId: string,
   options?: { academicYearId?: string }
 ) {
+  const request = usePortalRequest()
   return useQuery({
     queryKey: portalAttendanceKeys.summary(studentId),
     queryFn: () =>
@@ -64,7 +66,8 @@ export function usePortalAttendanceSummary(
         {
           schoolId,
           ...(options?.academicYearId && { academicYearId: options.academicYearId }),
-        }
+        },
+        request
       ),
     enabled: !!studentId && !!schoolId,
     staleTime: 2 * 60 * 1000, // 2 minutes — attendance can change during the day
@@ -77,6 +80,7 @@ export function usePortalStudentAttendance(
   startDate: string,
   endDate: string
 ) {
+  const request = usePortalRequest()
   return useQuery({
     queryKey: portalAttendanceKeys.record(studentId, startDate, endDate),
     queryFn: async () => {
@@ -84,7 +88,8 @@ export function usePortalStudentAttendance(
       // but some endpoints may return a raw array. Normalize to always return AttendanceRecord[].
       const res = await apiGet<{ items: AttendanceRecord[]; hasMore?: boolean } | AttendanceRecord[]>(
         `/academics/students/${studentId}/attendance`,
-        { schoolId, startDate, endDate }
+        { schoolId, startDate, endDate },
+        request
       )
       return Array.isArray(res) ? res : res?.items ?? []
     },

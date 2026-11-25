@@ -29,6 +29,7 @@ vi.mock('@edforge/finance-services', () => ({
   useIssueInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useLedgerAudit: (...args: unknown[]) => {
     h.auditCalls.push(args)
     return { items: [], isLoading: false, isFetchingNextPage: false, hasMore: false, loadMore: vi.fn(), error: null, errorStatus: undefined, loadMoreFailed: false, refetch: vi.fn() }
@@ -38,6 +39,7 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentNames: () => ({ names: {}, loading: false }),
   auditShares: () => [],
 }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()
   const Stub = () => null

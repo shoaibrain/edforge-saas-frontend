@@ -1,10 +1,12 @@
 /**
  * The classroom Classwork tab's rules: the stream grouped by topic, the
  * filters, how many students each marked item has marks for, the "Needs a
- * look" counts, moving items and topics, and the create and edit payloads.
- * Pure, so the page, the editor and the tests share one implementation.
+ * look" counts, moving items and topics, the create and edit payloads, and
+ * the publish time in the school's time zone. Pure, so the page, the editor
+ * and the tests share one implementation.
  */
 import { addDays } from './progress'
+import { longDate } from './school-date'
 
 export type ClassworkType = 'assignment' | 'quiz' | 'question' | 'material'
 export type ClassworkStatus = 'draft' | 'scheduled' | 'published'
@@ -21,6 +23,8 @@ export interface StreamItem {
   possiblePoints?: number
   dueDate?: string
   status: ClassworkStatus
+  /** When a scheduled item publishes (UTC). */
+  scheduledAt?: string
   createdAt: string
   updatedAt: string
 }
@@ -193,7 +197,7 @@ export function formFromItem(item: StreamItem): EditorForm {
 }
 
 /** The create payload. Questions and materials carry no points, due date or category. */
-export function createPayload(f: EditorForm, status: 'draft' | 'published', categoryName?: string) {
+export function createPayload(f: EditorForm, status: ClassworkStatus, categoryName?: string) {
   const graded = GRADED.includes(f.type)
   return {
     type: f.type,
@@ -233,6 +237,73 @@ export function updatePayload(item: StreamItem, f: EditorForm, status?: 'draft' 
   }
   if (status && status !== item.status) out.status = status
   return out
+}
+
+/**
+ * What a save sends for the publish time: a new time, null to take a
+ * scheduled item off the schedule (it goes back to draft), or nothing.
+ */
+export function scheduleChange(scheduledAt: string | undefined, wanted: string | null): { scheduledAt?: string | null } {
+  if (wanted && wanted !== scheduledAt) return { scheduledAt: wanted }
+  if (!wanted && scheduledAt) return { scheduledAt: null }
+  return {}
+}
+
+function knownZone(timeZone: string | null | undefined): string | null {
+  if (!timeZone) return null
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return timeZone
+  } catch {
+    return null
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** The wall clock in a zone; the device's when the zone is missing or unknown. */
+function wallClock(at: Date, timeZone: string | null): { day: string; time: string; ms: number } {
+  if (!timeZone) {
+    return {
+      day: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+      time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+      ms: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes(), at.getSeconds()),
+    }
+  }
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(at)
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+  const [y, mo, d, mi, se] = ['year', 'month', 'day', 'minute', 'second'].map(get)
+  const h = get('hour') % 24
+  return { day: `${y}-${pad(mo)}-${pad(d)}`, time: `${pad(h)}:${pad(mi)}`, ms: Date.UTC(y, mo - 1, d, h, mi, se) }
+}
+
+/** A day and time on the school's clock ("2026-12-01", "08:00") as the UTC instant the server stores. */
+export function scheduleInstant(day: string, time: string, timeZone?: string | null): string {
+  const zone = knownZone(timeZone)
+  const [y, mo, d] = day.split('-').map(Number)
+  const [h, mi] = time.split(':').map(Number)
+  if (!zone) return new Date(y, mo - 1, d, h, mi).toISOString()
+  const wall = Date.UTC(y, mo - 1, d, h, mi)
+  const offset = (at: number) => wallClock(new Date(at), zone).ms - at
+  return new Date(wall - offset(wall - offset(wall))).toISOString()
+}
+
+/** A stored instant as a day and time on the school's clock. */
+export function scheduleParts(instant: string, timeZone?: string | null): { day: string; time: string } {
+  const { day, time } = wallClock(new Date(instant), knownZone(timeZone))
+  return { day, time }
+}
+
+/** "12 Poush 2083 at 08:00" on the school's calendar and clock. */
+export function publishTimeText(instant: string, calendar: string, timeZone: string | null | undefined, t: (key: string, values?: Record<string, unknown>) => string): string {
+  const { day, time } = scheduleParts(instant, timeZone)
+  return t('classrooms.cw.schedule.at', { date: longDate(day, calendar), time })
+}
+
+/** Why a publish time can't be saved: missing a part, or not in the future. */
+export function scheduleProblem(day: string, time: string, timeZone?: string | null, now: Date = new Date()): 'missing' | 'past' | null {
+  if (!day || !time) return 'missing'
+  return Date.parse(scheduleInstant(day, time, timeZone)) <= now.getTime() ? 'past' : null
 }
 
 /** The type tile's colours, shared by the stream, the panel and the editor. */

@@ -1,29 +1,40 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
-
-/** Day ids in JavaScript order (0 = Sunday), as the school configuration stores them. */
-export const DAY_IDS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
-export type DayId = (typeof DAY_IDS)[number]
+import { DAY_IDS, type DayId } from '../lib/classroom-rules'
 
 /** What the academics service assumes when a school has no configuration (sections.service). */
 const SERVER_DEFAULT_DAYS = [1, 2, 3, 4, 5]
+
+export interface SchoolHours {
+  startTime: string
+  endTime: string
+}
+
+interface SchoolConfiguration {
+  schoolDays?: number[]
+  startTime?: string
+  endTime?: string
+}
 
 /**
  * The school's working days in week order, read from its configuration
  * (`GET /schools/:schoolId/configuration`, `schoolDays`: 0 = Sunday … 6 =
  * Saturday). A PABSON school reads Sunday to Friday. Falls back to the
  * server's own default so the timetable matches the server's school-hours
- * check.
+ * check. `hours` are the configuration's start and end times, which that
+ * check holds every class period to; null when the school has none.
  */
-export function useSchoolDays(schoolId: string): { days: DayId[]; isLoading: boolean } {
-  const query = useQuery<{ schoolDays?: number[] }, Error>({
+export function useSchoolDays(schoolId: string): { days: DayId[]; hours: SchoolHours | null; isLoading: boolean } {
+  const query = useQuery<SchoolConfiguration, Error>({
     queryKey: ['schools', schoolId, 'configuration', 'schoolDays'],
-    queryFn: () => apiGet<{ schoolDays?: number[] }>(`/schools/${schoolId}/configuration`),
+    queryFn: () => apiGet<SchoolConfiguration>(`/schools/${schoolId}/configuration`),
     enabled: !!schoolId,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
   })
   const stored = query.data?.schoolDays?.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
   const numbers = stored && stored.length > 0 ? [...new Set(stored)].sort((a, b) => a - b) : SERVER_DEFAULT_DAYS
-  return { days: numbers.map((d) => DAY_IDS[d]), isLoading: query.isLoading }
+  const { startTime, endTime } = query.data ?? {}
+  const hours = startTime && endTime ? { startTime, endTime } : null
+  return { days: numbers.map((d) => DAY_IDS[d]), hours, isLoading: query.isLoading }
 }

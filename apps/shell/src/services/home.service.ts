@@ -19,25 +19,12 @@ export interface AcademicsOverviewResponse {
     byStatus: Record<string, number>
   }
   activeSectionsCount: number
-  attendance: {
-    date: string
-    totalStudents: number
-    totalRecorded: number
-    present: number
-    absent: number
-    late: number
-    excused: number
-    attendanceRate: number
-  } | null
 }
 
-export interface AttendanceAlertItem {
-  studentId: string
-  studentName: string
-  attendanceRate: number
-  totalDays: number
-  daysPresent: number
-  daysAbsent: number
+/** How many students are below the threshold; `partial` when the server could not read every day. */
+export interface LowAttendanceCount {
+  total: number
+  partial: boolean
 }
 
 export interface DailyAttendanceSummary {
@@ -62,12 +49,24 @@ export interface AcademicYearResponse {
 export interface TeacherSectionItem {
   sectionId: string
   sectionNumber: string
+  sectionName?: string | null
   courseName: string | null
   courseCode: string | null
   currentEnrollment: number
   maxEnrollment: number
   locationRoomNumber: string | null
   isActive: boolean
+}
+
+/** The classroom's display name, as the Classrooms list shows it; its course and identifier when it has none. */
+export function classroomName(s: Pick<TeacherSectionItem, 'sectionName' | 'sectionNumber' | 'courseName' | 'courseCode'>): string {
+  return s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim()
+}
+
+export interface SectionRosterResponse {
+  sectionId: string
+  students: Array<{ studentId: string }>
+  totalCount: number
 }
 
 // ============================================================================
@@ -86,7 +85,7 @@ export async function getAcademicsOverview(
   })
 }
 
-// ── Fallback endpoints (used when unified /dashboard/overview fails) ──────
+// ── Fallback for the enrolled count (same server count as the overview) ──
 
 export interface EnrollmentSummaryResponse {
   totalEnrolled: number
@@ -103,35 +102,25 @@ export async function getEnrollmentSummary(
   )
 }
 
-export async function getAttendanceSummaryForDate(
-  schoolId: string,
-  date: string,
-): Promise<DailyAttendanceSummary> {
-  return apiGet<DailyAttendanceSummary>('/academics/attendance/summary', {
-    schoolId,
-    date,
-  })
-}
-
 // ── Alert & Trend endpoints ─────────────────────────────────────────────
 
-export async function getAttendanceAlerts(
+/** The alerts list is paged; only its `totalAtRiskCount` is read, so one row is enough. */
+export async function getLowAttendanceCount(
   schoolId: string,
   academicYearId: string,
   threshold: number,
   startDate: string,
   endDate: string,
-): Promise<AttendanceAlertItem[]> {
-  const res = await apiGet<
-    { alerts: AttendanceAlertItem[]; totalAtRiskCount: number } | AttendanceAlertItem[]
-  >('/academics/attendance/alerts', {
+): Promise<LowAttendanceCount> {
+  const res = await apiGet<{ totalAtRiskCount: number; partial?: boolean }>('/academics/attendance/alerts', {
     schoolId,
     academicYearId,
     threshold,
     startDate,
     endDate,
+    limit: 1,
   })
-  return Array.isArray(res) ? res : res.alerts
+  return { total: res.totalAtRiskCount, partial: res.partial === true }
 }
 
 export async function getAttendanceTrend(
@@ -173,19 +162,21 @@ export interface SectionCompletionItem {
   studentCount: number
   recordedCount: number
   isComplete: boolean
+  /** Under the register policy, whether the classroom is due to take attendance today. */
+  expected?: boolean
 }
 
 export interface AttendanceOverviewResponse {
-  schoolId: string
-  date: string
-  totalStudents: number
-  totalRecorded: number
-  attendanceRate: number
+  todaySummary: DailyAttendanceSummary
   sectionCompletion: {
     totalSections: number
     sectionsWithAttendance: number
     sections: SectionCompletionItem[]
+    /** The classroom reads failed: the counts are unknown, not zero. */
+    unavailable?: true
   }
+  /** From the school calendar; absent when the calendar can't be read. */
+  isInstructionalDay?: boolean
 }
 
 export async function getAttendanceOverview(
@@ -200,6 +191,31 @@ export async function getAttendanceOverview(
   })
 }
 
+/**
+ * Every open classroom of the year, all pages: the set the Classrooms list
+ * and the Active classrooms count use. The attendance overview also lists
+ * old homeroom rows that have no course, so Home narrows it to this set.
+ */
+export async function getYearClassrooms(
+  schoolId: string,
+  academicYearId: string,
+): Promise<TeacherSectionItem[]> {
+  const items: TeacherSectionItem[] = []
+  let cursor: string | undefined
+  do {
+    const page = await apiGet<{ items: TeacherSectionItem[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', {
+      schoolId,
+      academicYearId,
+      isActive: true,
+      limit: 200,
+      ...(cursor && { cursor }),
+    })
+    items.push(...(page.items ?? []))
+    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+  } while (cursor)
+  return items
+}
+
 export async function getTeacherSections(
   schoolId: string,
   academicYearId?: string,
@@ -211,4 +227,8 @@ export async function getTeacherSections(
   }
   if (academicYearId) params.academicYearId = academicYearId
   return apiGet<{ items: TeacherSectionItem[] }>('/academics/sections', params)
+}
+
+export async function getSectionRoster(sectionId: string, schoolId: string): Promise<SectionRosterResponse> {
+  return apiGet<SectionRosterResponse>(`/academics/sections/${sectionId}/students`, { schoolId })
 }

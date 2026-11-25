@@ -144,6 +144,22 @@ export function ShellProvider({ children }: ShellProviderProps) {
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 
+  // What the server lets this user do at each school (overrides applied,
+  // expired roles left out). Covers every school, so it is read once per
+  // session and refreshed on a school switch; until it settles, and if it
+  // fails, @edforge/abac falls back to its static matrix.
+  const {
+    data: myPermissions,
+    isSuccess: isMyPermissionsSuccess,
+    isError: isMyPermissionsError,
+  } = useQuery({
+    queryKey: ['myPermissions'],
+    queryFn: () => tenantService.getMyPermissions(),
+    enabled: isAuthenticated && !!user,
+    retry: false,
+    staleTime: Infinity,
+  })
+
   // Track if we've already synced profile data for this userProfile
   const lastSyncedAssignmentsRef = useRef<string | null>(null)
   const lastSyncedNameRef = useRef<string | null>(null)
@@ -424,6 +440,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
     if (activeSchoolId) {
       queryClient.invalidateQueries({ predicate: queryMatchesSchool(activeSchoolId) })
     }
+
+    // 4. A switch is when roles granted since sign-in should start to show
+    if (prevId && activeSchoolId) {
+      queryClient.invalidateQueries({ queryKey: ['myPermissions'] })
+    }
   }, [activeSchoolId, queryClient])
 
   // ============================================================================
@@ -492,7 +513,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // settings-ful broadcast precedes every remote's synchronous
   // getSchoolContext() read, so no surface first-paints in SYSTEM_DEFAULTS
   // (USD). Settles on error too (retry:false) — never hangs the gate.
+  // permissionsSettled: the server's permission set has resolved (or failed
+  // and left the static matrix in charge), so gated UI never paints one way
+  // and then flips.
   const profileSettled = profileSynced || isUserProfileError
+  const permissionsSettled = isMyPermissionsSuccess || isMyPermissionsError
   const schoolResolved =
     !!activeSchoolId &&
     availableSchools.some((s) => s.id === activeSchoolId) &&
@@ -503,6 +528,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
     (isAuthenticated &&
       (isUserProfileLoading ||
         !profileSettled ||
+        !permissionsSettled ||
         isSchoolsLoading ||
         isTenantLoading ||
         !settingsSettled ||
@@ -580,12 +606,18 @@ export function ShellProvider({ children }: ShellProviderProps) {
   )
 
   // ABAC context value
+  const permissionsBySchool = useMemo(
+    () => (myPermissions ? Object.fromEntries(myPermissions.schools.map((s) => [s.schoolId, s.permissions])) : null),
+    [myPermissions]
+  )
   const abacValue: ABACContextValue = useMemo(
     () => ({
       user,
       activeSchoolId,
+      isFullAccess: myPermissions?.isFullAccess ?? false,
+      permissionsBySchool,
     }),
-    [user, activeSchoolId]
+    [user, activeSchoolId, myPermissions?.isFullAccess, permissionsBySchool]
   )
 
   return (

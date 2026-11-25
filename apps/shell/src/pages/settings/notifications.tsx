@@ -194,7 +194,6 @@ export default function NotificationsPage() {
     queryFn: () => usersService.getPreferences(user!.id),
     enabled: !!user?.id,
     staleTime: 5 * 60 * 1000,
-    retry: 1,
   })
 
   // Update preferences mutation

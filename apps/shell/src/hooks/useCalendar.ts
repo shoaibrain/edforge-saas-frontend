@@ -42,6 +42,8 @@ import {
   deleteAcademicSession,
 } from '../services/calendar.service'
 import type { GenerateCalendarResult, LocaleHolidayResponse } from '../services/calendar.service'
+import { createHoliday, deleteHoliday, getHolidays, getHolidaySeeds, updateGradingPeriod, type CreateHolidayDto } from '../services/tenant.service'
+import { REFUSAL_SHOWN } from './useWriteErrorToast'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -288,28 +290,99 @@ export function useCreateAcademicSession(schoolId: string) {
   })
 }
 
-export function useUpdateAcademicSession(schoolId: string) {
+const gradingPeriodsKey = (schoolId: string, yearId: string) => ['grading-periods', schoolId, yearId] as const
+
+export interface TermUpdate {
+  sessionId: string
+  session: UpdateAcademicSessionDto
+  /** The term's grading period, kept in step with its name and dates. */
+  gradingPeriodId?: string
+  gradingPeriod?: { name?: string; startDate?: string; endDate?: string }
+}
+
+/** Edits a term (academic session) and the grading period paired with it. */
+export function useUpdateTerm(schoolId: string, yearId: string) {
   const queryClient = useQueryClient()
-  return useMutation<AcademicSessionResponseDto, Error, { sessionId: string; data: UpdateAcademicSessionDto }>({
-    mutationFn: ({ sessionId, data }) => updateAcademicSession(schoolId, sessionId, data),
-    onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({ queryKey: calendarKeys.sessions(schoolId) })
-      queryClient.setQueryData(calendarKeys.session(schoolId, variables.sessionId), result)
-      toast.success('Session updated')
+  return useMutation<void, Error, TermUpdate>({
+    mutationFn: async ({ sessionId, session, gradingPeriodId, gradingPeriod }) => {
+      if (Object.keys(session).length > 0) await updateAcademicSession(schoolId, sessionId, session, REFUSAL_SHOWN)
+      if (gradingPeriodId && gradingPeriod && Object.keys(gradingPeriod).length > 0) {
+        await updateGradingPeriod(schoolId, yearId, gradingPeriodId, gradingPeriod, REFUSAL_SHOWN)
+      }
     },
-    onError: (error) => { toast.error(extractApiErrorMessage(error)) },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: calendarKeys.sessions(schoolId) })
+      queryClient.invalidateQueries({ queryKey: gradingPeriodsKey(schoolId, yearId) })
+    },
   })
 }
 
-export function useDeleteAcademicSession(schoolId: string) {
+/**
+ * Deletes a term, then retires its grading period. The backend has no
+ * grading-period delete, so the period is marked inactive (`isActive: false`).
+ */
+export function useDeleteTerm(schoolId: string, yearId: string) {
   const queryClient = useQueryClient()
-  return useMutation<void, Error, string>({
-    mutationFn: (sessionId) => deleteAcademicSession(schoolId, sessionId),
-    onSuccess: (_, sessionId) => {
-      queryClient.invalidateQueries({ queryKey: calendarKeys.sessions(schoolId) })
-      queryClient.removeQueries({ queryKey: calendarKeys.session(schoolId, sessionId) })
-      toast.success('Session deleted')
+  return useMutation<void, Error, { sessionId: string; gradingPeriodId?: string }>({
+    mutationFn: async ({ sessionId, gradingPeriodId }) => {
+      await deleteAcademicSession(schoolId, sessionId, REFUSAL_SHOWN)
+      if (gradingPeriodId) await updateGradingPeriod(schoolId, yearId, gradingPeriodId, { isActive: false }, REFUSAL_SHOWN)
     },
-    onError: (error) => { toast.error(extractApiErrorMessage(error)) },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: calendarKeys.sessions(schoolId) })
+      queryClient.invalidateQueries({ queryKey: gradingPeriodsKey(schoolId, yearId) })
+    },
+  })
+}
+
+/** Retires a grading period that has no term (marks it inactive; there is no delete). */
+export function useRetireGradingPeriod(schoolId: string, yearId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<unknown, Error, string>({
+    mutationFn: (gradingPeriodId) => updateGradingPeriod(schoolId, yearId, gradingPeriodId, { isActive: false }, REFUSAL_SHOWN),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: gradingPeriodsKey(schoolId, yearId) })
+    },
+  })
+}
+
+// ============================================================================
+// HOLIDAYS (per academic year)
+// ============================================================================
+
+const holidaysKey = (schoolId: string, yearId: string) => ['holidays', schoolId, yearId] as const
+
+export function useHolidays(schoolId: string, yearId: string | undefined) {
+  return useQuery({
+    queryKey: holidaysKey(schoolId, yearId ?? ''),
+    queryFn: () => getHolidays(schoolId, yearId as string),
+    enabled: !!schoolId && !!yearId,
+    staleTime: 60 * 1000,
+  })
+}
+
+export function useCreateHoliday(schoolId: string, yearId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateHolidayDto) => createHoliday(schoolId, yearId, data, REFUSAL_SHOWN),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: holidaysKey(schoolId, yearId) }),
+  })
+}
+
+export function useDeleteHoliday(schoolId: string, yearId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (holidayId: string) => deleteHoliday(schoolId, yearId, holidayId, REFUSAL_SHOWN),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: holidaysKey(schoolId, yearId) }),
+  })
+}
+
+/** The archetype's holiday list for a BS year; off until the region and year are known. */
+export function useHolidaySeeds(params: { archetype?: string; region?: string; year?: number }, enabled: boolean) {
+  return useQuery({
+    queryKey: ['holiday-seeds', params.archetype ?? '', params.region ?? '', params.year ?? 0],
+    queryFn: () => getHolidaySeeds({ archetype: params.archetype, region: params.region as string, year: params.year as number }),
+    enabled: enabled && !!params.region && !!params.year,
+    staleTime: 60 * 60 * 1000,
   })
 }

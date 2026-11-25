@@ -1,13 +1,13 @@
 /**
  * Parent Children Resolution Hook
  *
- * Resolves the children linked to the current parent user.
- * DataScopeService on the backend returns only students linked
- * to the authenticated parent's guardianship records.
+ * The children linked to the current user as a guardian. The read acts in the Parent role, so a
+ * person who is also staff at the school gets their own children, not their classes.
  */
 
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../lib/api'
+import { retryUnlessRoleRefused, roleRequest } from '../lib/portal-role'
 import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
 
@@ -37,15 +37,16 @@ export function useParentChildren() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
-      const response = await apiGet<StudentsResponse>('/academics/students', {
-        schoolId: activeSchoolId,
-        limit: 50,
-      })
+      const response = await apiGet<StudentsResponse>(
+        '/academics/students',
+        { schoolId: activeSchoolId, limit: 50 },
+        roleRequest('Parent'),
+      )
       return response.items ?? []
     },
     enabled: !!activeSchoolId && isParent,
     staleTime: 10 * 60 * 1000,
-    retry: 1,
+    retry: retryUnlessRoleRefused,
   })
 
   return {

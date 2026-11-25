@@ -1,12 +1,13 @@
 /**
  * Families tab rules: each linked family with the children who are still at
- * school, the household counts, how many students can be reached by phone,
- * what to check, the guardian a sibling suggestion shares, how linking a
- * suggestion would go, and the contacts CSV. Pure, so the tab and tests share
- * one implementation.
+ * school, the server's family search as the same cards, the household counts,
+ * how many students can be reached by phone, what to check, the guardian a
+ * sibling suggestion shares, how linking a suggestion would go, and the
+ * contacts CSV. Pure, so the tab and tests share one implementation.
  */
 import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
+import type { FamilySearchItem, FamilySearchMatch } from '../../types/wave1'
 import { normalizeName, noGuardianPhone, statusGroup, type FamilyRef, type GuardianLike, type StudentLike } from './students'
 
 export interface FamilyEntryLike {
@@ -19,9 +20,14 @@ export interface FamilyEntryLike {
 export interface FamilyView<S extends StudentLike> {
   familyId: string
   name: string
-  contact: { name: string; phone?: string }
+  /** `masked`: the reader's role may not see this guardian's phone. */
+  contact: { name: string; phone?: string; masked?: boolean }
   /** Children still at school, in grade order. */
   children: S[]
+  /** A search hit: false for a matched child who is in no family yet. */
+  inFamily?: boolean
+  /** A search hit: what it matched on. */
+  matchedOn?: FamilySearchMatch[]
 }
 
 export type FamilySize = 'all' | 'multi' | 'single'
@@ -53,14 +59,28 @@ export function matchesSize(f: FamilyView<StudentLike>, size: FamilySize): boole
   return true
 }
 
-/** By family name, primary contact name or phone, a child's name or student ID. */
-export function matchesFamily(f: FamilyView<StudentLike>, query: string): boolean {
-  const q = normalizeName(query)
-  if (!q) return true
-  const d = digits(query)
-  if (d.length >= 4 && digits(f.contact.phone).includes(d)) return true
-  if (normalizeName(f.name).includes(q) || normalizeName(f.contact.name).includes(q)) return true
-  return f.children.some((c) => normalizeName(`${c.firstName} ${c.lastName}`).includes(q) || (c.studentNumber ?? '').toLowerCase().includes(query.trim().toLowerCase()))
+/**
+ * The server's family search as cards: a family with every child in it, or a
+ * matched child in no family, named for the child. A household without a
+ * family is reached through its first guardian, whose phone the reader may
+ * not be allowed to see.
+ */
+export function familySearchViews(items: readonly FamilySearchItem[]): FamilyView<StudentLike>[] {
+  return items.map((h) => {
+    const children = h.children.map((c) => ({ studentId: c.studentId, firstName: c.firstName, lastName: c.lastName, studentNumber: c.studentNumber, currentGradeLevel: c.gradeLevel ?? '', status: c.status }))
+    const g = h.guardians[0]
+    const lead = children[0]
+    return {
+      familyId: h.family?.id ?? `student:${lead?.studentId ?? ''}`,
+      name: h.family?.name ?? (lead ? `${lead.firstName} ${lead.lastName}` : ''),
+      contact: h.family
+        ? { name: h.family.primaryContact.name, phone: h.family.primaryContact.phone }
+        : { name: g ? `${g.firstName} ${g.lastName}` : '', ...(g?.contactMasked ? { masked: true } : { phone: g?.phone }) },
+      children,
+      inFamily: !!h.family,
+      matchedOn: h.matchedOn,
+    }
+  })
 }
 
 export interface FamilyStats {

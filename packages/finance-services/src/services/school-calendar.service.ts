@@ -26,7 +26,8 @@ export interface GradingPeriod {
 /** GET /schools/:schoolId/academic-years/:yearId/grading-periods (a bare array or `{ items }`). */
 export async function getGradingPeriods(schoolId: string, yearId: string): Promise<GradingPeriod[]> {
   const raw = await apiGet<GradingPeriod[] | { items: GradingPeriod[] }>(`/schools/${schoolId}/academic-years/${yearId}/grading-periods`)
-  return Array.isArray(raw) ? raw : (raw?.items ?? [])
+  // Removed periods stay in the list with isActive false (the server has no delete).
+  return (Array.isArray(raw) ? raw : (raw?.items ?? [])).filter((p) => p.isActive !== false)
 }
 
 /** GET /academics/schools/:schoolId/families, one page. */

@@ -48,13 +48,13 @@ describe('buildInsights', () => {
     expect(ins.noMarksSeats).toBe(12)
   })
 
-  it('judges only Grades 1 and up against the pass mark', () => {
+  it('judges and letters only Grades 1 and up', () => {
     expect(ins.belowPass.map((s) => s.studentId)).toEqual(['z', 'b'])
     expect(ins.prePrimaryCount).toBe(1)
-    expect(ins.letters.map((l) => [l.letter, l.upper, l.pre])).toEqual([
-      ['A', 1, 0],
-      ['C', 0, 0],
-      ['E', 2, 1],
+    expect(ins.letters.map((l) => [l.letter, l.count])).toEqual([
+      ['A', 1],
+      ['C', 0],
+      ['E', 2],
     ])
   })
 

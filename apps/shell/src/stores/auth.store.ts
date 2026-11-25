@@ -24,6 +24,7 @@ import {
 } from '@edforge/auth'
 import { revokeSession } from '../services/users.service'
 import { useAppStore } from './app.store'
+import { resetUserScopedState } from '../lib/user-scope'
 
 // ============================================================================
 // TYPES
@@ -82,6 +83,21 @@ export function fromPersistedAuth(persisted: unknown): Pick<AuthStore, 'isAuthen
 }
 
 const SIGN_OUT_REVOKE_TIMEOUT_MS = 5000
+
+// Whose data the shared query cache holds. Survives a sign-out that does not
+// reload the page, so a different person signing in next starts from nothing.
+let cacheOwnerId: string | null = null
+
+function claimUserScope(userId: string, restoredId: string | null | undefined): void {
+  const previous = cacheOwnerId ?? restoredId ?? null
+  if (previous && previous !== userId) resetUserScopedState()
+  cacheOwnerId = userId
+}
+
+function releaseUserScope(): void {
+  resetUserScopedState()
+  cacheOwnerId = null
+}
 
 dropLegacyAuthCookie()
 
@@ -160,6 +176,7 @@ export const useAuthStore = create<AuthStore>()(
           // For now, create user with empty assignments
           // Shell context will fetch assignments from API
           const user = mapCognitoToUserIdentity(payload as CognitoIdTokenPayload, [])
+          claimUserScope(user.id, get().user?.id)
 
           set({
             user,
@@ -237,6 +254,7 @@ export const useAuthStore = create<AuthStore>()(
           // Next login must resolve the school fresh (default-school
           // preference first) and never inherit this session's context
           useAppStore.getState().clearSchoolContext()
+          releaseUserScope()
           // Full page reload to clear all in-memory state and navigate to root
           window.location.href = '/'
         }
@@ -291,6 +309,7 @@ if (typeof window !== 'undefined') {
           sessionId: null,
         })
         useAppStore.getState().clearSchoolContext()
+        releaseUserScope()
         break
       case 'tokenRefresh_failure':
         // Token refresh failed, logout the user

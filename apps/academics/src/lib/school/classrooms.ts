@@ -33,6 +33,8 @@ export interface ClassroomRow {
   /** null until the term's marks have loaded, and for a closed classroom. */
   marks: ClassroomMarks | null
   prePrimary: boolean
+  /** The classroom has weekly meeting days; without them it is expected every school day. */
+  hasMeetings: boolean
 }
 
 export type StatusFilter = 'active' | 'closed' | 'all'
@@ -54,7 +56,7 @@ function matchesStatus(row: ClassroomRow, status: StatusFilter = 'active'): bool
   return status === 'active' ? row.isActive : !row.isActive
 }
 
-export function teachesHere(row: ClassroomRow, staffId: string): boolean {
+export function teachesHere(row: Pick<ClassroomRow, 'teacherId' | 'coTeacherIds'>, staffId: string): boolean {
   return row.teacherId === staffId || row.coTeacherIds.includes(staffId)
 }
 

@@ -1,71 +1,79 @@
 import { describe, expect, it } from 'vitest'
 import { evaluateCourseChecks, type CourseCheckInput } from './course-checks'
+import type { CourseRuleIssue } from '../types/wave1'
 
-const courses = [{ courseId: 'c1', courseCode: 'MATH-08476', courseName: 'Algebra I', gradeLevels: ['6', '7'] }]
 const base: CourseCheckInput = {
   mode: 'create',
-  draft: {
-    courseCode: 'NCF-OCS-G68',
-    courseName: 'Computer Science',
-    academicSubject: 'optional_computer_science',
-    gradeLevels: ['6', '7', '8'],
-    courseType: 'elective',
-    creditType: 'elective',
-    credits: 1,
-    periodsPerWeek: 4,
-  },
-  courses,
-  schoolGrades: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-  archetype: 'PABSON',
+  draft: { courseCode: 'NCF-OCS-G68', gradeLevels: ['6', '7', '8'], credits: 1, periodsPerWeek: 4 },
+  code: 'free',
+  server: { status: 'done', errors: [], warnings: [] },
 }
 const byId = (input: CourseCheckInput) => Object.fromEntries(evaluateCourseChecks(input).map((c) => [c.id, c]))
 
+const outside: CourseRuleIssue = {
+  code: 'COURSE_GRADE_OUTSIDE_BAND',
+  severity: 'warning',
+  field: 'gradeLevels',
+  message: 'outside',
+  meta: { academicSubject: 'optional_mathematics', band: ['9', '10'], outside: ['7'] },
+}
+const notOffered: CourseRuleIssue = {
+  code: 'COURSE_GRADE_NOT_OFFERED',
+  severity: 'error',
+  field: 'gradeLevels',
+  message: 'not offered',
+  meta: { grades: ['11'] },
+}
+const taken: CourseRuleIssue = {
+  code: 'COURSE_CODE_TAKEN',
+  severity: 'error',
+  field: 'courseCode',
+  message: 'taken',
+  meta: { existingCourseId: '22222222-2222-2222-2222-222222222222', suggestion: 'NCF-OCS-G68-2' },
+}
+
 describe('evaluateCourseChecks', () => {
-  it('passes a clean draft and lists the server checks as pending', () => {
+  it('passes a clean draft once the server has answered', () => {
     const checks = byId(base)
     expect(checks.code).toMatchObject({ status: 'ok', key: 'codeFree', values: { code: 'NCF-OCS-G68' } })
-    expect(checks.grades.status).toBe('ok')
-    expect(checks.duplicate.status).toBe('ok')
-    expect(checks.band.status).toBe('ok')
-    expect(checks.credit.status).toBe('ok')
     expect(checks.ranges.status).toBe('ok')
-    expect(checks.server).toMatchObject({ status: 'pending', key: 'serverPending' })
+    expect(checks.server).toMatchObject({ status: 'ok', key: 'serverOk' })
+    expect(checks.grades).toBeUndefined()
   })
 
-  it('flags a code in use, a bad format, and an empty code', () => {
-    expect(byId({ ...base, draft: { ...base.draft, courseCode: 'math-08476' } }).code).toMatchObject({ status: 'error', key: 'codeTaken' })
+  it('reads the code from its format first, then the server', () => {
     expect(byId({ ...base, draft: { ...base.draft, courseCode: 'MATH 1' } }).code.key).toBe('codeFormat')
-    expect(byId({ ...base, draft: { ...base.draft, courseCode: '' } }).code.status).toBe('pending')
+    expect(byId({ ...base, draft: { ...base.draft, courseCode: '' } }).code).toMatchObject({ status: 'pending', key: 'codePending' })
+    expect(byId({ ...base, code: 'checking' }).code).toMatchObject({ status: 'pending', key: 'codeChecking' })
+    expect(byId({ ...base, code: 'taken' }).code).toMatchObject({ status: 'error', key: 'codeTaken' })
+    expect(byId({ ...base, code: 'failed' }).code).toMatchObject({ status: 'warn', key: 'codeUnchecked' })
   })
 
-  it('warns about a look-alike and a grade outside the band', () => {
-    const checks = byId({ ...base, draft: { ...base.draft, courseName: 'Algebra I', academicSubject: 'optional_mathematics', gradeLevels: ['7'] } })
-    expect(checks.duplicate).toMatchObject({ status: 'warn', values: { codes: 'MATH-08476' } })
-    expect(checks.band).toMatchObject({ status: 'warn', values: { grades: '7' } })
+  it('lists server errors as errors and warnings as warnings, the code rule only once', () => {
+    const checks = evaluateCourseChecks({ ...base, server: { status: 'done', errors: [taken, notOffered], warnings: [outside] } })
+    expect(checks.map((c) => [c.id, c.status])).toEqual([
+      ['code', 'ok'],
+      ['ranges', 'ok'],
+      ['COURSE_GRADE_NOT_OFFERED', 'error'],
+      ['COURSE_GRADE_OUTSIDE_BAND', 'warn'],
+    ])
+    expect(checks[2].issue).toBe(notOffered)
   })
 
-  it('has no band row for a GENERIC school', () => {
-    expect(byId({ ...base, archetype: 'GENERIC' }).band).toBeUndefined()
+  it('keeps the last answer while checking again, and says when the check could not run', () => {
+    expect(byId({ ...base, server: { status: 'checking', errors: [], warnings: [outside] } }).COURSE_GRADE_OUTSIDE_BAND.status).toBe('warn')
+    expect(byId({ ...base, server: { status: 'checking', errors: [], warnings: [] } }).server.key).toBe('serverChecking')
+    expect(byId({ ...base, server: { status: 'failed', errors: [], warnings: [] } }).server).toMatchObject({ status: 'warn', key: 'serverFailed' })
+    expect(byId({ ...base, server: { status: 'idle', errors: [], warnings: [] } }).server.key).toBe('serverIdle')
   })
 
-  it('refuses a mismatched credit type and out-of-range numbers', () => {
-    const checks = byId({ ...base, draft: { ...base.draft, courseType: 'ap', creditType: 'honors', credits: 15 } })
-    expect(checks.credit.status).toBe('error')
+  it('asks for grades and refuses out-of-range numbers', () => {
+    const checks = byId({ ...base, draft: { ...base.draft, gradeLevels: [], credits: 15 } })
+    expect(checks.grades).toMatchObject({ status: 'pending', key: 'gradesPending' })
     expect(checks.ranges.status).toBe('error')
   })
 
-  it('on edit: the code is fixed and grade locks wait on the backend', () => {
-    const checks = byId({ ...base, mode: 'edit', selfId: 'c1', draft: { ...base.draft, courseCode: 'MATH-08476' } })
-    expect(checks.code).toMatchObject({ status: 'ok', key: 'codeFixed' })
-    expect(checks.gradeLocks.status).toBe('pending')
-  })
-  it('on edit: grades already on the course are not re-checked, added ones are', () => {
-    const legacy = { ...base, mode: 'edit' as const, selfId: 'c1', originalGrades: ['06', '07'] }
-    expect(byId({ ...legacy, draft: { ...base.draft, gradeLevels: ['06', '07'] } }).grades).toMatchObject({ status: 'ok', key: 'gradesUnchanged' })
-    expect(byId({ ...legacy, draft: { ...base.draft, gradeLevels: ['06', '07', '11'] } }).grades).toMatchObject({
-      status: 'error',
-      key: 'gradesNotOffered',
-      values: { grades: '11' },
-    })
+  it('on edit: the code is fixed', () => {
+    expect(byId({ ...base, mode: 'edit', code: undefined }).code).toMatchObject({ status: 'ok', key: 'codeFixed' })
   })
 })

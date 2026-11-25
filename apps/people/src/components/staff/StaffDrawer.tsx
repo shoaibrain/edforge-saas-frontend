@@ -3,22 +3,21 @@
  *
  * Quick-info slide-over drawer for staff records:
  * - Generated avatar (initials fallback) + full name + staff ID
- * - Three-dot dropdown: View Full Profile, Edit, Delete
+ * - Three-dot actions menu: View Full Profile, Edit, Archive
  * - Employment, contact, assignments in card sections
  * - "View Full Profile" CTA at bottom
  *
  * Drawer layout shared with the academics student quick profile.
  */
 
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   X,
-  MoreVertical,
   Eye,
   Pencil,
-  Trash2,
+  Archive,
   User,
   Mail,
   Phone,
@@ -33,12 +32,15 @@ import {
   Building2,
 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
+import { Avatar, Button, focusRing, focusRingInset, SectionCard as UiSectionCard, StatusBadge } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import type { StaffResponseDto } from '@aibrains/shared-types'
 import { StaffStatusBadge } from './StaffStatusBadge'
+import { StaffActionsMenu } from './StaffActionsMenu'
 import { getRoleI18nKey } from './StaffRoleBadge'
+import { SchoolDate } from './SchoolDate'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
+import { canGiveLogin } from '../../lib/staff-lifecycle'
 
 // ============================================================================
 // TYPES
@@ -50,88 +52,7 @@ interface StaffDrawerProps {
   staff: StaffResponseDto | null
   onEdit?: (staff: StaffResponseDto) => void
   onDelete?: (staff: StaffResponseDto) => void
-}
-
-// ============================================================================
-// ACTIONS DROPDOWN
-// ============================================================================
-
-function ActionsDropdown({
-  staff,
-  onClose,
-  onEdit,
-  onDelete,
-}: {
-  staff: StaffResponseDto
-  onClose: () => void
-  onEdit?: (staff: StaffResponseDto) => void
-  onDelete?: (staff: StaffResponseDto) => void
-}) {
-  const [isOpen, setIsOpen] = useState(false)
-  const navigate = useNavigate()
-  const { t } = useTranslation('people')
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className={`p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors ${focusRingInset}`}
-        aria-label={t('actions.actions')}
-      >
-        <MoreVertical className="w-5 h-5" />
-      </button>
-
-      {isOpen && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 z-20 mt-1 w-48 rounded-xl bg-surface-primary border border-border-primary shadow-xl py-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false)
-                onClose()
-                navigate({ to: '/staff/$staffId', params: { staffId: staff.staffId } })
-              }}
-              className={`flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-text-primary hover:bg-surface-secondary transition-colors ${focusRingInset}`}
-            >
-              <Eye className="w-4 h-4" />
-              {t('drawer.viewFullProfile')}
-            </button>
-            {onEdit && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsOpen(false)
-                  onEdit(staff)
-                }}
-                className={`flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-text-primary hover:bg-surface-secondary transition-colors ${focusRingInset}`}
-              >
-                <Pencil className="w-4 h-4" />
-                {t('drawer.editStaff')}
-              </button>
-            )}
-            {onDelete && (
-              <>
-                <div className="border-t border-border-secondary mx-3 my-1.5" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false)
-                    onDelete(staff)
-                  }}
-                  className={`flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.5)] transition-colors ${focusRingInset}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                  {t('drawer.deleteStaff')}
-                </button>
-              </>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  )
+  onGiveLogin?: (staff: StaffResponseDto) => void
 }
 
 // ============================================================================
@@ -191,6 +112,7 @@ export function StaffDrawer({
   staff,
   onEdit,
   onDelete,
+  onGiveLogin,
 }: StaffDrawerProps) {
   const { t } = useTranslation('people')
   const navigate = useNavigate()
@@ -276,11 +198,15 @@ export function StaffDrawer({
                     </h2>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <ActionsDropdown
-                      staff={staff}
-                      onClose={onClose}
-                      onEdit={onEdit}
-                      onDelete={onDelete}
+                    <StaffActionsMenu
+                      label={t('actions.actions')}
+                      actions={[
+                        { id: 'profile', label: t('drawer.viewFullProfile'), icon: Eye, onSelect: handleViewFullProfile },
+                        ...(onEdit ? [{ id: 'edit', label: t('drawer.editStaff'), icon: Pencil, onSelect: () => onEdit(staff) }] : []),
+                        ...(onDelete
+                          ? [{ id: 'archive', label: t('drawer.deleteStaff'), icon: Archive, onSelect: () => onDelete(staff), danger: true, separated: true }]
+                          : []),
+                      ]}
                     />
                     <button
                       type="button"
@@ -355,7 +281,7 @@ export function StaffDrawer({
                         <DetailField
                           icon={Calendar}
                           label={t('fields.hireDate')}
-                          value={formatDate(staff.hireDate)}
+                          value={<SchoolDate value={staff.hireDate} />}
                         />
                         <DetailField
                           icon={Clock}
@@ -463,6 +389,12 @@ export function StaffDrawer({
                           <StatusBadge tone="neutral" size="md">
                             {t('systemAccess.noAccountLinked')}
                           </StatusBadge>
+                        )}
+                        {onGiveLogin && canGiveLogin(staff) && (
+                          <Button variant="outline" size="sm" onClick={() => onGiveLogin(staff)}>
+                            <Key className="h-3.5 w-3.5" />
+                            {t('giveLogin.action')}
+                          </Button>
                         )}
                       </div>
                     </UiSectionCard>

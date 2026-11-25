@@ -1,17 +1,14 @@
 /**
- * Course rules the course pages can check in the browser today.
+ * Course rules the pages need in the browser, at once: credit types per course
+ * type (to offer only the ones that fit), grade matching, and a suggested
+ * course code. The course rules themselves come from the server
+ * (POST /courses/validate).
  *
- * Mirrors the shared contract in `@aibrains/shared-types` course-rules
- * (edforge#1164), which is not published yet; once it is, import from there
- * and delete the copies marked MIRROR. Rules that need the server (sections
- * by grade, the authoritative code check, cycles) wait on the backend; see
- * `backend-pending.ts`.
+ * Mirrors the shared contract in `@aibrains/shared-types` course-rules, which
+ * is not published yet; once 0.106.0 is, import from there and delete the
+ * copies marked MIRROR.
  */
-import {
-  PABSON_COURSE_CATALOG,
-  resolveDescriptorEntry,
-  type AcademicSubjectDescriptor,
-} from '@aibrains/shared-types'
+import { resolveDescriptorEntry, type AcademicSubjectDescriptor } from '@aibrains/shared-types'
 
 type CourseType =
   | 'required'
@@ -68,38 +65,9 @@ export function isGradeInList(grade: string, grades: readonly string[]): boolean
   return grades.some((g) => isSameGrade(grade, g))
 }
 
-// MIRROR: subjectGradeBand / gradesOutsideBand
 const GRADE_ORDER = ['ECD', 'PPC', 'PK', 'K', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
 const byGradeOrder = (a: string, b: string) =>
   (GRADE_ORDER.indexOf(a) + 1 || 99) - (GRADE_ORDER.indexOf(b) + 1 || 99)
-
-const NEB_SECONDARY_BAND: Partial<Record<AcademicSubjectDescriptor, readonly string[]>> = {
-  physics: ['11', '12'],
-  chemistry: ['11', '12'],
-  biology: ['11', '12'],
-  accounting: ['11', '12'],
-  optional_economics: ['11', '12'],
-}
-
-export function subjectGradeBand(
-  academicSubject: AcademicSubjectDescriptor,
-  archetype: string | undefined,
-): string[] | null {
-  if (archetype !== 'PABSON') return null
-  const grades = new Set<string>(NEB_SECONDARY_BAND[academicSubject] ?? [])
-  for (const template of PABSON_COURSE_CATALOG) {
-    if (template.academicSubject === academicSubject) template.gradeLevels.forEach((g) => grades.add(g))
-  }
-  return grades.size > 0 ? [...grades].sort(byGradeOrder) : null
-}
-
-export function gradesOutsideBand(gradeLevels: readonly string[], band: readonly string[]): string[] {
-  const inBand = new Set(band)
-  return gradeLevels.filter((label) => {
-    const canonical = canonicalGrade(label)
-    return canonical !== null && !inBand.has(canonical)
-  })
-}
 
 // MIRROR: suggestCourseCode (the catalog's NCF-<SUBJ>-G<band> form)
 const SUBJECT_MNEMONIC: Record<AcademicSubjectDescriptor, string> = {
@@ -166,32 +134,6 @@ export function freeCourseCode(code: string, taken: Iterable<string>): string {
   return code
 }
 
-// MIRROR: possible duplicate (rule 6)
 export function normalizeCourseName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase()
-}
-
-export interface CourseLike {
-  courseId: string
-  courseCode: string
-  courseName: string
-  gradeLevels: string[]
-  isActive?: boolean
-}
-
-export function findPossibleDuplicates(
-  courseName: string,
-  gradeLevels: readonly string[],
-  courses: readonly CourseLike[],
-  selfId?: string,
-): CourseLike[] {
-  const target = normalizeCourseName(courseName)
-  if (!target || gradeLevels.length === 0) return []
-  return courses.filter(
-    (c) =>
-      c.isActive !== false &&
-      c.courseId !== selfId &&
-      normalizeCourseName(c.courseName) === target &&
-      (c.gradeLevels ?? []).some((g) => isGradeInList(g, gradeLevels)),
-  )
 }

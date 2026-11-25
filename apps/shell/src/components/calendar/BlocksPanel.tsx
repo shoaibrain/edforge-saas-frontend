@@ -6,8 +6,7 @@
  * calendar has been generated. Header + filter chips + scrollable list
  * + "+ New Block" button. Edit / Delete affordances per row.
  *
- * Visual list mirrors the bell-schedule pattern in
- * `school-bell-schedule.tsx`. Empty state references the seeded blocks
+ * Empty state references the seeded blocks
  * from the locale defaults so the operator understands that a fresh
  * PABSON calendar already has Dashain/Tihar/Summer Vacation pre-loaded
  * before they touch this panel.
@@ -110,7 +109,7 @@ function formatDate(isoDate: string, calendarSystem: 'gregorian' | 'bikram_samba
   if (!isoDate) return ''
   const d = new Date(isoDate + 'T12:00:00')
   const bs = calendarSystem === 'bikram_sambat' ? adToBS(d) : null
-  if (bs) return `${BS_MONTH_NAMES[bs.month - 1] ?? bs.month} ${bs.day}, ${bs.year}`
+  if (bs) return `${bs.day} ${BS_MONTH_NAMES[bs.month - 1] ?? bs.month} ${bs.year}`
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
@@ -335,7 +334,6 @@ export function BlocksPanel({
         />
       )}
 
-      {/* Delete confirm modal — inline (matches school-rooms pattern) */}
       {deletingBlock && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)] px-4">
           <div className="bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-xl max-w-md w-full p-5">

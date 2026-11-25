@@ -32,7 +32,8 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     tab: opt(z.enum(['gradebook', 'policies', 'attendance']), search.tab),
     view: opt(z.enum(['list']), search.view),
     group: opt(z.enum(['grade', 'course', 'none']), search.group),
-    grade: opt(z.string().min(1).max(20), search.grade),
+    // The router reads ?grade=6 as the number 6; a grade code is still a string.
+    grade: opt(z.union([z.string(), z.number().int()]).transform(String).pipe(z.string().min(1).max(20)), search.grade),
     focus: opt(z.enum(['full', 'low']), search.focus),
     sel: opt(z.string().uuid(), search.sel),
     year: opt(z.string().min(1).max(64), search.year),

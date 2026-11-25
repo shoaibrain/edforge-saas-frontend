@@ -6,7 +6,8 @@
  * - Each student counts once: their classwork average is the mean of their
  *   term marks across the classrooms shown.
  * - Blanks are left out; classrooms with no marks yet are in no number.
- * - Pre-primary students (by their own grade) are shown but never judged.
+ * - Pre-primary students (by their own grade) are shown without pass, fail
+ *   or a letter.
  */
 import { buildColumns, buildMarkRows, type ProgressGrade, type ProgressRosterEntry } from '../progress'
 import type { ClassroomRow } from './classrooms'
@@ -51,7 +52,8 @@ export interface Insights {
   prePrimaryCount: number
   belowPass: StudentMark[]
   zero: ZeroStudent[]
-  letters: { letter: string; min: number; max: number; passing: boolean; upper: number; pre: number }[]
+  /** How many judged students each letter has. */
+  letters: { letter: string; min: number; max: number; passing: boolean; count: number }[]
   byGrade: { grade: string; average: number; count: number; prePrimary: boolean }[]
   gradesWithoutMarks: string[]
   byCategory: { categoryId: string; name: string; weight: number | null; average: number | null; assessments: number }[]
@@ -161,16 +163,12 @@ export function buildInsights(input: {
   }))
   const judged = students.filter((s) => !s.prePrimary)
 
-  const bandCounts = new Map<string, { upper: number; pre: number }>()
-  for (const s of students) {
+  const bandCounts = new Map<string, number>()
+  for (const s of judged) {
     const band = letterFor(s.average, policy)
-    if (!band) continue
-    const c = bandCounts.get(band.letter) ?? { upper: 0, pre: 0 }
-    if (s.prePrimary) c.pre += 1
-    else c.upper += 1
-    bandCounts.set(band.letter, c)
+    if (band) bandCounts.set(band.letter, (bandCounts.get(band.letter) ?? 0) + 1)
   }
-  const letters = letterBands(policy).map((b) => ({ letter: b.letter, min: b.min, max: b.max, passing: b.passing, ...(bandCounts.get(b.letter) ?? { upper: 0, pre: 0 }) }))
+  const letters = letterBands(policy).map((b) => ({ letter: b.letter, min: b.min, max: b.max, passing: b.passing, count: bandCounts.get(b.letter) ?? 0 }))
 
   const gradeGroups = new Map<string, number[]>()
   for (const s of students) gradeGroups.set(s.grade, [...(gradeGroups.get(s.grade) ?? []), s.average])

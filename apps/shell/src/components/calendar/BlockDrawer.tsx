@@ -1,8 +1,7 @@
 /**
  * BlockDrawer — Create / edit a multi-day CalendarBlock.
  *
- * Right-side `Drawer` (size="md") matching the existing `school-rooms.tsx`
- * pattern. Form fields:
+ * Right-side `Drawer` (size="md"). Form fields:
  *   - Block Name (required, max 120)
  *   - Block Descriptor (dropdown, required)
  *   - Start / End Date (BS or Gregorian picker depending on `calendarSystem`)

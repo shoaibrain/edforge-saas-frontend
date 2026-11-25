@@ -1,0 +1,31 @@
+/**
+ * An audit entry's date and time: the school calendar first, the Gregorian
+ * date and the time after it, all in the UI language's digits.
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
+import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
+import { auditWhen } from '../audit-items'
+
+const AT = '2026-11-24T03:10:00.000Z'
+
+beforeEach(() => {
+  broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+})
+
+afterEach(() => resetSchoolContext())
+
+describe('auditWhen', () => {
+  it('reads Bikram Sambat first, then the Gregorian date and the school time', () => {
+    expect(auditWhen(AT, { language: 'en', timeZone: 'Asia/Kathmandu' })).toBe('9 Mangsir 2083 · Nov 24, 2026 · 8:55 AM')
+  })
+
+  it('writes every part in Nepali digits for a Nepali language code, regional or not', () => {
+    for (const language of ['ne', 'ne-NP']) {
+      const when = auditWhen(AT, { language, timeZone: 'Asia/Kathmandu' })
+      expect(when.startsWith('९ मंसिर २०८३ · ')).toBe(true)
+      expect(when).toContain('८:५५')
+      expect(when).not.toMatch(/[0-9]/)
+    }
+  })
+})

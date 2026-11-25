@@ -13,6 +13,7 @@ import {
   useMutation,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
@@ -25,15 +26,35 @@ import {
   getStudentSections,
   enrollStudentInSection,
   removeStudentFromSection,
+  getSectionEligibleStudents,
+  enrollStudentsInSection,
+  moveSectionStudent,
+  getSectionRosterPdf,
+  setSectionRollNumbers,
+  closeSection,
+  reopenSection,
   parseApiError,
   type SectionFilterDto,
   type SectionResponseDto,
   type SectionListResponseDto,
   type SectionRosterResponseDto,
   type StudentSectionResponseDto,
-  type CreateSectionDto,
-  type UpdateSectionDto,
 } from '../services/academics.service'
+import {
+  SECTION_BATCH_ENROLL_MAX,
+  type CloseSectionBody,
+  type CloseSectionResponse,
+  type CreateSectionBody,
+  type MoveSectionStudentBody,
+  type RollNumberItem,
+  type RosterStudentWave1,
+  type SectionBatchEnrollResponse,
+  type SectionMoveResponse,
+  type SectionRosterPdfQuery,
+  type SectionWave1,
+  type UpdateSectionBody,
+} from '../types/wave1'
+import { saveFile } from '../lib/download'
 
 // ============================================================================
 // QUERY KEYS
@@ -47,6 +68,7 @@ export const sectionKeys = {
   detail: (id: string) => [...sectionKeys.details(), id] as const,
   rosters: () => [...sectionKeys.all, 'roster'] as const,
   roster: (id: string) => [...sectionKeys.rosters(), id] as const,
+  eligible: (id: string) => [...sectionKeys.all, 'eligible', id] as const,
   forStudent: (studentId: string, academicYearId: string) => [...sectionKeys.all, 'student', studentId, academicYearId] as const,
 }
 
@@ -145,7 +167,7 @@ interface UseSectionOptions {
  * Hook to fetch a single section by ID
  */
 export function useSection({ sectionId, schoolId, enabled = true }: UseSectionOptions) {
-  return useQuery<SectionResponseDto, Error>({
+  return useQuery<SectionWave1, Error>({
     queryKey: sectionKeys.detail(sectionId),
     queryFn: () => getSection(sectionId, schoolId),
     enabled: enabled && !!sectionId && !!schoolId,
@@ -206,7 +228,7 @@ export function useStudentSections({
 export function useCreateSection() {
   const queryClient = useQueryClient()
 
-  return useMutation<SectionResponseDto, Error, CreateSectionDto>({
+  return useMutation<SectionResponseDto, Error, CreateSectionBody>({
     mutationFn: (data) => createSection(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
@@ -229,7 +251,7 @@ export function useUpdateSection() {
   return useMutation<
     SectionResponseDto,
     Error,
-    { sectionId: string; schoolId: string; data: UpdateSectionDto }
+    { sectionId: string; schoolId: string; data: UpdateSectionBody }
   >({
     mutationFn: ({ sectionId, schoolId, data }) =>
       updateSection(sectionId, schoolId, data),
@@ -267,6 +289,34 @@ export function useDeleteSection() {
 }
 
 // ============================================================================
+// CLOSE / REOPEN SECTION
+// ============================================================================
+
+/**
+ * Closes a classroom. Students move to other classrooms, so every section
+ * read is refreshed, whatever the outcome: a refused close can stop part-way.
+ */
+export function useCloseSection() {
+  const queryClient = useQueryClient()
+
+  return useMutation<CloseSectionResponse, Error, { sectionId: string; schoolId: string; body: CloseSectionBody }>({
+    mutationFn: ({ sectionId, schoolId, body }) => closeSection(sectionId, schoolId, body),
+    onSuccess: (result, { sectionId }) => queryClient.setQueryData(sectionKeys.detail(sectionId), result.section),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: sectionKeys.all }),
+  })
+}
+
+export function useReopenSection() {
+  const queryClient = useQueryClient()
+
+  return useMutation<SectionWave1, Error, { sectionId: string; schoolId: string }>({
+    mutationFn: ({ sectionId, schoolId }) => reopenSection(sectionId, schoolId),
+    onSuccess: (section, { sectionId }) => queryClient.setQueryData(sectionKeys.detail(sectionId), section),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: sectionKeys.all }),
+  })
+}
+
+// ============================================================================
 // ENROLL STUDENT IN SECTION
 // ============================================================================
 
@@ -281,9 +331,7 @@ export function useEnrollStudent() {
     mutationFn: ({ sectionId, schoolId, studentId }) =>
       enrollStudentInSection(sectionId, schoolId, studentId),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: sectionKeys.roster(variables.sectionId),
-      })
+      void invalidateRoster(queryClient, variables.sectionId)
       queryClient.invalidateQueries({
         queryKey: sectionKeys.detail(variables.sectionId),
       })
@@ -292,6 +340,110 @@ export function useEnrollStudent() {
       queryClient.invalidateQueries({ queryKey: ['students'] })
     },
     // Callers report the outcome: they add students one at a time and summarise.
+  })
+}
+
+// ============================================================================
+// WHO CAN JOIN, BATCH ENROLL, MOVE
+// ============================================================================
+
+/** The year's students in the course's grades who are not in the classroom, with why the rest can't join. */
+export function useEligibleStudents(sectionId: string, schoolId: string) {
+  return useQuery({
+    queryKey: sectionKeys.eligible(sectionId),
+    queryFn: () => getSectionEligibleStudents(sectionId, schoolId),
+    enabled: !!sectionId && !!schoolId,
+    staleTime: 60 * 1000,
+    retry: false,
+  })
+}
+
+/**
+ * The roster read lags a write, so a roster refetched right after one can come
+ * back without the change. It is marked stale again once that refetch lands,
+ * and the next reader (the Students list's classroom counts) reads it afresh.
+ */
+async function invalidateRoster(queryClient: QueryClient, sectionId: string) {
+  await queryClient.invalidateQueries({ queryKey: sectionKeys.roster(sectionId) })
+  await queryClient.invalidateQueries({ queryKey: sectionKeys.roster(sectionId), refetchType: 'none' })
+}
+
+function useInvalidateRosters() {
+  const queryClient = useQueryClient()
+  return (sectionIds: string[]) =>
+    Promise.all([
+      ...sectionIds.flatMap((id) => [
+        invalidateRoster(queryClient, id),
+        queryClient.invalidateQueries({ queryKey: sectionKeys.detail(id) }),
+        queryClient.invalidateQueries({ queryKey: sectionKeys.eligible(id) }),
+      ]),
+      queryClient.invalidateQueries({ queryKey: sectionKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: ['students'] }),
+    ])
+}
+
+/** Enrolls in requests of at most 100; each student is enrolled or refused on its own. Callers report the outcome. */
+export function useEnrollSectionStudents() {
+  const invalidate = useInvalidateRosters()
+  return useMutation<SectionBatchEnrollResponse['results'], Error, { sectionId: string; schoolId: string; studentIds: string[] }>({
+    mutationFn: async ({ sectionId, schoolId, studentIds }) => {
+      const results: SectionBatchEnrollResponse['results'] = []
+      for (let i = 0; i < studentIds.length; i += SECTION_BATCH_ENROLL_MAX) {
+        const res = await enrollStudentsInSection(sectionId, schoolId, studentIds.slice(i, i + SECTION_BATCH_ENROLL_MAX))
+        results.push(...res.results)
+      }
+      return results
+    },
+    onSettled: (_data, _err, { sectionId }) => invalidate([sectionId]),
+  })
+}
+
+/** Callers report the outcome. */
+export function useMoveSectionStudent() {
+  const invalidate = useInvalidateRosters()
+  return useMutation<
+    SectionMoveResponse,
+    Error,
+    { fromSectionId: string; studentId: string; schoolId: string; body: MoveSectionStudentBody }
+  >({
+    mutationFn: ({ fromSectionId, studentId, schoolId, body }) => moveSectionStudent(fromSectionId, studentId, schoolId, body),
+    onSettled: (_data, _err, { fromSectionId, body }) => invalidate([fromSectionId, body.toSectionId]),
+  })
+}
+
+/**
+ * Saves roll numbers request by request, in the order given, writing each
+ * saved request into the cached roster (the roster read lags a write). A
+ * refusal stops the rest; callers report it.
+ */
+export function useSaveRollNumbers() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, { sectionId: string; schoolId: string; batches: RollNumberItem[][] }>({
+    mutationFn: async ({ sectionId, schoolId, batches }) => {
+      for (const items of batches) {
+        const saved = await setSectionRollNumbers(sectionId, schoolId, items)
+        const rolls = new Map(saved.items.map((i) => [i.studentId, i.rollNumber]))
+        queryClient.setQueryData<SectionRosterResponseDto>(sectionKeys.roster(sectionId), (roster) =>
+          roster && {
+            ...roster,
+            students: roster.students.map((s): RosterStudentWave1 =>
+              rolls.has(s.studentId) ? { ...s, rollNumber: rolls.get(s.studentId) ?? undefined } : s,
+            ),
+          },
+        )
+      }
+    },
+  })
+}
+
+/** Fetches the class list PDF and saves it. Callers report a failure. */
+export function useDownloadRosterPdf() {
+  return useMutation<void, Error, { sectionId: string; schoolId: string; query: SectionRosterPdfQuery; fileName: string }>({
+    mutationFn: async ({ sectionId, schoolId, query, fileName }) => {
+      const pdf = await getSectionRosterPdf(sectionId, schoolId, query)
+      // An explicit type, so every browser keeps the .pdf name on save.
+      saveFile(new Blob([pdf], { type: 'application/pdf' }), fileName)
+    },
   })
 }
 

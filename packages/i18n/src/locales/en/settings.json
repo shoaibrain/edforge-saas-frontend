@@ -48,7 +48,7 @@
       "userId": "User ID",
       "created": "Created",
       "lastLogin": "Last login",
-      "mfa": "MFA"
+      "mfa": "Two-step sign-in"
     },
     "mfa": {
       "enabled": "Enabled",
@@ -82,18 +82,54 @@
       "limit": "Too many attempts. Try again later."
     },
     "title": "Security",
-    "description": "Manage your password, MFA, and active sessions",
+    "description": "Manage your password, two-step sign-in and active sessions",
     "changePassword": "Change Password",
     "currentPassword": "Current Password",
     "newPassword": "New Password",
     "confirmPassword": "Confirm New Password",
     "passwordChanged": "Password changed successfully",
     "passwordChangeFailed": "Failed to change password",
-    "mfa": "Multi-Factor Authentication",
-    "mfaEnabled": "MFA is enabled",
-    "mfaDisabled": "MFA is not enabled",
-    "enableMfa": "Enable MFA",
-    "disableMfa": "Disable MFA",
+    "signInTab": "Sign-in",
+    "twoStep": {
+      "title": "Two-step sign-in",
+      "on": "On",
+      "off": "Off",
+      "checking": "Checking…",
+      "loadFailed": "We couldn't check two-step sign-in.",
+      "onDescription": "On. Signing in also asks for a code from your authenticator app.",
+      "offDescription": "Off. Turn it on so signing in also needs a code from your phone.",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "turnedOff": "Two-step sign-in is off.",
+      "turnOffFailed": "We couldn't turn it off. Try again.",
+      "offConfirmTitle": "Turn off two-step sign-in?",
+      "offConfirmBody": "Signing in will ask only for your password. You can turn it on again at any time.",
+      "recommendation": "Turn on two-step sign-in so a stolen password is not enough to sign in.",
+      "setup": {
+        "title": "Turn on two-step sign-in",
+        "scanDescription": "Scan this code with an authenticator app on your phone.",
+        "confirmDescription": "Enter the 6-digit code the app shows for EdForge.",
+        "doneDescription": "Two-step sign-in is on.",
+        "qrLabel": "QR code for your authenticator app",
+        "manual": "Can't scan it? Enter this key in the app instead.",
+        "copy": "Copy key",
+        "copied": "Copied",
+        "startFailed": "We couldn't start the setup.",
+        "next": "Next",
+        "back": "Back",
+        "code": "Code from the app",
+        "codeHelp": "The code changes every 30 seconds.",
+        "done": "Done",
+        "doneBody": "From your next sign-in, EdForge asks for a code from the app after your password. Keep the app on your phone."
+      },
+      "errors": {
+        "wrongCode": "That code isn't right. Check the app and enter the current code.",
+        "usedCode": "That code was already used. Wait for the next one, then enter it.",
+        "tooManyTries": "Too many tries. Wait a few minutes, then try again.",
+        "signInExpired": "Your session expired. Close this and sign in again.",
+        "failed": "We couldn't check that code. Try again."
+      }
+    },
     "sessions": "Active Sessions",
     "currentSession": "Current Session",
     "revokeSession": "Revoke",
@@ -306,14 +342,18 @@
     "update": "Update",
     "tryAgain": "Try Again",
     "saveChanges": "Save Changes",
-    "optional": "optional"
+    "optional": "optional",
+    "refused": "Your role can't make this change."
   },
   "schoolRooms": {
     "title": "Rooms & Locations",
     "summary": "{{count}} room · {{active}} active",
     "summary_other": "{{count}} rooms · {{active}} active",
     "actions": {
-      "add": "Add Room"
+      "add": "Add Room",
+      "create": "Create Room",
+      "editNamed": "Edit room {{room}}",
+      "deleteNamed": "Delete room {{room}}"
     },
     "types": {
       "classroom": "Classroom",
@@ -322,28 +362,17 @@
       "auditorium": "Auditorium",
       "library": "Library",
       "office": "Office",
-      "other": "Other"
+      "other": "Other",
+      "cafeteria": "Cafeteria"
     },
-    "searchPlaceholder": "Search rooms...",
     "capacitySeats": "{{count}} seat",
     "capacitySeats_other": "{{count}} seats",
     "status": {
-      "active": "Active",
       "inactive": "Inactive"
-    },
-    "table": {
-      "room": "Room",
-      "building": "Building",
-      "type": "Type",
-      "floor": "Floor",
-      "capacity": "Capacity",
-      "status": "Status",
-      "actions": "Actions"
     },
     "empty": {
       "title": "No rooms configured",
-      "description": "Add physical rooms and locations for scheduling.",
-      "noMatches": "No rooms matching \"{{query}}\""
+      "description": "Add physical rooms and locations for scheduling."
     },
     "drawer": {
       "addTitle": "Add Room",
@@ -370,8 +399,15 @@
     },
     "delete": {
       "title": "Delete Room",
-      "description": "Are you sure? Sections assigned to this room will lose their location assignment."
-    }
+      "confirm": "Delete room {{room}}? Sections that use it lose their room. This can't be undone."
+    },
+    "toasts": {
+      "created": "Room created",
+      "updated": "Room updated",
+      "deleted": "Room deleted",
+      "saveFailed": "Couldn't save the room. Try again later."
+    },
+    "refused": "Your role can't view this school's rooms."
   },
   "schoolDepartments": {
     "title": "Departments",
@@ -386,7 +422,9 @@
       "create": "Create Department",
       "edit": "Edit department",
       "delete": "Delete department",
-      "deleteSelected": "Delete selected"
+      "deleteSelected": "Delete selected",
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}"
     },
     "table": {
       "code": "Code",
@@ -405,7 +443,8 @@
       "codePlaceholder": "e.g., SCI",
       "codeHint": "2-10 characters. Cannot be changed after creation.",
       "description": "Description",
-      "descriptionPlaceholder": "Brief description of the department"
+      "descriptionPlaceholder": "Brief description of the department",
+      "codeLocked": "The code can't change after the department is created."
     },
     "empty": {
       "title": "No departments found",
@@ -416,7 +455,8 @@
     "delete": {
       "title": "Delete Department",
       "descriptionPrefix": "Are you sure you want to delete",
-      "descriptionSuffix": "This action cannot be undone."
+      "descriptionSuffix": "This action cannot be undone.",
+      "confirm": "Delete {{name}}? This can't be undone."
     },
     "bulkDelete": {
       "title": "Delete {{count}} Department",
@@ -429,6 +469,19 @@
     },
     "selection": {
       "lockedDelete": "Requires permission to delete departments"
+    },
+    "filter": {
+      "label": "Filter by scope",
+      "all": "All scopes"
+    },
+    "toasts": {
+      "created": "Department created",
+      "updated": "Department updated",
+      "deleted": "Department deleted"
+    },
+    "scopeHint": {
+      "school": "School departments belong to this school only.",
+      "organization": "Organization departments are shared by every school."
     }
   },
   "schoolDetail": {
@@ -619,66 +672,20 @@
     "title": "School Calendar",
     "subtitle": "{{year}} Calendar Management",
     "academicYearFallback": "Academic Year",
-    "noAcademicYear": "No academic year found. Please create an academic year first in the Academic Years tab.",
     "actions": {
-      "sessions": "Sessions",
-      "generate": "Generate"
-    },
-    "toasts": {
-      "generated": "Generated {{totalDays}} days ({{instructionalDays}} instructional)"
-    },
-    "noSchedule": {
-      "label": "No Schedule",
-      "description": "No bell schedule assigned"
-    },
-    "labels": {
-      "calendarDate": "Calendar Date",
-      "weekend": "Weekend",
-      "holiday": "Holiday",
-      "instructionalDay": "Instructional Day",
-      "nonInstructional": "Non-Instructional"
+      "sessions": "Sessions"
     },
     "stats": {
       "daysElapsed": "{{passed}} of {{total}} days elapsed",
-      "totalDays": "{{count}} total days",
       "instructionalDays": "Instructional Days",
       "instructionalProgress": "{{completed}} completed, {{remaining}} remaining",
       "holidays": "Holidays",
-      "noHolidays": "No holidays scheduled",
-      "scheduledHolidays": "Scheduled holidays",
-      "nonInstructional": "Non-Instructional",
-      "teacherOnlyDays": "Includes {{count}} teacher-only days"
-    },
-    "drawer": {
-      "weekendHolidayOverlap": "{{holiday}} falls on this {{day}} — counted as weekend, not holiday",
-      "dayNumber": "Day {{day}}",
-      "instructionalDayNumber": "Instructional Day #{{day}}",
-      "bellScheduleValue": "Bell Schedule: {{schedule}}",
-      "eventType": "Event Type",
-      "otherAdvanced": "Other (advanced)…",
-      "rawEventType": "Raw Event Type",
-      "selectPlaceholder": "Select...",
-      "description": "Description",
-      "descriptionPlaceholder": "Optional description (e.g., Dashain Holiday)",
-      "bellSchedule": "Bell Schedule",
-      "assignBellSchedule": "Assign bell schedule..."
+      "noHolidays": "No holidays scheduled"
     },
     "generate": {
       "title": "Generate Calendar",
-      "subtitle": "Auto-generate dates for {{year}}",
-      "dateRangePrefix": "This will generate calendar dates from",
       "dateRangeMiddle": "to",
-      "instructionalNote": "Weekdays will be marked as instructional days. Weekends will be marked automatically.",
       "replaceWarning": "Existing dates for this year will be replaced."
-    },
-    "sessions": {
-      "title": "Academic Sessions",
-      "description": "Semesters and terms for {{year}}",
-      "thisYear": "this year"
-    },
-    "filters": {
-      "all": "All",
-      "none": "None"
     }
   },
   "academicSetup": {
@@ -770,8 +777,7 @@
     "sessions": {
       "title": "Sessions & Terms",
       "descriptionPrefix": "Define semesters, trimesters, or quarters within",
-      "edfiPrefix": "Sessions define grading periods (e.g., \"First Semester\", \"Q1\"). Each session maps to Ed-Fi",
-      "edfiSuffix": "Students receive report cards per session.",
+      "hint": "Terms divide the year into grading periods, such as First Term or Q1. Students get a report card for each term.",
       "templateApplied": "PABSON 4-term template applied — 4 sessions created",
       "templateApplyFailed": "Template apply failed",
       "templateApplyStopped": "Template apply stopped: {{message}}",
@@ -870,7 +876,6 @@
       "createHint": "Create an empty schedule, then add periods to it. Or use a template above to start with pre-built periods.",
       "createSchedule": "Create Schedule",
       "templateHint": "Pre-built schedules — edit after applying",
-      "applied": "✓ Applied",
       "noDefaultTitle": "No usable default bell schedule.",
       "noDefaultDescription": "Activation will be refused until a real (multi-period) schedule is marked as the school's default. Use",
       "placeholderTooltip": "This default schedule has only one period. Set a real schedule before activating the academic year.",
@@ -879,59 +884,115 @@
       "emptyDescription": "Apply a template above or create your first schedule to define how each type of school day is structured.",
       "createFirstSchedule": "+ Create First Schedule",
       "templates": {
-        "nepal": {
-          "name": "Nepal Standard (Sun–Fri)",
-          "description": "9 periods · 10:00 AM – 3:45 PM · Includes assembly, lunch, recess"
+        "academic": {
+          "name": "Standard school day",
+          "description": "Your school group’s usual periods, breaks and lunch"
         },
-        "nepalExam": {
-          "name": "PABSON Exam Day",
-          "description": "2 exam blocks · 10:00 AM – 4:00 PM · Morning & afternoon exams"
-        },
-        "elementary": {
-          "name": "Elementary Schedule (US)",
-          "description": "9 periods · 8:00 AM – 2:00 PM · Includes homeroom, recess, lunch"
-        },
-        "highSchool": {
-          "name": "High School Schedule (US)",
-          "description": "9 periods · 7:30 AM – 3:05 PM · Includes advisory and lunch"
+        "examDay": {
+          "name": "Exam day",
+          "description": "Long exam blocks with a break between them"
         }
-      }
+      },
+      "toasts": {
+        "scheduleCreated": "Bell schedule created",
+        "scheduleSaved": "Bell schedule saved",
+        "scheduleDeleted": "Bell schedule deleted",
+        "periodSaved": "Period saved",
+        "periodDeleted": "Period deleted"
+      },
+      "editSchedule": "Edit {{name}}",
+      "deleteSchedule": "Delete {{name}}",
+      "editPeriod": "Edit {{name}}",
+      "deletePeriod": "Delete {{name}}",
+      "confirmDeletePeriod": "Remove {{name}} from {{schedule}}? This can't be undone.",
+      "confirmDeleteSchedule": "Delete the {{name}} schedule and its periods? A schedule used on calendar days can't be deleted. This can't be undone."
+    },
+    "classPeriods": {
+      "title": "Class periods",
+      "description": "The time slots classes are timetabled into, kept apart from the bell schedules above.",
+      "refused": "Your role can't view class periods.",
+      "empty": "No class periods yet.",
+      "confirmDelete": "Delete {{name}}? Classrooms placed in this period lose that time slot. This can't be undone."
+    },
+    "terms": {
+      "edit": "Edit {{name}}",
+      "delete": "Delete {{name}}",
+      "editTitle": "Edit term",
+      "editPairedHint": "Its grading period takes the same name and dates.",
+      "endAfterBegin": "The end date must be after the begin date.",
+      "saved": "Term saved",
+      "deleted": "Term deleted",
+      "deleteTitle": "Delete term",
+      "confirmDelete": "Delete {{name}}? Its grading period is removed too. This can't be undone."
+    },
+    "gradingPeriods": {
+      "unpairedTitle": "Grading periods with no term",
+      "unpairedDescription": "Left over from deleted or test terms. Remove the ones you don't use.",
+      "remove": "Remove {{name}}",
+      "removeTitle": "Remove grading period",
+      "confirmRemove": "Remove {{name}} from this year's terms?",
+      "removeConfirm": "Remove",
+      "removed": "Grading period removed"
+    },
+    "holidays": {
+      "title": "Holidays",
+      "description": "Days off in this year.",
+      "add": "Add holiday",
+      "addTitle": "Add holiday",
+      "fromList": "Add from holiday list",
+      "fromListTitle": "Add from holiday list",
+      "name": "Name",
+      "date": "Date",
+      "endDate": "Last day (optional)",
+      "type": "Type",
+      "types": {
+        "federal": "Public holiday",
+        "state": "Regional holiday",
+        "school": "School holiday",
+        "break": "Break",
+        "professional_development": "Staff day"
+      },
+      "dateTaken": "There's already a holiday on this date.",
+      "outsideYear": "Pick a date inside this year.",
+      "endAfterStart": "The last day can't be before the first.",
+      "added": "Holiday added",
+      "deleted": "Holiday deleted",
+      "delete": "Delete {{name}}",
+      "deleteTitle": "Delete holiday",
+      "confirmDelete": "Delete {{name}}? This can't be undone.",
+      "refused": "Your role can't view holidays.",
+      "empty": "No holidays yet.",
+      "noList": "There's no holiday list for this school's group and year.",
+      "previewTitle": "Holidays to add",
+      "previewSummary": "From the {{year}} holiday list. Days already in this year are left out.",
+      "loadingList": "Loading the holiday list…",
+      "listFailed": "Couldn't load the holiday list.",
+      "allAdded": "Every holiday on the list is already added.",
+      "someFailed": "{{count}} holiday couldn't be added",
+      "someFailed_other": "{{count}} holidays couldn't be added",
+      "retryRest": "Try the {{count}} left",
+      "addCount": "Add {{count}} holiday",
+      "addCount_other": "Add {{count}} holidays",
+      "seedsAdded": "{{count}} holiday added",
+      "seedsAdded_other": "{{count}} holidays added"
     }
   },
   "schoolBellSchedule": {
     "title": "Bell Schedule",
-    "description": "Define how each type of school day is structured",
     "actions": {
       "startFromTemplate": "Start from Template",
       "newSchedule": "New Schedule",
       "addPeriod": "Add Period",
-      "setAsDefault": "Set as default",
-      "createFromExisting": "Create from Existing",
-      "addFirstPeriod": "Add First Period",
-      "createFirstSchedule": "Create First Schedule"
+      "setAsDefault": "Set as default"
     },
     "validation": {
-      "periodNameRequired": "Period name is required",
-      "endAfterStart": "End time must be after start time",
-      "scheduleNameRequired": "Schedule name is required",
-      "effectiveDateRequired": "Effective date is required"
-    },
-    "toasts": {
-      "templateFailed": "Failed to apply template",
-      "createdFromExisting": "Created schedule from existing periods"
+      "endAfterStart": "End time must be after start time"
     },
     "badges": {
-      "academic": "academic",
-      "default": "Default",
-      "inactive": "Inactive"
-    },
-    "examples": {
-      "regularDay": "Regular Day"
+      "default": "Default"
     },
     "howItWorks": {
       "title": "How bell schedules work",
-      "scheduleEqualsDay": "bell schedule = the whole day",
-      "periodsInsideSchedule": "= time slots (periods) inside the schedule",
       "steps": {
         "create": {
           "label": "Create a schedule",
@@ -947,30 +1008,6 @@
         }
       }
     },
-    "summary": {
-      "effective": "Effective {{date}}",
-      "periodCount": "{{count}} period",
-      "periodCount_other": "{{count}} periods",
-      "instructionalTime": "{{duration}} instructional",
-      "otherTime": "{{duration}} other"
-    },
-    "migration": {
-      "title": "You have {{count}} class period",
-      "title_other": "You have {{count}} class periods",
-      "description": "Create a bell schedule to organize them into a named schedule (e.g., Regular Day, Early Release)."
-    },
-    "empty": {
-      "noPeriodsTitle": "No Periods Yet",
-      "getStartedTitle": "Get Started with Bell Schedules",
-      "noPeriodsDescription": "The \"{{schedule}}\" schedule doesn't have any time blocks yet. Add periods to define when each class, lunch, and activity happens during this type of school day.",
-      "getStartedDescription": "Bell schedules define how your school day is structured. Start by creating a schedule (like \"Regular Day\"), then add periods to it (like \"Period 1: 8:00–8:50\", \"Lunch: 11:30–12:00\"). You can create multiple schedules for different day types.",
-      "selectScheduleDescription": "Select a schedule above to view and manage its periods, or create a new schedule.",
-      "tip": "Tip: Most schools have 6–9 periods including homeroom, classes, lunch, and passing time."
-    },
-    "list": {
-      "gap": "{{minutes}}m gap",
-      "duration": "{{minutes}} min"
-    },
     "periodForm": {
       "editTitle": "Edit Period",
       "addTitle": "Add Period",
@@ -982,81 +1019,77 @@
       "periodNamePlaceholder": "e.g., Period 1, Homeroom, Lunch",
       "startTime": "Start Time",
       "endTime": "End Time",
-      "durationPreview": "Duration: {{minutes}} minutes",
       "periodType": "Period Type",
-      "periodTypePlaceholder": "Select period type",
-      "sortOrder": "Sort Order",
-      "academic": "Academic (counts toward instructional hours)",
-      "description": "Description",
-      "descriptionPlaceholder": "Optional description",
-      "whatIsPeriodTitle": "What is a period?",
-      "whatIsPeriodPrefix": "A period is a",
-      "singleTimeSlot": "single time slot",
-      "whatIsPeriodSuffix": "inside a bell schedule — one block in the school day. \"Academic\" periods (classes, labs) count toward required instructional hours. Non-academic periods (lunch, recess, passing time) do not."
-    },
-    "templates": {
-      "title": "Start from Template",
-      "existingWarning": "This will create a new bell schedule alongside your existing ones.",
-      "elementary": {
-        "title": "Elementary Schedule",
-        "description": "9 periods · 8:00 AM - 2:00 PM · Includes homeroom, recess, lunch"
-      },
-      "highSchool": {
-        "title": "High School Schedule",
-        "description": "9 periods · 7:30 AM - 3:05 PM · Includes advisory and lunch"
-      }
+      "academic": "Academic (counts toward instructional hours)"
     },
     "deletePeriod": {
-      "title": "Delete Period",
-      "scheduleDescription": "Are you sure you want to remove this period from the schedule?",
-      "standaloneDescription": "Are you sure you want to delete this class period? Sections referencing it will lose their period assignment."
+      "title": "Delete Period"
     },
     "scheduleForm": {
       "editTitle": "Edit Schedule",
       "newTitle": "New Bell Schedule",
       "editDescription": "Update this schedule's settings.",
-      "newDescription": "Name your school day type, then add periods to it.",
       "scheduleName": "Schedule Name",
-      "scheduleNamePlaceholder": "e.g., Regular Day",
       "dayType": "Day Type",
-      "dayTypePlaceholder": "Select day type",
-      "alternateDayName": "Alternate Day Name",
-      "alternateDayNamePlaceholder": "e.g., A Day, B Day",
-      "effectiveDate": "Effective Date",
-      "endDate": "End Date",
-      "setAsDefault": "Set as default schedule",
-      "description": "Description",
-      "descriptionPlaceholder": "Optional description",
-      "whatIsScheduleTitle": "What is a bell schedule?",
-      "whatIsSchedulePrefix": "A bell schedule is your school's",
-      "dailyTimetable": "daily timetable",
-      "whatIsScheduleSuffix": "for a type of day. After creating it, you add individual time slots (periods) to it:",
-      "exampleScheduleHint": "← this is a bell schedule"
+      "effectiveDate": "Effective Date"
     },
     "deleteSchedule": {
-      "title": "Delete Schedule",
-      "description": "This will remove the bell schedule and all its period configurations. Calendar dates referencing this schedule will need to be reassigned."
+      "title": "Delete Schedule"
     },
     "periodTypes": {
-      "instructional": { "label": "Instructional", "description": "Regular class period" },
-      "homeroom": { "label": "Homeroom", "description": "Morning check-in" },
-      "lunch": { "label": "Lunch", "description": "Lunch break" },
-      "recess": { "label": "Recess", "description": "Outdoor break" },
-      "passing": { "label": "Passing", "description": "Between classes" },
-      "advisory": { "label": "Advisory", "description": "Student advisory" },
-      "assembly": { "label": "Assembly", "description": "School assembly" },
-      "study_hall": { "label": "Study Hall", "description": "Supervised study" },
-      "extracurricular": { "label": "Extracurricular", "description": "After-school activity" },
-      "break": { "label": "Break", "description": "Short break" }
+      "instructional": {
+        "label": "Instructional"
+      },
+      "homeroom": {
+        "label": "Homeroom"
+      },
+      "lunch": {
+        "label": "Lunch"
+      },
+      "recess": {
+        "label": "Recess"
+      },
+      "passing": {
+        "label": "Passing"
+      },
+      "advisory": {
+        "label": "Advisory"
+      },
+      "assembly": {
+        "label": "Assembly"
+      },
+      "study_hall": {
+        "label": "Study Hall"
+      },
+      "extracurricular": {
+        "label": "Extracurricular"
+      },
+      "break": {
+        "label": "Break"
+      }
     },
     "dayTypes": {
-      "regular": { "label": "Regular", "description": "Standard school day" },
-      "early_release": { "label": "Early Release", "description": "Shortened afternoon" },
-      "late_start": { "label": "Late Start", "description": "Delayed morning start" },
-      "assembly": { "label": "Assembly", "description": "Assembly schedule" },
-      "testing": { "label": "Testing", "description": "Testing day schedule" },
-      "half_day": { "label": "Half Day", "description": "Half day schedule" },
-      "special": { "label": "Special", "description": "Special schedule" }
+      "regular": {
+        "label": "Regular"
+      },
+      "early_release": {
+        "label": "Early Release"
+      },
+      "late_start": {
+        "label": "Late Start"
+      },
+      "assembly": {
+        "label": "Assembly"
+      },
+      "testing": {
+        "label": "Testing"
+      },
+      "half_day": {
+        "label": "Half Day"
+      },
+      "special": {
+        "label": "Special"
+      }
     }
   },
   "organization": {
@@ -1384,7 +1417,7 @@
       "newDistrictFallback": "new district",
       "toasts": {
         "assigned": "{{schoolName}} assigned to {{districtName}}",
-      "unassigned": "{{schoolName}} unassigned from district"
+        "unassigned": "{{schoolName}} unassigned from district"
       }
     },
     "edfiExport": {
@@ -1468,19 +1501,74 @@
   },
   "rbac": {
     "title": "Security Policies",
-    "description": "Manage roles and permissions"
-  },
-  "people": {
-    "role": {
-      "changed": "Role changed.",
-      "changedSignedOut": "Role changed. They were signed out and must sign in again."
+    "description": "Manage roles and permissions",
+    "matrix": {
+      "roles": "School roles",
+      "title": "Permission matrix",
+      "description": "What each role can do by default, as the server sets it. Read-only.",
+      "resource": "Resource",
+      "other": "Other",
+      "granted": "{{action}} {{resource}}: allowed",
+      "notGranted": "{{action}} {{resource}}: not allowed",
+      "coverage": "{{count}} permission · {{pct}}%",
+      "coverage_other": "{{count}} permissions · {{pct}}%",
+      "coverageLabel": "{{role}} permission coverage",
+      "loading": "Loading the role matrix…",
+      "loadFailed": "Couldn't load the role matrix.",
+      "refused": "Your role can't view the role matrix."
     },
-    "selection": {
-      "changeRole": "Change role",
-      "suspend": "Suspend",
-      "requiresAdmin": "Requires Tenant Admin",
-      "noneEligibleRole": "You can't change your own role.",
-      "noneSuspendable": "No selected users can be suspended — already-suspended users and your own account are skipped."
+    "resources": {
+      "students": "Students",
+      "teachers": "Teachers",
+      "staff": "Staff",
+      "grades": "Grades",
+      "attendance": "Attendance",
+      "enrollment": "Enrollment",
+      "courses": "Courses",
+      "scheduling": "Scheduling",
+      "reports": "Reports",
+      "settings": "Settings",
+      "branding": "Branding",
+      "pdf-templates": "Document templates",
+      "billing": "Billing",
+      "payroll": "Payroll",
+      "expenses": "Expenses",
+      "special-programs": "Special programs",
+      "health-records": "Health records",
+      "student-portal": "Student portal",
+      "parent-portal": "Parent portal",
+      "iemis": "IEMIS",
+      "education-organizations": "Schools and groups",
+      "gradelevels": "Grade levels",
+      "staff-assignments": "Staff assignments",
+      "employment-history": "Employment history"
+    },
+    "categories": {
+      "academic": "Academics",
+      "student-management": "Students",
+      "staff-management": "Staff",
+      "finance": "Finance",
+      "health": "Health",
+      "scheduling": "Scheduling",
+      "portal": "Portals",
+      "administration": "Administration",
+      "organization": "Organization"
+    },
+    "actions": {
+      "view": "View",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "manage": "Manage",
+      "export": "Export",
+      "approve": "Approve",
+      "send": "Send",
+      "configure": "Configure",
+      "school": "School settings",
+      "import": "Import",
+      "verify-code": "Verify codes",
+      "view-audit": "View audit",
+      "manage-templates": "Manage templates"
     }
   },
   "usersAccess": {
@@ -1508,7 +1596,7 @@
       "role": "Role",
       "school": "School",
       "all": "All",
-      "export": "Export",
+      "export": "Export as CSV",
       "view": "View",
       "list": "List",
       "cards": "Cards"
@@ -1530,6 +1618,10 @@
     "globalRole": {
       "TenantAdmin": "Tenant admin",
       "StandardUser": "Standard user"
+    },
+    "globalRoleHelp": {
+      "StandardUser": "Sees only what their school roles allow.",
+      "TenantAdmin": "Every school and every setting, including this page."
     },
     "schoolRole": {
       "Principal": "Principal",
@@ -1574,15 +1666,37 @@
       "sendNew": "New invite",
       "moreFor": "More actions for {{name}}",
       "changeRole": "Change role",
-      "activate": "Activate",
-      "deactivate": "Deactivate",
-      "suspend": "Suspend",
-      "delete": "Delete user"
+      "delete": "Delete…",
+      "disable": "Disable…",
+      "enable": "Enable"
     },
     "invite": {
-      "sent": "Invite sent to {{name}}. It lasts until {{date}}.",
-      "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
-      "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite."
+      "sent": "Invite sent to {{name}}. It lasts until {{date}}."
+    },
+    "invitePerson": {
+      "open": "Invite a person",
+      "title": "Invite a person",
+      "intro": "They get an email to set their own password. The link lasts 7 days, and you can send a new one from their row.",
+      "email": "Email",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "access": "Access",
+      "school": "School",
+      "optional": "optional",
+      "schoolHelp": "You can also add a school role later from their details.",
+      "role": "School role",
+      "roleAfterSchool": "Choose a school first.",
+      "submit": "Send invite",
+      "emailRequired": "Enter their email.",
+      "emailInvalid": "Enter a valid email address.",
+      "nameLength": "Use 2 to 50 characters.",
+      "roleRequired": "Choose their role at this school.",
+      "showInList": "Show them in the list",
+      "keyInvalid": "The invite couldn't be sent, and nothing was created. Try again.",
+      "keyReused": "This invite was already sent with different details, so nothing new was created. Check the list before you try again.",
+      "invalid": "Some details weren't accepted. Check them and try again.",
+      "failed": "We couldn't send the invite. Try again.",
+      "roleNotAdded": "Their school role wasn't added. Add it from their details."
     },
     "empty": {
       "noMatch": "No one matches these filters",
@@ -1607,41 +1721,250 @@
     },
     "dialog": {
       "close": "Close",
-      "cancel": "Cancel",
-      "changeRole": {
-        "title": "Change role",
-        "body": "Change the global role of {{name}}.",
-        "role": "Global role",
-        "submit": "Update role"
-      },
-      "activate": {
-        "title": "Activate account",
-        "body": "They can sign in again.",
-        "submit": "Activate"
-      },
-      "deactivate": {
-        "title": "Deactivate account",
-        "body": "They can no longer sign in. You can activate the account again later.",
-        "submit": "Deactivate"
-      },
-      "suspend": {
-        "title": "Suspend account",
-        "body": "They are signed out everywhere and can't sign in until the account is activated.",
-        "submit": "Suspend"
-      },
-      "delete": {
-        "title": "Delete user",
-        "body": "Their account is disabled and every school role ends. This is hard to undo.",
-        "submit": "Delete"
-      }
+      "cancel": "Cancel"
     },
-    "toast": {
-      "status": {
-        "active": "Account activated.",
-        "inactive": "Account deactivated.",
-        "suspended": "Account suspended."
+    "roleChange": {
+      "title": "Change {{name}}'s global role",
+      "intro": "School roles stay as they are. Only the global role changes.",
+      "now": "· now",
+      "notice": "{{name}} will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
+      "submit": {
+        "StandardUser": "Make standard user",
+        "TenantAdmin": "Make tenant admin"
       },
-      "deleted": "User deleted."
+      "done": {
+        "StandardUser": "{{name}} is now a standard user.",
+        "TenantAdmin": "{{name}} is now a tenant admin."
+      },
+      "signedOut_one": "They were signed out of {{count}} device and will sign in again with the new access.",
+      "signedOut_other": "They were signed out of {{count}} devices and will sign in again with the new access."
+    },
+    "disable": {
+      "title": "Disable {{name}}'s account?",
+      "body": "They can't sign in, and every session ends now. Their records and roles stay, and you can enable the account again.",
+      "submit": "Disable account",
+      "done": "Account disabled. {{name}} was signed out everywhere."
+    },
+    "enable": {
+      "done": "Account enabled. {{name}} can sign in again."
+    },
+    "delete": {
+      "title": "Delete {{name}}'s account?",
+      "body": "They never signed in. Their invite stops working and any school role they hold ends. The account stays in the list as disabled.",
+      "submit": "Delete account",
+      "done": "{{name}}'s account was deleted. Their invite no longer works."
+    },
+    "refusal": {
+      "lastTenantAdmin": "{{name}} is the only tenant admin who can sign in. Make someone else a tenant admin first.",
+      "self": "You can't disable or demote your own account. Ask another tenant admin to do it.",
+      "emailInUse": "This email already has an account. Find the person in the list instead.",
+      "alreadyActive": "{{name}} has already signed in, so there is no invite to resend.",
+      "disabled": "{{name}}'s account is disabled. Enable it before sending a new invite.",
+      "delegation": {
+        "SELF_MUTATION": "You can't change your own school roles. Ask a tenant admin to do it.",
+        "TARGET_NOT_JUNIOR": "They hold a role at or above yours at this school, so only a tenant admin can change it.",
+        "ASSIGNER_NOT_ACTIVE": "Your own role at this school isn't active, so you can't give roles there.",
+        "REACTIVATION_ADMIN_ONLY": "Only a tenant admin can bring back a role that was ended.",
+        "OVERRIDES_ADMIN_ONLY": "Only a tenant admin can change permission overrides.",
+        "other": "A principal can give only junior roles, and only at their own school."
+      },
+      "versionConflict": "Someone changed this person a moment ago. We reloaded their details; check and try again."
+    },
+    "selection": {
+      "changeRole": "Change role",
+      "disable": "Disable",
+      "noneForRole": "None of these can change role. Your own account and disabled accounts are left out.",
+      "noneToDisable": "None of these can be disabled. Your own account and accounts already disabled are left out."
+    },
+    "bulk": {
+      "role": {
+        "title_one": "Change the global role of {{count}} person",
+        "title_other": "Change the global role of {{count}} people",
+        "notice": "Each of them will be signed out on every device and will sign in again with the new access. Unsaved work in an open tab is lost.",
+        "done_one": "Changed the global role of {{count}} person.",
+        "done_other": "Changed the global role of {{count}} people."
+      },
+      "disable": {
+        "title_one": "Disable {{count}} account?",
+        "title_other": "Disable {{count}} accounts?",
+        "body": "They can't sign in, and every session ends now. Their records and roles stay, and you can enable the accounts again.",
+        "submit_one": "Disable {{count}} account",
+        "submit_other": "Disable {{count}} accounts",
+        "done_one": "{{count}} account disabled.",
+        "done_other": "{{count}} accounts disabled."
+      },
+      "notIncluded": "Not included: {{list}}.",
+      "skip": {
+        "self": "your own account",
+        "disabled": "disabled",
+        "sameRole": "already has this role"
+      },
+      "failed_one": "{{count}} person wasn't changed",
+      "failed_other": "{{count}} people weren't changed"
+    },
+    "drawer": {
+      "label": "Person details",
+      "notFound": "We couldn't find this person. They may have been deleted.",
+      "loadFailed": "We couldn't load this person just now. Nothing was changed.",
+      "lastIn": "Last signed in {{date}}",
+      "access": "Access",
+      "change": "Change",
+      "changeGlobalRole": "Change global role",
+      "roles": {
+        "where": "{{school}} · since {{date}}",
+        "none": "No school role yet. Add one so they can work at a school.",
+        "everySchool": "As a tenant admin they reach every school.",
+        "loadFailed": "We couldn't load their school roles.",
+        "changeAt": "Change role at {{school}}",
+        "end": "End…",
+        "endAt": "End roles at {{school}}",
+        "add": "Add a school role",
+        "addTitle": "Add a school role",
+        "addBody": "{{name}} can work at the school in this role from now on.",
+        "school": "School",
+        "role": "Role",
+        "newRole": "New role",
+        "pickSchool": "Choose a school",
+        "pickRole": "Choose a role",
+        "allHeld": "They already hold every role here.",
+        "addSubmit": "Add role",
+        "added": "{{name}} is now {{role}} at {{school}}.",
+        "changeTitle": "Change role at {{school}}",
+        "changeBody": "{{name}} is {{role}} here. Choose the role that replaces it.",
+        "othersStay": "Their other roles here stay: {{roles}}.",
+        "changeSubmit": "Change role",
+        "changed": "{{name}} is now {{role}} at {{school}}.",
+        "endTitle": "End {{roles}} at {{school}}",
+        "endBody": "{{name}} loses every role at {{school}} now. Their records stay.",
+        "reason": "Reason",
+        "reasonHelp": "Kept in the access timeline.",
+        "endSubmit": "End role",
+        "ended": "{{name}}'s roles at {{school}} ended.",
+        "details": "Details",
+        "detailsAt": "Role details at {{school}}"
+      },
+      "invite": {
+        "title": "Invitations",
+        "resend": "Resend invite",
+        "resendFor": "Resend invite to {{name}}",
+        "sendNew": "Send a new invite",
+        "sendNewFor": "Send a new invite to {{name}}",
+        "none": "No invites on record.",
+        "loadFailed": "We couldn't load their invites.",
+        "lasts": "Lasts until {{date}}",
+        "lapsed": "Lapsed {{date}}",
+        "kind": {
+          "created": "Invite sent",
+          "resent": "Invite resent",
+          "reissued": "New invite sent"
+        }
+      },
+      "devices": {
+        "title": "Devices",
+        "count_one": "Signed in on {{count}} device",
+        "count_other": "Signed in on {{count}} devices",
+        "noneNow": "Not signed in on any device right now.",
+        "on": "{{browser}} on {{os}}",
+        "type": {
+          "desktop": "Computer",
+          "mobile": "Phone",
+          "tablet": "Tablet",
+          "unknown": "Unknown device"
+        },
+        "active": "Active {{date}}",
+        "since": "Signed in {{date}}",
+        "loadFailed": "We couldn't load their devices.",
+        "signOutAll": "Sign out everywhere…",
+        "confirmTitle": "Sign {{name}} out everywhere?",
+        "confirmBody": "They are signed out on every device now and have to sign in again. Unsaved work in an open tab is lost.",
+        "confirmSubmit": "Sign out everywhere",
+        "signedOut_one": "{{name}} was signed out of {{count}} device.",
+        "signedOut_other": "{{name}} was signed out of {{count}} devices.",
+        "signedOutNone": "{{name}} had no open sessions. They have to sign in again on every device."
+      },
+      "timeline": {
+        "title": "Access timeline",
+        "empty": "Nothing has happened to this account yet.",
+        "showOlder": "Show older",
+        "loadFailed": "We couldn't load the timeline.",
+        "olderFailed": "We couldn't load older entries. Try Show older again.",
+        "incomplete": "Some sign-outs could not be read, so a few may be missing here.",
+        "by": "{{what}} by {{name}}",
+        "aRole": "A role",
+        "roleAdded": "{{role}} role added at {{school}}",
+        "roleChanged": "Role at {{school}} changed from {{from}} to {{to}}",
+        "rolesSet": "Roles at {{school}} set to {{roles}}",
+        "rolesUpdated": "Roles at {{school}} updated",
+        "roleEnded": "Roles at {{school}} ended",
+        "roleExpired": "Role at {{school}} expired",
+        "reason": "Reason: {{reason}}",
+        "globalRole": "Global role changed to {{role}}",
+        "created": "Account created",
+        "enabled": "Account enabled",
+        "disabled": "Account disabled",
+        "updated": "Account details changed",
+        "accessRevoked": "Access ended on every device",
+        "otherChange": "Access changed",
+        "emailChanged": "Sign-in email changed",
+        "invitationSent": "Invite sent",
+        "portalProvisioned": "Family portal account created",
+        "employmentChanged": "Employment status changed to {{status}}",
+        "employmentScheduled": "Employment status change to {{status}} scheduled for {{date}}",
+        "staffArchived": "Staff record archived",
+        "signIn": {
+          "success": "Signed in on {{device}}",
+          "failed": "Sign-in failed on {{device}}",
+          "blocked": "Sign-in blocked on {{device}}"
+        },
+        "signedOut_one": "Signed out of {{count}} device",
+        "signedOut_other": "Signed out of {{count}} devices",
+        "afterDisabled": "After the account was disabled",
+        "afterDeleted": "After the account was deleted",
+        "afterRoleChange": "After a global role change"
+      },
+      "account": {
+        "disableNote": "Disabling stops the sign-in and ends every session. Records stay.",
+        "disabledNote": "This account is disabled. Enabling it lets them sign in again.",
+        "disable": "Disable account…",
+        "enable": "Enable account"
+      },
+      "refusal": {
+        "roleGone": "That role had already ended. Their roles are up to date now.",
+        "roleReadForbidden": "You can't see this person's school roles."
+      },
+      "roleDetail": {
+        "title": "Role at {{school}}",
+        "roles": "Roles here",
+        "since": "since {{date}}",
+        "source": {
+          "admin": "Added by an admin",
+          "staff": "From the staff record",
+          "guardian": "From a guardian link",
+          "student": "From the student record",
+          "legacy": "From before role sources"
+        },
+        "department": "Department",
+        "noDepartment": "No department",
+        "endsOn": "Access ends",
+        "noEnd": "No end date",
+        "exceptions": "Permission exceptions",
+        "noExceptions": "No exceptions: the role’s defaults apply.",
+        "allow": "Allowed: {{action}} {{resource}}",
+        "deny": "Not allowed: {{action}} {{resource}}",
+        "removeException": "Remove {{exception}}",
+        "resource": "Resource",
+        "action": "Action",
+        "effect": "Allow or deny",
+        "effectAllow": "Allow",
+        "effectDeny": "Deny",
+        "pickResource": "Choose a resource",
+        "pickAction": "Choose an action",
+        "addException": "Add",
+        "exceptionsAdminOnly": "Only a tenant admin can change exceptions.",
+        "save": "Save",
+        "saved": "Role details saved.",
+        "refused": "Only a tenant admin or this school's principal can change these details."
+      }
     }
   },
   "headerZone": {
@@ -1661,5 +1984,383 @@
   },
   "searchPlaceholder": "Search settings...",
   "privacyNote": "Only you can see your settings. EdForge keeps your data private, safe, and secure.",
-  "privacyLearnMore": "Learn more"
+  "privacyLearnMore": "Learn more",
+  "listFilters": {
+    "invalid": "Check the filters — one of them isn't valid."
+  },
+  "audit": {
+    "title": "Audit trail",
+    "tabs": {
+      "people": "People",
+      "academics": "Academics"
+    },
+    "toolbar": {
+      "school": "School",
+      "allSchools": "All schools",
+      "person": "Person",
+      "everyone": "Everyone",
+      "unnamed": "Unnamed person",
+      "from": "From",
+      "to": "To",
+      "anyDay": "Any day",
+      "clear": "Clear filters"
+    },
+    "denied": {
+      "title": "You can't open the audit trail",
+      "body": "Only a tenant admin, or a principal for their own school, reads the audit trail."
+    },
+    "people": {
+      "aboutBy": "For {{name}} · by {{actor}}",
+      "aStaffMember": "a staff member",
+      "aStudent": "a student",
+      "schoolNote": "Only changes tied to this school show here. Changes to an account itself are not tied to a school.",
+      "forbidden": "Only a tenant admin, or a principal for their own school, can read the people audit.",
+      "empty": "No access changes recorded yet."
+    },
+    "academics": {
+      "forbidden": "Only school leaders can read this school's academic audit.",
+      "empty": "No academic changes recorded for this school yet.",
+      "action": {
+        "ABSENCE_TEMPLATE_APPROVED": "Absence message template approved",
+        "ABSENCE_TEXT_SENT": "Absence text sent",
+        "ASSESSMENT_DELETED": "Assessment deleted",
+        "ASSESSMENT_UPDATED": "Assessment changed",
+        "CONTACT_LINKED": "Contact linked to a student",
+        "CONTACT_UPDATED": "Contact details changed",
+        "CONTENT_STANDARD_CREATED": "Standard set created",
+        "CONTENT_STANDARD_IMPORTED": "Standard set imported",
+        "CONTENT_STANDARD_UPDATED": "Standard set changed",
+        "COURSE_ACTIVATED": "Course activated",
+        "COURSE_ARCHIVED": "Course archived",
+        "COURSE_DEACTIVATED": "Course deactivated",
+        "COURSE_STANDARDS_MIGRATED": "Course standards moved to a new set",
+        "CURRICULUM_LOCAL_SUBJECT_REPLACED": "Local subject replaced",
+        "EXAM_SCORE_STUDENT_REPAIRED": "Exam score record repaired",
+        "GRADE_FINALIZED": "Grade finalized",
+        "GRADE_RECORDED": "Grade recorded",
+        "GRADE_UNFINALIZED": "Grade reopened",
+        "GRADING_POLICY_CREATED": "Grading policy created",
+        "GRADING_POLICY_DEACTIVATED": "Grading policy deactivated",
+        "GRADING_POLICY_UPDATED": "Grading policy changed",
+        "LEARNING_STANDARDS_IMPORTED": "Learning standards imported",
+        "LEARNING_STANDARD_CREATED": "Learning standard created",
+        "LEARNING_STANDARD_UPDATED": "Learning standard changed",
+        "LEARNING_STANDARD_EQUIVALENCE_CREATED": "Standards linked as equivalent",
+        "LEARNING_STANDARD_EQUIVALENCE_DELETED": "Equivalent standards unlinked",
+        "MESSAGE_CONSENT_RECORDED": "Message consent recorded",
+        "MESSAGING_SETTINGS_UPDATED": "Messaging settings changed",
+        "SCHOOL_ATTENDANCE_RECORDED": "School attendance taken",
+        "SCHOOL_ATTENDANCE_UPDATED": "School attendance corrected",
+        "SECTION_ATTENDANCE_CLEARED": "Classroom attendance cleared",
+        "SECTION_ATTENDANCE_RECORDED": "Classroom attendance taken",
+        "SECTION_ATTENDANCE_UPDATED": "Classroom attendance corrected",
+        "SECTION_CLOSED": "Classroom closed",
+        "SECTION_COUNTER_REPAIRED": "Classroom count repaired",
+        "SECTION_REOPENED": "Classroom reopened",
+        "SECTION_ROLL_NUMBERS_SET": "Roll numbers set",
+        "SECTION_STUDENT_DROPPED": "Student removed from a classroom",
+        "SECTION_STUDENT_ENROLLED": "Student added to a classroom",
+        "SECTION_STUDENT_MOVED": "Student moved to another classroom",
+        "STAFF_MESSAGE_SENT": "Staff message sent",
+        "STUDENT_ADMITTED": "Student admitted",
+        "STUDENT_ENROLLED": "Student enrolled",
+        "STUDENT_GRADUATED": "Student graduated",
+        "STUDENT_MERGED": "Student records merged",
+        "STUDENT_REENROLLED": "Student re-enrolled",
+        "STUDENT_TRANSFERRED_OUT": "Student transferred out",
+        "STUDENT_WITHDRAWN": "Student withdrawn",
+        "TERM_FINALIZED": "Term finalized"
+      },
+      "inPlace": "{{student}} in {{place}}",
+      "entity": {
+        "AbsenceTemplate": "Absence template",
+        "Contact": "Contact",
+        "ContentStandard": "Standard set",
+        "COURSE": "Course",
+        "Course": "Course",
+        "Grade": "Grade",
+        "GradebookEntry": "Gradebook entry",
+        "GradingPolicy": "Grading policy",
+        "LearningStandard": "Learning standard",
+        "LearningStandardEquivalenceAssociation": "Standard equivalence",
+        "MessageConsent": "Message consent",
+        "MessageSend": "Message",
+        "MessagingSettings": "Messaging settings",
+        "Section": "Classroom",
+        "Student": "Student",
+        "StudentAssessment": "Assessment result",
+        "StudentSchoolAssociation": "School enrollment",
+        "StudentSchoolAttendanceEvent": "School attendance",
+        "StudentSectionAssociation": "Classroom enrollment",
+        "StudentSectionAttendanceEvent": "Classroom attendance"
+      }
+    },
+    "school": {
+      "title": "Audit log",
+      "description": "Every configuration change to this school, newest first.",
+      "actionFilter": "Action",
+      "allActions": "All",
+      "actionName": {
+        "create": "Created",
+        "update": "Updated",
+        "delete": "Deleted",
+        "status_change": "Status changed",
+        "version_change": "Version changed",
+        "exam_dates_updated": "Exam dates changed"
+      },
+      "action": {
+        "create": "{{entity}} created",
+        "update": "{{entity}} updated",
+        "delete": "{{entity}} deleted",
+        "status_change": "{{entity}} status changed",
+        "version_change": "{{entity}} version changed",
+        "exam_dates_updated": "{{entity}} exam dates changed"
+      },
+      "entity": {
+        "SCHOOL": "School",
+        "CONFIG": "Configuration",
+        "ACADEMIC_YEAR": "Academic year",
+        "FEE_STRUCTURE": "Fee structure",
+        "GRADING_PERIOD": "Grading period",
+        "CALENDAR": "Calendar",
+        "CALENDAR_BLOCK": "Calendar event",
+        "REPORTING_SNAPSHOT": "Report submission"
+      },
+      "export": "Export",
+      "important": "Marked as an important change",
+      "forbidden": "Only a tenant admin can read this school's audit log.",
+      "empty": "No changes recorded for this school yet.",
+      "latestOnly_one": "Showing the latest {{count}} change.",
+      "latestOnly_other": "Showing the latest {{count}} changes."
+    },
+    "rangeInverted": "The start date is after the end date. Pick a start on or before the end.",
+    "noSchool": "There is no school to show yet.",
+    "emptyFiltered": "No changes match these filters.",
+    "loadFailed": "We couldn't load the audit trail.",
+    "showOlder": "Show older",
+    "noneYet": "No matching changes among the latest entries. Show older to keep looking.",
+    "staleCursor": "The list changed while you were paging.",
+    "startAgain": "Start again from the newest",
+    "olderFailed": "We couldn't load older entries. Try Show older again.",
+    "system": "EdForge",
+    "someone": "someone",
+    "by": "By {{actor}}",
+    "recordBy": "{{record}} · by {{actor}}",
+    "recordOfBy": "{{record}}: {{name}} · by {{actor}}",
+    "reason": "Reason: {{reason}}",
+    "changes": "Changes",
+    "changedTo": "changed to",
+    "moreChanges_one": "Show {{count}} more change",
+    "moreChanges_other": "Show {{count}} more changes",
+    "value": {
+      "empty": "none",
+      "yes": "Yes",
+      "no": "No",
+      "linked": "a linked record",
+      "linkSet": "linked",
+      "linkChanged": "changed"
+    },
+    "csv": {
+      "when": "When",
+      "change": "Change",
+      "by": "By",
+      "details": "Details"
+    },
+    "field": {
+      "role": "Role",
+      "roles": "Roles",
+      "isActive": "Active",
+      "expiresAt": "Ends",
+      "departmentId": "Department",
+      "permissionOverrides": "Permission overrides",
+      "grants": "Access from",
+      "source": "From",
+      "sourceId": "Record",
+      "email": "Email",
+      "firstName": "First name",
+      "middleName": "Middle name",
+      "lastName": "Last name",
+      "globalRole": "Global role",
+      "status": "Status",
+      "staffId": "Staff record",
+      "mfaEnabled": "Two-step sign-in",
+      "employmentStatus": "Employment status",
+      "effectiveDate": "Effective date",
+      "effects": "What changes",
+      "archivedAt": "Archived on",
+      "kind": "Kind",
+      "sessionsRevoked": "Devices signed out",
+      "name": "Name",
+      "code": "Code",
+      "title": "Title",
+      "description": "Description",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "gradeLevel": "Grade level",
+      "letterGradeEarned": "Letter grade",
+      "numericGradeEarned": "Numeric grade",
+      "rollNumber": "Roll number",
+      "sectionId": "Classroom",
+      "courseCode": "Course code",
+      "reason": "Reason"
+    },
+    "enum": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "suspended": "Suspended",
+      "disabled": "Disabled",
+      "invited": "Invited",
+      "expired": "Expired",
+      "on_leave": "On leave",
+      "resigned": "Resigned",
+      "retired": "Retired",
+      "terminated": "Terminated",
+      "draft": "Draft",
+      "published": "Published",
+      "closed": "Closed",
+      "archived": "Archived",
+      "admin": "Set by an admin",
+      "staff": "Staff record",
+      "guardian": "Guardian record",
+      "student": "Student record",
+      "legacy": "Earlier setup",
+      "created": "Invite sent",
+      "resent": "Invite resent",
+      "reissued": "New invite sent",
+      "clear_termination": "Termination cleared",
+      "demote_tenant_admin": "Tenant admin removed",
+      "disable_login": "Login disabled",
+      "enable_login": "Login enabled",
+      "end_assignment": "Assignment ended",
+      "end_sessions": "Signed out everywhere",
+      "keep_grant": "Access kept",
+      "remove_staff_grant": "Staff access removed"
+    }
+  },
+  "yearEnd": {
+    "open": "Close the year",
+    "title": "Close {{year}}",
+    "description": "Promote students into next year first, then close this year's enrollments and make next year current.",
+    "noGrades": "This school has no grade levels yet. Pick them in Grade levels first.",
+    "grade": "Grade {{grade}}",
+    "retry": "Try again",
+    "refusal": {
+      "role": "Your role can't do this.",
+      "notFound": "This year or school wasn't found. Reload and try again.",
+      "failed": "Something went wrong. Try again."
+    },
+    "status": {
+      "graduated": "graduated",
+      "withdrawn": "withdrawn",
+      "transferred": "transferred",
+      "inactive": "inactive"
+    },
+    "promote": {
+      "noTarget": "Create next year first in Years, then come back to promote students into it.",
+      "targetLabel": "Students move up into",
+      "targetHelp": "Promotion is judged on {{year}}'s results and attendance.",
+      "targetPlaceholder": "Choose next year",
+      "targetOverlap": "No year starts after {{year}} ends, so years that overlap it are listed. Check the dates before choosing.",
+      "gradesAria": "Grades",
+      "gradeDone": "Done",
+      "committed": "{{count}} decision saved for {{grade}}.",
+      "committed_other": "{{count}} decisions saved for {{grade}}.",
+      "failedTitle": "{{count}} student not saved",
+      "failedTitle_other": "{{count}} students not saved",
+      "unnamed": "Unnamed student",
+      "retry": "Try {{count}} again",
+      "linePromoted": "{{count}} moves up to {{grade}} in {{year}}",
+      "linePromoted_other": "{{count}} move up to {{grade}} in {{year}}",
+      "lineRetained": "{{count}} repeats {{grade}}. They aren't added to {{year}} yet; enroll them there afterwards.",
+      "lineRetained_other": "{{count}} repeat {{grade}}. They aren't added to {{year}} yet; enroll them there afterwards.",
+      "lineGraduated": "{{count}} graduates and leaves the school today",
+      "lineGraduated_other": "{{count}} graduate and leave the school today",
+      "lineUndecided": "{{count}} student still needs a decision",
+      "lineUndecided_other": "{{count}} students still need a decision",
+      "decision": {
+        "promoted": "Move up to {{grade}}",
+        "retained": "Repeat {{grade}}",
+        "graduated": "Graduate"
+      },
+      "colStudent": "Student",
+      "colWhy": "Why",
+      "colDecision": "Decision",
+      "changed": "Changed from the suggestion",
+      "decisionFor": "Decision for {{name}}",
+      "choose": "Choose",
+      "noResultsTitle": "{{count}} student in {{grade}} has no results yet",
+      "noResultsTitle_other": "{{count}} students in {{grade}} have no results yet",
+      "noResultsBody": "With no results the suggestion defaults to Repeat, so no decision is picked for them. Choose one for each student, or set them all at once.",
+      "noResultsAll": "All without results: {{decision}}",
+      "endedTitle": "{{count}} already left",
+      "endedTitle_other": "{{count}} already left",
+      "endedLine": "{{name}} · {{status}}",
+      "previewTitle": "What happens to {{grade}}",
+      "previewSummary": "From {{from}} into {{to}}",
+      "loading": "Working out each student's suggestion…",
+      "empty": "No students in {{grade}} need a decision.",
+      "finalWarning": "Decisions are saved once and can't be changed afterwards.",
+      "confirm": "I've checked every decision.",
+      "apply": "Apply for {{grade}}",
+      "roleRead": "Your role can see the suggestions but can't apply them.",
+      "reason": {
+        "passed": "Passed every subject · attendance {{pct}}%",
+        "attendanceOnly": "Attendance {{pct}}%",
+        "passedNoAttendance": "Passed every subject · no attendance recorded",
+        "subjects": "Below {{pass}}% in {{count}} subject",
+        "subjects_other": "Below {{pass}}% in {{count}} subjects",
+        "attendance": "Attendance {{pct}}%, needs {{min}}%",
+        "required": "Missing a required subject",
+        "noResult": "No results yet",
+        "noAttendance": "No attendance recorded"
+      },
+      "failure": {
+        "nextYearExists": "Already enrolled in the next year.",
+        "changed": "Changed meanwhile or already decided. Reopen the grade to check.",
+        "closed": "This year's enrollment is already closed. Promote before closing the year.",
+        "ended": "Already left the school.",
+        "notFound": "Enrollment not found in this year.",
+        "transient": "Not saved this time. Try again."
+      }
+    },
+    "stepsAria": "Close the year steps",
+    "steps": {
+      "promote": "1. Promote students",
+      "close": "2. Close the year"
+    },
+    "close": {
+      "roleRead": "Your role can't close enrollments.",
+      "lastDay": "Last day of school",
+      "previewTitle": "What happens",
+      "previewSummary": "{{year}} ends on {{date}}",
+      "lineEnd": "Every student still enrolled in {{year}} finishes the year on {{date}}.",
+      "lineKeep": "Classrooms keep their rosters, results and report cards.",
+      "cannotUndo": "A closed enrollment can't be promoted, and this can't be undone.",
+      "early": "{{date}} is before {{year}} ends on {{end}}. Students finish the year early.",
+      "notPromotedTitle": "{{count}} grade not promoted yet",
+      "notPromotedTitle_other": "{{count}} grades not promoted yet",
+      "notPromotedBody": "{{grades}}. A closed enrollment can't be promoted, so promote these first in step 1.",
+      "notPromotedConfirm": "Close anyway. These students get no promotion decision.",
+      "allPromoted": "Every grade is promoted.",
+      "confirm": "I understand this can't be undone.",
+      "apply": "Close {{year}}",
+      "result": {
+        "closed": "Closed",
+        "alreadyClosed": "Already closed",
+        "errors": "Not closed"
+      },
+      "errors": "{{count}} enrollment couldn't be closed. Run the close again; it skips the ones already closed.",
+      "errors_other": "{{count}} enrollments couldn't be closed. Run the close again; it skips the ones already closed.",
+      "again": "Close again",
+      "done": "{{year}} is closed as of {{date}}."
+    },
+    "current": {
+      "title": "Make next year current",
+      "body": "Dashboards, attendance and grades read the current year. Switch them over when the new year starts.",
+      "label": "Next year",
+      "apply": "Make {{year}} current",
+      "done": "{{year}} is now the current year."
+    }
+  }
 }

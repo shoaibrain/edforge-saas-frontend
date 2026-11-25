@@ -1,12 +1,12 @@
 /**
- * The summary rail's check list for the classroom pages, worked out in the
- * browser from the draft and the school's loaded classrooms. Returns i18n keys
- * under `classrooms.page.checks` so it can be tested without translations.
- *
- * `CLASSROOM_PENDING` lists everything the pages wait on from the backend
- * (Platform Core epic); wiring the pages later starts from this map.
+ * The summary rail's check list for the classroom pages. The browser answers
+ * at once from the draft and the school's loaded classrooms; the server's dry
+ * run (POST /sections/check), its identifier check and the classroom's impact
+ * then confirm or overrule each row. Rows carry an i18n key under
+ * `classrooms.page.checks`, or the server issue to word, so the list can be
+ * tested without translations.
  */
-import { backendPending, type PendingEndpoint } from './backend-pending'
+import type { SectionRuleIssue } from '../types/wave1'
 import {
   TEACHER_LOAD_LIMIT,
   busyCells,
@@ -32,7 +32,26 @@ export interface ClassroomCheck {
   status: CheckStatus
   key: string
   values?: Record<string, string>
+  /** A row the server's dry run answered: word it with `sectionIssueText`. */
+  issue?: SectionRuleIssue
 }
+
+export interface ServerSectionRules {
+  /** idle: nothing to check yet; done: the answer is for the draft on screen. */
+  status: 'idle' | 'checking' | 'failed' | 'done'
+  errors: readonly SectionRuleIssue[]
+  warnings: readonly SectionRuleIssue[]
+}
+
+/** The server's answer for the identifier in the field. */
+export interface IdentifierCheck {
+  state: 'checking' | 'free' | 'taken' | 'failed'
+  /** The next free identifier, when taken. */
+  suggestion?: string
+}
+
+/** Edit: whether attendance or marks already use the identifier (from the classroom's impact). */
+export type IdentifierLock = 'checking' | 'locked' | 'free' | 'failed'
 
 export interface ClassroomFormDraft {
   courseId?: string
@@ -49,7 +68,7 @@ export interface ClassroomFormDraft {
 export interface ClassroomCheckInput {
   mode: 'create' | 'edit'
   draft: ClassroomFormDraft
-  /** The school's classrooms for the year, as loaded (the server check comes later). */
+  /** The school's classrooms for the year, as loaded. */
   sections: readonly SectionLike[]
   /** The school's working days, in week order. */
   schoolDays: readonly string[]
@@ -64,6 +83,10 @@ export interface ClassroomCheckInput {
   staffNames?: Readonly<Record<string, string>>
   dayLabels?: Readonly<Record<string, string>>
   periodLabels?: Readonly<Record<string, string>>
+  server?: ServerSectionRules
+  identifierServer?: IdentifierCheck
+  /** Edit, once the identifier differs from the stored one. */
+  identifierLock?: IdentifierLock
 }
 
 export function toRuleDraft(draft: ClassroomFormDraft, selfId?: string): ClassroomDraft {
@@ -110,7 +133,15 @@ export function evaluateClassroomChecks(input: ClassroomCheckInput): ClassroomCh
       course?.gradeLevels ?? [],
     )
     checks.push({ id: 'identifier', status: 'error', key: 'identifierTaken', values: { identifier, suggestion } })
-  } else checks.push({ id: 'identifier', status: 'ok', key: 'identifierFree', values: { identifier } })
+  } else if (input.identifierServer?.state === 'taken')
+    // The server counts classrooms the loaded list leaves out.
+    checks.push({
+      id: 'identifier',
+      status: 'error',
+      key: 'identifierTaken',
+      values: { identifier, suggestion: input.identifierServer.suggestion ?? '' },
+    })
+  else checks.push({ id: 'identifier', status: 'ok', key: 'identifierFree', values: { identifier } })
 
   const dupes = duplicateStaff(draft.primaryTeacherId, draft.coTeacherIds ?? [])
   if (!draft.primaryTeacherId) checks.push({ id: 'staff', status: 'pending', key: 'teacherPending' })
@@ -185,59 +216,79 @@ export function evaluateClassroomChecks(input: ClassroomCheckInput): ClassroomCh
       })
   }
 
-  if (mode === 'edit') checks.push({ id: 'identifierLock', status: 'pending', key: 'identifierLockPending' })
-  checks.push({ id: 'server', status: 'pending', key: 'serverPending' })
-  return checks
+  if (mode === 'edit' && input.identifierLock) checks.push(lockCheck(input.identifierLock, identifier))
+  return withServer(checks, input.server ?? { status: 'idle', errors: [], warnings: [] })
 }
 
-/** Everything the classroom pages wait on from the backend, by feature. */
-export const CLASSROOM_PENDING = {
-  checks: {
-    label: 'Classroom checks on the server',
-    endpoints: ['POST /academics/sections/check', 'GET /academics/sections/identifier-availability'],
-  },
-  availability: {
-    label: 'Free times across the school',
-    endpoints: ['GET /academics/sections/availability'],
-  },
-  meetings: {
-    label: 'More than one period a week',
-    endpoints: ['POST|PATCH /academics/sections · meetings[]'],
-  },
-  staffRoles: {
-    label: 'Co-teacher roles',
-    endpoints: ['POST|PATCH /academics/sections · staff[] with positions'],
-  },
-  environment: {
-    label: 'Learning environment and teaching language',
-    endpoints: ['POST|PATCH /academics/sections · educationalEnvironment, instructionLanguage'],
-  },
-  effectiveDate: {
-    label: 'Changes from a chosen date',
-    endpoints: ['PATCH /academics/sections/:id · effectiveDate'],
-  },
-  impact: {
-    label: 'Edit impact and identifier lock',
-    endpoints: ['GET /academics/sections/:id/impact'],
-  },
-  close: {
-    label: 'Close classroom',
-    endpoints: ['POST /academics/sections/:id/close'],
-  },
-  roster: {
-    label: 'Roster PDF',
-    endpoints: ['GET /academics/sections/:id/roster.pdf'],
-  },
-  move: {
-    label: 'Move between classrooms',
-    endpoints: ['POST /academics/sections/:id/students/:studentId/move'],
-  },
-} satisfies Record<string, { label: string; endpoints: PendingEndpoint[] }>
+function lockCheck(lock: IdentifierLock, identifier: string): ClassroomCheck {
+  switch (lock) {
+    case 'locked':
+      return { id: 'identifierLock', status: 'error', key: 'identifierLocked', values: { identifier } }
+    case 'free':
+      return { id: 'identifierLock', status: 'ok', key: 'identifierCanChange' }
+    case 'failed':
+      return { id: 'identifierLock', status: 'warn', key: 'identifierLockFailed' }
+    default:
+      return { id: 'identifierLock', status: 'pending', key: 'identifierLockChecking' }
+  }
+}
 
-export type ClassroomPendingFeature = keyof typeof CLASSROOM_PENDING
+/** The browser row a server issue answers. */
+function rowOf(issue: SectionRuleIssue): string {
+  switch (issue.code) {
+    case 'SECTION_YEAR_CLOSED':
+      return 'year'
+    case 'SECTION_COURSE_INACTIVE':
+    case 'COURSE_ARCHIVED':
+      return 'course'
+    case 'SECTION_IDENTIFIER_TAKEN':
+      return 'identifier'
+    case 'SECTION_STAFF_DUPLICATE':
+    case 'SECTION_TEACHER_OF_RECORD_REQUIRED':
+    case 'SECTION_STAFF_CONFLICT':
+      return 'staff'
+    case 'SECTION_MEETING_DUPLICATE':
+    case 'SECTION_MEETING_NOT_SCHOOL_DAY':
+    case 'SECTION_MEETINGS_DIFFER_FROM_COURSE':
+      return 'meetings'
+    case 'SECTION_TEACHER_CLASH':
+      return 'teacherClash'
+    case 'SECTION_ROOM_CLASH':
+      return 'roomClash'
+    case 'SECTION_CAPACITY_BELOW_ENROLLMENT':
+      return 'capacity'
+    case 'SECTION_EFFECTIVE_DATE_IN_FUTURE':
+      return 'effectiveDate'
+    case 'SECTION_TEACHER_OVERLOADED':
+      return `load-${issue.meta.staffId}`
+  }
+}
 
-export function classroomBackendPending(feature: ClassroomPendingFeature, opts?: { everyClick?: boolean }): void {
-  const { label, endpoints } = CLASSROOM_PENDING[feature]
-  if (opts) backendPending(label, endpoints, opts)
-  else backendPending(label, endpoints)
+const RANK: Record<CheckStatus, number> = { pending: 0, ok: 0, warn: 1, error: 2 }
+
+/**
+ * The server's answer on top of the browser's rows: an issue the browser
+ * missed takes over its row (or adds one); a row the browser already flags
+ * keeps its own wording. Applied only once the answer is for the draft on
+ * screen, so a stale answer never blocks a save.
+ */
+function withServer(checks: ClassroomCheck[], server: ServerSectionRules): ClassroomCheck[] {
+  if (server.status === 'idle') return [...checks, { id: 'server', status: 'pending', key: 'serverIdle' }]
+  if (server.status === 'failed') return [...checks, { id: 'server', status: 'warn', key: 'serverFailed' }]
+  if (server.status === 'checking') return [...checks, { id: 'server', status: 'pending', key: 'serverChecking' }]
+  const out = [...checks]
+  const answered = new Set<string>()
+  const issues = [...server.errors, ...server.warnings]
+  for (const issue of issues) {
+    const id = rowOf(issue)
+    if (answered.has(id)) continue
+    answered.add(id)
+    const status: CheckStatus = issue.severity === 'error' ? 'error' : 'warn'
+    const at = out.findIndex((c) => c.id === id || (id.startsWith('load-') && c.id === 'load'))
+    const row: ClassroomCheck = { id, status, key: 'server', issue }
+    if (at === -1) out.push(row)
+    else if (RANK[out[at].status] < RANK[status]) out[at] = row
+  }
+  if (issues.length === 0) out.push({ id: 'server', status: 'ok', key: 'serverOk' })
+  return out
 }

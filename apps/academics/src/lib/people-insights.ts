@@ -120,8 +120,10 @@ export function buildPeopleRows(input: {
   grades: readonly PeopleGradeRecord[]
   courseGrades: readonly string[]
   thresholds: PeopleThresholds
+  /** An unjudged (pre-primary) classroom: marks without a letter. */
+  unjudged?: boolean
 }): PeopleRow[] {
-  const { roster, trends, today, grades, courseGrades, thresholds } = input
+  const { roster, trends, today, grades, courseGrades, thresholds, unjudged = false } = input
   const todayByStudent = new Map(today.map((r) => [r.studentId, TODAY_STATUS[r.status] ?? 'present']))
   const latestGrade = latestByStudent(grades)
   return roster.map((s) => {
@@ -129,7 +131,7 @@ export function buildPeopleRows(input: {
     const attendance = trend ? { ...trend, series: asPercentSeries(trend.series) } : null
     const lowAttendance = !!attendance && attendance.totalDays >= thresholds.minDays && attendance.rate < thresholds.atRiskPct
     const g = latestGrade.get(s.studentId)
-    const mark = g ? { percent: Math.round(g.numericGrade), letter: g.letterGrade } : null
+    const mark = g ? { percent: Math.round(g.numericGrade), letter: unjudged ? '' : g.letterGrade } : null
     const belowPass = !!mark && thresholds.passMark !== null && mark.percent < thresholds.passMark
     const todayStatus = todayByStudent.get(s.studentId) ?? 'none'
     const grade = s.currentGradeLevel ?? ''

@@ -12,6 +12,7 @@ import { useEffect, useRef } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
 import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
@@ -147,7 +148,9 @@ export function AddGuardianModal({
         data: {
           guardians: [...existingGuardians, newGuardian],
         },
+        silent: true,
       })
+      toast.success(t('studentProfile.guardian.added'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)

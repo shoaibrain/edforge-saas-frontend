@@ -26,7 +26,6 @@ import type {
 import type { FinanceListQueryParams } from '../types/pagination'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { normalizeFinanceListResponse } from '../utils/normalize-finance-list-response'
-import { isUnsupportedRoute } from './billing-resolution.service'
 
 export type SchoolPaymentListParams = FinanceListQueryParams & {
   status?: string
@@ -254,28 +253,22 @@ export function parsePaymentsSummary(body: unknown): PaymentsSummary | null {
 }
 
 /**
- * `GET /finance/schools/:schoolId/payments/summary?from=&to=`. Null when the
- * API has no such route yet (an older backend answers 403 "Missing
- * Authentication Token") or answers with something that is not a summary.
+ * `GET /finance/schools/:schoolId/payments/summary?from=&to=`: every payment
+ * of the school whose school-calendar day falls in the inclusive range, net of
+ * refunds. A body that is not a summary is an error, never a zero total.
  */
 export async function getPaymentsSummary(
   schoolId: string,
   period: PaymentsSummaryPeriod = {},
-): Promise<PaymentsSummary | null> {
+): Promise<PaymentsSummary> {
   const params: Record<string, unknown> = {}
   if (period.from) params.from = period.from
   if (period.to) params.to = period.to
-  try {
-    const body = await apiGet<unknown>(
-      `/finance/schools/${schoolId}/payments/summary`,
-      params,
-      { meta: { gracefulDegradation: true } },
-    )
-    return parsePaymentsSummary(body)
-  } catch (err) {
-    if (isUnsupportedRoute(err)) return null
-    throw err
-  }
+  const summary = parsePaymentsSummary(
+    await apiGet<unknown>(`/finance/schools/${schoolId}/payments/summary`, params, { meta: { gracefulDegradation: true } }),
+  )
+  if (!summary) throw new Error('The payments summary came back in a shape the page cannot read.')
+  return summary
 }
 
 // ============================================================================

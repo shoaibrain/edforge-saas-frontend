@@ -21,7 +21,7 @@ import { useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, ClipboardCheck, Plus } from 'lucide-react'
 import { Button, Tabs } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { useSections, getSectionTotalFromPages } from '../../hooks/useSections'
+import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
 import { PoliciesTab } from '../../components/school/policies/PoliciesTab'
 import { ClassroomsTab } from '../../components/school/classrooms/ClassroomsTab'
@@ -61,13 +61,9 @@ export function ClassroomsModule() {
   const { t } = useAcademicsI18n()
 
   const { data: currentYear } = useCurrentAcademicYear(schoolId)
-  const { data: sectionPages } = useSections({
-    schoolId,
-    filters: { academicYearId: currentYear?.yearId, isActive: true },
-    enabled: !!schoolId && !!currentYear?.yearId,
-    limit: 1,
-  })
-  const sectionCount = getSectionTotalFromPages(sectionPages)
+  // Counted from the list the tab shows: the server's total is a page count for a teacher's own classrooms.
+  const { sections, isLoading: sectionsLoading } = useAllSchoolSections(schoolId, currentYear?.yearId)
+  const sectionCount = sectionsLoading ? undefined : sections.length
 
   const search = useSearch({ strict: false }) as { tab?: string }
   const rawTab = search?.tab || 'classrooms'

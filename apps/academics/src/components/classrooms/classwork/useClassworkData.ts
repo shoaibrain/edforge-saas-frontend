@@ -58,6 +58,7 @@ export function useClassworkData(section: SectionResponseDto, schoolId: string) 
   return {
     today,
     calendar,
+    timeZone: regional?.timezone ?? null,
     items,
     topics,
     progress,
