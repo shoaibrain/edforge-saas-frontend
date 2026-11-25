@@ -342,14 +342,18 @@
     "update": "अपडेट गर्नुहोस्",
     "tryAgain": "फेरि प्रयास गर्नुहोस्",
     "saveChanges": "परिवर्तनहरू सेभ गर्नुहोस्",
-    "optional": "वैकल्पिक"
+    "optional": "वैकल्पिक",
+    "refused": "तपाईंको भूमिकाले यो परिवर्तन गर्न मिल्दैन।"
   },
   "schoolRooms": {
     "title": "कोठा र स्थानहरू",
     "summary": "{{count}} कोठा · {{active}} सक्रिय",
     "summary_other": "{{count}} कोठाहरू · {{active}} सक्रिय",
     "actions": {
-      "add": "कोठा थप्नुहोस्"
+      "add": "कोठा थप्नुहोस्",
+      "create": "कोठा बनाउनुहोस्",
+      "editNamed": "कोठा {{room}} सम्पादन गर्नुहोस्",
+      "deleteNamed": "कोठा {{room}} हटाउनुहोस्"
     },
     "types": {
       "classroom": "कक्षा कोठा",
@@ -358,28 +362,17 @@
       "auditorium": "अडिटोरियम",
       "library": "पुस्तकालय",
       "office": "कार्यालय",
-      "other": "अन्य"
+      "other": "अन्य",
+      "cafeteria": "क्यान्टिन"
     },
-    "searchPlaceholder": "कोठा खोज्नुहोस्...",
     "capacitySeats": "{{count}} सीट",
     "capacitySeats_other": "{{count}} सीटहरू",
     "status": {
-      "active": "सक्रिय",
       "inactive": "निष्क्रिय"
-    },
-    "table": {
-      "room": "कोठा",
-      "building": "भवन",
-      "type": "प्रकार",
-      "floor": "तला",
-      "capacity": "क्षमता",
-      "status": "स्थिति",
-      "actions": "कार्यहरू"
     },
     "empty": {
       "title": "कोठा कन्फिगर गरिएको छैन",
-      "description": "तालिकाका लागि भौतिक कोठा र स्थानहरू थप्नुहोस्।",
-      "noMatches": "\"{{query}}\" सँग मिल्ने कोठा छैन"
+      "description": "तालिकाका लागि भौतिक कोठा र स्थानहरू थप्नुहोस्।"
     },
     "drawer": {
       "addTitle": "कोठा थप्नुहोस्",
@@ -406,8 +399,14 @@
     },
     "delete": {
       "title": "कोठा हटाउनुहोस्",
-      "description": "के तपाईं निश्चित हुनुहुन्छ? यो कोठामा तोकिएका सेक्सनहरूको स्थान हट्नेछ।"
-    }
+      "confirm": "कोठा {{room}} हटाउने? यसलाई प्रयोग गर्ने सेक्सनहरूको कोठा हट्नेछ। यो फिर्ता गर्न सकिँदैन।"
+    },
+    "toasts": {
+      "created": "कोठा बनाइयो",
+      "updated": "कोठा अपडेट गरियो",
+      "deleted": "कोठा हटाइयो"
+    },
+    "refused": "तपाईंको भूमिकाले यो विद्यालयका कोठाहरू हेर्न मिल्दैन।"
   },
   "schoolDepartments": {
     "title": "विभागहरू",
@@ -422,7 +421,9 @@
       "create": "विभाग सिर्जना गर्नुहोस्",
       "edit": "विभाग सम्पादन गर्नुहोस्",
       "delete": "विभाग हटाउनुहोस्",
-      "deleteSelected": "चयन गरिएका हटाउनुहोस्"
+      "deleteSelected": "चयन गरिएका हटाउनुहोस्",
+      "editNamed": "{{name}} सम्पादन गर्नुहोस्",
+      "deleteNamed": "{{name}} हटाउनुहोस्"
     },
     "table": {
       "code": "कोड",
@@ -441,7 +442,8 @@
       "codePlaceholder": "जस्तै, SCI",
       "codeHint": "२-१० अक्षर। सिर्जना भएपछि परिवर्तन गर्न सकिँदैन।",
       "description": "विवरण",
-      "descriptionPlaceholder": "विभागको छोटो विवरण"
+      "descriptionPlaceholder": "विभागको छोटो विवरण",
+      "codeLocked": "विभाग बनाएपछि कोड बदल्न मिल्दैन।"
     },
     "empty": {
       "title": "विभाग भेटिएन",
@@ -452,7 +454,8 @@
     "delete": {
       "title": "विभाग हटाउनुहोस्",
       "descriptionPrefix": "के तपाईं हटाउन निश्चित हुनुहुन्छ",
-      "descriptionSuffix": "यो कार्य फिर्ता गर्न सकिँदैन।"
+      "descriptionSuffix": "यो कार्य फिर्ता गर्न सकिँदैन।",
+      "confirm": "{{name}} हटाउने? यो फिर्ता गर्न सकिँदैन।"
     },
     "bulkDelete": {
       "title": "{{count}} विभाग हटाउनुहोस्",
@@ -465,6 +468,19 @@
     },
     "selection": {
       "lockedDelete": "विभागहरू मेटाउन अनुमति आवश्यक छ"
+    },
+    "filter": {
+      "label": "दायराअनुसार छान्नुहोस्",
+      "all": "सबै दायरा"
+    },
+    "toasts": {
+      "created": "विभाग बनाइयो",
+      "updated": "विभाग अपडेट गरियो",
+      "deleted": "विभाग हटाइयो"
+    },
+    "scopeHint": {
+      "school": "विद्यालय विभाग यो विद्यालयको मात्र हो।",
+      "organization": "संस्था विभाग सबै विद्यालयले साझा गर्छन्।"
     }
   },
   "schoolDetail": {
@@ -1074,25 +1090,76 @@
       "description": "यसले बेल तालिका र यसका सबै अवधि कन्फिगरेसन हटाउनेछ। यस तालिकालाई प्रयोग गर्ने पात्रो मितिहरू फेरि असाइन गर्नुपर्नेछ।"
     },
     "periodTypes": {
-      "instructional": { "label": "शिक्षण", "description": "नियमित कक्षा अवधि" },
-      "homeroom": { "label": "होमरूम", "description": "बिहानी चेक-इन" },
-      "lunch": { "label": "खाजा", "description": "खाजा समय" },
-      "recess": { "label": "विश्राम", "description": "बाहिरी विश्राम" },
-      "passing": { "label": "पासिङ", "description": "कक्षाबीचको समय" },
-      "advisory": { "label": "एड्भाइजरी", "description": "विद्यार्थी परामर्श" },
-      "assembly": { "label": "सभा", "description": "विद्यालय सभा" },
-      "study_hall": { "label": "अध्ययन समय", "description": "निगरानीसहित अध्ययन" },
-      "extracurricular": { "label": "अतिरिक्त क्रियाकलाप", "description": "विद्यालयपछिको गतिविधि" },
-      "break": { "label": "ब्रेक", "description": "छोटो विश्राम" }
+      "instructional": {
+        "label": "शिक्षण",
+        "description": "नियमित कक्षा अवधि"
+      },
+      "homeroom": {
+        "label": "होमरूम",
+        "description": "बिहानी चेक-इन"
+      },
+      "lunch": {
+        "label": "खाजा",
+        "description": "खाजा समय"
+      },
+      "recess": {
+        "label": "विश्राम",
+        "description": "बाहिरी विश्राम"
+      },
+      "passing": {
+        "label": "पासिङ",
+        "description": "कक्षाबीचको समय"
+      },
+      "advisory": {
+        "label": "एड्भाइजरी",
+        "description": "विद्यार्थी परामर्श"
+      },
+      "assembly": {
+        "label": "सभा",
+        "description": "विद्यालय सभा"
+      },
+      "study_hall": {
+        "label": "अध्ययन समय",
+        "description": "निगरानीसहित अध्ययन"
+      },
+      "extracurricular": {
+        "label": "अतिरिक्त क्रियाकलाप",
+        "description": "विद्यालयपछिको गतिविधि"
+      },
+      "break": {
+        "label": "ब्रेक",
+        "description": "छोटो विश्राम"
+      }
     },
     "dayTypes": {
-      "regular": { "label": "नियमित", "description": "मानक विद्यालय दिन" },
-      "early_release": { "label": "छिटो बिदा", "description": "छोटो अपराह्न" },
-      "late_start": { "label": "ढिलो सुरु", "description": "बिहान ढिलो सुरु" },
-      "assembly": { "label": "सभा", "description": "सभा तालिका" },
-      "testing": { "label": "परीक्षा", "description": "परीक्षा दिन तालिका" },
-      "half_day": { "label": "आधा दिन", "description": "आधा दिन तालिका" },
-      "special": { "label": "विशेष", "description": "विशेष तालिका" }
+      "regular": {
+        "label": "नियमित",
+        "description": "मानक विद्यालय दिन"
+      },
+      "early_release": {
+        "label": "छिटो बिदा",
+        "description": "छोटो अपराह्न"
+      },
+      "late_start": {
+        "label": "ढिलो सुरु",
+        "description": "बिहान ढिलो सुरु"
+      },
+      "assembly": {
+        "label": "सभा",
+        "description": "सभा तालिका"
+      },
+      "testing": {
+        "label": "परीक्षा",
+        "description": "परीक्षा दिन तालिका"
+      },
+      "half_day": {
+        "label": "आधा दिन",
+        "description": "आधा दिन तालिका"
+      },
+      "special": {
+        "label": "विशेष",
+        "description": "विशेष तालिका"
+      }
     }
   },
   "organization": {
@@ -1420,7 +1487,7 @@
       "newDistrictFallback": "नयाँ जिल्ला",
       "toasts": {
         "assigned": "{{schoolName}} {{districtName}} मा असाइन भयो",
-      "unassigned": "{{schoolName}} जिल्लाबाट हटाइयो"
+        "unassigned": "{{schoolName}} जिल्लाबाट हटाइयो"
       }
     },
     "edfiExport": {

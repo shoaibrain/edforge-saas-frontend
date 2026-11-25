@@ -1,12 +1,11 @@
 /**
  * Location React Query Hooks
  *
- * Provides data fetching and mutation hooks for Location/Room CRUD.
+ * Provides data fetching and mutation hooks for Location/Room CRUD. Callers
+ * own the toasts, so success and refusal copy stays translated.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { extractApiErrorMessage } from '@edforge/api-client'
 import {
   getLocations,
   getLocation,
@@ -67,10 +66,6 @@ export function useCreateLocation(schoolId: string) {
     mutationFn: (data: CreateLocationDto) => createLocation(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
-      toast.success('Location created')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -83,10 +78,6 @@ export function useUpdateLocation(schoolId: string) {
       updateLocation(schoolId, locationId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
-      toast.success('Location updated')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }
@@ -98,10 +89,6 @@ export function useDeleteLocation(schoolId: string) {
     mutationFn: (locationId: string) => deleteLocation(schoolId, locationId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: locationKeys.list(schoolId) })
-      toast.success('Location deleted')
-    },
-    onError: (error: Error) => {
-      toast.error(extractApiErrorMessage(error))
     },
   })
 }

@@ -342,14 +342,18 @@
     "update": "Update",
     "tryAgain": "Try Again",
     "saveChanges": "Save Changes",
-    "optional": "optional"
+    "optional": "optional",
+    "refused": "Your role can't make this change."
   },
   "schoolRooms": {
     "title": "Rooms & Locations",
     "summary": "{{count}} room · {{active}} active",
     "summary_other": "{{count}} rooms · {{active}} active",
     "actions": {
-      "add": "Add Room"
+      "add": "Add Room",
+      "create": "Create Room",
+      "editNamed": "Edit room {{room}}",
+      "deleteNamed": "Delete room {{room}}"
     },
     "types": {
       "classroom": "Classroom",
@@ -358,28 +362,17 @@
       "auditorium": "Auditorium",
       "library": "Library",
       "office": "Office",
-      "other": "Other"
+      "other": "Other",
+      "cafeteria": "Cafeteria"
     },
-    "searchPlaceholder": "Search rooms...",
     "capacitySeats": "{{count}} seat",
     "capacitySeats_other": "{{count}} seats",
     "status": {
-      "active": "Active",
       "inactive": "Inactive"
-    },
-    "table": {
-      "room": "Room",
-      "building": "Building",
-      "type": "Type",
-      "floor": "Floor",
-      "capacity": "Capacity",
-      "status": "Status",
-      "actions": "Actions"
     },
     "empty": {
       "title": "No rooms configured",
-      "description": "Add physical rooms and locations for scheduling.",
-      "noMatches": "No rooms matching \"{{query}}\""
+      "description": "Add physical rooms and locations for scheduling."
     },
     "drawer": {
       "addTitle": "Add Room",
@@ -406,8 +399,14 @@
     },
     "delete": {
       "title": "Delete Room",
-      "description": "Are you sure? Sections assigned to this room will lose their location assignment."
-    }
+      "confirm": "Delete room {{room}}? Sections that use it lose their room. This can't be undone."
+    },
+    "toasts": {
+      "created": "Room created",
+      "updated": "Room updated",
+      "deleted": "Room deleted"
+    },
+    "refused": "Your role can't view this school's rooms."
   },
   "schoolDepartments": {
     "title": "Departments",
@@ -422,7 +421,9 @@
       "create": "Create Department",
       "edit": "Edit department",
       "delete": "Delete department",
-      "deleteSelected": "Delete selected"
+      "deleteSelected": "Delete selected",
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}"
     },
     "table": {
       "code": "Code",
@@ -441,7 +442,8 @@
       "codePlaceholder": "e.g., SCI",
       "codeHint": "2-10 characters. Cannot be changed after creation.",
       "description": "Description",
-      "descriptionPlaceholder": "Brief description of the department"
+      "descriptionPlaceholder": "Brief description of the department",
+      "codeLocked": "The code can't change after the department is created."
     },
     "empty": {
       "title": "No departments found",
@@ -452,7 +454,8 @@
     "delete": {
       "title": "Delete Department",
       "descriptionPrefix": "Are you sure you want to delete",
-      "descriptionSuffix": "This action cannot be undone."
+      "descriptionSuffix": "This action cannot be undone.",
+      "confirm": "Delete {{name}}? This can't be undone."
     },
     "bulkDelete": {
       "title": "Delete {{count}} Department",
@@ -465,6 +468,19 @@
     },
     "selection": {
       "lockedDelete": "Requires permission to delete departments"
+    },
+    "filter": {
+      "label": "Filter by scope",
+      "all": "All scopes"
+    },
+    "toasts": {
+      "created": "Department created",
+      "updated": "Department updated",
+      "deleted": "Department deleted"
+    },
+    "scopeHint": {
+      "school": "School departments belong to this school only.",
+      "organization": "Organization departments are shared by every school."
     }
   },
   "schoolDetail": {
@@ -1074,25 +1090,76 @@
       "description": "This will remove the bell schedule and all its period configurations. Calendar dates referencing this schedule will need to be reassigned."
     },
     "periodTypes": {
-      "instructional": { "label": "Instructional", "description": "Regular class period" },
-      "homeroom": { "label": "Homeroom", "description": "Morning check-in" },
-      "lunch": { "label": "Lunch", "description": "Lunch break" },
-      "recess": { "label": "Recess", "description": "Outdoor break" },
-      "passing": { "label": "Passing", "description": "Between classes" },
-      "advisory": { "label": "Advisory", "description": "Student advisory" },
-      "assembly": { "label": "Assembly", "description": "School assembly" },
-      "study_hall": { "label": "Study Hall", "description": "Supervised study" },
-      "extracurricular": { "label": "Extracurricular", "description": "After-school activity" },
-      "break": { "label": "Break", "description": "Short break" }
+      "instructional": {
+        "label": "Instructional",
+        "description": "Regular class period"
+      },
+      "homeroom": {
+        "label": "Homeroom",
+        "description": "Morning check-in"
+      },
+      "lunch": {
+        "label": "Lunch",
+        "description": "Lunch break"
+      },
+      "recess": {
+        "label": "Recess",
+        "description": "Outdoor break"
+      },
+      "passing": {
+        "label": "Passing",
+        "description": "Between classes"
+      },
+      "advisory": {
+        "label": "Advisory",
+        "description": "Student advisory"
+      },
+      "assembly": {
+        "label": "Assembly",
+        "description": "School assembly"
+      },
+      "study_hall": {
+        "label": "Study Hall",
+        "description": "Supervised study"
+      },
+      "extracurricular": {
+        "label": "Extracurricular",
+        "description": "After-school activity"
+      },
+      "break": {
+        "label": "Break",
+        "description": "Short break"
+      }
     },
     "dayTypes": {
-      "regular": { "label": "Regular", "description": "Standard school day" },
-      "early_release": { "label": "Early Release", "description": "Shortened afternoon" },
-      "late_start": { "label": "Late Start", "description": "Delayed morning start" },
-      "assembly": { "label": "Assembly", "description": "Assembly schedule" },
-      "testing": { "label": "Testing", "description": "Testing day schedule" },
-      "half_day": { "label": "Half Day", "description": "Half day schedule" },
-      "special": { "label": "Special", "description": "Special schedule" }
+      "regular": {
+        "label": "Regular",
+        "description": "Standard school day"
+      },
+      "early_release": {
+        "label": "Early Release",
+        "description": "Shortened afternoon"
+      },
+      "late_start": {
+        "label": "Late Start",
+        "description": "Delayed morning start"
+      },
+      "assembly": {
+        "label": "Assembly",
+        "description": "Assembly schedule"
+      },
+      "testing": {
+        "label": "Testing",
+        "description": "Testing day schedule"
+      },
+      "half_day": {
+        "label": "Half Day",
+        "description": "Half day schedule"
+      },
+      "special": {
+        "label": "Special",
+        "description": "Special schedule"
+      }
     }
   },
   "organization": {
@@ -1420,7 +1487,7 @@
       "newDistrictFallback": "new district",
       "toasts": {
         "assigned": "{{schoolName}} assigned to {{districtName}}",
-      "unassigned": "{{schoolName}} unassigned from district"
+        "unassigned": "{{schoolName}} unassigned from district"
       }
     },
     "edfiExport": {
