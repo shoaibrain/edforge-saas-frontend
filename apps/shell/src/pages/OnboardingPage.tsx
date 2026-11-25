@@ -7,7 +7,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useShell } from '../lib/shell-context'
-import { LoadingScreen } from '../components/layout/LoadingScreen'
+import { AppStartLoader } from '../components/layout/AppStartLoader'
 import { OnboardingFlow } from '../components/onboarding/OnboardingFlow'
 
 export default function OnboardingPage() {
@@ -28,12 +28,12 @@ export default function OnboardingPage() {
   }, [isLoading, onboardingCompletedAt, workspaceConfirmedAt, user, navigate])
 
   if (isLoading) {
-    return <LoadingScreen message="Loading..." />
+    return <AppStartLoader />
   }
 
   // Don't render flow if redirecting
   if (onboardingCompletedAt || workspaceConfirmedAt || !user || user.globalRole !== 'TenantAdmin') {
-    return <LoadingScreen message="Redirecting..." />
+    return <AppStartLoader />
   }
 
   return <OnboardingFlow />
