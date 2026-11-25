@@ -38,6 +38,7 @@ vi.mock('@/services/tenant.service', () => ({
     updateAcademicYear: vi.fn(),
     updateAcademicYearStatus: vi.fn(),
     createGradingPeriods: vi.fn(),
+    getGradingPeriods: () => Promise.resolve([]),
   },
 }))
 
@@ -74,10 +75,12 @@ vi.mock('@edforge/i18n', async () => {
   }
 })
 
+const mockSessionsRef: { items: unknown[] } = { items: [] }
+
 vi.mock('@/components/year-end/CloseYearButton', () => ({ CloseYearButton: () => null }))
 
 vi.mock('@/hooks/useCalendar', () => ({
-  useAcademicSessions: () => ({ data: { items: [] } }),
+  useAcademicSessions: () => ({ data: { items: mockSessionsRef.items } }),
   useCalendarStats: () => ({ data: { totalDays: 0 } }),
   useCalendarDates: () => ({ data: [] }),
   useUpdateCalendarDate: () => ({ mutate: vi.fn(), isPending: false }),
@@ -129,6 +132,8 @@ vi.mock('@/hooks/useLocaleDefaults', () => ({
     isNepal: mockLocaleRef.isNepal,
     timezone: 'UTC',
     weekStart: 'sunday',
+    weekendDays: ['saturday'],
+    schoolDayIndices: [0, 1, 2, 3, 4, 5],
   }),
 }))
 
@@ -181,7 +186,7 @@ import AcademicSetupTab from '../AcademicSetupTab'
 
 const ADMIN = { id: 'u-admin', email: 'admin@school.example', name: 'Admin', globalRole: 'TenantAdmin' as const, tenantId: 't-1', assignments: {} }
 
-function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram_sambat' = 'gregorian') {
+function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram_sambat' = 'gregorian', step = 'Academic Years') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -213,7 +218,7 @@ function renderTab(seededYears: unknown[], calendarSystem: 'gregorian' | 'bikram
   // year, the 'years' step is marked complete and the wizard jumps to
   // 'sessions'. Click the sidebar "Academic Years" entry to navigate back
   // — that's the step under test here.
-  fireEvent.click(utils.getByText('Academic Years'))
+  fireEvent.click(utils.getByText(step))
   return utils
 }
 
@@ -242,6 +247,7 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   mockBellSchedulesRef.items = []
+  mockSessionsRef.items = []
   mockLocaleRef.isNepal = false
 })
 
@@ -259,6 +265,31 @@ describe('AcademicSetupTab — year dates', () => {
   it('shows a Gregorian school its years in AD only', () => {
     const { getByText } = renderTab([ay()])
     expect(getByText('Aug 15, 2026 – Jun 15, 2027')).toBeTruthy()
+  })
+})
+
+describe('AcademicSetupTab — terms list', () => {
+  const term = {
+    academicSessionId: 'sess-1', schoolId: 'school-1', academicYearId: 'year-1', sessionName: 'First Term',
+    beginDate: '2026-04-14', endDate: '2026-07-13', termDescriptor: 'first_quarter',
+  }
+
+  it('shows a Bikram Sambat school its terms in BS with a readable term type', () => {
+    mockSessionsRef.items = [term]
+    const { getByText, queryByText, container } = renderTab([ay({ startDate: '2026-04-14', endDate: '2027-04-13' })], 'bikram_sambat', 'Sessions & Terms')
+
+    expect(getByText('1 Baishakh 2083 – 29 Ashadh 2083')).toBeTruthy()
+    expect(getByText('First Quarter')).toBeTruthy()
+    expect(queryByText('first_quarter')).toBeNull()
+    expect(queryByText('4/14/2026 – 7/13/2026')).toBeNull()
+    expect(container.textContent).not.toMatch(/Ed-Fi|GradingPeriodDescriptor/)
+  })
+
+  it('shows a Gregorian school its terms in AD', () => {
+    mockSessionsRef.items = [term]
+    const { getByText } = renderTab([ay()], 'gregorian', 'Sessions & Terms')
+
+    expect(getByText('Apr 14, 2026 – Jul 13, 2026')).toBeTruthy()
   })
 })
 

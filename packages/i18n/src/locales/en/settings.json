@@ -404,7 +404,8 @@
     "toasts": {
       "created": "Room created",
       "updated": "Room updated",
-      "deleted": "Room deleted"
+      "deleted": "Room deleted",
+      "saveFailed": "Couldn't save the room. Try again later."
     },
     "refused": "Your role can't view this school's rooms."
   },
@@ -776,8 +777,7 @@
     "sessions": {
       "title": "Sessions & Terms",
       "descriptionPrefix": "Define semesters, trimesters, or quarters within",
-      "edfiPrefix": "Sessions define grading periods (e.g., \"First Semester\", \"Q1\"). Each session maps to Ed-Fi",
-      "edfiSuffix": "Students receive report cards per session.",
+      "hint": "Terms divide the year into grading periods, such as First Term or Q1. Students get a report card for each term.",
       "templateApplied": "PABSON 4-term template applied — 4 sessions created",
       "templateApplyFailed": "Template apply failed",
       "templateApplyStopped": "Template apply stopped: {{message}}",
@@ -912,7 +912,7 @@
       "description": "The time slots classes are timetabled into, kept apart from the bell schedules above.",
       "refused": "Your role can't view class periods.",
       "empty": "No class periods yet.",
-      "confirmDelete": "Delete {{name}}? This can't be undone."
+      "confirmDelete": "Delete {{name}}? Classrooms placed in this period lose that time slot. This can't be undone."
     },
     "terms": {
       "edit": "Edit {{name}}",
@@ -930,7 +930,8 @@
       "unpairedDescription": "Left over from deleted or test terms. Remove the ones you don't use.",
       "remove": "Remove {{name}}",
       "removeTitle": "Remove grading period",
-      "confirmRemove": "Remove {{name}} from this year? This can't be undone.",
+      "confirmRemove": "Remove {{name}} from this year's terms?",
+      "removeConfirm": "Remove",
       "removed": "Grading period removed"
     },
     "holidays": {
@@ -1500,7 +1501,75 @@
   },
   "rbac": {
     "title": "Security Policies",
-    "description": "Manage roles and permissions"
+    "description": "Manage roles and permissions",
+    "matrix": {
+      "roles": "School roles",
+      "title": "Permission matrix",
+      "description": "What each role can do by default, as the server sets it. Read-only.",
+      "resource": "Resource",
+      "other": "Other",
+      "granted": "{{action}} {{resource}}: allowed",
+      "notGranted": "{{action}} {{resource}}: not allowed",
+      "coverage": "{{count}} permission · {{pct}}%",
+      "coverage_other": "{{count}} permissions · {{pct}}%",
+      "coverageLabel": "{{role}} permission coverage",
+      "loading": "Loading the role matrix…",
+      "loadFailed": "Couldn't load the role matrix.",
+      "refused": "Your role can't view the role matrix."
+    },
+    "resources": {
+      "students": "Students",
+      "teachers": "Teachers",
+      "staff": "Staff",
+      "grades": "Grades",
+      "attendance": "Attendance",
+      "enrollment": "Enrollment",
+      "courses": "Courses",
+      "scheduling": "Scheduling",
+      "reports": "Reports",
+      "settings": "Settings",
+      "branding": "Branding",
+      "pdf-templates": "Document templates",
+      "billing": "Billing",
+      "payroll": "Payroll",
+      "expenses": "Expenses",
+      "special-programs": "Special programs",
+      "health-records": "Health records",
+      "student-portal": "Student portal",
+      "parent-portal": "Parent portal",
+      "iemis": "IEMIS",
+      "education-organizations": "Schools and groups",
+      "gradelevels": "Grade levels",
+      "staff-assignments": "Staff assignments",
+      "employment-history": "Employment history"
+    },
+    "categories": {
+      "academic": "Academics",
+      "student-management": "Students",
+      "staff-management": "Staff",
+      "finance": "Finance",
+      "health": "Health",
+      "scheduling": "Scheduling",
+      "portal": "Portals",
+      "administration": "Administration",
+      "organization": "Organization"
+    },
+    "actions": {
+      "view": "View",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "manage": "Manage",
+      "export": "Export",
+      "approve": "Approve",
+      "send": "Send",
+      "configure": "Configure",
+      "school": "School settings",
+      "import": "Import",
+      "verify-code": "Verify codes",
+      "view-audit": "View audit",
+      "manage-templates": "Manage templates"
+    }
   },
   "usersAccess": {
     "title": "Users & Access",
@@ -1770,7 +1839,9 @@
         "reason": "Reason",
         "reasonHelp": "Kept in the access timeline.",
         "endSubmit": "End role",
-        "ended": "{{name}}'s roles at {{school}} ended."
+        "ended": "{{name}}'s roles at {{school}} ended.",
+        "details": "Details",
+        "detailsAt": "Role details at {{school}}"
       },
       "invite": {
         "title": "Invitations",
@@ -1860,6 +1931,39 @@
       "refusal": {
         "roleGone": "That role had already ended. Their roles are up to date now.",
         "roleReadForbidden": "You can't see this person's school roles."
+      },
+      "roleDetail": {
+        "title": "Role at {{school}}",
+        "roles": "Roles here",
+        "since": "since {{date}}",
+        "source": {
+          "admin": "Added by an admin",
+          "staff": "From the staff record",
+          "guardian": "From a guardian link",
+          "student": "From the student record",
+          "legacy": "From before role sources"
+        },
+        "department": "Department",
+        "noDepartment": "No department",
+        "endsOn": "Access ends",
+        "noEnd": "No end date",
+        "exceptions": "Permission exceptions",
+        "noExceptions": "No exceptions: the role’s defaults apply.",
+        "allow": "Allowed: {{action}} {{resource}}",
+        "deny": "Not allowed: {{action}} {{resource}}",
+        "removeException": "Remove {{exception}}",
+        "resource": "Resource",
+        "action": "Action",
+        "effect": "Allow or deny",
+        "effectAllow": "Allow",
+        "effectDeny": "Deny",
+        "pickResource": "Choose a resource",
+        "pickAction": "Choose an action",
+        "addException": "Add",
+        "exceptionsAdminOnly": "Only a tenant admin can change exceptions.",
+        "save": "Save",
+        "saved": "Role details saved.",
+        "refused": "Only a tenant admin or this school's principal can change these details."
       }
     }
   },

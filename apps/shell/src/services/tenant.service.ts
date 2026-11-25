@@ -717,8 +717,8 @@ function mapApiGradingPeriod(apiPeriod: any): GradingPeriod {
 }
 
 /**
- * Get all grading periods for an academic year
- * GET /schools/{schoolId}/academic-years/{yearId}/grading-periods
+ * The year's live grading periods. GET /schools/{schoolId}/academic-years/{yearId}/grading-periods
+ * also returns removed ones (there is no delete; removing sets isActive false), so they are left out.
  */
 export async function getGradingPeriods(
   schoolId: string,
@@ -727,7 +727,7 @@ export async function getGradingPeriods(
   const response = await apiGet<GradingPeriodResponse>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods`
   )
-  return (response.items || []).map(item => mapApiGradingPeriod(item))
+  return (response.items || []).filter(item => item.isActive !== false).map(item => mapApiGradingPeriod(item))
 }
 
 /**

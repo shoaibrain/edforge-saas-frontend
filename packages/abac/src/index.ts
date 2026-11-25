@@ -7,6 +7,7 @@
 
 // Permission definitions
 export { ROLE_PERMISSIONS, type Action, type Resource } from './permissions'
+export { patternGrants } from './server-permissions'
 
 // Core engine
 export {

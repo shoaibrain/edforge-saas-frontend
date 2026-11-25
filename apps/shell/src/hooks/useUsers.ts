@@ -12,7 +12,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import type { AbacSchoolRole } from '@aibrains/shared-types'
+import type { AbacSchoolRole, UpdateRoleDto } from '@aibrains/shared-types'
 import type { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import {
   assignRole,
@@ -21,6 +21,10 @@ import {
   endSchoolRole,
   getUser,
   getUserRoles,
+  getSchoolRole,
+  updateSchoolRole,
+  getPermissionCatalog,
+  getRoleDefaults,
   getUserTimeline,
   listInvitations,
   listUsers,
@@ -49,6 +53,7 @@ export const userKeys = {
   list: (params: ListUsersParams) => [...userKeys.lists(), params] as const,
   detail: (userId: string) => [...userKeys.all, 'detail', userId] as const,
   roles: (userId: string) => [...userKeys.detail(userId), 'roles'] as const,
+  schoolRole: (userId: string, schoolId: string) => [...userKeys.roles(userId), schoolId] as const,
   invitations: (userId: string) => [...userKeys.detail(userId), 'invitations'] as const,
   sessions: (userId: string) => [...userKeys.detail(userId), 'sessions'] as const,
   timeline: (userId: string) => [...userKeys.detail(userId), 'timeline'] as const,
@@ -103,6 +108,26 @@ export function useUserRoles(userId: string) {
     queryFn: () => getUserRoles(userId),
     staleTime: 30 * 1000,
   })
+}
+
+export function useSchoolRole(userId: string, schoolId: string) {
+  return useQuery({
+    queryKey: userKeys.schoolRole(userId, schoolId),
+    queryFn: () => getSchoolRole(userId, schoolId),
+    staleTime: 30 * 1000,
+  })
+}
+
+/** The server's default permissions per school role and its permission catalog, for the roles matrix. */
+export function useRoleMatrix(userId: string | undefined) {
+  const defaults = useQuery({ queryKey: ['roles', 'defaults'], queryFn: getRoleDefaults, staleTime: 60 * 60 * 1000 })
+  const catalog = useQuery({
+    queryKey: ['roles', 'catalog'],
+    queryFn: () => getPermissionCatalog(userId as string),
+    enabled: !!userId,
+    staleTime: 60 * 60 * 1000,
+  })
+  return { defaults, catalog }
 }
 
 export function useUserInvitations(userId: string) {
@@ -227,6 +252,15 @@ export function useChangeSchoolRole() {
     mutationFn: ({ userId, schoolId, newRole }: { userId: string; schoolId: string; newRole: AbacSchoolRole }) =>
       changeSchoolRole(userId, schoolId, newRole, REFUSAL_SHOWN),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
+
+export function useUpdateSchoolRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, schoolId, data }: { userId: string; schoolId: string; data: UpdateRoleDto }) =>
+      updateSchoolRole(userId, schoolId, data, REFUSAL_SHOWN),
+    onSuccess: (_, { userId }) => queryClient.invalidateQueries({ queryKey: userKeys.roles(userId) }),
   })
 }
 

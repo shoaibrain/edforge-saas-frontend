@@ -4,11 +4,11 @@
 
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
+import { Building2, DoorOpen, Plus, Pencil, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePermission } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
-import { isRefusal } from '@edforge/api-client'
+import { isRefusal, readApiError } from '@edforge/api-client'
 import type { CreateDepartmentDto, Department, UpdateDepartmentDto } from '@edforge/types'
 import type { CreateLocationDto, LocationResponseDto, LocationType, UpdateLocationDto } from '@aibrains/shared-types'
 import { tenantService } from '@/services/tenant.service'
@@ -232,7 +232,9 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
       <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl">
         <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[rgba(127,119,221,0.1)] flex items-center justify-center text-sm">🏛️</div>
+            <div className="w-7 h-7 rounded-lg bg-[rgba(127,119,221,0.1)] flex items-center justify-center text-[rgb(var(--text-secondary))]">
+              <Building2 className="w-4 h-4" aria-hidden="true" />
+            </div>
             <div>
               <h4 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('schoolDepartments.title')}</h4>
               <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('schoolDepartments.description')}</p>
@@ -303,7 +305,7 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
           </div>
         ) : (
           <div className="p-8 text-center">
-            <div className="text-2xl opacity-40 mb-2">👥</div>
+            <Users className="w-6 h-6 mx-auto opacity-40 mb-2 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
             <h4 className="text-sm font-semibold text-[rgb(var(--text-secondary))] mb-1">{t('schoolDepartments.empty.title')}</h4>
             <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-64 mx-auto leading-relaxed">
               {t('schoolDepartments.empty.description')}
@@ -441,7 +443,7 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
             toast.success(t('schoolRooms.toasts.updated'))
             closeDrawer()
           },
-          onError: onWriteError,
+          onError: onSaveError,
         },
       )
       return
@@ -460,7 +462,7 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
         toast.success(t('schoolRooms.toasts.created'))
         closeDrawer()
       },
-      onError: onWriteError,
+      onError: onSaveError,
     })
   }
 
@@ -473,6 +475,12 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
       },
       onError: onWriteError,
     })
+  }
+
+  const onSaveError = (err: unknown) => {
+    const status = readApiError(err).status
+    if (status !== undefined && status >= 500) toast.error(t('schoolRooms.toasts.saveFailed'))
+    else onWriteError(err)
   }
 
   const updateField = <K extends keyof RoomFormState>(key: K, value: RoomFormState[K]) => {
@@ -492,7 +500,9 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
 
       <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-[rgba(29,158,117,0.1)] flex items-center justify-center text-sm">📍</div>
+          <div className="w-7 h-7 rounded-lg bg-[rgba(29,158,117,0.1)] flex items-center justify-center text-[rgb(var(--text-secondary))]">
+            <DoorOpen className="w-4 h-4" aria-hidden="true" />
+          </div>
           <div>
             <h4 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('schoolRooms.title')}</h4>
             <p className="text-xs text-[rgb(var(--text-tertiary))]">
@@ -517,16 +527,9 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
               const typeColor = ROOM_TYPE_COLORS[room.locationType] || ROOM_TYPE_COLORS.classroom
               return (
                 <div key={room.locationId} className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg px-3 py-2.5">
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-sm font-bold text-[rgb(var(--text-primary))]">{room.roomNumber}</span>
-                    <div className="flex items-center gap-0.5">
-                      <span
-                        // allow-presentation-style: room-type chip colors are data-driven (typeColor)
-                        className="text-xs font-medium px-1.5 py-0.5 rounded"
-                        style={{ background: typeColor.bg, color: typeColor.text }}
-                      >
-                        {t(`schoolRooms.types.${room.locationType}`, { defaultValue: room.locationType })}
-                      </span>
+                  <div className="flex items-start justify-between gap-1">
+                    <span className="min-w-0 break-words text-sm font-bold text-[rgb(var(--text-primary))]">{room.roomNumber}</span>
+                    <div className="flex shrink-0 items-center gap-0.5">
                       {canEdit && (
                         <IconButton
                           icon={Pencil}
@@ -549,6 +552,13 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
                       )}
                     </div>
                   </div>
+                  <span
+                    // allow-presentation-style: room-type chip colors are data-driven (typeColor)
+                    className="inline-block text-xs font-medium px-1.5 py-0.5 rounded mt-1"
+                    style={{ background: typeColor.bg, color: typeColor.text }}
+                  >
+                    {t(`schoolRooms.types.${room.locationType}`, { defaultValue: room.locationType })}
+                  </span>
                   {room.buildingName && (
                     <div className="text-xs text-[rgb(var(--text-tertiary))]">{room.buildingName}</div>
                   )}
@@ -562,7 +572,7 @@ function RoomsColumn({ schoolId }: { schoolId: string }) {
           </div>
         ) : (
           <div className="p-8 text-center">
-            <div className="text-2xl opacity-40 mb-2">📍</div>
+            <DoorOpen className="w-6 h-6 mx-auto opacity-40 mb-2 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
             <h4 className="text-sm font-semibold text-[rgb(var(--text-secondary))] mb-1">{t('schoolRooms.empty.title')}</h4>
             <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-64 mx-auto leading-relaxed">
               {t('schoolRooms.empty.description')}

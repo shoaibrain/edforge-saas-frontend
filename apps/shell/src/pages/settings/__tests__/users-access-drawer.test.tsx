@@ -206,6 +206,37 @@ describe('Users & Access person drawer', () => {
     await waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-person-open="user-a"]')))
   })
 
+  it('scrolls the panel into view when it opens above the list on a narrow screen', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    try {
+      renderAt('/settings/access')
+      await screen.findByText('Blake Example')
+      fireEvent.click(screen.getByText('Blake Example').closest('tr') as HTMLElement)
+      await panel()
+      expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
+      expect(scroll.mock.contexts[0]).toHaveProperty('id', 'person-drawer')
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    }
+  })
+
+  it('leaves the page where it is when the panel sits beside the list', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: true, media: query } as MediaQueryList))
+    try {
+      renderAt('/settings/access')
+      await screen.findByText('Blake Example')
+      fireEvent.click(screen.getByText('Blake Example').closest('tr') as HTMLElement)
+      await panel()
+      expect(scroll).not.toHaveBeenCalled()
+    } finally {
+      matchMedia.mockRestore()
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    }
+  })
+
   it('opens from a card click too', async () => {
     const router = renderAt('/settings/access?view=cards')
     await screen.findByText('Blake Example')
