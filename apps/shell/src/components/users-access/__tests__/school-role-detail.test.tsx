@@ -102,6 +102,25 @@ describe('SchoolRoleDetailDialog', () => {
     expect(within(dialog).getByText('Counselor')).toBeInTheDocument()
   })
 
+  it('lists a role granted from two sources once, with both sources', async () => {
+    serve(() => Promise.resolve({
+      ...ROLE,
+      roles: ['Teacher'],
+      grants: [
+        { role: 'Teacher', source: 'admin', grantedBy: 'u-admin', grantedAt: '2026-11-10T06:00:00.000Z' },
+        { role: 'Teacher', source: 'staff', grantedBy: 'u-admin', grantedAt: '2026-11-16T06:00:00.000Z' },
+      ],
+    }))
+    open()
+
+    const dialog = await screen.findByRole('dialog', { name: 'Role at Hillside School' })
+    await within(dialog).findByText(/From the staff record/)
+    expect(within(dialog).getAllByText('Teacher')).toHaveLength(1)
+    const row = within(dialog).getByText('Teacher').closest('li') as HTMLElement
+    expect(within(row).getByText(/Added by an admin/)).toBeInTheDocument()
+    expect(within(row).getByText(/From the staff record/)).toBeInTheDocument()
+  })
+
   it('saves the department and the day access ends, and nothing else', async () => {
     serve()
     mock(apiPatch).mockResolvedValue(ROLE)

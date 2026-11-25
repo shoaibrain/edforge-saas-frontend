@@ -34,6 +34,19 @@ const endOfDay = (day: string) => `${day}T23:59:59.000Z`
 const OVERRIDE_ACTIONS: readonly string[] = ['view', 'create', 'edit', 'delete', 'manage', 'approve', 'send', 'export']
 const isOverrideAction = (a: string): a is PermissionOverrideDto['action'] => OVERRIDE_ACTIONS.includes(a)
 
+interface Grant<R> {
+  role: R
+  source: string | null
+  since: string
+}
+
+/** One row per role: a role granted twice (by an admin and from the staff record) lists both sources. */
+function groupGrants<R>(grants: Grant<R>[]): { role: R; sources: Omit<Grant<R>, 'role'>[] }[] {
+  const rows = new Map<R, Omit<Grant<R>, 'role'>[]>()
+  for (const { role, ...source } of grants) rows.set(role, [...(rows.get(role) ?? []), source])
+  return [...rows].map(([role, sources]) => ({ role, sources }))
+}
+
 const sameOverrides = (a: readonly PermissionOverrideDto[], b: readonly PermissionOverrideDto[]) =>
   a.length === b.length && a.every((o, i) => o.resource === b[i].resource && o.action === b[i].action && o.effect === b[i].effect)
 
@@ -116,9 +129,11 @@ function RoleDetailForm({
   if (!sameOverrides(overrides, initialOverrides)) changes.permissionOverrides = overrides
   const dirty = Object.keys(changes).length > 0
 
-  const grants = assignment.grants?.length
-    ? assignment.grants.map((g) => ({ role: g.role, source: g.source, since: g.grantedAt }))
-    : (assignment.roles ?? [assignment.role]).map((r) => ({ role: r, source: null, since: assignment.assignedAt }))
+  const grants = groupGrants(
+    assignment.grants?.length
+      ? assignment.grants.map((g) => ({ role: g.role, source: g.source, since: g.grantedAt }))
+      : (assignment.roles ?? [assignment.role]).map((r) => ({ role: r, source: null, since: assignment.assignedAt })),
+  )
 
   const save = () => {
     clear()
@@ -146,11 +161,15 @@ function RoleDetailForm({
           <h3 className="text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('usersAccess.drawer.roleDetail.roles')}</h3>
           <ul className="flex flex-col gap-1.5">
             {grants.map((g) => (
-              <li key={`${g.role}-${g.source ?? 'role'}`} className="flex items-baseline justify-between gap-3 text-sm">
+              <li key={g.role} className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="font-medium text-[rgb(var(--text-primary))]">{t(`usersAccess.schoolRole.${g.role}`)}</span>
-                <span className="text-xs text-[rgb(var(--text-secondary))]">
-                  {g.source ? `${t(`usersAccess.drawer.roleDetail.source.${g.source}`)} · ` : ''}
-                  {t('usersAccess.drawer.roleDetail.since', { date: formatSchoolDate(g.since, 'medium', { language }) })}
+                <span className="flex flex-col items-end text-xs text-[rgb(var(--text-secondary))]">
+                  {g.sources.map((src) => (
+                    <span key={src.source ?? 'role'}>
+                      {src.source ? `${t(`usersAccess.drawer.roleDetail.source.${src.source}`)} · ` : ''}
+                      {t('usersAccess.drawer.roleDetail.since', { date: formatSchoolDate(src.since, 'medium', { language }) })}
+                    </span>
+                  ))}
                 </span>
               </li>
             ))}

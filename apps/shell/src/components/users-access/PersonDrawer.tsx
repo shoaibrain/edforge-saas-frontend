@@ -5,7 +5,7 @@
  * hands focus back to the row.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { readApiError } from '@edforge/api-client/errors'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { Avatar, Button, InlineAlert, QuickLookPanel } from '@edforge/ui'
@@ -35,9 +35,16 @@ export interface PersonDrawerProps {
 }
 
 const PANEL = 'xl:max-h-[calc(100vh-var(--shell-topbar-h,4rem)-3rem)] xl:overflow-y-auto'
+/** Tailwind's `xl`: from here the panel sits beside the list; below it, above the list. */
+const SIDE_BY_SIDE = '(min-width: 1280px)'
 
 export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, language, sending, onResend, onClose, returnFocus }: PersonDrawerProps) {
   const detail = useUser(userId)
+  const anchor = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // Above the list, the panel is off screen when the row clicked is further down.
+    if (!window.matchMedia(SIDE_BY_SIDE).matches) anchor.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [])
   const everyone = useUsers(COUNT_PARAMS)
   const nameOf = useMemo(() => {
     const names = new Map((everyone.data?.pages ?? []).flatMap((p) => p.items).map((u) => [u.userId, personName(u)]))
@@ -48,7 +55,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
 
   if (!person) {
     return (
-      <div id={PERSON_DRAWER_ID}>
+      <div id={PERSON_DRAWER_ID} ref={anchor} className="scroll-mt-4">
         <QuickLookPanel {...panel} title="…">
           {detail.isError ? (
             <InlineAlert variant="danger">
@@ -75,7 +82,7 @@ export function PersonDrawer({ userId, row, isSelf, schools, schoolName, t, lang
     : t('usersAccess.lastSignIn.never')
 
   return (
-    <div id={PERSON_DRAWER_ID}>
+    <div id={PERSON_DRAWER_ID} ref={anchor} className="scroll-mt-4">
       <QuickLookPanel
         {...panel}
         top={
