@@ -53,7 +53,7 @@ export function handleChunkLoadError(error: unknown): boolean {
 
 /**
  * Install global error handlers for chunk load errors.
- * Call once at app startup (main.tsx).
+ * Call once at app startup (bootstrap.tsx).
  */
 export function installChunkErrorHandlers(): void {
   window.addEventListener('error', (event) => {

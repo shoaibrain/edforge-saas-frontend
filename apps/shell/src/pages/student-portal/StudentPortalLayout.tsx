@@ -17,6 +17,7 @@ import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
 import '../../styles/family-portal.css'
+import { useFontStylesheets } from '../../lib/font-stylesheets'
 
 // ============================================================================
 // CONTEXT
@@ -49,6 +50,7 @@ export function useStudentPortal() {
 // ============================================================================
 
 export default function StudentPortalLayout() {
+  useFontStylesheets('geist')
   const { t } = useTranslation('portal')
   const { studentId, studentProfile, isLoading, error, refetch } = useStudentIdentity()
 

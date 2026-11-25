@@ -7,6 +7,8 @@ import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
+import { useFontStylesheets } from '../../lib/font-stylesheets'
+import { preloadAppRemotes } from '../../lib/mf-remotes'
 
 interface AppShellProps {
   children: ReactNode
@@ -20,6 +22,14 @@ export function AppShell({ children }: AppShellProps) {
   // Accessibility: Focus management on route changes
   useRouteFocus()
   useRouteAnnouncement()
+  useFontStylesheets('fraunces')
+
+  // Fetch the module remotes once the signed-in shell is up, so the first
+  // navigation to Academics / Finance / People does not wait on remoteEntry.js.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1))
+    idle(() => preloadAppRemotes())
+  }, [])
 
   // The app is up: module and page loads from here on use the quiet loader.
   useEffect(endAppStart, [])

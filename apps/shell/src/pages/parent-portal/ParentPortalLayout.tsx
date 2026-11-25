@@ -16,6 +16,7 @@ import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
 import '../../styles/family-portal.css'
+import { useFontStylesheets } from '../../lib/font-stylesheets'
 
 // ============================================================================
 // CONTEXT
@@ -40,6 +41,7 @@ export function useParentPortal() {
 // ============================================================================
 
 export default function ParentPortalLayout() {
+  useFontStylesheets('geist')
   const { t } = useTranslation('portal')
   const { children, isLoading, error, refetch } = useParentChildren()
   const [activeChildId, setActiveChildId] = useState<string | null>(null)

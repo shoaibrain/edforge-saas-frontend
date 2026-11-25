@@ -17,17 +17,9 @@ if (!API_URL && process.env.NODE_ENV === 'production') {
   throw new Error('VITE_API_URL must be set for production builds. Check Vercel environment configuration.')
 }
 
-// Production builds use same-origin relative paths for remotes (consolidated deployment).
-// Development uses localhost ports for each remote's dev server.
-// Build timestamp is appended as a query param in production to bust browser cache
-// across deployments — prevents stale remoteEntry.js from being served from HTTP cache.
-const isProd = process.env.NODE_ENV === 'production'
+// Remotes are registered at runtime (src/lib/mf-remotes.ts). The build timestamp
+// is appended to their remoteEntry.js URLs to bust the browser cache across deployments.
 const buildTimestamp = Date.now()
-function remoteUrl(dirName: string, mfName: string, devPort: number): string {
-  return isProd
-    ? `${mfName}@/remotes/${dirName}/remoteEntry.js?t=${buildTimestamp}`
-    : `${mfName}@http://localhost:${devPort}/remoteEntry.js`
-}
 
 export default defineConfig({
   plugins: [pluginReact()],
@@ -44,7 +36,10 @@ export default defineConfig({
     entry: {
       index: './src/main.tsx',
     },
-    define: publicVars,
+    define: {
+      ...publicVars,
+      __MF_REMOTE_VERSION__: JSON.stringify(String(buildTimestamp)),
+    },
   },
   server: {
     port: 3000,
@@ -137,13 +132,9 @@ export default defineConfig({
       appendPlugins([
         new ModuleFederationPlugin({
           name: 'shell',
-          remotes: {
-            academics:          remoteUrl('academics', 'academics', 3002),
-            people:             remoteUrl('people', 'people', 3006),
-            finance:            remoteUrl('finance', 'finance', 3003),
-            // analytics: PARKED — the adoption dashboard fails with a backend 403.
-            // Re-register when fixed. See docs/deferred/parked-mfes.md.
-          },
+          // loaded-first: the default version-first fetches every remote's
+          // remoteEntry.js at startup to compare shared versions.
+          shareStrategy: 'loaded-first',
           shared: getMFSharedConfig('host'),
         }),
       ])

@@ -1,7 +1,7 @@
 /**
  * Shared QueryClient instance.
  *
- * Extracted from main.tsx so it can be imported by non-React code
+ * Extracted from bootstrap.tsx so it can be imported by non-React code
  * (e.g. Zustand store actions) while remaining the single instance
  * used by <QueryClientProvider> in the app root.
  *

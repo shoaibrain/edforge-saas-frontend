@@ -10,6 +10,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
   useNavigate,
@@ -17,7 +18,6 @@ import {
 } from '@tanstack/react-router'
 import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
-import { AppShell } from './components/layout/AppShell'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
@@ -33,57 +33,59 @@ import { useLocaleEffect, useTranslation } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 
-// Landing Pages (public)
-import { PublicLayout } from './components/landing/PublicLayout'
 import { PublicErrorBoundary } from './components/landing/PublicErrorBoundary'
-import AboutPage from './components/landing/pages/AboutPage'
-import ContactPage from './components/landing/pages/ContactPage'
-import PrivacyPage from './components/landing/pages/PrivacyPage'
-import TermsPage from './components/landing/pages/TermsPage'
-import SecurityLandingPage from './components/landing/pages/SecurityPage'
-import AccessibilityPage from './components/landing/pages/AccessibilityPage'
-import { LandingPageV2 } from './components/landing-v2'
-
-import HomePage from './pages/HomePage'
-import SettingsPage from './pages/SettingsPage'
-import StudentPortalLayout from './pages/student-portal/StudentPortalLayout'
-import StudentGradesPage from './pages/student-portal/StudentGradesPage'
-import StudentAttendancePage from './pages/student-portal/StudentAttendancePage'
-import StudentSchedulePage from './pages/student-portal/StudentSchedulePage'
-import StudentHomePage from './pages/student-portal/StudentHomePage'
-import ParentPortalLayout from './pages/parent-portal/ParentPortalLayout'
-import ParentOverviewPage from './pages/parent-portal/ParentOverviewPage'
-import ParentGradesPage from './pages/parent-portal/ParentGradesPage'
-import ParentAttendancePage from './pages/parent-portal/ParentAttendancePage'
-import ParentSchedulePage from './pages/parent-portal/ParentSchedulePage'
-import FeePaymentPage from './pages/parent-portal/FeePaymentPage'
-import PaymentCallbackPage from './pages/payments/callback'
-import DesignSystemDevPage from './pages/dev/design-system'
-import {
-  AccountPage,
-  SecurityPage,
-  PreferencesPage,
-  WorkspaceSettingsPage,
-  SchoolDetailPage,
-  SchoolCreatePage,
-  OrganizationSettingsPage,
-  EducationOrgDetailPage,
-  RBACSecurityPage,
-  PeopleSettingsPage,
-  BrandingSettingsPage,
-  AuditTrailPage,
-} from './pages/settings'
 import { validateAccessSearch } from './lib/users-access'
 import { validateAuditSearch } from './lib/audit-trail'
 import { loadRemote } from '@module-federation/enhanced/runtime'
 import React, { lazy } from 'react'
 import { handleChunkLoadError } from './lib/chunk-error-handler'
+import { registerAppRemotes } from './lib/mf-remotes'
+
+// Only /login and /forgot-password are in the entry chunk; every other page
+// loads on demand so the sign-in page's critical path stays small.
+const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
+const LandingPageV2 = lazy(() => import('./components/landing-v2/LandingPageV2').then((m) => ({ default: m.LandingPageV2 })))
+const PublicLayout = lazyRouteComponent(() => import('./components/landing/PublicLayout'), 'PublicLayout')
+const AboutPage = lazyRouteComponent(() => import('./components/landing/pages/AboutPage'))
+const ContactPage = lazyRouteComponent(() => import('./components/landing/pages/ContactPage'))
+const PrivacyPage = lazyRouteComponent(() => import('./components/landing/pages/PrivacyPage'))
+const TermsPage = lazyRouteComponent(() => import('./components/landing/pages/TermsPage'))
+const SecurityLandingPage = lazyRouteComponent(() => import('./components/landing/pages/SecurityPage'))
+const AccessibilityPage = lazyRouteComponent(() => import('./components/landing/pages/AccessibilityPage'))
+const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
+const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
+const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
+const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
+const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
+const SchoolDetailPage = lazyRouteComponent(() => import('./pages/settings/school-detail'))
+const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
+const RBACSecurityPage = lazyRouteComponent(() => import('./pages/settings/rbac-security'))
+const BrandingSettingsPage = lazyRouteComponent(() => import('./pages/settings/branding'))
+const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
+const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
+const PeopleSettingsPage = lazyRouteComponent(() => import('./pages/settings/people'))
+const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
+const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
+const StudentGradesPage = lazyRouteComponent(() => import('./pages/student-portal/StudentGradesPage'))
+const StudentAttendancePage = lazyRouteComponent(() => import('./pages/student-portal/StudentAttendancePage'))
+const StudentSchedulePage = lazyRouteComponent(() => import('./pages/student-portal/StudentSchedulePage'))
+const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
+const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-portal/ParentPortalLayout'))
+const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
+const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
+const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
+const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
+const FeePaymentPage = lazyRouteComponent(() => import('./pages/parent-portal/FeePaymentPage'))
+const PaymentCallbackPage = lazyRouteComponent(() => import('./pages/payments/callback'))
+const DesignSystemDevPage = lazyRouteComponent(() => import('./pages/dev/design-system'))
 
 async function loadRemoteWithRetry(
   remotePath: string,
   maxRetries = 1
 ): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
+  registerAppRemotes()
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const module = await loadRemote<{ default: React.ComponentType }>(remotePath)
@@ -207,9 +209,11 @@ function ProtectedLayout() {
   }
 
   return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <Suspense fallback={<AppStartLoader />}>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </Suspense>
   )
 }
 
@@ -343,7 +347,11 @@ function IndexPage() {
 
   // Unauthenticated visitors land on the V2 marketing page.
   if (!isLoading && !isAuthenticatedState) {
-    return <LandingPageV2 />
+    return (
+      <Suspense fallback={<LoadingScreen message="Loading..." />}>
+        <LandingPageV2 />
+      </Suspense>
+    )
   }
 
   return isAuthenticatedState ? <AppStartLoader /> : <LoadingScreen />
