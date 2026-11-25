@@ -209,7 +209,7 @@ function ProtectedLayout() {
   }
 
   return (
-    <Suspense fallback={<LoadingScreen message="Loading..." />}>
+    <Suspense fallback={<AppStartLoader />}>
       <AppShell>
         <Outlet />
       </AppShell>
