@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar'
 import { Header } from './Header'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
+import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
 import { useRouteFocus, useRouteAnnouncement } from '../../hooks/useFocusManagement'
 import { useFontStylesheets } from '../../lib/font-stylesheets'
@@ -29,6 +30,9 @@ export function AppShell({ children }: AppShellProps) {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1))
     idle(() => preloadAppRemotes())
   }, [])
+
+  // The app is up: module and page loads from here on use the quiet loader.
+  useEffect(endAppStart, [])
 
   // Keyboard shortcut: Cmd+B / Ctrl+B to toggle sidebar
   useEffect(() => {

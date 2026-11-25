@@ -19,6 +19,7 @@ import {
 import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
+import { AppStartLoader, isAppStarting } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
@@ -166,7 +167,7 @@ function RootLayout() {
         closeButton
         toastOptions={{ duration: 4000, className: 'font-sans' }}
       />
-      <Suspense fallback={<LoadingScreen />}>
+      <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
         <Outlet />
       </Suspense>
     </ShellProvider>
@@ -204,7 +205,7 @@ function ProtectedLayout() {
   // school are resolved — role/school-derived UI (Sidebar, Header,
   // dashboards) must never paint with unresolved context.
   if (isBootstrapping || onboardingLoading || onboardingRequired) {
-    return <LoadingScreen message="Loading..." />
+    return <AppStartLoader />
   }
 
   return (
@@ -311,7 +312,7 @@ function OAuthCallbackHandler() {
     processCallback()
   }, [navigate])
 
-  return <LoadingScreen message={error || (isProcessing ? "Completing sign in..." : "Redirecting...")} />
+  return <AppStartLoader caption={error || (isProcessing ? 'Completing sign in…' : undefined)} />
 }
 
 // ============================================================================
@@ -353,7 +354,7 @@ function IndexPage() {
     )
   }
 
-  return <LoadingScreen message="Loading..." />
+  return isAuthenticatedState ? <AppStartLoader /> : <LoadingScreen />
 }
 
 const indexRoute = createRoute({
@@ -453,7 +454,7 @@ const onboardingRoute = createRoute({
     }
   },
   component: () => (
-    <Suspense fallback={<LoadingScreen />}>
+    <Suspense fallback={<AppStartLoader />}>
       <OnboardingPage />
     </Suspense>
   ),
