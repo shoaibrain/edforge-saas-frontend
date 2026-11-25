@@ -2,8 +2,8 @@
  * The drawer's Access block: the global role with Change, each school's roles
  * ("Teacher" / "Hillside School · since 1 Kartik 2083") with Change and End…,
  * and + Add a school role. School roles come from `GET /users/:id/roles`,
- * one row per school; Change swaps the school's most senior role and End
- * ends every role there.
+ * one row per school; Details opens the role at that school, Change swaps the
+ * school's most senior role and End ends every role there.
  */
 
 import { useState } from 'react'
@@ -17,8 +17,9 @@ import type { SchoolNameOf, Translate } from '@/lib/users-access'
 import type { UserResponseDto } from '@/services/users.service'
 import { AddSchoolRoleDialog, ChangeSchoolRoleDialog, EndSchoolRoleDialog } from './SchoolRoleDialogs'
 import { ChangeRoleModal } from './UserAccountDialogs'
+import { SchoolRoleDetailDialog } from './SchoolRoleDetailDialog'
 
-type Dialog = { kind: 'add' } | { kind: 'change' | 'end'; assignment: RoleAssignmentResponseDto } | { kind: 'global' }
+type Dialog = { kind: 'add' } | { kind: 'change' | 'end' | 'detail'; assignment: RoleAssignmentResponseDto } | { kind: 'global' }
 
 const QUIET = 'text-sm text-[rgb(var(--text-secondary))]'
 
@@ -76,6 +77,9 @@ export function PersonAccess({
                 <span className="text-xs text-[rgb(var(--text-secondary))]">{t('usersAccess.drawer.roles.where', { school, date: since })}</span>
               </span>
               <span className="flex flex-none gap-1.5">
+                <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'detail', assignment: a })} aria-label={t('usersAccess.drawer.roles.detailsAt', { school })}>
+                  {t('usersAccess.drawer.roles.details')}
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'change', assignment: a })} aria-label={t('usersAccess.drawer.roles.changeAt', { school })}>
                   {t('usersAccess.drawer.change')}
                 </Button>
@@ -122,6 +126,9 @@ export function PersonAccess({
       {dialog?.kind === 'global' && <ChangeRoleModal user={person} t={t} onClose={close} />}
       {dialog?.kind === 'add' && <AddSchoolRoleDialog person={person} name={name} held={assignments} schools={schools} t={t} onClose={close} />}
       {dialog?.kind === 'change' && <ChangeSchoolRoleDialog person={person} name={name} assignment={dialog.assignment} schoolName={schoolName} t={t} onClose={close} />}
+      {dialog?.kind === 'detail' && (
+        <SchoolRoleDetailDialog person={person} schoolId={dialog.assignment.schoolId} schoolName={schoolName} t={t} language={language} onClose={close} />
+      )}
       {dialog?.kind === 'end' && <EndSchoolRoleDialog person={person} name={name} assignment={dialog.assignment} schoolName={schoolName} t={t} onClose={close} />}
     </QuickLookBlock>
   )

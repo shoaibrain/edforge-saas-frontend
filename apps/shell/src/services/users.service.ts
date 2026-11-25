@@ -13,12 +13,14 @@ import type {
   AbacSchoolRole,
   AccountStatus,
   RoleAssignmentResponseDto,
+  RoleDefaultsResponseDto,
   SendInvitationResultDto,
   SessionListResponseDto,
   UserInvitationListDto,
   UserRolesResponseDto,
   UserSchoolRolesDto,
   UserTimelinePageDto,
+  UpdateRoleDto,
 } from '@aibrains/shared-types'
 
 // ============================================================================
@@ -462,6 +464,39 @@ export async function changeSchoolRole(
   config?: ExtraConfig
 ): Promise<RoleAssignmentResponseDto> {
   return apiPost<RoleAssignmentResponseDto>(`/users/${userId}/roles/${schoolId}/change`, { newRole }, config)
+}
+
+/** GET /users/:id/roles/:schoolId: the person's role at one school, with where each role comes from. */
+export async function getSchoolRole(userId: string, schoolId: string): Promise<RoleAssignmentResponseDto> {
+  return apiGet<RoleAssignmentResponseDto>(`/users/${userId}/roles/${schoolId}`)
+}
+
+/** PATCH /users/:id/roles/:schoolId: department, end date and permission exceptions (exceptions are tenant-admin only). */
+export async function updateSchoolRole(
+  userId: string,
+  schoolId: string,
+  data: UpdateRoleDto,
+  config?: ExtraConfig
+): Promise<RoleAssignmentResponseDto> {
+  return apiPatch<RoleAssignmentResponseDto, UpdateRoleDto>(`/users/${userId}/roles/${schoolId}`, data, config)
+}
+
+/** One entry of the server's permission registry. */
+export interface PermissionDefinition {
+  resource: string
+  actions: string[]
+  description: string
+  category: string
+}
+
+/** GET /users/:id/roles/permissions/catalog: every resource and its actions. The path needs a user; any signed-in user may read it. */
+export async function getPermissionCatalog(userId: string): Promise<{ permissions: PermissionDefinition[] }> {
+  return apiGet<{ permissions: PermissionDefinition[] }>(`/users/${userId}/roles/permissions/catalog`)
+}
+
+/** GET /roles/defaults: each school role's default permission patterns. */
+export async function getRoleDefaults(): Promise<RoleDefaultsResponseDto> {
+  return apiGet<RoleDefaultsResponseDto>('/roles/defaults')
 }
 
 /** DELETE /users/:id/roles/:schoolId with `{ reason }`: ends every role at the school (404 when none is live). */

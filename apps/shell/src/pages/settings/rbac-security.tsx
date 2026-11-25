@@ -6,12 +6,10 @@
  * are fixed and the matrix / user table scroll inside their own panels rather
  * than growing the page.
  *
- * Scope: this surface only renders what the platform supports today. The
- * permission matrix is READ-ONLY (`ROLE_PERMISSIONS` is a static client-side
- * constant with no mutation endpoint) and the user role is display-only (no
- * per-user role-edit API). Editable matrix, role CRUD, search/filter/export,
- * and inline/bulk role changes are tracked in the "Enterprise RBAC/ABAC
- * backend" epic and intentionally not stubbed in the UI.
+ * The permission matrix is the server's: each school role's default
+ * permissions (`GET /roles/defaults`) read against the permission catalog.
+ * It is read-only, as the defaults are product configuration; a person's
+ * role at one school is edited from the Users & Access drawer.
  */
 import { useState, useMemo, useCallback, Fragment } from 'react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
@@ -25,15 +23,24 @@ import {
   AnimatedProgressBar,
   Button,
   DataTableRowActions,
+  ErrorState,
+  InlineAlert,
+  LoadingState,
   cn,
 } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
-import { ROLE_PERMISSIONS, usePermissionCheck, type Action } from '@edforge/abac'
+import { usePermissionCheck } from '@edforge/abac'
+import { useTranslation } from '@edforge/i18n'
+import { isRefusal } from '@edforge/api-client'
+import type { RoleDefaultsResponseDto } from '@aibrains/shared-types'
 import type { SchoolRole } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
 import { usersService } from '@/services/users.service'
-import type { UserResponseDto } from '@/services/users.service'
+import type { PermissionDefinition, UserResponseDto } from '@/services/users.service'
+import { useRoleMatrix } from '@/hooks/useUsers'
+import { useTenant } from '@/lib/shell-context'
+import { MATRIX_ACTIONS, byCategory, catalogFor, coverage, grants, humanize } from '@/lib/role-matrix'
 import AssignUserModal from '@/components/modals/AssignUserModal'
 import { SettingsPageHeader } from '@/components/settings/SettingsShared'
 
@@ -43,9 +50,6 @@ import { SettingsPageHeader } from '@/components/settings/SettingsShared'
 
 type TabId = 'roles' | 'assignments'
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
-
-/** Action columns mirrored in the matrix (the five CRUD-style primitives). */
-const MATRIX_ACTIONS = ['view', 'create', 'edit', 'delete', 'manage'] as const
 
 interface RoleMeta {
   tier: string
@@ -78,76 +82,40 @@ const ROLE_META: Record<SchoolRole, RoleMeta> = {
   Parent: { tier: 'Parent', description: 'Parent portal with child information', accent: '#9333ea' },
 }
 
-const MATRIX_CATEGORIES: { label: string; resources: string[] }[] = [
-  { label: 'Academics', resources: ['students', 'grades', 'attendance', 'enrollment', 'courses', 'scheduling', 'assessments', 'gradebook', 'calendar'] },
-  { label: 'People', resources: ['staff', 'teachers', 'guardians', 'parents', 'departments'] },
-  { label: 'Finance', resources: ['billing', 'payroll', 'expenses', 'tuition', 'reports:finance'] },
-  { label: 'Settings', resources: ['settings', 'branding', 'edfi', 'integrations'] },
-]
-
-const ALL_RESOURCES = MATRIX_CATEGORIES.flatMap((c) => c.resources)
-
-const RESOURCE_LABELS: Record<string, string> = {
-  'reports:finance': 'Finance Reports',
-  edfi: 'Ed-Fi',
-}
-
-function resourceLabel(r: string): string {
-  return RESOURCE_LABELS[r] ?? r.charAt(0).toUpperCase() + r.slice(1)
-}
+type RoleDefaults = RoleDefaultsResponseDto['roles']
 
 // ============================================================================
-// PERMISSION HELPERS (read-only, derived from ROLE_PERMISSIONS)
+// TAB 1 — ROLES & PERMISSIONS (the server's role defaults read against its catalog)
 // ============================================================================
 
-function isGranted(role: SchoolRole, resource: string, action: string): boolean {
-  const perms = ROLE_PERMISSIONS[role][resource as keyof (typeof ROLE_PERMISSIONS)[SchoolRole]]
-  return Array.isArray(perms) && (perms as readonly Action[]).includes(action as Action)
-}
-
-function grantsForResource(role: SchoolRole, resource: string): number {
-  return MATRIX_ACTIONS.reduce((n, a) => n + (isGranted(role, resource, a) ? 1 : 0), 0)
-}
-
-function fractionFor(role: SchoolRole, resources: string[], action?: string) {
-  const total = action ? resources.length : resources.length * MATRIX_ACTIONS.length
-  let granted = 0
-  for (const r of resources) {
-    if (action) granted += isGranted(role, r, action) ? 1 : 0
-    else granted += grantsForResource(role, r)
-  }
-  return { granted, total }
-}
-
-function roleSummary(role: SchoolRole) {
-  const { granted, total } = fractionFor(role, ALL_RESOURCES)
-  return { granted, total, pct: total ? Math.round((granted / total) * 100) : 0 }
-}
-
-// ============================================================================
-// TAB 1 — ROLES & PERMISSIONS
-// ============================================================================
+const metaFor = (role: string): RoleMeta => ROLE_META[role as SchoolRole] ?? { tier: '', description: '', accent: '#64748b' }
 
 function RoleRail({
+  roles,
+  catalog,
   selected,
   onSelect,
 }: {
-  selected: SchoolRole
-  onSelect: (r: SchoolRole) => void
+  roles: RoleDefaults
+  catalog: PermissionDefinition[]
+  selected: string
+  onSelect: (r: string) => void
 }) {
+  const { t } = useTranslation('settings')
   return (
     <div className="flex w-80 shrink-0 flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))]">
       <div className="shrink-0 border-b border-[rgb(var(--border-primary)/0.4)] px-3 py-3">
         <span className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
-          System Roles
+          {t('rbac.matrix.roles')}
         </span>
       </div>
 
       <div className="flex-1 space-y-1.5 overflow-y-auto p-2 scrollbar-thin">
-        {ROLE_ORDER.map((role) => {
-          const meta = ROLE_META[role]
-          const { granted, pct } = roleSummary(role)
+        {roles.map(({ role, permissions }) => {
+          const meta = metaFor(role)
+          const { granted, pct } = coverage(permissions, catalog)
           const isSelected = role === selected
+          const roleName = t(`usersAccess.schoolRole.${role}`, { defaultValue: role })
           return (
             <button
               key={role}
@@ -171,24 +139,18 @@ function RoleRail({
                   <Shield className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{role}</span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">
-                    {meta.tier}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-xs text-[rgb(var(--text-secondary))]">
-                    {meta.description}
-                  </p>
+                  <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{roleName}</span>
+                  <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">{meta.tier}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-[rgb(var(--text-secondary))]">{meta.description}</p>
                   <div className="mt-2">
                     <AnimatedProgressBar
                       percentage={pct}
                       color={meta.accent}
-                      label={`${role} permission coverage`}
+                      label={t('rbac.matrix.coverageLabel', { role: roleName })}
                       height={4}
                     />
                     <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]">
-                      {granted} perms · {pct}%
+                      {t('rbac.matrix.coverage', { count: granted, pct })}
                     </p>
                   </div>
                 </div>
@@ -201,35 +163,38 @@ function RoleRail({
   )
 }
 
-function PermissionCell({ granted }: { granted: boolean }) {
+function PermissionCell({ granted, label }: { granted: boolean; label: string }) {
   if (granted) {
     return (
-      <span className="mx-auto inline-flex h-6 w-6 items-center justify-center rounded-md bg-[rgb(var(--state-success-bg))]">
+      <span className="mx-auto inline-flex h-6 w-6 items-center justify-center rounded-md bg-[rgb(var(--state-success-bg))]" role="img" aria-label={label}>
         <Check className="h-3.5 w-3.5 text-[rgb(var(--state-success-fg))]" strokeWidth={3} />
       </span>
     )
   }
   // Denial is the quiet default — a subtle hollow outline, not a loud red X.
   return (
-    <span className="mx-auto inline-flex h-6 w-6 items-center justify-center rounded-md border border-[rgb(var(--border-primary)/0.45)]" aria-label="not granted" />
+    <span className="mx-auto inline-flex h-6 w-6 items-center justify-center rounded-md border border-[rgb(var(--border-primary)/0.45)]" role="img" aria-label={label} />
   )
 }
 
-function MatrixPanel({ role }: { role: SchoolRole }) {
+function MatrixPanel({ role, patterns, catalog }: { role: string; patterns: string[]; catalog: PermissionDefinition[] }) {
+  const { t } = useTranslation('settings')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const meta = ROLE_META[role]
+  const meta = metaFor(role)
+  const groups = useMemo(() => byCategory(catalog), [catalog])
+  const resourceName = (r: string) => t(`rbac.resources.${r}`, { defaultValue: humanize(r) })
+  const actionName = (a: string) => t(`rbac.actions.${a}`, { defaultValue: humanize(a) })
 
-  const toggleCategory = (label: string) =>
+  const toggleCategory = (category: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev)
-      if (next.has(label)) next.delete(label)
-      else next.add(label)
+      if (next.has(category)) next.delete(category)
+      else next.add(category)
       return next
     })
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.5)] bg-[rgb(var(--background-secondary))]">
-      {/* Panel header */}
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[rgb(var(--border-primary)/0.4)] p-4">
         <span
           className="flex h-8 w-8 items-center justify-center rounded-lg"
@@ -240,89 +205,90 @@ function MatrixPanel({ role }: { role: SchoolRole }) {
         </span>
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold text-[rgb(var(--text-primary))]">Permission Matrix</h2>
+            <h2 className="font-semibold text-[rgb(var(--text-primary))]">{t('rbac.matrix.title')}</h2>
             <span
               className="rounded-full px-2 py-0.5 text-xs font-medium"
               // allow-presentation-style: per-role accent tint is data-driven (per-role hue)
               style={{ backgroundColor: `${meta.accent}1f`, color: meta.accent }}
             >
-              {role}
+              {t(`usersAccess.schoolRole.${role}`, { defaultValue: role })}
             </span>
           </div>
-          <p className="text-xs text-[rgb(var(--text-tertiary))]">Read-only view of granted access for this role</p>
+          <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('rbac.matrix.description')}</p>
         </div>
       </div>
 
-      {/* Scroll container */}
       <div className="flex-1 overflow-auto scrollbar-thin">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
               <th className="sticky left-0 top-0 z-30 min-w-56 bg-[rgb(var(--background-secondary))] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
-                Resource
+                {t('rbac.matrix.resource')}
               </th>
-              {MATRIX_ACTIONS.map((action) => {
-                const { granted, total } = fractionFor(role, ALL_RESOURCES, action)
-                return (
-                  <th
-                    key={action}
-                    className="sticky top-0 z-20 min-w-20 bg-[rgb(var(--background-secondary))] px-2 py-2.5 text-center"
-                  >
-                    <span className="block text-xs font-semibold capitalize text-[rgb(var(--text-secondary))]">{action}</span>
-                    <span className="block text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
-                      {granted}/{total}
-                    </span>
-                  </th>
-                )
-              })}
+              {MATRIX_ACTIONS.map((action) => (
+                <th key={action} className="sticky top-0 z-20 min-w-20 bg-[rgb(var(--background-secondary))] px-2 py-2.5 text-center text-xs font-semibold text-[rgb(var(--text-secondary))]">
+                  {actionName(action)}
+                </th>
+              ))}
+              <th className="sticky top-0 z-20 min-w-32 bg-[rgb(var(--background-secondary))] px-2 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-secondary))]">
+                {t('rbac.matrix.other')}
+              </th>
             </tr>
           </thead>
           <tbody>
-            {MATRIX_CATEGORIES.map((category) => {
-              const isOpen = !collapsed.has(category.label)
-              const { granted, total } = fractionFor(role, category.resources)
+            {groups.map(({ category, resources }) => {
+              const isOpen = !collapsed.has(category)
               return (
-                <Fragment key={category.label}>
+                <Fragment key={category}>
                   <tr>
                     <td
-                      colSpan={MATRIX_ACTIONS.length + 1}
+                      colSpan={MATRIX_ACTIONS.length + 2}
                       className="sticky left-0 z-10 border-y border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-tertiary))]"
                     >
                       <button
                         type="button"
-                        onClick={() => toggleCategory(category.label)}
+                        onClick={() => toggleCategory(category)}
+                        aria-expanded={isOpen}
                         className="flex w-full items-center gap-2 px-4 py-2 text-left"
                       >
                         <ChevronDown
                           className={cn('h-4 w-4 text-[rgb(var(--text-tertiary))] transition-transform', !isOpen && '-rotate-90')}
                         />
                         <span className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-secondary))]">
-                          {category.label}
-                        </span>
-                        <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
-                          {granted}/{total} granted
+                          {t(`rbac.categories.${category}`, { defaultValue: humanize(category) })}
                         </span>
                       </button>
                     </td>
                   </tr>
                   {isOpen &&
-                    category.resources.map((resource) => (
-                      <tr key={resource} className="border-b border-[rgb(var(--border-primary)/0.2)] hover:bg-[rgb(var(--background-primary)/0.4)]">
-                        <td className="sticky left-0 z-10 bg-[rgb(var(--background-secondary))] px-4 py-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-[rgb(var(--text-primary))]">{resourceLabel(resource)}</span>
-                            <span className="text-xs tabular-nums text-[rgb(var(--text-tertiary))]">
-                              {grantsForResource(role, resource)}/{MATRIX_ACTIONS.length}
-                            </span>
-                          </div>
-                        </td>
-                        {MATRIX_ACTIONS.map((action) => (
-                          <td key={action} className="px-2 py-2.5 text-center">
-                            <PermissionCell granted={isGranted(role, resource, action)} />
+                    resources.map(({ resource, actions, description }) => {
+                      const others = actions.filter((a) => !(MATRIX_ACTIONS as readonly string[]).includes(a) && grants(patterns, resource, a))
+                      return (
+                        <tr key={resource} className="border-b border-[rgb(var(--border-primary)/0.2)] hover:bg-[rgb(var(--background-primary)/0.4)]">
+                          <td className="sticky left-0 z-10 bg-[rgb(var(--background-secondary))] px-4 py-2.5" title={description}>
+                            <span className="font-medium text-[rgb(var(--text-primary))]">{resourceName(resource)}</span>
                           </td>
-                        ))}
-                      </tr>
-                    ))}
+                          {MATRIX_ACTIONS.map((action) => (
+                            <td key={action} className="px-2 py-2.5 text-center">
+                              {actions.includes(action) ? (
+                                <PermissionCell
+                                  granted={grants(patterns, resource, action)}
+                                  label={t(grants(patterns, resource, action) ? 'rbac.matrix.granted' : 'rbac.matrix.notGranted', {
+                                    resource: resourceName(resource),
+                                    action: actionName(action),
+                                  })}
+                                />
+                              ) : (
+                                <span className="text-[rgb(var(--text-tertiary))]" aria-hidden="true">·</span>
+                              )}
+                            </td>
+                          ))}
+                          <td className="px-2 py-2.5 text-xs text-[rgb(var(--text-secondary))]">
+                            {others.map(actionName).join(', ')}
+                          </td>
+                        </tr>
+                      )
+                    })}
                 </Fragment>
               )
             })}
@@ -334,11 +300,38 @@ function MatrixPanel({ role }: { role: SchoolRole }) {
 }
 
 function RolesTab() {
-  const [selected, setSelected] = useState<SchoolRole>('Principal')
+  const { t } = useTranslation('settings')
+  const user = useAuthStore((s) => s.user)
+  const { archetype } = useTenant()
+  const { defaults, catalog } = useRoleMatrix(user?.id)
+  const [selected, setSelected] = useState<string>('Principal')
+
+  const failed = defaults.error ?? catalog.error
+  if (failed) {
+    return isRefusal(failed) ? (
+      <InlineAlert variant="info">{t('rbac.matrix.refused')}</InlineAlert>
+    ) : (
+      <ErrorState
+        title={t('rbac.matrix.loadFailed')}
+        action={<Button variant="outline" size="sm" onClick={() => { void defaults.refetch(); void catalog.refetch() }}>{t('common.retry')}</Button>}
+      />
+    )
+  }
+  if (!defaults.data || !catalog.data) return <LoadingState label={t('rbac.matrix.loading')} />
+
+  const rank = (role: string) => {
+    const i = ROLE_ORDER.indexOf(role as SchoolRole)
+    return i === -1 ? ROLE_ORDER.length : i
+  }
+  const roles = [...defaults.data.roles].sort((a, b) => rank(a.role) - rank(b.role))
+  const permissions = catalogFor(catalog.data.permissions, archetype)
+  const current = roles.find((r) => r.role === selected) ?? roles[0]
+  if (!current) return null
+
   return (
     <div className="flex h-full min-h-0 gap-4">
-      <RoleRail selected={selected} onSelect={setSelected} />
-      <MatrixPanel role={selected} />
+      <RoleRail roles={roles} catalog={permissions} selected={current.role} onSelect={setSelected} />
+      <MatrixPanel role={current.role} patterns={current.permissions} catalog={permissions} />
     </div>
   )
 }

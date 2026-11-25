@@ -1500,7 +1500,75 @@
   },
   "rbac": {
     "title": "सुरक्षा नीतिहरू",
-    "description": "भूमिका र अनुमतिहरू व्यवस्थापन गर्नुहोस्"
+    "description": "भूमिका र अनुमतिहरू व्यवस्थापन गर्नुहोस्",
+    "matrix": {
+      "roles": "विद्यालय भूमिकाहरू",
+      "title": "अनुमति तालिका",
+      "description": "सर्भरले तोकेअनुसार हरेक भूमिकाले पूर्वनिर्धारित रूपमा गर्न सक्ने काम। हेर्न मात्र।",
+      "resource": "स्रोत",
+      "other": "अन्य",
+      "granted": "{{resource}} {{action}}: अनुमति छ",
+      "notGranted": "{{resource}} {{action}}: अनुमति छैन",
+      "coverage": "{{count}} अनुमति · {{pct}}%",
+      "coverage_other": "{{count}} अनुमति · {{pct}}%",
+      "coverageLabel": "{{role}} को अनुमति दायरा",
+      "loading": "भूमिका तालिका लोड हुँदैछ…",
+      "loadFailed": "भूमिका तालिका लोड गर्न सकिएन।",
+      "refused": "तपाईंको भूमिकाले भूमिका तालिका हेर्न मिल्दैन।"
+    },
+    "resources": {
+      "students": "विद्यार्थी",
+      "teachers": "शिक्षक",
+      "staff": "कर्मचारी",
+      "grades": "अङ्क",
+      "attendance": "हाजिरी",
+      "enrollment": "भर्ना",
+      "courses": "विषयहरू",
+      "scheduling": "तालिका",
+      "reports": "प्रतिवेदन",
+      "settings": "सेटिङ",
+      "branding": "ब्रान्डिङ",
+      "pdf-templates": "कागजात ढाँचा",
+      "billing": "बिलिङ",
+      "payroll": "तलब",
+      "expenses": "खर्च",
+      "special-programs": "विशेष कार्यक्रम",
+      "health-records": "स्वास्थ्य अभिलेख",
+      "student-portal": "विद्यार्थी पोर्टल",
+      "parent-portal": "अभिभावक पोर्टल",
+      "iemis": "IEMIS",
+      "education-organizations": "विद्यालय र समूह",
+      "gradelevels": "कक्षाहरू",
+      "staff-assignments": "कर्मचारी जिम्मेवारी",
+      "employment-history": "रोजगारी इतिहास"
+    },
+    "categories": {
+      "academic": "शैक्षिक",
+      "student-management": "विद्यार्थी",
+      "staff-management": "कर्मचारी",
+      "finance": "वित्त",
+      "health": "स्वास्थ्य",
+      "scheduling": "तालिका",
+      "portal": "पोर्टल",
+      "administration": "प्रशासन",
+      "organization": "संस्था"
+    },
+    "actions": {
+      "view": "हेर्ने",
+      "create": "बनाउने",
+      "edit": "सम्पादन",
+      "delete": "हटाउने",
+      "manage": "व्यवस्थापन",
+      "export": "निर्यात",
+      "approve": "स्वीकृति",
+      "send": "पठाउने",
+      "configure": "मिलाउने",
+      "school": "विद्यालय सेटिङ",
+      "import": "आयात",
+      "verify-code": "कोड जाँच",
+      "view-audit": "अडिट हेर्ने",
+      "manage-templates": "ढाँचा व्यवस्थापन"
+    }
   },
   "usersAccess": {
     "title": "प्रयोगकर्ता र पहुँच",
@@ -1770,7 +1838,9 @@
         "reason": "कारण",
         "reasonHelp": "पहुँच समयरेखामा राखिन्छ।",
         "endSubmit": "भूमिका अन्त्य गर्नुहोस्",
-        "ended": "{{school}} मा {{name}} का भूमिकाहरू अन्त्य भए।"
+        "ended": "{{school}} मा {{name}} का भूमिकाहरू अन्त्य भए।",
+        "details": "विवरण",
+        "detailsAt": "{{school}} मा भूमिका विवरण"
       },
       "invite": {
         "title": "निमन्त्रणाहरू",
@@ -1860,6 +1930,39 @@
       "refusal": {
         "roleGone": "त्यो भूमिका पहिले नै अन्त्य भइसकेको थियो। उहाँका भूमिकाहरू अब अद्यावधिक छन्।",
         "roleReadForbidden": "तपाईं यो व्यक्तिका विद्यालय भूमिकाहरू हेर्न सक्नुहुन्न।"
+      },
+      "roleDetail": {
+        "title": "{{school}} मा भूमिका",
+        "roles": "यहाँका भूमिकाहरू",
+        "since": "{{date}} देखि",
+        "source": {
+          "admin": "प्रशासकले थपेको",
+          "staff": "कर्मचारी अभिलेखबाट",
+          "guardian": "अभिभावक सम्बन्धबाट",
+          "student": "विद्यार्थी अभिलेखबाट",
+          "legacy": "भूमिका स्रोत अघिदेखि"
+        },
+        "department": "विभाग",
+        "noDepartment": "विभाग छैन",
+        "endsOn": "पहुँच सकिने दिन",
+        "noEnd": "अन्त्य मिति छैन",
+        "exceptions": "अनुमति अपवादहरू",
+        "noExceptions": "अपवाद छैन: भूमिकाका पूर्वनिर्धारित अनुमति लागू हुन्छन्।",
+        "allow": "अनुमति छ: {{resource}} {{action}}",
+        "deny": "अनुमति छैन: {{resource}} {{action}}",
+        "removeException": "{{exception}} हटाउनुहोस्",
+        "resource": "स्रोत",
+        "action": "कार्य",
+        "effect": "अनुमति वा निषेध",
+        "effectAllow": "अनुमति",
+        "effectDeny": "निषेध",
+        "pickResource": "स्रोत छान्नुहोस्",
+        "pickAction": "कार्य छान्नुहोस्",
+        "addException": "थप्नुहोस्",
+        "exceptionsAdminOnly": "टेनेन्ट प्रशासकले मात्र अपवाद बदल्न सक्छन्।",
+        "save": "सेभ गर्नुहोस्",
+        "saved": "भूमिका विवरण सेभ गरियो।",
+        "refused": "टेनेन्ट प्रशासक वा यो विद्यालयका प्रधानाध्यापकले मात्र यी विवरण बदल्न सक्छन्।"
       }
     }
   },
