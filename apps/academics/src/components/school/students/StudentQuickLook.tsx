@@ -4,7 +4,8 @@
  * one-line re-admission or duplicate note with a merge preview, the family
  * (primary guardian with call and message, the other guardians as stacked
  * avatars linking to the profile's Family tab, linked siblings) and this year.
- * A student who left can be re-enrolled from here.
+ * A student who left can be re-enrolled from here; one still here can be
+ * moved to another school of the account or marked a no-show.
  * Esc closes it and returns focus to the row.
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
@@ -74,6 +75,7 @@ export function StudentQuickLook({
   onGiveLogin,
   onTestRecord,
   onReEnroll,
+  onMove,
   onClose,
 }: {
   student: StudentResponseDto
@@ -94,6 +96,8 @@ export function StudentQuickLook({
   onTestRecord?: (student: StudentWave1) => void
   /** Opens the re-enroll dialog; given only for a student who left. */
   onReEnroll?: () => void
+  /** Moves the student to another school of the account, or marks them a no-show; given only to a role that can edit enrollments. */
+  onMove?: (kind: 'transfer' | 'no_show') => void
   onClose: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -265,7 +269,7 @@ export function StudentQuickLook({
           </button>
         )}
         <span className="flex-1" />
-        {((group !== 'left' && (canEdit || giveLogin)) || testRecord) && (
+        {((group !== 'left' && (canEdit || giveLogin || onMove)) || testRecord) && (
           <Menu as="div" className="relative">
             <MenuButton aria-label={t('school.students.ql.more', { name })} className={ICON_BUTTON}>
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -296,6 +300,17 @@ export function StudentQuickLook({
                     )}
                   >
                     {t(`school.students.action.${a}`)}
+                  </button>
+                </MenuItem>
+              ))}
+              {group !== 'left' && onMove && (['transfer', 'no_show'] as const).map((kind) => (
+                <MenuItem key={kind}>
+                  <button
+                    type="button"
+                    onClick={() => onMove(kind)}
+                    className="flex h-9 items-center rounded-lg px-2.5 text-left text-sm text-[rgb(var(--text-primary))] data-[focus]:bg-[rgb(var(--background-tertiary))]"
+                  >
+                    {t(`school.students.move.action.${kind}`)}
                   </button>
                 </MenuItem>
               ))}

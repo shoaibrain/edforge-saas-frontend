@@ -34,6 +34,7 @@ import {
   type BulkAttendanceResponse,
   type DailyAttendanceSummary,
   type StudentAttendanceSummary,
+  type AttendanceRange,
   type AttendanceStatus,
   type CalendarDateInfo,
   type AttendanceAlert,
@@ -58,8 +59,8 @@ export const attendanceKeys = {
   studentHistory: (studentId: string, params?: { startDate?: string; endDate?: string }) =>
     [...attendanceKeys.studentHistories(), studentId, params] as const,
   studentSummaries: () => [...attendanceKeys.all, 'student-summary'] as const,
-  studentSummary: (studentId: string) =>
-    [...attendanceKeys.studentSummaries(), studentId] as const,
+  studentSummary: (studentId: string, range?: AttendanceRange) =>
+    [...attendanceKeys.studentSummaries(), studentId, range] as const,
   trend: (schoolId: string, startDate: string, endDate: string) =>
     [...attendanceKeys.all, 'trend', schoolId, startDate, endDate] as const,
   alerts: (schoolId: string) =>
@@ -173,7 +174,9 @@ export function useStudentAttendance({
 interface UseStudentAttendanceSummaryOptions {
   studentId: string
   schoolId?: string
+  range?: AttendanceRange
   enabled?: boolean
+  retry?: boolean
 }
 
 /**
@@ -182,13 +185,16 @@ interface UseStudentAttendanceSummaryOptions {
 export function useStudentAttendanceSummary({
   studentId,
   schoolId,
+  range,
   enabled = true,
+  retry,
 }: UseStudentAttendanceSummaryOptions) {
   return useQuery<StudentAttendanceSummary, Error>({
-    queryKey: attendanceKeys.studentSummary(studentId),
-    queryFn: () => getStudentAttendanceSummary(studentId, schoolId),
+    queryKey: attendanceKeys.studentSummary(studentId, range),
+    queryFn: () => getStudentAttendanceSummary(studentId, schoolId, range),
     enabled: enabled && !!studentId,
     staleTime: 2 * 60 * 1000,
+    ...(retry !== undefined && { retry }),
   })
 }
 

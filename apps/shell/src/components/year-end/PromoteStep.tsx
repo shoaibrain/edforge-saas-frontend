@@ -8,29 +8,26 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { CheckCircle2 } from 'lucide-react'
+import { formatSchoolDateRange } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, PreviewApply, Select, cn, type PreviewLine } from '@edforge/ui'
 import { commitPromotion, evaluatePromotion, type CommitDecision, type CommitResponse, type EvaluationResponse } from './year-end.service'
 import {
   commitFailure,
   gradeLabel,
+  hasNoResults,
   nextGrade,
   reasonLines,
   startingDecision,
+  targetYears,
   yearEndRefusal,
   type CommitFailureView,
   type Translate,
   type YearEndDecision,
+  type YearOption,
 } from './year-end'
 
-export interface YearOption {
-  id: string
-  name: string
-  status: string
-  endDate?: string
-}
-
-interface GradeOutcome {
+export interface GradeOutcome {
   committed: number
   failures: CommitFailureView[]
   /** The decisions that were refused, kept to send again. */
@@ -42,17 +39,23 @@ export interface PromoteStepProps {
   fromYear: YearOption
   years: readonly YearOption[]
   grades: readonly string[]
+  calendarSystem: string
   canCommit: boolean
   targetYearId: string | null
   onTargetYear: (yearId: string) => void
+  outcomes: Record<string, GradeOutcome>
+  onOutcome: (grade: string, outcome: GradeOutcome) => void
 }
 
-export function PromoteStep({ schoolId, fromYear, years, grades, canCommit, targetYearId, onTargetYear }: PromoteStepProps) {
-  const { t } = useTranslation('settings')
-  const targets = years.filter((y) => y.id !== fromYear.id && y.status !== 'completed')
+export function PromoteStep({ schoolId, fromYear, years, grades, calendarSystem, canCommit, targetYearId, onTargetYear, outcomes, onOutcome }: PromoteStepProps) {
+  const { t, i18n } = useTranslation('settings')
+  const { targets, widened } = targetYears(fromYear, years)
   const target = targets.find((y) => y.id === targetYearId) ?? null
   const [grade, setGrade] = useState<string | null>(grades[0] ?? null)
-  const [outcomes, setOutcomes] = useState<Record<string, GradeOutcome>>({})
+  const yearLabel = (y: YearOption) => {
+    const dates = formatSchoolDateRange(y.startDate, y.endDate, 'medium', { calendar: calendarSystem, language: i18n.language })
+    return y.startDate && y.endDate ? `${y.name} · ${dates}` : y.name
+  }
 
   if (targets.length === 0) {
     return <InlineAlert variant="warning">{t('yearEnd.promote.noTarget')}</InlineAlert>
@@ -67,8 +70,9 @@ export function PromoteStep({ schoolId, fromYear, years, grades, canCommit, targ
         value={targetYearId}
         onChange={(v) => v && onTargetYear(v)}
         placeholder={t('yearEnd.promote.targetPlaceholder')}
-        options={targets.map((y) => ({ value: y.id, label: y.name }))}
+        options={targets.map((y) => ({ value: y.id, label: yearLabel(y) }))}
       />
+      {widened && <InlineAlert variant="warning">{t('yearEnd.promote.targetOverlap', { year: fromYear.name })}</InlineAlert>}
 
       {target && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[10rem_minmax(0,1fr)]">
@@ -102,7 +106,7 @@ export function PromoteStep({ schoolId, fromYear, years, grades, canCommit, targ
               next={nextGrade(grades, grade)}
               canCommit={canCommit}
               outcome={outcomes[grade]}
-              onOutcome={(o) => setOutcomes((prev) => ({ ...prev, [grade]: o }))}
+              onOutcome={(o) => onOutcome(grade, o)}
               t={t}
             />
           )}
@@ -135,7 +139,7 @@ function GradePromotion({ schoolId, fromYear, target, grade, next, canCommit, ou
   const name = gradeLabel(grade, t)
   const nextName = next ? gradeLabel(next, t) : null
   const results = useMemo(() => evaluation.data?.results ?? [], [evaluation.data])
-  const decisionOf = (enrollmentId: string, suggested: YearEndDecision) => changes[enrollmentId] ?? suggested
+  const decisionOf = (enrollmentId: string, suggested: YearEndDecision | null) => changes[enrollmentId] ?? suggested
   const studentName = useMemo(() => namesOf(evaluation.data), [evaluation.data])
 
   const commit = useMutation({
@@ -180,19 +184,29 @@ function GradePromotion({ schoolId, fromYear, target, grade, next, canCommit, ou
   }
 
   const counts = { promoted: 0, retained: 0, graduated: 0 }
-  for (const r of results) counts[decisionOf(r.enrollmentId, startingDecision(r, !!next))] += 1
+  let undecided = 0
+  for (const r of results) {
+    const decision = decisionOf(r.enrollmentId, startingDecision(r, !!next))
+    if (decision) counts[decision] += 1
+    else undecided += 1
+  }
+  const noResults = results.filter(hasNoResults)
+  const mostlyNoResults = noResults.length > 0 && noResults.length * 2 >= results.length
+  const decideNoResults = (decision: YearEndDecision) =>
+    setChanges((prev) => ({ ...prev, ...Object.fromEntries(noResults.map((r) => [r.enrollmentId, decision])) }))
   const lines: PreviewLine[] = []
   if (counts.promoted > 0) lines.push({ id: 'promoted', tone: 'teal', label: t('yearEnd.promote.linePromoted', { count: counts.promoted, grade: nextName, year: target.name }) })
   if (counts.retained > 0) lines.push({ id: 'retained', tone: 'gold', label: t('yearEnd.promote.lineRetained', { count: counts.retained, grade: name, year: target.name }) })
   if (counts.graduated > 0) lines.push({ id: 'graduated', tone: 'red', label: t('yearEnd.promote.lineGraduated', { count: counts.graduated }) })
+  if (undecided > 0) lines.push({ id: 'undecided', tone: 'muted', label: t('yearEnd.promote.lineUndecided', { count: undecided }) })
   const ended = evaluation.data?.endedEnrollments ?? []
 
   const apply = () => {
-    const decisions = results.map((r): CommitDecision => {
+    const decisions = results.flatMap((r): CommitDecision[] => {
       const decision = decisionOf(r.enrollmentId, startingDecision(r, !!next))
-      return { enrollmentId: r.enrollmentId, decision, ...(decision === 'promoted' && next && { targetGradeLevel: next }) }
+      return decision ? [{ enrollmentId: r.enrollmentId, decision, ...(decision === 'promoted' && next && { targetGradeLevel: next }) }] : []
     })
-    commit.mutate(decisions)
+    if (decisions.length === results.length) commit.mutate(decisions)
   }
 
   const options = [
@@ -203,6 +217,25 @@ function GradePromotion({ schoolId, fromYear, target, grade, next, canCommit, ou
 
   return (
     <section aria-label={name} className="flex min-w-0 flex-col gap-4">
+      {mostlyNoResults && (
+        <InlineAlert variant="warning" title={t('yearEnd.promote.noResultsTitle', { count: noResults.length, grade: name })}>
+          <span className="flex flex-col gap-2">
+            {t('yearEnd.promote.noResultsBody')}
+            {canCommit && (
+              <span className="flex flex-wrap gap-2">
+                {nextName && (
+                  <Button variant="outline" size="sm" onClick={() => decideNoResults('promoted')}>
+                    {t('yearEnd.promote.noResultsAll', { decision: t('yearEnd.promote.decision.promoted', { grade: nextName }) })}
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={() => decideNoResults('retained')}>
+                  {t('yearEnd.promote.noResultsAll', { decision: t('yearEnd.promote.decision.retained', { grade: name }) })}
+                </Button>
+              </span>
+            )}
+          </span>
+        </InlineAlert>
+      )}
       {evaluation.isSuccess && results.length > 0 && (
         <table className="w-full text-sm">
           <thead>
@@ -222,12 +255,13 @@ function GradePromotion({ schoolId, fromYear, target, grade, next, canCommit, ou
                   <td className="py-2 pr-3 font-medium text-[rgb(var(--text-primary))]">{who}</td>
                   <td className="py-2 pr-3 text-[rgb(var(--text-secondary))]">
                     {reasonLines(r, t).map((line) => <span key={line} className="block">{line}</span>)}
-                    {decision !== suggested && <span className="block text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{t('yearEnd.promote.changed')}</span>}
+                    {suggested && decision !== suggested && <span className="block text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{t('yearEnd.promote.changed')}</span>}
                   </td>
                   <td className="py-2">
                     <Select
                       aria-label={t('yearEnd.promote.decisionFor', { name: who })}
                       value={decision}
+                      placeholder={t('yearEnd.promote.choose')}
                       onChange={(v) => v && setChanges((prev) => ({ ...prev, [r.enrollmentId]: v as YearEndDecision }))}
                       options={options}
                       disabled={!canCommit}
@@ -263,7 +297,7 @@ function GradePromotion({ schoolId, fromYear, target, grade, next, canCommit, ou
         warnings={results.length > 0 ? [t('yearEnd.promote.finalWarning')] : []}
         refusal={refusal ? <InlineAlert variant="danger">{refusal}</InlineAlert> : undefined}
         confirm={canCommit && results.length > 0 ? { label: t('yearEnd.promote.confirm') } : undefined}
-        primary={canCommit && results.length > 0 ? { label: t('yearEnd.promote.apply', { grade: name }), onClick: apply, busy: commit.isPending } : undefined}
+        primary={canCommit && results.length > 0 ? { label: t('yearEnd.promote.apply', { grade: name }), onClick: apply, busy: commit.isPending, disabled: undecided > 0 } : undefined}
       />
       {!canCommit && results.length > 0 && <InlineAlert variant="info">{t('yearEnd.promote.roleRead')}</InlineAlert>}
     </section>

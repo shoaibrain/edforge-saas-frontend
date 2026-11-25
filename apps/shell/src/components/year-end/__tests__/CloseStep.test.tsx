@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CloseStep } from '../CloseStep'
@@ -29,10 +29,10 @@ vi.mock('@/services/tenant.service', () => ({ tenantService: { setCurrentAcademi
 const envelope = (status: number, message: string) =>
   Object.assign(new Error(message), { response: { status, data: { statusCode: status, errorCode: 'ERR', message } } })
 
-const wrap = (canClose = true) =>
+const wrap = (canClose = true, { year = FROM, unpromoted = [] as string[] | null } = {}) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CloseStep schoolId={SCHOOL} year={FROM} years={[FROM, NEXT]} calendarSystem="gregorian" canClose={canClose} nextYearId={NEXT.id} />
+      <CloseStep schoolId={SCHOOL} year={year} years={[year, NEXT]} calendarSystem="gregorian" canClose={canClose} nextYearId={NEXT.id} unpromotedGrades={unpromoted} />
     </QueryClientProvider>,
   )
 
@@ -85,6 +85,41 @@ describe('CloseStep', () => {
     wrap()
     await closeYear()
     expect(await screen.findByText(/must be in 'active' or 'completed' status/)).toBeInTheDocument()
+  })
+
+  it("defaults the last day to the year's end even when that is still ahead", async () => {
+    apiPost.mockResolvedValue({ closed: 1, alreadyClosed: 0, errors: 0 })
+    wrap(true, { year: { ...FROM, endDate: '2099-03-31' } })
+    expect(screen.queryByText(/Students finish the year early/)).not.toBeInTheDocument()
+    await closeYear()
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(expect.any(String), { lastDayOfSchool: '2099-03-31' }))
+  })
+
+  it("warns when the chosen last day is before the year's end", () => {
+    const { container } = wrap()
+    fireEvent.change(container.querySelector('input[type="date"]')!, { target: { value: '2026-02-15' } })
+    expect(screen.getByText(/is before 2083 ends on .*Students finish the year early\./)).toBeInTheDocument()
+  })
+
+  it('lists the grades not promoted yet and asks for an extra confirm before closing', async () => {
+    apiPost.mockResolvedValue({ closed: 1, alreadyClosed: 0, errors: 0 })
+    wrap(true, { unpromoted: ['Grade 5', 'Grade 6'] })
+    expect(screen.getByText('2 grades not promoted yet')).toBeInTheDocument()
+    expect(screen.getByText(/^Grade 5, Grade 6\. A closed enrollment can't be promoted/)).toBeInTheDocument()
+    expect(screen.queryByText('Every grade is promoted.')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: "I understand this can't be undone." }))
+    const apply = screen.getByRole('button', { name: 'Close 2083' })
+    expect(apply).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Close anyway. These students get no promotion decision.' }))
+    expect(apply).toBeEnabled()
+    await userEvent.click(apply)
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+  })
+
+  it('says every grade is promoted when none is left', () => {
+    wrap()
+    expect(screen.getByText('Every grade is promoted.')).toBeInTheDocument()
+    expect(screen.queryByText(/not promoted yet/)).not.toBeInTheDocument()
   })
 
   it('tells a role without enrollment edits that it cannot close', () => {

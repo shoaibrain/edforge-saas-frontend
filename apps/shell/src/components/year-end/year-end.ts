@@ -2,6 +2,14 @@ import { ORDERED_GRADES, getGradeLevelLabel, type PromotionDecision } from '@aib
 import { readApiError } from '@edforge/api-client/errors'
 import type { EvaluationResult } from './year-end.service'
 
+export interface YearOption {
+  id: string
+  name: string
+  status: string
+  startDate?: string
+  endDate?: string
+}
+
 export type Translate = (key: string, values?: Record<string, unknown>) => string
 
 /** The decisions staff choose between at year end. */
@@ -16,6 +24,21 @@ export function orderGrades(grades: readonly string[]): string[] {
   return [...new Set(grades)].sort((a, b) => rank(a) - rank(b))
 }
 
+/**
+ * The years students can move up into, by start date: those starting after
+ * the closed year ends, else after it starts (`widened`), as the dates allow.
+ */
+export function targetYears(fromYear: YearOption, years: readonly YearOption[]): { targets: YearOption[]; widened: boolean } {
+  const open = years.filter((y) => y.id !== fromYear.id && y.status !== 'completed')
+  const startsAfter = (date: string | undefined) => (date ? open.filter((y) => !!y.startDate && y.startDate > date) : [])
+  const byStart = (list: YearOption[]) => [...list].sort((a, b) => (a.startDate ?? '').localeCompare(b.startDate ?? ''))
+  const afterEnd = startsAfter(fromYear.endDate)
+  if (afterEnd.length > 0) return { targets: byStart(afterEnd), widened: false }
+  const afterStart = startsAfter(fromYear.startDate)
+  if (afterStart.length > 0) return { targets: byStart(afterStart), widened: true }
+  return { targets: fromYear.endDate || fromYear.startDate ? [] : byStart(open), widened: false }
+}
+
 /** The grade after this one at this school; none for the top grade. */
 export function nextGrade(grades: readonly string[], grade: string): string | null {
   const i = grades.indexOf(grade)
@@ -26,29 +49,45 @@ export function gradeLabel(code: string, t: Translate): string {
   return /^\d+$/.test(code) ? t('yearEnd.grade', { grade: String(Number(code)) }) : getGradeLevelLabel(code)
 }
 
-/** The suggestion as a decision staff can apply: the top grade graduates, a conditional pass moves up. */
-export function startingDecision(result: EvaluationResult, hasNext: boolean): YearEndDecision {
+/**
+ * The suggestion as a decision staff can apply: the top grade graduates, a
+ * conditional pass moves up. A student with no results yet has none: the
+ * server suggests Repeat only because there is nothing to judge, so staff choose.
+ */
+export function startingDecision(result: EvaluationResult, hasNext: boolean): YearEndDecision | null {
+  if (hasNoResults(result)) return null
   if (result.suggestedDecision === 'retained') return 'retained'
   if (result.suggestedDecision === 'graduated' || !hasNext) return 'graduated'
   return 'promoted'
 }
 
+export function hasNoResults(result: EvaluationResult): boolean {
+  return result.retainedReasons.includes('no_terminal_card')
+}
+
+// The attendance summary reads 0% when nothing was recorded, so 0 is shown as no attendance.
+function attendanceRecorded(pct: number | null): pct is number {
+  return pct !== null && pct > 0
+}
+
 /** Why the evaluator suggests what it does, one line per reason. */
 export function reasonLines(result: EvaluationResult, t: Translate): string[] {
-  const { details } = result
+  const pct = result.details.attendancePct
+  const recorded = attendanceRecorded(pct)
   if (result.retainedReasons.length === 0) {
-    return [
-      details.attendancePct === null
-        ? t('yearEnd.promote.reason.passedNoAttendance')
-        : t('yearEnd.promote.reason.passed', { pct: Math.round(details.attendancePct) }),
-    ]
+    return [recorded ? t('yearEnd.promote.reason.passed', { pct: Math.round(pct) }) : t('yearEnd.promote.reason.passedNoAttendance')]
   }
-  return result.retainedReasons.map((reason) => {
+  if (hasNoResults(result)) {
+    return [t('yearEnd.promote.reason.noResult'), recorded ? t('yearEnd.promote.reason.attendanceOnly', { pct: Math.round(pct) }) : t('yearEnd.promote.reason.noAttendance')]
+  }
+  const lines = result.retainedReasons.map((reason) => {
     switch (reason) {
       case 'subject_failure':
-        return t('yearEnd.promote.reason.subjects', { count: details.overallFailedSubjects, pass: details.passingThresholdPct })
+        return t('yearEnd.promote.reason.subjects', { count: result.details.overallFailedSubjects, pass: result.details.passingThresholdPct })
       case 'attendance_failure':
-        return t('yearEnd.promote.reason.attendance', { pct: Math.round(details.attendancePct ?? 0), min: details.minAttendancePct })
+        return recorded
+          ? t('yearEnd.promote.reason.attendance', { pct: Math.round(pct), min: result.details.minAttendancePct })
+          : t('yearEnd.promote.reason.noAttendance')
       case 'subjects_required_missing':
         return t('yearEnd.promote.reason.required')
       case 'no_terminal_card':
@@ -57,6 +96,7 @@ export function reasonLines(result: EvaluationResult, t: Translate): string[] {
         return t('yearEnd.promote.reason.noAttendance')
     }
   })
+  return [...new Set(lines)]
 }
 
 export interface CommitFailureView {

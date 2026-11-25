@@ -5,12 +5,13 @@
  * - Avatar picture (/avatar/v1/…) with rounded-xl shape and status indicator dot
  * - Name, metadata row with dot dividers, the status in the roster's words,
  *   and whether the student has a login
- * - Three-dot dropdown for Edit, enrollment, Give login and, for a student
- *   who left, Re-enroll (no standalone buttons)
+ * - Three-dot dropdown for Edit, enrollment, Give login, Move to another
+ *   school and No-show and, for a student who left, Re-enroll (no standalone
+ *   buttons)
  */
 
 import { useState } from 'react'
-import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw } from 'lucide-react'
+import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw, School, UserX } from 'lucide-react'
 import { Button, Avatar, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { avatarUrl } from '@edforge/ui/avatar'
@@ -30,6 +31,8 @@ export interface ProfileHeaderProps {
   onGiveLogin?: () => void
   /** Offered only to editors of a student who left. */
   onReEnroll?: () => void
+  /** Offered only to enrollment editors of a student still at the school. */
+  onMove?: (kind: 'transfer' | 'no_show') => void
   canEdit?: boolean
 }
 
@@ -53,12 +56,14 @@ function ActionsDropdown({
   onEnroll,
   onGiveLogin,
   onReEnroll,
+  onMove,
   canEdit,
 }: {
   onEdit?: () => void
   onEnroll?: () => void
   onGiveLogin?: () => void
   onReEnroll?: () => void
+  onMove?: (kind: 'transfer' | 'no_show') => void
   canEdit?: boolean
 }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -120,6 +125,17 @@ function ActionsDropdown({
                 {t('school.students.reEnroll.action')}
               </button>
             )}
+            {onMove && (['transfer', 'no_show'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => { setIsOpen(false); onMove(kind) }}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] transition-colors"
+              >
+                {kind === 'transfer' ? <School className="w-4 h-4" /> : <UserX className="w-4 h-4" />}
+                {t(`school.students.move.action.${kind}`)}
+              </button>
+            ))}
           </div>
         </>
       )}
@@ -148,6 +164,7 @@ export function ProfileHeader({
   onEnroll,
   onGiveLogin,
   onReEnroll,
+  onMove,
   canEdit = true,
 }: ProfileHeaderProps) {
   const { t } = useTranslation('academics')
@@ -197,7 +214,7 @@ export function ProfileHeader({
 
       {/* Actions dropdown */}
       <div className="flex-shrink-0 self-start">
-        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} onReEnroll={onReEnroll} canEdit={canEdit} />
+        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} onReEnroll={onReEnroll} onMove={onMove} canEdit={canEdit} />
       </div>
     </div>
   )

@@ -59,6 +59,7 @@ import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
 import { GiveLoginDialog } from '../../students/GiveLoginDialog'
 import { TestRecordDialog } from './TestRecordDialog'
 import { ReEnrollStudentDialog } from './ReEnrollDialog'
+import { NoShowDialog, TransferSchoolDialog, movingStudent, type MovingStudent } from './MoveStudentDialogs'
 import { StudentStatusBadge } from './StudentStatusBadge'
 import { defaultKeep } from '../../../lib/school/merge'
 import { ICON_BUTTON } from '../classrooms/styles'
@@ -106,9 +107,11 @@ export function StudentsTab() {
   const [givingLogin, setGivingLogin] = useState<StudentResponseDto | null>(null)
   const [testRecord, setTestRecord] = useState<StudentWave1 | null>(null)
   const [reEnrolling, setReEnrolling] = useState<StudentResponseDto | null>(null)
+  const [moving, setMoving] = useState<{ kind: 'transfer' | 'no_show'; student: MovingStudent } | null>(null)
   const testRecordsOn = useAcadFlag('acadTestRecords')
   const phoneMatches = useStudentSearchIds(schoolId, settledQuery)
   const perms = useResourcePermissions('students')
+  const enrollmentPerms = useResourcePermissions('enrollment')
   const schedPerms = useResourcePermissions('scheduling')
   const enabledGrades = useSchoolEnabledGradeOptions(schoolId)
   const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem ?? 'gregorian'
@@ -490,6 +493,7 @@ export function StudentsTab() {
               onGiveLogin={perms.edit ? (person) => setGivingLogin(person) : undefined}
               onTestRecord={testRecordsOn && perms.delete ? (person) => setTestRecord(person) : undefined}
               onReEnroll={perms.edit && data.yearId && canReEnroll(open.status) ? () => setReEnrolling(open) : undefined}
+              onMove={enrollmentPerms.edit && data.yearId ? (kind) => setMoving({ kind, student: movingStudent(open) }) : undefined}
               onClose={closeQuickLook}
             />
           </div>
@@ -523,6 +527,9 @@ export function StudentsTab() {
           onClose={() => setGivingLogin(null)}
         />
       )}
+
+      {moving?.kind === 'transfer' && <TransferSchoolDialog student={moving.student} schoolId={schoolId} onClose={() => setMoving(null)} />}
+      {moving?.kind === 'no_show' && <NoShowDialog student={moving.student} schoolId={schoolId} onClose={() => setMoving(null)} />}
 
       {reEnrolling && <ReEnrollStudentDialog student={reEnrolling} schoolId={schoolId} onClose={() => setReEnrolling(null)} onDone={() => setReEnrolling(null)} />}
 

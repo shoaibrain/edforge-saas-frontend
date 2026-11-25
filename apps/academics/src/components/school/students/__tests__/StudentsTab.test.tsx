@@ -66,6 +66,11 @@ vi.mock('../ReEnrollDialog', () => ({
     <div role="dialog" aria-label="Re-enroll">{`${s.studentId} ${s.fullName} ${schoolId}`}</div>
   ),
 }))
+vi.mock('../MoveStudentDialogs', () => ({
+  movingStudent: (s: { studentId: string; fullName: string }) => ({ studentId: s.studentId, name: s.fullName }),
+  TransferSchoolDialog: ({ student: s }: { student: { studentId: string; name: string } }) => <div role="dialog" aria-label="Move school">{`${s.studentId} ${s.name}`}</div>,
+  NoShowDialog: ({ student: s }: { student: { studentId: string; name: string } }) => <div role="dialog" aria-label="No-show">{`${s.studentId} ${s.name}`}</div>,
+}))
 vi.mock('../../../students/GiveLoginDialog', () => ({
   GiveLoginDialog: ({ studentId, name }: { studentId: string; name: string }) => <div role="dialog" aria-label="Give login">{`${studentId} ${name}`}</div>,
 }))
@@ -368,6 +373,17 @@ describe('StudentsTab selection and quick look', () => {
     view.rerender(<StudentsTab />)
     expect(screen.getByText('You have no students in your classrooms yet')).toBeInTheDocument()
     expect(screen.queryByText(/import a list/)).not.toBeInTheDocument()
+  })
+
+  it('offers moving to another school and no-show for a current student, each opening its dialog', async () => {
+    search = { sel: '207' }
+    render(<StudentsTab />)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to another school' }))
+    expect(screen.getByRole('dialog', { name: 'Move school' })).toHaveTextContent('207 Chandan Gurung')
+    await userEvent.click(screen.getByRole('button', { name: 'More for Chandan Gurung' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Mark no-show' }))
+    expect(screen.getByRole('dialog', { name: 'No-show' })).toHaveTextContent('207 Chandan Gurung')
   })
 
   it('hides the actions without edit permission', () => {
