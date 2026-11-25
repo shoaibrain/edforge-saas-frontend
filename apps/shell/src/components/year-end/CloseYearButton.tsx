@@ -4,7 +4,7 @@ import { Flag } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
-import type { YearOption } from './PromoteStep'
+import type { YearOption } from './year-end'
 import { YearEndFlow } from './YearEndFlow'
 
 export interface CloseYearButtonProps {

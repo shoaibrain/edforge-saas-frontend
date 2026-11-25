@@ -9,11 +9,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client'
 import { formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DateInput, InlineAlert, PreviewApply, Select } from '@edforge/ui'
+import { Button, Checkbox, DateInput, InlineAlert, PreviewApply, Select } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { closeYearEnrollments, type CloseYearResult } from './year-end.service'
 import { yearEndRefusal } from './year-end'
-import type { YearOption } from './PromoteStep'
+import type { YearOption } from './year-end'
 
 export interface CloseStepProps {
   schoolId: string
@@ -23,15 +23,22 @@ export interface CloseStepProps {
   canClose: boolean
   /** The year students were promoted into, offered as the next current year. */
   nextYearId: string | null
+  /** The grades not promoted yet, by name; null while the school's grades are unknown. */
+  unpromotedGrades: readonly string[] | null
 }
 
-export function CloseStep({ schoolId, year, years, calendarSystem, canClose, nextYearId }: CloseStepProps) {
+export function CloseStep({ schoolId, year, years, calendarSystem, canClose, nextYearId, unpromotedGrades }: CloseStepProps) {
   const { t, i18n } = useTranslation('settings')
   const today = useSchoolToday()
-  const [lastDay, setLastDay] = useState(year.endDate && year.endDate < today ? year.endDate : today)
+  const [lastDay, setLastDay] = useState(year.endDate ?? today)
   const [result, setResult] = useState<CloseYearResult | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
-  const dateText = formatSchoolDate(lastDay, 'medium', { calendar: calendarSystem, language: i18n.language })
+  const [closeUnpromoted, setCloseUnpromoted] = useState(false)
+  const format = (date: string) => formatSchoolDate(date, 'medium', { calendar: calendarSystem, language: i18n.language })
+  const dateText = format(lastDay)
+  const early = !!year.endDate && !!lastDay && lastDay < year.endDate
+  const pendingGrades = unpromotedGrades ?? []
+  const blockedByGrades = pendingGrades.length > 0 && !closeUnpromoted
 
   const close = useMutation({
     mutationFn: () => closeYearEnrollments(schoolId, year.id, lastDay),
@@ -74,6 +81,17 @@ export function CloseStep({ schoolId, year, years, calendarSystem, canClose, nex
   return (
     <div className="flex flex-col gap-4">
       <DateInput label={t('yearEnd.close.lastDay')} value={lastDay} onChange={setLastDay} calendarSystem={calendarSystem} today={today} />
+      {early && year.endDate && (
+        <InlineAlert variant="warning">{t('yearEnd.close.early', { date: dateText, year: year.name, end: format(year.endDate) })}</InlineAlert>
+      )}
+      {pendingGrades.length > 0 && (
+        <InlineAlert variant="warning" title={t('yearEnd.close.notPromotedTitle', { count: pendingGrades.length })}>
+          <span className="flex flex-col gap-2">
+            {t('yearEnd.close.notPromotedBody', { grades: pendingGrades.join(', ') })}
+            <Checkbox label={t('yearEnd.close.notPromotedConfirm')} checked={closeUnpromoted} onChange={(e) => setCloseUnpromoted(e.target.checked)} />
+          </span>
+        </InlineAlert>
+      )}
       <PreviewApply
         layout="section"
         title={t('yearEnd.close.previewTitle')}
@@ -83,11 +101,12 @@ export function CloseStep({ schoolId, year, years, calendarSystem, canClose, nex
         lines={[
           { id: 'end', tone: 'red', label: t('yearEnd.close.lineEnd', { year: year.name, date: dateText }) },
           { id: 'keep', tone: 'teal', label: t('yearEnd.close.lineKeep') },
+          ...(unpromotedGrades?.length === 0 ? [{ id: 'promoted', tone: 'teal' as const, label: t('yearEnd.close.allPromoted') }] : []),
         ]}
-        warnings={[t('yearEnd.close.promoteFirst')]}
+        warnings={[t('yearEnd.close.cannotUndo')]}
         refusal={refusal ? <InlineAlert variant="danger">{refusal}</InlineAlert> : undefined}
         confirm={{ label: t('yearEnd.close.confirm') }}
-        primary={{ label: t('yearEnd.close.apply', { year: year.name }), onClick: () => close.mutate(), danger: true, busy: close.isPending, disabled: !lastDay }}
+        primary={{ label: t('yearEnd.close.apply', { year: year.name }), onClick: () => close.mutate(), danger: true, busy: close.isPending, disabled: !lastDay || blockedByGrades }}
       />
     </div>
   )

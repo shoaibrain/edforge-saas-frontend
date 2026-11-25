@@ -5,13 +5,13 @@
  * server refuses to promote an enrollment the close has ended.
  */
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { InlineAlert, Modal, Skeleton, Tabs } from '@edforge/ui'
 import { CloseStep } from './CloseStep'
-import { PromoteStep, type YearOption } from './PromoteStep'
-import { getSchoolGrades } from './year-end.service'
-import { orderGrades, yearEndRefusal } from './year-end'
+import { PromoteStep, type GradeOutcome } from './PromoteStep'
+import { getSchoolGrades, type EvaluationResponse } from './year-end.service'
+import { gradeLabel, orderGrades, yearEndRefusal, type YearOption } from './year-end'
 
 type Step = 'promote' | 'close'
 
@@ -35,6 +35,18 @@ export function YearEndFlow({ schoolId, year, years, calendarSystem, canPromote,
   })
   const [step, setStep] = useState<Step>('promote')
   const [targetYearId, setTargetYearId] = useState<string | null>(null)
+  const [outcomes, setOutcomes] = useState<Record<string, GradeOutcome>>({})
+  const queryClient = useQueryClient()
+
+  // A grade is promoted once its decisions are all saved here, or when the
+  // server has no student in it left to decide.
+  const promoted = (grade: string) => {
+    const outcome = outcomes[grade]
+    if (outcome) return outcome.pending.length === 0
+    const evaluated = targetYearId ? queryClient.getQueryData<EvaluationResponse>(['yearEnd', 'evaluate', schoolId, year.id, targetYearId, grade]) : undefined
+    return evaluated?.results.length === 0
+  }
+  const unpromoted = grades.data ? grades.data.filter((g) => !promoted(g)).map((g) => gradeLabel(g, t)) : null
 
   return (
     <Modal open onClose={onClose} title={t('yearEnd.title', { year: year.name })} description={t('yearEnd.description')} size="2xl">
@@ -62,13 +74,16 @@ export function YearEndFlow({ schoolId, year, years, calendarSystem, canPromote,
               fromYear={year}
               years={years}
               grades={grades.data}
+              calendarSystem={calendarSystem}
               canCommit={canPromote}
               targetYearId={targetYearId}
               onTargetYear={setTargetYearId}
+              outcomes={outcomes}
+              onOutcome={(grade, outcome) => setOutcomes((prev) => ({ ...prev, [grade]: outcome }))}
             />
           ))}
         {step === 'close' && (
-          <CloseStep schoolId={schoolId} year={year} years={years} calendarSystem={calendarSystem} canClose={canClose} nextYearId={targetYearId} />
+          <CloseStep schoolId={schoolId} year={year} years={years} calendarSystem={calendarSystem} canClose={canClose} nextYearId={targetYearId} unpromotedGrades={unpromoted} />
         )}
       </div>
     </Modal>

@@ -60,10 +60,10 @@ function routePost(url: string) {
   return Promise.reject(new Error(`unexpected ${url}`))
 }
 
-const wrap = (canPromote = true, years = [OLD, FROM, NEXT]) =>
+const wrap = (canPromote = true, years: { id: string; name: string; status: string; startDate?: string; endDate?: string }[] = [OLD, FROM, NEXT], from: typeof years[number] = FROM) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <YearEndFlow schoolId={SCHOOL} year={FROM} years={years} calendarSystem="gregorian" canPromote={canPromote} canClose onClose={vi.fn()} />
+      <YearEndFlow schoolId={SCHOOL} year={from} years={years} calendarSystem="gregorian" canPromote={canPromote} canClose onClose={vi.fn()} />
     </QueryClientProvider>,
   )
 
@@ -175,5 +175,102 @@ describe('YearEndFlow — promote students', () => {
     wrap()
     await chooseNextYear()
     expect(await screen.findByText("Your role can't do this.")).toBeInTheDocument()
+  })
+})
+
+const noResult = (id: string, name: string, attendancePct: number | null = 0) =>
+  result(id, name, {
+    eligible: false,
+    suggestedDecision: 'retained',
+    retainedReasons: ['no_terminal_card'],
+    details: { overallPassedSubjects: 0, overallFailedSubjects: 0, failedSubjectIds: [], attendancePct, passingThresholdPct: 35, minAttendancePct: 80 },
+  })
+
+describe('YearEndFlow — target year', () => {
+  const DATED_FROM = { ...FROM, startDate: '2026-04-14', endDate: '2027-04-13' }
+  const LATER = { id: 'y-later', name: '2085', status: 'planning', startDate: '2028-04-13', endDate: '2029-04-13' }
+  const SOONER = { id: 'y-sooner', name: '2084', status: 'planning', startDate: '2027-04-14', endDate: '2028-04-12' }
+  const OVERLAP = { id: 'y-overlap', name: 'Overlap', status: 'planning', startDate: '2026-09-01', endDate: '2027-08-31' }
+
+  it('lists only years starting after this one ends, by start date, with their dates', async () => {
+    wrap(true, [LATER, DATED_FROM, OVERLAP, SOONER], DATED_FROM)
+    await userEvent.click(await screen.findByRole('button', { name: /Students move up into/ }))
+    const names = screen.getAllByRole('option').map((o) => o.textContent)
+    expect(names).toHaveLength(2)
+    expect(names[0]).toMatch(/^2084 · .*2027/)
+    expect(names[1]).toMatch(/^2085 · .*2028/)
+    expect(screen.queryByText(/No year starts after/)).not.toBeInTheDocument()
+  })
+
+  it('falls back to years that overlap, with a note, when none starts after the end', async () => {
+    wrap(true, [DATED_FROM, OVERLAP], DATED_FROM)
+    expect(await screen.findByText('No year starts after 2083 ends, so years that overlap it are listed. Check the dates before choosing.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Students move up into/ }))
+    expect(screen.getByRole('option', { name: /^Overlap · / })).toBeInTheDocument()
+  })
+})
+
+describe('YearEndFlow — students with no results', () => {
+  beforeEach(() => {
+    apiPost.mockImplementation((url: string) => {
+      if (url.endsWith('/commit')) return Promise.resolve({ fromAyId: FROM.id, targetAyId: NEXT.id, schoolId: SCHOOL, committedCount: 3, chunksTotal: 1, chunksSucceeded: 1 })
+      if (url.includes('gradeLevel=5')) return Promise.resolve(evaluation('5', [noResult('n1', 'Gita Rai'), noResult('n2', 'Hari KC', 74), result('e1', 'Asha Rai')]))
+      return routePost(url)
+    })
+  })
+
+  it('says there are no results or attendance instead of 0%, and picks no decision for them', async () => {
+    wrap()
+    await chooseNextYear()
+    expect(await screen.findByText('2 students in Grade 5 have no results yet')).toBeInTheDocument()
+    expect(screen.getAllByText('No results yet')).toHaveLength(2)
+    expect(screen.getByText('No attendance recorded')).toBeInTheDocument()
+    expect(screen.getByText('Attendance 74%')).toBeInTheDocument()
+    expect(screen.queryByText(/0%/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/repeats Grade 5/)).not.toBeInTheDocument()
+    expect(screen.getByText('2 students still need a decision')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: "I've checked every decision." }))
+    expect(screen.getByRole('button', { name: 'Apply for Grade 5' })).toBeDisabled()
+  })
+
+  it('applies once every student without results has an explicit decision', async () => {
+    wrap()
+    await chooseNextYear()
+    await userEvent.click(await screen.findByRole('button', { name: 'All without results: Repeat Grade 5' }))
+    expect(screen.getByText(/2 repeat Grade 5/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: "I've checked every decision." }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apply for Grade 5' }))
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith(expect.stringMatching(/\/commit$/), {
+        decisions: [
+          { enrollmentId: 'n1', decision: 'retained' },
+          { enrollmentId: 'n2', decision: 'retained' },
+          { enrollmentId: 'e1', decision: 'promoted', targetGradeLevel: '6' },
+        ],
+      }),
+    )
+  })
+})
+
+describe('YearEndFlow — close step', () => {
+  it('lists the grades not promoted in this session, and drops a grade once its decisions are saved', async () => {
+    apiPost.mockImplementation((url: string) =>
+      url.endsWith('/commit') ? Promise.resolve({ fromAyId: FROM.id, targetAyId: NEXT.id, schoolId: SCHOOL, committedCount: 2, chunksTotal: 1, chunksSucceeded: 1 }) : routePost(url),
+    )
+    wrap()
+    await userEvent.click(await screen.findByRole('tab', { name: '2. Close the year' }))
+    expect(await screen.findByText('2 grades not promoted yet')).toBeInTheDocument()
+    expect(screen.getByText(/^Grade 5, Grade 6\./)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: '1. Promote students' }))
+    await chooseNextYear()
+    await screen.findByText('Asha Rai')
+    await userEvent.click(screen.getByRole('checkbox', { name: "I've checked every decision." }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apply for Grade 5' }))
+    await screen.findByText('2 decisions saved for Grade 5.')
+
+    await userEvent.click(screen.getByRole('tab', { name: '2. Close the year' }))
+    expect(await screen.findByText('1 grade not promoted yet')).toBeInTheDocument()
+    expect(screen.getByText(/^Grade 6\./)).toBeInTheDocument()
   })
 })
