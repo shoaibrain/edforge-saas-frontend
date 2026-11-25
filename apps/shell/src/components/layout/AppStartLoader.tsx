@@ -4,10 +4,12 @@
  * callback. Six crayon blocks drop and stack, fly into the three strokes of
  * the mark, and the mark slides aside for the wordmark.
  *
- * index.html paints the same markup with the first byte (boot-gate.js decides
- * when) and holds its styles (`.ef-boot*`). When React takes over, this
- * component continues that animation from where it is instead of restarting
- * it, and keeps one clock across the loaders of a single start.
+ * On a signed-in cold load, index.html paints the same loader (#ef-boot,
+ * outside #root, styles `.ef-boot*`) with the first byte, and it stays up
+ * while React starts. Loaders mounted during that start draw nothing, so the
+ * animation never restarts; the overlay fades out once the app has rendered
+ * something other than a loader. After a sign-in there is no overlay, and this
+ * component draws the loader itself, one clock across consecutive loaders.
  */
 
 import { useEffect, useState, type CSSProperties } from 'react'
@@ -17,32 +19,31 @@ const STROKES = ['M52 162 L105 56 Q114 38 132 38 L188 38', 'M120 100 L188 100', 
 // Block colours and positions are the .ef-b0 … .ef-b5 rules in index.html; three carry letters.
 const LETTERS = ['A', '', 'C', '', 'B', '']
 
-declare global {
-  interface Window {
-    __efBootAt?: number
-  }
-}
+let mounted = 0
+let startedAt = 0
+let lastUnmountAt = -Infinity
 
-let startedAt: number | null = null
-let lastShownAt = 0
-
-/** Where the start animation began, so consecutive loaders of one start share a clock. */
-function startTime(): number {
-  const now = performance.now()
-  if (startedAt === null) startedAt = window.__efBootAt ?? now
-  else if (now - lastShownAt > 1000) startedAt = now
-  lastShownAt = now
-  return startedAt
-}
-
-/** True from a signed-in cold load until the app shell mounts. */
+/** True from a signed-in cold load until the app has rendered past its loaders. */
 export function isAppStarting(): boolean {
   return typeof document !== 'undefined' && document.documentElement.classList.contains('ef-booting')
 }
 
-/** Called by the app shell on mount: later loads use the quiet LoadingScreen. */
+/** Fades out the index.html loader. Later loads use the quiet LoadingScreen. */
 export function endAppStart(): void {
-  document.documentElement.classList.remove('ef-booting')
+  const root = document.documentElement
+  if (!root.classList.contains('ef-booting')) return
+  root.classList.replace('ef-booting', 'ef-boot-ending')
+  window.setTimeout(() => {
+    root.classList.remove('ef-boot-ending')
+    document.getElementById('ef-boot')?.remove()
+  }, 300)
+}
+
+/** Ends the start once no app-start loader is on screen (run after each route render). */
+export function settleAppStart(): void {
+  window.setTimeout(() => {
+    if (mounted === 0) endAppStart()
+  }, 0)
 }
 
 interface AppStartLoaderProps {
@@ -50,13 +51,25 @@ interface AppStartLoaderProps {
 }
 
 export function AppStartLoader({ caption }: AppStartLoaderProps) {
-  const [delay] = useState(() => `${-(performance.now() - startTime()) / 1000}s`)
-  useEffect(
-    () => () => {
-      lastShownAt = performance.now()
-    },
-    [],
-  )
+  const [coveredByBoot] = useState(() => isAppStarting() && !caption)
+  const [delay] = useState(() => {
+    const now = performance.now()
+    if (mounted === 0 && now - lastUnmountAt > 1000) startedAt = now
+    return `${-(now - startedAt) / 1000}s`
+  })
+
+  useEffect(() => {
+    mounted += 1
+    if (caption) endAppStart()
+    return () => {
+      mounted -= 1
+      lastUnmountAt = performance.now()
+      settleAppStart()
+    }
+  }, [caption])
+
+  if (coveredByBoot) return <span className="sr-only" role="status">Loading EdForge</span>
+
   return (
     <div className="ef-boot" role="status" aria-label="Loading EdForge" style={{ '--ef-boot-delay': delay } as CSSProperties}>
       <div className="ef-boot__stage" aria-hidden="true">

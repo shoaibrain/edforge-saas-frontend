@@ -7,8 +7,12 @@
     if (/^\/(about|contact|privacy|terms|security|legal\/accessibility|login|forgot-password)$/.test(path)) return
     var snapshot = JSON.parse(localStorage.getItem('edforge-auth') || 'null')
     if (!snapshot || !snapshot.state || snapshot.state.isAuthenticated !== true) return
-    document.documentElement.classList.add('ef-booting')
-    window.__efBootAt = performance.now()
+    var root = document.documentElement
+    root.classList.add('ef-booting')
+    // Safety release if the app never takes over (failed script, unexpected route).
+    setTimeout(function () {
+      root.classList.remove('ef-booting')
+    }, 20000)
   } catch {
     // storage unavailable: no loader
   }
