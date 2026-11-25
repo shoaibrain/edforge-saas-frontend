@@ -12,20 +12,19 @@ const amplify = vi.hoisted(() => ({ signIn: vi.fn(), confirmSignIn: vi.fn() }))
 vi.mock('aws-amplify/auth', () => amplify)
 vi.mock('aws-amplify/utils', () => ({ Hub: { listen: () => () => undefined } }))
 
-vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-vi.mock('@edforge/ui', () => ({ LanguageSwitcher: () => null }))
-vi.mock('framer-motion', () => {
-  const Plain = (p: { children?: ReactNode; role?: string; className?: string }) => <div role={p.role} className={p.className}>{p.children}</div>
-  return {
-    motion: new Proxy({}, { get: () => Plain }),
-    AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
-  }
-})
+vi.mock('sonner', () => ({ toast: { info: vi.fn() } }))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }))
+vi.mock('framer-motion', () => ({ useReducedMotion: () => true }))
+// The scene and crayon logo need SVG geometry jsdom lacks.
+vi.mock('../../auth/sign-in/SchoolTownScene', () => ({
+  SchoolTownScene: ({ children }: { children: ReactNode }) => <section>{children}</section>,
+}))
+vi.mock('../../auth/sign-in/CrayonLogo', () => ({ CrayonLogo: () => null }))
 
 const navigate = vi.fn()
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
-  Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
 
 const initializeAuth = vi.fn()

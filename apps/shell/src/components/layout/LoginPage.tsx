@@ -1,50 +1,80 @@
 /**
  * Login Page
  *
- * Production authentication with embedded sign-in form.
- * Uses Cognito's direct signIn API (no hosted UI redirect).
+ * Embedded Cognito sign-in (no hosted-UI redirect) on the "school town" scene.
+ * The card's logo is a crayon drawing that colors itself in as the form is
+ * completed: a valid email colors the base bar, a password the middle bar,
+ * and signing in the stem. See docs/design-system/prototypes/sign-in.html.
+ *
+ * Flows: sign in → /home; NEW_PASSWORD_REQUIRED → set a new password (Cognito
+ * policy shown as rule chips) → /home; a TOTP second step asks for the
+ * authenticator code; Cognito errors map to friendly copy.
+ *
+ * Fields are React Hook Form + Zod on @edforge/ui/forms (see AuthTextField). Email validation is the
+ * shared `isValidEmail` from @edforge/auth, so `a@b` or `name@school` is
+ * caught here instead of surfacing as "Incorrect email or password".
  */
 
-import { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { useNavigate, Link } from '@tanstack/react-router'
-import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react'
-import { LanguageSwitcher } from '@edforge/ui'
-import { signInDirect, completeNewPassword, confirmTotpCode, mfaCodeErrorOf, SESSION_REVOKED_REASON } from '@edforge/auth'
-import { toast } from 'sonner'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useReducedMotion } from 'framer-motion'
+import { AlertCircle } from 'lucide-react'
+import { z } from 'zod'
+import { Button } from '@edforge/ui'
+import { Field, Input } from '@edforge/ui/forms'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  completeNewPassword,
+  confirmTotpCode,
+  isValidEmail,
+  mfaCodeErrorOf,
+  normalizeEmail,
+  SESSION_REVOKED_REASON,
+  signInDirect,
+} from '@edforge/auth'
 import { useTranslation } from '@edforge/i18n'
+import { toast } from 'sonner'
 import { useAuthStore } from '../../stores/auth.store'
+import { PASSWORD_RULES, passwordMeetsPolicy } from '../../lib/auth/password-policy'
+import { isCognitoError, signInErrorMessage } from '../../lib/auth/sign-in-errors'
+import { AuthLayout } from '../auth/AuthLayout'
+import { AuthTextField } from '../auth/AuthTextField'
+import { BusyLabel, PasswordToggle } from '../auth/AuthControls'
+import { CrayonLogo } from '../auth/sign-in/CrayonLogo'
+import type { CrayonMode } from '../auth/sign-in/crayonLogoEngine'
 
-type AuthView = 'signin' | 'force-new-password' | 'totp'
+type View = 'signin' | 'new-password' | 'totp' | 'done'
 
 interface SignInStepResult {
   isSignedIn: boolean
   nextStep?: { signInStep: string }
 }
 
-// Shared input chrome — operator semantic tokens, green keyboard focus ring.
-const AUTH_INPUT =
-  'w-full px-3.5 py-2.5 text-sm rounded-xl outline-none transition-colors bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary)/0.35)] text-[rgb(var(--text-primary))] focus:border-[rgb(var(--border-focus))] focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.2)]'
+interface SignInValues {
+  email: string
+  password: string
+}
+
+interface NewPasswordValues {
+  newPassword: string
+  confirmPassword: string
+}
+
+const ACCESS_REQUEST_HREF = 'mailto:shoaib@edforge.app?subject=EdForge%20Access%20Request'
 
 export function LoginPage() {
   const isStoreAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const navigate = useNavigate()
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
+  const reducedMotion = Boolean(useReducedMotion())
 
-  const [view, setView] = useState<AuthView>('signin')
-  const [isLoading, setIsLoading] = useState(false)
+  const [view, setView] = useState<View>('signin')
+  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [shakeSignal, setShakeSignal] = useState(0)
   const [showPassword, setShowPassword] = useState(false)
-
-  // Sign-in fields
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-
-  // Force new password fields
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
-
   const [totpCode, setTotpCode] = useState('')
   const totpInput = useRef<HTMLInputElement>(null)
 
@@ -54,464 +84,360 @@ export function LoginPage() {
     }
   }, [t])
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated (also completes a successful sign-in).
   useEffect(() => {
-    if (isStoreAuthenticated) {
-      navigate({ to: '/home', replace: true })
-    }
+    if (isStoreAuthenticated) navigate({ to: '/home', replace: true })
   }, [isStoreAuthenticated, navigate])
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!email.trim() || !password) return
+  // ---------- forms ----------
+  const signInSchema = useMemo(
+    () =>
+      z.object({
+        email: z.string().superRefine((value, ctx) => {
+          const email = normalizeEmail(value)
+          if (!email) ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('emailRequired', 'Enter your email address.') })
+          else if (!isValidEmail(email)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('invalidEmail', 'Enter a valid email address, like name@school.edu.') })
+        }),
+        password: z.string().min(1, t('passwordRequired', 'Enter your password.')),
+      }),
+    [t],
+  )
+  const newPasswordSchema = useMemo(
+    () =>
+      z
+        .object({
+          newPassword: z.string().refine(passwordMeetsPolicy, t('invalidPasswordPolicy', 'New password does not meet requirements.')),
+          confirmPassword: z.string(),
+        })
+        .refine((v) => v.newPassword === v.confirmPassword, {
+          path: ['confirmPassword'],
+          message: t('passwordsDoNotMatch', 'Passwords do not match.'),
+        }),
+    [t],
+  )
 
-    setIsLoading(true)
+  const signInForm = useForm<SignInValues>({
+    resolver: zodResolver(signInSchema),
+    mode: 'onTouched',
+    defaultValues: { email: '', password: '' },
+  })
+  const newPasswordForm = useForm<NewPasswordValues>({
+    resolver: zodResolver(newPasswordSchema),
+    mode: 'onTouched',
+    defaultValues: { newPassword: '', confirmPassword: '' },
+  })
+
+  const emailValue = useWatch({ control: signInForm.control, name: 'email' }) ?? ''
+  const passwordValue = useWatch({ control: signInForm.control, name: 'password' }) ?? ''
+  const newPasswordValue = useWatch({ control: newPasswordForm.control, name: 'newPassword' }) ?? ''
+  const confirmValue = useWatch({ control: newPasswordForm.control, name: 'confirmPassword' }) ?? ''
+
+  // Re-run validation on errored fields so their messages follow a language switch.
+  useEffect(() => {
+    const signInErrors = Object.keys(signInForm.formState.errors) as Array<keyof SignInValues>
+    if (signInErrors.length) void signInForm.trigger(signInErrors)
+    const newPasswordErrors = Object.keys(newPasswordForm.formState.errors) as Array<keyof NewPasswordValues>
+    if (newPasswordErrors.length) void newPasswordForm.trigger(newPasswordErrors)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on language change
+  }, [i18n.language])
+
+  // ---------- flows ----------
+  const fail = useCallback((message: string) => {
+    setError(message)
+    setSubmitting(false)
+    setShakeSignal((n) => n + 1)
+  }, [])
+
+  const finishSignIn = useCallback(async () => {
+    setView('done')
+    try {
+      await useAuthStore.getState().initializeAuth()
+      navigate({ to: '/home', replace: true })
+    } catch (err) {
+      console.error('Sign-in succeeded but the session could not be loaded', err)
+      setView('signin')
+      fail(t('signInGenericError', 'We couldn’t sign you in. Please try again.'))
+    }
+  }, [fail, navigate, t])
+
+  const backToSignIn = useCallback(() => {
+    setView('signin')
     setError(null)
+    setShowNewPassword(false)
+    setTotpCode('')
+    newPasswordForm.reset()
+    signInForm.setValue('password', '')
+  }, [newPasswordForm, signInForm])
 
-    // Clear session invalidation flag so auth can proceed
+  /** Every sign-in call ends here: signed in, or the next step Cognito asks for. */
+  const continueSignIn = useCallback(
+    async (result: SignInStepResult) => {
+      if (result.isSignedIn) {
+        await finishSignIn()
+        return
+      }
+      setSubmitting(false)
+      const step = result.nextStep?.signInStep
+      if (step === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') {
+        setError(null)
+        setView('new-password')
+      } else if (step === 'CONFIRM_SIGN_IN_WITH_TOTP_CODE') {
+        setError(null)
+        setTotpCode('')
+        setView('totp')
+      } else {
+        // The pool offers TOTP as an optional second step only, so a setup step or another factor means its settings changed.
+        backToSignIn()
+        fail(step === 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP' ? t('twoStep.setupAtSignIn') : t('twoStep.unsupportedStep'))
+      }
+    },
+    [backToSignIn, fail, finishSignIn, t],
+  )
+
+  const handleSignIn = signInForm.handleSubmit(async ({ email, password }) => {
+    setError(null)
+    setSubmitting(true)
+    // Clear the session-invalidation flag so auth can proceed.
     sessionStorage.removeItem('edforge-session-invalidated')
 
     try {
-      await continueSignIn(await signInDirect(email.trim(), password))
+      await continueSignIn(await signInDirect(normalizeEmail(email), password))
     } catch (err) {
-      const message = err instanceof Error ? err.message : t('loginError')
-      // Map Cognito error messages to user-friendly ones
-      if (message.includes('NotAuthorizedException') || message.includes('Incorrect username or password')) {
-        setError(t('invalidCredentials', 'Incorrect email or password.'))
-      } else if (message.includes('UserNotFoundException')) {
-        setError(t('invalidCredentials', 'Incorrect email or password.'))
-      } else if (message.includes('UserNotConfirmedException')) {
-        setError(t('userNotConfirmed', 'Your account has not been confirmed. Please contact your administrator.'))
-      } else {
-        setError(message)
+      if (isCognitoError(err, 'UserAlreadyAuthenticatedException')) {
+        await finishSignIn()
+        return
       }
-      setIsLoading(false)
+      fail(signInErrorMessage(err, t))
+      signInForm.setValue('password', '')
+      signInForm.setFocus('password')
     }
-  }
+  })
 
-  const handleSetNewPassword = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSetNewPassword = newPasswordForm.handleSubmit(async ({ newPassword }) => {
     setError(null)
-
-    if (newPassword.length < 8) {
-      setError(t('passwordTooShort', 'Password must be at least 8 characters.'))
-      return
-    }
-    if (newPassword !== confirmNewPassword) {
-      setError(t('passwordsDoNotMatch', 'Passwords do not match.'))
-      return
-    }
-
-    setIsLoading(true)
-
+    setSubmitting(true)
     try {
       await continueSignIn(await completeNewPassword(newPassword))
     } catch (err) {
-      const message = err instanceof Error ? err.message : t('newPasswordError', 'Failed to set new password. Please try again.')
-      setError(message)
-      setIsLoading(false)
+      fail(
+        isCognitoError(err, 'InvalidPasswordException')
+          ? t('invalidPasswordPolicy', 'New password does not meet requirements.')
+          : t('newPasswordError', 'Failed to set new password. Please try again.'),
+      )
     }
-  }
+  })
 
   const handleTotpCode = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (totpCode.length !== 6) return
-    setIsLoading(true)
+    if (totpCode.length !== 6 || submitting) return
     setError(null)
-
+    setSubmitting(true)
     try {
       await continueSignIn(await confirmTotpCode(totpCode))
     } catch (err) {
       const kind = mfaCodeErrorOf(err)
-      setIsLoading(false)
       if (kind === 'signInExpired') {
-        switchView('signin')
-        setPassword('')
-        setError(t('twoStep.signInExpired'))
+        backToSignIn()
+        fail(t('twoStep.signInExpired'))
         return
       }
       setTotpCode('')
-      setError(kind ? t(`twoStep.${kind}`) : t('twoStep.failed'))
+      fail(kind ? t(`twoStep.${kind}`) : t('twoStep.failed'))
       totpInput.current?.focus()
     }
   }
 
-  /** Every sign-in call ends here: signed in, or the next step Cognito asks for. */
-  const continueSignIn = async (result: SignInStepResult) => {
-    if (result.isSignedIn) {
-      await useAuthStore.getState().initializeAuth()
-      navigate({ to: '/home', replace: true })
-      return
-    }
-    setIsLoading(false)
-    const step = result.nextStep?.signInStep
-    if (step === 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED') {
-      switchView('force-new-password')
-    } else if (step === 'CONFIRM_SIGN_IN_WITH_TOTP_CODE') {
-      switchView('totp')
-    } else {
-      // The pool offers TOTP as an optional second step only, so a setup step or another factor means its settings changed.
-      switchView('signin')
-      setError(step === 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP' ? t('twoStep.setupAtSignIn') : t('twoStep.unsupportedStep'))
-    }
+  // ---------- crayon logo state ----------
+  const emailComplete = isValidEmail(emailValue)
+  const passwordEntered = passwordValue.length > 0
+  const pastSignIn = view !== 'signin'
+  const parts = useMemo(
+    () => ({
+      base: pastSignIn || emailComplete,
+      mid: pastSignIn || passwordEntered,
+      stem: pastSignIn || submitting,
+    }),
+    [pastSignIn, emailComplete, passwordEntered, submitting],
+  )
+  const logoMode: CrayonMode = view === 'done' ? 'done' : submitting ? 'busy' : 'idle'
+  const captionKey =
+    view === 'done' ? 'done'
+      : submitting ? 'working'
+        : view === 'new-password' || view === 'totp' ? 'almost'
+          : error ? 'oops'
+            : emailComplete && passwordEntered ? 'two'
+              : emailComplete || passwordEntered ? 'one'
+                : 'empty'
+  const captionFallback: Record<typeof captionKey, string> = {
+    empty: 'Let’s color in your day',
+    one: 'One color down',
+    two: 'One more to go',
+    working: 'Signing you in…',
+    oops: 'Oops, let’s try that again',
+    almost: 'Almost there',
+    done: 'Have a great day!',
   }
 
-  const switchView = (newView: AuthView) => {
-    setView(newView)
-    setError(null)
-    setShowPassword(false)
-    setNewPassword('')
-    setConfirmNewPassword('')
-    setShowNewPassword(false)
-    setTotpCode('')
-  }
+  const ruleStates = [
+    ...PASSWORD_RULES.map((rule) => ({ key: rule.key, label: t(rule.labelKey, rule.fallback), met: rule.test(newPasswordValue) })),
+    { key: 'match', label: t('passwordRules.match', 'Passwords match'), met: newPasswordValue.length > 0 && newPasswordValue === confirmValue },
+  ]
+
+  const errorAlert = error ? (
+    <div className="si-alert" role="alert">
+      <AlertCircle aria-hidden="true" />
+      <span>{error}</span>
+    </div>
+  ) : null
 
   return (
-    <div className="min-h-screen flex flex-col bg-[rgb(var(--background-primary))]">
-      {/* Language switcher */}
-      <div className="absolute top-4 right-4 z-10">
-        <LanguageSwitcher variant="ghost" />
-      </div>
+    <AuthLayout>
+      <CrayonLogo
+        parts={parts}
+        mode={logoMode}
+        shakeSignal={shakeSignal}
+        reducedMotion={reducedMotion}
+        caption={t(`crayonCaption.${captionKey}`, captionFallback[captionKey])}
+      />
 
-      {/* Main content */}
-      <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-96"
-        >
-          {/* Brand */}
-          <div className="text-center mb-8">
-            <Link to="/" className="inline-flex items-center gap-2.5 group">
-              <img
-                src="/logo.svg"
-                alt="EdForge"
-                className="w-9 h-9 object-contain transition-transform group-hover:scale-105"
+      {view === 'signin' && (
+        <>
+          <h1 className="si-heading">{t('signInHeading', 'Sign in')}</h1>
+          <p className="si-lede">{t('signInSubheading', 'to continue to EdForge')}</p>
+          {errorAlert}
+          <FormProvider {...signInForm}>
+            <form className="si-form" onSubmit={handleSignIn} noValidate>
+              <AuthTextField
+                name="email"
+                type="email"
+                label={t('email', 'Email')}
+                placeholder="you@school.edu"
+                autoComplete="username"
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
               />
-              <span
-                className="text-2xl font-bold tracking-tight text-[rgb(var(--text-primary))]"
-                style={{ fontFamily: "'Outfit', 'Inter', system-ui, sans-serif" }}
-              >
-                EdForge
-              </span>
-            </Link>
-          </div>
+              <AuthTextField
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                label={t('password', 'Password')}
+                autoComplete="current-password"
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
+                suffix={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
+              />
+              <div className="si-row-end">
+                <Link to="/forgot-password" className="si-link">
+                  {t('forgotPassword', 'Forgot your password?')}
+                </Link>
+              </div>
+              <Button type="submit" size="lg" className="si-submit" disabled={submitting} aria-busy={submitting || undefined}>
+                {submitting ? <BusyLabel>{t('signingIn', 'Signing in...')}</BusyLabel> : t('signInHeading', 'Sign in')}
+              </Button>
+            </form>
+          </FormProvider>
+          <a href={ACCESS_REQUEST_HREF} className="si-secondary">
+            {t('requestAccess', 'Request access')}
+          </a>
+        </>
+      )}
 
-          {/* Card */}
-          <div className="rounded-2xl p-8 sm:p-10 bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary)/0.35)] shadow-card">
-            <AnimatePresence mode="wait">
-              {view === 'signin' && (
-                <motion.div
-                  key="signin"
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 10 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <h1 className="text-xl font-semibold mb-1 text-[rgb(var(--text-primary))]">
-                    {t('signInHeading', 'Sign in')}
-                  </h1>
-                  <p className="text-sm mb-6 text-[rgb(var(--text-tertiary))]">
-                    {t('signInSubheading', 'to continue to EdForge')}
-                  </p>
+      {view === 'new-password' && (
+        <>
+          <h1 className="si-heading">{t('setNewPasswordHeading', 'Set a new password')}</h1>
+          <p className="si-lede">
+            {t('setNewPasswordSubheading', 'Your administrator created your account with a temporary password. Please choose a new password to continue.')}
+          </p>
+          {errorAlert}
+          <FormProvider {...newPasswordForm}>
+            <form className="si-form" onSubmit={handleSetNewPassword} noValidate>
+              <AuthTextField
+                name="newPassword"
+                type={showNewPassword ? 'text' : 'password'}
+                label={t('newPassword', 'New password')}
+                autoComplete="new-password"
+                autoFocus
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
+                suffix={<PasswordToggle shown={showNewPassword} onToggle={() => setShowNewPassword((s) => !s)} />}
+              />
+              <AuthTextField
+                name="confirmPassword"
+                type={showNewPassword ? 'text' : 'password'}
+                label={t('confirmPassword', 'Confirm password')}
+                autoComplete="new-password"
+                inputClassName="min-h-12 rounded-xl"
+                disabled={submitting}
+              />
+              <ul className="si-rules" aria-label={t('passwordRules.listLabel', 'Password requirements')}>
+                {ruleStates.map((rule) => (
+                  <li key={rule.key} className="si-rule" data-rule={rule.key} data-met={rule.met}>
+                    <i aria-hidden="true" />
+                    <span>{rule.label}</span>
+                    <span className="sr-only">
+                      {rule.met ? t('passwordRules.met', 'met') : t('passwordRules.notMet', 'not met yet')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Button type="submit" size="lg" className="si-submit" disabled={submitting} aria-busy={submitting || undefined}>
+                {submitting ? <BusyLabel>{t('settingPassword', 'Setting password...')}</BusyLabel> : t('setPassword', 'Set password')}
+              </Button>
+            </form>
+          </FormProvider>
+          <p className="si-back">
+            <button type="button" className="si-link" onClick={backToSignIn}>
+              {t('backToSignIn', 'Back to sign in')}
+            </button>
+          </p>
+        </>
+      )}
 
-                  {/* Error */}
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="flex items-start gap-2.5 p-3 mb-5 rounded-xl bg-[rgb(var(--state-danger-bg))] border border-[rgb(var(--state-danger-border))]"
-                    >
-                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-[rgb(var(--state-danger-fg))]" />
-                      <span className="text-sm text-[rgb(var(--state-danger-fg))]">{error}</span>
-                    </motion.div>
-                  )}
+      {view === 'totp' && (
+        <>
+          <h1 className="si-heading">{t('twoStep.heading')}</h1>
+          <p className="si-lede">{t('twoStep.subheading')}</p>
+          {errorAlert}
+          <form className="si-form" onSubmit={handleTotpCode} noValidate>
+            <Field label={t('twoStep.code')} controlId="totpCode" helperText={t('twoStep.hint')} optionalText={null}>
+              <Input
+                ref={totpInput}
+                id="totpCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                autoFocus
+                disabled={submitting}
+                className="si-code min-h-12 rounded-xl"
+              />
+            </Field>
+            <Button
+              type="submit"
+              size="lg"
+              className="si-submit"
+              disabled={submitting || totpCode.length !== 6}
+              aria-busy={submitting || undefined}
+            >
+              {submitting ? <BusyLabel>{t('twoStep.verifying')}</BusyLabel> : t('twoStep.verify')}
+            </Button>
+          </form>
+          <p className="si-back">
+            <button type="button" className="si-link" onClick={backToSignIn}>
+              {t('backToSignIn', 'Back to sign in')}
+            </button>
+          </p>
+        </>
+      )}
 
-                  <form onSubmit={handleSignIn} className="space-y-4">
-                    {/* Email */}
-                    <div>
-                      <label htmlFor="email" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('email', 'Email')}
-                      </label>
-                      <input
-                        id="email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@school.edu"
-                        autoComplete="email"
-                        required
-                        className={AUTH_INPUT}
-                      />
-                    </div>
-
-                    {/* Password */}
-                    <div>
-                      <label htmlFor="password" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('password', 'Password')}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="password"
-                          type={showPassword ? 'text' : 'password'}
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          autoComplete="current-password"
-                          required
-                          className={`${AUTH_INPUT} pr-10`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-md transition-colors hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]"
-                          tabIndex={-1}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Forgot password */}
-                    <div className="text-right">
-                      <Link
-                        to="/forgot-password"
-                        className="text-sm font-medium transition-colors hover:underline text-[rgb(var(--action-primary-bg))]"
-                      >
-                        {t('forgotPassword')}
-                      </Link>
-                    </div>
-
-                    {/* Submit */}
-                    <button
-                      type="submit"
-                      disabled={isLoading || !email.trim() || !password}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]"
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('signingIn')}
-                        </>
-                      ) : (
-                        t('signInHeading', 'Sign in')
-                      )}
-                    </button>
-                  </form>
-
-                  {/* Request access — for visitors without an account */}
-                  <a
-                    href="mailto:shoaib@edforge.app?subject=EdForge%20Access%20Request"
-                    className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-colors border border-[rgb(var(--border-primary)/0.5)] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]"
-                  >
-                    {t('requestAccess', 'Request access')}
-                  </a>
-                </motion.div>
-              )}
-              {view === 'force-new-password' && (
-                <motion.div
-                  key="force-new-password"
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <h1 className="text-xl font-semibold mb-1 text-[rgb(var(--text-primary))]">
-                    {t('setNewPasswordHeading', 'Set a new password')}
-                  </h1>
-                  <p className="text-sm mb-6 text-[rgb(var(--text-tertiary))]">
-                    {t('setNewPasswordSubheading', 'Your administrator created your account with a temporary password. Please choose a new password to continue.')}
-                  </p>
-
-                  {/* Error */}
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="flex items-start gap-2.5 p-3 mb-5 rounded-xl bg-[rgb(var(--state-danger-bg))] border border-[rgb(var(--state-danger-border))]"
-                    >
-                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-[rgb(var(--state-danger-fg))]" />
-                      <span className="text-sm text-[rgb(var(--state-danger-fg))]">{error}</span>
-                    </motion.div>
-                  )}
-
-                  <form onSubmit={handleSetNewPassword} className="space-y-4">
-                    {/* New password */}
-                    <div>
-                      <label htmlFor="newPassword" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('newPassword', 'New password')}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="newPassword"
-                          type={showNewPassword ? 'text' : 'password'}
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          autoComplete="new-password"
-                          required
-                          className={`${AUTH_INPUT} pr-10`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowNewPassword(!showNewPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-md transition-colors hover:bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-tertiary))]"
-                          tabIndex={-1}
-                          aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Confirm password */}
-                    <div>
-                      <label htmlFor="confirmNewPassword" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('confirmPassword', 'Confirm password')}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="confirmNewPassword"
-                          type={showNewPassword ? 'text' : 'password'}
-                          value={confirmNewPassword}
-                          onChange={(e) => setConfirmNewPassword(e.target.value)}
-                          autoComplete="new-password"
-                          required
-                          className={`${AUTH_INPUT} pr-10`}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Submit */}
-                    <button
-                      type="submit"
-                      disabled={isLoading || !newPassword || !confirmNewPassword}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]"
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('settingPassword', 'Setting password...')}
-                        </>
-                      ) : (
-                        t('setPassword', 'Set password')
-                      )}
-                    </button>
-                  </form>
-
-                  {/* Back to sign in */}
-                  <p className="text-center text-sm mt-6 text-[rgb(var(--text-tertiary))]">
-                    <button
-                      type="button"
-                      onClick={() => switchView('signin')}
-                      className="font-semibold transition-colors hover:underline text-[rgb(var(--action-primary-bg))]"
-                    >
-                      {t('backToSignIn', 'Back to sign in')}
-                    </button>
-                  </p>
-                </motion.div>
-              )}
-              {view === 'totp' && (
-                <motion.div
-                  key="totp"
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <h1 className="text-xl font-semibold mb-1 text-[rgb(var(--text-primary))]">
-                    {t('twoStep.heading')}
-                  </h1>
-                  <p className="text-sm mb-6 text-[rgb(var(--text-tertiary))]">
-                    {t('twoStep.subheading')}
-                  </p>
-
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      role="alert"
-                      className="flex items-start gap-2.5 p-3 mb-5 rounded-xl bg-[rgb(var(--state-danger-bg))] border border-[rgb(var(--state-danger-border))]"
-                    >
-                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-[rgb(var(--state-danger-fg))]" />
-                      <span className="text-sm text-[rgb(var(--state-danger-fg))]">{error}</span>
-                    </motion.div>
-                  )}
-
-                  <form onSubmit={handleTotpCode} className="space-y-4">
-                    <div>
-                      <label htmlFor="totpCode" className="block text-sm font-medium mb-1.5 text-[rgb(var(--text-secondary))]">
-                        {t('twoStep.code')}
-                      </label>
-                      <input
-                        ref={totpInput}
-                        id="totpCode"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        value={totpCode}
-                        onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        aria-describedby="totpCodeHint"
-                        autoFocus
-                        required
-                        className={`${AUTH_INPUT} tracking-widest`}
-                      />
-                      <p id="totpCodeHint" className="mt-1.5 text-xs text-[rgb(var(--text-tertiary))]">
-                        {t('twoStep.hint')}
-                      </p>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isLoading || totpCode.length !== 6}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))]"
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('twoStep.verifying')}
-                        </>
-                      ) : (
-                        t('twoStep.verify')
-                      )}
-                    </button>
-                  </form>
-
-                  <p className="text-center text-sm mt-6 text-[rgb(var(--text-tertiary))]">
-                    <button
-                      type="button"
-                      onClick={() => switchView('signin')}
-                      className="font-semibold transition-colors hover:underline text-[rgb(var(--action-primary-bg))]"
-                    >
-                      {t('backToSignIn', 'Back to sign in')}
-                    </button>
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Footer */}
-          <div className="text-center mt-6 space-y-2">
-            <p className="text-xs text-[rgb(var(--text-disabled))]">
-              {t('secureAuth')}
-            </p>
-            <div className="flex items-center justify-center gap-4">
-              <Link to="/privacy" className="text-xs transition-colors hover:underline text-[rgb(var(--text-disabled))]">
-                Privacy
-              </Link>
-              <Link to="/terms" className="text-xs transition-colors hover:underline text-[rgb(var(--text-disabled))]">
-                Terms
-              </Link>
-              <Link to="/security" className="text-xs transition-colors hover:underline text-[rgb(var(--text-disabled))]">
-                Security
-              </Link>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    </div>
+      {view === 'done' && (
+        <div className="si-done" role="status">
+          <h1 className="si-heading">{t('welcomeBackHeading', 'Welcome back')}</h1>
+          <p>{t('openingSchool', 'Opening your school…')}</p>
+        </div>
+      )}
+    </AuthLayout>
   )
 }
