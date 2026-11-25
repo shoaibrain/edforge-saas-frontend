@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
+import type { ExtraConfig } from '@edforge/api-client'
 import type {
   LocationResponseDto,
   LocationListResponseDto,
@@ -27,30 +28,35 @@ export async function getLocation(schoolId: string, locationId: string): Promise
 
 export async function createLocation(
   schoolId: string,
-  data: CreateLocationDto
+  data: CreateLocationDto,
+  config?: ExtraConfig
 ): Promise<LocationResponseDto> {
   return apiPost<LocationResponseDto, CreateLocationDto>(
     `/schools/${schoolId}/locations`,
-    data
+    data,
+    config
   )
 }
 
 export async function updateLocation(
   schoolId: string,
   locationId: string,
-  data: UpdateLocationDto
+  data: UpdateLocationDto,
+  config?: ExtraConfig
 ): Promise<LocationResponseDto> {
   return apiPatch<LocationResponseDto, UpdateLocationDto>(
     `/schools/${schoolId}/locations/${locationId}`,
-    data
+    data,
+    config
   )
 }
 
 export async function deleteLocation(
   schoolId: string,
-  locationId: string
+  locationId: string,
+  config?: ExtraConfig
 ): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/locations/${locationId}`)
+  return apiDelete<void>(`/schools/${schoolId}/locations/${locationId}`, config)
 }
 
 // ============================================================================

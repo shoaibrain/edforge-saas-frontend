@@ -84,6 +84,17 @@ vi.mock('@/hooks/useCalendar', () => ({
   useGenerateCalendar: () => ({ mutate: vi.fn(), isPending: false }),
   useLocaleHolidays: () => ({ data: [] }),
   useCreateAcademicSession: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateTerm: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteTerm: () => ({ mutate: vi.fn(), isPending: false }),
+  useRetireGradingPeriod: () => ({ mutate: vi.fn(), isPending: false }),
+  useHolidays: () => ({ data: [] }),
+  useCreateHoliday: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useDeleteHoliday: () => ({ mutate: vi.fn(), isPending: false }),
+  useHolidaySeeds: () => ({ data: undefined, isPending: true }),
+}))
+
+vi.mock('@/lib/shell-context', () => ({
+  useTenant: () => ({ archetype: null, country: null }),
 }))
 
 // C.5 — bell-schedule items are wired through a top-level mutable ref so

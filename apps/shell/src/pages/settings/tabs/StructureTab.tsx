@@ -18,7 +18,7 @@ import {
   useUpdateLocation,
   useDeleteLocation,
 } from '@/hooks/useLocations'
-import { useWriteErrorToast } from '@/hooks/useWriteErrorToast'
+import { REFUSAL_SHOWN, useWriteErrorToast } from '@/hooks/useWriteErrorToast'
 import { ConfirmDeleteModal } from '@/components/settings/ConfirmDeleteModal'
 import {
   Button,
@@ -152,7 +152,7 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['departments', schoolId] })
 
   const createMutation = useMutation({
-    mutationFn: (data: CreateDepartmentDto) => tenantService.createDepartment(schoolId, data),
+    mutationFn: (data: CreateDepartmentDto) => tenantService.createDepartment(schoolId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       refresh()
       toast.success(t('schoolDepartments.toasts.created'))
@@ -163,7 +163,7 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateDepartmentDto }) =>
-      tenantService.updateDepartment(schoolId, id, data),
+      tenantService.updateDepartment(schoolId, id, data, REFUSAL_SHOWN),
     onSuccess: () => {
       refresh()
       toast.success(t('schoolDepartments.toasts.updated'))
@@ -173,7 +173,7 @@ function DepartmentsColumn({ schoolId }: { schoolId: string }) {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: (deptId: string) => tenantService.deleteDepartment(schoolId, deptId),
+    mutationFn: (deptId: string) => tenantService.deleteDepartment(schoolId, deptId, REFUSAL_SHOWN),
     onSuccess: () => {
       refresh()
       toast.success(t('schoolDepartments.toasts.deleted'))

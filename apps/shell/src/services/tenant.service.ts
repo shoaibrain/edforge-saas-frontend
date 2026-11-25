@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost, apiPut, apiDelete, apiPatch } from '../lib/api'
+import type { ExtraConfig } from '@edforge/api-client'
 import type {
   Tenant,
   School,
@@ -26,6 +27,7 @@ import type {
   UpdateAcademicYearDto,
   UpdateAcademicYearStatusDto,
   UserPermissionsResponseDto,
+  HolidaySeedResponse,
 } from '@aibrains/shared-types'
 
 // Local types removed - imported from @edforge/types and @aibrains/shared-types
@@ -481,11 +483,13 @@ export async function getDepartment(schoolId: string, departmentId: string): Pro
  */
 export async function createDepartment(
   schoolId: string,
-  data: CreateDepartmentDto
+  data: CreateDepartmentDto,
+  config?: ExtraConfig
 ): Promise<Department> {
   const result = await apiPost<any, CreateDepartmentDto>(
     `/schools/${schoolId}/departments`,
-    data
+    data,
+    config
   )
   return mapApiDepartment(result)
 }
@@ -497,11 +501,13 @@ export async function createDepartment(
 export async function updateDepartment(
   schoolId: string,
   departmentId: string,
-  data: UpdateDepartmentDto
+  data: UpdateDepartmentDto,
+  config?: ExtraConfig
 ): Promise<Department> {
   const result = await apiPatch<any, UpdateDepartmentDto>(
     `/schools/${schoolId}/departments/${departmentId}`,
-    data
+    data,
+    config
   )
   return mapApiDepartment(result)
 }
@@ -510,8 +516,8 @@ export async function updateDepartment(
  * Delete a department
  * DELETE /schools/{schoolId}/departments/{departmentId}
  */
-export async function deleteDepartment(schoolId: string, departmentId: string): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/departments/${departmentId}`)
+export async function deleteDepartment(schoolId: string, departmentId: string, config?: ExtraConfig): Promise<void> {
+  return apiDelete<void>(`/schools/${schoolId}/departments/${departmentId}`, config)
 }
 
 // ============================================================================
@@ -648,6 +654,8 @@ interface GradingPeriod {
   examStartDate?: string
   examEndDate?: string
   isActive: boolean
+  /** The term (academic session) this grading period belongs to. */
+  academicSessionId?: string
   createdAt: string
   updatedAt: string
 }
@@ -702,6 +710,7 @@ function mapApiGradingPeriod(apiPeriod: any): GradingPeriod {
     examStartDate: apiPeriod.examStartDate,
     examEndDate: apiPeriod.examEndDate,
     isActive: apiPeriod.isActive ?? true,
+    academicSessionId: apiPeriod.academicSessionId,
     createdAt: apiPeriod.createdAt || new Date().toISOString(),
     updatedAt: apiPeriod.updatedAt || new Date().toISOString(),
   }
@@ -789,11 +798,13 @@ export async function updateGradingPeriod(
   schoolId: string,
   yearId: string,
   termId: string,
-  data: UpdateGradingPeriodDto
+  data: UpdateGradingPeriodDto,
+  config?: ExtraConfig
 ): Promise<GradingPeriodUpdateResult> {
   const result = await apiPut<any, UpdateGradingPeriodDto>(
     `/schools/${schoolId}/academic-years/${yearId}/grading-periods/${termId}`,
-    data
+    data,
+    config
   )
   return {
     ...mapApiGradingPeriod(result),
@@ -806,6 +817,8 @@ export async function updateGradingPeriod(
 // HOLIDAYS API
 // ============================================================================
 
+export type HolidayType = 'federal' | 'state' | 'school' | 'break' | 'professional_development'
+
 export interface Holiday {
   holidayId: string
   yearId: string
@@ -813,7 +826,7 @@ export interface Holiday {
   name: string
   date: string
   endDate?: string
-  holidayType: 'federal' | 'state' | 'local' | 'school' | 'religious' | 'other'
+  holidayType: HolidayType
   affectsStudents: boolean
   affectsStaff: boolean
   createdAt: string
@@ -823,7 +836,7 @@ export interface CreateHolidayDto {
   name: string
   date: string
   endDate?: string
-  holidayType: 'federal' | 'state' | 'local' | 'school' | 'religious' | 'other'
+  holidayType: HolidayType
   affectsStudents?: boolean
   affectsStaff?: boolean
 }
@@ -854,11 +867,13 @@ export async function getHolidays(
 export async function createHoliday(
   schoolId: string,
   yearId: string,
-  data: CreateHolidayDto
+  data: CreateHolidayDto,
+  config?: ExtraConfig
 ): Promise<Holiday> {
   return apiPost<Holiday, CreateHolidayDto>(
     `/schools/${schoolId}/academic-years/${yearId}/holidays`,
-    data
+    data,
+    config
   )
 }
 
@@ -869,9 +884,18 @@ export async function createHoliday(
 export async function deleteHoliday(
   schoolId: string,
   yearId: string,
-  holidayId: string
+  holidayId: string,
+  config?: ExtraConfig
 ): Promise<void> {
-  await apiDelete(`/schools/${schoolId}/academic-years/${yearId}/holidays/${holidayId}`)
+  await apiDelete(`/schools/${schoolId}/academic-years/${yearId}/holidays/${holidayId}`, config)
+}
+
+/**
+ * The archetype's holiday list for a BS year in a region.
+ * GET /holiday-seeds?archetype=&region=&year=
+ */
+export async function getHolidaySeeds(params: { archetype?: string; region: string; year: number }): Promise<HolidaySeedResponse> {
+  return apiGet<HolidaySeedResponse>('/holiday-seeds', params)
 }
 
 // ============================================================================

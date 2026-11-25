@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
+import type { ExtraConfig } from '@edforge/api-client'
 import type {
   ClassPeriodResponseDto,
   ClassPeriodListResponseDto,
@@ -27,30 +28,35 @@ export async function getClassPeriod(schoolId: string, periodId: string): Promis
 
 export async function createClassPeriod(
   schoolId: string,
-  data: CreateClassPeriodDto
+  data: CreateClassPeriodDto,
+  config?: ExtraConfig
 ): Promise<ClassPeriodResponseDto> {
   return apiPost<ClassPeriodResponseDto, CreateClassPeriodDto>(
     `/schools/${schoolId}/class-periods`,
-    data
+    data,
+    config
   )
 }
 
 export async function updateClassPeriod(
   schoolId: string,
   periodId: string,
-  data: UpdateClassPeriodDto
+  data: UpdateClassPeriodDto,
+  config?: ExtraConfig
 ): Promise<ClassPeriodResponseDto> {
   return apiPatch<ClassPeriodResponseDto, UpdateClassPeriodDto>(
     `/schools/${schoolId}/class-periods/${periodId}`,
-    data
+    data,
+    config
   )
 }
 
 export async function deleteClassPeriod(
   schoolId: string,
-  periodId: string
+  periodId: string,
+  config?: ExtraConfig
 ): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/class-periods/${periodId}`)
+  return apiDelete<void>(`/schools/${schoolId}/class-periods/${periodId}`, config)
 }
 
 // ============================================================================

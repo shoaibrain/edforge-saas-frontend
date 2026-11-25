@@ -27,6 +27,8 @@ import StructureTab from '../StructureTab'
 
 const SCHOOL = 'school-hill'
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
+/** Writes ask the shell's generic 403 toast to stay quiet: the screen explains refusals itself. */
+const quiet = { meta: { gracefulDegradation: true } }
 
 const ADMIN: UserIdentity = { id: 'u-admin', email: 'admin@school.example', name: 'Admin', globalRole: 'TenantAdmin', tenantId: 't1', assignments: {} }
 const TEACHER: UserIdentity = { id: 'u-teacher', email: 'teacher@school.example', name: 'Teacher', globalRole: 'StandardUser', tenantId: 't1', assignments: { [SCHOOL]: 'Teacher' } }
@@ -82,7 +84,7 @@ describe('StructureTab rooms', () => {
     fireEvent.change(capacity, { target: { value: '40' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
 
-    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/locations/loc-1`, { capacity: 40 }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/locations/loc-1`, { capacity: 40 }, quiet))
     expect(toast.success).toHaveBeenCalledWith('Room updated')
   })
 
@@ -97,7 +99,7 @@ describe('StructureTab rooms', () => {
     expect(apiDelete).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/schools/${SCHOOL}/locations/loc-1`))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/schools/${SCHOOL}/locations/loc-1`, quiet))
   })
 
   it('shows the refusal as a role message on a refused edit', async () => {
@@ -132,7 +134,7 @@ describe('StructureTab departments', () => {
     fireEvent.change(screen.getByDisplayValue('Science'), { target: { value: 'Sciences' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
 
-    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/departments/dept-1`, { name: 'Sciences' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/departments/dept-1`, { name: 'Sciences' }, quiet))
     expect(toast.success).toHaveBeenCalledWith('Department updated')
   })
 })

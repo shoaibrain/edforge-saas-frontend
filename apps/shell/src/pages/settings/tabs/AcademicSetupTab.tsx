@@ -17,7 +17,7 @@ import { usePermission } from '@edforge/abac'
 import { Plus, AlertCircle, Lock, Star } from 'lucide-react'
 import type { School } from '@edforge/types'
 import type { CreateAcademicYearDto, UpdateAcademicYearDto } from '@aibrains/shared-types'
-import { tenantService, type CreateGradingPeriodDto } from '@/services/tenant.service'
+import { tenantService, type CreateGradingPeriodDto, type GradingPeriod } from '@/services/tenant.service'
 import { DateInput, Field, Input, Select } from '@edforge/ui'
 import {
   useAcademicSessions,
@@ -32,6 +32,9 @@ import { useApplyBellSchedulePreset, useBellSchedules, useCreateBellSchedule } f
 import { useWriteErrorToast } from '@/hooks/useWriteErrorToast'
 import { BellScheduleCard } from '@/components/settings/bell-schedule/BellScheduleCard'
 import { ClassPeriodsPanel } from '@/components/settings/bell-schedule/ClassPeriodsPanel'
+import { TermActions } from '@/components/settings/academic-setup/TermActions'
+import { UnpairedGradingPeriods } from '@/components/settings/academic-setup/UnpairedGradingPeriods'
+import { HolidaysPanel } from '@/components/settings/academic-setup/HolidaysPanel'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { type DayOfWeek, dayToIndex } from '@/utils/localeDefaults'
 import { adToBS, BS_MONTH_NAMES_EN, schoolDateRangeParts, schoolToday } from '@edforge/date-utils'
@@ -895,7 +898,10 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
   calendarSystem: string
 }) {
   const { t, i18n } = useTranslation('settings')
-  const [showForm, setShowForm] = useState(sessions.length === 0)
+  const canCreate = usePermission('create', 'scheduling', schoolId)
+  const canEdit = usePermission('edit', 'scheduling', schoolId)
+  const canDelete = usePermission('delete', 'scheduling', schoolId)
+  const [showForm, setShowForm] = useState(sessions.length === 0 && canCreate)
   const [sessionName, setSessionName] = useState('')
   const [termType, setTermType] = useState('')
   const [beginDate, setBeginDate] = useState('')
@@ -914,7 +920,8 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
     enabled: !!schoolId && !!activeYear?.id,
     staleTime: 30_000,
   })
-  const gradingPeriods = Array.isArray(gradingPeriodsData) ? gradingPeriodsData : []
+  const gradingPeriods = (Array.isArray(gradingPeriodsData) ? gradingPeriodsData : []).filter(gp => gp.isActive !== false)
+  const unpairedGradingPeriods = gradingPeriods.filter(gp => !sessions.some(s => pairsWith(s, gp)))
 
   // Sprint S2.10 — PABSON 4-term template pre-fill. Saves operators the
   // tedium of manually creating + naming each of 4 standard quarters.
@@ -1040,12 +1047,14 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
             {t('academicSetup.sessions.descriptionPrefix')} <strong className="text-[#378ADD]">{yearLabel}</strong>
           </p>
         </div>
-        <button
-          onClick={() => setShowForm(true)}
-          className="bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity"
-        >
-          <Plus className="w-3.5 h-3.5" /> {t('academicSetup.actions.addSession')}
-        </button>
+        {canCreate && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 hover:opacity-90 transition-opacity"
+          >
+            <Plus className="w-3.5 h-3.5" /> {t('academicSetup.actions.addSession')}
+          </button>
+        )}
       </div>
 
       {/* Ed-Fi annotation */}
@@ -1177,12 +1186,14 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
             */}
             {sessions.map((session: any) => (
               <SessionRowWithExamForm
-                key={session.id}
+                key={session.academicSessionId}
                 session={session}
                 schoolId={schoolId}
                 yearId={activeYear?.id}
                 gradingPeriods={gradingPeriods}
                 calendarSystem={calendarSystem}
+                canEdit={canEdit}
+                canDelete={canDelete}
               />
             ))}
           </div>
@@ -1196,6 +1207,16 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
           </div>
         )}
       </div>
+
+      {activeYear?.id && (
+        <UnpairedGradingPeriods
+          schoolId={schoolId}
+          yearId={activeYear.id}
+          periods={unpairedGradingPeriods}
+          calendarSystem={calendarSystem}
+          canRemove={canEdit}
+        />
+      )}
 
       {/* Nepal suggestions panel */}
       {isNepal && sessions.length === 0 && (
@@ -1258,31 +1279,25 @@ function SessionRowWithExamForm({
   yearId,
   gradingPeriods,
   calendarSystem,
+  canEdit,
+  canDelete,
 }: {
   session: any
   schoolId: string
   yearId: string | undefined
-  gradingPeriods: any[]
+  gradingPeriods: GradingPeriod[]
   calendarSystem: string
+  canEdit: boolean
+  canDelete: boolean
 }) {
   const { t, i18n } = useTranslation('settings')
   // Pair the session to its grading period. V1 has 1:1 mapping; prefer
   // back-reference from grading-period → session; fall back to forward
   // reference on the session row if present.
-  const associatedGp = useMemo(() => {
-    if (!session) return null
-    return (
-      gradingPeriods.find(
-        (gp: any) =>
-          gp.academicSessionId === session.academicSessionId ||
-          gp.academicSessionId === session.id,
-      ) ??
-      gradingPeriods.find(
-        (gp: any) => session.gradingPeriodIds?.includes(gp.id),
-      ) ??
-      null
-    )
-  }, [session, gradingPeriods])
+  const associatedGp = useMemo(
+    () => gradingPeriods.find(gp => pairsWith(session, gp)) ?? null,
+    [session, gradingPeriods],
+  )
 
   const [isEditing, setIsEditing] = useState(false)
   const [examStart, setExamStart] = useState<string>(associatedGp?.examStartDate ?? '')
@@ -1373,7 +1388,18 @@ function SessionRowWithExamForm({
           <span className="text-xs px-1.5 py-px rounded border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.04)] text-[rgb(var(--text-tertiary))]">
             {session.termDescriptor || session.termType || t('academicSetup.sessions.sessionFallback')}
           </span>
-          {associatedGp && (
+          {yearId && (
+            <TermActions
+              schoolId={schoolId}
+              yearId={yearId}
+              session={session}
+              gradingPeriod={associatedGp}
+              calendarSystem={calendarSystem}
+              canEdit={canEdit}
+              canDelete={canDelete}
+            />
+          )}
+          {associatedGp && canEdit && (
             <button
               type="button"
               onClick={() => {
@@ -1474,6 +1500,11 @@ function SessionRowWithExamForm({
       )}
     </div>
   )
+}
+
+/** A grading period belongs to a term by its back-reference, or by the term listing it. */
+function pairsWith(session: { academicSessionId?: string; gradingPeriodIds?: string[] }, gp: GradingPeriod): boolean {
+  return (!!gp.academicSessionId && gp.academicSessionId === session.academicSessionId) || !!session.gradingPeriodIds?.includes(gp.id)
 }
 
 function CalendarMonthGrid({ currentMonth, onMonthChange, dateMap, selectedDate, onSelectDate, startDate, endDate, calendarSystem }: {
@@ -1971,6 +2002,8 @@ function CalendarStep({ schoolId, activeYear, calendarStats, localeDefaults }: {
   localeDefaults: ReturnType<typeof useLocaleDefaults>
 }) {
   const { t, i18n } = useTranslation('settings')
+  const canCreateSchedule = usePermission('create', 'scheduling', schoolId)
+  const canDeleteSchedule = usePermission('delete', 'scheduling', schoolId)
   const [weekendOption, setWeekendOption] = useState(
     localeDefaults.weekendDays.length === 1 ? 'sat' : 'sat-sun'
   )
@@ -2191,6 +2224,18 @@ function CalendarStep({ schoolId, activeYear, calendarStats, localeDefaults }: {
           academicYearStartDate={startDate}
           academicYearEndDate={endDate}
           calendarSystem={localeDefaults.calendarSystem}
+        />
+      )}
+
+      {yearId && (
+        <HolidaysPanel
+          schoolId={schoolId}
+          yearId={yearId}
+          yearStart={startDate}
+          yearEnd={endDate}
+          calendarSystem={localeDefaults.calendarSystem}
+          canCreate={canCreateSchedule}
+          canDelete={canDeleteSchedule}
         />
       )}
 

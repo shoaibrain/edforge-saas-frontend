@@ -28,6 +28,8 @@ import { ClassPeriodsPanel } from '../ClassPeriodsPanel'
 
 const SCHOOL = 'school-hill'
 const mock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
+/** Writes ask the shell's generic 403 toast to stay quiet: the screen explains refusals itself. */
+const quiet = { meta: { gracefulDegradation: true } }
 
 const ADMIN: UserIdentity = { id: 'u-admin', email: 'admin@school.example', name: 'Admin', globalRole: 'TenantAdmin', tenantId: 't1', assignments: {} }
 
@@ -123,7 +125,7 @@ describe('BellScheduleCard', () => {
 
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/bell-schedules/bs-1`, {
       classPeriods: [expect.objectContaining({ classPeriodName: 'Period 1', periodNumber: 0 })],
-    }))
+    }, quiet))
   })
 
   it('shows the server message when the periods overlap', async () => {
@@ -145,7 +147,7 @@ describe('BellScheduleCard', () => {
     fireEvent.change(screen.getByDisplayValue('Regular Day'), { target: { value: 'Winter Day' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
 
-    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/bell-schedules/bs-1`, { bellScheduleName: 'Winter Day' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/bell-schedules/bs-1`, { bellScheduleName: 'Winter Day' }, quiet))
   })
 
   it('deletes a schedule after a confirm, and offers no delete on the default', async () => {
@@ -154,7 +156,7 @@ describe('BellScheduleCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Regular Day' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/schools/${SCHOOL}/bell-schedules/bs-1`))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/schools/${SCHOOL}/bell-schedules/bs-1`, quiet))
 
     unmount()
     card(schedule({ isDefault: true }))
@@ -194,7 +196,7 @@ describe('ClassPeriodsPanel', () => {
     expect(within(dialog).getByText("Delete Test Period? This can't be undone.")).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
-    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/schools/${SCHOOL}/class-periods/p2`))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/schools/${SCHOOL}/class-periods/p2`, quiet))
   })
 
   it('edits a class period with only the changed fields', async () => {
@@ -206,7 +208,7 @@ describe('ClassPeriodsPanel', () => {
     fireEvent.change(screen.getByLabelText(/Period Name/), { target: { value: 'First' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/class-periods/p1`, { classPeriodName: 'First' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith(`/schools/${SCHOOL}/class-periods/p1`, { classPeriodName: 'First' }, quiet))
   })
 
   it('shows a role message when the list is refused', async () => {
