@@ -10,7 +10,7 @@
  * policy shown as rule chips) → /home; a TOTP second step asks for the
  * authenticator code; Cognito errors map to friendly copy.
  *
- * Fields use @edforge/forms (React Hook Form + Zod). Email validation is the
+ * Fields are React Hook Form + Zod on @edforge/ui/forms (see AuthTextField). Email validation is the
  * shared `isValidEmail` from @edforge/auth, so `a@b` or `name@school` is
  * caught here instead of surfacing as "Incorrect email or password".
  */
@@ -22,7 +22,8 @@ import { AlertCircle } from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@edforge/ui'
 import { Field, Input } from '@edforge/ui/forms'
-import { FormProvider, TextField, useForm, useWatch, zodResolver } from '@edforge/forms'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   completeNewPassword,
   confirmTotpCode,
@@ -38,6 +39,7 @@ import { useAuthStore } from '../../stores/auth.store'
 import { PASSWORD_RULES, passwordMeetsPolicy } from '../../lib/auth/password-policy'
 import { isCognitoError, signInErrorMessage } from '../../lib/auth/sign-in-errors'
 import { AuthLayout } from '../auth/AuthLayout'
+import { AuthTextField } from '../auth/AuthTextField'
 import { BusyLabel, PasswordToggle } from '../auth/AuthControls'
 import { CrayonLogo } from '../auth/sign-in/CrayonLogo'
 import type { CrayonMode } from '../auth/sign-in/crayonLogoEngine'
@@ -305,7 +307,7 @@ export function LoginPage() {
           {errorAlert}
           <FormProvider {...signInForm}>
             <form className="si-form" onSubmit={handleSignIn} noValidate>
-              <TextField
+              <AuthTextField
                 name="email"
                 type="email"
                 label={t('email', 'Email')}
@@ -314,7 +316,7 @@ export function LoginPage() {
                 inputClassName="min-h-12 rounded-xl"
                 disabled={submitting}
               />
-              <TextField
+              <AuthTextField
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 label={t('password', 'Password')}
@@ -348,7 +350,7 @@ export function LoginPage() {
           {errorAlert}
           <FormProvider {...newPasswordForm}>
             <form className="si-form" onSubmit={handleSetNewPassword} noValidate>
-              <TextField
+              <AuthTextField
                 name="newPassword"
                 type={showNewPassword ? 'text' : 'password'}
                 label={t('newPassword', 'New password')}
@@ -358,7 +360,7 @@ export function LoginPage() {
                 disabled={submitting}
                 suffix={<PasswordToggle shown={showNewPassword} onToggle={() => setShowNewPassword((s) => !s)} />}
               />
-              <TextField
+              <AuthTextField
                 name="confirmPassword"
                 type={showNewPassword ? 'text' : 'password'}
                 label={t('confirmPassword', 'Confirm password')}
