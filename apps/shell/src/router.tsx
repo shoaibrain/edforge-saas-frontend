@@ -19,7 +19,7 @@ import { Toaster } from 'sonner'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { AppShell } from './components/layout/AppShell'
 import { LoadingScreen } from './components/layout/LoadingScreen'
-import { AppStartLoader, isAppStarting } from './components/layout/AppStartLoader'
+import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
@@ -983,6 +983,10 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultNotFoundComponent: NotFound,
 })
+
+// A signed-in cold load keeps the index.html loader up until a route renders
+// something other than an app-start loader (the app, sign-in, an error page).
+router.subscribe('onRendered', settleAppStart)
 
 // Type registration for type safety
 declare module '@tanstack/react-router' {
