@@ -1386,16 +1386,24 @@ export async function getStudentAttendance(
   return apiGet<AttendanceRecord[]>(`/academics/attendance/student/${studentId}`, queryParams)
 }
 
+export interface AttendanceRange {
+  academicYearId?: string
+  startDate?: string
+  endDate?: string
+}
+
 /**
- * Get student attendance summary (rate + counts)
- * GET /academics/attendance/student/:id/summary?schoolId=
+ * Get student attendance summary (rate + counts), all time unless a range is given.
+ * GET /academics/attendance/student/:id/summary?schoolId=&academicYearId=&startDate=&endDate=
  */
 export async function getStudentAttendanceSummary(
   studentId: string,
   schoolId?: string,
+  range: AttendanceRange = {},
 ): Promise<StudentAttendanceSummary> {
   const params: Record<string, string> = {}
   if (schoolId) params.schoolId = schoolId
+  for (const [key, value] of Object.entries(range)) if (value) params[key] = value
   return apiGet<StudentAttendanceSummary>(`/academics/attendance/student/${studentId}/summary`, params)
 }
 
@@ -1765,7 +1773,7 @@ export async function transferStudent(
   yearId: string,
   studentId: string,
   data: TransferStudentParams
-): Promise<void> {
+): Promise<EnrollmentResponseDto> {
   return apiPost(
     `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/transfer`,
     data
@@ -1789,18 +1797,26 @@ export async function updateStudentEnrollment(
   )
 }
 
+/** The no-show body: a catalog exit type (the server defaults to "No show") and a note of at most 500 characters. */
+export interface MarkNoShowBody {
+  exitWithdrawTypeDescriptor?: string
+  notes?: string
+}
+
 /**
- * Mark an enrollment as no-show
+ * Mark an enrollment as no-show: the student never attended, so the enrollment
+ * is withdrawn today and their classroom places end.
  * POST /academics/schools/:schoolId/years/:yearId/students/:studentId/no-show
  */
 export async function markNoShow(
   schoolId: string,
   yearId: string,
   studentId: string,
+  body: MarkNoShowBody = {},
 ): Promise<EnrollmentResponseDto> {
   return apiPost(
     `/academics/schools/${schoolId}/years/${yearId}/students/${studentId}/no-show`,
-    {}
+    body
   )
 }
 
@@ -3146,4 +3162,76 @@ export const academicsService = {
   updateClassworkTopic,
   deleteClassworkTopic,
   reorderClassworkItems,
+}
+
+// ============================================================================
+// PROMOTION RULES
+// ============================================================================
+
+import type { PromotionRuleResponseDto, CreatePromotionRuleDto, UpdatePromotionRuleDto } from '@aibrains/shared-types'
+
+export type PromotionRule = PromotionRuleResponseDto
+
+/**
+ * The school's active rules, one per grade at most. Without `gradeLevel` the
+ * server returns what exists and seeds nothing.
+ * GET /academics/promotion-rules?schoolId=
+ */
+export async function listPromotionRules(schoolId: string): Promise<PromotionRule[]> {
+  return apiGet<PromotionRule[]>('/academics/promotion-rules', { schoolId })
+}
+
+/** POST /academics/promotion-rules — 409 when the grade already has an active rule. */
+export async function createPromotionRule(body: CreatePromotionRuleDto): Promise<PromotionRule> {
+  return apiPost<PromotionRule>('/academics/promotion-rules', body)
+}
+
+/** PATCH /academics/promotion-rules/:ruleId?schoolId= */
+export async function updatePromotionRule(ruleId: string, schoolId: string, body: UpdatePromotionRuleDto): Promise<PromotionRule> {
+  return apiPatch<PromotionRule>(`/academics/promotion-rules/${ruleId}?schoolId=${schoolId}`, body)
+}
+
+/** DELETE /academics/promotion-rules/:ruleId?schoolId= — the grade goes back to the default. */
+export async function deletePromotionRule(ruleId: string, schoolId: string): Promise<void> {
+  return apiDelete<void>(`/academics/promotion-rules/${ruleId}?schoolId=${schoolId}`)
+}
+
+// ============================================================================
+// SCHOOLS AND ENROLLMENT HISTORY
+// ============================================================================
+
+export interface TenantSchool {
+  schoolId: string
+  name: string
+}
+
+/** The account's schools, each once. GET /schools */
+export async function listTenantSchools(): Promise<TenantSchool[]> {
+  const response = await apiGet<{ items?: Array<{ schoolId: string; name: string }> }>('/schools')
+  const byId = new Map<string, TenantSchool>()
+  for (const s of response.items ?? []) if (!byId.has(s.schoolId)) byId.set(s.schoolId, { schoolId: s.schoolId, name: s.name })
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** One enrollment of a student at a school for a year, as the server projects it. */
+export interface StudentSchoolAssociation {
+  studentSchoolAssociationId: string
+  schoolId: string
+  schoolYearId: string
+  schoolYear?: { schoolYear: number; schoolYearDescription: string }
+  entryDate: string
+  entryGradeLevelDescriptor?: string
+  entryTypeDescriptor?: string
+  exitWithdrawDate?: string
+  exitWithdrawTypeDescriptor?: string
+  primarySchool: boolean
+}
+
+/**
+ * Every enrollment of a student, every year, within the caller's data scope.
+ * GET /academics/students/:studentId/student-school-associations?schoolId=
+ */
+export async function getStudentSchoolAssociations(studentId: string, schoolId: string): Promise<StudentSchoolAssociation[]> {
+  const response = await apiGet<{ items: StudentSchoolAssociation[] }>(`/academics/students/${studentId}/student-school-associations`, { schoolId })
+  return response.items ?? []
 }

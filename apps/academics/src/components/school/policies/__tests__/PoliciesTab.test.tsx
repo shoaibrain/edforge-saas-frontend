@@ -15,6 +15,7 @@ const updateService = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: true }), useAcadFlag: () => false }))
+vi.mock('../PromotionRules', () => ({ PromotionRules: () => null }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y' } }) }))
 vi.mock('../../../../hooks/useSections', () => ({ useSections: () => ({ data: { pages: [{ items: [], total: 8 }] } }), getSectionTotalFromPages: () => 8 }))

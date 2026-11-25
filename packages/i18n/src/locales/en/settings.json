@@ -2237,5 +2237,130 @@
       "keep_grant": "Access kept",
       "remove_staff_grant": "Staff access removed"
     }
+  },
+  "yearEnd": {
+    "open": "Close the year",
+    "title": "Close {{year}}",
+    "description": "Promote students into next year first, then close this year's enrollments and make next year current.",
+    "noGrades": "This school has no grade levels yet. Pick them in Grade levels first.",
+    "grade": "Grade {{grade}}",
+    "retry": "Try again",
+    "refusal": {
+      "role": "Your role can't do this.",
+      "notFound": "This year or school wasn't found. Reload and try again.",
+      "failed": "Something went wrong. Try again."
+    },
+    "status": {
+      "graduated": "graduated",
+      "withdrawn": "withdrawn",
+      "transferred": "transferred",
+      "inactive": "inactive"
+    },
+    "promote": {
+      "noTarget": "Create next year first in Years, then come back to promote students into it.",
+      "targetLabel": "Students move up into",
+      "targetHelp": "Promotion is judged on {{year}}'s results and attendance.",
+      "targetPlaceholder": "Choose next year",
+      "targetOverlap": "No year starts after {{year}} ends, so years that overlap it are listed. Check the dates before choosing.",
+      "gradesAria": "Grades",
+      "gradeDone": "Done",
+      "committed": "{{count}} decision saved for {{grade}}.",
+      "committed_other": "{{count}} decisions saved for {{grade}}.",
+      "failedTitle": "{{count}} student not saved",
+      "failedTitle_other": "{{count}} students not saved",
+      "unnamed": "Unnamed student",
+      "retry": "Try {{count}} again",
+      "linePromoted": "{{count}} moves up to {{grade}} in {{year}}",
+      "linePromoted_other": "{{count}} move up to {{grade}} in {{year}}",
+      "lineRetained": "{{count}} repeats {{grade}}. They aren't added to {{year}} yet; enroll them there afterwards.",
+      "lineRetained_other": "{{count}} repeat {{grade}}. They aren't added to {{year}} yet; enroll them there afterwards.",
+      "lineGraduated": "{{count}} graduates and leaves the school today",
+      "lineGraduated_other": "{{count}} graduate and leave the school today",
+      "lineUndecided": "{{count}} student still needs a decision",
+      "lineUndecided_other": "{{count}} students still need a decision",
+      "decision": {
+        "promoted": "Move up to {{grade}}",
+        "retained": "Repeat {{grade}}",
+        "graduated": "Graduate"
+      },
+      "colStudent": "Student",
+      "colWhy": "Why",
+      "colDecision": "Decision",
+      "changed": "Changed from the suggestion",
+      "decisionFor": "Decision for {{name}}",
+      "choose": "Choose",
+      "noResultsTitle": "{{count}} student in {{grade}} has no results yet",
+      "noResultsTitle_other": "{{count}} students in {{grade}} have no results yet",
+      "noResultsBody": "With no results the suggestion defaults to Repeat, so no decision is picked for them. Choose one for each student, or set them all at once.",
+      "noResultsAll": "All without results: {{decision}}",
+      "endedTitle": "{{count}} already left",
+      "endedTitle_other": "{{count}} already left",
+      "endedLine": "{{name}} · {{status}}",
+      "previewTitle": "What happens to {{grade}}",
+      "previewSummary": "From {{from}} into {{to}}",
+      "loading": "Working out each student's suggestion…",
+      "empty": "No students in {{grade}} need a decision.",
+      "finalWarning": "Decisions are saved once and can't be changed afterwards.",
+      "confirm": "I've checked every decision.",
+      "apply": "Apply for {{grade}}",
+      "roleRead": "Your role can see the suggestions but can't apply them.",
+      "reason": {
+        "passed": "Passed every subject · attendance {{pct}}%",
+        "attendanceOnly": "Attendance {{pct}}%",
+        "passedNoAttendance": "Passed every subject · no attendance recorded",
+        "subjects": "Below {{pass}}% in {{count}} subject",
+        "subjects_other": "Below {{pass}}% in {{count}} subjects",
+        "attendance": "Attendance {{pct}}%, needs {{min}}%",
+        "required": "Missing a required subject",
+        "noResult": "No results yet",
+        "noAttendance": "No attendance recorded"
+      },
+      "failure": {
+        "nextYearExists": "Already enrolled in the next year.",
+        "changed": "Changed meanwhile or already decided. Reopen the grade to check.",
+        "closed": "This year's enrollment is already closed. Promote before closing the year.",
+        "ended": "Already left the school.",
+        "notFound": "Enrollment not found in this year.",
+        "transient": "Not saved this time. Try again."
+      }
+    },
+    "stepsAria": "Close the year steps",
+    "steps": {
+      "promote": "1. Promote students",
+      "close": "2. Close the year"
+    },
+    "close": {
+      "roleRead": "Your role can't close enrollments.",
+      "lastDay": "Last day of school",
+      "previewTitle": "What happens",
+      "previewSummary": "{{year}} ends on {{date}}",
+      "lineEnd": "Every student still enrolled in {{year}} finishes the year on {{date}}.",
+      "lineKeep": "Classrooms keep their rosters, results and report cards.",
+      "cannotUndo": "A closed enrollment can't be promoted, and this can't be undone.",
+      "early": "{{date}} is before {{year}} ends on {{end}}. Students finish the year early.",
+      "notPromotedTitle": "{{count}} grade not promoted yet",
+      "notPromotedTitle_other": "{{count}} grades not promoted yet",
+      "notPromotedBody": "{{grades}}. A closed enrollment can't be promoted, so promote these first in step 1.",
+      "notPromotedConfirm": "Close anyway. These students get no promotion decision.",
+      "allPromoted": "Every grade is promoted.",
+      "confirm": "I understand this can't be undone.",
+      "apply": "Close {{year}}",
+      "result": {
+        "closed": "Closed",
+        "alreadyClosed": "Already closed",
+        "errors": "Not closed"
+      },
+      "errors": "{{count}} enrollment couldn't be closed. Run the close again; it skips the ones already closed.",
+      "errors_other": "{{count}} enrollments couldn't be closed. Run the close again; it skips the ones already closed.",
+      "again": "Close again",
+      "done": "{{year}} is closed as of {{date}}."
+    },
+    "current": {
+      "title": "Make next year current",
+      "body": "Dashboards, attendance and grades read the current year. Switch them over when the new year starts.",
+      "label": "Next year",
+      "apply": "Make {{year}} current",
+      "done": "{{year}} is now the current year."
+    }
   }
 }
