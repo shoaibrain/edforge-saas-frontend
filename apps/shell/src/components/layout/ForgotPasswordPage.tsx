@@ -18,12 +18,14 @@ import { AlertCircle, Check } from 'lucide-react'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Button } from '@edforge/ui'
-import { FormProvider, TextField, useForm, useWatch, zodResolver } from '@edforge/forms'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { confirmForgotPassword, forgotPassword, isValidEmail, normalizeEmail } from '@edforge/auth'
 import { useTranslation } from '@edforge/i18n'
 import { PASSWORD_RULES, passwordMeetsPolicy } from '../../lib/auth/password-policy'
 import { isCognitoError, resetErrorMessage } from '../../lib/auth/sign-in-errors'
 import { AuthLayout } from '../auth/AuthLayout'
+import { AuthTextField } from '../auth/AuthTextField'
 import { BusyLabel, PasswordToggle } from '../auth/AuthControls'
 import { CrayonLogo } from '../auth/sign-in/CrayonLogo'
 import type { CrayonMode } from '../auth/sign-in/crayonLogoEngine'
@@ -262,7 +264,7 @@ export function ForgotPasswordPage() {
           {errorAlert}
           <FormProvider {...emailForm}>
             <form className="si-form" onSubmit={handleRequestCode} noValidate>
-              <TextField
+              <AuthTextField
                 name="email"
                 type="email"
                 label={t('email', 'Email')}
@@ -297,7 +299,7 @@ export function ForgotPasswordPage() {
           {infoNote}
           <FormProvider {...resetForm}>
             <form className="si-form" onSubmit={handleConfirmReset} noValidate>
-              <TextField
+              <AuthTextField
                 name="code"
                 label={t('verificationCode', 'Verification code')}
                 autoComplete="one-time-code"
@@ -306,7 +308,7 @@ export function ForgotPasswordPage() {
                 inputClassName="min-h-12 rounded-xl tracking-widest"
                 disabled={submitting}
               />
-              <TextField
+              <AuthTextField
                 name="newPassword"
                 type={showPassword ? 'text' : 'password'}
                 label={t('newPassword', 'New password')}
@@ -315,7 +317,7 @@ export function ForgotPasswordPage() {
                 disabled={submitting}
                 suffix={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
               />
-              <TextField
+              <AuthTextField
                 name="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
                 label={t('confirmPassword', 'Confirm password')}
