@@ -14,7 +14,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { Plus, AlertCircle, Lock, Star, ListChecks, Sparkles, Lightbulb } from 'lucide-react'
+import { Plus, AlertCircle, Lock, Star, ListChecks, Sparkles, Lightbulb, CalendarDays, Pin, Info } from 'lucide-react'
 import type { School } from '@edforge/types'
 import type { CreateAcademicYearDto, UpdateAcademicYearDto } from '@aibrains/shared-types'
 import { tenantService, type CreateGradingPeriodDto, type GradingPeriod } from '@/services/tenant.service'
@@ -770,7 +770,7 @@ function YearsStep({
         </div>
       ) : years.length === 0 ? (
         <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl p-10 text-center">
-          <div className="text-3xl opacity-40 mb-3">📅</div>
+          <CalendarDays className="w-8 h-8 mx-auto mb-3 opacity-40" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-[rgb(var(--text-secondary))] mb-1.5">{t('academicSetup.years.emptyTitle')}</h3>
           <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-72 mx-auto leading-relaxed mb-4">
             {t('academicSetup.years.emptyDescription')}
@@ -794,7 +794,7 @@ function YearsStep({
               <div key={year.id} className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
                 <div className="px-4 py-3 flex items-center justify-between border-b border-[rgba(255,255,255,0.05)]">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[rgba(55,138,221,0.1)] flex items-center justify-center text-sm">📅</div>
+                    <div className="w-8 h-8 rounded-lg bg-[rgba(55,138,221,0.1)] flex items-center justify-center text-sm"><CalendarDays className="w-4 h-4" aria-hidden="true" /></div>
                     <div>
                       <div className="text-sm font-semibold text-[rgb(var(--text-primary))]">
                         {isBikramSambat && year.nameBS ? (
@@ -864,7 +864,7 @@ function YearsStep({
                 </div>
                 <div className="px-4 py-2.5">
                   <div className="flex items-start gap-2 bg-[rgba(55,138,221,0.05)] border border-[rgba(55,138,221,0.12)] rounded-lg px-3 py-2 text-xs text-[#378ADD]">
-                    <span>📌</span>
+                    <Pin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('academicSetup.years.nextStep')}</span>
                   </div>
                 </div>
@@ -874,7 +874,7 @@ function YearsStep({
 
           {/* Info banner */}
           <div className="flex items-start gap-2 bg-[rgba(55,138,221,0.05)] border border-[rgba(55,138,221,0.12)] rounded-lg px-3 py-2.5 text-xs text-[#378ADD]">
-            <span>ℹ️</span>
+            <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('academicSetup.years.integrityNote')}</span>
           </div>
         </div>
