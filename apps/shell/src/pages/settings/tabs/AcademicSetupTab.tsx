@@ -765,7 +765,7 @@ function YearsStep({
 }) {
   const { t, i18n } = useTranslation('settings')
   const isBikramSambat = calendarSystem === 'bikram_sambat'
-  const yearOptions = years.map((y: any) => ({ id: y.yearId || y.id, name: y.name, status: y.status }))
+  const yearOptions = years.map((y: any) => ({ id: y.yearId || y.id, name: y.name, status: y.status, endDate: y.endDate }))
 
   return (
     <div>
@@ -895,7 +895,7 @@ function YearsStep({
                       </button>
                     )}
                     {year.isCurrent === true && (
-                      <CloseYearButton schoolId={schoolId} year={{ id: year.yearId || year.id, name: year.name, status: year.status }} years={yearOptions} />
+                      <CloseYearButton schoolId={schoolId} year={{ id: year.yearId || year.id, name: year.name, status: year.status, endDate: year.endDate }} years={yearOptions} calendarSystem={calendarSystem} />
                     )}
                     {year.status === 'planning' && (
                       <button onClick={() => onActivateYear(year)} className="px-2.5 py-1 text-xs font-medium rounded-lg bg-[#1D9E75] text-[rgb(var(--action-primary-fg))] hover:opacity-90 transition-opacity">

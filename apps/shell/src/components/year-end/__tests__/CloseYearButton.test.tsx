@@ -18,13 +18,13 @@ beforeEach(() => {
 
 describe('CloseYearButton', () => {
   it('is hidden for a role that can neither promote nor close enrollments', () => {
-    render(<CloseYearButton schoolId="s" year={year} years={[year]} />)
+    render(<CloseYearButton schoolId="s" year={year} years={[year]} calendarSystem="gregorian" />)
     expect(screen.queryByRole('button', { name: 'Close the year' })).not.toBeInTheDocument()
   })
 
   it('shows for a role that can promote students', () => {
     perms.grades.edit = true
-    render(<CloseYearButton schoolId="s" year={year} years={[year]} />)
+    render(<CloseYearButton schoolId="s" year={year} years={[year]} calendarSystem="gregorian" />)
     expect(screen.getByRole('button', { name: 'Close the year' })).toBeInTheDocument()
   })
 })

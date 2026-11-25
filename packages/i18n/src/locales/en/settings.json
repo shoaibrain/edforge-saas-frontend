@@ -2141,7 +2141,7 @@
   "yearEnd": {
     "open": "Close the year",
     "title": "Close {{year}}",
-    "description": "Promote students into next year first, then close this year's enrollments.",
+    "description": "Promote students into next year first, then close this year's enrollments and make next year current.",
     "noGrades": "This school has no grade levels yet. Pick them in Grade levels first.",
     "grade": "Grade {{grade}}",
     "retry": "Try again",
@@ -2214,6 +2214,38 @@
         "notFound": "Enrollment not found in this year.",
         "transient": "Not saved this time. Try again."
       }
+    },
+    "stepsAria": "Close the year steps",
+    "steps": {
+      "promote": "1. Promote students",
+      "close": "2. Close the year"
+    },
+    "close": {
+      "roleRead": "Your role can't close enrollments.",
+      "lastDay": "Last day of school",
+      "previewTitle": "What happens",
+      "previewSummary": "{{year}} ends on {{date}}",
+      "lineEnd": "Every student still enrolled in {{year}} finishes the year on {{date}}.",
+      "lineKeep": "Classrooms keep their rosters, results and report cards.",
+      "promoteFirst": "Promote every grade first. A closed enrollment can't be promoted, and this can't be undone.",
+      "confirm": "I understand this can't be undone.",
+      "apply": "Close {{year}}",
+      "result": {
+        "closed": "Closed",
+        "alreadyClosed": "Already closed",
+        "errors": "Not closed"
+      },
+      "errors": "{{count}} enrollment couldn't be closed. Run the close again; it skips the ones already closed.",
+      "errors_other": "{{count}} enrollments couldn't be closed. Run the close again; it skips the ones already closed.",
+      "again": "Close again",
+      "done": "{{year}} is closed as of {{date}}."
+    },
+    "current": {
+      "title": "Make next year current",
+      "body": "Dashboards, attendance and grades read the current year. Switch them over when the new year starts.",
+      "label": "Next year",
+      "apply": "Make {{year}} current",
+      "done": "{{year}} is now the current year."
     }
   }
 }

@@ -63,7 +63,7 @@ function routePost(url: string) {
 const wrap = (canPromote = true, years = [OLD, FROM, NEXT]) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <YearEndFlow schoolId={SCHOOL} year={FROM} years={years} canPromote={canPromote} onClose={vi.fn()} />
+      <YearEndFlow schoolId={SCHOOL} year={FROM} years={years} calendarSystem="gregorian" canPromote={canPromote} canClose onClose={vi.fn()} />
     </QueryClientProvider>,
   )
 
