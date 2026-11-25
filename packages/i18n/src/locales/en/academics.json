@@ -81,7 +81,6 @@
     "medicalInfo": "Medical Information",
     "notes": "Notes",
     "currentEnrollment": "Current Enrollment",
-    "enrollmentHistory": "Enrollment History",
     "guardians": "Guardians",
     "emergencyContacts": "Emergency Contacts"
   },
@@ -124,10 +123,8 @@
     "subject": "Subject",
     "teacher": "Teacher",
     "grade": "Grade",
-    "school": "School",
     "academicYear": "Academic Year",
     "entryDate": "Entry Date",
-    "exitDate": "Exit Date",
     "status": "Status"
   },
   "fields": {
@@ -5469,7 +5466,76 @@
         "unmarked": "{{name}} counts again."
       },
       "emptyTitleOwn": "You have no students in your classrooms yet",
-      "emptyBodyOwn": "Students show here once they join a classroom you teach."
+      "emptyBodyOwn": "Students show here once they join a classroom you teach.",
+      "move": {
+        "action": {
+          "transfer": "Move to another school",
+          "no_show": "Mark no-show"
+        },
+        "thisSchool": "this school",
+        "whatHappens": "What happens",
+        "cannotUndo": "This can't be undone.",
+        "confirm": "I understand this can't be undone.",
+        "transfer": {
+          "title": "Move {{name}} to another school",
+          "body": "For a school in this account. For a school outside it, use Transfer out.",
+          "to": "Moves to",
+          "choose": "Choose a school",
+          "date": "From",
+          "reason": "Reason",
+          "noOther": "This account has only one school. For a school outside it, use Transfer out.",
+          "pickFirst": "Choose the school they move to.",
+          "lineLeave": "Leaves {{school}} on {{date}}; their classroom places here end.",
+          "lineJoin": "Enrolled at {{school}} in {{grade}} for {{year}}.",
+          "lineJoinNoGrade": "Enrolled at {{school}} for {{year}}.",
+          "lineKeep": "Their record and history at {{school}} stay.",
+          "submit": "Move student",
+          "done": "{{name}} moved to {{school}}."
+        },
+        "noShow": {
+          "title": "Mark {{name}} as a no-show",
+          "body": "For a student who enrolled but never came.",
+          "reason": "Reason",
+          "reasonHelp": "Up to 500 characters, kept on the enrollment.",
+          "lineWithdraw": "Withdrawn from {{year}} as a no-show, dated today.",
+          "lineClassrooms": "Their classroom places end today.",
+          "lineKeep": "Their record stays and can be re-enrolled later.",
+          "submit": "Mark no-show",
+          "done": "{{name}} marked as a no-show."
+        },
+        "refusal": {
+          "destinationExists": "They already have an enrollment at that school this year.",
+          "changed": "Their enrollment changed meanwhile. Reload and try again.",
+          "role": "Your role can't change enrollments.",
+          "notEnrolled": "They have no enrollment here this year.",
+          "notAllowed": "Their enrollment has already ended, so this can't be done.",
+          "failed": "Couldn't save. Try again."
+        }
+      },
+      "history": {
+        "title": "Enrollment history",
+        "open": "Still enrolled",
+        "ended": "Ended: {{reason}}",
+        "since": "Since {{from}}",
+        "range": "{{from}} – {{to}}",
+        "unknown": "Enrollment",
+        "empty": "No enrollments yet.",
+        "role": "Your role can't see this student's enrollment history.",
+        "failed": "Couldn't load the enrollment history.",
+        "retry": "Try again",
+        "exit": {
+          "graduated": "Graduated",
+          "transferred": "Moved to another school",
+          "droppedOut": "Stopped coming",
+          "deceased": "Deceased",
+          "migrated": "Moved away",
+          "expelled": "Expelled",
+          "notContinuing": "Not continuing",
+          "other": "Other reason",
+          "noShow": "No-show",
+          "yearEnd": "End of the school year"
+        }
+      }
     },
     "promotionRules": {
       "title": "Promotion rules",

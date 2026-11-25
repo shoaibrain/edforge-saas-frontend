@@ -29,6 +29,7 @@ import {
   type EnrollmentFilterParams,
   type WithdrawStudentParams,
   type TransferStudentParams,
+  type MarkNoShowBody,
   type EnrollmentResponseDto,
 } from '../services/academics.service'
 import type { MovementsResponse, ReEnrollStudentBody, StudentMovement } from '../types/wave1'
@@ -192,26 +193,17 @@ export function useMovements(schoolId: string, from: string, to: string, enabled
 
 export function useTransferStudent() {
   const queryClient = useQueryClient()
-
   return useMutation<
-    void,
+    EnrollmentResponseDto,
     Error,
     { schoolId: string; yearId: string; studentId: string; data: TransferStudentParams }
   >({
-    mutationFn: ({ schoolId, yearId, studentId, data }) =>
-      transferStudent(schoolId, yearId, studentId, data),
-    onSuccess: (_, variables) => {
+    mutationFn: ({ schoolId, yearId, studentId, data }) => transferStudent(schoolId, yearId, studentId, data),
+    onSuccess: () => {
       // An exit ends the student's classroom memberships too: rosters and seat counts change.
       queryClient.invalidateQueries({ queryKey: ['sections'] })
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
-      queryClient.invalidateQueries({
-        queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
-      })
-      toast.success('Student transferred successfully')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['students'] })
     },
   })
 }
@@ -245,26 +237,16 @@ export function useUpdateStudentEnrollment() {
 
 export function useMarkNoShow() {
   const queryClient = useQueryClient()
-
   return useMutation<
     EnrollmentResponseDto,
     Error,
-    { schoolId: string; yearId: string; studentId: string }
+    { schoolId: string; yearId: string; studentId: string; body: MarkNoShowBody }
   >({
-    mutationFn: ({ schoolId, yearId, studentId }) =>
-      markNoShow(schoolId, yearId, studentId),
-    onSuccess: (_, variables) => {
-      // An exit ends the student's classroom memberships too: rosters and seat counts change.
+    mutationFn: ({ schoolId, yearId, studentId, body }) => markNoShow(schoolId, yearId, studentId, body),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sections'] })
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.lists() })
-      queryClient.invalidateQueries({
-        queryKey: enrollmentKeys.summary(variables.schoolId, variables.yearId),
-      })
-      toast.success('Student marked as no-show')
-    },
-    onError: (error) => {
-      const parsed = parseApiError(error)
-      toast.error(parsed.message)
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['students'] })
     },
   })
 }
