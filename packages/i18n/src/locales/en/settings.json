@@ -404,7 +404,8 @@
     "toasts": {
       "created": "Room created",
       "updated": "Room updated",
-      "deleted": "Room deleted"
+      "deleted": "Room deleted",
+      "saveFailed": "Couldn't save the room. Try again later."
     },
     "refused": "Your role can't view this school's rooms."
   },
@@ -776,8 +777,7 @@
     "sessions": {
       "title": "Sessions & Terms",
       "descriptionPrefix": "Define semesters, trimesters, or quarters within",
-      "edfiPrefix": "Sessions define grading periods (e.g., \"First Semester\", \"Q1\"). Each session maps to Ed-Fi",
-      "edfiSuffix": "Students receive report cards per session.",
+      "hint": "Terms divide the year into grading periods, such as First Term or Q1. Students get a report card for each term.",
       "templateApplied": "PABSON 4-term template applied — 4 sessions created",
       "templateApplyFailed": "Template apply failed",
       "templateApplyStopped": "Template apply stopped: {{message}}",
@@ -912,7 +912,7 @@
       "description": "The time slots classes are timetabled into, kept apart from the bell schedules above.",
       "refused": "Your role can't view class periods.",
       "empty": "No class periods yet.",
-      "confirmDelete": "Delete {{name}}? This can't be undone."
+      "confirmDelete": "Delete {{name}}? Classrooms placed in this period lose that time slot. This can't be undone."
     },
     "terms": {
       "edit": "Edit {{name}}",
@@ -930,7 +930,8 @@
       "unpairedDescription": "Left over from deleted or test terms. Remove the ones you don't use.",
       "remove": "Remove {{name}}",
       "removeTitle": "Remove grading period",
-      "confirmRemove": "Remove {{name}} from this year? This can't be undone.",
+      "confirmRemove": "Remove {{name}} from this year's terms?",
+      "removeConfirm": "Remove",
       "removed": "Grading period removed"
     },
     "holidays": {

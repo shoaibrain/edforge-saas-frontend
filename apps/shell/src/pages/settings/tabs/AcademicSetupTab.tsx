@@ -14,11 +14,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
-import { Plus, AlertCircle, Lock, Star } from 'lucide-react'
+import { Plus, AlertCircle, Lock, Star, ListChecks, Sparkles, Lightbulb } from 'lucide-react'
 import type { School } from '@edforge/types'
 import type { CreateAcademicYearDto, UpdateAcademicYearDto } from '@aibrains/shared-types'
 import { tenantService, type CreateGradingPeriodDto, type GradingPeriod } from '@/services/tenant.service'
-import { DateInput, Field, Input, Select } from '@edforge/ui'
+import { DateInput, Field, InlineAlert, Input, Select } from '@edforge/ui'
 import {
   useAcademicSessions,
   useCalendarStats,
@@ -34,10 +34,11 @@ import { BellScheduleCard } from '@/components/settings/bell-schedule/BellSchedu
 import { ClassPeriodsPanel } from '@/components/settings/bell-schedule/ClassPeriodsPanel'
 import { TermActions } from '@/components/settings/academic-setup/TermActions'
 import { UnpairedGradingPeriods } from '@/components/settings/academic-setup/UnpairedGradingPeriods'
+import { humanize } from '@/lib/role-matrix'
 import { HolidaysPanel } from '@/components/settings/academic-setup/HolidaysPanel'
 import { useLocaleDefaults } from '@/hooks/useLocaleDefaults'
 import { type DayOfWeek, dayToIndex } from '@/utils/localeDefaults'
-import { adToBS, BS_MONTH_NAMES_EN, schoolDateRangeParts, schoolToday } from '@edforge/date-utils'
+import { adToBS, BS_MONTH_NAMES_EN, formatSchoolDateRange, schoolDateRangeParts, schoolToday } from '@edforge/date-utils'
 // Sprint S2.8 — single source of truth for the calendar event-type taxonomy.
 import {
   EVENT_TYPE_COLORS,
@@ -912,7 +913,7 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
     enabled: !!schoolId && !!activeYear?.id,
     staleTime: 30_000,
   })
-  const gradingPeriods = (Array.isArray(gradingPeriodsData) ? gradingPeriodsData : []).filter(gp => gp.isActive !== false)
+  const gradingPeriods = Array.isArray(gradingPeriodsData) ? gradingPeriodsData : []
   const unpairedGradingPeriods = gradingPeriods.filter(gp => !sessions.some(s => pairsWith(s, gp)))
 
   // Sprint S2.10 — PABSON 4-term template pre-fill. Saves operators the
@@ -1049,11 +1050,7 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
         )}
       </div>
 
-      {/* Ed-Fi annotation */}
-      <div className="flex items-start gap-2 bg-[rgba(55,138,221,0.05)] border border-[rgba(55,138,221,0.12)] rounded-lg px-3 py-2.5 text-xs text-[#378ADD] mb-3">
-        <span>ℹ️</span>
-        <span>{t('academicSetup.sessions.edfiPrefix')} <strong>GradingPeriodDescriptor</strong>. {t('academicSetup.sessions.edfiSuffix')}</span>
-      </div>
+      <InlineAlert variant="info" className="mb-3">{t('academicSetup.sessions.hint')}</InlineAlert>
 
       {/* Sprint S2.10 — PABSON 4-term template pre-fill.
           Shown only when (a) school is on PABSON archetype (isNepal) and
@@ -1065,7 +1062,7 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
           <div className="flex items-start justify-between gap-3 mb-2.5">
             <div>
               <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))] mb-0.5 flex items-center gap-1.5">
-                <span aria-hidden>✨</span>
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 {t('academicSetup.sessions.pabsonTemplate.title')}
               </h3>
               <p className="text-[10.5px] text-[rgb(var(--text-tertiary))] leading-relaxed">
@@ -1082,16 +1079,14 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
             </button>
           </div>
           <div className="grid grid-cols-2 gap-1.5 text-xs">
-            {pabsonTemplate.map((t, i) => (
+            {pabsonTemplate.map((seg, i) => (
               <div
                 key={i}
                 className="bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.06)] rounded-md px-2.5 py-1.5"
               >
-                <div className="font-medium text-[rgb(var(--text-secondary))]">{t.name}</div>
+                <div className="font-medium text-[rgb(var(--text-secondary))]">{seg.name}</div>
                 <div className="text-[9.5px] text-[rgb(var(--text-tertiary))] mt-0.5">
-                  {new Date(t.beginDate + 'T12:00:00').toLocaleDateString(i18n.language === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric' })}
-                  {' → '}
-                  {new Date(t.endDate + 'T12:00:00').toLocaleDateString(i18n.language === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {formatSchoolDateRange(seg.beginDate, seg.endDate, 'medium', { calendar: calendarSystem, language: i18n.language })}
                 </div>
               </div>
             ))}
@@ -1103,7 +1098,9 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
       <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.05)] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-lg bg-[rgba(55,138,221,0.1)] flex items-center justify-center text-sm">📋</div>
+            <div className="w-6 h-6 rounded-lg bg-[rgba(55,138,221,0.1)] flex items-center justify-center text-[rgb(var(--text-secondary))]">
+              <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
+            </div>
             <div>
               <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))]">{t('academicSetup.sessions.cardTitle', { year: yearLabel })}</h3>
               <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('academicSetup.sessions.configuredCount', { count: sessions.length })}</p>
@@ -1191,7 +1188,7 @@ function SessionsStep({ schoolId, activeYear, sessions, isNepal, calendarSystem 
           </div>
         ) : (
           <div className="p-6 text-center">
-            <div className="text-2xl opacity-40 mb-2">📋</div>
+            <ListChecks className="w-6 h-6 mx-auto opacity-40 mb-2 text-[rgb(var(--text-tertiary))]" aria-hidden="true" />
             <h3 className="text-sm font-semibold text-[rgb(var(--text-secondary))] mb-1">{t('academicSetup.sessions.emptyTitle')}</h3>
             <p className="text-xs text-[rgb(var(--text-tertiary))] max-w-72 mx-auto leading-relaxed">
               {t('academicSetup.sessions.emptyDescription')}
@@ -1348,10 +1345,10 @@ function SessionRowWithExamForm({
   }, [associatedGp?.examStartDate, associatedGp?.examEndDate])
 
   const hasExamDates = !!(associatedGp?.examStartDate && associatedGp?.examEndDate)
+  const dateOptions = { calendar: calendarSystem, language: i18n.language }
   const formatRange = (s?: string, e?: string) =>
-    s && e
-      ? `${new Date(s + 'T12:00:00').toLocaleDateString(i18n.language === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric' })} → ${new Date(e + 'T12:00:00').toLocaleDateString(i18n.language === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric' })}`
-      : t('academicSetup.examWindow.notSet')
+    s && e ? formatSchoolDateRange(s, e, 'monthDay', dateOptions) : t('academicSetup.examWindow.notSet')
+  const termCode = session.termDescriptor || session.termType
 
   return (
     <div className="bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.05)] rounded-lg overflow-hidden">
@@ -1363,9 +1360,7 @@ function SessionRowWithExamForm({
             {session.sessionName || session.name}
           </span>
           <span className="text-xs text-[rgb(var(--text-tertiary))]">
-            {session.beginDate && session.endDate
-              ? `${new Date(session.beginDate).toLocaleDateString()} – ${new Date(session.endDate).toLocaleDateString()}`
-              : ''}
+            {session.beginDate && session.endDate ? formatSchoolDateRange(session.beginDate, session.endDate, 'medium', dateOptions) : ''}
           </span>
           {hasExamDates && (
             <span
@@ -1378,7 +1373,9 @@ function SessionRowWithExamForm({
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs px-1.5 py-px rounded border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.04)] text-[rgb(var(--text-tertiary))]">
-            {session.termDescriptor || session.termType || t('academicSetup.sessions.sessionFallback')}
+            {termCode
+              ? t(`academicSetup.termDescriptors.${termCode}`, { defaultValue: humanize(termCode) })
+              : t('academicSetup.sessions.sessionFallback')}
           </span>
           {yearId && (
             <TermActions
@@ -2601,7 +2598,9 @@ function BellScheduleStep({ schoolId, bellSchedules, activeYear, calendarSystem 
       <div className="bg-[rgb(var(--background-primary))] border border-[rgba(255,255,255,0.06)] rounded-xl mb-3 overflow-hidden">
         <div className="px-4 py-3 flex items-center justify-between border-b border-[rgba(255,255,255,0.05)]">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-lg bg-[rgba(239,159,39,0.1)] flex items-center justify-center text-sm">💡</div>
+            <div className="w-6 h-6 rounded-lg bg-[rgba(239,159,39,0.1)] flex items-center justify-center text-[rgb(var(--text-secondary))]">
+              <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
+            </div>
             <h3 className="text-xs font-semibold text-[rgb(var(--text-primary))]">{t('schoolBellSchedule.howItWorks.title')}</h3>
           </div>
           <button onClick={() => setShowHowItWorksOverride(!showHowItWorks)} className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[rgba(255,255,255,0.08)] text-[rgb(var(--text-tertiary))]">

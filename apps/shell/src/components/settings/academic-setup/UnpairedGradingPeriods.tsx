@@ -65,6 +65,7 @@ export function UnpairedGradingPeriods({ schoolId, yearId, periods, calendarSyst
         open={removing !== null}
         title={t('academicSetup.gradingPeriods.removeTitle')}
         message={t('academicSetup.gradingPeriods.confirmRemove', { name: removing?.name ?? '' })}
+        confirmLabel={t('academicSetup.gradingPeriods.removeConfirm')}
         isPending={retire.isPending}
         onCancel={() => setRemoving(null)}
         onConfirm={remove}

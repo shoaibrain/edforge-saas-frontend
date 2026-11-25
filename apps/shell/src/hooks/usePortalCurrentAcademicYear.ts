@@ -46,6 +46,7 @@ export interface GradingPeriod {
   endDate: string
   sortOrder: number
   type?: string
+  isActive?: boolean
 }
 
 // ============================================================================
@@ -77,7 +78,8 @@ export function usePortalGradingPeriods(schoolId: string, yearId: string) {
       const res = await apiGet<{ items: GradingPeriod[] } | GradingPeriod[]>(
         `/schools/${schoolId}/academic-years/${yearId}/grading-periods`
       )
-      return Array.isArray(res) ? res : res?.items ?? []
+      // Removed periods stay in the list with isActive false (there is no delete).
+      return (Array.isArray(res) ? res : res?.items ?? []).filter((p) => p.isActive !== false)
     },
     enabled: !!schoolId && !!yearId,
     staleTime: 10 * 60 * 1000,

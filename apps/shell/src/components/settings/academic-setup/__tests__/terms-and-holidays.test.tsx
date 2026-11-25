@@ -71,6 +71,19 @@ describe('grading period mapping', () => {
     const [period] = await getGradingPeriods(SCHOOL, YEAR)
     expect(period.academicSessionId).toBe('sess-1')
   })
+
+  it('leaves out removed grading periods', async () => {
+    mock(apiGet).mockResolvedValue({
+      items: [
+        { termId: 'gp-1', name: 'First Term', isActive: true },
+        { termId: 'gp-2', name: 'Removed term', isActive: false },
+        { termId: 'gp-3', name: 'Second Term' },
+      ],
+      hasMore: false,
+    })
+    const periods = await getGradingPeriods(SCHOOL, YEAR)
+    expect(periods.map(p => p.name)).toEqual(['First Term', 'Second Term'])
+  })
 })
 
 describe('TermActions', () => {
@@ -157,7 +170,10 @@ describe('UnpairedGradingPeriods', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Smoke term' }))
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText("Remove Smoke term from this year's terms?")).toBeInTheDocument()
+    expect(within(dialog).queryByText(/can't be undone/)).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
 
     await waitFor(() => expect(apiPut).toHaveBeenCalledWith(
       `/schools/${SCHOOL}/academic-years/${YEAR}/grading-periods/gp-9`, { isActive: false }, quiet,

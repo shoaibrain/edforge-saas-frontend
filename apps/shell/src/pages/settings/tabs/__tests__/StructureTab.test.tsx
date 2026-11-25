@@ -114,6 +114,39 @@ describe('StructureTab rooms', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Your role can't make this change."))
   })
 
+  it('says the room could not be saved when the server fails', async () => {
+    serveReads()
+    mock(apiPatch).mockRejectedValue(Object.assign(new Error('Request failed'), {
+      response: { status: 500, data: { statusCode: 500, errorCode: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' } },
+    }))
+    renderTab(ADMIN)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit room 101' }))
+    fireEvent.change(screen.getByPlaceholderText('e.g., 30'), { target: { value: '32' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't save the room. Try again later."))
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument()
+  })
+
+  it('puts the room type under the room number, not beside it', async () => {
+    serveReads()
+    renderTab(ADMIN)
+
+    const number = await screen.findByText('101')
+    const badge = screen.getByText('Classroom')
+    expect(number.parentElement).not.toContainElement(badge)
+    expect(number.closest('div')?.parentElement).toContainElement(badge)
+  })
+
+  it('uses icons, not emoji, in the column headers', async () => {
+    serveReads()
+    const { container } = renderTab(ADMIN)
+
+    await screen.findByText('101')
+    expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
+  })
+
   it('shows a role message, not an empty state, when the room list is refused', async () => {
     serveReads({ roomsRefused: true })
     renderTab(ADMIN)

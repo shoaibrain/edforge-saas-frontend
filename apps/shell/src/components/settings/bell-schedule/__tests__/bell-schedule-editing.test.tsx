@@ -193,7 +193,7 @@ describe('ClassPeriodsPanel', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Test Period' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText("Delete Test Period? This can't be undone.")).toBeInTheDocument()
+    expect(within(dialog).getByText("Delete Test Period? Classrooms placed in this period lose that time slot. This can't be undone.")).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/schools/${SCHOOL}/class-periods/p2`, quiet))
