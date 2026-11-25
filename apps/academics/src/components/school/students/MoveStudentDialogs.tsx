@@ -6,7 +6,8 @@
  *   history here stays. (Leaving for a school outside the account is
  *   "Transfer out", a withdrawal.)
  * - No-show: the student never attended; the enrollment is withdrawn today
- *   with the reason as its note.
+ *   with the reason as its note. Days marked present this year are shown as
+ *   a warning before the confirm.
  * Both can't be undone, so each shows what happens and asks for a confirm.
  */
 import { useState } from 'react'
@@ -16,6 +17,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useSchoolToday } from '@edforge/date-utils'
 import { DateInput, Field, InlineAlert, Input, Modal, PreviewApply, Select, Textarea, isVersionConflict, type PreviewLine } from '@edforge/ui'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
+import { useStudentAttendanceSummary } from '../../../hooks/useAttendance'
 import { useMarkNoShow, useTransferStudent } from '../../../hooks/useEnrollments'
 import { useTenantSchools } from '../../../hooks/useStudentHistory'
 import { useYearLabel } from '../../../hooks/useYearLabel'
@@ -137,6 +139,14 @@ export function NoShowDialog({ student, schoolId, onClose }: { student: MovingSt
   const year = useCurrentAcademicYear(schoolId)
   const yearName = useYearLabel()(year.data ?? null)
   const noShow = useMarkNoShow()
+  const attendance = useStudentAttendanceSummary({
+    studentId: student.studentId,
+    schoolId,
+    range: { academicYearId: year.data?.yearId, startDate: year.data?.startDate, endDate: year.data?.endDate },
+    enabled: !!year.data?.yearId,
+    retry: false,
+  })
+  const daysAttended = attendance.data ? attendance.data.present + attendance.data.late + attendance.data.halfDay : 0
   const [reason, setReason] = useState('')
   const [refusal, setRefusal] = useState<string | null>(null)
 
@@ -168,9 +178,11 @@ export function NoShowDialog({ student, schoolId, onClose }: { student: MovingSt
           lines={[
             { id: 'withdraw', tone: 'red', label: t('school.students.move.noShow.lineWithdraw', { year: yearName }) },
             { id: 'classrooms', tone: 'red', label: t('school.students.move.noShow.lineClassrooms') },
-            { id: 'keep', tone: 'muted', label: t('school.students.move.noShow.lineKeep') },
           ]}
-          warnings={[t('school.students.move.cannotUndo')]}
+          warnings={[
+            ...(daysAttended > 0 ? [t('school.students.move.noShow.attended', { count: daysAttended, year: yearName })] : []),
+            t('school.students.move.noShow.cannotUndo'),
+          ]}
           refusal={refusal ? <InlineAlert variant="danger">{refusal}</InlineAlert> : undefined}
           confirm={{ label: t('school.students.move.confirm') }}
           back={{ label: t('school.students.leave.cancel'), onClick: onClose }}

@@ -5499,7 +5499,9 @@
           "reasonHelp": "Up to 500 characters, kept on the enrollment.",
           "lineWithdraw": "Withdrawn from {{year}} as a no-show, dated today.",
           "lineClassrooms": "Their classroom places end today.",
-          "lineKeep": "Their record stays and can be re-enrolled later.",
+          "cannotUndo": "The no-show can't be undone. The student's record stays and can be re-enrolled.",
+          "attended": "{{count}} day is marked present in {{year}}. A no-show is for a student who never came.",
+          "attended_other": "{{count}} days are marked present in {{year}}. A no-show is for a student who never came.",
           "submit": "Mark no-show",
           "done": "{{name}} marked as a no-show."
         },

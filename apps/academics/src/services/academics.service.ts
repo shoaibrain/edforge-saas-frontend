@@ -1386,16 +1386,24 @@ export async function getStudentAttendance(
   return apiGet<AttendanceRecord[]>(`/academics/attendance/student/${studentId}`, queryParams)
 }
 
+export interface AttendanceRange {
+  academicYearId?: string
+  startDate?: string
+  endDate?: string
+}
+
 /**
- * Get student attendance summary (rate + counts)
- * GET /academics/attendance/student/:id/summary?schoolId=
+ * Get student attendance summary (rate + counts), all time unless a range is given.
+ * GET /academics/attendance/student/:id/summary?schoolId=&academicYearId=&startDate=&endDate=
  */
 export async function getStudentAttendanceSummary(
   studentId: string,
   schoolId?: string,
+  range: AttendanceRange = {},
 ): Promise<StudentAttendanceSummary> {
   const params: Record<string, string> = {}
   if (schoolId) params.schoolId = schoolId
+  for (const [key, value] of Object.entries(range)) if (value) params[key] = value
   return apiGet<StudentAttendanceSummary>(`/academics/attendance/student/${studentId}/summary`, params)
 }
 

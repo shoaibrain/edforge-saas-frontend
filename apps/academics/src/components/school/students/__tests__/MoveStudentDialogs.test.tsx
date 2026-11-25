@@ -12,7 +12,7 @@ const STUDENT = { studentId: '33333333-3333-3333-3333-333333333333', name: 'Chan
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('@edforge/date-utils', async () => ({ ...(await vi.importActual<object>('@edforge/date-utils')), useSchoolToday: () => '2026-11-18' }))
-vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083' } }) }))
+vi.mock('../../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y83', name: '2083', startDate: '2026-04-14', endDate: '2027-04-13' } }) }))
 
 const apiGet = vi.fn()
 const apiPost = vi.fn()
@@ -78,7 +78,40 @@ describe('TransferSchoolDialog', () => {
   })
 })
 
+const summary = (present: number, late = 0, halfDay = 0) => ({
+  studentId: STUDENT.studentId, studentName: STUDENT.name, totalDays: present + late + halfDay, present, absent: 0, late, excused: 0, halfDay, attendanceRate: 100,
+  dateRange: { start: '2026-04-14', end: '2027-04-13' },
+})
+const SUMMARY_URL = `/academics/attendance/student/${STUDENT.studentId}/summary`
+
 describe('NoShowDialog', () => {
+  it("says the no-show can't be undone and that the record stays", async () => {
+    apiGet.mockResolvedValue(summary(0))
+    wrap(<NoShowDialog student={STUDENT} schoolId={HERE} onClose={vi.fn()} />)
+    expect(screen.getByText("The no-show can't be undone. The student's record stays and can be re-enrolled.")).toBeInTheDocument()
+    expect(screen.queryByText("This can't be undone.")).not.toBeInTheDocument()
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith(SUMMARY_URL, { schoolId: HERE, academicYearId: 'y83', startDate: '2026-04-14', endDate: '2027-04-13' }))
+    expect(screen.queryByText(/marked present/)).not.toBeInTheDocument()
+  })
+
+  it('warns when the student has days marked present this year', async () => {
+    apiGet.mockResolvedValue(summary(3, 1, 1))
+    wrap(<NoShowDialog student={STUDENT} schoolId={HERE} onClose={vi.fn()} />)
+    expect(await screen.findByText('5 days are marked present in 2083. A no-show is for a student who never came.')).toBeInTheDocument()
+  })
+
+  it('still allows the no-show when attendance cannot be read for the role', async () => {
+    apiGet.mockRejectedValue(envelope(403, 'Forbidden'))
+    apiPost.mockResolvedValue({})
+    wrap(<NoShowDialog student={STUDENT} schoolId={HERE} onClose={vi.fn()} />)
+    await waitFor(() => expect(apiGet).toHaveBeenCalled())
+    await userEvent.type(screen.getByRole('textbox', { name: /Reason/ }), 'Never came')
+    await userEvent.click(screen.getByRole('checkbox', { name: "I understand this can't be undone." }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mark no-show' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalled())
+    expect(screen.queryByText(/marked present/)).not.toBeInTheDocument()
+  })
+
   it('needs a reason and the confirm, then sends the reason as the note', async () => {
     apiPost.mockResolvedValue({})
     wrap(<NoShowDialog student={STUDENT} schoolId={HERE} onClose={vi.fn()} />)

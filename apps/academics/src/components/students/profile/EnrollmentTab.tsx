@@ -119,8 +119,7 @@ export function EnrollmentTab({ student, onEnroll, onAddToSection }: EnrollmentT
       {currentEnrollment && (
         <>
           <CurrentEnrollmentSection enrollment={currentEnrollment} />
-          {/* Success-state CTA: next step is adding to sections */}
-          {onAddToSection && (
+          {onAddToSection && (student.classrooms ?? []).length === 0 && (
             <div className="mb-6 p-4 rounded-lg bg-[rgb(var(--state-info-fg)/0.05)] border border-[rgb(var(--border-focus))]/15 flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-[rgb(var(--action-secondary-fg))]">
