@@ -671,66 +671,20 @@
     "title": "School Calendar",
     "subtitle": "{{year}} Calendar Management",
     "academicYearFallback": "Academic Year",
-    "noAcademicYear": "No academic year found. Please create an academic year first in the Academic Years tab.",
     "actions": {
-      "sessions": "Sessions",
-      "generate": "Generate"
-    },
-    "toasts": {
-      "generated": "Generated {{totalDays}} days ({{instructionalDays}} instructional)"
-    },
-    "noSchedule": {
-      "label": "No Schedule",
-      "description": "No bell schedule assigned"
-    },
-    "labels": {
-      "calendarDate": "Calendar Date",
-      "weekend": "Weekend",
-      "holiday": "Holiday",
-      "instructionalDay": "Instructional Day",
-      "nonInstructional": "Non-Instructional"
+      "sessions": "Sessions"
     },
     "stats": {
       "daysElapsed": "{{passed}} of {{total}} days elapsed",
-      "totalDays": "{{count}} total days",
       "instructionalDays": "Instructional Days",
       "instructionalProgress": "{{completed}} completed, {{remaining}} remaining",
       "holidays": "Holidays",
-      "noHolidays": "No holidays scheduled",
-      "scheduledHolidays": "Scheduled holidays",
-      "nonInstructional": "Non-Instructional",
-      "teacherOnlyDays": "Includes {{count}} teacher-only days"
-    },
-    "drawer": {
-      "weekendHolidayOverlap": "{{holiday}} falls on this {{day}} — counted as weekend, not holiday",
-      "dayNumber": "Day {{day}}",
-      "instructionalDayNumber": "Instructional Day #{{day}}",
-      "bellScheduleValue": "Bell Schedule: {{schedule}}",
-      "eventType": "Event Type",
-      "otherAdvanced": "Other (advanced)…",
-      "rawEventType": "Raw Event Type",
-      "selectPlaceholder": "Select...",
-      "description": "Description",
-      "descriptionPlaceholder": "Optional description (e.g., Dashain Holiday)",
-      "bellSchedule": "Bell Schedule",
-      "assignBellSchedule": "Assign bell schedule..."
+      "noHolidays": "No holidays scheduled"
     },
     "generate": {
       "title": "Generate Calendar",
-      "subtitle": "Auto-generate dates for {{year}}",
-      "dateRangePrefix": "This will generate calendar dates from",
       "dateRangeMiddle": "to",
-      "instructionalNote": "Weekdays will be marked as instructional days. Weekends will be marked automatically.",
       "replaceWarning": "Existing dates for this year will be replaced."
-    },
-    "sessions": {
-      "title": "Academic Sessions",
-      "description": "Semesters and terms for {{year}}",
-      "thisYear": "this year"
-    },
-    "filters": {
-      "all": "All",
-      "none": "None"
     }
   },
   "academicSetup": {
@@ -959,6 +913,67 @@
       "refused": "Your role can't view class periods.",
       "empty": "No class periods yet.",
       "confirmDelete": "Delete {{name}}? This can't be undone."
+    },
+    "terms": {
+      "edit": "Edit {{name}}",
+      "delete": "Delete {{name}}",
+      "editTitle": "Edit term",
+      "editPairedHint": "Its grading period takes the same name and dates.",
+      "endAfterBegin": "The end date must be after the begin date.",
+      "saved": "Term saved",
+      "deleted": "Term deleted",
+      "deleteTitle": "Delete term",
+      "confirmDelete": "Delete {{name}}? Its grading period is removed too. This can't be undone."
+    },
+    "gradingPeriods": {
+      "unpairedTitle": "Grading periods with no term",
+      "unpairedDescription": "Left over from deleted or test terms. Remove the ones you don't use.",
+      "remove": "Remove {{name}}",
+      "removeTitle": "Remove grading period",
+      "confirmRemove": "Remove {{name}} from this year? This can't be undone.",
+      "removed": "Grading period removed"
+    },
+    "holidays": {
+      "title": "Holidays",
+      "description": "Days off in this year.",
+      "add": "Add holiday",
+      "addTitle": "Add holiday",
+      "fromList": "Add from holiday list",
+      "fromListTitle": "Add from holiday list",
+      "name": "Name",
+      "date": "Date",
+      "endDate": "Last day (optional)",
+      "type": "Type",
+      "types": {
+        "federal": "Public holiday",
+        "state": "Regional holiday",
+        "school": "School holiday",
+        "break": "Break",
+        "professional_development": "Staff day"
+      },
+      "dateTaken": "There's already a holiday on this date.",
+      "outsideYear": "Pick a date inside this year.",
+      "endAfterStart": "The last day can't be before the first.",
+      "added": "Holiday added",
+      "deleted": "Holiday deleted",
+      "delete": "Delete {{name}}",
+      "deleteTitle": "Delete holiday",
+      "confirmDelete": "Delete {{name}}? This can't be undone.",
+      "refused": "Your role can't view holidays.",
+      "empty": "No holidays yet.",
+      "noList": "There's no holiday list for this school's group and year.",
+      "previewTitle": "Holidays to add",
+      "previewSummary": "From the {{year}} holiday list. Days already in this year are left out.",
+      "loadingList": "Loading the holiday list…",
+      "listFailed": "Couldn't load the holiday list.",
+      "allAdded": "Every holiday on the list is already added.",
+      "someFailed": "{{count}} holiday couldn't be added",
+      "someFailed_other": "{{count}} holidays couldn't be added",
+      "retryRest": "Try the {{count}} left",
+      "addCount": "Add {{count}} holiday",
+      "addCount_other": "Add {{count}} holidays",
+      "seedsAdded": "{{count}} holiday added",
+      "seedsAdded_other": "{{count}} holidays added"
     }
   },
   "schoolBellSchedule": {

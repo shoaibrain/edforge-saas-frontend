@@ -14,7 +14,6 @@
  * =========
  *   apps/shell/src/components/calendar/fullcalendar-utils.ts
  *   apps/shell/src/styles/fullcalendar-theme.css        (per-type CSS rules — manual sync)
- *   apps/shell/src/pages/settings/school-calendar.tsx
  *   apps/shell/src/pages/settings/tabs/AcademicSetupTab.tsx
  *
  * CSS note: the per-type CSS rules in fullcalendar-theme.css still need

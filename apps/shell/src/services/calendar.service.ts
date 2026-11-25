@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
+import type { ExtraConfig } from '@edforge/api-client'
 import type {
   CalendarResponseDto,
   CalendarListResponseDto,
@@ -190,16 +191,18 @@ export async function createAcademicSession(
 export async function updateAcademicSession(
   schoolId: string,
   sessionId: string,
-  data: UpdateAcademicSessionDto
+  data: UpdateAcademicSessionDto,
+  config?: ExtraConfig
 ): Promise<AcademicSessionResponseDto> {
   return apiPatch<AcademicSessionResponseDto, UpdateAcademicSessionDto>(
     `/schools/${schoolId}/academic-sessions/${sessionId}`,
-    data
+    data,
+    config
   )
 }
 
-export async function deleteAcademicSession(schoolId: string, sessionId: string): Promise<void> {
-  return apiDelete<void>(`/schools/${schoolId}/academic-sessions/${sessionId}`)
+export async function deleteAcademicSession(schoolId: string, sessionId: string, config?: ExtraConfig): Promise<void> {
+  return apiDelete<void>(`/schools/${schoolId}/academic-sessions/${sessionId}`, config)
 }
 
 // ============================================================================

@@ -671,66 +671,20 @@
     "title": "विद्यालय पात्रो",
     "subtitle": "{{year}} पात्रो व्यवस्थापन",
     "academicYearFallback": "शैक्षिक वर्ष",
-    "noAcademicYear": "शैक्षिक वर्ष भेटिएन। कृपया पहिले Academic Years ट्याबमा शैक्षिक वर्ष सिर्जना गर्नुहोस्।",
     "actions": {
-      "sessions": "सत्रहरू",
-      "generate": "उत्पन्न गर्नुहोस्"
-    },
-    "toasts": {
-      "generated": "{{totalDays}} दिन उत्पन्न भयो ({{instructionalDays}} शिक्षण)"
-    },
-    "noSchedule": {
-      "label": "तालिका छैन",
-      "description": "बेल तालिका तोकिएको छैन"
-    },
-    "labels": {
-      "calendarDate": "पात्रो मिति",
-      "weekend": "साप्ताहिक बिदा",
-      "holiday": "बिदा",
-      "instructionalDay": "शिक्षण दिन",
-      "nonInstructional": "गैर-शिक्षण"
+      "sessions": "सत्रहरू"
     },
     "stats": {
       "daysElapsed": "{{total}} मध्ये {{passed}} दिन बित्यो",
-      "totalDays": "{{count}} कुल दिन",
       "instructionalDays": "शिक्षण दिनहरू",
       "instructionalProgress": "{{completed}} पूरा, {{remaining}} बाँकी",
       "holidays": "बिदाहरू",
-      "noHolidays": "बिदा तालिकाबद्ध छैन",
-      "scheduledHolidays": "तालिकाबद्ध बिदाहरू",
-      "nonInstructional": "गैर-शिक्षण",
-      "teacherOnlyDays": "{{count}} शिक्षक-मात्र दिन समावेश"
-    },
-    "drawer": {
-      "weekendHolidayOverlap": "{{holiday}} यो {{day}} मा परेको छ — बिदा होइन, साप्ताहिक बिदाका रूपमा गणना हुन्छ",
-      "dayNumber": "दिन {{day}}",
-      "instructionalDayNumber": "शिक्षण दिन #{{day}}",
-      "bellScheduleValue": "बेल तालिका: {{schedule}}",
-      "eventType": "घटना प्रकार",
-      "otherAdvanced": "अन्य (उन्नत)…",
-      "rawEventType": "कच्चा घटना प्रकार",
-      "selectPlaceholder": "छान्नुहोस्...",
-      "description": "विवरण",
-      "descriptionPlaceholder": "वैकल्पिक विवरण (जस्तै, दशैं बिदा)",
-      "bellSchedule": "बेल तालिका",
-      "assignBellSchedule": "बेल तालिका तोक्नुहोस्..."
+      "noHolidays": "बिदा तालिकाबद्ध छैन"
     },
     "generate": {
       "title": "पात्रो उत्पन्न गर्नुहोस्",
-      "subtitle": "{{year}} का लागि मितिहरू स्वतः उत्पन्न गर्नुहोस्",
-      "dateRangePrefix": "यसले पात्रो मितिहरू उत्पन्न गर्नेछ",
       "dateRangeMiddle": "देखि",
-      "instructionalNote": "कार्यदिनहरू शिक्षण दिनका रूपमा चिन्हित हुनेछन्। साप्ताहिक बिदाहरू स्वतः चिन्हित हुनेछन्।",
       "replaceWarning": "यस वर्षका विद्यमान मितिहरू प्रतिस्थापन हुनेछन्।"
-    },
-    "sessions": {
-      "title": "शैक्षिक सत्रहरू",
-      "description": "{{year}} का सेमेस्टर र टर्महरू",
-      "thisYear": "यस वर्ष"
-    },
-    "filters": {
-      "all": "सबै",
-      "none": "कुनै पनि होइन"
     }
   },
   "academicSetup": {
@@ -959,6 +913,67 @@
       "refused": "तपाईंको भूमिकाले कक्षा घण्टीहरू हेर्न मिल्दैन।",
       "empty": "अहिलेसम्म कक्षा घण्टी छैन।",
       "confirmDelete": "{{name}} हटाउने? यो फिर्ता गर्न सकिँदैन।"
+    },
+    "terms": {
+      "edit": "{{name}} सम्पादन गर्नुहोस्",
+      "delete": "{{name}} हटाउनुहोस्",
+      "editTitle": "सत्र सम्पादन",
+      "editPairedHint": "यसको मूल्याङ्कन अवधिले पनि यही नाम र मिति लिन्छ।",
+      "endAfterBegin": "अन्त्य मिति सुरु मितिपछि हुनुपर्छ।",
+      "saved": "सत्र सेभ गरियो",
+      "deleted": "सत्र हटाइयो",
+      "deleteTitle": "सत्र हटाउनुहोस्",
+      "confirmDelete": "{{name}} हटाउने? यसको मूल्याङ्कन अवधि पनि हट्छ। यो फिर्ता गर्न सकिँदैन।"
+    },
+    "gradingPeriods": {
+      "unpairedTitle": "सत्र नभएका मूल्याङ्कन अवधिहरू",
+      "unpairedDescription": "हटाइएका वा परीक्षणका सत्रबाट बाँकी रहेका। प्रयोग नगर्नेहरू हटाउनुहोस्।",
+      "remove": "{{name}} हटाउनुहोस्",
+      "removeTitle": "मूल्याङ्कन अवधि हटाउनुहोस्",
+      "confirmRemove": "यो वर्षबाट {{name}} हटाउने? यो फिर्ता गर्न सकिँदैन।",
+      "removed": "मूल्याङ्कन अवधि हटाइयो"
+    },
+    "holidays": {
+      "title": "बिदाहरू",
+      "description": "यो वर्षका बिदाका दिन।",
+      "add": "बिदा थप्नुहोस्",
+      "addTitle": "बिदा थप्नुहोस्",
+      "fromList": "बिदा सूचीबाट थप्नुहोस्",
+      "fromListTitle": "बिदा सूचीबाट थप्नुहोस्",
+      "name": "नाम",
+      "date": "मिति",
+      "endDate": "अन्तिम दिन (वैकल्पिक)",
+      "type": "प्रकार",
+      "types": {
+        "federal": "सार्वजनिक बिदा",
+        "state": "क्षेत्रीय बिदा",
+        "school": "विद्यालय बिदा",
+        "break": "लामो बिदा",
+        "professional_development": "कर्मचारी दिवस"
+      },
+      "dateTaken": "यो मितिमा पहिल्यै बिदा छ।",
+      "outsideYear": "यो वर्षभित्रको मिति छान्नुहोस्।",
+      "endAfterStart": "अन्तिम दिन पहिलो दिनभन्दा अघि हुन सक्दैन।",
+      "added": "बिदा थपियो",
+      "deleted": "बिदा हटाइयो",
+      "delete": "{{name}} हटाउनुहोस्",
+      "deleteTitle": "बिदा हटाउनुहोस्",
+      "confirmDelete": "{{name}} हटाउने? यो फिर्ता गर्न सकिँदैन।",
+      "refused": "तपाईंको भूमिकाले बिदाहरू हेर्न मिल्दैन।",
+      "empty": "अहिलेसम्म बिदा छैन।",
+      "noList": "यो विद्यालयको समूह र वर्षका लागि बिदा सूची छैन।",
+      "previewTitle": "थपिने बिदाहरू",
+      "previewSummary": "{{year}} को बिदा सूचीबाट। यो वर्षमा पहिल्यै भएका दिन छोडिएका छन्।",
+      "loadingList": "बिदा सूची लोड हुँदैछ…",
+      "listFailed": "बिदा सूची लोड गर्न सकिएन।",
+      "allAdded": "सूचीका सबै बिदा पहिल्यै थपिएका छन्।",
+      "someFailed": "{{count}} बिदा थप्न सकिएन",
+      "someFailed_other": "{{count}} बिदा थप्न सकिएन",
+      "retryRest": "बाँकी {{count}} फेरि प्रयास गर्नुहोस्",
+      "addCount": "{{count}} बिदा थप्नुहोस्",
+      "addCount_other": "{{count}} बिदा थप्नुहोस्",
+      "seedsAdded": "{{count}} बिदा थपियो",
+      "seedsAdded_other": "{{count}} बिदा थपिए"
     }
   },
   "schoolBellSchedule": {

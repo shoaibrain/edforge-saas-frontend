@@ -5,6 +5,7 @@
  */
 
 import { retrySingleHolder, singleHolderMessageKey } from '@edforge/api-client'
+import { REFUSAL_SHOWN } from './useWriteErrorToast'
 import { i18n } from '@edforge/i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -70,7 +71,7 @@ export function useCreateBellSchedule(schoolId: string) {
 
   return useMutation({
     mutationFn: (data: CreateBellScheduleDto) =>
-      data.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, data)) : createBellSchedule(schoolId, data),
+      data.isDefault ? retrySingleHolder(() => createBellSchedule(schoolId, data, REFUSAL_SHOWN)) : createBellSchedule(schoolId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
     },
@@ -82,7 +83,7 @@ export function useUpdateBellSchedule(schoolId: string) {
 
   return useMutation({
     mutationFn: ({ bellScheduleId, data }: { bellScheduleId: string; data: UpdateBellScheduleDto }) =>
-      updateBellSchedule(schoolId, bellScheduleId, data),
+      updateBellSchedule(schoolId, bellScheduleId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
     },
@@ -93,7 +94,7 @@ export function useDeleteBellSchedule(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (bellScheduleId: string) => deleteBellSchedule(schoolId, bellScheduleId),
+    mutationFn: (bellScheduleId: string) => deleteBellSchedule(schoolId, bellScheduleId, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
     },
@@ -105,7 +106,7 @@ export function useApplyBellSchedulePreset(schoolId: string) {
 
   return useMutation({
     mutationFn: (data: ApplyBellSchedulePresetDto) =>
-      data.isDefault ? retrySingleHolder(() => applyBellSchedulePreset(schoolId, data)) : applyBellSchedulePreset(schoolId, data),
+      data.isDefault ? retrySingleHolder(() => applyBellSchedulePreset(schoolId, data, REFUSAL_SHOWN)) : applyBellSchedulePreset(schoolId, data, REFUSAL_SHOWN),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bellScheduleKeys.list(schoolId) })
     },
