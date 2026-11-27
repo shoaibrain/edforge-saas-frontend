@@ -1,12 +1,13 @@
 /**
  * Student Portal — My Schedule Page (v2)
  *
- * Modified to match the "My Schedule" prototype.
- * Uses fp-content scoping and Portal-specific stylized components.
+ * Displays real enrolled sections and bell-schedule periods from backend APIs.
+ * Renders an honest empty state when no timetable is published yet.
  */
 
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
+import { addIsoDays, formatSchoolDateRange, schoolToday } from '@edforge/date-utils'
 import { useAppStore } from '../../stores/app.store'
 import { useShell } from '../../lib/shell-context'
 import { useStudentPortal } from './StudentPortalLayout'
@@ -15,15 +16,22 @@ import { usePortalBellSchedule, type BellSchedulePeriod } from '../../hooks/useP
 import { PortalWeekTimetable } from '../portal-shared/PortalWeekTimetable'
 import { PortalScheduleCourseCard } from '../portal-shared/PortalScheduleCourseCard'
 
+const DAY_LABELS: Record<number, string> = {
+  1: 'Mon',
+  2: 'Tue',
+  3: 'Wed',
+  4: 'Thu',
+  5: 'Fri',
+  6: 'Sat',
+  7: 'Sun',
+}
+
 export default function StudentSchedulePage() {
   const { studentId, studentProfile } = useStudentPortal()
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const { activeSchoolYear } = useShell()
   const schoolId = activeSchoolId ?? studentProfile.schoolId
 
-  const [view, setView] = useState('WEEK')
-
-  // Data hooks
   const { data: sections, isLoading: sectionsLoading } =
     useStudentSections(studentId, schoolId, { academicYearId: activeSchoolYear?.id })
   const { data: bellSchedules, isLoading: bellLoading } =
@@ -31,7 +39,6 @@ export default function StudentSchedulePage() {
 
   const loading = sectionsLoading || bellLoading
 
-  // Resolve the default bell schedule
   const defaultSchedule = useMemo(() => {
     if (!bellSchedules || bellSchedules.length === 0) return null
     return bellSchedules.find((bs) => bs.isDefault && bs.isActive)
@@ -41,8 +48,21 @@ export default function StudentSchedulePage() {
 
   const { periodMap, timetableSlots, timetableBlocks } = useMemo(() => {
     const map = new Map<string, BellSchedulePeriod>()
-    const slots: any[] = []
-    const blocks: any[] = []
+    const slots: Array<{
+      periodNumber: number
+      periodName: string
+      startTime: string
+      endTime: string
+    }> = []
+    const blocks: Array<{
+      periodNumber: number
+      dayOfWeek: number
+      courseName: string
+      courseCode?: string
+      room?: string
+      teacherName?: string
+      sectionId?: string
+    }> = []
 
     if (!defaultSchedule) return { periodMap: map, timetableSlots: slots, timetableBlocks: blocks }
 
@@ -68,7 +88,7 @@ export default function StudentSchedulePage() {
         const days = period.dayOfWeek && period.dayOfWeek.length > 0
           ? period.dayOfWeek.map(dowToNumber)
           : [1, 2, 3, 4, 5]
-        
+
         for (const day of days) {
           blocks.push({
             periodNumber: period.periodNumber,
@@ -86,112 +106,176 @@ export default function StudentSchedulePage() {
     return { periodMap: map, timetableSlots: slots, timetableBlocks: blocks }
   }, [defaultSchedule, sections])
 
-  const weekStartDate = useMemo(() => {
-    const now = new Date()
-    const day = now.getDay()
-    const diff = day === 0 ? -6 : 1 - day
-    const monday = new Date(now)
-    monday.setDate(now.getDate() + diff)
-    return monday.toISOString().slice(0, 10)
+  const { weekStartDate, weekRangeLabel } = useMemo(() => {
+    const todayIso = schoolToday()
+    const [y, m, d] = todayIso.split('-').map(Number)
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+    const offsetToMonday = dow === 0 ? -6 : 1 - dow
+    const monday = addIsoDays(todayIso, offsetToMonday)
+    const friday = addIsoDays(monday, 4)
+    return {
+      weekStartDate: monday,
+      weekRangeLabel: formatSchoolDateRange(monday, friday, 'medium'),
+    }
   }, [])
+
+  const courseCount = sections?.length ?? 0
+  const hasTimetableContent = timetableSlots.length > 0 && timetableBlocks.length > 0
 
   return (
     <div className="fp-content">
-      {/* Header Array */}
-      <div className="flex items-start justify-between mb-16">
-        <div style={{ maxWidth: 500 }}>
+      {/* Header */}
+      <div className="flex items-start justify-between mb-12">
+        <div style={{ maxWidth: 540 }}>
           <h1 className="fp-page-title mb-4">
-             My <em>Schedule</em>
+            My <em>Schedule</em>
           </h1>
-          <p style={{ color: 'var(--fp-ink-2)', fontSize: 13, lineHeight: 1.5, opacity: .9, fontFamily: 'var(--fp-font-sans)' }}>
-            Two classes, two teachers, and a whole year ahead. Here's where you need to be — and when.
+          <p
+            style={{
+              color: 'var(--fp-ink-2)',
+              fontSize: 13,
+              lineHeight: 1.5,
+              opacity: 0.9,
+              fontFamily: 'var(--fp-font-sans)',
+            }}
+          >
+            {loading
+              ? 'Loading your schedule...'
+              : courseCount > 0
+                ? `${courseCount} enrolled ${courseCount === 1 ? 'course' : 'courses'} this term.`
+                : 'No timetable has been published for you yet.'}
           </p>
-        </div>
-        
-        {/* Toggle Pills */}
-        <div className="fp-segmented-control">
-          {['DAY', 'WEEK', 'MONTH'].map(opt => (
-            <button 
-              key={opt}
-              className={`fp-sc-opt ${view === opt ? 'active' : ''}`}
-              onClick={() => setView(opt)}
-            >{opt}</button>
-          ))}
         </div>
       </div>
 
-      {/* Week Title & Calendar actions */}
+      {/* Week Title */}
       <div className="flex items-center justify-between mb-6">
         <h2 style={{ fontFamily: 'var(--fp-font-display)', fontSize: 24, fontWeight: 500, color: 'var(--fp-ink)' }}>
-          This week <em style={{ fontStyle: 'italic', color: 'var(--fp-ink-3)', fontWeight: 400 }}>April 6 — 10, 2026</em>
+          This week{' '}
+          <em style={{ fontStyle: 'italic', color: 'var(--fp-ink-3)', fontWeight: 400 }}>
+            {weekRangeLabel}
+          </em>
         </h2>
-        <div className="flex gap-2">
-          <button style={{ padding: '8px 16px', background: 'var(--fp-paper)', border: '1px solid var(--fp-hairline)', borderRadius: 99, fontSize: 11, fontFamily: 'var(--fp-font-mono)', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6, letterSpacing: '.05em' }}>
-            &lt; TODAY &gt;
-          </button>
-        </div>
       </div>
 
       <WidgetErrorBoundaryV2>
-        {!loading && timetableSlots.length > 0 ? (
+        {!loading && hasTimetableContent ? (
           <PortalWeekTimetable
             periods={timetableSlots}
             blocks={timetableBlocks}
             weekStartDate={weekStartDate}
           />
         ) : (
-          <div style={{ height: 400, background: 'var(--fp-paper-2)', borderRadius: 'var(--fp-r-xl)', border: '1px solid var(--fp-hairline)', display: 'grid', placeItems: 'center' }}>
-            <span style={{ color: 'var(--fp-ink-3)' }}>{loading ? 'Loading schedule...' : 'No sections loaded'}</span>
+          <div
+            style={{
+              minHeight: 240,
+              padding: 32,
+              background: 'var(--fp-paper-2)',
+              borderRadius: 'var(--fp-r-xl)',
+              border: '1px solid var(--fp-hairline)',
+              display: 'grid',
+              placeItems: 'center',
+              textAlign: 'center',
+            }}
+          >
+            <span style={{ color: 'var(--fp-ink-3)', fontSize: 14 }}>
+              {loading
+                ? 'Loading schedule...'
+                : 'No timetable published yet. Your classes will appear here once scheduled by your school.'}
+            </span>
           </div>
         )}
       </WidgetErrorBoundaryV2>
 
-      {/* Footer course grid */}
+      {/* Enrolled courses */}
       <div className="mt-16">
         <div className="flex justify-between items-end mb-6">
-           <h2 style={{ fontFamily: 'var(--fp-font-display)', fontSize: 26, fontWeight: 400 }}>
-             My <em style={{ fontStyle: 'italic', fontWeight: 300, color: 'var(--fp-ink-3)' }}>courses</em>
-           </h2>
-           <span style={{ fontFamily: 'var(--fp-font-mono)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '.1em', opacity: .6, cursor: 'pointer' }}>Print Schedule →</span>
+          <h2 style={{ fontFamily: 'var(--fp-font-display)', fontSize: 26, fontWeight: 400 }}>
+            My <em style={{ fontStyle: 'italic', fontWeight: 300, color: 'var(--fp-ink-3)' }}>courses</em>
+          </h2>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            style={{
+              fontFamily: 'var(--fp-font-mono)',
+              fontSize: 10,
+              textTransform: 'uppercase',
+              letterSpacing: '.1em',
+              opacity: 0.7,
+              cursor: 'pointer',
+              background: 'transparent',
+              border: 0,
+              color: 'var(--fp-ink)',
+            }}
+          >
+            Print Schedule →
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-           {!loading && sections && sections.slice(0,2).map((sec) => {
-             const isMath = sec.courseName.toLowerCase().includes('math') || sec.courseName.toLowerCase().includes('arith')
-             const period = sec.periodId ? periodMap.get(sec.periodId) : null
-             let timeStr = 'Time TBD'
-             const room = sec.room ?? 'Room TBD'
+        {!loading && sections && sections.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {sections.map((sec, idx) => {
+              const period = sec.periodId ? periodMap.get(sec.periodId) : null
+              const timeStr = period ? formatPeriodSchedule(period) : 'Schedule TBD'
 
-             if (period) {
-                // Hardcode mocked days for the aesthetic like the prototype
-                timeStr = `9:00 — 10:00 AM • Period 1 • Mon—Fri`
-                if (!isMath) timeStr = `2:00 — 3:00 PM • Period 5 • Mon—Fri`
-             }
-
-             return (
-               <PortalScheduleCourseCard
-                 key={sec.sectionId}
-                 courseName={sec.courseName}
-                 courseCode={`${sec.courseCode} • Section A`}
-                 teacherName={sec.teacherName}
-                 isMath={isMath}
-                 timeStr={timeStr}
-                 roomStr={room}
-                 assignmentsDue={isMath ? 1 : 1}
-                 locationStr={isMath ? "Block A • 1st Floor" : "Block B • 2nd Floor"}
-               />
-             )
-           })}
-        </div>
+              return (
+                <PortalScheduleCourseCard
+                  key={sec.sectionId}
+                  courseName={sec.courseName}
+                  courseCode={sec.courseCode}
+                  teacherName={sec.teacherName}
+                  isAccentBlue={idx % 2 === 0}
+                  timeStr={timeStr}
+                  roomStr={sec.room}
+                />
+              )
+            })}
+          </div>
+        ) : (
+          <div
+            style={{
+              padding: 24,
+              background: 'var(--fp-paper-2)',
+              borderRadius: 'var(--fp-r-xl)',
+              border: '1px solid var(--fp-hairline)',
+              color: 'var(--fp-ink-3)',
+              fontSize: 14,
+            }}
+          >
+            {loading ? 'Loading courses...' : 'No courses assigned for the current term yet.'}
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
+function formatClockTime(t: string): string {
+  const [hRaw, mRaw] = t.split(':').map(Number)
+  const h = Number.isFinite(hRaw) ? hRaw : 0
+  const m = Number.isFinite(mRaw) ? mRaw : 0
+  const ampm = h >= 12 ? 'pm' : 'am'
+  const hr = h % 12 || 12
+  return `${hr}:${String(m).padStart(2, '0')} ${ampm}`
+}
+
+function formatPeriodSchedule(period: BellSchedulePeriod): string {
+  const days = period.dayOfWeek && period.dayOfWeek.length > 0
+    ? period.dayOfWeek.map((d) => DAY_LABELS[dowToNumber(d)] ?? d).join(', ')
+    : null
+  const range = `${formatClockTime(period.startTime)}–${formatClockTime(period.endTime)}`
+  return days ? `${days} · ${range}` : range
+}
+
 function dowToNumber(day: string): number {
   const map: Record<string, number> = {
-    monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5,
-    saturday: 6, sunday: 7,
+    monday: 1,
+    tuesday: 2,
+    wednesday: 3,
+    thursday: 4,
+    friday: 5,
+    saturday: 6,
+    sunday: 7,
   }
   return map[day.toLowerCase()] ?? 1
 }
