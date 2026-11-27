@@ -22,7 +22,7 @@ concurrency:
 jobs:
   full-mocked:
     name: full suite (mocked, production build)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -80,7 +80,7 @@ jobs:
     name: full suite (deployed non-prod frontend)
     # Opt-in: set repo variable EDFORGE_E2E_LIVE=true and the secrets below.
     if: vars.EDFORGE_E2E_LIVE == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
