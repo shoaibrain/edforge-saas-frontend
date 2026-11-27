@@ -79,6 +79,8 @@ export interface LeaveSearch {
   sel?: string
   /** Record leave is open in the quick-look slot. */
   rec?: true
+  /** The staff ID Record leave opens with (from a profile). */
+  who?: string
   q?: string
   type?: string
   job?: string
@@ -92,6 +94,7 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
     month: isoDay(raw.month),
     sel: str(raw.sel),
     rec: raw.rec === true || raw.rec === 'true' || raw.rec === '1' ? true : undefined,
+    who: str(raw.who),
     q: typed(raw.q),
     type: str(raw.type),
     job: str(raw.job),

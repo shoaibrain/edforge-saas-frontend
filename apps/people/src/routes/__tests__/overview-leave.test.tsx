@@ -99,4 +99,16 @@ describe('People › Leave', () => {
     await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick', durationType: 'half_day_pm' })))
     await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/anita/leave/n1/approve', { approvalNotes: 'Recorded by the office' }))
   })
+
+  it('opens Record leave for the person a profile hands in', async () => {
+    const user = userEvent.setup()
+    route.search = { rec: true, who: 'anita' }
+    api.apiPost.mockResolvedValue({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' })
+    api.apiPatch.mockResolvedValue({})
+    renderUi(<LeavePage />)
+    const form = await screen.findByRole('complementary', { name: 'Record leave' })
+    await waitFor(() => expect(within(form).getByRole('combobox')).toHaveValue('anita Rai'))
+    await user.click(within(form).getByRole('button', { name: 'Record and approve' }))
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick' })))
+  })
 })

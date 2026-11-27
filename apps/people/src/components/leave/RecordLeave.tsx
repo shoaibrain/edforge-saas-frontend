@@ -24,17 +24,19 @@ export interface RecordLeaveInput {
   reason: string
 }
 
-export function RecordLeave({ people, onClose, onSave, busy, defaultDay }: {
+export function RecordLeave({ people, onClose, onSave, busy, defaultDay, defaultStaffId }: {
   people: readonly PersonRow[]
   onClose: () => void
   onSave: (input: RecordLeaveInput) => void
   busy: boolean
   defaultDay?: string
+  /** The person to record leave for, when opened from their profile. */
+  defaultStaffId?: string
 }) {
   const { t } = useTranslation('people')
   const { today } = useSchoolDate()
   const archetype = useTenantContext().archetype ?? null
-  const [staffId, setStaffId] = useState<string | null>(null)
+  const [staffId, setStaffId] = useState<string | null>(defaultStaffId ?? null)
   const [type, setType] = useState<LeaveType>('sick')
   const [from, setFrom] = useState(defaultDay ?? today)
   const [to, setTo] = useState(defaultDay ?? today)

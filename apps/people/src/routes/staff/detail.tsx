@@ -1225,7 +1225,7 @@ export default function StaffDetailPage() {
                 schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                 onFact={onFact}
                 onLoginAction={loginAction}
-                onRecordLeave={isLead ? () => void navigate({ to: '/leave', search: { rec: true } }) : undefined}
+                onRecordLeave={isLead ? () => void navigate({ to: '/leave', search: { rec: true, who: staff.staffId } }) : undefined}
                 menu={menu}
             />
 

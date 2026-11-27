@@ -1,5 +1,5 @@
 /**
- * People › Leave (/people/leave?f&day&month&sel&rec&q).
+ * People › Leave (/people/leave?f&day&month&sel&rec&who&q).
  *
  * A band led by the month as a strip of days (who is away each day, coloured
  * by type; waiting requests hatched), then Away today, This month and
@@ -88,7 +88,9 @@ export default function LeavePage() {
   const [recordBusy, setRecordBusy] = useState(false)
   const [turnDownId, setTurnDownId] = useState<string>()
 
-  const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
+  /** Opening or closing Record leave drops the person a profile handed in, unless the patch names one. */
+  const set = (patch: Partial<LeaveSearch>) =>
+    void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...('rec' in patch && !('who' in patch) && { who: undefined }), ...patch }), replace: true })
   const selected = search.sel ? board.rows.find((r) => r.leave.leaveId === search.sel) ?? null : null
   const personOf = (staffId: string) => roster.rows.find((r) => r.id === staffId)
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
@@ -315,7 +317,7 @@ export default function LeavePage() {
           />
           {search.rec && isAdmin && (
             <div className="xl:sticky xl:top-4">
-              <RecordLeave people={roster.rows} busy={recordBusy} defaultDay={search.day} onClose={() => set({ rec: undefined })} onSave={(input) => void record(input)} />
+              <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recordBusy} defaultDay={search.day} defaultStaffId={search.who} onClose={() => set({ rec: undefined })} onSave={(input) => void record(input)} />
             </div>
           )}
           {selected && !search.rec && (
