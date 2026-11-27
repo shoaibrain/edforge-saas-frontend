@@ -204,7 +204,7 @@
     "label": "Your account, {{name}}",
     "roleAt": "{{role}} · {{school}}",
     "allSettings": "All settings",
-    "languageSaveFailed": "Your language is set on this device. We couldn't save it to your account; it will try again next time."
+    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
   "schoolSwitcher": {
     "label": "School: {{school}}. Switch school",

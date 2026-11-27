@@ -137,6 +137,34 @@ describe('Your profile', () => {
     expect(screen.queryByLabelText('District')).not.toBeInTheDocument()
   })
 
+  it('when the archetype can’t be read, uses labels true for both layouts on the same fields', async () => {
+    state.archetype = undefined as unknown as string
+    const user = userEvent.setup()
+    renderPage(PERSONAS.principal)
+    expect(screen.getByLabelText('Street')).toHaveValue('Lazimpat')
+    expect(screen.getByLabelText('City or municipality')).toHaveValue('Kathmandu Metropolitan City')
+    expect(screen.getByLabelText('State or province')).toHaveValue('Bagmati')
+    expect(screen.queryByLabelText('Postal Code')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Ward')).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Street'))
+    await user.type(screen.getByLabelText('Street'), 'Baluwatar')
+    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(updateUser).toHaveBeenCalledWith(PERSONAS.principal.id, {
+        address: { street: 'Baluwatar', street2: 'Flat 2', city: 'Kathmandu Metropolitan City', state: 'Bagmati', postalCode: '', country: 'NP' },
+      }),
+    )
+  })
+
+  it('saves a name written in Nepali', async () => {
+    const user = userEvent.setup()
+    renderPage(PERSONAS.teacher, profileOf(PERSONAS.teacher, { firstName: 'सीता', lastName: 'गुरुङ' }))
+    await user.clear(screen.getByLabelText(/Phone|Mobile/))
+    await user.type(screen.getByLabelText(/Phone|Mobile/), '+977 98 1111 2222')
+    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(updateUser).toHaveBeenCalledWith(PERSONAS.teacher.id, { phone: '+977 98 1111 2222' }))
+  })
+
   it('sends only what changed', async () => {
     const user = userEvent.setup()
     renderPage(PERSONAS.teacher)
@@ -149,7 +177,7 @@ describe('Your profile', () => {
   it('email is read-only; a standard user is told an admin changes it', () => {
     renderPage(PERSONAS.teacher)
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly')
-    expect(screen.getByText('How you sign in. An organization admin can change it.')).toBeInTheDocument()
+    expect(screen.getByText('How you sign in. Ask an organization admin if it needs to change.')).toBeInTheDocument()
   })
 
   it('Change photo is disabled and waits on the backend', () => {

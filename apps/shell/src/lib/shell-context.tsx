@@ -21,6 +21,7 @@ import { tenantService } from '../services/tenant.service'
 import { useResolvedSettings } from '../hooks/useResolvedSettings'
 import { broadcastSchoolChange } from '@edforge/config/school-context-channel'
 import { queryMatchesSchool } from './school-queries'
+import { workSchoolIds } from './shell-people'
 
 // ============================================================================
 // SHELL CONTEXT TYPES
@@ -51,6 +52,8 @@ export interface ShellContextValue {
   activeSchool: School | null
   setActiveSchool: (schoolId: string) => void
   availableSchools: School[]
+  /** GET /schools failed: an empty list then means "unknown", not "none". */
+  schoolsLoadFailed: boolean
 
   // School Year
   activeSchoolYear: SchoolYear | null
@@ -218,7 +221,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   })
 
   // Fetch schools for the tenant
-  const { data: schools, isLoading: isSchoolsLoading } = useQuery({
+  const { data: schools, isLoading: isSchoolsLoading, isError: isSchoolsError } = useQuery({
     queryKey: ['schools', user?.tenantId],
     queryFn: () => tenantService.getSchools(user!.tenantId),
     enabled: isAuthenticated && !!user?.tenantId,
@@ -380,11 +383,14 @@ export function ShellProvider({ children }: ShellProviderProps) {
 
     const preferredId = userProfile?.defaultSchoolId
     const lastUsed = localStorage.getItem(`edforge-active-school-${user.id}`)
+    // Someone who works at one school and is a parent at another starts where they work.
+    const workIds = workSchoolIds(user)
+    const firstWorkSchool = availableSchools.find((s) => workIds.includes(s.id))?.id
     const next = isValid(preferredId)
       ? preferredId
       : isValid(lastUsed)
         ? lastUsed
-        : availableSchools[0].id
+        : (firstWorkSchool ?? availableSchools[0].id)
 
     setSchoolSessionOwner(user.id)
     setSessionOwner(user.id)
@@ -553,6 +559,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       activeSchool,
       setActiveSchool,
       availableSchools,
+      schoolsLoadFailed: isSchoolsError,
       activeSchoolYear: effectiveSchoolYear,
       workspaceSettings: effectiveWorkspaceSettings,
       workspaceSettingsError: isWorkspaceSettingsError,
@@ -586,6 +593,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       activeSchool,
       setActiveSchool,
       availableSchools,
+      isSchoolsError,
       effectiveSchoolYear,
       effectiveWorkspaceSettings,
       isWorkspaceSettingsError,

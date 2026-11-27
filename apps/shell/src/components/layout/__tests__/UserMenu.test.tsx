@@ -90,7 +90,7 @@ describe('UserMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Language: English' }))
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /नेपाली/ }))
     await waitFor(() => expect(i18n.language).toBe('ne'))
-    expect(window.localStorage.getItem('edforge-language')).toBe('ne')
+    expect(window.localStorage.getItem('edforge-language-choice')).toBe('ne')
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.teacher.id, { language: 'ne' }))
   })
 

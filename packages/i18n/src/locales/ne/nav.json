@@ -65,7 +65,7 @@
 
     "settings-home": "सिंहावलोकन",
     "my-account": "तपाईंको प्रोफाइल",
-    "preferences": "प्राथमिकता र सूचनाहरू",
+    "preferences": "प्राथमिकताहरू",
     "security": "साइन-इन र सुरक्षा",
     "workspace-settings": "कार्यक्षेत्र",
     "organization": "संगठन",
@@ -204,7 +204,7 @@
     "label": "तपाईंको खाता, {{name}}",
     "roleAt": "{{role}} · {{school}}",
     "allSettings": "सबै सेटिङहरू",
-    "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो। खातामा सुरक्षित गर्न सकिएन; अर्को पटक फेरि प्रयास हुनेछ।"
+    "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।"
   },
   "schoolSwitcher": {
     "label": "विद्यालय: {{school}}। विद्यालय बदल्नुहोस्",

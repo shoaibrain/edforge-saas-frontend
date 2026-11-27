@@ -66,7 +66,8 @@ export function SchoolSwitcher() {
   const isTenantAdmin = user.globalRole === 'TenantAdmin'
   const workIds = workSchoolIds(user)
   const isStudentOrParent = !isTenantAdmin && workIds.length === 0 && Object.keys(user.assignments ?? {}).length > 0
-  const visibleSchools = isTenantAdmin ? schoolsArray : schoolsArray.filter((s) => workIds.includes(s.id))
+  // The active school always shows, so nobody is left on a school they can't pick again.
+  const visibleSchools = isTenantAdmin ? schoolsArray : schoolsArray.filter((s) => workIds.includes(s.id) || s.id === activeSchoolId)
   const activeSchool = schoolsArray.find((s) => s.id === activeSchoolId)
 
   const roleLabel = (schoolId: string): string | undefined => {

@@ -50,9 +50,9 @@ export function useSignInLanguage(): void {
 /**
  * Switches the language now, on this device, and saves it to the person's
  * account (edforge#1540). If the save fails the device keeps the choice and
- * the person is told.
+ * the person is told. `onSaved` runs only once the server has it.
  */
-export function useSaveLanguage(): (language: SupportedLanguage) => void {
+export function useSaveLanguage(): (language: SupportedLanguage, onSaved?: () => void) => void {
   const userId = useAuthStore((s) => s.user?.id)
   const queryClient = useQueryClient()
   const { i18n, t } = useTranslation('nav')
@@ -63,10 +63,10 @@ export function useSaveLanguage(): (language: SupportedLanguage) => void {
   })
   const { mutate } = save
   return useCallback(
-    (language: SupportedLanguage) => {
+    (language: SupportedLanguage, onSaved?: () => void) => {
       setDeviceLanguage(language)
       void i18n.changeLanguage(language)
-      if (userId) mutate(language)
+      if (userId) mutate(language, { onSuccess: () => onSaved?.() })
     },
     [i18n, userId, mutate],
   )

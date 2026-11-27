@@ -83,7 +83,7 @@ export interface NavItem {
   variant?: 'default' | 'danger'
 
   /** A last say on who sees the item, for audiences the role lists can't express. */
-  visibleTo?: (user: UserIdentity) => boolean
+  visibleTo?: (user: UserIdentity, activeSchoolId: string | null) => boolean
 }
 
 export interface NavItemGroup {
@@ -288,8 +288,9 @@ const parentHomeModule: ModuleConfig = {
 // A principal's people activity sits under This school.
 // ============================================================================
 
-const isPrincipalNotAdmin = (user: UserIdentity) =>
-  user.globalRole !== 'TenantAdmin' && schoolsWithRole(user, 'Principal').length > 0
+/** Principal at the header's school, and not an organization admin (who has Activity under Organization). */
+const isPrincipalHereNotAdmin = (user: UserIdentity, activeSchoolId: string | null) =>
+  user.globalRole !== 'TenantAdmin' && !!activeSchoolId && schoolsWithRole(user, 'Principal').includes(activeSchoolId)
 
 const settingsModule: ModuleConfig = {
   id: 'settings',
@@ -362,7 +363,7 @@ const settingsModule: ModuleConfig = {
           label: 'Activity',
           icon: History,
           href: '/settings/audit',
-          visibleTo: isPrincipalNotAdmin,
+          visibleTo: isPrincipalHereNotAdmin,
         },
       ],
     },

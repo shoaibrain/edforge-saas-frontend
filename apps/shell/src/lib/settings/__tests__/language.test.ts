@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  DEVICE_CHOICE_KEY,
   DEVICE_LANGUAGE_KEY,
   captureDeviceLanguage,
   deviceLanguage,
@@ -44,17 +45,24 @@ describe('savedLanguage', () => {
 })
 
 describe('the device choice', () => {
-  it('is read before i18n starts, not after it caches the browser language', () => {
-    expect(deviceLanguage()).toBeNull()
+  it('is not the language i18n cached from the browser or a sign-in', () => {
     window.localStorage.setItem(DEVICE_LANGUAGE_KEY, 'en')
-    expect(deviceLanguage()).toBeNull()
     captureDeviceLanguage()
-    expect(deviceLanguage()).toBe('en')
+    expect(deviceLanguage()).toBeNull()
   })
 
-  it('is written when the person picks one', () => {
-    setDeviceLanguage('ne')
+  it('keeps Nepali picked before the choice had its own key', () => {
+    window.localStorage.setItem(DEVICE_LANGUAGE_KEY, 'ne')
+    captureDeviceLanguage()
     expect(deviceLanguage()).toBe('ne')
-    expect(window.localStorage.getItem(DEVICE_LANGUAGE_KEY)).toBe('ne')
+  })
+
+  it('is written only when the person picks one, under its own key', () => {
+    setDeviceLanguage('en')
+    expect(deviceLanguage()).toBe('en')
+    expect(window.localStorage.getItem(DEVICE_CHOICE_KEY)).toBe('en')
+    expect(window.localStorage.getItem(DEVICE_LANGUAGE_KEY)).toBe('en')
+    captureDeviceLanguage()
+    expect(deviceLanguage()).toBe('en')
   })
 })

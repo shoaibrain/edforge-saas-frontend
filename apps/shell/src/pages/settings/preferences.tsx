@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { SegmentedControl, Select } from '@edforge/ui'
+import { Button, SegmentedControl, Select } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore, type Theme } from '@/stores/theme.store'
@@ -32,6 +32,21 @@ const DATE_ORDERS = ['DD/MM/YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'] as const
 const CLOCKS = ['24h', '12h'] as const
 
 const notificationsCardEnabled = () => import.meta.env.PUBLIC_SETTINGS_NOTIFICATIONS === 'true'
+
+/**
+ * Now, on the workspace clock. date-utils has no 12/24-hour option, so this is
+ * Intl; a zone name the server accepted but the browser doesn't know falls
+ * back to the device's zone rather than failing the page.
+ */
+function clockExample(language: string, timeFormat: '12h' | '24h', timeZone: string): string {
+  const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: timeFormat === '12h' }
+  const locale = language === 'ne' ? 'ne-NP' : 'en-GB'
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(new Date())
+  } catch {
+    return new Intl.DateTimeFormat(locale, options).format(new Date())
+  }
+}
 
 const TOPICS = ['announcements', 'attendance', 'grades', 'messages', 'calendar', 'billing'] as const satisfies readonly (keyof NotificationCategorySettings)[]
 
@@ -118,16 +133,22 @@ export default function PreferencesPage() {
   const write = (dto: UpdatePreferencesDto) => save.mutate(dto)
 
   if (preferences.isPending) return <SettingsSkeleton rows={5} className="mx-auto max-w-4xl px-7 py-6" />
+  if (preferences.isError) {
+    return (
+      <SettingsFrame title={t('preferences.title')} width="narrow">
+        <SettingsCard title={t('preferences.page.loadFailed')} description={serverErrorMessage(preferences.error, t)}>
+          <Button variant="outline" className="self-start" onClick={() => void preferences.refetch()}>
+            {t('common.tryAgain')}
+          </Button>
+        </SettingsCard>
+      </SettingsFrame>
+    )
+  }
 
   const language = normalizePlatformLanguage(i18n.language)
   const today = schoolToday(settings.timezone)
   const todayShown = formatSchoolDate(today, 'numeric', { calendar: settings.calendarSystem, dateFormat: settings.dateFormat, language, secondary: true })
-  const clockShown = new Intl.DateTimeFormat(language === 'ne' ? 'ne-NP' : 'en-GB', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: settings.timeFormat === '12h',
-    timeZone: settings.timezone,
-  }).format(new Date())
+  const clockShown = clockExample(language, settings.timeFormat, settings.timezone)
   const startOptions = (user?.globalRole === 'TenantAdmin' ? availableSchools : availableSchools.filter((s) => user && workSchoolIds(user).includes(s.id))).map(
     (s) => ({ value: s.id, label: s.name }),
   )
@@ -164,10 +185,7 @@ export default function PreferencesPage() {
               <LanguagePicker
                 label={t('preferences.language')}
                 value={language}
-                onChange={(next) => {
-                  saveLanguage(next)
-                  setSaved(true)
-                }}
+                onChange={(next) => saveLanguage(next, () => setSaved(true))}
               />
             }
           />
@@ -202,9 +220,11 @@ export default function PreferencesPage() {
               <Select
                 aria-label={t('preferences.page.startIn')}
                 className="min-w-60"
-                value={preferences.data?.defaultSchoolId ?? ''}
-                onChange={(next) => write({ defaultSchoolId: next || undefined })}
-                options={[{ value: '', label: t('preferences.page.lastUsed') }, ...startOptions]}
+                // No "none" choice: the server's way to clear it isn't known, and an empty body would only look saved.
+                value={preferences.data?.defaultSchoolId ?? null}
+                placeholder={t('preferences.page.noDefault')}
+                onChange={(next) => next && write({ defaultSchoolId: next })}
+                options={startOptions}
               />
             }
           />

@@ -83,8 +83,8 @@
       "contact": "Contact",
       "mobile": "Mobile",
       "displayNameHelp": "Shown in the header, on messages and on receipts you issue.",
-      "emailHelp": "How you sign in. An organization admin can change it.",
-      "emailHelpAdmin": "How you sign in. Change it from Users & access.",
+      "emailHelp": "How you sign in. Ask an organization admin if it needs to change.",
+      "emailHelpAdmin": "How you sign in. It can't be changed here yet.",
       "province": "Province",
       "chooseProvince": "Choose a province",
       "district": "District",
@@ -127,7 +127,13 @@
       "twoStepOff": "Off · Turn on",
       "copyAccountId": "Copy account ID for support",
       "accountIdCopied": "Account ID copied. Paste it into your message to support.",
-      "saveMessage": "Everyone will see you as {{name}}."
+      "saveMessage": "Everyone will see you as {{name}}.",
+      "street": "Street",
+      "cityOrMunicipality": "City or municipality",
+      "stateOrProvince": "State or province",
+      "nameInvalid": "Use letters, spaces, apostrophes, dots or hyphens.",
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Keep it under 50 characters."
     }
   },
   "security": {
@@ -275,7 +281,7 @@
       "lead": "How EdForge looks and reads for you. Changes save as you make them.",
       "cardLabel": "Your preferences",
       "savesAsYouGo": "Changes save as you make them.",
-      "saved": "Saved. Your other devices pick it up the next time they load.",
+      "saved": "Saved.",
       "thisDevice": "This device",
       "appearance": {
         "light": "Mint page with white panes",
@@ -293,7 +299,6 @@
       },
       "startIn": "Start in",
       "startInSub": "The school you land in after signing in. Switching in the header doesn't change it.",
-      "lastUsed": "The school I used last",
       "notifications": {
         "title": "Notifications",
         "sub": "What EdForge tells you about, and how it reaches you.",
@@ -316,7 +321,9 @@
           "calendar": "Calendar",
           "billing": "Fees and payments"
         }
-      }
+      },
+      "loadFailed": "We couldn't load your preferences.",
+      "noDefault": "The school I used last"
     }
   },
   "workspace": {
@@ -2522,7 +2529,8 @@
         "capped": "More than one page; open Organization for the list",
         "caption": "{{active}} active · {{setup}} setting up",
         "bar": "{{active}} active, {{setup}} setting up",
-        "link": "Organization →"
+        "link": "Organization →",
+        "unavailable": "Couldn't load the schools right now"
       },
       "check": {
         "label": "To check",
@@ -2531,7 +2539,8 @@
         "twoStepOff": "Your two-step sign-in is off",
         "caption": "Pick one to fix it",
         "none": "Nothing to check"
-      }
+      },
+      "notCounted": "Not counted"
     },
     "twoStep": {
       "title": "Two-step sign-in is off.",

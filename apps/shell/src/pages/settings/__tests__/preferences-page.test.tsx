@@ -96,12 +96,32 @@ describe('Preferences', () => {
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { language: 'ne' }))
   })
 
-  it('offers the schools the person works at to start in', async () => {
+  it('offers the schools the person works at to start in, and no "none" it can’t save', async () => {
     renderPage()
     fireEvent.click(within(await row('Start in')).getByRole('button'))
     const names = screen.getAllByRole('option').map((o) => o.textContent)
-    expect(names).toEqual(expect.arrayContaining(['Himalayan Model School', 'Scoggins Middle School']))
-    expect(names).not.toContain('Golden Gate School')
+    expect(names).toEqual(['Himalayan Model School', 'Scoggins Middle School'])
+    fireEvent.click(screen.getByRole('option', { name: 'Scoggins Middle School' }))
+    await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { defaultSchoolId: 'school-sm' }))
+  })
+
+  it('says Saved only once the server has the language', async () => {
+    let resolve: (v: unknown) => void = () => undefined
+    updatePreferences.mockImplementation(() => new Promise((r) => (resolve = r)))
+    renderPage()
+    fireEvent.click(within(await row('Language')).getByRole('button', { name: 'Language: English' }))
+    fireEvent.click(screen.getByRole('option', { name: /नेपाली/ }))
+    await waitFor(() => expect(updatePreferences).toHaveBeenCalled())
+    expect(screen.queryByText('सुरक्षित भयो।')).not.toBeInTheDocument()
+    resolve({ ...PREFS, language: 'ne' })
+    expect(await screen.findByText('सुरक्षित भयो।')).toBeInTheDocument()
+  })
+
+  it('says so when the preferences can’t be read, instead of showing defaults', async () => {
+    getPreferences.mockRejectedValue({ response: { status: 500, data: {} } })
+    renderPage()
+    expect(await screen.findByText("We couldn't load your preferences.")).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Clock' })).not.toBeInTheDocument()
   })
 
   it('reads in Nepali', async () => {

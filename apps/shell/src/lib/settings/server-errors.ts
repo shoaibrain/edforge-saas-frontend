@@ -41,9 +41,10 @@ export type ServerErrorKey =
 /** The copy key for a failed Settings write or read. */
 export function serverErrorKey(err: unknown): ServerErrorKey {
   const { code, status } = readApiError(err)
-  if (code && SERVER_ERROR_KEYS[code]) return SERVER_ERROR_KEYS[code]
+  if (code && Object.hasOwn(SERVER_ERROR_KEYS, code)) return SERVER_ERROR_KEYS[code]
   if (isVersionConflict(err)) return 'conflict'
   if (status === 403) return 'refused'
+  if (status === 401) return 'failed'
   if (status === 404) return 'notFound'
   if (status === undefined || status >= 500 || status === 408 || status === 429) return 'unreachable'
   if (status >= 400) return 'invalid'

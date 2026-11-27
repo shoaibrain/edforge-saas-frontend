@@ -8,7 +8,7 @@
  * state, postal code and country.
  */
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useId, useMemo } from 'react'
 import { useForm, FormProvider, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -23,10 +23,11 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useCurrentUserProfile, userAvatarSrc } from '@/hooks/useCurrentUserAvatar'
 import { isTotpOn, useMfaPreference } from '@/hooks/useMfa'
 import { useShell } from '@/lib/shell-context'
-import { useIsPabson } from '@/lib/settings/archetype'
+import { useArchetype } from '@/lib/settings/archetype'
 import { serverErrorMessage } from '@/lib/settings/server-errors'
-import { userProfileSchema, type UserProfileFormValues } from '@/schemas/person.schema'
-import { COUNTRIES, PROVINCES, displayNameOf, formValuesOf, profilePatch } from '@/lib/settings/profile'
+import type { UserProfileFormValues } from '@/schemas/person.schema'
+import { COUNTRIES, PROVINCES, displayNameOf, formValuesOf, profileFormSchema, profilePatch } from '@/lib/settings/profile'
+import { rolesAt } from '@/lib/shell-people'
 import {
   SettingsCard,
   SettingsEyebrow,
@@ -82,8 +83,8 @@ function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownNa
         {profile.globalRole === 'TenantAdmin' ? (
           <SettingsLine label={t('usersAccess.globalRole.TenantAdmin')}>{t('account.page.everySchool')}</SettingsLine>
         ) : (
-          Object.entries(user?.assignments ?? {}).map(([schoolId, role]) => (
-            <SettingsLine key={schoolId} label={t(`usersAccess.schoolRole.${role}`)}>
+          Object.keys(user?.assignments ?? {}).map((schoolId) => (
+            <SettingsLine key={schoolId} label={rolesAt(user!, schoolId).map((role) => t(`usersAccess.schoolRole.${role}`)).join(', ')}>
               {schoolName(schoolId)}
             </SettingsLine>
           ))
@@ -115,12 +116,26 @@ function ProfileRail({ profile, shownName }: { profile: UserResponseDto; shownNa
   )
 }
 
+/** A field that can't be filled in yet: labelled, disabled, with the waiting note. */
+function WaitingField({ label }: { label: string }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-[rgb(var(--text-secondary))]">
+        {label}
+      </label>
+      <Input id={id} disabled value="" readOnly />
+      <WaitingOnBackend item="BA4" />
+    </div>
+  )
+}
+
 function AddressFields() {
-  const { t, i18n } = useTranslation('settings')
-  const isPabson = useIsPabson()
+  const { t } = useTranslation('settings')
+  const archetype = useArchetype()
   const state = useWatch<UserProfileFormValues, 'address.state'>({ name: 'address.state' })
 
-  if (isPabson) {
+  if (archetype === 'PABSON') {
     const provinceOptions = [
       { value: '', label: t('account.page.chooseProvince') },
       ...PROVINCES.map((p) => ({ value: p, label: t(`account.page.provinces.${p}`) })),
@@ -130,31 +145,38 @@ function AddressFields() {
     return (
       <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
         <SelectField name="address.state" label={t('account.page.province')} options={provinceOptions} />
-        <div className="flex flex-col gap-1.5">
-          <Input aria-label={t('account.page.district')} placeholder={t('account.page.district')} disabled value="" readOnly />
-          <WaitingOnBackend item="BA4" />
-        </div>
+        <WaitingField label={t('account.page.district')} />
         <TextField name="address.city" label={t('account.page.municipality')} />
-        <div className="flex flex-col gap-1.5">
-          <Input aria-label={t('account.page.ward')} placeholder={t('account.page.ward')} disabled value="" readOnly lang={i18n.language} />
-          <WaitingOnBackend item="BA4" />
-        </div>
+        <WaitingField label={t('account.page.ward')} />
         <TextField name="address.street" label={t('account.page.streetOrTole')} className="sm:col-span-2" />
       </div>
     )
   }
 
-  const countryOptions = [
-    { value: '', label: t('account.form.selectCountry') },
-    ...COUNTRIES.map((code) => ({ value: code, label: t(`account.page.countries.${code}`) })),
-  ]
+  if (archetype === 'GENERIC') {
+    const countryOptions = [
+      { value: '', label: t('account.form.selectCountry') },
+      ...COUNTRIES.map((code) => ({ value: code, label: t(`account.page.countries.${code}`) })),
+    ]
+    return (
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+        <TextField name="address.street" label={t('account.street')} className="sm:col-span-2" />
+        <TextField name="address.city" label={t('account.city')} />
+        <TextField name="address.state" label={t('account.page.stateOrRegion')} />
+        <TextField name="address.postalCode" label={t('account.postalCode')} />
+        <SelectField name="address.country" label={t('account.country')} options={countryOptions} />
+      </div>
+    )
+  }
+
+  // The archetype can't be read (only organization admins may read the tenant):
+  // labels true for both layouts, on the same three fields. Postal code and country
+  // are kept as they are, since the whole address is sent.
   return (
     <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
-      <TextField name="address.street" label={t('account.street')} className="sm:col-span-2" />
-      <TextField name="address.city" label={t('account.city')} />
-      <TextField name="address.state" label={t('account.page.stateOrRegion')} />
-      <TextField name="address.postalCode" label={t('account.postalCode')} />
-      <SelectField name="address.country" label={t('account.country')} options={countryOptions} />
+      <TextField name="address.street" label={t('account.page.street')} className="sm:col-span-2" />
+      <TextField name="address.city" label={t('account.page.cityOrMunicipality')} />
+      <TextField name="address.state" label={t('account.page.stateOrProvince')} />
     </div>
   )
 }
@@ -168,7 +190,8 @@ export default function AccountPage() {
   const isAdmin = (profile?.globalRole ?? user?.globalRole) === 'TenantAdmin'
 
   const loaded = useMemo(() => formValuesOf(profile), [profile])
-  const methods = useForm<UserProfileFormValues>({ resolver: zodResolver(userProfileSchema), defaultValues: loaded })
+  const schema = useMemo(() => profileFormSchema(t), [t])
+  const methods = useForm<UserProfileFormValues>({ resolver: zodResolver(schema), defaultValues: loaded })
   const { handleSubmit, reset, formState, control } = methods
   useEffect(() => reset(loaded), [loaded, reset])
   const watched = useWatch({ control })

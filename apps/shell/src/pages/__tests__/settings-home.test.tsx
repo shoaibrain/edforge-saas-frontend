@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   census: { kind: 'loading' } as AccountCensus,
   mfaOn: true,
   schools: [] as School[],
+  schoolsFailed: false,
 }))
 
 vi.mock('@edforge/abac', () => ({
@@ -41,6 +42,7 @@ vi.mock('../../lib/shell-context', () => ({
   useShell: () => ({
     tenantName: 'Kathmandu Valley Schools',
     availableSchools: state.schools,
+    schoolsLoadFailed: state.schoolsFailed,
     activeSchool: state.schools.find((s) => s.id === SCHOOLS.scoggins.id) ?? null,
     workspaceSettings: { defaultCurrency: 'NPR' },
   }),
@@ -70,6 +72,7 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
   state.census = COUNTED
   state.mfaOn = true
+  state.schoolsFailed = false
   state.schools = [schoolRow('goldenGate'), schoolRow('scoggins'), schoolRow('westfield', { status: 'setup', isActive: false })]
 })
 
@@ -106,6 +109,17 @@ describe('Settings home', () => {
     const pulse = screen.getByRole('region', { name: 'Your organization today' })
     expect(within(pulse).getAllByText('—')).toHaveLength(1)
     expect(within(pulse).queryByText(/setting up/)).not.toBeInTheDocument()
+    expect(within(pulse).queryByText(/across \d+ schools/)).not.toBeInTheDocument()
+  })
+
+  it('shows "—", not "0 schools", when the schools could not be read', () => {
+    state.schools = []
+    state.schoolsFailed = true
+    renderHome(PERSONAS.orgAdmin)
+    const pulse = screen.getByRole('region', { name: 'Your organization today' })
+    expect(within(pulse).getByLabelText('Not counted')).toBeInTheDocument()
+    expect(within(pulse).getByText("Couldn't load the schools right now")).toBeInTheDocument()
+    expect(within(pulse).queryByText(/^0$/)).not.toBeInTheDocument()
   })
 
   it('an organization admin opens every Organization page', () => {

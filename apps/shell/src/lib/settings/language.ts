@@ -1,7 +1,9 @@
 import { toPlatformLanguage, type SupportedLanguage } from '@edforge/i18n'
 
-/** The device's language, as the i18n detector and the avatar menu keep it. */
+/** The language i18n starts in. Its detector also writes here (the browser's language, every switch). */
 export const DEVICE_LANGUAGE_KEY = 'edforge-language'
+/** A language the person picked on this device; only `setDeviceLanguage` writes it. */
+export const DEVICE_CHOICE_KEY = 'edforge-language-choice'
 
 export const preferencesKey = (userId: string | undefined) => ['preferences', userId] as const
 
@@ -9,18 +11,17 @@ let deviceChoice: SupportedLanguage | null = null
 
 function readDevice(): SupportedLanguage | null {
   try {
-    const value = window.localStorage.getItem(DEVICE_LANGUAGE_KEY)
-    return value === 'en' || value === 'ne' ? value : null
+    const choice = window.localStorage.getItem(DEVICE_CHOICE_KEY)
+    if (choice === 'en' || choice === 'ne') return choice
+    // Before the choice had its own key, only the avatar menu's NP button put
+    // Nepali in the i18n key on an English browser: keep that as a choice.
+    return window.localStorage.getItem(DEVICE_LANGUAGE_KEY) === 'ne' ? 'ne' : null
   } catch {
     return null
   }
 }
 
-/**
- * Reads the device's choice before i18n starts. The i18n detector writes the
- * browser language to the same key on its first run, so read afterwards a new
- * device would look as if someone had chosen.
- */
+/** Reads the device's choice once, before i18n starts and writes to its own key. */
 export function captureDeviceLanguage(): void {
   deviceChoice = readDevice()
 }
@@ -32,6 +33,7 @@ export function deviceLanguage(): SupportedLanguage | null {
 export function setDeviceLanguage(language: SupportedLanguage): void {
   deviceChoice = language
   try {
+    window.localStorage.setItem(DEVICE_CHOICE_KEY, language)
     window.localStorage.setItem(DEVICE_LANGUAGE_KEY, language)
   } catch {
     // Private mode: the choice holds for this tab only.

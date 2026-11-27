@@ -1,4 +1,6 @@
+import { z } from 'zod'
 import type { UserProfileFormValues } from '@/schemas/person.schema'
+import { userAddressSchema } from '@/schemas/person.schema'
 import type { UpdateUserDto, UserAddress, UserResponseDto } from '@/services/users.service'
 
 /** Nepal's seven provinces, stored in `address.state` (D6, narrowed). */
@@ -43,3 +45,26 @@ export function displayNameOf(values: Pick<UserProfileFormValues, 'firstName' | 
   return values.displayName?.trim() || `${values.firstName} ${values.lastName}`.trim() || values.email
 }
 
+
+type Translate = (key: string) => string
+
+/** Letters in any script (सीता, Zoë, O'Brien), with marks, spaces, apostrophes, dots and hyphens. */
+const NAME = /^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]*$/u
+
+/** The profile form, with its messages in the person's language. */
+export function profileFormSchema(t: Translate) {
+  const name = z
+    .string()
+    .trim()
+    .min(1, t('account.page.nameRequired'))
+    .max(50, t('account.page.nameTooLong'))
+    .regex(NAME, t('account.page.nameInvalid'))
+  return z.object({
+    firstName: name,
+    lastName: name,
+    displayName: z.string().max(100, t('account.page.nameTooLong')).optional().or(z.literal('')),
+    email: z.string(),
+    phone: z.string().max(30).optional().or(z.literal('')),
+    address: userAddressSchema.optional(),
+  })
+}

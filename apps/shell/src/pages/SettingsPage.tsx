@@ -90,14 +90,15 @@ function GoLink({ to, children }: { to: string; children: ReactNode }) {
 
 function OrganizationPulse({ twoStepOff, census }: { twoStepOff: boolean; census: AccountCensus }) {
   const { t, i18n } = useTranslation('settings')
-  const { tenantName, availableSchools } = useShell()
+  const { tenantName, availableSchools, schoolsLoadFailed } = useShell()
   const settings = useSettings()
 
   const today = formatSchoolDate(schoolToday(settings.timezone), 'weekday', {
     calendar: settings.calendarSystem,
     language: i18n.language,
   })
-  const schoolsCounted = availableSchools.length < SCHOOL_PAGE_SIZE
+  const schoolsCounted = !schoolsLoadFailed && availableSchools.length < SCHOOL_PAGE_SIZE
+  const notCounted = <span aria-label={t('home.pulse.notCounted')}>—</span>
   const active = availableSchools.filter((s) => s.status === 'active').length
   const setup = availableSchools.filter((s) => s.status === 'setup').length
   const counts = census.kind === 'counted' ? census.counts : null
@@ -125,8 +126,14 @@ function OrganizationPulse({ twoStepOff, census }: { twoStepOff: boolean; census
       <PulseSection
         tone="teal"
         label={t('home.pulse.people.label')}
-        value={counts ? counts.people : '—'}
-        unit={counts ? t('home.pulse.people.unit', { count: availableSchools.length }) : t(`home.pulse.people.${census.kind}`)}
+        value={counts ? counts.people : notCounted}
+        unit={
+          counts
+            ? schoolsCounted
+              ? t('home.pulse.people.unit', { count: availableSchools.length })
+              : undefined
+            : t(`home.pulse.people.${census.kind}`)
+        }
         caption={
           counts
             ? t('home.pulse.people.caption', { active: counts.active, invited: counts.invited, expired: counts.expired, disabled: counts.disabled })
@@ -149,8 +156,12 @@ function OrganizationPulse({ twoStepOff, census }: { twoStepOff: boolean; census
       <PulseSection
         tone="teal"
         label={t('home.pulse.schools.label')}
-        value={schoolsCounted ? availableSchools.length : '—'}
-        unit={schoolsCounted ? t('home.pulse.schools.unit', { count: availableSchools.length }) : t('home.pulse.schools.capped')}
+        value={schoolsCounted ? availableSchools.length : notCounted}
+        unit={
+          schoolsCounted
+            ? t('home.pulse.schools.unit', { count: availableSchools.length })
+            : t(schoolsLoadFailed ? 'home.pulse.schools.unavailable' : 'home.pulse.schools.capped')
+        }
         caption={schoolsCounted ? t('home.pulse.schools.caption', { active, setup }) : undefined}
         action={<GoLink to="/settings/organization">{t('home.pulse.schools.link')}</GoLink>}
       >
