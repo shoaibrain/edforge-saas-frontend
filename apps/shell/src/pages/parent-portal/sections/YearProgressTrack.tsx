@@ -8,6 +8,7 @@
 
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection } from '@edforge/ui'
 import { Check, AlertTriangle } from 'lucide-react'
 import type { Invoice } from '@edforge/types'
@@ -61,7 +62,7 @@ export function YearProgressTrack({
   const { nodes, totalAmount } = useMemo(() => {
     if (!invoices || invoices.length === 0) return { nodes: [], totalAmount: 0 }
 
-    const now = new Date()
+    const todayIso = schoolToday()
     const sorted = [...invoices].sort((a, b) =>
       (a.dueDate ?? '').localeCompare(b.dueDate ?? '')
     )
@@ -70,9 +71,10 @@ export function YearProgressTrack({
 
     const result: ProgressNode[] = sorted.map((inv, i) => {
       let status: NodeStatus = 'upcoming'
+      const dueDay = schoolDayOf(inv.dueDate)
       if (inv.status === 'paid') {
         status = 'paid'
-      } else if (inv.dueDate && new Date(inv.dueDate) < now) {
+      } else if (inv.status === 'overdue' || (dueDay != null && dueDay < todayIso)) {
         status = 'overdue'
       }
 

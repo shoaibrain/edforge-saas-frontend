@@ -11,6 +11,7 @@
 
 import { useState, useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection, FilterTabs, StatusPill, DashedDivider, type FilterTab, type StatusPillVariant } from '@edforge/ui'
 import type { Invoice } from '@edforge/types'
 
@@ -28,25 +29,33 @@ type TabKey = 'outstanding' | 'overdue' | 'paid' | 'all'
 
 const PAYABLE_STATUSES = new Set<string>(['issued', 'partially_paid', 'overdue'])
 
-function invoiceStatusVariant(inv: Invoice): StatusPillVariant {
+function isInvoiceOverdue(inv: Invoice, todayIso: string): boolean {
+  const s = inv.status as string
+  if (s === 'paid' || s === 'void' || s === 'cancelled') return false
+  if (s === 'overdue') return true
+  const dueDay = schoolDayOf(inv.dueDate)
+  return dueDay != null && dueDay < todayIso
+}
+
+function invoiceStatusVariant(inv: Invoice, todayIso: string): StatusPillVariant {
   const s = inv.status as string
   if (s === 'paid') return 'paid'
-  if (s === 'overdue' || (inv.dueDate && new Date(inv.dueDate) < new Date() && s !== 'paid')) return 'overdue'
+  if (isInvoiceOverdue(inv, todayIso)) return 'overdue'
   if (s === 'partially_paid') return 'upcoming'
   return 'pending'
 }
 
-function invoiceStatusLabel(inv: Invoice): string {
+function invoiceStatusLabel(inv: Invoice, todayIso: string): string {
   const s = inv.status as string
   if (s === 'paid') return 'Paid'
-  if (s === 'overdue' || (inv.dueDate && new Date(inv.dueDate) < new Date() && s !== 'paid')) return 'Overdue'
+  if (isInvoiceOverdue(inv, todayIso)) return 'Overdue'
   if (s === 'partially_paid') return 'Partial'
   return 'Outstanding'
 }
 
 function formatDate(dateStr?: string): string {
   if (!dateStr) return ''
-  return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatSchoolDate(dateStr, 'medium')
 }
 
 export function InvoiceLedger({
@@ -60,17 +69,14 @@ export function InvoiceLedger({
   const { t } = useTranslation('portal')
   const [activeTab, setActiveTab] = useState<TabKey>('all')
 
-  const now = new Date()
+  const todayIso = schoolToday()
 
   const counts = useMemo(() => {
-    const outstanding = invoices.filter((i) => i.status === 'issued' || i.status === 'partially_paid').length
-    const overdue = invoices.filter((i) =>
-      (i.status === 'issued' || i.status === 'partially_paid') &&
-      i.dueDate && new Date(i.dueDate) < now
-    ).length
+    const outstanding = invoices.filter((i) => i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue').length
+    const overdue = invoices.filter((i) => isInvoiceOverdue(i, todayIso)).length
     const paid = invoices.filter((i) => i.status === 'paid').length
     return { outstanding, overdue, paid, all: invoices.length }
-  }, [invoices])
+  }, [invoices, todayIso])
 
   const tabs: FilterTab[] = [
     { key: 'outstanding', label: t('status.outstanding'), count: counts.outstanding },
@@ -82,18 +88,15 @@ export function InvoiceLedger({
   const filtered = useMemo(() => {
     switch (activeTab) {
       case 'outstanding':
-        return invoices.filter((i) => i.status === 'issued' || i.status === 'partially_paid')
+        return invoices.filter((i) => i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue')
       case 'overdue':
-        return invoices.filter((i) =>
-          (i.status === 'issued' || i.status === 'partially_paid') &&
-          i.dueDate && new Date(i.dueDate) < now
-        )
+        return invoices.filter((i) => isInvoiceOverdue(i, todayIso))
       case 'paid':
         return invoices.filter((i) => i.status === 'paid')
       default:
         return invoices
     }
-  }, [invoices, activeTab])
+  }, [invoices, activeTab, todayIso])
 
   if (loading) {
     return (
@@ -172,8 +175,8 @@ export function InvoiceLedger({
 
                 {/* Status pill */}
                 <StatusPill
-                  variant={invoiceStatusVariant(inv)}
-                  label={invoiceStatusLabel(inv)}
+                  variant={invoiceStatusVariant(inv, todayIso)}
+                  label={invoiceStatusLabel(inv, todayIso)}
                 />
 
                 {/* Pay button: only where a payment can be taken online */}

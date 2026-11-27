@@ -1,6 +1,6 @@
 /**
- * PortalPickupInfo — Top section indicating Drop-Off, Lunch, Pickup.
- * Derived from UI Prototype.
+ * PortalPickupInfo — School day start, lunch (when scheduled), and dismissal summary
+ * derived strictly from the active bell schedule.
  */
 
 import { useMemo } from 'react'
@@ -12,11 +12,9 @@ export interface PortalPickupInfoProps {
 }
 
 export function PortalPickupInfo({ bellSchedules }: PortalPickupInfoProps) {
-  
   const cards = useMemo(() => {
     if (!bellSchedules || bellSchedules.length === 0) return []
 
-    // Use the default schedule
     const schedule = bellSchedules.find((bs) => bs.isDefault && bs.isActive)
       ?? bellSchedules.find((bs) => bs.isActive)
       ?? bellSchedules[0]
@@ -30,29 +28,43 @@ export function PortalPickupInfo({ bellSchedules }: PortalPickupInfoProps) {
     const lunchPeriod = sorted.find((p) => p.periodType === 'lunch')
 
     const result = [
-      { key: 'dropoff', label: 'Drop-off', time: dropOff, icon: Sun, color: 'var(--fp-butter)', bg: 'var(--fp-butter-soft)', desc: "Main gate - Gate B" }
+      {
+        key: 'dropoff',
+        label: 'School start',
+        time: dropOff,
+        icon: Sun,
+        color: 'var(--fp-butter)',
+        bg: 'var(--fp-butter-soft)',
+        desc: schedule.bellScheduleName || 'First bell',
+      },
     ]
 
     if (lunchPeriod) {
-      result.push({ key: 'lunch', label: 'Lunch', time: lunchPeriod.startTime, icon: Coffee, color: 'var(--fp-sage)', bg: 'var(--fp-sage-soft)', desc: "Cafeteria - Veg menu today" })
-    } else {
-      result.push({ key: 'lunch', label: 'Lunch', time: '12:00:00', icon: Coffee, color: 'var(--fp-sage)', bg: 'var(--fp-sage-soft)', desc: "Cafeteria" })
+      result.push({
+        key: 'lunch',
+        label: lunchPeriod.classPeriodName || 'Lunch',
+        time: lunchPeriod.startTime,
+        icon: Coffee,
+        color: 'var(--fp-sage)',
+        bg: 'var(--fp-sage-soft)',
+        desc: `${formatTime(lunchPeriod.startTime)} – ${formatTime(lunchPeriod.endTime)}`,
+      })
     }
 
-    result.push({ key: 'pickup', label: 'Pickup', time: pickup, icon: Moon, color: 'var(--fp-indigo)', bg: 'var(--fp-indigo-soft)', desc: "Main gate - You're on the list" })
+    result.push({
+      key: 'pickup',
+      label: 'Dismissal',
+      time: pickup,
+      icon: Moon,
+      color: 'var(--fp-indigo)',
+      bg: 'var(--fp-indigo-soft)',
+      desc: 'End of school day',
+    })
 
     return result
   }, [bellSchedules])
 
   if (cards.length === 0) return null
-
-  // Format time util
-  const formatTime = (t: string) => {
-    const [h, m] = t.split(':').map(Number)
-    const ampm = h >= 12 ? 'pm' : 'am'
-    const hr = h % 12 || 12
-    return `${hr}:${m.toString().padStart(2, '0')} ${ampm}`
-  }
 
   return (
     <div className="fp-pickup-strip">
@@ -73,4 +85,13 @@ export function PortalPickupInfo({ bellSchedules }: PortalPickupInfoProps) {
       })}
     </div>
   )
+}
+
+function formatTime(t: string): string {
+  const parts = t.split(':').map(Number)
+  const h = parts[0] ?? 0
+  const m = parts[1] ?? 0
+  const ampm = h >= 12 ? 'pm' : 'am'
+  const hr = h % 12 || 12
+  return `${hr}:${m.toString().padStart(2, '0')} ${ampm}`
 }

@@ -1,6 +1,6 @@
 import { UseCasePanel } from '../../components/UseCasePanel'
 import { USE_CASE_DISTRICT } from '../../landing.strings'
-import { resolveAssetUrl, LANDING_VIDEOS } from '../../config'
+import { resolveAssetUrl, LANDING_VIDEOS, LANDING_VIDEO_POSTERS } from '../../config'
 import { DistrictDashboard } from './DistrictDashboard'
 
 /**
@@ -22,6 +22,7 @@ export function UseCaseDistrict() {
       accent="var(--lp-primary)"
       features={USE_CASE_DISTRICT.features}
       videoSrc={resolveAssetUrl(LANDING_VIDEOS.district)}
+      videoPosterSrc={resolveAssetUrl(LANDING_VIDEO_POSTERS.district)}
       dashboardFallback={<DistrictDashboard />}
       showMode="video"
     />
