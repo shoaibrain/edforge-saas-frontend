@@ -1,5 +1,7 @@
 # Settings and Shell: implementation plan
 
+> **On hold, 27 Nov 2026.** The proposal at [settings-shell-proposal.md](settings-shell-proposal.md) revises this plan (18 tickets, 3 releases, more backend items). This plan is updated to match once the proposal is approved; don't build from it before then.
+
 Approved by the owner on 27 Nov 2026, with decisions D1 to D6 as proposed. Fourteen frontend tickets, SS0 to SS13, bring Settings and the shell to the approved canvas (rev 3.1, 11 boards, sources in [../settings-shell/](../settings-shell/)) on top of what already ships.
 
 - **In scope:**
