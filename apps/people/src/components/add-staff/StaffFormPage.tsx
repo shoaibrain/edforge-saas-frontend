@@ -121,18 +121,18 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const schoolId = editing ? staff.primarySchoolId : activeSchoolId
   const isAdmin = useIsTenantAdmin()
   const archetype = useTenantContext().archetype ?? null
-  const nepal = archetype === 'PABSON'
+  const isPabson = archetype === 'PABSON'
   const { today, format } = useSchoolDate()
   const { schoolMap } = useSchools()
   const roster = usePeopleRoster(activeSchoolId)
   const { data: departments = [] } = useDepartments(schoolId ?? undefined)
   const schoolName = schoolId ? schoolMap.get(schoolId) : undefined
   const n = (v: number) => localDigits(v, i18n.language)
-  const subjectKeys = nepal ? ['prePrimary', 'english', 'nepali', 'maths', 'science', 'social', 'computer'] : ['english', 'maths', 'science', 'social', 'computer']
+  const subjectKeys = isPabson ? ['prePrimary', 'english', 'nepali', 'maths', 'science', 'social', 'computer'] : ['english', 'maths', 'science', 'social', 'computer']
   const subjects = subjectKeys.map((k) => ({ key: k, label: t(`addStaff.subjects.${k}`) }))
   const [digits, setDigits] = useState(() => String(Math.floor(1000 + Math.random() * 9000)))
   /** The form as the record was read (edit) — what Save compares against. */
-  const [before] = useState<AddStaffForm>(() => (editing ? formFromStaff(staff, { nepal, subjects: subjects.map((s) => s.label) }) : emptyAddStaffForm(today)))
+  const [before] = useState<AddStaffForm>(() => (editing ? formFromStaff(staff, { isPabson, subjects: subjects.map((s) => s.label) }) : emptyAddStaffForm(today)))
   const [form, setForm] = useState<AddStaffForm>(before)
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -155,12 +155,12 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: crumbSegment, label: crumbLabel } }))
   }, [crumbSegment, crumbLabel])
   const errors = useMemo(() => {
-    const e = addStaffErrors(form, { nepal })
+    const e = addStaffErrors(form, { isPabson })
     // The start date isn't edited here, so a record without one can't be stopped by it.
     if (editing) delete e.hireDate
     return e
-  }, [form, nepal, editing])
-  const patch = useMemo(() => (editing ? toUpdateStaff(before, form, { nepal }) : {}), [editing, before, form, nepal])
+  }, [form, isPabson, editing])
+  const patch = useMemo(() => (editing ? toUpdateStaff(before, form, { isPabson }) : {}), [editing, before, form, isPabson])
   const dirty = editing && Object.keys(patch).length > 0
 
   // The app's unsaved-changes pattern: the browser warns on reload or close; Cancel asks first.
@@ -191,7 +191,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const emailLocked = editing && login !== 'none'
 
   const match = editing ? undefined : roster.rows.find((r) => sameName(form, r.staff) && r.id !== notThem)
-  const phoneOk = !!form.phone.trim() && (nepal ? isNepalMobile(form.phone) : !errors.phone)
+  const phoneOk = !!form.phone.trim() && (isPabson ? isNepalMobile(form.phone) : !errors.phone)
   const missing = [!phoneOk && 'mobile', !form.birthDate && 'dob'].filter(Boolean) as Array<'mobile' | 'dob'>
   const missingText = missing.length === 2 ? t('addStaff.rail.whatBoth') : missing[0] === 'mobile' ? t('addStaff.rail.whatMobile') : t('addStaff.rail.whatDob')
 
@@ -262,7 +262,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         backToProfile()
         return
       }
-      const dto = toCreateStaff({ ...form, staffUniqueId: staffId }, schoolId, { nepal })
+      const dto = toCreateStaff({ ...form, staffUniqueId: staffId }, schoolId, { isPabson })
       const created = form.sendLogin ? await staffService.createStaffWithUser(dto as never) : await staffService.createStaff(dto as never)
       const newId = (created as { staff?: { staffId: string }; staffId?: string }).staff?.staffId ?? (created as { staffId: string }).staffId
       invalidatePeople(qc)
@@ -504,8 +504,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label={t('addStaff.contact.mobile')} optionalText="" error={show('phone')} controlId="add-phone">
                 <span className="flex items-stretch">
-                  {nepal && <span className="grid place-items-center rounded-l-xl border border-r-0 border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-sm text-[rgb(var(--text-secondary))]">+977</span>}
-                  <Input id="add-phone" type="tel" inputMode="tel" className={cn(nepal && 'rounded-l-none')} value={form.phone} onChange={(e) => set({ phone: e.target.value })} autoComplete="tel" aria-invalid={!!show('phone') || undefined} />
+                  {isPabson && <span className="grid place-items-center rounded-l-xl border border-r-0 border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-sm text-[rgb(var(--text-secondary))]">+977</span>}
+                  <Input id="add-phone" type="tel" inputMode="tel" className={cn(isPabson && 'rounded-l-none')} value={form.phone} onChange={(e) => set({ phone: e.target.value })} autoComplete="tel" aria-invalid={!!show('phone') || undefined} />
                 </span>
               </Field>
               {emailLocked ? (
@@ -532,7 +532,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               </InlineAlert>
             )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {nepal ? (
+              {isPabson ? (
                 <Select
                   label={t('addStaff.contact.province')}
                   optionalText=""
@@ -547,10 +547,10 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                   <Input id="add-province" value={form.province} onChange={(e) => set({ province: e.target.value })} autoComplete="address-level1" />
                 </Field>
               )}
-              <Field label={nepal ? t('addStaff.contact.municipality') : t('addStaff.contact.city')} optionalText="" controlId="add-muni">
+              <Field label={isPabson ? t('addStaff.contact.municipality') : t('addStaff.contact.city')} optionalText="" controlId="add-muni">
                 <Input id="add-muni" value={form.municipality} onChange={(e) => set({ municipality: e.target.value })} autoComplete="address-level2" />
               </Field>
-              <Field label={nepal ? t('addStaff.contact.ward') : t('addStaff.contact.street')} optionalText="" controlId="add-street">
+              <Field label={isPabson ? t('addStaff.contact.ward') : t('addStaff.contact.street')} optionalText="" controlId="add-street">
                 <Input id="add-street" value={form.street} onChange={(e) => set({ street: e.target.value })} autoComplete="street-address" />
               </Field>
             </div>
@@ -559,7 +559,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             </Field>
           </section>
 
-          {nepal && (
+          {isPabson && (
             <section className="flex flex-col gap-4" aria-labelledby="add-register">
               <RuleHead n={next()} id="add-register" done={registerFilled} title={t('addStaff.register.title')} hint={t('addStaff.register.hint')} />
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

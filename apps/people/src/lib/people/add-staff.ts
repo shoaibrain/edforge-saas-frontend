@@ -113,7 +113,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export type AddStaffField = 'firstName' | 'lastSurname' | 'job' | 'email' | 'hireDate' | 'emergency' | 'phone' | 'emisStaffId'
 
 /** The fields that stop the create, keyed to an i18n error. Empty when it can be sent. */
-export function addStaffErrors(f: AddStaffForm, opts: { nepal?: boolean } = {}): Partial<Record<AddStaffField, string>> {
+export function addStaffErrors(f: AddStaffForm, opts: { isPabson?: boolean } = {}): Partial<Record<AddStaffField, string>> {
   const e: Partial<Record<AddStaffField, string>> = {}
   if (!f.firstName.trim()) e.firstName = 'required'
   if (!f.lastSurname.trim()) e.lastSurname = 'required'
@@ -121,7 +121,7 @@ export function addStaffErrors(f: AddStaffForm, opts: { nepal?: boolean } = {}):
   if (!f.email.trim()) e.email = 'required'
   else if (!EMAIL.test(f.email.trim())) e.email = 'email'
   if (!f.hireDate) e.hireDate = 'required'
-  if (f.phone.trim() && (opts.nepal ? !isNepalMobile(f.phone) : f.phone.replace(/\D/g, '').length < 7)) e.phone = opts.nepal ? 'mobile' : 'phone'
+  if (f.phone.trim() && (opts.isPabson ? !isNepalMobile(f.phone) : f.phone.replace(/\D/g, '').length < 7)) e.phone = opts.isPabson ? 'mobile' : 'phone'
   if (f.emergency.trim() && !parseEmergency(f.emergency)) e.emergency = 'emergency'
   if (f.emisStaffId.trim() && !isValidIemisStaffId(f.emisStaffId.trim())) e.emisStaffId = 'emis'
   return e
@@ -133,10 +133,10 @@ export function titleOf(f: Pick<AddStaffForm, 'subjects' | 'title'>): string {
 }
 
 /** The record's own fields, from the form: shared by the create and the update so both read the form the same way. */
-function recordOf(f: AddStaffForm, opts: { nepal?: boolean }) {
+function recordOf(f: AddStaffForm, opts: { isPabson?: boolean }) {
   const emergency = parseEmergency(f.emergency)
   const hasAddress = !!(f.province || f.municipality.trim() || f.street.trim())
-  const typed = opts.nepal
+  const typed = opts.isPabson
     ? { addressTypeDescriptor: 'home' as const, province: f.province || undefined, municipality: f.municipality.trim() || undefined, streetNumberName: f.street.trim() || undefined, country: 'NPL' }
     : { addressTypeDescriptor: 'home' as const, stateAbbreviationDescriptor: f.province || undefined, city: f.municipality.trim() || undefined, streetNumberName: f.street.trim() || undefined }
   const addresses: StaffAddress[] | undefined = hasAddress ? [{ ...f.kept?.address, ...typed }] : undefined
@@ -170,7 +170,7 @@ function recordOf(f: AddStaffForm, opts: { nepal?: boolean }) {
 type RecordKey = keyof ReturnType<typeof recordOf>
 
 /** The create to send: POST /staff, or POST /staff/with-user when the login goes now. */
-export function toCreateStaff(f: AddStaffForm, schoolId: string, opts: { nepal?: boolean } = {}): CreateStaffDto | CreateStaffWithUserDto {
+export function toCreateStaff(f: AddStaffForm, schoolId: string, opts: { isPabson?: boolean } = {}): CreateStaffDto | CreateStaffWithUserDto {
   const record = Object.fromEntries(Object.entries(recordOf(f, opts)).filter(([, v]) => v !== undefined))
   const base = { ...record, staffUniqueId: f.staffUniqueId.trim(), primarySchoolId: schoolId, role: f.job as StaffRole } as CreateStaffDto
   return f.sendLogin ? ({ ...base, createUserAccount: true, globalRole: 'TenantUser' } as CreateStaffWithUserDto) : base
@@ -193,7 +193,7 @@ const SET_ON_CREATE: ReadonlySet<RecordKey> = new Set(['hireDate'])
  * the start date, the employment status and the login are never sent from
  * here.
  */
-export function toUpdateStaff(before: AddStaffForm, after: AddStaffForm, opts: { nepal?: boolean } = {}): UpdateStaffDto {
+export function toUpdateStaff(before: AddStaffForm, after: AddStaffForm, opts: { isPabson?: boolean } = {}): UpdateStaffDto {
   const was = recordOf(before, opts)
   const now = recordOf(after, opts)
   const out: Record<string, unknown> = {}
@@ -213,7 +213,7 @@ export function toUpdateStaff(before: AddStaffForm, after: AddStaffForm, opts: {
  * as "Subjects · Job title", or is wholly known subjects, so that
  * `titleOf(formFromStaff(s))` is the title the record holds.
  */
-export function formFromStaff(s: StaffResponseDto, opts: { nepal?: boolean; subjects?: readonly string[] } = {}): AddStaffForm {
+export function formFromStaff(s: StaffResponseDto, opts: { isPabson?: boolean; subjects?: readonly string[] } = {}): AddStaffForm {
   const known = new Set(opts.subjects ?? [])
   const title = s.title?.trim() ?? ''
   let subjects: string[] = []
@@ -245,9 +245,9 @@ export function formFromStaff(s: StaffResponseDto, opts: { nepal?: boolean; subj
     employmentType: s.employmentType ?? 'full_time',
     hireDate: day(s.hireDate),
     email: s.email ?? '',
-    phone: opts.nepal ? phone.replace(/^\+977[\s-]*/, '') : phone,
-    province: (opts.nepal ? address?.province : address?.stateAbbreviationDescriptor) ?? '',
-    municipality: (opts.nepal ? address?.municipality : address?.city) ?? '',
+    phone: opts.isPabson ? phone.replace(/^\+977[\s-]*/, '') : phone,
+    province: (opts.isPabson ? address?.province : address?.stateAbbreviationDescriptor) ?? '',
+    municipality: (opts.isPabson ? address?.municipality : address?.city) ?? '',
     street: address?.streetNumberName ?? '',
     emergency: first ? [first.name, first.relationship, first.phone].filter(Boolean).join(', ') : '',
     sendLogin: false,
