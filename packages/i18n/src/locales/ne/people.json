@@ -1143,5 +1143,87 @@
       "backToWorking": "काममा फर्काउनुहोस्",
       "completeRecord": "अभिलेख पूरा गर्नुहोस्"
     }
+  },
+  "profile": {
+    "crumbs": "पछाडि",
+    "backToStaff": "सबै कर्मचारी",
+    "edit": "विवरण सम्पादन",
+    "readiness": "{{of}} मध्ये {{ready}} तयार",
+    "needsPolicy": "नीति चाहिन्छ",
+    "fact": {
+      "record": {
+        "done": "आईडी, फोन, जन्ममिति",
+        "missing": "फोन, जन्ममिति वा आईडी थप्नुहोस्"
+      },
+      "job": {
+        "done": "यो विद्यालयमा तोकिएको",
+        "missing": "यहाँ तोकिएको छैन"
+      },
+      "login": {
+        "done": "लगइन गर्छ",
+        "missing": "अहिले लगइन गर्न सक्दैन"
+      },
+      "classrooms": {
+        "done": "कक्षा छन्",
+        "missing": "पछि दिन सकिन्छ"
+      }
+    },
+    "tabs": {
+      "label": "प्रोफाइल खण्डहरू",
+      "overview": "सिंहावलोकन",
+      "work": "काम",
+      "leave": "बिदा",
+      "records": "अभिलेख",
+      "access": "पहुँच",
+      "history": "इतिहास",
+      "needsYou": "ध्यान चाहिन्छ"
+    },
+    "summary": {
+      "now": "आज र अर्को",
+      "seeLeave": "बिदा हेर्नुहोस्",
+      "workingToday": "आज कार्यरत।",
+      "awayUntil": "{{date}} सम्म {{what}} बिदामा।",
+      "suspended": "निलम्बित। नफर्केसम्म लगइन बन्द छ।",
+      "left": {
+        "terminated": "{{date}} मा हटाइयो।",
+        "resigned": "{{date}} मा राजीनामा।",
+        "retired": "{{date}} मा अवकाश।"
+      },
+      "next": "अर्को: {{what}} बिदा, {{dates}}",
+      "waiting": "{{what}} बिदा मागेको, {{dates}}, जवाफ पर्खिँदै",
+      "classrooms": "कक्षा",
+      "assign": "कक्षा दिनुहोस्",
+      "noTeaching": "पढाउनुहुन्न।",
+      "noClassrooms": "यो वर्ष अहिलेसम्म कक्षा छैन। कक्षा पछि दिन सकिन्छ।",
+      "periodsTotal_one": "जम्मा हप्तामा {{count}} घण्टी",
+      "periodsTotal_other": "जम्मा हप्तामा {{count}} घण्टी",
+      "leaveYear": "यो वर्षको बिदा",
+      "noLeave": "यो वर्ष बिदा लिइएको छैन।",
+      "days_one": "{{n}} दिन",
+      "days_other": "{{n}} दिन",
+      "leaveFoot_one": "{{count}} अनुरोध · {{days}} दिन लिइयो",
+      "leaveFoot_other": "{{count}} अनुरोध · {{days}} दिन लिइयो",
+      "about": "परिचय"
+    },
+    "about": {
+      "email": "इमेल",
+      "phone": "फोन",
+      "born": "जन्म",
+      "joined": "सुरु",
+      "works": "काम गर्ने",
+      "emergency": "आपतकालीन सम्पर्क",
+      "none": "अभिलेखमा छैन"
+    },
+    "works": {
+      "full_time": "पूर्णकालीन",
+      "part_time": "आंशिक",
+      "contract": "करार",
+      "temporary": "अस्थायी",
+      "volunteer": "स्वयंसेवक"
+    },
+    "access": {
+      "noLogin": "{{name}} को लगइन छैन",
+      "noLoginHint": "लगइनले हाजिरी लिन र अङ्क राख्न दिन्छ। यो इमेलमा पठाइन्छ र ७ दिनसम्म चल्छ।"
+    }
   }
 }

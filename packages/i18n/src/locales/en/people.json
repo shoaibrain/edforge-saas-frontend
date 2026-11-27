@@ -1143,5 +1143,87 @@
       "backToWorking": "Back to working",
       "completeRecord": "Complete record"
     }
+  },
+  "profile": {
+    "crumbs": "Back",
+    "backToStaff": "All staff",
+    "edit": "Edit details",
+    "readiness": "Set up {{ready}} of {{of}}",
+    "needsPolicy": "needs policy",
+    "fact": {
+      "record": {
+        "done": "ID, phone, birth date",
+        "missing": "Add phone, birth date or ID"
+      },
+      "job": {
+        "done": "Assigned to this school",
+        "missing": "Not assigned here"
+      },
+      "login": {
+        "done": "Signs in",
+        "missing": "Can't sign in yet"
+      },
+      "classrooms": {
+        "done": "Has classrooms",
+        "missing": "Can come later"
+      }
+    },
+    "tabs": {
+      "label": "Profile sections",
+      "overview": "Overview",
+      "work": "Work",
+      "leave": "Leave",
+      "records": "Records",
+      "access": "Access",
+      "history": "History",
+      "needsYou": "needs you"
+    },
+    "summary": {
+      "now": "Today and next",
+      "seeLeave": "See leave",
+      "workingToday": "Working today.",
+      "awayUntil": "On {{what}} leave until {{date}}.",
+      "suspended": "Suspended. The login is off until they're back.",
+      "left": {
+        "terminated": "Let go on {{date}}.",
+        "resigned": "Resigned on {{date}}.",
+        "retired": "Retired on {{date}}."
+      },
+      "next": "Next: {{what}} leave, {{dates}}",
+      "waiting": "Asked for {{what}} leave, {{dates}}, waiting for an answer",
+      "classrooms": "Classrooms",
+      "assign": "Assign classroom",
+      "noTeaching": "Doesn't teach.",
+      "noClassrooms": "No classroom this year yet. Classrooms can come later.",
+      "periodsTotal_one": "{{count}} period a week in all",
+      "periodsTotal_other": "{{count}} periods a week in all",
+      "leaveYear": "Leave this year",
+      "noLeave": "No leave taken this year.",
+      "days_one": "{{n}} day",
+      "days_other": "{{n}} days",
+      "leaveFoot_one": "{{count}} request · {{days}} days taken",
+      "leaveFoot_other": "{{count}} requests · {{days}} days taken",
+      "about": "About"
+    },
+    "about": {
+      "email": "Email",
+      "phone": "Phone",
+      "born": "Born",
+      "joined": "Joined",
+      "works": "Works",
+      "emergency": "Emergency contact",
+      "none": "Not on file"
+    },
+    "works": {
+      "full_time": "Full time",
+      "part_time": "Part time",
+      "contract": "Contract",
+      "temporary": "Temporary",
+      "volunteer": "Volunteer"
+    },
+    "access": {
+      "noLogin": "{{name}} has no login yet",
+      "noLoginHint": "A login lets them take attendance and record marks. It's sent by email and works for 7 days."
+    }
   }
 }

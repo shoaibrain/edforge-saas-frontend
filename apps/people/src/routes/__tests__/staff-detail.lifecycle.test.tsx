@@ -1,9 +1,8 @@
 /**
- * Staff detail (/people/staff/:id): a staff member with no login can be
- * given one from the header menu (a keyboard menu of menu items) and the
- * Profile tab's platform access row,
- * the employment history opens the status change, and the Security tab no
- * longer shows a security score.
+ * Staff profile (/people/staff/:id?tab=): a staff member with no login can be
+ * given one from the header, the readiness strip and the Access tab; only a
+ * tenant admin sees it; the History tab opens the status change; the Access
+ * tab shows no security score.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
@@ -17,10 +16,14 @@ import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 
 vi.mock('../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ staffId: 'staff-1' }),
+  useSearch: () => route.search,
+  useNavigate: () => route.navigate,
   Link: ({ children }: { children: ReactNode }) => <a href="/people/staff">{children}</a>,
 }))
+vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill', useAppStore: () => ({}) }))
 const admin = vi.hoisted(() => ({ value: true }))
 vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
@@ -64,6 +67,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   admin.value = true
+  route.search = {}
   staff = { ...STAFF }
   broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
   mock(apiGet).mockImplementation(async (url: string) => {
@@ -78,8 +82,8 @@ beforeEach(() => {
 
 afterEach(() => resetSchoolContext())
 
-describe('staff detail lifecycle', () => {
-  it('gives a login from the header menu and refreshes the record', async () => {
+describe('staff profile lifecycle', () => {
+  it('gives a login from the header and refreshes the record', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockImplementation(async () => {
       staff = { ...STAFF, userId: 'user-1', accessStatus: 'invited' }
@@ -87,8 +91,8 @@ describe('staff detail lifecycle', () => {
     })
     renderPage()
 
-    await user.click(await screen.findByTitle('Actions'))
-    await user.click(screen.getByRole('menuitem', { name: 'Give login' }))
+    const header = await screen.findByRole('banner')
+    await user.click(within(header).getByRole('button', { name: 'Give login' }))
     const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
     await user.click(within(dialog).getByRole('button', { name: 'Give login' }))
 
@@ -97,59 +101,48 @@ describe('staff detail lifecycle', () => {
     await waitFor(() => expect(mock(apiGet).mock.calls.filter(([u]) => u === '/staff/staff-1').length).toBeGreaterThan(1))
   })
 
-  it('the header Actions menu lists its items as menu items and closes on Escape', async () => {
+  it('opens the login from the readiness strip, and the tabs move through the URL', async () => {
     const user = userEvent.setup()
     renderPage()
-
-    await user.click(await screen.findByRole('button', { name: 'Actions' }))
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Assign to School', 'Give login'])
+    await user.click(await screen.findByRole('button', { name: /Login.*Can't sign in yet/ }))
+    expect(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus()
-
-    await user.click(screen.getByRole('button', { name: 'Actions' }))
-    await user.keyboard('{ArrowDown}{Enter}')
-    expect(await screen.findByRole('dialog', { name: 'Assign to School' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Records' }))
+    expect(route.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ search: { tab: 'records' } }))
   })
 
-  it('shows Give login on the platform access row only to a tenant admin, for staff who can have one', async () => {
-    const user = userEvent.setup()
+  it('offers a login only to a tenant admin, on the Access tab too', async () => {
+    route.search = { tab: 'access' }
     const view = renderPage()
-    await user.click(await screen.findByRole('tab', { name: /Profile/ }))
-    expect(await screen.findByText("No login yet, so they can't sign in.")).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Give login' })).toBeInTheDocument()
+    expect(await screen.findByText('Asha has no login yet')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Give login' }).length).toBeGreaterThan(0)
     view.unmount()
 
     admin.value = false
     renderPage()
-    await user.click(await screen.findByRole('tab', { name: /Profile/ }))
-    await screen.findByText("No login yet, so they can't sign in.")
+    await screen.findByText('Asha has no login yet')
     expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
   })
 
-  it('offers no login to someone whose employment has ended, and shows them as disabled', async () => {
-    const user = userEvent.setup()
+  it('offers no login to someone whose employment has ended', async () => {
     staff = { ...STAFF, employmentStatus: 'retired' }
     renderPage()
-    await user.click(await screen.findByRole('tab', { name: /Profile/ }))
-    await screen.findByText("No login yet, so they can't sign in.")
+    expect(within(await screen.findByRole('banner')).getByText('Retired')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Give login' })).not.toBeInTheDocument()
-    expect(screen.getAllByText('Disabled').length).toBeGreaterThan(0)
   })
 
-  it('opens the status change from the employment history', async () => {
+  it('opens the status change from the History tab', async () => {
     const user = userEvent.setup()
+    route.search = { tab: 'history' }
     renderPage()
-    await user.click(await screen.findByRole('tab', { name: /History/ }))
     await user.click(await screen.findByRole('button', { name: /Update Status/ }))
     expect(await screen.findByRole('dialog', { name: "Change Asha Rai's employment status" })).toBeInTheDocument()
   })
 
-  it('has no security score on the Security tab', async () => {
-    const user = userEvent.setup()
+  it('has no security score on the Access tab', async () => {
+    route.search = { tab: 'access' }
     staff = { ...STAFF, userId: 'user-1', accessStatus: 'active' }
     renderPage()
-    await user.click(await screen.findByRole('tab', { name: /Security/ }))
     expect(await screen.findByText('Security Status')).toBeInTheDocument()
     expect(screen.queryByText('Security Score')).not.toBeInTheDocument()
   })

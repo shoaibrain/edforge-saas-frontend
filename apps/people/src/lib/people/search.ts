@@ -67,8 +67,12 @@ export interface ProfileSearch {
   tab?: ProfileTab
 }
 
+/** Old `?tab=` values and the tab they now live in, so existing links keep working. */
+const LEGACY_TABS: Record<string, ProfileTab> = { profile: 'overview', assignments: 'work', credentials: 'records', trainings: 'records', 'employment-history': 'history', security: 'access' }
+
 export function validateProfileSearch(raw: Raw): ProfileSearch {
-  return { tab: oneOf(raw.tab, PROFILE_TABS) }
+  const legacy = str(raw.tab)
+  return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined) }
 }
 
 /** Leave board filters, one at a time; absent = Waiting. */
