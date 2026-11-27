@@ -173,16 +173,20 @@ export function rosterLeaveWindow(today: string): { from: string; to: string } {
 
 /**
  * The roster rows and their counts for the active school. `ready` waits for
- * the staff and the leave; classrooms fill in when Academics answers.
+ * the staff and, for the school's leaders, the leave; classrooms fill in when
+ * Academics answers. The school-wide leave is read by leaders only: anyone
+ * else is refused it (403), so their roster never asks and never shows leave
+ * as unknown.
  */
 export function usePeopleRoster(schoolId: string | null | undefined) {
   const today = useSchoolToday()
   const year = useCurrentAcademicYear(schoolId ?? undefined).data
+  const isLead = useIsSchoolLead(schoolId)
   const roster = useSchoolRoster(schoolId)
   const window = rosterLeaveWindow(today)
-  const leave = useSchoolLeave(schoolId, window.from, window.to)
+  const leave = useSchoolLeave(schoolId, window.from, window.to, isLead)
   const sections = useSchoolSections(schoolId, year?.yearId)
-  const accounts = useSchoolAccounts(schoolId, useIsSchoolLead(schoolId))
+  const accounts = useSchoolAccounts(schoolId, isLead)
   const rows = useMemo(
     () =>
       buildRoster({
@@ -204,15 +208,15 @@ export function usePeopleRoster(schoolId: string | null | undefined) {
     yearStart: year?.startDate?.slice(0, 10),
     yearName: year?.name,
     leaves: leave.data?.items ?? ([] as LeaveRequestResponseDto[]),
-    ready: roster.isSuccess && (leave.isSuccess || leave.isError),
-    /** The school-wide leave read failed (an older server, or no permission): leave shows as unknown. */
-    leaveMissing: leave.isError,
+    ready: roster.isSuccess && (!isLead || leave.isSuccess || leave.isError),
+    /** A leader's school-wide leave read failed (an older server): leave shows as unknown. Never true for anyone else. */
+    leaveMissing: isLead && leave.isError,
     classroomsReady: sections.isSuccess,
     truncated: !!roster.data?.truncated || !!leave.data?.truncated,
     error: roster.error,
     refetch: () => {
       void roster.refetch()
-      void leave.refetch()
+      if (isLead) void leave.refetch()
     },
   }
 }

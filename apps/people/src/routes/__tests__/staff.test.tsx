@@ -151,4 +151,25 @@ describe('People › Staff', () => {
     expect(screen.queryByText('staffList.table.setUp')).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
+
+  it('never asks for the school leave for staff who do not lead the school', async () => {
+    roles.admin = false
+    roles.lead = false
+    renderPage()
+    expect(await screen.findByText('sunita Rai')).toBeTruthy()
+    expect(calls(`/schools/${SCHOOL}/leave`)).toHaveLength(0)
+    expect(calls('/users')).toHaveLength(0)
+    expect(screen.queryByText('staffList.leaveMissing')).toBeNull()
+    expect(screen.queryByText('staffList.leaveUnknown')).toBeNull()
+  })
+
+  it('tells a leader when the school leave could not be read', async () => {
+    const answer = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, params?: unknown) => {
+      if (url === `/schools/${SCHOOL}/leave`) throw Object.assign(new Error('Forbidden'), { status: 403 })
+      return answer(url, params)
+    })
+    renderPage()
+    expect(await screen.findByText('staffList.leaveMissing')).toBeTruthy()
+  })
 })
