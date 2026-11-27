@@ -13,7 +13,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query'
 import { ABACContext, type ABACContextValue } from '@edforge/abac'
-import type { UserIdentity, Tenant, School, SchoolYear, WorkspaceSettings, SchoolConfiguration } from '@edforge/types'
+import type { UserIdentity, Tenant, School, SchoolRole, SchoolYear, WorkspaceSettings, SchoolConfiguration } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useAuthStore, type AuthStore } from '../stores/auth.store'
 import { useAppStore, getSchoolSessionOwner, setSchoolSessionOwner } from '../stores/app.store'
@@ -21,7 +21,7 @@ import { tenantService } from '../services/tenant.service'
 import { useResolvedSettings } from '../hooks/useResolvedSettings'
 import { broadcastSchoolChange } from '@edforge/config/school-context-channel'
 import { queryMatchesSchool } from './school-queries'
-import { workSchoolIds } from './shell-people'
+import { isPortalRole, workSchoolIds } from './shell-people'
 
 // ============================================================================
 // SHELL CONTEXT TYPES
@@ -384,7 +384,12 @@ export function ShellProvider({ children }: ShellProviderProps) {
     const preferredId = userProfile?.defaultSchoolId
     const lastUsed = localStorage.getItem(`edforge-active-school-${user.id}`)
     // Someone who works at one school and is a parent at another starts where they work.
-    const workIds = workSchoolIds(user)
+    // The fetched profile's assignments, since the auth store may not have merged them yet.
+    const workIds = userProfile?.assignments
+      ? userProfile.assignments
+          .filter((a) => (a.roles?.length ? a.roles : [a.role]).some((role) => !isPortalRole(role as SchoolRole)))
+          .map((a) => a.schoolId)
+      : workSchoolIds(user)
     const firstWorkSchool = availableSchools.find((s) => workIds.includes(s.id))?.id
     const next = isValid(preferredId)
       ? preferredId
@@ -553,7 +558,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       logout,
       tenant: effectiveTenant,
       tenantId: user?.tenantId ?? effectiveTenant?.id ?? null,
-      tenantName,
+      tenantName: tenantName ?? effectiveTenant?.name ?? null,
       tenantTier,
       activeSchoolId,
       activeSchool,
