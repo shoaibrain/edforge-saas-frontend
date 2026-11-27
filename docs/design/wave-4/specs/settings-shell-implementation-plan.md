@@ -1,293 +1,304 @@
-# Settings and Shell: implementation plan
+# Settings and Shell: implementation plan (revision 2, build brief)
 
-> **On hold, 27 Nov 2026.** The proposal at [settings-shell-proposal.md](settings-shell-proposal.md) revises this plan (18 tickets, 3 releases, more backend items). This plan is updated to match once the proposal is approved; don't build from it before then.
+**Governs the build from 27 Nov 2026.** Revision 1 was approved by the owner on 27 Nov, with decisions D1 to D6. This revision adds two things:
+- the HQ coordination and compute-cost directive of 27 Nov, which sets the delivery and file scope
+- the rules from the reviewed [proposal](settings-shell-proposal.md) (revision 2) that fit inside that scope
 
-Approved by the owner on 27 Nov 2026, with decisions D1 to D6 as proposed. Fourteen frontend tickets, SS0 to SS13, bring Settings and the shell to the approved canvas (rev 3.1, 11 boards, sources in [../settings-shell/](../settings-shell/)) on top of what already ships.
+Where this plan and the proposal differ, **this plan governs the build**. The proposal is the record of the rules and the reviews.
 
-- **In scope:**
-  - **Shell:** avatar menu, school switcher, Settings sidebar.
-  - **You:** Your profile, Preferences, Sign-in & security.
-  - **Organization:** Workspace, Organization, a school's profile, Branding.
-  - **People:** Users & access, Roles & permissions, Activity.
-- **Out of scope:**
-  - The content of a school's other tabs (school year setup, attendance, rooms and departments, grade levels). They move into the new frame unchanged.
-  - Finance's fee structures and payment gateways.
-  - Phone layouts, which have their own sprint.
-- **Done means:**
-  - Every Settings route renders the board's layout in light and dark, with copy in English and Nepali.
-  - No raw ID, enum value or English-only date appears on screen.
-  - Old routes redirect and the unused Settings files are deleted.
-  - The owner has walked every page on the tracking PR's preview.
+Fourteen tickets, SS0 to SS13, bring Settings and the shell to the canvas (rev 3.1, 11 boards, in [../settings-shell/](../settings-shell/)). The proposal's extra tickets fold in here: SS1b's page-level gating, SS14's wizard fixes, and the SS8 split.
 
-## How it is delivered (overnight run)
+## 1. Delivery (HQ directive, 27 Nov)
 
-1. **Tracking branch.** `epic/settings-shell` holds the work; it has the only PR to `main` and gives the Vercel preview. The owner merges it. Never merge anything into `main`.
-2. **One ticket at a time, in order SS0 → SS13.**
-   - Branch `settings/ssN-<slug>` from the tracking branch's current tip.
-   - Open a PR whose base is `epic/settings-shell`.
-   - When the gates, the review and the UI tests below pass, merge it into the tracking branch with a merge commit. Then start the next ticket from the new tip.
-   - Never base a ticket on another ticket branch.
-3. **Gates before each merge:**
-   - typecheck, lint and vitest for every touched package
-   - `pnpm build:deploy` (`scripts/build-deploy.sh`), the build Vercel runs
-4. **Independent review** for every ticket, by a fresh subagent that is given the diff and the board, not your conclusions.
-   - It covers quality, security (XSS, CSV injection, permission checks client-side, secrets, PII in logs), scalability (N+1 calls, list sizes, re-renders) and maintainability (reuse of `@edforge/ui`, no duplicated parts, tests).
-   - Fix every real finding. Put the review summary and what you fixed in the PR body.
-5. **UI tests with seeded data.**
-   - Follow [docs/testing/agent-e2e-guide.md](../../../testing/agent-e2e-guide.md): seeded role sessions plus `mockShellApi` and page-level `page.route` mocks, never a real backend.
-   - For each page changed: a Playwright spec in `e2e/tests/shell/settings/` that loads the page as an organization admin (and as a principal where the page shows to them), exercises its controls, and asserts the writes it sends (`captured.writes`).
-   - Each spec takes `toHaveScreenshot` baselines in light and dark, and one in Nepali. Commit the baselines so reviewers see the images in the PR. Use `strictApi: true` once a page's mocks are complete.
-6. **Route first.** Before editing, trace URL → `apps/shell/src/router.tsx` → page → tab → component. Name the rendered component in the PR.
-7. **Backend gaps.**
-   - Where an endpoint is not live (the BA items below), call a stub kept in one module, `apps/shell/src/lib/settings/pending-backend.ts`. It logs to the console and shows a "Waiting on the backend" toast.
-   - List every stub in the PR body.
-8. **Flags.** The Notifications card in Preferences ships behind a flag that is off (D4).
-9. **Copy.**
-   - Every new string goes into `packages/i18n/src/locales/en/` and `ne/`, under a per-page namespace (`settings.<page>.*`).
-   - No archetype terms such as IEMIS in generic UI.
-   - No code comments unless the why is non-obvious.
-10. **PR body:** what changed, the component that renders, stubs, the screenshots (baseline paths), the review summary, and checks run.
-11. **At the end:**
-    - Update the tracking PR body with a ticket checklist that links each ticket PR, a list of every stub, and a morning walk script (URL, persona, what to look for).
-    - Leave the tracking PR as a draft for the owner.
+1. **One branch, three checkpoints, three pushes.**
+   - Work directly on `epic/settings-shell`. Open no ticket PRs.
+   - Commit each ticket as its own commit, `feat(settings): SSn <what>`.
+   - Push only when a checkpoint is complete. The epic's PR, shoaibrain/edforge-saas-frontend#694, runs CI on every push, and Actions minutes are capped (DR-035).
 
-## Order
+   | Checkpoint | Tickets |
+   | --- | --- |
+   | 1 | SS0, SS1, SS2, SS3, SS4 |
+   | 2 | SS5, SS6, SS7, SS8, SS9 |
+   | 3 | SS10, SS11, SS12, SS13 |
 
-SS0 then SS1 first, since every page uses their parts and their sidebar names. Then You (SS2 to SS5), Organization (SS6 to SS9; SS8 after SS7) and People (SS10 to SS12). SS13 is last.
+2. **Gates before every push,** run inside the cloud sandbox:
+   - `pnpm turbo typecheck`
+   - `pnpm turbo lint`
+   - targeted `pnpm vitest run` for every touched package
+   - `pnpm build:deploy`, the build Vercel runs. It catches per-app package builds that the others miss.
+3. **Independent review per checkpoint,** before the push. A fresh subagent gets that checkpoint's diff and boards, not your conclusions, and checks quality, security, scale and maintainability.
+   - Fix every real finding.
+   - After the push, post a comment on #694 with the review summary, what was fixed, the gates and their results, and the rendered component for each ticket.
+4. **UI checks with seeded data,** in the sandbox. Follow [docs/testing/agent-e2e-guide.md](../../../testing/agent-e2e-guide.md): seeded personas and a mocked API, never a real backend.
+   - Run Playwright against each changed page as an organization admin and a principal, and as a teacher or parent where the page shows to them.
+   - Exercise the controls and assert the writes (`captured.writes`).
+   - Take screenshots in English and Nepali, light and dark.
+   - Don't commit specs or baselines; `e2e/` is outside the file scope. Attach the screenshots to the checkpoint comment.
+   - If the sandbox can't run browsers, say so in the comment and rely on vitest.
+5. **At checkpoint 3,** also post:
+   - a walk script for the Vercel preview: each Settings route, the persona, and what to check against its board
+   - English and Nepali screenshots per page
+   - the list of "Waiting on the backend" states
+   - what was left undone
 
-## Design rules (rev 3, apply to every page)
+   Then request HQ review. Leave #694 as a draft. **Never merge to `main`.**
+6. **Route first** (DR-029). Before editing, trace URL → `apps/shell/src/router.tsx` → page → tab → component, and name the rendered component in the checkpoint comment.
 
-- **One module hue, teal**, in fixed places only: the active nav pill, the selected chip or card, links, the primary button. Settings is teal, decided by the owner on 22 Nov. The old "Settings is neutral ink" rule is replaced.
-- **Crayons only for data and states, always with words:** gold needs attention, red is danger, blue is information, teal is done.
-- **Tiles only on top-right actions** (Invite person, Export), as on Payments and Agreements.
-- **No page title.** The breadcrumb names the page and one lead line says what it is for.
-- **Overviews use the pulse band** (`PulseBand` from `@edforge/ui`): paper, three sections, dot label, big number, bar, caption, "Open …" link.
-- **Settings pages use one card of rows**: label and caption left, control right, with a rail only where a live example helps.
-- **Controls:** 40px outline inputs and selects, segmented toggles, outline chips with counts. Inter 400/600/700. Radii 8, 12, 16.
-- **One language picker everywhere:** native name first, English and Nepali only.
-- **Values on screen:**
-  - dates in the workspace calendar (BS with AD when set)
-  - names, never IDs
-  - roles in words: Organization admin and Standard user, never TenantAdmin or TenantUser
+## 2. File scope (HQ directive)
 
-## Tickets
+**Edit only:**
+- `apps/shell/**`
+- `packages/i18n/src/locales/{en,ne}/settings.json`
+- `packages/i18n/src/locales/{en,ne}/nav.json`
 
-Paths are under `apps/shell/src/` unless they start with `packages/` or `e2e/`.
+Put new strings under per-page keys in `settings.json` (`settings.<page>.*`), including Branding's new strings. Keep existing keys in `branding.json` and `common.json` as they are.
 
-| Ticket | Pages and URL | Board | Depends on | Backend |
-| --- | --- | --- | --- | --- |
-| SS0 | Settings parts and the teal hue | all | – | – |
-| SS1 | Sidebar, avatar menu, school switcher | Main | SS0 | #1540 |
-| SS2 | Settings home, `/settings` | Main | SS0, SS1 | – |
-| SS3 | Your profile, `/settings/account` | Profile | SS0 | BA1, BA4, BA5 |
-| SS4 | Preferences, `/settings/preferences` | Preferences | SS0 | #1540, BA6 |
-| SS5 | Sign-in & security, `/settings/security` | Security | SS0 | #1546, BA1, BA2 |
-| SS6 | Workspace, `/settings/workspace` | Workspace | SS0 | BA3 |
-| SS7 | Organization, `/settings/organization` | Organization | SS0 | – |
-| SS8 | A school's profile, `/settings/organization/schools/$schoolId` | School | SS7 | – |
-| SS9 | Branding, `/settings/branding` | Branding | SS0 | – |
-| SS10 | Users & access, `/settings/access` | Access | SS0 | BA1, BA2 |
-| SS11 | Roles & permissions, `/settings/roles` | Roles | SS0 | – |
-| SS12 | Activity, `/settings/audit` | Activity | SS0 | – |
-| SS13 | Redirects and clean-up | – | all | – |
+**Do not edit:**
+- `apps/people/**` (the People redesign #696 is frozen)
+- `packages/date-utils/**` (import it, don't change it)
+- any other package
+- `e2e/`, `scripts/`
+- the backend repo
 
-### SS0 · Settings parts and the teal hue
-- **Builds** the parts every page uses, in `components/settings/`:
-  - the page frame: the breadcrumb names the page, one lead line, no heading tile
-  - a setting row (label and caption left, control right; a stacked variant) and a card with eyebrow sections and a footer
-  - a locked value with its lock icon and reason, and a split layout of card plus sticky rail
-  - a receipt preview shared by Workspace and Branding, and an on/off switch if `@edforge/ui` has none
-  - a language picker built on the unused `LanguageSwitcher` in `@edforge/ui`: native name first, English and Nepali only
-- **Reuses** from `@edforge/ui`: `PulseBand`/`PulseSection`/`StackBar`/`Flag` (`packages/ui/src/components/page-kit/Pulse.tsx`), `QuickLookPanel`, `SegmentedControl`, `PillSelect`, `SelectionContextBar`, `InlineAlert`, `EmptyState`, `Modal`, `ActivityTimeline`. `UnsavedChangesBar` in `components/settings/SettingsShared.tsx` stays the save bar.
-- **Teal for Settings:**
-  - `--area-settings*` in `packages/theme/src/base.css` point at `--crayon-teal*`, as `--area-home*` do
-  - `MODULE_HUE.settings` in `components/layout/Sidebar.tsx` (slate today; its comment is wrong)
-  - `ICON_ACCENT.settings` in `packages/ui/src/components/motion/signatures.ts`
-- **Checks:** a test per part. No page changes beyond the hue.
+**Out of scope, so deferred.** List these as follow-ups in the checkpoint 3 comment:
+- the `--area-settings*` tokens in `packages/theme`, and `ICON_ACCENT` in `packages/ui`
+- aligning the client permission matrix in `packages/abac`. Gate inside the pages instead (below).
+- the first-year warning in Academics › Calendar (`apps/academics`)
+- committed Playwright specs and baselines
 
-### SS1 · Shell: sidebar, avatar menu, school switcher
-- **Sidebar** (`config/sidebar-modules.ts`): groups You, This school and Organization, with the D2 names (Your profile, Preferences, Sign-in & security; School profile, Branding; Workspace, Organization, Users & access, Roles & permissions, Activity). Auth Debug stays dev-only. Keep the i18n coverage test green.
-- **Avatar menu** (`components/layout/Header.tsx`, UserMenu):
-  - the role in words
-  - the language picker saves to `PATCH /users/:id/preferences` as well as the device (localStorage `edforge-language` and `i18n.changeLanguage`). It uses the stub until edforge#1540 is deployed.
-  - Your profile opens `/settings/account` and Settings opens `/settings`; today both open `/settings?tab=account`
-- **School switcher** (`components/layout/SchoolSwitcher.tsx`):
-  - each row adds the school year state ("Year 2082/83 open", "No school year yet") next to the code
-  - Manage schools, linking to `/settings/organization`, joins Create New School
-  - the copy is translated; it is hardcoded English today
-- **Tests:** the first ones for UserMenu and SchoolSwitcher; none exist.
-- **E2E:** Home, Students and Finance load with the new header.
+## 3. Backend state (27 Nov)
 
-### SS2 · Settings home
-- **`pages/SettingsPage.tsx` overview, for organization admins:** a pulse band with three sections.
-  - People: the account bar (active, invited, expired, disabled) from `GET /users`
-  - Schools: year state from `GET /schools`
-  - To check: expired invitations, schools without a district, and your own two-step if it is off
-- **Others** see a two-step strip only when theirs is off.
-- **Link rows** grouped as You, This school and Organization, filtered by the sidebar's permission checks. Fee structures and Payment gateways open `/finance/configuration/*`.
-- **E2E:** organization admin, principal, and a teacher who is also a parent.
+| Item | State | What the UI does |
+| --- | --- | --- |
+| edforge#1540 language preference | **Live in production** (#1559, `prod-2026.11.27-589acfa`) | Wire it: `PATCH /users/:id/preferences` with `language` |
+| edforge#1546 password set date | **Live in production** | Wire it. Accounts activated before the date was recorded have none, so show "not available" for them |
+| BA1 `mfaEnabled` in step with Cognito | Wave 3 (Platform Core) | For your own account, read Cognito (`fetchMFAPreference`). For other people, show an honest "Waiting on the backend" state |
+| BA2 admin turns off another person's two-step | Wave 3 | No reset control; no lost-phone promise in copy |
+| BA3 lock date and holder record | Wave 3 | The lock line has no date. Holders whose name is only an ID are hidden |
+| BA4 `district` and `ward` on the address | Wave 3 | Province → `state`, Municipality → `city`, Street or tole → `street`. Ward and District are shown disabled, "Waiting on the backend". Pack nothing into `street2` |
+| BA5 profile photo | Wave 3 | Change photo is disabled, "Waiting on the backend" |
+| BA6 email and SMS delivery | Wave 5 epic | Notifications card behind a flag, off (D4) |
+| Proposal items BA7 to BA22 | Not filed or scheduled | Take the stricter path: fixed lists, warnings, "—" for counts the client can't complete |
 
-### SS3 · Your profile
-- **`pages/settings/account.tsx`:**
-  - a card for name, contact and address
-  - a rail: how others see you, your roles, last sign-in, and the two-step state linking to Security
+**Waiting states** live in one module, `apps/shell/src/lib/settings/pending-backend.ts`.
+- **Look:** a disabled control with a short "Waiting on the backend" note. It never fakes success and never clicks through to an error (DR-028, P-003).
+- **Logging:** the module logs the endpoint name only, never the payload.
+
+## 4. Rules for every page
+
+**Directive standards (Brain v1.2):**
+- **DR-012:** no Co-Authored-By, Claude-Session or "Generated by" lines in commits, comments or bodies.
+- **DR-002:** branch on archetype, with booleans named `isPabson` and never on Nepal or country. `ConfigurationTab.tsx:584` (`isNepal`) changes.
+- **DR-003:** regional settings live only in WorkspaceSettings; no page shows or sends a school-level time zone or locale.
+- **DR-024:** no regulator or archetype acronyms (IEMIS, CEHRD) in generic UI copy. Say "Government school ID" and "Government reporting".
+- **DR-020:** dates through `@edforge/date-utils` (`bsOf`, `schoolDayOf`); never import `gregorianToBs` from `@aibrains/shared-types` directly.
+- **DR-023:** teal is the only primary action. Crayon CSS tokens only, with no hard-coded hex. Inter on operator pages.
+
+**Teal for Settings, inside the file scope:**
+- `MODULE_HUE.settings` in `apps/shell/src/components/layout/Sidebar.tsx`, which is slate today.
+- Settings components use the `--crayon-teal*` tokens directly.
+
+**Server truth wins over the boards.** Rules are numbered as in the proposal, §5:
+- The UI hides what the server refuses, and gates in the page, since `packages/abac` is out of scope.
+- A 403 shows the mapped message for its `code`. Server text never shows raw: map each `code` to an i18n string in `settings.json`.
+- The proposal's §6.1 lists every board change; apply each one in its ticket below.
+
+**Copy:**
+- English and Nepali for every new string.
+- Values in words: Organization admin and Standard user; names, not IDs.
+- Dates in the workspace calendar.
+- No code comments unless the why is non-obvious.
+
+**Fixtures:**
+- Made-up people.
+- Documentation IP ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24).
+- No real emails, tenant IDs or pilot names.
+
+**Open decisions:**
+- **N1, the PABSON label for the local education agency.** Keep it in one label map (`apps/shell/src/lib/settings/org-labels.ts`). Use "District", as the boards show, unless N1 is decided before checkpoint 2; if it is, use the decided label.
+- **N2, N3, N5 and N7.** Follow the proposal's recommendations below. Each is one reversible change if a director decides otherwise.
+
+## 5. Tickets
+
+Paths are under `apps/shell/src/` unless they say otherwise. Each ticket keeps the scope of revision 1 (the boards) plus the additions listed.
+
+### Checkpoint 1
+
+**SS0 · Settings parts and the teal hue**
+- Build the page frame (breadcrumb names the page, one lead line), the setting row and card, the locked value, the card-plus-rail layout, the receipt preview and the language picker (native name first; English and Nepali only).
+- **Reuse before building:**
+  - `LockedValue`, `Switch` and `SummaryRail` from `@edforge/ui`
+  - `SettingsRow`, `SettingsCard` and `SettingsFieldRow` from `components/settings/SettingsShared.tsx`
+  - extend or replace these rather than adding a third set
+- **Also:** the teal hue (§4), the `pending-backend.ts` waiting-state module (§3), the server-error `code` → i18n map, and multi-role fixture personas for vitest (a teacher who is also a parent, a principal of two schools, a GENERIC organization admin).
+- A test per part.
+
+**SS1 · Shell: sidebar, avatar menu, school switcher**
+- **Sidebar** (`config/sidebar-modules.ts`):
+  - groups You, This school, Organization, with the D2 names
+  - the Organization page shows to organization admins only (N2)
+  - a principal's people activity sits under This school
+- **Language at sign-in**, in this order:
+  1. the person's saved choice (`en` or `ne` only; the server default `en-US` counts as unset)
+  2. the workspace language
+  3. the browser
+  - The device's current choice wins until the server holds a saved choice.
+  - Saving from the avatar menu writes the device and `PATCH /users/:id/preferences`.
+  - Add a test: a Nepali device user whose server value is still `en-US` stays in Nepali.
+- **Avatar menu:** role in words; Your profile opens `/settings/account`; Settings opens `/settings`.
+- **School switcher:**
+  - Manage schools joins Create New School.
+  - Copy translated.
+  - No per-row year state: there is no summary endpoint, so per-row calls would be N+1.
+- **Tenant query:** remove the deprecated `getSchoolYears` tenant query in `services/tenant.service.ts:292-298`, or the function itself if nothing uses it. Settings never sends a tenant ID.
+- **Tests:** the first ones for UserMenu and SchoolSwitcher.
+
+**SS2 · Settings home**
+- A pulse band for organization admins: People, Schools, To check.
+- **Totals:** if the user census hits its page cap (`lib/users-access.ts` `COUNT_PAGE_CAP`), show "—", never a partial number.
+- **No district items:** no "schools without a district" item and no "reports group by district" strip; no report reads that link.
+- **Link rows:** filtered by what the person can open.
+- Others see a two-step strip only when theirs is off.
+
+**SS3 · Your profile**
+- A card for name, contact and address, plus a rail for how others see you, your roles, last sign-in, and two-step state (from Cognito for yourself).
+- **Visibility copy:** "You and your organization's admins can see this", not "only you".
 - **Address by archetype:**
-  - PABSON shows Province, District, Municipality, Ward and Street or tole. Until BA4, map Province → `state`, Municipality → `city`, Street or tole → `street`, and Ward and District into `street2` as "Ward N, District" (D6).
+  - PABSON as in §3 (BA4 row).
   - GENERIC keeps street, city, state, postal code and country.
-- **The user ID** is no longer on screen; a "Copy account ID for support" link replaces it. Dates follow the workspace calendar. The phone placeholder follows the country.
-- **Change photo** calls the stub until BA5.
+- **Other fields:**
+  - Email is read-only for standard users; an admin changes it.
+  - Change photo is waiting (BA5).
+  - The user ID is not shown; offer "Copy account ID for support" instead.
 
-### SS4 · Preferences
-- **`pages/settings/preferences.tsx`:** rows for Appearance (Light, Dark, This device), Language, Date order, Clock and Start in.
-  - Each change saves at once with `PATCH /users/:id/preferences`. Today only theme, default school and notifications are sent.
-  - The default school applied at sign-in comes from `GET /users/me` (`defaultSchoolId`); keep the two in step.
-- **Make the choices count:** `hooks/useResolvedSettings.ts` reads the user's date order and clock first, then the workspace, then `SYSTEM_DEFAULTS`. Today nothing reads the user's.
-- **Notifications card:** email digest, text messages and topics, with sign-in alerts always on. It sits behind a flag, off (D4).
-- **Copy and tests:**
-  - translate the page; it is hardcoded English today
-  - add the missing route-shape test for `/users/:id/preferences` in `services/__tests__/`
-  - the language row uses the stub until #1540
+**SS4 · Preferences**
+- Rows for Appearance, Language (live), Date order, Clock and Start in. Each saves at once.
+- **Date and clock follow the workspace** until the server stores only values the person chose. Today it pre-fills `MM/DD/YYYY` and `12h`, so these rows save the person's choice but the workspace still wins on display.
+- **Notifications card** behind a flag, off.
+- **Tests:** translate the page, and add the missing route-shape test for `/users/:id/preferences`.
 
-### SS5 · Sign-in & security
-- **`pages/settings/security.tsx`:** one page replaces the overview card and the three tabs.
+### Checkpoint 2
+
+**SS5 · Sign-in & security**
+- One page:
   - a gold strip while two-step is off
-  - How you sign in: password and two-step
-  - Where you're signed in: device and last active, Sign out, Sign out everywhere else (confirmations kept)
-  - Recent sign-ins: 5 rows with failures and their reason, and Show more on the existing cursor
-- **Two-step setup (`TwoStepSetupModal`):**
-  - an intro step before the QR (the owner asked that the QR not show by default)
-  - a lost-phone note: an organization admin can turn it off for you
-  - the Amplify TOTP calls stay as they are
-- **Password row:** shows the set date from #1546; "never changed" goes.
-- **Two-step state:** read from Cognito (`fetchMFAPreference`) until BA1 keeps `mfaEnabled` in step.
-- **Tests:** `security-two-step` and `security-sessions-tab` updated; `security-post-mvp.tsx` is no longer imported.
+  - how you sign in
+  - where you're signed in
+  - recent sign-ins (5 rows, failures with their reason, Show more)
+- **Honest copy:**
+  - the password rule is 8 or more characters, with upper and lower case, a digit and a symbol
+  - changing the password does not sign out other devices
+  - no "every new device" alert claim
+  - sign-out takes effect within an hour, because issued tokens live up to 60 minutes
+  - recent sign-ins carry "Your organization's admins can also see this list"
+  - no lost-phone note until BA2
+- **Data:** the password set date is live (#1546).
+- **Two-step setup:** an intro step before the QR (the QR is not shown by default).
+- **Sign-in refusal** (`lib/auth/sign-in-errors.ts`): an admin refused for missing two-step gets a clear, translated message saying two-step is required for admins and to ask another admin or support. Today it shows "We couldn't sign you in".
 
-### SS6 · Workspace
-- **`pages/settings/workspace.tsx`:** one card in two sections.
-  - Locked since the first school year opened: currency, time zone, calendar and week, each with its lock and reason.
-  - You can change: language (English and Nepali only; today it lists nine), date order, clock, second calendar and number grouping.
-- **Rail:** the organization's name, governing body, country and start date (the tier stays off screen), then the receipt preview.
-- **Lock notice:**
-  - one line from `isLocked` and `lockHolders` (`schoolName`, `yearName`, `activatedAt`), replacing the "How locking works" footer
-  - holders whose name is only an ID are hidden
-  - the lock never lifts on its own: the copy says to contact EdForge support to change locked fields
-- **Copy fix:** "Schools can override these defaults" goes; they cannot.
-- **Keeps:** `useFieldLockState`, the per-field lock toasts and their tests. The save bar reads "Save for all N schools".
+**SS6 · Workspace**
+- **Locked section:** currency, time zone, calendar and week.
+  - Lock line: "Locked for every school once a school year opens. Only EdForge support can change them." No date until BA3.
+- **Changeable section:** language (English and Nepali only), date order, clock, second calendar, number grouping.
+  - Fixed lists for currency, time zone and locale; the server accepts any string.
+- **Organization name:** read-only, with no logo or colour editor (N5).
+- **Rail:** identity (the tier stays off screen; never show tier limits), then the receipt preview, labelled "Sample".
+- **Copy:** delete "Schools can override these defaults".
+- **Keeps:** `useFieldLockState` and the per-field lock toasts. The save bar reads "Save for all N schools".
 
-### SS7 · Organization
-- **`pages/settings/organization.tsx`:** one page instead of the Hierarchy, Networks and Details tabs.
-  - a context line with + District and New school
-  - a gold strip when schools have no district, with a Show them filter
-  - schools grouped by district: code, school year, status, and a link to the school
-- **Rail:** an education authority card (name, reporting ID, website, Edit) and a Groups card (today's Networks) with its empty state.
-- **Names by archetype,** from one label map in `lib/settings/org-labels.ts`: PABSON reads Education authority and District; GENERIC keeps the Ed-Fi wording. Service centers show only when one exists.
-- **Keeps:** the `/education-organizations/*` calls, the detail routes and delete with type-to-confirm.
-- **Tests:** the label map.
+**SS7 · Organization, and the new-school wizard**
+- **Organization page:**
+  - one page with schools grouped by local education agency, using the label map (N1)
+  - a rail with the education authority and Groups
+- **Edits:** "+ District" (or the N1 label), edit and delete are for organization admins only, gated in the page. Delete warns how many schools stay linked.
+- **Wizard** (`components/settings/school-wizard/`), at `/settings/organization/schools/new`:
+  - **Time zone:** remove the per-school time zone and the "you can override this per school" line (DR-003).
+  - **Government school ID:** rename the IEMIS code field "Government school ID", 9 digits exactly. Today the message says 8–10; the server requires 9.
+  - **Ed-Fi step:** remove Ed-Fi field names and "Title I Part A" from operator copy. Keep only the fields the server requires, with plain labels (DR-004, DR-005, DR-024).
+  - Translate the wizard.
+- **Tests:** the label map and the wizard's validation.
 
-### SS8 · A school's profile
-- **`pages/settings/school-detail.tsx` header:**
-  - a context line: monogram, name, code, status, school year
-  - Change status, for organization admins only
-  - underline tabs on `?tab=`, renamed: Profile (`config`), School year (`academic-setup`), Attendance, Rooms and departments (`structure`), Grade levels and Activity (`audit-log`)
-- **Profile tab (`tabs/ConfigurationTab.tsx`):** card plus rail with identity, location and contact, and school day. One save bar replaces the per-section Save buttons.
-- **Rail when setting up:** a checklist from `GET /schools/:id/activation-requirements` and Activate school. Activate gains the client-side role check it lacks today.
-- **Rail when active:** this school now, and a Careful card holding today's Reset Calendar, renamed Rebuild, with its typed confirmation kept.
-- **Other tabs:** content unchanged. `ConfigurationTab` and `AttendancePolicyTab` get translated copy.
-- **Tests:** existing tab tests stay green.
+**SS8 · A school's profile**
+- **Header:**
+  - a context line with monogram, name, school code, status and the server's year name
+  - underline tabs, with Activity renamed "Change history" and shown to organization admins only
+- **Status menu** (admins only): only the moves the server allows.
+  - Setting up → Active.
+  - Active → Suspended, Inactive or Closed.
+  - Suspended or Inactive → Active.
+  - Closed is final.
+- **Delete dialog:** says what happens. A school still setting up is removed for good; an active or suspended school becomes inactive.
+- **Profile tab** (`tabs/ConfigurationTab.tsx`):
+  - one save bar
+  - sends only the fields that changed
+  - read-only for principals (the server lets only admins change the profile and attendance)
+  - while a year is active, grading scale, school days, start and end times, period length and calendar type show as locked, with the reason
+  - the government code shows as a locked "Government school ID"
+  - the school code never changes; the short name stays editable
+  - `isNepal` → `isPabson`
+- **Rail while setting up:**
+  - a checklist built from `GET /schools/:id/activation-requirements` keys, through an i18n map
+  - while the workspace is unlocked, the first item is "Check money, time and calendar", linking to Workspace
+- **Opening the first year** in the School year tab (`tabs/AcademicSetupTab.tsx`): while the workspace is unlocked, the dialog names the values it will freeze for every school.
+- **Rail when active:** "This school now", plus the Careful card (Rebuild, with typed confirmation).
+- **Other tabs:** content unchanged.
+- **Tests:** the existing tab tests stay green.
 
-### SS9 · Branding
-- **`pages/settings/branding.tsx`:** edit in place with the save bar, replacing the view-then-Edit swap.
-  - sections: identity, contact on documents, colours (swatches plus a custom value), logo and signature
-  - uploads keep `POST /schools/:id/branding/assets/upload-url`
-- **Rail:** the receipt preview, updating as you type.
-- **Keeps:** the permission gate. People without `configure branding` see the page read-only.
-- **Tests:** `branding-page-permission-gate` stays green.
+**SS9 · Branding**
+- The school's document branding, edited in place with the save bar. Sections: identity, contact on documents, colours, logo and signature.
+- **Uploads:** PNG and JPEG only, checked in the client before asking for an upload link. Logos render only through `<img>`.
+- **Rail:** the receipt preview, labelled "Sample".
+- **Keeps:** the permission gate (read-only without `configure branding`). New strings go in `settings.json`.
 
-### SS10 · Users & access
-Rebuilt on 22 to 24 Nov, so this ticket only aligns it.
-- **`pages/settings/people.tsx`:** `PulseBand` replaces the five `StatBand` tiles.
-  - People, with the account bar
-  - Signed in, last 30 days
-  - To check, with "Send N new invitations"
-  - Filters, List and Cards, the bulk bar and the invite dialog stay.
-- **Copy:**
-  - Organization admin and Standard user
-  - states read Active, Invited, Invite expired, Disabled
-  - the line under a state comes from the last sign-in, so an active account that never signed in no longer reads "Signed in"
-- **Drawer (`components/users-access/PersonDrawer.tsx`), in this order:**
-  - Organization role, with Change and a confirmation
-  - School roles: Change, End, Add
-  - Signed in on, with Sign out everywhere
-  - History
-  - Resend, Disable, Delete, with a footnote for each state
+### Checkpoint 3
+
+**SS10 · Users & access**
+- **Pulse band:** replaces the stat tiles. If the census hits its page cap, totals show "—".
+- **Copy:** Organization admin and Standard user. States read Active, Invited, Invite expired, Disabled. The line under a state comes from the last sign-in.
+- **Drawer actions:**
+  - **Self and last admin:** you can't change your own role, disable yourself or remove yourself, and the last active admin's actions are turned off. Show the server's reason through the code map.
+  - **Role change:** the confirmation says the person will be signed out.
+  - **Invitations:** Resend only for invited or expired accounts. "Cancel invitation" replaces Delete for invited and expired accounts, and active people get Disable only (N3).
+  - **School roles:** ending one sets its expiry. Roles that come from a staff record read "Change in staff record", linking to People › Staff; don't edit `apps/people`.
+- **Invite dialog:** a school picker.
 - **Tests:** the four `users-access-*` tests updated.
 
-### SS11 · Roles & permissions
-- **Route:** `pages/settings/rbac-security.tsx` moves to `/settings/roles`, and `/settings/security-policies?tab=roles` redirects there.
+**SS11 · Roles & permissions**
+- **Route:** `/settings/roles`; `/settings/security-policies?tab=roles` redirects there.
 - **Page:**
-  - role chips for the 9 school roles, and one card with the role's description
-  - "Held by N people", counted from the users list, links to Users & access filtered by that role
-  - the matrix grouped by area: View, Create, Edit, Delete, Manage, Export, plus an Also column for named extras
-  - a legend: allowed, not allowed, blank where an action doesn't apply
-  - Compare with another role, showing "+ only X" and "− only Y", plus Only differences
-  - the coverage % goes
-- **Assignments tab:** removed. `?tab=assignments` redirects to `/settings/access` (D1); Add a school role in the drawer covers its Assign User dialog.
-- **Labels:** resource names come from a map, IEMIS reads Government reporting (D3), and the hardcoded headings are translated.
-- **Tests:** `rbac-role-matrix` updated.
+  - role chips and one card per role
+  - "Held by N people", linking to Users & access filtered by role, with "—" past the census cap
+  - the matrix grouped by area, with a legend; Compare and Only differences; no coverage %
+  - IEMIS reads Government reporting (D3)
+- **Assignments tab:** removed (D1); `?tab=assignments` redirects to `/settings/access`.
 
-### SS12 · Activity
-- **`pages/settings/audit.tsx`** is named Activity; the URL stays.
-  - Segmented: People and access, or Academics. Today's filters stay.
-  - Entries are grouped by day, each with a dot for its kind, "for X · by Y", one from → to line and a note.
-  - Times follow the workspace format.
-- **Plain values:**
-  - `before` and `after` go through `fromServer`, so TenantUser reads Standard user
-  - `formatAuditValue` in `lib/audit-changes.ts` also maps capitalised values such as Pending and Inactive
-- **Tests:** `audit-changes` and `audit-trail-page` gain those cases.
+**SS12 · Activity**
+- **Name:** `/settings/audit` is called Activity.
+- **Layout:** segmented People and access or Academics; entries grouped by day.
+- **Values:** `before` and `after` go through `fromServer`. `formatAuditValue` maps capitalised values. Times follow the workspace format.
 
-### SS13 · Redirects and clean-up
+**SS13 · Redirects and clean-up**
 - **Redirects:**
-  - `/settings?tab=*` goes to its page
-  - `/settings/security-policies` goes to `/settings/roles` or `/settings/access`
-- **Delete the unrouted pages** in `pages/settings/`:
-  - `notifications`, `billing`, `danger`, `integrations`, `payment-gateways`
-  - `fee-structures`, `school-configuration`, `school-departments`, `school-academic-years`, `edfi-export-preview`
+  - `/settings?tab=*` goes to its page.
+  - `/settings/security-policies` goes to `/settings/roles` or `/settings/access`.
+- **Delete** the unrouted pages listed in revision 1 (`notifications`, `billing`, `danger`, `integrations`, `payment-gateways`, `fee-structures`, `school-configuration`, `school-departments`, `school-academic-years`, `edfi-export-preview`), plus:
+  - `__tests__/school-academic-years.test.tsx`
   - `security-post-mvp.tsx`, once nothing imports it
-  - `StatBand` if nothing else uses it, and any locale keys nothing uses any more
-- **E2E:** update `e2e/tests/shell/settings-navigation.spec.ts` and `rbac-sidebar.spec.ts` for the new names and routes.
+  - `StatBand`, if unused in `apps/shell`
+- **Locale keys:** don't delete by grep. `audit.enum.*` and `usersAccess.*` are built at runtime.
+- **Navigation specs:** `e2e/tests/shell/settings-navigation.spec.ts` and `rbac-sidebar.spec.ts` will need updating, and `e2e/` is out of scope. List the exact expected changes in the checkpoint 3 comment.
 
-## Backend asks
+## 6. Decisions
 
-Filed for the Platform Core agent. The frontend ships without them, using a stub or a reduced line.
-
-| # | Ask | Tickets |
-| --- | --- | --- |
-| edforge#1540 | Alias `language` in the preferences update (saving it returns 500 today) | SS1, SS4 |
-| edforge#1546 | Report the password set at first sign-in | SS5 |
-| BA1 | Keep the user's `mfaEnabled` in step with Cognito when two-step changes | SS3, SS5, SS10 |
-| BA2 | Admin endpoint to turn off another person's two-step | SS5, SS10 |
-| BA3 | Record when, and by which school year, the workspace first locked; hide holders of deleted schools; support unlock | SS6 |
-| BA4 | Optional `district` and `ward` on the user address | SS3 |
-| BA5 | Profile photo upload | SS3 |
-| BA6 | Email and SMS delivery that honours notification preferences | SS4 |
-
-## Decisions (approved 27 Nov)
+**Approved, 27 Nov:**
 
 | # | Decision |
 | --- | --- |
-| D1 | One user list: remove Security Policies › User Assignments and redirect it to Users & access |
-| D2 | Sidebar names as listed in SS1, grouped You, This school, Organization |
-| D3 | IEMIS appears as "Government reporting" in the roles table |
-| D4 | Notifications in Preferences ship behind a flag, off, until delivery exists |
-| D5 | Two-step becomes required for organization admins two weeks after SS5 ships (backend flag) |
-| D6 | Nepal address mapped onto today's fields until BA4 |
+| D1 | One people list |
+| D2 | Sidebar names and groups |
+| D3 | IEMIS reads "Government reporting" |
+| D4 | Notifications behind a flag, off |
+| D5 | Admin two-step required. Backend date setting only; the preconditions are in the proposal §9 |
+| D6 | Nepal address on today's fields. Narrowed by the directive: only the 1:1 fields map, and Ward and District wait for BA4 |
 
-## Verification
-
-**Every ticket.** Its seeded-data screenshots match its board in light and dark, and in Nepali with no missing-key text. These checks also hold:
-- No raw ID or enum appears; dates follow the workspace calendar.
-- Each write sends the right payload (`captured.writes`); a failed write shows the server's message.
-- Stubs show "Waiting on the backend" and are listed in the PR.
-- The old URL redirects.
-
-**Morning walk.** The owner signs in to the tracking PR's preview and walks every Settings route and the shell in the test school, using the walk script in the tracking PR body.
+**Open in the proposal:** Q1 to Q10 (owner), N1 to N7 and E1 (directors). None blocks the build: each ticket above takes the default that is safe and easy to reverse.

@@ -8,6 +8,7 @@
 | Status | Proposed. The CEO approved the design and plan on 27 Nov (D1 to D6). This document adds the business rules, backend gaps, checks, release plan and reviews, and asks for the decisions in §14. |
 | Code checked | backend `main` 93868415; frontend `epic/settings-shell` 3380d7f7 (`main` 34c8f3bb minus 5 portal and landing commits that don't touch Settings) |
 | Tags | [verified] read in the code by the author or a reviewer · [from doc] from a document · [assumption] not checked |
+| Update, 27 Nov evening | HQ's coordination and compute-cost directive now governs delivery: three checkpoint commits on `epic/settings-shell`, no ticket PRs, and a fixed file scope. #1540 and #1546 are live in production (`prod-2026.11.27-589acfa`). BA1 to BA5 are scheduled for Wave 3 and BA6 for a Wave 5 epic. The build brief is [settings-shell-implementation-plan.md](settings-shell-implementation-plan.md), revision 2. |
 
 ## 1. The ask
 
@@ -345,8 +346,8 @@ Ordered by when the frontend wants each item. All are proposals for the Platform
 
 | # | What | For | Size | State |
 | --- | --- | --- | --- | --- |
-| #1540 | Saving `language` returns 500 | R1 | done | In draft #1559, not deployed |
-| #1546 | Report when the password was set | R1 | done | In draft #1559; older accounts have no date |
+| #1540 | Saving `language` returns 500 | R1 | done | Live in production (#1559) |
+| #1546 | Report when the password was set | R1 | done | Live in production (#1559); older accounts have no date |
 | BA13 | Store only values the person chose; language is `en` or `ne` | R1 | S | New |
 | BA4 | Optional address fields, reusing `wardNumber`, `municipality`, `district` and `province` from `schemas/common.ts:144-176`; needs a shared-types publish (DR-017). Replaces D6 (Q10). | R1 | S | Acknowledged on #1569 |
 | BA1 | `mfaEnabled` matches Cognito. The backend agent proposes reading Cognito on user reads; the Engineering review proposes writing it in the post-auth trigger, which already calls AdminGetUser. Engineering chooses. | R1 | S | Acknowledged |
