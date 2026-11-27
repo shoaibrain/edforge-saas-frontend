@@ -1225,5 +1225,125 @@
       "noLogin": "{{name}} has no login yet",
       "noLoginHint": "A login lets them take attendance and record marks. It's sent by email and works for 7 days."
     }
+  },
+  "addStaff": {
+    "title": "Add staff",
+    "adminOnly": "Only a school admin can add staff.",
+    "optional": "optional",
+    "cancel": "Cancel",
+    "save": "Add staff",
+    "saveSend": "Add and send login",
+    "fix_one": "Fix {{count}} thing above",
+    "fix_other": "Fix {{count}} things above",
+    "error": {
+      "required": "Needed",
+      "pickJob": "Pick a job",
+      "email": "Use a working email, like name@school.edu.np",
+      "phone": "Check the number",
+      "emergency": "Add both a name and a phone"
+    },
+    "gender": {
+      "female": "Female",
+      "male": "Male",
+      "non_binary": "Non-binary",
+      "prefer_not_to_say": "Not saying"
+    },
+    "who": {
+      "title": "Who",
+      "first": "First name",
+      "last": "Last name",
+      "gender": "Gender",
+      "born": "Born",
+      "staffId": "Staff ID",
+      "staffIdHint": "Made from the initials. Change it if your school uses its own."
+    },
+    "job": {
+      "title": "Job",
+      "hint": "What they do here. It decides what they can open when they sign in.",
+      "label": "Job",
+      "family": {
+        "teaching": "Teaching",
+        "leadership": "Leadership",
+        "office": "Office",
+        "care": "Care and support"
+      },
+      "jobTitle": "Job title",
+      "placeholder": {
+        "none": "Job title",
+        "teacher": "English, Grades 6–8",
+        "substitute": "Maths cover",
+        "principal": "Principal",
+        "vice_principal": "Academic coordinator",
+        "admin_staff": "Accountant",
+        "it_staff": "Computer lab",
+        "contractor": "Bus contractor",
+        "counselor": "School counsellor",
+        "nurse": "School nurse",
+        "librarian": "Library",
+        "support_staff": "Driver, Bus 2"
+      },
+      "starts": "Starts on",
+      "works": "Works",
+      "classroomsLater": {
+        "she": "Classrooms come later, from her profile, once the timetable is set.",
+        "he": "Classrooms come later, from his profile, once the timetable is set.",
+        "they": "Classrooms come later, from their profile, once the timetable is set."
+      }
+    },
+    "contact": {
+      "title": "Contact",
+      "email": "Email",
+      "emailHint": "Also the login's email.",
+      "phone": "Phone",
+      "duplicate": "{{name}} already uses this email.",
+      "openThem": "Open their profile",
+      "emergency": "Emergency contact",
+      "eName": "Name",
+      "eRelation": "Relationship",
+      "eRelationPh": "Husband, mother…",
+      "ePhone": "Phone"
+    },
+    "login": {
+      "title": "Login",
+      "hint": "A login lets them take attendance and record marks.",
+      "now": "Send now",
+      "later": "Not now",
+      "signsInAs": "Signs in as {{role}}, from the job. Another role, like Accountant, can be given after, on the Access tab.",
+      "pickJobFirst": "Pick a job to see what they'll sign in as."
+    },
+    "rail": {
+      "label": "What gets made",
+      "card": "Staff card",
+      "noName": "New staff member",
+      "noJob": "No job picked",
+      "dayOne": "Ready on day one",
+      "record": "Record with phone and birth date",
+      "recordMissing": "Phone or birth date can be added later",
+      "job": "Job: {{job}}",
+      "jobMissing": "A job is still needed",
+      "login": "Login sent today",
+      "loginLater": {
+        "she": "Login later, from her profile",
+        "he": "Login later, from his profile",
+        "they": "Login later, from their profile"
+      },
+      "classrooms": {
+        "she": "Classrooms later, from her profile",
+        "he": "Classrooms later, from his profile",
+        "they": "Classrooms later, from their profile"
+      },
+      "email": {
+        "she": "She'll get, today",
+        "he": "He'll get, today",
+        "they": "They'll get, today"
+      },
+      "subject": "Set up your EdForge login",
+      "link": "Sent to {{email}}. The link works for 7 days.",
+      "theirEmail": "their email"
+    },
+    "done": {
+      "plain": "{{name}} added",
+      "withLogin": "{{name}} added. Login sent to {{email}}."
+    }
   }
 }
