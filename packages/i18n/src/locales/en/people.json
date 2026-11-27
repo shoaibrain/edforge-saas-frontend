@@ -951,5 +951,197 @@
     "emailInUse": "{{name}}'s email is already used by another account, so it can't be linked here.",
     "notEnded": "{{name}}'s employment hasn't ended. End it first, then archive.",
     "archived": "{{name}} is already archived. The list has been reloaded."
+  },
+  "ready": {
+    "label": "Set up {{ready}} of {{of}}. Missing: {{missing}}",
+    "none": "nothing",
+    "count": "{{ready}} of {{of}}",
+    "done": "done",
+    "missing": "missing",
+    "fact": {
+      "record": "Record",
+      "job": "Job",
+      "login": "Login",
+      "classrooms": "Classrooms"
+    }
+  },
+  "today": {
+    "working": "Working",
+    "longLeave": "On long leave",
+    "halfDay": "{{what}}, half day",
+    "backAfter": "until {{date}}",
+    "suspended": "Suspended",
+    "left": {
+      "terminated": "Let go",
+      "resigned": "Resigned",
+      "retired": "Retired"
+    }
+  },
+  "login": {
+    "active": "Signs in",
+    "invited": "Invited",
+    "none": "No login",
+    "disabled": "Login off",
+    "unknown": "Login unknown"
+  },
+  "leaveTypes": {
+    "annual": "Annual",
+    "sick": "Sick",
+    "personal": "Personal",
+    "bereavement": "Bereavement",
+    "maternity": "Maternity",
+    "paternity": "Paternity",
+    "family_medical": "Family medical",
+    "jury_duty": "Jury duty",
+    "military": "Military",
+    "professional_development": "Training",
+    "sabbatical": "Sabbatical",
+    "unpaid": "Unpaid",
+    "other": "Other",
+    "pabson": {
+      "personal": "Casual",
+      "bereavement": "Mourning",
+      "professional_development": "Training"
+    }
+  },
+  "flags": {
+    "leftlogin_one": "left, still signs in",
+    "leftlogin_other": "left, still sign in",
+    "nologin_one": "no login",
+    "nologin_other": "no login",
+    "invited_one": "invited, not signed in",
+    "invited_other": "invited, not signed in",
+    "noroom_one": "teacher, no classroom",
+    "noroom_other": "teachers, no classroom",
+    "nophone_one": "no phone",
+    "nophone_other": "no phone"
+  },
+  "chips": {
+    "label": "Show",
+    "staff": "On staff",
+    "working": "Working",
+    "leave": "On leave",
+    "suspended": "Suspended",
+    "new": "New this year",
+    "left": "Left"
+  },
+  "staffList": {
+    "title": "Staff",
+    "error": "Staff could not be loaded.",
+    "retry": "Try again",
+    "export": "Export",
+    "add": "Add staff",
+    "loading": "Loading staff…",
+    "leaveMissing": "Leave could not be read, so everyone shows as working today.",
+    "truncated": "This school has more staff than one view can hold. Search to find someone not listed.",
+    "band": {
+      "label": "Staff at a glance",
+      "onStaff": "On staff",
+      "workingToday_one": "{{n}} working today",
+      "workingToday_other": "{{n}} working today",
+      "onStaffBar": "{{working}} working, {{away}} away, {{suspended}} suspended",
+      "onStaffKey": "{{away}} away · {{suspended}} suspended · {{left}} left",
+      "setUp": "Set up to work",
+      "ofOnStaff": "of {{n}}",
+      "setUpBar": "{{ready}} set up, {{missing}} missing a step",
+      "cantSignIn_one": "{{n}} can't sign in",
+      "cantSignIn_other": "{{n}} can't sign in",
+      "todo": "To do",
+      "allClear": "Nothing needs you"
+    },
+    "toolbar": {
+      "search": "Search name, email or staff ID",
+      "job": "Job",
+      "anyJob": "Any job",
+      "sort": "Sort",
+      "sortName": "Name",
+      "sortReady": "Least set up",
+      "sortJoined": "Newest"
+    },
+    "showing": {
+      "search_one": "{{count}} match",
+      "search_other": "{{count}} match",
+      "flag_one": "{{count}} {{what}}",
+      "flag_other": "{{count}} {{what}}",
+      "chip_one": "{{count}} {{what}}",
+      "chip_other": "{{count}} {{what}}"
+    },
+    "table": {
+      "caption": "Staff at this school",
+      "selectPage": "Select everyone on this page",
+      "select": "Select {{name}}",
+      "person": "Person",
+      "today": "Today",
+      "classrooms": "Classrooms",
+      "setUp": "Set up",
+      "login": "Login",
+      "noClassroom": "None yet",
+      "rooms_one": "{{n}} classroom",
+      "rooms_other": "{{n}} classrooms",
+      "periods_one": "{{count}} period a week",
+      "periods_other": "{{count}} periods a week"
+    },
+    "empty": {
+      "none": "Nobody on file yet",
+      "filtered": "Nobody matches these filters",
+      "clear": "Clear the filters"
+    },
+    "footer": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "rowsPerPage": "Rows",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}}",
+      "nav": "Pages"
+    },
+    "bulk": {
+      "label": "Selected staff",
+      "giveLogins_one": "Give {{count}} login",
+      "giveLogins_other": "Give {{count}} logins",
+      "noneToGive": "Everyone selected already has a login, or isn't working",
+      "sending": "Sending…",
+      "export": "Export",
+      "sent_one": "Login sent to {{count}} person",
+      "sent_other": "Logins sent to {{count}} people",
+      "failed_one": "Could not send to {{names}}",
+      "failed_other": "Could not send to {{count}} people: {{names}}"
+    }
+  },
+  "staffLook": {
+    "label": "Staff quick look",
+    "close": "Close",
+    "call": "Call {{name}}",
+    "email": "Email {{name}}",
+    "openProfile": "Open full profile",
+    "changeStatus": "Change status",
+    "classrooms": "Classrooms",
+    "periods": "Periods a week",
+    "years_one": "{{n}} yr",
+    "years_other": "{{n}} yrs",
+    "months_one": "{{n}} mo",
+    "months_other": "{{n}} mo",
+    "since": "since {{date}}",
+    "joined": "Joined",
+    "setUp": "Set up",
+    "setUpCount": "Set up · {{ready}} of {{of}}",
+    "waiting": "Asked for leave from {{dates}}, waiting for an answer",
+    "todo": {
+      "giveLogin": "{{name}} has no login yet.",
+      "resendLogin": "{{name}} hasn't signed in yet.",
+      "turnOffLogin": "{{name}} left but can still sign in.",
+      "assignClassroom": "{{name}} has no classroom this year.",
+      "addPhone": "No phone number on file.",
+      "backToWorking": "{{name}} is suspended.",
+      "completeRecord": "The record is missing a date of birth or staff ID."
+    },
+    "do": {
+      "giveLogin": "Give login",
+      "resendLogin": "Send again",
+      "turnOffLogin": "Turn login off",
+      "assignClassroom": "Assign classroom",
+      "addPhone": "Add phone",
+      "backToWorking": "Back to working",
+      "completeRecord": "Complete record"
+    }
   }
 }

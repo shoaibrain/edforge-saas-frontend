@@ -62,10 +62,45 @@ export function staff(overrides: Record<string, unknown> = {}): Record<string, u
  * a principal, and a support-staff member (with no user account) so the KPI
  * tiles + role/system-access badges all have something to render.
  */
+const DAY = 86_400_000
+/** A day relative to the run (YYYY-MM-DD), so "today" in the mocks is the browser's today. */
+export const dayFrom = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10)
+
+/**
+ * Deterministic roster for a PABSON school: working teachers, one on sick
+ * leave, one on long leave, a suspended support worker, one let go who can
+ * still sign in, one who resigned, people with no login or only an invite,
+ * a teacher with no classroom and one with no phone.
+ */
 export const PEOPLE_STAFF = [
-  staff({ staffId: 'staff-anita', staffUniqueId: 'EMP-001', firstName: 'Anita', lastSurname: 'Gurung', email: 'anita.gurung@e2e.edforge.test', role: 'teacher', departmentName: 'Science', userId: 'user-anita' }),
-  staff({ staffId: 'staff-bikash', staffUniqueId: 'EMP-002', firstName: 'Bikash', lastSurname: 'Rai', email: 'bikash.rai@e2e.edforge.test', role: 'principal', departmentName: 'Administration', userId: 'user-bikash' }),
-  staff({ staffId: 'staff-chandra', staffUniqueId: 'EMP-003', firstName: 'Chandra', lastSurname: 'Adhikari', email: 'chandra.adhikari@e2e.edforge.test', role: 'support_staff', employmentType: 'part_time', departmentName: 'Library', userId: undefined }),
+  staff({ staffId: 'staff-anita', staffUniqueId: 'AG2041', firstName: 'Anita', lastSurname: 'Gurung', email: 'anita.gurung@e2e.edforge.test', role: 'teacher', title: 'English', departmentName: 'Science', userId: 'user-anita', accessStatus: 'active', phone: '98510 33021', birthDate: '1990-02-11' }),
+  staff({ staffId: 'staff-bikash', staffUniqueId: 'BR1102', firstName: 'Bikash', lastSurname: 'Rai', email: 'bikash.rai@e2e.edforge.test', role: 'principal', departmentName: 'Administration', userId: 'user-bikash', accessStatus: 'active', phone: '98510 11020', birthDate: '1978-06-01', hireDate: '2015-04-14' }),
+  staff({ staffId: 'staff-chandra', staffUniqueId: 'CA3301', firstName: 'Chandra', lastSurname: 'Adhikari', email: 'chandra.adhikari@e2e.edforge.test', role: 'support_staff', title: 'Library assistant', employmentType: 'part_time', departmentName: 'Library', userId: undefined, accessStatus: 'none', phone: '98412 33010', birthDate: '1985-03-03' }),
+  staff({ staffId: 'staff-sunita', staffUniqueId: 'SR2047', firstName: 'Sunita', lastSurname: 'Rai', email: 'sunita.rai@e2e.edforge.test', role: 'teacher', title: 'English', userId: 'user-sunita', accessStatus: 'invited', phone: '98510 20470', birthDate: '1992-09-09', hireDate: '2024-04-16' }),
+  staff({ staffId: 'staff-prakash', staffUniqueId: 'PA2290', firstName: 'Prakash', lastSurname: 'Adhikari', email: 'prakash.adhikari@e2e.edforge.test', role: 'teacher', title: 'Science', userId: undefined, accessStatus: 'none', phone: '98412 22900', birthDate: '1994-12-01', hireDate: '2025-04-23' }),
+  staff({ staffId: 'staff-rajesh', staffUniqueId: 'RY1307', firstName: 'Rajesh', lastSurname: 'Yadav', email: 'rajesh.yadav@e2e.edforge.test', role: 'teacher', title: 'Social studies', userId: 'user-rajesh', accessStatus: 'active', phone: '98420 13070', birthDate: '1996-07-07', hireDate: dayFrom(-14) }),
+  staff({ staffId: 'staff-dipak', staffUniqueId: 'DB3310', firstName: 'Dipak', lastSurname: 'Basnet', email: 'dipak.basnet@e2e.edforge.test', role: 'vice_principal', title: 'Maths', userId: 'user-dipak', accessStatus: 'active', phone: '98510 33100', birthDate: '1982-05-05', hireDate: '2022-07-18' }),
+  staff({ staffId: 'staff-gita', staffUniqueId: 'GD1180', firstName: 'Gita', lastSurname: 'Dahal', email: 'gita.dahal@e2e.edforge.test', role: 'teacher', title: 'English', userId: 'user-gita', accessStatus: 'active', phone: undefined, birthDate: '1988-01-20' }),
+  staff({ staffId: 'staff-manisha', staffUniqueId: 'MK6012', firstName: 'Manisha', lastSurname: 'Karki', email: 'manisha.karki@e2e.edforge.test', role: 'teacher', title: 'Maths', userId: 'user-manisha', accessStatus: 'active', phone: '98510 60120', birthDate: '1991-11-11', hireDate: '2021-04-14' }),
+  staff({ staffId: 'staff-kamala', staffUniqueId: 'KM3306', firstName: 'Kamala', lastSurname: 'Magar', email: 'kamala.magar@e2e.edforge.test', role: 'support_staff', title: 'Cleaning and care', userId: 'user-kamala', employmentStatus: 'suspended', accessStatus: 'disabled', phone: '98412 33061', birthDate: '1980-08-08' }),
+  staff({ staffId: 'staff-bibhuti', staffUniqueId: 'BM2210', firstName: 'Bibhuti', lastSurname: 'Mukhiya', email: 'bibhuti.mukhiya@e2e.edforge.test', role: 'principal', userId: 'user-bibhuti', employmentStatus: 'terminated', terminationDate: dayFrom(-36), accessStatus: 'active', phone: '98510 22100', birthDate: '1975-04-04', hireDate: '2023-06-21' }),
+  staff({ staffId: 'staff-sarita', staffUniqueId: 'SK0918', firstName: 'Sarita', lastSurname: 'Kandel', email: 'sarita.kandel@e2e.edforge.test', role: 'teacher', title: 'Maths', userId: 'user-sarita', employmentStatus: 'resigned', terminationDate: dayFrom(-58), accessStatus: 'disabled', phone: '98410 09180', birthDate: '1993-03-30', hireDate: '2024-08-03' }),
+]
+
+/** The school's leave around today: one sick (away now), one maternity (long leave), one waiting request. */
+export const PEOPLE_LEAVE = [
+  { leaveId: 'lv-anita', staffId: 'staff-anita', staffName: 'Anita Gurung', tenantId: TENANT_ID, schoolId: SCHOOL_ID, leaveType: 'sick', startDate: dayFrom(-1), endDate: dayFrom(0), durationType: 'full_day', totalDays: 2, reason: 'Fever, phoned in', status: 'approved', approvedByName: 'Bikash Rai', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+  { leaveId: 'lv-manisha', staffId: 'staff-manisha', staffName: 'Manisha Karki', tenantId: TENANT_ID, schoolId: SCHOOL_ID, leaveType: 'maternity', startDate: dayFrom(-40), endDate: dayFrom(50), durationType: 'full_day', totalDays: 91, status: 'approved', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+  { leaveId: 'lv-dipak', staffId: 'staff-dipak', staffName: 'Dipak Basnet', tenantId: TENANT_ID, schoolId: SCHOOL_ID, leaveType: 'personal', startDate: dayFrom(12), endDate: dayFrom(13), durationType: 'full_day', totalDays: 2, reason: "Sister's wedding", status: 'pending', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
+]
+
+/** This year's classrooms: Rajesh (new) and Gita have none, so they show "no classroom" until assigned. */
+export const PEOPLE_SECTIONS = [
+  { sectionId: 'sec-1', courseName: 'English', sectionIdentifier: '8 A', primaryTeacherId: 'staff-anita', meetings: [1, 2, 3, 4, 5].map((d) => ({ dayOfWeek: d, classPeriodId: 'p1' })) },
+  { sectionId: 'sec-2', courseName: 'English', sectionIdentifier: '7 B', primaryTeacherId: 'staff-anita', coTeacherIds: ['staff-sunita'], meetings: [0, 2, 4].map((d) => ({ dayOfWeek: d, classPeriodId: 'p2' })) },
+  { sectionId: 'sec-3', courseName: 'Science', sectionIdentifier: '9 A', primaryTeacherId: 'staff-prakash' },
+  { sectionId: 'sec-4', courseName: 'Maths', sectionIdentifier: '10 A', primaryTeacherId: 'staff-manisha' },
+  { sectionId: 'sec-5', courseName: 'Maths', sectionIdentifier: '6 A', primaryTeacherId: 'staff-dipak' },
 ]
 
 export interface PeopleMockOptions {
@@ -73,6 +108,10 @@ export interface PeopleMockOptions {
   empty?: boolean
   /** Override the staff list (specs seed a specific roster). */
   staff?: Array<Record<string, unknown>>
+  /** Override the school's leave. */
+  leave?: Array<Record<string, unknown>>
+  /** The school has staff attendance turned on. */
+  staffAttendance?: boolean
 }
 
 /**
@@ -83,7 +122,7 @@ export interface PeopleMockOptions {
 export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): Promise<void> {
   const roster = opts.staff ?? (opts.empty ? [] : PEOPLE_STAFF)
 
-  // Staff list — the single load call for both Overview and Staff Directory
+  // Staff list — the single load call for both Overview and Staff
   // (GET /api/staff?limit=20&schoolId=…[&search=…]). One page, no "load more".
   await page.route('**/api/staff?**', (r) => {
     if (r.request().method() !== 'GET') return r.fallback()
@@ -107,6 +146,18 @@ export async function mockPeopleApi(page: Page, opts: PeopleMockOptions = {}): P
   await page.route('**/api/staff/*/trainings**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
   await page.route('**/api/staff/*/leave**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
   await page.route('**/api/staff/*/employment-history**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [] })) : r.fallback()))
+
+  // School-wide reads of the redesigned pages: leave, classrooms, configuration,
+  // staff attendance and the people audit.
+  const leave = opts.empty ? [] : (opts.leave ?? PEOPLE_LEAVE)
+  await page.route('**/api/schools/*/leave?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: leave, truncated: false })) : r.fallback()))
+  await page.route('**/api/schools/*/academic-years/current', (r) => r.fulfill(json({ yearId: 'ay-e2e', schoolId: SCHOOL_ID, name: '2083', startDate: '2026-04-14', endDate: '2027-04-13', isCurrent: true, status: 'active' })))
+  await page.route('**/api/academics/sections?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: opts.empty ? [] : PEOPLE_SECTIONS, hasMore: false })) : r.fallback()))
+  await page.route('**/api/schools/*/configuration', (r) =>
+    r.request().method() === 'GET' ? r.fulfill(json({ schoolId: SCHOOL_ID, schoolDays: [0, 1, 2, 3, 4, 5], features: { staffAttendance: !!opts.staffAttendance } })) : r.fallback(),
+  )
+  await page.route('**/api/schools/*/staff-attendance?**', (r) => r.fulfill(json({ enabled: !!opts.staffAttendance, days: [] })))
+  await page.route('**/api/audit/people?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
 
   // Users directory (people.service.ts /users) — the CreateUserModal / roles
   // surfaces read it; empty list keeps them from erroring.

@@ -511,9 +511,9 @@ const peopleModule: ModuleConfig = {
           permission: { action: 'view', resource: 'staff' },
         },
         {
-          // Staff Directory: Departments as filter, Attendance as tab
+          // Staff: the roster on the page kit (People redesign P1)
           id: 'staff-directory',
-          label: 'Staff Directory',
+          label: 'Staff',
           icon: UsersRound,
           href: '/people/staff',
           permission: { action: 'view', resource: 'staff' },

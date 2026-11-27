@@ -17,6 +17,7 @@ import { Overview } from './routes/overview'
 import StaffPage from './routes/staff'
 import StaffDetailPage from './routes/staff/detail'
 import StaffNewPage from './routes/staff/new'
+import { validateProfileSearch, validateStaffSearch } from './lib/people'
 
 // ============================================================================
 // ROOT ROUTE
@@ -37,11 +38,12 @@ const indexRoute = createRoute({
     component: Overview,
 })
 
-// Staff Directory
+// Staff
 const staffRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff',
     component: StaffPage,
+    validateSearch: validateStaffSearch,
 })
 
 // Staff Creation Wizard
@@ -56,6 +58,7 @@ const staffDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff/$staffId',
     component: StaffDetailPage,
+    validateSearch: validateProfileSearch,
 })
 
 const routeTree = rootRoute.addChildren([

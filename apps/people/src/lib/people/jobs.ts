@@ -40,7 +40,7 @@ export function teaches(job: string): boolean {
   return job === 'teacher' || job === 'substitute'
 }
 
-/** i18n key of a job (`vice_principal` → `jobs.vicePrincipal`). */
+/** i18n key of a job (`vice_principal` → `roles.vicePrincipal`). */
 export function jobKey(job: string): string {
-  return `jobs.${job.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`
+  return `roles.${job.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`
 }

@@ -43,10 +43,10 @@ export function offeredLeaveTypes(archetype: string | null | undefined): LeaveTy
   return (archetype && OFFERED[archetype]) || GENERIC_OFFERED
 }
 
-/** i18n key of a leave type's name; PABSON says Casual for `personal`, Mourning for `bereavement`, Training for PD. */
+/** i18n key of a leave type's name (people.json `leaveTypes`); PABSON says Casual for `personal`, Mourning for `bereavement`, Training for PD. */
 export function leaveTypeKey(type: string, archetype: string | null | undefined): string {
   const pabson = archetype === 'PABSON' && ['personal', 'bereavement', 'professional_development'].includes(type)
-  return pabson ? `leave.type.pabson.${type}` : `leave.type.${type}`
+  return pabson ? `leaveTypes.pabson.${type}` : `leaveTypes.${type}`
 }
 
 /** Approved leave and leave under way count as away; a request waiting for an answer never does. */

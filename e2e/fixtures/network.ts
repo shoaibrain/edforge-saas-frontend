@@ -45,6 +45,18 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
   })
 
   // ── Identity / tenant boot (shell-context.tsx) ─────────────────────────────
+  // ShellProvider maps `schools` from this; the catch-all's {} crashed every page.
+  await page.route('**/api/users/me/permissions', (route) =>
+    route.fulfill(
+      json({
+        userId: user.id,
+        globalRole: user.globalRole,
+        isFullAccess: user.globalRole === 'TenantAdmin',
+        schools: Object.entries(user.assignments).map(([schoolId, role]) => ({ schoolId, schoolName: E2E_TENANT.schoolName, roles: [role], permissions: [] })),
+        schoolPermissions: [],
+      }),
+    ),
+  )
   await page.route('**/api/users/me', (route) =>
     route.fulfill(
       json({

@@ -1,554 +1,265 @@
 /**
- * Staff Directory Page — canonical list recipe (T5.2)
+ * People › Staff (/people/staff).
  *
- * PageHeader (pagebar, ⑧ AttentionCorner pill in the attention slot) →
- * StatBand → shared DataTable with the unified toolbar (search · role
- * presets · Role facet · Export CSV) and ⑨ SelectionContextBar
- * (Export selected · Archive selected).
+ * A band (On staff · Set up to work · To do flags), search, job and sort,
+ * the chips On staff · Working · On leave · Suspended · New this year · Left,
+ * a row per person and a compact quick look (`?sel=`). Ticking rows docks a
+ * selection bar (Give N logins, Export). The whole roster, the school's
+ * leave and its classrooms are read once and shared with the overview; the
+ * URL holds the view (validateStaffSearch).
  *
- * StatBand counts come from `GET /staff/summary` (the school's whole staff,
- * not the loaded page). Teachers, Support and the unassigned-department
- * signal have no summary field (backend ask B22), so they count the
- * UNFILTERED roster (the People Overview's query), and Teachers and Support
- * show only once all of it is loaded. The table runs `useStaffList` with the
- * search and filters; with none applied its key is the roster's, so one
- * request serves both.
+ * TenantAdmin and the school's leaders see readiness, logins and the flags;
+ * other staff see the directory. Status changes and logins are TenantAdmin's.
  */
-
-import { useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { Archive, Download, UserPlus } from 'lucide-react'
-import { localDigits } from '@edforge/date-utils'
+import { useMemo, useRef, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { Download, UserPlus } from 'lucide-react'
+import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import {
-  Avatar,
-  AttentionCorner,
-  AttentionCornerPill,
-  AttentionCornerShade,
-  Button,
-  Container,
-  ErrorState,
-  focusRing,
-  PageHeader,
-  Select,
-  SelectionContextBar,
-  StatBand,
-  useSignalAcks,
-  type SelectionAction,
-  type SelectOption,
-  type Signal,
-  type StatMetric,
-  useServerSearch,
-} from '@edforge/ui'
-import { avatarUrl } from '@edforge/ui/avatar'
-import type { RowSelectionState } from '@tanstack/react-table'
-import type { StaffResponseDto } from '@aibrains/shared-types'
-import type { StaffRole, EmploymentStatus } from '@aibrains/shared-types'
-import { useIsTenantAdmin, usePermission } from '@edforge/abac'
+import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { InlineAlert, PillSelect, SearchPill, SelectionContextBar, buttonVariants, cn } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
-import { getRoleI18nKey } from '../components/staff/StaffRoleBadge'
-
-import { useModalState, useStaffList, useStaffSummary } from '../hooks'
 import { useActiveSchoolId } from '../stores/app.store'
-import {
-  ArchiveStaffDialog,
-  BulkDeleteStaffModal,
-  CreateUserModal,
-  EditStaffModal,
-  EmploymentStatusDialog,
-  GiveLoginDialog,
-  StaffTable,
-  StaffDrawer,
-} from '../components/staff'
-import { parseApiError } from '../services/people.service'
+import { usePeopleRoster } from '../hooks/usePeopleData'
+import { staffKeys } from '../hooks/useStaff'
+import { staffService } from '../services/staff.service'
+import { CHIPS, JOB_FAMILIES, filterRoster, jobKey, withPageReset, type PageSize, type PersonRow, type ProfileTab, type StaffChip, type StaffFlag, type StaffSearch } from '../lib/people'
+import { StaffBand } from '../components/staff-list/StaffBand'
+import { StaffList } from '../components/staff-list/StaffList'
+import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
+import type { QuickAction } from '../components/staff-list/quick-action'
+import { EditStaffModal, EmploymentStatusDialog, GiveLoginDialog } from '../components/staff'
 
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-
-const ROLE_FILTER_VALUES: StaffRole[] = [
-  'teacher', 'principal', 'vice_principal', 'counselor', 'librarian',
-  'nurse', 'admin_staff', 'support_staff', 'it_staff', 'substitute', 'contractor',
-]
-
-type QuickFilter = 'all' | 'teacher' | 'principal' | 'support'
-
-// ============================================================================
-// FILTER STATE
-// ============================================================================
-
-interface StaffFilters {
-  role?: StaffRole
-  employmentStatus?: EmploymentStatus
-}
-
-// ============================================================================
-// CSV EXPORT (shared by the toolbar button and the selection-bar action)
-// ============================================================================
-
-type Translate = ReturnType<typeof useTranslation>['t']
-
-function exportStaffCsv(rows: StaffResponseDto[], t: Translate) {
-  if (rows.length === 0) return
-  const headers = [
-    t('export.headers.name'),
-    t('export.headers.email'),
-    t('export.headers.role'),
-    t('export.headers.status'),
-    t('export.headers.phone'),
-    t('export.headers.hireDate'),
-  ]
-  const body = rows.map((s) => [
-    `${s.firstName} ${s.lastSurname}`,
-    s.email || '',
-    s.role || '',
-    s.employmentStatus || '',
-    s.phone || '',
-    s.hireDate ? new Date(s.hireDate).toLocaleDateString() : '',
-  ])
-  const csvContent = [headers, ...body]
-    .map((r) => r.map(csvCell).join(','))
-    .join('\n')
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `staff-directory-${new Date().toISOString().slice(0, 10)}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-// ============================================================================
-// MAIN PAGE COMPONENT
-// ============================================================================
+const CHIP = 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
+const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))] hover:border-[rgb(var(--border-primary)/0.75)]'
+const CHIP_ON = 'border-transparent bg-[rgb(var(--area-people-soft))] text-[rgb(var(--area-people-ink))] font-semibold'
 
 export default function StaffPage() {
-  const { t, i18n } = useTranslation('people')
-  const count = (n: number) => localDigits(n, i18n?.language)
+  const { t } = useTranslation('people')
   const navigate = useNavigate()
+  const qc = useQueryClient()
+  const search = useSearch({ strict: false }) as StaffSearch
   const schoolId = useActiveSchoolId()
+  const isAdmin = useIsTenantAdmin()
+  const isLead = useIsSchoolLead(schoolId)
+  const { rows: all, counts, today, ready, error, refetch, truncated, leaveMissing } = usePeopleRoster(schoolId)
+  const listTop = useRef<HTMLDivElement>(null)
+  const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
+  const [statusFor, setStatusFor] = useState<PersonRow | null>(null)
+  const [editFor, setEditFor] = useState<PersonRow | null>(null)
+  const [bulkBusy, setBulkBusy] = useState(false)
 
-  // ABAC permission checks. Creating a staff record is TenantAdmin only on the server.
-  const isTenantAdmin = useIsTenantAdmin()
-  const canCreate = isTenantAdmin
-  const canEdit = usePermission('edit', 'staff')
-  const canDelete = usePermission('delete', 'staff')
+  const set = (patch: Partial<StaffSearch>) =>
+    void navigate({ to: '/staff', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset<StaffSearch>(patch) }), replace: true })
 
-  // Server search: debounced, in the URL (?q=)
-  const search = useServerSearch('people.staff')
-
-  // Filter state
-  const [filters, setFilters] = useState<StaffFilters>({})
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all')
-
-  const updateFilter = <K extends keyof StaffFilters>(key: K, value: StaffFilters[K]) => {
-    setFilters((prev) => {
-      const next = { ...prev }
-      if (value) {
-        next[key] = value
-      } else {
-        delete next[key]
-      }
-      return next
-    })
-  }
-
-  // Quick filter preset handler (unified-toolbar presets)
-  const handleQuickFilter = (chip: QuickFilter) => {
-    setQuickFilter(chip)
-    if (chip === 'all') {
-      updateFilter('role', undefined)
-    } else if (chip === 'teacher') {
-      updateFilter('role', 'teacher')
-    } else if (chip === 'principal') {
-      updateFilter('role', 'principal')
-    } else if (chip === 'support') {
-      updateFilter('role', 'support_staff')
-    }
-  }
-
-  // Modal state management
-  const modal = useModalState<StaffResponseDto>()
-
-  const listFilters = {
-    ...(schoolId ? { schoolId } : {}),
-    ...(search.search ? { search: search.search } : {}),
-    ...filters,
-  }
-  const {
-    items: staffMembers,
-    isLoading,
-    error,
-    refetch,
-    hasMore,
-    isFetchingNextPage,
-    loadMore,
-    partial,
-  } = useStaffList(listFilters)
-
-  const { items: allStaff, isLoading: rosterLoading, hasMore: rosterHasMore, partial: rosterPartial } = useStaffList(
-    schoolId ? { schoolId } : undefined,
+  const chip: StaffChip = search.chip ?? 'staff'
+  const rows = useMemo(
+    () => filterRoster(all, { text: search.q, chip, flag: search.flag, job: search.job, sort: search.sort }),
+    [all, search.q, chip, search.flag, search.job, search.sort],
   )
-  const rosterComplete = !rosterLoading && !rosterHasMore && !rosterPartial
-  const { data: summary, restricted: summaryRestricted } = useStaffSummary(schoolId)
-  const summarySub = summaryRestricted ? t('stats.tags.notForRole') : undefined
+  const selected = search.sel ? all.find((r) => r.id === search.sel) : undefined
+  const selectedShown = selected && rows.some((r) => r.id === selected.id) ? selected : undefined
+  const searching = !!search.q?.trim()
+  const filtered = searching || !!search.flag || !!search.job || chip !== 'staff'
+  const showing = searching
+    ? t('staffList.showing.search', { count: rows.length })
+    : search.flag
+      ? t('staffList.showing.flag', { count: rows.length, what: t(`flags.${search.flag}`, { count: rows.length }) })
+      : t('staffList.showing.chip', { count: rows.length, what: t(`chips.${chip}`).toLowerCase() })
+  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
+  const openProfile = (row: PersonRow, tab?: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId: row.id }, search: tab ? { tab } : {} })
 
-  const [endEmploymentFor, setEndEmploymentFor] = useState<StaffResponseDto | null>(null)
-  const [giveLoginFor, setGiveLoginFor] = useState<StaffResponseDto | null>(null)
+  const onAction = (row: PersonRow, action: QuickAction) => {
+    if (action === 'giveLogin') setGiveLoginFor(row)
+    else if (action === 'backToWorking') setStatusFor(row)
+    else if (action === 'addPhone' || action === 'completeRecord') setEditFor(row)
+    else if (action === 'assignClassroom') openProfile(row, 'work')
+    else openProfile(row, 'access')
+  }
 
-  const stats = useMemo(() => {
-    const teachers = allStaff.filter((s) => s.role === 'teacher').length
-    const support = allStaff.filter(
-      (s) => s.role === 'support_staff' || s.role === 'admin_staff' || s.role === 'it_staff',
-    ).length
-    return {
-      teachers,
-      support,
-      unassigned: allStaff.filter((s) => !s.departmentName).length,
+  const toCsv = (list: readonly PersonRow[]) => {
+    const head = ['Name', 'Staff ID', 'Job', 'Job title', 'Email', 'Phone', 'Today', 'Classrooms', 'Set up', 'Login']
+    const body = list.map((r) => [r.name, r.staff.staffUniqueId, r.staff.role, r.staff.title ?? '', r.staff.email, r.staff.phone ?? '', r.today.kind, r.teaching.classrooms.length, `${r.ready}/${r.readyOf}`, r.login])
+    const csv = [head, ...body].map((line) => line.map(csvCell).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `staff-${today}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const checkedRows = all.filter((r) => checked.has(r.id))
+  const loginable = checkedRows.filter((r) => r.login === 'none' && r.onStaff && r.today.kind !== 'suspended')
+  const giveLogins = async () => {
+    setBulkBusy(true)
+    let sent = 0
+    const failed: string[] = []
+    for (const r of loginable) {
+      try {
+        await staffService.giveLogin(r.id)
+        sent += 1
+      } catch {
+        failed.push(r.name)
+      }
     }
-  }, [allStaff])
-  const noAccess = summary?.byAccessStatus.none ?? 0
-  const activeStaff = summary?.byEmploymentStatus.active ?? 0
-
-  // ── ⑧ Attention Corner signals (spec §7b) — same ids as the Overview so
-  // acknowledgements roam between the two pages. No `fix` link: this page IS
-  // the fixing surface.
-  const { acked, ack, unack } = useSignalAcks()
-  const signals: Signal[] = []
-  if (!rosterLoading && stats.unassigned > 0) {
-    signals.push({
-      id: 'people.unassignedDepartment',
-      severity: 'warn',
-      domain: t('headerZone.domains.capacity'),
-      title: t('overview.signals.unassignedTitle', { count: stats.unassigned }),
-      description: t('overview.signals.unassignedDescription'),
-    })
-  }
-  if (noAccess > 0) {
-    signals.push({
-      id: 'people.noSystemAccess',
-      severity: 'info',
-      domain: t('headerZone.domains.dataQuality'),
-      title: t('overview.signals.noAccessTitle', { count: noAccess }),
-      description: t('overview.signals.noAccessDescription'),
-    })
+    setBulkBusy(false)
+    void qc.invalidateQueries({ queryKey: staffKeys.all })
+    if (sent) toast.success(t('staffList.bulk.sent', { count: sent }))
+    if (failed.length) toast.error(t('staffList.bulk.failed', { count: failed.length, names: failed.join(', ') }))
+    setChecked(new Set())
   }
 
-  // ── StatBand metrics (calm; mirror the Overview's signatures) ────────────
-  const metrics: StatMetric[] = [
-    {
-      label: t('stats.totalStaff'),
-      value: summary ? count(summary.total) : '—',
-      iconSignature: 'people',
-      state: 'normal',
-      primary: true,
-      sub: summary
-        ? activeStaff === summary.total
-          ? t('stats.tags.allActive')
-          : t('stats.tags.activeCount', { count: activeStaff })
-        : summarySub,
-    },
-    {
-      label: t('stats.teachers'),
-      value: rosterComplete ? count(stats.teachers) : '—',
-      iconSignature: 'academics',
-      state: 'normal',
-      sub: rosterComplete ? t('stats.tags.active') : t('stats.tags.countedWhenLoaded'),
-    },
-    {
-      label: t('stats.supportStaff'),
-      value: rosterComplete ? count(stats.support) : '—',
-      iconSignature: 'staff',
-      state: rosterComplete && stats.support === 0 ? 'muted' : 'normal',
-      sub: !rosterComplete ? t('stats.tags.countedWhenLoaded') : stats.support > 0 ? t('stats.tags.active') : t('stats.tags.noneYet'),
-    },
-    {
-      label: t('stats.systemAccess'),
-      value: summary ? count(summary.byAccessStatus.active) : '—',
-      iconSignature: 'security',
-      state: 'normal',
-      sub: summary ? t('stats.tags.noAccess', { count: noAccess }) : summarySub,
-    },
-  ]
-
-  // ── ⑨ Selection Context Bar ───────────────────────────────────────────────
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const [bulkDeleteTarget, setBulkDeleteTarget] = useState<StaffResponseDto[] | null>(null)
-
-  const selectedStaff = useMemo(() => {
-    const ids = new Set(Object.keys(rowSelection).filter((id) => rowSelection[id]))
-    return staffMembers.filter((s) => ids.has(s.staffId))
-  }, [rowSelection, staffMembers])
-
-  const selectionActions = useMemo<SelectionAction[]>(() => {
-    const byId = new Map(selectedStaff.map((s) => [s.staffId, s]))
-    const rowsFor = (ids: string[]) =>
-      ids.map((id) => byId.get(id)).filter((s): s is StaffResponseDto => !!s)
-    const allIds = selectedStaff.map((s) => s.staffId)
-    return [
-      {
-        id: 'export-selected',
-        label: t('staffDirectory.bulk.exportSelected'),
-        icon: <Download className="h-3.5 w-3.5" />,
-        applicableIds: allIds,
-        onAction: (ids) => exportStaffCsv(rowsFor(ids), t),
-      },
-      {
-        id: 'delete',
-        label: t('staffDirectory.bulk.deleteSelected'),
-        icon: <Archive className="h-3.5 w-3.5" />,
-        danger: true,
-        applicableIds: allIds,
-        locked: !canDelete,
-        lockedReason: t('staffDirectory.bulk.requiresDelete'),
-        onAction: (ids) => setBulkDeleteTarget(rowsFor(ids)),
-      },
-    ]
-  }, [selectedStaff, canDelete, t])
-
-  const singleSelected = selectedStaff.length === 1 ? selectedStaff[0] : null
-  const selectionBar = (
-    <SelectionContextBar
-      selectedCount={selectedStaff.length}
-      totalCount={staffMembers.length}
-      onClear={() => setRowSelection({})}
-      onSelectAll={() =>
-        setRowSelection(Object.fromEntries(staffMembers.map((s) => [s.staffId, true])))
-      }
-      actions={selectionActions}
-      aria-label={t('dataTable.selection.aria')}
-      labels={{
-        selected: (count) => t('dataTable.selection.selected', { count }),
-        selectAll: (total) => t('dataTable.selection.selectAll', { count: total }),
-        clear: t('dataTable.selection.clear'),
-      }}
-      peek={
-        singleSelected ? (
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Avatar
-              name={`${singleSelected.firstName} ${singleSelected.lastSurname}`}
-              src={avatarUrl('staff', singleSelected.staffId)}
-              size="sm"
-              className="flex-shrink-0"
-              aria-hidden
-            />
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-[rgb(var(--text-primary))]">
-                {singleSelected.firstName} {singleSelected.lastSurname}
-              </div>
-              <div className="truncate text-2xs text-[rgb(var(--text-tertiary))]">
-                {singleSelected.role
-                  ? t(`roles.${getRoleI18nKey(singleSelected.role)}`, { defaultValue: singleSelected.role })
-                  : t('common.unknown')}
-                {singleSelected.email ? ` · ${singleSelected.email}` : ''}
-              </div>
-            </div>
-          </div>
-        ) : undefined
-      }
-    />
-  )
-
-  // Drawer state
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [selectedForDrawer, setSelectedForDrawer] = useState<StaffResponseDto | null>(null)
-
-  // The row as last read, so a write made from the drawer shows in it.
-  const drawerStaff = staffMembers.find((s) => s.staffId === selectedForDrawer?.staffId) ?? selectedForDrawer
-
-  const handleViewStaff = (staff: StaffResponseDto) => {
-    setSelectedForDrawer(staff)
-    setDrawerOpen(true)
-  }
-
-  const handleCloseDrawer = () => {
-    setDrawerOpen(false)
-    setSelectedForDrawer(null)
-  }
-
-  // Error state
-  if (error && !isLoading) {
-    const { message, isRetryable } = parseApiError(error)
+  if (!schoolId) return null
+  if (error) {
     return (
-      <Container size="full" padding="lg" className="py-6">
-        <ErrorState
-          title={t('error.failedToLoad')}
-          description={message}
-          action={
-            isRetryable ? (
-              <button
-                type="button"
-                onClick={() => refetch()}
-                className={`inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3.5 text-xs font-medium text-[rgb(var(--text-secondary))] transition-colors hover:bg-[rgb(var(--background-tertiary))] ${focusRing}`}
-              >
-                {t('error.tryAgain')}
-              </button>
-            ) : undefined
-          }
-        />
-      </Container>
+      <div className="p-6">
+        <h1 className="sr-only">{t('staffList.title')}</h1>
+        <InlineAlert variant="danger">
+          <span className="flex flex-wrap items-center gap-3">
+            {t('staffList.error')}
+            <button type="button" className="font-semibold underline" onClick={refetch}>{t('staffList.retry')}</button>
+          </span>
+        </InlineAlert>
+      </div>
     )
   }
 
-  const roleOptions: SelectOption[] = ROLE_FILTER_VALUES.map((role) => ({
-    value: role,
-    label: t(`roles.${getRoleI18nKey(role)}`, { defaultValue: role }),
-  }))
-
+  const directory = !isLead
   return (
-    <Container size="full" padding="lg" className="overflow-auto py-6">
-      {/* Screen-reader page heading (breadcrumb names the page visually) */}
-      <h1 className="sr-only">{t('staffDirectory.title')}</h1>
-
-      {/* ---- ⑧ Header zone — attention pill left, actions right ---- */}
-      <div className="mb-4">
-        <AttentionCorner
-          signals={signals}
-          acked={acked}
-          onAck={ack}
-          onUnack={unack}
-          labels={{
-            needAttention: t('headerZone.needAttention'),
-            allClear: t('headerZone.allClear'),
-            region: t('headerZone.region'),
-            minimize: t('headerZone.minimize'),
-            acknowledge: t('headerZone.acknowledge'),
-            acknowledged: t('headerZone.acknowledged'),
-            acknowledgedHint: t('headerZone.acknowledgedHint'),
-            dismiss: t('headerZone.dismiss'),
-            emptyTitle: t('headerZone.emptyTitle'),
-          }}
-        >
-          <PageHeader
-            mode="pagebar"
-            attention={<AttentionCornerPill data-testid="attention-pill" byDomain formatCount={count} />}
-            actions={
-              canCreate
-                ? [
-                    {
-                      label: t('quickAdd.menuLabel'),
-                      icon: <UserPlus className="h-3.5 w-3.5" />,
-                      onClick: () => modal.openCreate(),
-                    },
-                    {
-                      label: t('staffDirectory.addStaff'),
-                      icon: <UserPlus className="h-3.5 w-3.5" />,
-                      primary: true,
-                      onClick: () => navigate({ to: '/staff/new' }),
-                    },
-                  ]
-                : []
-            }
-          />
-          <AttentionCornerShade />
-        </AttentionCorner>
-      </div>
-
-      {/* ---- StatBand — roster KPIs (unfiltered) ---- */}
-      <div className="mb-4">
-        <StatBand metrics={metrics} ariaLabel={t('overview.kpi.region')} />
-      </div>
-
-      {/* ---- Staff table — unified toolbar + ⑨ selection ---- */}
-      <StaffTable
-        staff={staffMembers}
-        isLoading={isLoading}
-        onAddStaff={canCreate ? () => navigate({ to: '/staff/new' }) : undefined}
-        onViewStaff={handleViewStaff}
-        searchPlaceholder={t('staffDirectory.searchPlaceholder')}
-        {...search.tableProps}
-        presets={(['all', 'teacher', 'principal', 'support'] as QuickFilter[]).map((chip) => ({
-          value: chip,
-          label: t(`quickFilters.${chip}`),
-        }))}
-        activePreset={quickFilter}
-        onPresetChange={(v) => handleQuickFilter(v as QuickFilter)}
-        primaryFilter={
-          /* Department facet returns when the people app productizes a
-             departments source (useDepartments in the staff wizard). */
-          <Select
-            size="sm"
-            className="w-44"
-            aria-label={t('filters.roleAria')}
-            options={roleOptions}
-            value={filters.role ?? null}
-            onChange={(value) => {
-              updateFilter('role', (value as StaffRole) || undefined)
-              setQuickFilter('all')
-            }}
-            placeholder={t('filters.allRoles')}
-            clearable
-            buttonClassName="border-[rgb(var(--border-primary)/0.35)]"
-          />
-        }
-        toolbarExtra={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => exportStaffCsv(staffMembers, t)}
-            disabled={staffMembers.length === 0}
-            className="border-[rgb(var(--border-primary)/0.35)]"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {t('filters.exportCsv')}
-          </Button>
-        }
-        hasMore={hasMore}
-        isFetchingMore={isFetchingNextPage}
-        onLoadMore={loadMore}
-        partial={partial}
-        selectionBar={selectionBar}
-        rowSelection={rowSelection}
-        onRowSelectionChange={setRowSelection}
-      />
-
-      {/* STAFF DRAWER */}
-      <StaffDrawer
-        open={drawerOpen}
-        onClose={handleCloseDrawer}
-        staff={drawerStaff}
-        onEdit={canEdit ? (s: StaffResponseDto) => modal.openEdit(s) : undefined}
-        onDelete={canDelete ? (s: StaffResponseDto) => modal.openDelete(s) : undefined}
-        onGiveLogin={isTenantAdmin ? setGiveLoginFor : undefined}
-      />
-
-      {/* CREATE USER MODAL */}
-      <CreateUserModal
-        open={modal.mode === 'create'}
-        onClose={modal.close}
-      />
-
-      {/* EDIT STAFF MODAL */}
-      <EditStaffModal
-        open={modal.mode === 'edit'}
-        onClose={modal.close}
-        staff={modal.data}
-      />
-
-      {/* ARCHIVE (single-row, via drawer) */}
-      {modal.mode === 'delete' && modal.data && (
-        <ArchiveStaffDialog
-          staff={modal.data}
-          onClose={modal.close}
-          onArchived={handleCloseDrawer}
-          onEndEmployment={(s) => {
-            modal.close()
-            setEndEmploymentFor(s)
-          }}
+    <div className="flex flex-col gap-5 p-6 pb-24">
+      <h1 className="sr-only">{t('staffList.title')}</h1>
+      {!directory && (
+        <StaffBand
+          counts={counts}
+          loading={!ready}
+          flag={search.flag}
+          onFlag={(f: StaffFlag) => set({ flag: search.flag === f ? undefined : f, q: undefined, sel: undefined })}
+          actions={
+            <span className="flex gap-2">
+              <button type="button" className={buttonVariants({ variant: 'outline', size: 'sm' })} onClick={() => toCsv(rows)} disabled={!ready}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {t('staffList.export')}
+              </button>
+              {isAdmin && (
+                <button type="button" className={buttonVariants({ size: 'sm' })} onClick={() => void navigate({ to: '/staff/new' })}>
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  {t('staffList.add')}
+                </button>
+              )}
+            </span>
+          }
         />
       )}
+      {leaveMissing && !directory && <InlineAlert variant="info">{t('staffList.leaveMissing')}</InlineAlert>}
+      {truncated && <InlineAlert variant="warning">{t('staffList.truncated')}</InlineAlert>}
 
-      {endEmploymentFor && <EmploymentStatusDialog staff={endEmploymentFor} onClose={() => setEndEmploymentFor(null)} />}
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchPill className="w-80 max-w-full" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })} placeholder={t('staffList.toolbar.search')} />
+        <PillSelect
+          label={t('staffList.toolbar.job')}
+          value={search.job ?? ''}
+          active={!!search.job}
+          options={[{ value: '', label: t('staffList.toolbar.anyJob') }, ...JOB_FAMILIES.flatMap((f) => f.jobs).map((j) => ({ value: j, label: t(jobKey(j)) }))]}
+          onChange={(v) => set({ job: v || undefined })}
+        />
+        <PillSelect
+          label={t('staffList.toolbar.sort')}
+          value={search.sort ?? ''}
+          options={[
+            { value: '', label: t('staffList.toolbar.sortName') },
+            ...(directory ? [] : [{ value: 'ready', label: t('staffList.toolbar.sortReady') }]),
+            { value: 'joined', label: t('staffList.toolbar.sortJoined') },
+          ]}
+          onChange={(v) => set({ sort: (v || undefined) as StaffSearch['sort'] })}
+        />
+        {directory && isAdmin && (
+          <button type="button" className={cn(buttonVariants({ size: 'sm' }), 'ml-auto')} onClick={() => void navigate({ to: '/staff/new' })}>
+            {t('staffList.add')}
+          </button>
+        )}
+      </div>
 
-      {giveLoginFor && <GiveLoginDialog staff={giveLoginFor} onClose={() => setGiveLoginFor(null)} />}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label={t('chips.label')} className="flex flex-wrap gap-2">
+          {CHIPS.map((c) => {
+            const on = !searching && !search.flag && chip === c
+            return (
+              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => set({ chip: c === 'staff' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
+                {t(`chips.${c}`)} <b className="font-semibold tabular-nums opacity-80">{ready ? counts.chips[c] : '—'}</b>
+              </button>
+            )
+          })}
+        </div>
+        <span className="text-xs text-[rgb(var(--text-tertiary))]" aria-live="polite">{ready ? showing : ''}</span>
+      </div>
 
-      {/* ⑨ BULK DELETE (selection bar) */}
-      <BulkDeleteStaffModal
-        open={!!bulkDeleteTarget}
-        staff={bulkDeleteTarget ?? []}
-        onClose={() => setBulkDeleteTarget(null)}
-        onComplete={() => setRowSelection({})}
-      />
-    </Container>
+      {!ready ? (
+        <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{t('staffList.loading')}</p>
+      ) : (
+        <div ref={listTop} className={cn('scroll-mt-4', selectedShown && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
+          <StaffList
+            rows={rows}
+            directory={directory}
+            compact={!!selectedShown}
+            selectedId={selectedShown?.id}
+            onOpen={(r) => set({ sel: r.id, page: search.page })}
+            checked={isAdmin ? checked : undefined}
+            onCheck={(id, on) => setChecked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next })}
+            onCheckPage={(ids, on) => setChecked((prev) => { const next = new Set(prev); ids.forEach((id) => (on ? next.add(id) : next.delete(id))); return next })}
+            page={search.page}
+            size={search.size ?? 25}
+            onPage={(page) => {
+              set({ page: page > 1 ? page : undefined })
+              listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+            }}
+            onSize={(size) => set({ size: size === 25 ? undefined : (size as PageSize) })}
+            emptyText={all.length === 0 ? t('staffList.empty.none') : t('staffList.empty.filtered')}
+            onClear={filtered ? () => set({ q: undefined, flag: undefined, job: undefined, chip: undefined }) : undefined}
+          />
+          {selectedShown && (
+            <div className="xl:sticky xl:top-4">
+              <StaffQuickLook
+                key={selectedShown.id}
+                row={selectedShown}
+                today={today}
+                canManage={isAdmin}
+                onClose={() => set({ sel: undefined, page: search.page })}
+                returnFocus={() => focusRow(selectedShown.id)}
+                onOpen={() => openProfile(selectedShown)}
+                onAction={(a) => onAction(selectedShown, a)}
+                onChangeStatus={() => setStatusFor(selectedShown)}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {checked.size > 0 && (
+        <div className="fixed inset-x-0 bottom-4 z-30 mx-auto w-fit max-w-[calc(100%-2rem)]">
+          <SelectionContextBar
+            selectedCount={checked.size}
+            onClear={() => setChecked(new Set())}
+            aria-label={t('staffList.bulk.label')}
+            actions={[
+              {
+                id: 'logins',
+                label: bulkBusy ? t('staffList.bulk.sending') : t('staffList.bulk.giveLogins', { count: loginable.length }),
+                applicableIds: bulkBusy ? [] : loginable.map((r) => r.id),
+                disabledReason: t('staffList.bulk.noneToGive'),
+                onAction: () => void giveLogins(),
+              },
+              { id: 'export', label: t('staffList.bulk.export'), applicableIds: checkedRows.map((r) => r.id), onAction: () => toCsv(checkedRows) },
+            ]}
+          />
+        </div>
+      )}
+
+      {giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} onClose={() => setGiveLoginFor(null)} />}
+      {statusFor && <EmploymentStatusDialog staff={statusFor.staff} onClose={() => setStatusFor(null)} />}
+      <EditStaffModal open={!!editFor} onClose={() => setEditFor(null)} staff={editFor?.staff ?? null} />
+    </div>
   )
 }

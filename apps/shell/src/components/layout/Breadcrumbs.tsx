@@ -68,7 +68,7 @@ const ROUTE_LABELS: Record<string, string> = {
   'audit-trail': 'Audit Trail',
 
   // People sub-routes
-  staff: 'Staff Directory',
+  staff: 'Staff',
   payroll: 'Payroll',
   contracts: 'Contracts',
   'professional-development': 'Professional Development',

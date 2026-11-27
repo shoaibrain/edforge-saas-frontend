@@ -26,7 +26,7 @@ test.describe('People overview', () => {
     await expect(page.getByText(/could not be loaded|module error|try again/i)).toHaveCount(0)
     // On /people the shell sidebar switches to the People sub-nav — its
     // presence confirms the remote mounted and the shell recognized the route.
-    await expect(nav.getByRole('link', { name: 'Staff Directory' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Staff', exact: true })).toBeVisible()
     // Seeded staff surfaces in the roster (firstName + lastSurname).
     await expect(page.getByText('Anita Gurung').first()).toBeVisible()
 

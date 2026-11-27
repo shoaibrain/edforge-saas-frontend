@@ -78,9 +78,9 @@ describe('leave helpers', () => {
   it('offers PABSON its own types with its own words, and keeps FMLA away from it', () => {
     expect(offeredLeaveTypes('PABSON')).not.toContain('family_medical')
     expect(offeredLeaveTypes('PABSON')[0]).toBe('personal')
-    expect(leaveTypeKey('personal', 'PABSON')).toBe('leave.type.pabson.personal')
-    expect(leaveTypeKey('personal', 'GENERIC')).toBe('leave.type.personal')
-    expect(leaveTypeKey('sick', 'PABSON')).toBe('leave.type.sick')
+    expect(leaveTypeKey('personal', 'PABSON')).toBe('leaveTypes.pabson.personal')
+    expect(leaveTypeKey('personal', 'GENERIC')).toBe('leaveTypes.personal')
+    expect(leaveTypeKey('sick', 'PABSON')).toBe('leaveTypes.sick')
   })
 
   it('counts working days only, a half day as 0.5, and clips to the range', () => {

@@ -951,5 +951,197 @@
     "emailInUse": "{{name}} को इमेल अर्को खाताले प्रयोग गरिरहेको छ, त्यसैले यहाँ जोड्न मिल्दैन।",
     "notEnded": "{{name}} को रोजगारी अन्त्य भएको छैन। पहिले अन्त्य गर्नुहोस्, अनि अभिलेख गर्नुहोस्।",
     "archived": "{{name}} लाई पहिले नै अभिलेख गरिएको छ। सूची फेरि लोड गरियो।"
+  },
+  "ready": {
+    "label": "{{of}} मध्ये {{ready}} तयार। बाँकी: {{missing}}",
+    "none": "केही छैन",
+    "count": "{{of}} मध्ये {{ready}}",
+    "done": "भयो",
+    "missing": "बाँकी",
+    "fact": {
+      "record": "अभिलेख",
+      "job": "काम",
+      "login": "लगइन",
+      "classrooms": "कक्षा"
+    }
+  },
+  "today": {
+    "working": "कार्यरत",
+    "longLeave": "लामो बिदामा",
+    "halfDay": "{{what}}, आधा दिन",
+    "backAfter": "{{date}} सम्म",
+    "suspended": "निलम्बित",
+    "left": {
+      "terminated": "हटाइएको",
+      "resigned": "राजीनामा",
+      "retired": "अवकाश"
+    }
+  },
+  "login": {
+    "active": "लगइन गर्छ",
+    "invited": "निमन्त्रणा पठाइएको",
+    "none": "लगइन छैन",
+    "disabled": "लगइन बन्द",
+    "unknown": "लगइन थाहा छैन"
+  },
+  "leaveTypes": {
+    "annual": "वार्षिक",
+    "sick": "बिरामी",
+    "personal": "व्यक्तिगत",
+    "bereavement": "शोक",
+    "maternity": "प्रसूति",
+    "paternity": "पितृत्व",
+    "family_medical": "पारिवारिक उपचार",
+    "jury_duty": "जूरी सेवा",
+    "military": "सैनिक",
+    "professional_development": "तालिम",
+    "sabbatical": "अध्ययन बिदा",
+    "unpaid": "बेतलबी",
+    "other": "अन्य",
+    "pabson": {
+      "personal": "भैपरी",
+      "bereavement": "किरिया",
+      "professional_development": "तालिम"
+    }
+  },
+  "flags": {
+    "leftlogin_one": "छाडेको, अझै लगइन गर्छ",
+    "leftlogin_other": "छाडेका, अझै लगइन गर्छन्",
+    "nologin_one": "लगइन छैन",
+    "nologin_other": "लगइन छैन",
+    "invited_one": "निमन्त्रणा पाएको, लगइन गरेको छैन",
+    "invited_other": "निमन्त्रणा पाएका, लगइन गरेका छैनन्",
+    "noroom_one": "शिक्षक, कक्षा छैन",
+    "noroom_other": "शिक्षक, कक्षा छैन",
+    "nophone_one": "फोन छैन",
+    "nophone_other": "फोन छैन"
+  },
+  "chips": {
+    "label": "देखाउनुहोस्",
+    "staff": "कर्मचारी",
+    "working": "कार्यरत",
+    "leave": "बिदामा",
+    "suspended": "निलम्बित",
+    "new": "यो वर्ष नयाँ",
+    "left": "छाडेका"
+  },
+  "staffList": {
+    "title": "कर्मचारी",
+    "error": "कर्मचारी लोड हुन सकेन।",
+    "retry": "फेरि प्रयास गर्नुहोस्",
+    "export": "निर्यात",
+    "add": "कर्मचारी थप्नुहोस्",
+    "loading": "कर्मचारी लोड हुँदैछ…",
+    "leaveMissing": "बिदा पढ्न सकिएन, त्यसैले सबै आज कार्यरत देखिन्छन्।",
+    "truncated": "यो विद्यालयमा एउटै दृश्यमा अटाउनेभन्दा धेरै कर्मचारी छन्। सूचीमा नभएकालाई खोज्नुहोस्।",
+    "band": {
+      "label": "कर्मचारी एक नजरमा",
+      "onStaff": "कर्मचारी",
+      "workingToday_one": "आज {{n}} कार्यरत",
+      "workingToday_other": "आज {{n}} कार्यरत",
+      "onStaffBar": "{{working}} कार्यरत, {{away}} अनुपस्थित, {{suspended}} निलम्बित",
+      "onStaffKey": "{{away}} अनुपस्थित · {{suspended}} निलम्बित · {{left}} छाडेका",
+      "setUp": "काम गर्न तयार",
+      "ofOnStaff": "{{n}} मध्ये",
+      "setUpBar": "{{ready}} तयार, {{missing}} मा एउटा चरण बाँकी",
+      "cantSignIn_one": "{{n}} लगइन गर्न सक्दैन",
+      "cantSignIn_other": "{{n}} लगइन गर्न सक्दैनन्",
+      "todo": "गर्नुपर्ने",
+      "allClear": "केही गर्नुपर्ने छैन"
+    },
+    "toolbar": {
+      "search": "नाम, इमेल वा कर्मचारी आईडी खोज्नुहोस्",
+      "job": "काम",
+      "anyJob": "जुनसुकै काम",
+      "sort": "क्रम",
+      "sortName": "नाम",
+      "sortReady": "कम तयार",
+      "sortJoined": "नयाँ पहिले"
+    },
+    "showing": {
+      "search_one": "{{count}} मिल्यो",
+      "search_other": "{{count}} मिले",
+      "flag_one": "{{count}} {{what}}",
+      "flag_other": "{{count}} {{what}}",
+      "chip_one": "{{count}} {{what}}",
+      "chip_other": "{{count}} {{what}}"
+    },
+    "table": {
+      "caption": "यो विद्यालयका कर्मचारी",
+      "selectPage": "यो पृष्ठका सबै छान्नुहोस्",
+      "select": "{{name}} छान्नुहोस्",
+      "person": "व्यक्ति",
+      "today": "आज",
+      "classrooms": "कक्षा",
+      "setUp": "तयारी",
+      "login": "लगइन",
+      "noClassroom": "अहिलेसम्म छैन",
+      "rooms_one": "{{n}} कक्षा",
+      "rooms_other": "{{n}} कक्षा",
+      "periods_one": "हप्तामा {{count}} घण्टी",
+      "periods_other": "हप्तामा {{count}} घण्टी"
+    },
+    "empty": {
+      "none": "अहिलेसम्म कोही अभिलेखमा छैन",
+      "filtered": "यी फिल्टरसँग कोही मिलेन",
+      "clear": "फिल्टर हटाउनुहोस्"
+    },
+    "footer": {
+      "range": "{{total}} मध्ये {{from}}–{{to}}",
+      "rowsPerPage": "पङ्क्ति",
+      "previous": "अघिल्लो",
+      "next": "अर्को",
+      "page": "पृष्ठ {{page}}",
+      "nav": "पृष्ठहरू"
+    },
+    "bulk": {
+      "label": "छानिएका कर्मचारी",
+      "giveLogins_one": "{{count}} लगइन दिनुहोस्",
+      "giveLogins_other": "{{count}} लगइन दिनुहोस्",
+      "noneToGive": "छानिएका सबैसँग लगइन छ, वा कार्यरत छैनन्",
+      "sending": "पठाउँदै…",
+      "export": "निर्यात",
+      "sent_one": "{{count}} जनालाई लगइन पठाइयो",
+      "sent_other": "{{count}} जनालाई लगइन पठाइयो",
+      "failed_one": "{{names}} लाई पठाउन सकिएन",
+      "failed_other": "{{count}} जनालाई पठाउन सकिएन: {{names}}"
+    }
+  },
+  "staffLook": {
+    "label": "कर्मचारी छोटो विवरण",
+    "close": "बन्द गर्नुहोस्",
+    "call": "{{name}} लाई फोन गर्नुहोस्",
+    "email": "{{name}} लाई इमेल गर्नुहोस्",
+    "openProfile": "पूरा प्रोफाइल खोल्नुहोस्",
+    "changeStatus": "स्थिति बदल्नुहोस्",
+    "classrooms": "कक्षा",
+    "periods": "हप्तामा घण्टी",
+    "years_one": "{{n}} वर्ष",
+    "years_other": "{{n}} वर्ष",
+    "months_one": "{{n}} महिना",
+    "months_other": "{{n}} महिना",
+    "since": "{{date}} देखि",
+    "joined": "सुरु",
+    "setUp": "तयारी",
+    "setUpCount": "तयारी · {{of}} मध्ये {{ready}}",
+    "waiting": "{{dates}} देखि बिदा मागेको, जवाफ पर्खिँदै",
+    "todo": {
+      "giveLogin": "{{name}} को लगइन छैन।",
+      "resendLogin": "{{name}} ले अहिलेसम्म लगइन गरेको छैन।",
+      "turnOffLogin": "{{name}} ले छाडिसक्नुभयो तर अझै लगइन गर्न सक्नुहुन्छ।",
+      "assignClassroom": "{{name}} को यो वर्ष कक्षा छैन।",
+      "addPhone": "फोन नम्बर अभिलेखमा छैन।",
+      "backToWorking": "{{name}} निलम्बित हुनुहुन्छ।",
+      "completeRecord": "अभिलेखमा जन्ममिति वा कर्मचारी आईडी छैन।"
+    },
+    "do": {
+      "giveLogin": "लगइन दिनुहोस्",
+      "resendLogin": "फेरि पठाउनुहोस्",
+      "turnOffLogin": "लगइन बन्द गर्नुहोस्",
+      "assignClassroom": "कक्षा दिनुहोस्",
+      "addPhone": "फोन थप्नुहोस्",
+      "backToWorking": "काममा फर्काउनुहोस्",
+      "completeRecord": "अभिलेख पूरा गर्नुहोस्"
+    }
   }
 }

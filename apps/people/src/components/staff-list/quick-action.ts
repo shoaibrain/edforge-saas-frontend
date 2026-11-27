@@ -1,0 +1,28 @@
+import type { PersonRow } from '../../lib/people'
+import type { Hue } from '../people-ui/tones'
+
+export type QuickAction = 'giveLogin' | 'resendLogin' | 'turnOffLogin' | 'assignClassroom' | 'addPhone' | 'backToWorking' | 'completeRecord'
+
+export const ACTION_HUE: Record<QuickAction, Hue> = {
+  giveLogin: 'teal',
+  resendLogin: 'blue',
+  turnOffLogin: 'red',
+  assignClassroom: 'teal',
+  addPhone: 'teal',
+  backToWorking: 'teal',
+  completeRecord: 'teal',
+}
+
+/** The one thing to do for this person, or none. */
+export function nextAction(row: PersonRow): QuickAction | undefined {
+  if (row.flag === 'leftlogin') return 'turnOffLogin'
+  if (row.today.kind === 'suspended') return 'backToWorking'
+  if (row.today.kind === 'left') return undefined
+  if (row.flag === 'nologin') return 'giveLogin'
+  if (row.flag === 'invited') return 'resendLogin'
+  if (row.flag === 'noroom') return 'assignClassroom'
+  if (row.flag === 'nophone') return 'addPhone'
+  if (!row.readiness.record) return 'completeRecord'
+  return undefined
+}
+
