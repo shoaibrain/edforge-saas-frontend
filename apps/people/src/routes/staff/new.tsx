@@ -447,7 +447,7 @@ export default function StaffNewPage() {
           {tried && Object.keys(errors).length > 0 ? (
             <span className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]" role="status">{t('addStaff.fix', { count: Object.keys(errors).length })}</span>
           ) : (
-            name && missing.length > 0 && <Chip hue="gold">{t('addStaff.dock.toFinish', { count: missing.length, n: n(missing.length), what: missingText })}</Chip>
+            name && !phoneOk && <Chip hue="gold">{t('addStaff.dock.toFinish', { count: 1, n: n(1), what: t('addStaff.rail.whatMobile') })}</Chip>
           )}
           <span className="ml-auto flex items-center gap-4">
             <Switch checked={another} onChange={setAnother} label={t('addStaff.dock.another')} size="sm" />
