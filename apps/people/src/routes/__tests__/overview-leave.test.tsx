@@ -1,0 +1,102 @@
+/**
+ * People overview and Leave board: one roster and one school-leave read feed
+ * both; Needs you counts what Staff flags; a waiting request is approved
+ * inline; Record leave creates then approves.
+ */
+import '@testing-library/jest-dom/vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { render, screen, within, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { initI18n } from '@edforge/i18n'
+
+const SCHOOL = 'school-hill'
+const TODAY = '2026-11-27'
+const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
+const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
+vi.mock('../../lib/api', () => api)
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => route.navigate,
+  useSearch: () => route.search,
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
+vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
+vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
+vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
+vi.mock('@edforge/date-utils', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  useSchoolToday: () => TODAY,
+  useSchoolDate: () => ({ today: TODAY, calendar: 'gregorian', format: (v: string) => v, formatRange: (a: string, b: string) => `${a}–${b}`, parts: () => null, rangeParts: () => null }),
+}))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+
+import { Overview } from '../overview'
+import LeavePage from '../leave'
+
+const person = (id: string, over: Record<string, unknown> = {}) => ({
+  staffId: id, staffUniqueId: id, firstName: id, lastSurname: 'Rai', email: `${id}@x.np`, phone: '9851000000', birthDate: '1990-01-01',
+  role: 'admin_staff', employmentType: 'full_time', employmentStatus: 'active', accessStatus: 'active', primarySchoolId: SCHOOL, hireDate: '2020-01-01', ...over,
+})
+const leave = (id: string, staffId: string, over: Record<string, unknown> = {}) => ({
+  leaveId: id, staffId, staffName: `${staffId} Rai`, leaveType: 'sick', startDate: TODAY, endDate: TODAY, durationType: 'full_day', totalDays: 1, status: 'approved', ...over,
+})
+
+function renderUi(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  route.search = {}
+  api.apiGet.mockImplementation(async (url: string) => {
+    if (url === '/staff') return { items: [person('anita'), person('prakash', { accessStatus: 'none' }), person('bibhuti', { employmentStatus: 'terminated' })], hasMore: false }
+    if (url === `/schools/${SCHOOL}/leave`) return { items: [leave('a', 'anita'), leave('w', 'prakash', { status: 'pending', leaveType: 'personal', startDate: '2026-12-09', endDate: '2026-12-10' })], truncated: false }
+    if (url === `/schools/${SCHOOL}/configuration`) return { schoolId: SCHOOL, schoolDays: [0, 1, 2, 3, 4, 5] }
+    if (url === '/audit/people') return { items: [] }
+    return { items: [] }
+  })
+})
+
+describe('People overview', () => {
+  it('lists what needs the operator, worst first, linked to the list it counts', async () => {
+    renderUi(<Overview />)
+    const needs = await screen.findByRole('region', { name: 'Needs you' })
+    await waitFor(() => expect(within(needs).getAllByRole('listitem')).toHaveLength(3))
+    const items = within(needs).getAllByRole('listitem').map((li) => li.textContent)
+    expect(items[0]).toContain('Left but can still sign in')
+    expect(items[1]).toContain('Leave request waiting')
+    expect(items[2]).toContain('No login yet')
+    expect(within(screen.getByRole('region', { name: 'Away today' })).getByText('anita Rai')).toBeInTheDocument()
+  })
+})
+
+describe('People › Leave', () => {
+  it('approves a waiting request inline', async () => {
+    const user = userEvent.setup()
+    api.apiPatch.mockResolvedValue({})
+    renderUi(<LeavePage />)
+    await user.click(await screen.findByRole('button', { name: "Approve prakash Rai's leave" }))
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/prakash/leave/w/approve', {}))
+  })
+
+  it('records leave as one create and one approval', async () => {
+    const user = userEvent.setup()
+    route.search = { rec: true }
+    api.apiPost.mockResolvedValue({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' })
+    api.apiPatch.mockResolvedValue({})
+    renderUi(<LeavePage />)
+    const form = await screen.findByRole('complementary', { name: 'Record leave' })
+    await user.click(within(form).getByRole('combobox'))
+    await user.click(await screen.findByRole('option', { name: 'anita Rai' }))
+    await user.click(within(form).getByRole('radio', { name: 'Half day' }))
+    await user.click(within(form).getByRole('button', { name: 'Record and approve' }))
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick', durationType: 'half_day_pm' })))
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/anita/leave/n1/approve', { approvalNotes: 'Recorded by the office' }))
+  })
+})

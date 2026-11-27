@@ -17,7 +17,8 @@ import { Overview } from './routes/overview'
 import StaffPage from './routes/staff'
 import StaffDetailPage from './routes/staff/detail'
 import StaffNewPage from './routes/staff/new'
-import { validateProfileSearch, validateStaffSearch } from './lib/people'
+import { validateLeaveSearch, validateProfileSearch, validateStaffSearch } from './lib/people'
+import LeavePage from './routes/leave'
 
 // ============================================================================
 // ROOT ROUTE
@@ -61,11 +62,20 @@ const staffDetailRoute = createRoute({
     validateSearch: validateProfileSearch,
 })
 
+// Leave board
+const leaveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/leave',
+    component: LeavePage,
+    validateSearch: validateLeaveSearch,
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
     staffNewRoute,
     staffDetailRoute,
+    leaveRoute,
 ])
 
 export const router = createRouter({

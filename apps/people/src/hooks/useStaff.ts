@@ -515,6 +515,7 @@ export function useCreateLeaveRequest() {
       staffService.createLeaveRequest(staffId, data),
     onSuccess: (_, { staffId }) => {
       queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
+      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
     },
   })
 }
@@ -534,6 +535,7 @@ export function useApproveLeave() {
       staffService.approveLeaveRequest(staffId, leaveId, data),
     onSuccess: (_, { staffId }) => {
       queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
+      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
     },
   })
 }
@@ -553,6 +555,7 @@ export function useRejectLeave() {
       staffService.rejectLeaveRequest(staffId, leaveId, data),
     onSuccess: (_, { staffId }) => {
       queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
+      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
     },
   })
 }
@@ -572,6 +575,7 @@ export function useCancelLeave() {
       staffService.cancelLeaveRequest(staffId, leaveId, data),
     onSuccess: (_, { staffId }) => {
       queryClient.invalidateQueries({ queryKey: staffKeys.leave(staffId) })
+      queryClient.invalidateQueries({ queryKey: [...staffKeys.all, 'school-leave'] })
     },
   })
 }

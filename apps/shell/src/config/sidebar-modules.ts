@@ -519,6 +519,15 @@ const peopleModule: ModuleConfig = {
           permission: { action: 'view', resource: 'staff' },
           requiresActiveSchool: true,
         },
+        {
+          // Leave: the school's month of leave and the requests to answer (People redesign P4)
+          id: 'people-leave',
+          label: 'Leave',
+          icon: Calendar,
+          href: '/people/leave',
+          permission: { action: 'view', resource: 'staff' },
+          requiresActiveSchool: true,
+        },
         // HR Admin nav intentionally omitted — HR administration (payroll,
         // reviews, contracts) is out of scope for V1 and ships in a later
         // release. Don't surface a non-shippable placeholder in the nav.

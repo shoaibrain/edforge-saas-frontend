@@ -1386,5 +1386,211 @@
     },
     "rehire": "Rehire",
     "archive": "Archive"
+  },
+  "peopleOverview": {
+    "title": "People",
+    "band": "People at a glance",
+    "logins": "Logins",
+    "signIn": "sign in",
+    "loginBar": "{{active}} sign in, {{invited}} invited, {{none}} no login, {{disabled}} login off",
+    "loginKey": "{{invited}} invited · {{none}} no login · {{disabled}} off",
+    "rail": "Today and latest",
+    "directoryOnly": "Set-up and logins are for the school's leaders",
+    "first": {
+      "title": "Add the people who work here",
+      "body": "Start with the teachers: they need a login and their classrooms before they can take attendance. Office and support staff can follow."
+    },
+    "needs": {
+      "title": "Needs you",
+      "none": "Nothing needs you today.",
+      "more_one": " and {{count}} more",
+      "more_other": " and {{count}} more",
+      "leftlogin_one": "Left but can still sign in",
+      "leftlogin_other": "Left but can still sign in",
+      "requests_one": "Leave request waiting",
+      "requests_other": "Leave requests waiting",
+      "noroom_one": "Teacher with no classroom",
+      "noroom_other": "Teachers with no classroom",
+      "invited_one": "Invited, hasn't signed in",
+      "invited_other": "Invited, haven't signed in",
+      "nologin_one": "No login yet",
+      "nologin_other": "No login yet",
+      "nophone_one": "No phone number",
+      "nophone_other": "No phone number",
+      "do": {
+        "leftlogin": "Turn logins off",
+        "requests": "Answer requests",
+        "noroom": "Assign classrooms",
+        "invited": "See who",
+        "nologin": "Give logins",
+        "nophone": "Add numbers"
+      }
+    },
+    "load": {
+      "title": "Teaching load",
+      "from": "Classrooms this year, from Academics",
+      "none": "None",
+      "oneTwo": "1–2",
+      "threeFour": "3–4",
+      "fiveSix": "5–6",
+      "sevenPlus": "7+",
+      "bar_one": "{{count}} teacher with {{what}} classrooms",
+      "bar_other": "{{count}} teachers with {{what}} classrooms",
+      "foot": "Teachers on staff by how many classrooms they're on."
+    },
+    "coming": {
+      "title": "Coming up",
+      "none": "Nothing in the next 30 days.",
+      "leaveStarts": "{{name}} starts {{what}} leave, {{dates}}",
+      "returns": "{{name}} is back from {{what}} leave",
+      "starts": "{{name}} starts work"
+    },
+    "away": {
+      "title": "Away today",
+      "see": "See leave",
+      "none": "Everyone is in today."
+    },
+    "latest": {
+      "title": "Latest",
+      "none": "No changes yet.",
+      "someone": "someone",
+      "system": "EdForge",
+      "anAdmin": "An admin",
+      "event": {
+        "USER_INVITATION_SENT": "{{actor}} sent {{who}} a login",
+        "USER_CREATED": "{{actor}} made a login for {{who}}",
+        "USER_DISABLED": "{{actor}} turned off {{who}}'s login",
+        "ROLE_ASSIGNED": "{{actor}} gave {{who}} a role",
+        "ROLE_ADDED": "{{actor}} gave {{who}} a role",
+        "ROLE_DEACTIVATED": "{{actor}} ended a role of {{who}}",
+        "ROLE_ENDED_WITH_STAFF": "{{who}}'s role ended with their job",
+        "STAFF_ARCHIVED": "{{actor}} archived {{who}}",
+        "STAFF_EMPLOYMENT_SCHEDULED": "{{actor}} scheduled a status change for {{who}}",
+        "STAFF_LIFECYCLE_REPAIRED": "{{actor}} fixed {{who}}'s access after a status change",
+        "ACCESS_REVOKED": "{{actor}} took away {{who}}'s access",
+        "OTHER": "{{actor}} changed {{who}}'s access"
+      }
+    }
+  },
+  "leaveBoard": {
+    "title": "Leave",
+    "band": "Leave this month",
+    "leadsOnly": "The school's leave is for its admins, principal and vice principal. Your own leave is on your profile.",
+    "error": "Leave could not be loaded.",
+    "truncated": "There is more leave in this range than one view holds; narrow it to a month.",
+    "loading": "Loading leave…",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "thisMonth": "This month",
+    "awayToday": "Away today",
+    "ofStaff": "of {{n}} on staff",
+    "thisMonthDays": "This month",
+    "workingDays": "working days off",
+    "waiting": "Waiting",
+    "toAnswer": "to answer",
+    "search": "Search a name",
+    "clearDay": "Show every day",
+    "key": {
+      "orange": "Sick",
+      "blue": "Casual",
+      "gold": "Annual",
+      "violet": "Long leave",
+      "teal": "Training",
+      "hatched": "Hatched: asked, not answered"
+    },
+    "weekday": {
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday"
+    },
+    "strip": {
+      "label": "Days of the month",
+      "off": "{{day}}, {{weekday}}: school closed",
+      "day_one": "{{day}}, {{weekday}}: {{count}} away, {{waiting}} asked",
+      "day_other": "{{day}}, {{weekday}}: {{count}} away, {{waiting}} asked"
+    },
+    "chips": {
+      "wait": "Waiting",
+      "away": "Away now",
+      "ok": "Approved",
+      "no": "Turned down",
+      "all": "All"
+    },
+    "table": {
+      "caption": "Leave requests",
+      "who": "Who",
+      "leave": "Leave",
+      "when": "When",
+      "state": "State",
+      "actions": "Answer",
+      "days_one": "{{n}} working day",
+      "days_other": "{{n}} working days",
+      "overlaps_one": "{{count}} other away then",
+      "overlaps_other": "{{count}} others away then"
+    },
+    "state": {
+      "wait": "Waiting",
+      "away": "Away now",
+      "ok": "Approved",
+      "taken": "Taken",
+      "no": "Turned down",
+      "cancelled": "Cancelled"
+    },
+    "do": {
+      "approve": "Approve",
+      "approveFor": "Approve {{name}}'s leave",
+      "review": "Review",
+      "turnDown": "Turn down",
+      "turnDownFor": "Turn down {{name}}'s leave",
+      "cancel": "Cancel leave",
+      "cancelConfirm": "Cancel this leave",
+      "back": "Back"
+    },
+    "done": {
+      "approved": "{{name}}'s leave approved",
+      "turnedDown": "{{name}}'s leave turned down",
+      "cancelled": "{{name}}'s leave cancelled",
+      "recorded": "Leave recorded for {{name}}"
+    },
+    "empty": {
+      "wait": "No requests are waiting.",
+      "filtered": "No leave matches."
+    },
+    "look": {
+      "label": "Leave request",
+      "when": "When",
+      "why": "Why",
+      "decidedBy": "Approved by",
+      "turnedDown": "Turned down because",
+      "alsoAway": "Also away then",
+      "nobodyElse": "Nobody else is away on these days.",
+      "allDays": "all of these days",
+      "coverHint": "Who covers which class comes from the timetable, in Academics.",
+      "note": "Note to them",
+      "reason": "Why it's turned down",
+      "cancelReason": "Why it's cancelled"
+    },
+    "record": {
+      "open": "Record leave",
+      "title": "Record leave",
+      "save": "Record and approve",
+      "who": "Who",
+      "whoPh": "Pick a person",
+      "type": "Leave",
+      "length": "How long",
+      "fullDays": "Full days",
+      "halfDay": "Half day",
+      "on": "On",
+      "from": "From",
+      "to": "To",
+      "order": "Ends before it starts",
+      "why": "Why",
+      "whyPh": "Phoned in with a fever",
+      "note": "Recorded by the office"
+    }
   }
 }
