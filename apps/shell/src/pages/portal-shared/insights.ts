@@ -9,6 +9,8 @@
  * All helpers gracefully degrade when data is missing or partial.
  */
 
+import { addIsoDays, formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
+
 // ============================================================================
 // TIME OF DAY
 // ============================================================================
@@ -126,29 +128,28 @@ export function deriveAssignmentsInsight(
     return { display: '0', subtitle: 'No assignments due' }
   }
 
-  const now = new Date()
-  const startOfWeek = new Date(now)
-  startOfWeek.setDate(now.getDate() - now.getDay())
-  startOfWeek.setHours(0, 0, 0, 0)
-  const endOfWeek = new Date(startOfWeek)
-  endOfWeek.setDate(startOfWeek.getDate() + 7)
+  const todayIso = schoolToday()
+  const [y, m, d] = todayIso.split('-').map(Number)
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  const startOfWeekIso = addIsoDays(todayIso, -dow)
+  const endOfWeekIso = addIsoDays(startOfWeekIso, 7)
 
   const thisWeek = classwork
-    .filter((c) => {
-      if (!c.dueDate) return false
-      const due = new Date(c.dueDate)
-      return due >= startOfWeek && due < endOfWeek
-    })
-    .sort((a, b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime())
+    .map((c) => ({ item: c, dueDay: schoolDayOf(c.dueDate) }))
+    .filter((x): x is { item: NonNullable<typeof classwork>[number]; dueDay: string } =>
+      x.dueDay != null && x.dueDay >= startOfWeekIso && x.dueDay < endOfWeekIso
+    )
+    .sort((a, b) => a.dueDay.localeCompare(b.dueDay))
 
   if (thisWeek.length === 0) {
     return { display: '0', subtitle: 'Quiet week ahead' }
   }
 
   const next = thisWeek[0]
-  const nextDate = new Date(next.dueDate!)
-  const dayName = nextDate.toLocaleDateString(undefined, { weekday: 'long' })
-  const titleSnippet = next.title?.split(' ').slice(0, 3).join(' ') ?? 'Next item'
+  const [ny, nm, nd] = next.dueDay.split('-').map(Number)
+  const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(ny, nm - 1, nd)))
+  const titleSnippet = next.item.title?.split(' ').slice(0, 3).join(' ') ?? 'Next item'
 
   return {
     display: String(thisWeek.length),
@@ -178,22 +179,24 @@ export function deriveBalanceInsight(
   formatCurrency: (n: number) => string = (n) => `$${n.toFixed(0)}`
 ): BalanceInsight {
   if (invoices.length === 0) {
-    return { display: '$0', subtitle: 'No invoices issued', state: 'current' }
+    return { display: formatCurrency(0), subtitle: 'No invoices issued', state: 'current' }
   }
 
-  const now = new Date()
+  const todayIso = schoolToday()
   let due = 0
   let hasOverdue = false
-  let nextDueDate: Date | null = null
+  let nextDueDay: string | null = null
 
   for (const inv of invoices) {
-    if (inv.status === 'issued' || inv.status === 'partially_paid') {
+    if (inv.status === 'issued' || inv.status === 'partially_paid' || inv.status === 'overdue') {
       const amount = inv.amountDue ?? inv.grandTotal ?? inv.totalAmount ?? 0
       due += amount
-      if (inv.dueDate) {
-        const d = new Date(inv.dueDate)
-        if (d < now) hasOverdue = true
-        if (!nextDueDate || d < nextDueDate) nextDueDate = d
+      const dueDay = schoolDayOf(inv.dueDate)
+      if (inv.status === 'overdue' || (dueDay != null && dueDay < todayIso)) {
+        hasOverdue = true
+      }
+      if (dueDay != null && (!nextDueDay || dueDay < nextDueDay)) {
+        nextDueDay = dueDay
       }
     }
   }
@@ -206,8 +209,8 @@ export function deriveBalanceInsight(
     return { display: formatCurrency(due), subtitle: 'Past due — please review', state: 'overdue' }
   }
 
-  if (nextDueDate) {
-    const dateLabel = nextDueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  if (nextDueDay) {
+    const dateLabel = formatSchoolDate(nextDueDay, 'monthDay')
     return { display: formatCurrency(due), subtitle: `Due by ${dateLabel}`, state: 'due' }
   }
 

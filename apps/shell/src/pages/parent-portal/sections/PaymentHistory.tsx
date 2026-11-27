@@ -6,6 +6,7 @@
  */
 
 import { useTranslation } from '@edforge/i18n'
+import { formatSchoolDate } from '@edforge/date-utils'
 import { ContentSection, DashedDivider } from '@edforge/ui'
 
 export interface PaymentHistoryEntry {
@@ -25,11 +26,7 @@ export interface PaymentHistoryProps {
 }
 
 function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  return formatSchoolDate(dateStr, 'medium')
 }
 
 export function PaymentHistory({

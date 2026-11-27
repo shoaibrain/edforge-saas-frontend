@@ -7,12 +7,14 @@
 
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection } from '@edforge/ui'
 
 export interface BillingCalloutProps {
   invoices?: Array<{
     status: string
     totalAmount?: number
+    grandTotal?: number
     amountDue?: number
     dueDate?: string
   }>
@@ -69,15 +71,16 @@ export function BillingCallout({
       return { state: 'current' as BillingState, totalDue: 0 }
     }
 
-    const now = new Date()
+    const todayIso = schoolToday()
     let due = 0
     let hasOverdue = false
 
     for (const inv of invoices) {
-      if (inv.status === 'issued' || inv.status === 'partially_paid') {
-        const amount = inv.amountDue ?? inv.totalAmount ?? 0
+      if (inv.status === 'issued' || inv.status === 'partially_paid' || inv.status === 'overdue') {
+        const amount = inv.amountDue ?? inv.grandTotal ?? inv.totalAmount ?? 0
         due += amount
-        if (inv.dueDate && new Date(inv.dueDate) < now) {
+        const dueDay = schoolDayOf(inv.dueDate)
+        if (inv.status === 'overdue' || (dueDay != null && dueDay < todayIso)) {
           hasOverdue = true
         }
       }

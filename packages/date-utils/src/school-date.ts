@@ -13,7 +13,13 @@
  * settings the shell broadcasts; every option can be passed explicitly.
  */
 
-import { getBsMonthNames, gregorianToBs } from '@aibrains/shared-types'
+import {
+  getBsMonthDays,
+  getBsMonthNames,
+  getBsYearDays,
+  MAX_BS_YEAR,
+  MIN_BS_YEAR,
+} from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { DAY_NAMES_EN, DAY_NAMES_NE } from './constants'
 
@@ -133,9 +139,36 @@ function weekdayName(day: string, ne: boolean): string {
   return (ne ? DAY_NAMES_NE : DAY_NAMES_EN)[utcMidnight(day).getUTCDay()]
 }
 
+const BS_AD_EPOCH_UTC_MS = Date.UTC(1943, 3, 14) // BS 2000-01-01 = AD 1943-04-14
+const MS_PER_DAY = 86_400_000
+
 function bsOf(day: string): { year: number; month: number; day: number } | null {
   try {
-    return gregorianToBs(day)
+    const [y, m, d] = day.split('-').map(Number)
+    if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null
+    let totalDays = Math.floor((Date.UTC(y, m - 1, d) - BS_AD_EPOCH_UTC_MS) / MS_PER_DAY)
+    if (totalDays < 0) return null
+
+    let bsYear = MIN_BS_YEAR
+    while (bsYear <= MAX_BS_YEAR) {
+      const yearDays = getBsYearDays(bsYear)
+      if (totalDays < yearDays) break
+      totalDays -= yearDays
+      bsYear += 1
+    }
+    if (bsYear > MAX_BS_YEAR) return null
+
+    let bsMonth = 1
+    for (let month = 1; month <= 12; month += 1) {
+      const monthDays = getBsMonthDays(bsYear, month)
+      if (totalDays < monthDays) {
+        bsMonth = month
+        break
+      }
+      totalDays -= monthDays
+    }
+
+    return { year: bsYear, month: bsMonth, day: totalDays + 1 }
   } catch {
     return null
   }

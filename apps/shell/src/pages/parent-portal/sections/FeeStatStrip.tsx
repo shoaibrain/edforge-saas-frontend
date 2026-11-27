@@ -6,6 +6,7 @@
 
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { StatStrip, type StatStripItem } from '@edforge/ui'
 import type { Invoice } from '@edforge/types'
 
@@ -13,6 +14,12 @@ export interface FeeStatStripProps {
   invoices?: Invoice[]
   loading?: boolean
   formatCurrency: (amount: number) => string
+}
+
+function daysBetweenIsoDays(fromIso: string, toIso: string): number {
+  const [fy, fm, fd] = fromIso.split('-').map(Number)
+  const [ty, tm, td] = toIso.split('-').map(Number)
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000)
 }
 
 export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStripProps) {
@@ -30,20 +37,19 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
     const total = invoices.length
     const paid = invoices.filter((i) => i.status === 'paid').length
     const outstanding = invoices.filter((i) =>
-      i.status === 'issued' || i.status === 'partially_paid'
+      i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue'
     )
 
-    // Next due: days until nearest unpaid invoice
+    // Next due: whole calendar days until nearest unpaid invoice (zero UTC shift)
     let nextDue = '—'
     if (outstanding.length > 0) {
-      const now = new Date()
-      const nearest = outstanding
-        .filter((i) => i.dueDate)
-        .sort((a, b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime())[0]
-      if (nearest?.dueDate) {
-        const diff = Math.ceil(
-          (new Date(nearest.dueDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-        )
+      const todayIso = schoolToday()
+      const nearestDay = outstanding
+        .map((i) => schoolDayOf(i.dueDate))
+        .filter((d): d is string => d != null)
+        .sort((a, b) => a.localeCompare(b))[0]
+      if (nearestDay) {
+        const diff = daysBetweenIsoDays(todayIso, nearestDay)
         nextDue = diff >= 0 ? t('fees.daysUntilDue', { count: diff }) : t('status.overdue')
       }
     }
