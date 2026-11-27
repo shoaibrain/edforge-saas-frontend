@@ -11,7 +11,7 @@
 
 export const HERO = {
   headingSerif1: 'Well-run',
-  headingMid: ' schools teach better.\nWe built Edforge around ',
+  headingMid: ' schools teach better.\nWe built EdForge around ',
   headingSerif2: 'that idea',
   headingTail: '.',
   lede: "One modern, secure platform for student records, school operations, finance, and analytics — so the people running schools can spend their energy on the people they're running them for.",
@@ -38,7 +38,7 @@ export const USE_CASE_DISTRICT = {
   headingLead: 'Lead from',
   headingSerif: 'what matters',
   headingTail: ",\nnot what's loudest.",
-  lede: "Effective school systems share three traits: a single source of truth, real-time visibility, and data that reaches the people making decisions. Edforge is built on all three — because operational clarity is how learning outcomes compound, year after year.",
+  lede: "Effective school systems share three traits: a single source of truth, real-time visibility, and data that reaches the people making decisions. EdForge is built on all three — because operational clarity is how learning outcomes compound, year after year.",
   mediaLength: '0:21',
   accent: 'var(--lp-primary)',
   features: [
@@ -79,7 +79,7 @@ export const USE_CASE_TEACHERS = {
   headingLead: 'Between a teacher and a family,\nonly the',
   headingSerif: 'student',
   headingTail: ' should be in the way.',
-  lede: "Teachers shouldn't need five tools to know their classrooms — and families shouldn't be strangers to the record. Edforge keeps sections, attendance, and every child's history in one place, with guardians attached to every student from day one.",
+  lede: "Teachers shouldn't need five tools to know their classrooms — and families shouldn't be strangers to the record. EdForge keeps sections, attendance, and every child's history in one place, with guardians attached to every student from day one.",
   mediaLength: '0:17',
   accent: 'var(--lp-teal)',
   features: [
@@ -119,7 +119,7 @@ export const USE_CASE_STUDENTS = {
   headingLead: 'Every student,',
   headingSerif: 'fully seen',
   headingTail: '.',
-  lede: "Behind every student is a record that tells their story — enrollment, attendance patterns, classes, and the people who care for them. Edforge keeps that story complete, current, and ready for the moment it's needed, from a parent meeting to a government report.",
+  lede: "Behind every student is a record that tells their story — enrollment, attendance patterns, classes, and the people who care for them. EdForge keeps that story complete, current, and ready for the moment it's needed, from a parent meeting to a government report.",
   mediaLength: '0:18',
   accent: 'var(--lp-blue)',
   features: [
@@ -158,11 +158,11 @@ export const PLATFORM_PILLARS = {
   headingLead: 'One data model.\nEvery decision',
   headingSerif: 'traceable to a student',
   headingTail: '.',
-  lede: "Edforge is built on the Ed-Fi data standard — the same open specification used across the world's most data-mature education systems. Every module shares one schema, which means every question you ask connects cleanly back to the student it's about.",
+  lede: "EdForge is built on the Ed-Fi data standard — the same open specification used across the world's most data-mature education systems. Every module shares one schema, which means every question you ask connects cleanly back to the student it's about.",
   cards: [
     {
       id: 'core',
-      title: 'Edforge Core',
+      title: 'EdForge Core',
       description:
         'Enrollment, attendance, guardians, and demographics. The foundational record of every student, built to open standards.',
       colSpan: 7,
@@ -238,7 +238,7 @@ export const SECURITY_STRIP = {
     },
   ],
   frameworksLabel: 'Built to the standards that matter',
-  frameworks: ['FERPA', 'COPPA', 'GDPR'],
+  frameworks: ['FERPA by design', 'COPPA ready', 'GDPR by design'],
   cta: 'Read our privacy promise',
   ctaHref: '/privacy',
 } as const
@@ -292,27 +292,27 @@ export const FAQ = {
   headingSerif: "We've got answers.",
   items: [
     {
-      q: 'What exactly is Edforge?',
+      q: 'What exactly is EdForge?',
       a: 'A modern school management platform that brings student records, academics (enrollment, attendance, exams), finance, and analytics into one system — with family communications on the roadmap. Designed for schools and school networks that want a single source of truth instead of a patchwork of disconnected tools.',
     },
     {
-      q: 'Who built Edforge? What stage is it at?',
-      a: "Edforge is an early-stage platform, designed and engineered by a small, focused team drawing on research from the World Bank's SABER framework, the EdTech Hub, the U.S. Department of Education, and the Ed-Fi standards community. We're building in the open, with a live pilot in Nepal leading the way.",
+      q: 'Who built EdForge? What stage is it at?',
+      a: "EdForge is an early-stage platform, designed and engineered by a small, focused team drawing on research from the World Bank's SABER framework, the EdTech Hub, the U.S. Department of Education, and the Ed-Fi standards community. We're building in the open, with a live pilot in Nepal leading the way.",
     },
     {
-      q: 'Is Edforge ready to replace what we have today?',
+      q: 'Is EdForge ready to replace what we have today?',
       a: "For the right schools, yes. We're live with our first pilot school and building alongside them — and we're looking for our next early partners. If you're curious whether that describes your school, we'd love a conversation.",
     },
     {
-      q: 'How does Edforge handle student data privacy?',
+      q: 'How does EdForge handle student data privacy?',
       a: 'Encrypted at rest and in transit. Role-based access with full audit logs. Built to FERPA, COPPA, and GDPR standards. We never sell, share, or train AI on student data.',
     },
     {
-      q: 'Does Edforge work with Google Workspace or Microsoft 365?',
-      a: 'Not yet. Single sign-on with Google Workspace and Microsoft 365, plus calendar and assignment sync, are on our near-term roadmap. Today Edforge runs as a standalone, secure platform.',
+      q: 'Does EdForge work with Google Workspace or Microsoft 365?',
+      a: 'Not yet. Single sign-on with Google Workspace and Microsoft 365, plus calendar and assignment sync, are on our near-term roadmap. Today EdForge runs as a standalone, secure platform.',
     },
     {
-      q: 'What languages does Edforge support?',
+      q: 'What languages does EdForge support?',
       a: 'The interface is available in English and Nepali today, with more languages planned.',
     },
   ],
@@ -322,7 +322,7 @@ export const FINAL_CTA = {
   headingLead: 'A platform this important should be',
   headingSerif: 'built with you',
   headingTail: ',\nnot sold to you.',
-  lede: "We're at the early stage — where the people who use Edforge also help decide what it becomes. If your school is ready for a modern system and an unusual partnership, we'd like to talk.",
+  lede: "We're at the early stage — where the people who use EdForge also help decide what it becomes. If your school is ready for a modern system and an unusual partnership, we'd like to talk.",
   cta: 'Start the conversation',
   ctaHref: 'mailto:shoaib@edforge.app',
   ctaMicro: 'No slide deck. No pressure. A 30-minute working session.',
@@ -331,13 +331,13 @@ export const FINAL_CTA = {
 export const FOOTER = {
   tagline:
     'The modern EMIS platform for schools. Built with educators and school operators.',
-  legalEntity: 'Edforge Technologies',
-  copyright: '\u00A9 2026 Edforge Technologies. All rights reserved.',
+  legalEntity: 'EdForge Technologies',
+  copyright: '\u00A9 2026 EdForge Technologies. All rights reserved.',
   columns: [
     {
       heading: 'Product',
       items: [
-        { label: 'Edforge Core', href: '#platform' },
+        { label: 'EdForge Core', href: '#platform' },
         { label: 'Academics', href: '#platform' },
         { label: 'Finance', href: '#platform' },
         { label: 'Analytics', href: '#platform' },

@@ -1,6 +1,6 @@
 import { UseCasePanel } from '../../components/UseCasePanel'
 import { USE_CASE_TEACHERS } from '../../landing.strings'
-import { resolveAssetUrl, LANDING_VIDEOS } from '../../config'
+import { resolveAssetUrl, LANDING_VIDEOS, LANDING_VIDEO_POSTERS } from '../../config'
 import { TeacherDashboard } from './TeacherDashboard'
 
 /**
@@ -24,6 +24,7 @@ export function UseCaseTeachersParents() {
       background="var(--lp-bg-warm)"
       features={USE_CASE_TEACHERS.features}
       videoSrc={resolveAssetUrl(LANDING_VIDEOS.teachers)}
+      videoPosterSrc={resolveAssetUrl(LANDING_VIDEO_POSTERS.teachers)}
       reverse
       dashboardFallback={<TeacherDashboard />}
       showMode="video"
