@@ -2,7 +2,7 @@
  * The month the Leave board shows, in the school's calendar: a Bikram Sambat
  * month on a BS school, a Gregorian month otherwise. Days are ISO dates.
  */
-import { bsToGregorian, getBsMonthDays, getBsMonthNames, gregorianToBs } from '@aibrains/shared-types'
+import { bsOf, getBsMonthDays, getBsMonthNames, schoolDayOf } from '@edforge/date-utils'
 import { addDays, daysBetween } from './leave'
 
 export type CalendarKind = 'bs' | 'ad'
@@ -30,17 +30,20 @@ function adMonth(day: string): SchoolMonth {
   return { kind: 'ad', year: y, month: m, from, to, days: daysBetween(from, to) }
 }
 
-export function schoolMonthOf(day: string, kind: CalendarKind): SchoolMonth {
+/** The school's calendar day of a value: a date-only string as is, a timestamp in the school's zone. */
+function dayKey(value: string): string {
+  return schoolDayOf(value) ?? value.slice(0, 10)
+}
+
+export function schoolMonthOf(value: string, kind: CalendarKind): SchoolMonth {
+  const day = dayKey(value)
   if (kind === 'ad') return adMonth(day)
-  try {
-    const bs = gregorianToBs(day)
-    const from = bsToGregorian(bs.year, bs.month, 1)
-    const to = addDays(from, getBsMonthDays(bs.year, bs.month) - 1)
-    return { kind, year: bs.year, month: bs.month, from, to, days: daysBetween(from, to) }
-  } catch {
-    // Outside the converter's range (BS 2000–2090): read it as a Gregorian month.
-    return adMonth(day)
-  }
+  const bs = bsOf(day)
+  // Outside the converter's range (BS 2000–2090): read it as a Gregorian month.
+  if (!bs) return adMonth(day)
+  const from = addDays(day, 1 - bs.day)
+  const to = addDays(from, getBsMonthDays(bs.year, bs.month) - 1)
+  return { kind, year: bs.year, month: bs.month, from, to, days: daysBetween(from, to) }
 }
 
 /** A day in the month `delta` months away. */
@@ -58,13 +61,8 @@ export function monthLabel(m: SchoolMonth, locale: 'en' | 'ne' = 'en'): string {
 }
 
 /** The day of the month in the school's calendar (1-based), for the strip's column heads. */
-export function dayNumber(day: string, kind: CalendarKind): number {
-  if (kind === 'bs') {
-    try {
-      return gregorianToBs(day).day
-    } catch {
-      /* fall through */
-    }
-  }
-  return Number(day.slice(8, 10))
+export function dayNumber(value: string, kind: CalendarKind): number {
+  const day = dayKey(value)
+  const bs = kind === 'bs' ? bsOf(day) : null
+  return bs ? bs.day : Number(day.slice(8, 10))
 }

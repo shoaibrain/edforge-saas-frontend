@@ -20,4 +20,23 @@ describe('school month', () => {
     expect(monthLabel(m)).toMatch(/^Mangsir \d{4}$/)
     expect(schoolMonthOf(shiftMonth(m, 1), 'bs').month).toBe(m.month === 12 ? 1 : m.month + 1)
   })
+
+  it('names the exact Bikram Sambat month, the same in every time zone', () => {
+    const mangsir = schoolMonthOf('2026-11-27', 'bs')
+    expect([mangsir.year, mangsir.month, mangsir.from, mangsir.to]).toEqual([2083, 8, '2026-11-16', '2026-12-15'])
+    expect(dayNumber('2026-11-24', 'bs')).toBe(9)
+    const baishakh = schoolMonthOf('2026-04-14', 'bs')
+    expect([baishakh.year, baishakh.month, baishakh.from]).toEqual([2083, 1, '2026-04-14'])
+    expect(monthLabel(baishakh, 'ne')).toBe('बैशाख 2083')
+  })
+
+  it('keys a UTC-midnight timestamp by its calendar day', () => {
+    expect(schoolMonthOf('2026-11-16T00:00:00.000Z', 'bs').from).toBe('2026-11-16')
+    expect(dayNumber('2026-11-16T00:00:00Z', 'bs')).toBe(1)
+  })
+
+  it('reads a day outside BS 2000–2090 as a Gregorian month', () => {
+    const m = schoolMonthOf('1900-02-10', 'bs')
+    expect([m.kind, m.from, m.to]).toEqual(['ad', '1900-02-01', '1900-02-28'])
+  })
 })
