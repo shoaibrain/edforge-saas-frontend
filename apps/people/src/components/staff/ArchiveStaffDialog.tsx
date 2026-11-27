@@ -97,7 +97,6 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
             ...(staff.accessStatus === 'active' ? [{ id: 'login', kind: 'take' as const, text: lastSeen ? t('archive.loginOffSeen', { when: lastSeen }) : t('archive.loginOff') }] : []),
             { id: 'lists', kind: 'take' as const, text: t('archive.leavesLists') },
             { id: 'stays', kind: 'keep' as const, text: t('archive.stays') },
-            { id: 'back', kind: 'keep' as const, text: t('archive.bringBack') },
           ]}
         />
       </PeopleDialog>

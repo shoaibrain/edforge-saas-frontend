@@ -955,8 +955,7 @@
     "loginOff": "Their login is turned off. Today they can still sign in.",
     "loginOffSeen": "Their login is turned off. Today they can still sign in, last seen {{when}}.",
     "leavesLists": "They leave every staff list and search.",
-    "stays": "Their history, marks and the payments they took stay in reports.",
-    "bringBack": "You can bring them back from Left › Archived."
+    "stays": "Their history, marks and the payments they took stay in reports."
   },
   "refusal": {
     "invalid": "That change isn't allowed from {{name}}'s current status. Allowed now: {{allowed}}.",
