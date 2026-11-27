@@ -492,6 +492,97 @@
         "gregorian": "Gregorian",
         "bikram_sambat": "Bikram Sambat (BS)"
       }
+    },
+    "page": {
+      "title": "Workspace",
+      "lead_one": "Money, dates and numbers for the {{count}} school in {{org}}. Schools can't change these on their own.",
+      "lead_other": "Money, dates and numbers for all {{count}} schools in {{org}}. Schools can't change these on their own.",
+      "leadUnknown": "Money, dates and numbers for every school in {{org}}. Schools can't change these on their own.",
+      "adminsOnly": "Only organization admins can open Workspace.",
+      "lockedTitle": "Currency, time zone, calendar and week are locked.",
+      "lockLine": "Locked for every school once a school year opens. Only EdForge support can change them.",
+      "heldBy": "Held by: {{list}}",
+      "unlockedTitle": "Check these before the first school year opens.",
+      "unlockedLine": "Currency, time zone, calendar and week lock for every school once a school year opens. After that, only EdForge support can change them.",
+      "regionalTitle": "Regional settings",
+      "regionalSub": "Every school uses these.",
+      "lockedSince": "Locked since the first school year opened",
+      "locksWhen": "Lock when the first school year opens",
+      "canChange": "You can change",
+      "immutable": "Set when the organization was created.",
+      "fields": {
+        "defaultCurrency": "Currency",
+        "defaultTimezone": "Time zone",
+        "defaultCalendarSystem": "Main calendar",
+        "defaultWeekStartsOn": "School week",
+        "defaultLocale": "Language",
+        "defaultDateFormat": "Date order",
+        "defaultTimeFormat": "Clock",
+        "enableDualDateDisplay": "Second calendar",
+        "defaultNumberFormat": "Number grouping"
+      },
+      "why": {
+        "currency": "Fees, receipts and reports",
+        "timezone": "Attendance, sign-ins and due dates",
+        "calendar": "School years, terms and exams",
+        "week": "Timetables and attendance days"
+      },
+      "currencies": {
+        "NPR": "Nepalese rupee (NPR)",
+        "INR": "Indian rupee (INR)",
+        "USD": "US dollar (USD)",
+        "EUR": "Euro (EUR)",
+        "GBP": "British pound (GBP)"
+      },
+      "calendars": {
+        "bikram_sambat": "Bikram Sambat",
+        "gregorian": "Gregorian (AD)"
+      },
+      "weeks": {
+        "sunday": "Starts Sunday",
+        "monday": "Starts Monday"
+      },
+      "startsWith": "Everyone starts with this and can pick their own.",
+      "secondCalendarSub": "Show the AD date beside Bikram Sambat dates",
+      "dual": {
+        "on": "BS and AD",
+        "off": "BS only"
+      },
+      "groupingSub": "How large amounts are split",
+      "identitySub": "Set when the organization joined EdForge",
+      "governingBody": "Governing body",
+      "bodies": {
+        "PABSON": "Private & Boarding Schools, Nepal",
+        "GENERIC": "None set"
+      },
+      "country": "Country",
+      "countries": {
+        "NPL": "Nepal",
+        "NP": "Nepal",
+        "USA": "United States",
+        "US": "United States",
+        "IND": "India",
+        "IN": "India"
+      },
+      "since": "On EdForge since",
+      "nameFixed": "The organization's name is set by EdForge support.",
+      "orgFallback": "Your organization",
+      "seeIt": "See it",
+      "seeItSub": "How a fee receipt reads with these settings",
+      "changes_one": "{{count}} change for all {{schools}} schools.",
+      "changes_other": "{{count}} changes for all {{schools}} schools.",
+      "changesUnknown_one": "{{count}} change for every school.",
+      "changesUnknown_other": "{{count}} changes for every school.",
+      "saveAll_one": "Save for the {{count}} school",
+      "saveAll_other": "Save for all {{count}} schools",
+      "saveAllUnknown": "Save for every school",
+      "saved": "Saved for every school.",
+      "lockToast": "{{field}}: {{reason}}",
+      "lockReason": {
+        "locked_during_active_year": "locked once a school year opens. Only EdForge support can change it.",
+        "immutable": "set when the organization was created and can't change.",
+        "always_editable": "couldn't be saved. Try again."
+      }
     }
   },
   "common": {
