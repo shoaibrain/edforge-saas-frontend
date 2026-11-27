@@ -1592,5 +1592,43 @@
       "whyPh": "Phoned in with a fever",
       "note": "Recorded by the office"
     }
+  },
+  "attendance": {
+    "title": "Attendance",
+    "band": "Staff attendance",
+    "leadsOnly": "Staff attendance is kept by the school's admins, principal and vice principal.",
+    "off": {
+      "title": "Staff attendance is off",
+      "body": "Mark each morning who is in: present, late, half day, absent or on leave. A school admin turns it on for this school.",
+      "turnOn": "Turn it on in the school's settings",
+      "askAdmin": "Ask a school admin to turn it on."
+    },
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "strip": "Days of the month, marked or not",
+    "dayOff": "{{date}}: school closed",
+    "dayMarked": "{{date}}: marked",
+    "dayNotMarked": "{{date}}: not marked",
+    "status": {
+      "present": "Present",
+      "late": "Late",
+      "half_day": "Half day",
+      "absent": "Absent",
+      "on_leave": "On leave"
+    },
+    "closed": "The school is closed on this day. Mark it only if staff came in.",
+    "markedBy": "Marked by {{name}}, {{when}}",
+    "notMarked": "Not marked yet. Check the proposed day and save it.",
+    "allPresent": "Mark everyone else present",
+    "register": "Staff register",
+    "for": "{{name}}'s attendance",
+    "checkIn": "{{name}}'s arrival time",
+    "fromLeave": "From approved leave",
+    "savedTag": "Saved",
+    "notSavedTag": "Not saved",
+    "unsaved": "Changes not saved yet",
+    "save": "Save {{date}}",
+    "saved": "Attendance saved for {{date}}"
   }
 }

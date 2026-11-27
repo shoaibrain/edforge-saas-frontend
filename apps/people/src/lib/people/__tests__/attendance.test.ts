@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { buildRegister, buildRoster, registerCounts, toEntries } from '..'
+
+const DATE = '2026-11-27'
+const s = (id: string, over: Partial<StaffResponseDto> = {}) =>
+  ({ staffId: id, staffUniqueId: id, firstName: id, lastSurname: 'Rai', email: `${id}@x.np`, role: 'teacher', employmentType: 'full_time', employmentStatus: 'active', hireDate: '2020-01-01', primarySchoolId: 'sch', accessStatus: 'active', ...over }) as StaffResponseDto
+const l = (staffId: string, over: Partial<LeaveRequestResponseDto> = {}) =>
+  ({ leaveId: staffId, staffId, staffName: staffId, leaveType: 'sick', startDate: DATE, endDate: DATE, durationType: 'full_day', totalDays: 1, status: 'approved', ...over }) as LeaveRequestResponseDto
+
+const leaves = [l('anita'), l('pooja', { durationType: 'half_day_pm' }), l('ram', { status: 'pending' })]
+const rows = buildRoster({
+  staff: [s('anita'), s('pooja'), s('ram'), s('kamala', { employmentStatus: 'suspended' }), s('bibhuti', { employmentStatus: 'terminated' }), s('sabina', { hireDate: '2026-12-16' }), s('dipak')],
+  schoolId: 'sch',
+  leaves,
+  today: DATE,
+})
+
+describe('staff attendance register', () => {
+  it('proposes on leave from approved leave, half day from a half-day leave, present otherwise; leaves out suspended, left and not yet started', () => {
+    const lines = buildRegister(rows, leaves, undefined, DATE)
+    expect(lines.map((x) => [x.row.id, x.status, x.saved])).toEqual([
+      ['anita', 'on_leave', false],
+      ['dipak', 'present', false],
+      ['pooja', 'half_day', false],
+      ['ram', 'present', false],
+    ])
+  })
+
+  it('keeps what was saved over the proposal and counts it', () => {
+    const day = { schoolId: 'sch', date: DATE, entries: [{ staffId: 'dipak', status: 'late' as const, checkIn: '10:20' }], markedBy: 'u', markedAt: 'x', version: 1 }
+    const lines = buildRegister(rows, leaves, day, DATE)
+    expect(lines.find((x) => x.row.id === 'dipak')).toMatchObject({ status: 'late', checkIn: '10:20', saved: true })
+    expect(registerCounts(lines)).toEqual({ present: 1, late: 1, half_day: 1, absent: 0, on_leave: 1 })
+  })
+
+  it('sends a time only for present and late', () => {
+    const lines = buildRegister(rows, leaves, undefined, DATE).map((x) => ({ ...x, checkIn: '09:55' }))
+    expect(toEntries(lines)).toEqual([
+      { staffId: 'anita', status: 'on_leave' },
+      { staffId: 'dipak', status: 'present', checkIn: '09:55' },
+      { staffId: 'pooja', status: 'half_day' },
+      { staffId: 'ram', status: 'present', checkIn: '09:55' },
+    ])
+  })
+})

@@ -17,7 +17,8 @@ import { Overview } from './routes/overview'
 import StaffPage from './routes/staff'
 import StaffDetailPage from './routes/staff/detail'
 import StaffNewPage from './routes/staff/new'
-import { validateLeaveSearch, validateProfileSearch, validateStaffSearch } from './lib/people'
+import { validateAttendanceSearch, validateLeaveSearch, validateProfileSearch, validateStaffSearch } from './lib/people'
+import AttendancePage from './routes/attendance'
 import LeavePage from './routes/leave'
 
 // ============================================================================
@@ -70,12 +71,21 @@ const leaveRoute = createRoute({
     validateSearch: validateLeaveSearch,
 })
 
+// Staff attendance (only while the school has it on)
+const attendanceRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/attendance',
+    component: AttendancePage,
+    validateSearch: validateAttendanceSearch,
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
     staffNewRoute,
     staffDetailRoute,
     leaveRoute,
+    attendanceRoute,
 ])
 
 export const router = createRouter({
