@@ -103,17 +103,17 @@ export function Overview() {
   const needText = (need: Need): { title: string; sub: string } => {
     const people = rows.filter((r) => hasFlag(r, need.kind as StaffFlag))
     const one = people[0]
-    const names = need.names.join(', ') + (need.count > need.names.length ? t('peopleOverview.needs.more', { count: need.count - need.names.length }) : '')
+    const names = need.names.join(', ') + (need.count > need.names.length ? t('peopleOverview.needs.more', { count: need.count - need.names.length, n: n(need.count - need.names.length) }) : '')
     const title = t(`peopleOverview.needs.t.${need.kind}`, { count: need.count, n: n(need.count), name: need.kind === 'requests' ? '' : one?.name })
     switch (need.kind) {
       case 'requests': {
         const oldest = leaves.filter((l) => isWaiting(l.status)).map((l) => l.createdAt).sort()[0]
-        return { title, sub: oldest ? t('peopleOverview.needs.s.requests', { names, when: daysAgo(t, oldest, today) }) : names }
+        return { title, sub: oldest ? t('peopleOverview.needs.s.requests', { names, when: daysAgo(t, oldest, today, i18n.language) }) : names }
       }
       case 'leftlogin': {
         if (need.count > 1 || !one || one.today.kind !== 'left') return { title, sub: names }
         const parts = [one.today.on ? t('peopleOverview.needs.s.leftOn', { status: t(`today.left.${one.today.status}`), date: format(one.today.on, 'monthDay') }) : '']
-        if (one.account?.lastLoginAt) parts.push(t('peopleOverview.needs.s.lastIn', { when: daysAgo(t, one.account.lastLoginAt, today) }))
+        if (one.account?.lastLoginAt) parts.push(t('peopleOverview.needs.s.lastIn', { when: daysAgo(t, one.account.lastLoginAt, today, i18n.language) }))
         return { title, sub: parts.filter(Boolean).join(' · ') }
       }
       case 'noroom':
@@ -121,7 +121,7 @@ export function Overview() {
       case 'invited': {
         const expired = people.filter((r) => r.account?.lastInvitedAt && Date.parse(today) - Date.parse(r.account.lastInvitedAt.slice(0, 10)) > INVITE_DAYS * 86_400_000).length
         if (expired) return { title, sub: t('peopleOverview.needs.s.expired', { count: expired, n: n(expired) }) }
-        if (need.count === 1) return { title, sub: one?.account?.lastInvitedAt ? t('staffLook.invitedAgo', { when: daysAgo(t, one.account.lastInvitedAt, today) }) : '' }
+        if (need.count === 1) return { title, sub: one?.account?.lastInvitedAt ? t('staffLook.invitedAgo', { when: daysAgo(t, one.account.lastInvitedAt, today, i18n.language) }) : '' }
         return { title, sub: names }
       }
       case 'nologin': {

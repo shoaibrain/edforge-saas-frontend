@@ -37,7 +37,7 @@ export interface ArchiveStaffDialogProps {
 }
 
 export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, onEndEmployment }: ArchiveStaffDialogProps) {
-  const { t } = useTranslation('people')
+  const { t, i18n } = useTranslation('people')
   const { format, today } = useSchoolDate()
   const { schoolMap } = useSchools()
   const archive = useArchiveStaff()
@@ -75,7 +75,7 @@ export function ArchiveStaffDialog({ staff, lastLoginAt, onClose, onArchived, on
   }
 
   if (!employed) {
-    const lastSeen = lastLoginAt ? daysAgo(t, lastLoginAt, today) : undefined
+    const lastSeen = lastLoginAt ? daysAgo(t, lastLoginAt, today, i18n.language) : undefined
     return (
       <PeopleDialog
         onClose={close}

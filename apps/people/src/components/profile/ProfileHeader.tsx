@@ -55,7 +55,7 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
     const done = !!row.readiness[k]
     if (k === 'job') return done ? (schoolName ? t('profile.card.job.done', { job, school: schoolName }) : t('profile.fact.job.done')) : t('profile.card.job.missing')
     if (k === 'login') {
-      if (row.login === 'invited') return row.account?.lastInvitedAt ? t('profile.card.login.invited', { when: daysAgo(t, row.account.lastInvitedAt, today) }) : t('profile.card.login.invitedNoDate')
+      if (row.login === 'invited') return row.account?.lastInvitedAt ? t('profile.card.login.invited', { when: daysAgo(t, row.account.lastInvitedAt, today, i18n.language) }) : t('profile.card.login.invitedNoDate')
       return t(`profile.card.login.${row.login === 'unknown' ? 'none' : row.login}`)
     }
     if (k === 'classrooms') {
@@ -108,7 +108,7 @@ export function ProfileHeader({ row, schoolName, today, onFact, onLoginAction, o
         </div>
       </div>
       {facts.length > 0 && (
-        <ol className={cn('grid grid-cols-1 gap-2 sm:grid-cols-2', facts.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3')} aria-label={t('profile.readiness', { ready: row.ready, of: row.readyOf })}>
+        <ol className={cn('grid grid-cols-1 gap-2 sm:grid-cols-2', facts.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3')} aria-label={t('profile.readiness', { ready: n(row.ready), of: n(row.readyOf) })}>
           {facts.map((k) => {
             const done = !!row.readiness[k]
             const loginAct = k === 'login' && onLoginAction && (row.login === 'invited' || row.login === 'none')

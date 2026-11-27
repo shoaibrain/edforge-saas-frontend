@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { Avatar, cn } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
-import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
+import { localDigits, useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import type { LeaveHue, Login, PersonRow, Readiness, Today } from '../../lib/people'
 import { SOFT, type Hue } from './tones'
@@ -47,11 +47,12 @@ const READY_ORDER: Array<keyof Readiness> = ['record', 'job', 'login', 'classroo
 
 /** Done = filled teal; missing = hollow gold-ink ring; the count is always printed beside them. */
 export function ReadyDots({ row }: { row: Pick<PersonRow, 'readiness' | 'ready' | 'readyOf'> }) {
-  const { t } = useTranslation('people')
+  const { t, i18n } = useTranslation('people')
+  const n = (v: number) => localDigits(v, i18n.language)
   const facts = READY_ORDER.filter((k) => row.readiness[k] !== null)
   const label = t('ready.label', {
-    ready: row.ready,
-    of: row.readyOf,
+    ready: n(row.ready),
+    of: n(row.readyOf),
     missing: facts.filter((k) => !row.readiness[k]).map((k) => t(`ready.fact.${k}`)).join(', ') || t('ready.none'),
   })
   return (
@@ -68,7 +69,7 @@ export function ReadyDots({ row }: { row: Pick<PersonRow, 'readiness' | 'ready' 
         ))}
       </span>
       <b className="text-xs font-semibold tabular-nums text-[rgb(var(--text-secondary))]" aria-hidden="true">
-        {t('ready.count', { ready: row.ready, of: row.readyOf })}
+        {t('ready.count', { ready: n(row.ready), of: n(row.readyOf) })}
       </b>
     </span>
   )

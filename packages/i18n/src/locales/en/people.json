@@ -1705,8 +1705,8 @@
     "needs": {
       "title": "Needs you",
       "none": "Nothing needs you today.",
-      "more_one": " and {{count}} more",
-      "more_other": " and {{count}} more",
+      "more_one": " and {{n}} more",
+      "more_other": " and {{n}} more",
       "leftlogin_one": "Left but can still sign in",
       "leftlogin_other": "Left but can still sign in",
       "requests_one": "Leave request waiting",
@@ -2061,7 +2061,7 @@
   },
   "time": {
     "today": "today",
-    "daysAgo_one": "{{count}} day ago",
-    "daysAgo_other": "{{count}} days ago"
+    "daysAgo_one": "{{n}} day ago",
+    "daysAgo_other": "{{n}} days ago"
   }
 }

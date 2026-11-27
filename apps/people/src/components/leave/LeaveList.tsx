@@ -164,7 +164,7 @@ export function LeaveList({ rows, selectedId, onOpen, onApprove, onReview, onTur
                       ) : (
                         <span className="text-[rgb(var(--text-secondary))]">{t(`leaveBoard.state.${r.state}`)}</span>
                       )}
-                      {r.state === 'wait' && l.createdAt && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('leaveBoard.table.asked', { when: daysAgo(t, l.createdAt, today) })}</span>}
+                      {r.state === 'wait' && l.createdAt && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('leaveBoard.table.asked', { when: daysAgo(t, l.createdAt, today, i18n.language) })}</span>}
                     </span>
                   </td>
                 </tr>

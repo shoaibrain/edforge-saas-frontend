@@ -1705,8 +1705,8 @@
     "needs": {
       "title": "तपाईंलाई चाहिने",
       "none": "आज केही गर्नुपर्ने छैन।",
-      "more_one": " र अरू {{count}}",
-      "more_other": " र अरू {{count}}",
+      "more_one": " र अरू {{n}}",
+      "more_other": " र अरू {{n}}",
       "leftlogin_one": "छाडेको तर अझै लगइन गर्न सक्ने",
       "leftlogin_other": "छाडेका तर अझै लगइन गर्न सक्ने",
       "requests_one": "जवाफ पर्खिरहेको बिदा अनुरोध",
@@ -1812,7 +1812,7 @@
     "latest": {
       "title": "पछिल्लो",
       "none": "अहिलेसम्म कुनै परिवर्तन छैन।",
-      "someone": "कसैको",
+      "someone": "कसै",
       "system": "EdForge",
       "anAdmin": "एक प्रशासक",
       "event": {
@@ -2061,7 +2061,7 @@
   },
   "time": {
     "today": "आज",
-    "daysAgo_one": "{{count}} दिन अघि",
-    "daysAgo_other": "{{count}} दिन अघि"
+    "daysAgo_one": "{{n}} दिन अघि",
+    "daysAgo_other": "{{n}} दिन अघि"
   }
 }

@@ -91,7 +91,7 @@ export function LeaveQuickLook({ row, others, canDecide, busy, onClose, returnFo
             <span className="flex flex-wrap items-center gap-1.5">
               <Chip hue={leaveHue(l.leaveType)}>{isHalfDay(l.durationType) ? t('today.halfDay', { what: type(l.leaveType) }) : type(l.leaveType)}</Chip>
               {row.state === 'wait' ? (
-                <Chip hue="muted" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{l.createdAt ? t('leaveBoard.look.waitingAsked', { when: daysAgo(t, l.createdAt, today) }) : t('leaveBoard.state.wait')}</Chip>
+                <Chip hue="muted" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{l.createdAt ? t('leaveBoard.look.waitingAsked', { when: daysAgo(t, l.createdAt, today, i18n.language) }) : t('leaveBoard.state.wait')}</Chip>
               ) : (
                 <Chip hue="muted" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`leaveBoard.state.${row.state}`)}</Chip>
               )}

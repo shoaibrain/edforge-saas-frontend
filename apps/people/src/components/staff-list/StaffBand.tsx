@@ -63,7 +63,7 @@ export function StaffBand({ counts, loading, flag, onFlag, dateLabel, actions, o
       <PulseSection tone="orange" label={t('staffList.band.todo')} caption={loading || FLAGS.some((f) => counts.flags[f] > 0) ? t('staffList.band.pickOne') : t('staffList.band.allClear')}>
         <span className="flex flex-wrap gap-2" role="group" aria-label={t('staffList.band.todo')}>
           {FLAGS.filter((f) => counts.flags[f] > 0 || flag === f).map((f) => (
-            <Flag key={f} tone={FLAG_TONE[f]} count={counts.flags[f]} label={t(`flags.${f}`, { count: counts.flags[f] })} pressed={flag === f} onClick={() => onFlag(f)} />
+            <Flag key={f} tone={FLAG_TONE[f]} count={n(counts.flags[f])} label={t(`flags.${f}`, { count: counts.flags[f] })} pressed={flag === f} onClick={() => onFlag(f)} />
           ))}
         </span>
       </PulseSection>

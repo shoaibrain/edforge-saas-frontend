@@ -214,7 +214,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                 <KeyRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {row.login === 'invited' ? (
-                    <><b className="font-semibold">{row.account?.lastInvitedAt ? t('profile.loginCard.invited', { when: daysAgo(t, row.account.lastInvitedAt, today) }) : t('profile.loginCard.invitedNoDate')}</b> {t('profile.loginCard.invitedMore')}</>
+                    <><b className="font-semibold">{row.account?.lastInvitedAt ? t('profile.loginCard.invited', { when: daysAgo(t, row.account.lastInvitedAt, today, i18n.language) }) : t('profile.loginCard.invitedNoDate')}</b> {t('profile.loginCard.invitedMore')}</>
                   ) : row.login === 'disabled' ? (
                     <b className="font-semibold">{t('profile.loginCard.disabled')}</b>
                   ) : (
@@ -226,7 +226,7 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
             <dl>
               {row.login === 'active' && (
                 <Line label={t('ready.fact.login')}>
-                  {row.account?.lastLoginAt ? t('profile.loginCard.active', { when: daysAgo(t, row.account.lastLoginAt, today) }) : t('profile.loginCard.activeNoDate')}
+                  {row.account?.lastLoginAt ? t('profile.loginCard.active', { when: daysAgo(t, row.account.lastLoginAt, today, i18n.language) }) : t('profile.loginCard.activeNoDate')}
                   {row.account?.mfaEnabled !== undefined && <Quiet>{row.account.mfaEnabled ? t('profile.loginCard.twoStepOn') : t('profile.loginCard.twoStepOff')}</Quiet>}
                 </Line>
               )}

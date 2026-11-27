@@ -112,7 +112,7 @@ export function StackBar({ parts, label }: { parts: readonly StackPart[]; label:
 }
 
 /** A colour-coded filter: a count and a word, pressed while it filters what is below. */
-export function Flag({ tone, count, label, pressed, onClick, href }: { tone: PulseTone; count: number; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
+export function Flag({ tone, count, label, pressed, onClick, href }: { tone: PulseTone; /** Already in the reader's digits when a string. */ count: number | string; label: string; pressed?: boolean; onClick?: () => void; href?: string }) {
   const cls = cn(
     'inline-flex h-9 items-center gap-2 rounded-lg border border-transparent px-3 text-sm font-semibold',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',

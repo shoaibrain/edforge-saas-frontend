@@ -58,7 +58,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
     const invited = action === 'resendLogin' && row.account?.lastInvitedAt
     todos.push({
       id: action,
-      text: invited ? t('staffLook.invitedAgo', { when: daysAgo(t, row.account?.lastInvitedAt, today) }) : t(`staffLook.todo.${action}`, { name: row.staff.firstName }),
+      text: invited ? t('staffLook.invitedAgo', { when: daysAgo(t, row.account?.lastInvitedAt, today, i18n.language) }) : t(`staffLook.todo.${action}`, { name: row.staff.firstName }),
       act: <button type="button" className={tonal(ACTION_HUE[action])} onClick={() => onAction(action)}>{t(`staffLook.do.${action}`)}</button>,
     })
   }
@@ -127,7 +127,7 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
       </div>
 
       {row.readyOf > 0 && (
-        <ul className={cn('grid gap-1.5', facts.length === 4 ? 'grid-cols-4' : 'grid-cols-3')} aria-label={t('staffLook.setUpCount', { ready: row.ready, of: row.readyOf })}>
+        <ul className={cn('grid gap-1.5', facts.length === 4 ? 'grid-cols-4' : 'grid-cols-3')} aria-label={t('staffLook.setUpCount', { ready: n(row.ready), of: n(row.readyOf) })}>
           {facts.map((k) => {
             const done = row.readiness[k]
             return (

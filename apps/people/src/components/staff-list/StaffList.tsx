@@ -49,12 +49,12 @@ function Classrooms({ row }: { row: PersonRow }) {
 }
 
 function Login({ row, today }: { row: PersonRow; today: string }) {
-  const { t } = useTranslation('people')
+  const { t, i18n } = useTranslation('people')
   const sub =
     row.login === 'invited'
-      ? daysAgo(t, row.account?.lastInvitedAt, today)
+      ? daysAgo(t, row.account?.lastInvitedAt, today, i18n.language)
       : row.flag === 'leftlogin' && row.account?.lastLoginAt
-        ? t('staffList.row.lastSeen', { when: daysAgo(t, row.account.lastLoginAt, today) })
+        ? t('staffList.row.lastSeen', { when: daysAgo(t, row.account.lastLoginAt, today, i18n.language) })
         : undefined
   return (
     <span className="flex flex-col items-start gap-0.5">

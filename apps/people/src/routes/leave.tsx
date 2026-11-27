@@ -236,8 +236,8 @@ export default function LeavePage() {
         </PulseSection>
         <PulseSection tone="orange" label={t('leaveBoard.toAnswerT')} value={leaveQuery.isError ? '—' : undefined} caption={leaveQuery.isError ? t('staffList.leaveUnknown') : board.waiting || board.backSoon ? t('leaveBoard.pickOne') : t('leaveBoard.allAnswered')}>
           {!leaveQuery.isError && <span className="flex flex-wrap gap-2" role="group" aria-label={t('leaveBoard.toAnswerT')}>
-            {(board.waiting > 0 || chip === 'wait') && <Flag tone="orange" count={board.waiting} label={t('leaveBoard.flag.wait')} pressed={!searching && chip === 'wait'} onClick={() => set({ f: undefined, q: undefined, sel: undefined, day: undefined })} />}
-            {(board.backSoon > 0 || chip === 'back') && <Flag tone="teal" count={board.backSoon} label={t('leaveBoard.flag.back')} pressed={!searching && chip === 'back'} onClick={() => set({ f: chip === 'back' ? undefined : 'back', q: undefined, sel: undefined, day: undefined })} />}
+            {(board.waiting > 0 || chip === 'wait') && <Flag tone="orange" count={n(board.waiting)} label={t('leaveBoard.flag.wait')} pressed={!searching && chip === 'wait'} onClick={() => set({ f: undefined, q: undefined, sel: undefined, day: undefined })} />}
+            {(board.backSoon > 0 || chip === 'back') && <Flag tone="teal" count={n(board.backSoon)} label={t('leaveBoard.flag.back')} pressed={!searching && chip === 'back'} onClick={() => set({ f: chip === 'back' ? undefined : 'back', q: undefined, sel: undefined, day: undefined })} />}
           </span>}
         </PulseSection>
       </PulseBand>
