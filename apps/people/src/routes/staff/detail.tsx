@@ -76,6 +76,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { PROFILE_TABS, buildRoster, isWaiting, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
 import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
+import { TabErrorBoundary } from '../../components/profile/TabErrorBoundary'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 
 // ============================================================================
@@ -1143,6 +1144,8 @@ export default function StaffDetailPage() {
 
     // S4.6 — "Terminate all sessions" is TenantAdmin-only (delete:staff), as on the server.
     const queryClient = useQueryClient()
+    /** Tab error boundary retry: refetch this person's staff reads, then remount the tab. */
+    const retryTab = () => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'staff' && q.queryKey.includes(staffId) })
     const canTerminateSessions = usePermission('delete', 'staff')
     const [isTerminateModalOpen, setIsTerminateModalOpen] = useState(false)
     const terminateSessionsMutation = useMutation({
@@ -1232,6 +1235,7 @@ export default function StaffDetailPage() {
             <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
 
             <div role="tabpanel" aria-label={t(`profile.tabs.${tab}`)}>
+                <TabErrorBoundary key={tab} onRetry={retryTab}>
                 {tab === 'overview' && (
                     <ProfileSummary
                         row={row}
@@ -1286,6 +1290,7 @@ export default function StaffDetailPage() {
                         </section>
                     ))}
                 {tab === 'history' && <EmploymentHistory staff={staff} />}
+                </TabErrorBoundary>
             </div>
 
             <Modal

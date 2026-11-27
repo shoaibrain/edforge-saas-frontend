@@ -89,13 +89,43 @@ function getExpirationLabel(credential: CredentialResponseDto, t: ReturnType<typ
   return t('credentials.expiresOn', { date: formatDate(credential.expirationDate) })
 }
 
-function formatCredentialType(type: string): string {
-  return type.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+/**
+ * `snake_case` → `Title Case`. Null-safe: partial rows written outside the
+ * app (a QA script left some) can omit any field, and one bad row must not
+ * take the whole Records tab down.
+ */
+function humanize(key: string | null | undefined): string {
+  if (typeof key !== 'string' || key === '') return ''
+  return key.split('_').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 
-function formatFieldDescriptor(field: string): string {
-  return field.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+type T = ReturnType<typeof useTranslation>['t']
+
+/** Credential type label; a missing type reads as "Other". */
+function formatCredentialType(type: string | null | undefined, t: T): string {
+  if (typeof type !== 'string' || type === '') return t('credentials.types.other')
+  return t(`credentials.types.${type}`, { defaultValue: humanize(type) })
 }
+
+/** Field / grade descriptor label; a missing one reads as nothing. */
+function formatFieldDescriptor(field: string | null | undefined): string {
+  return humanize(field)
+}
+
+/** Display name: the credential's name, else its type, else "Credential". */
+function credentialDisplayName(credential: Partial<CredentialResponseDto>, t: T): string {
+  const name = typeof credential.name === 'string' ? credential.name.trim() : ''
+  if (name) return name
+  if (credential.credentialTypeDescriptor) return formatCredentialType(credential.credentialTypeDescriptor, t)
+  return t('credentials.fallbackName')
+}
+
+function typeColor(type: string | null | undefined): string {
+  return (type && CREDENTIAL_TYPE_COLORS[type]) || CREDENTIAL_TYPE_COLORS.other
+}
+
+const asList = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v !== '') : []
 
 // ============================================================================
 // COMPONENT
@@ -185,51 +215,60 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
           </div>
         ) : (
           <div className="grid gap-4">
-            {credentials.map((credential) => (
+            {credentials.map((credential, index) => {
+              const status: string = (credential.verificationStatus as string | undefined) || 'pending'
+              const grades = asList(credential.gradeLevels)
+              return (
               <motion.div
-                key={credential.credentialId}
+                key={credential.credentialId ?? `credential-${index}`}
                 variants={fadeInUp}
                 className="p-5 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] hover:border-[rgb(var(--border-focus))] transition-all group"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-4 min-w-0">
                     {/* Type Icon */}
-                    <div className={`p-3 rounded-xl flex-shrink-0 ${CREDENTIAL_TYPE_COLORS[credential.credentialTypeDescriptor] || CREDENTIAL_TYPE_COLORS.other}`}>
+                    <div className={`p-3 rounded-xl flex-shrink-0 ${typeColor(credential.credentialTypeDescriptor)}`}>
                       <Award className="w-6 h-6" />
                     </div>
 
                     <div className="min-w-0">
                       {/* Name & ID */}
                       <h4 className="font-semibold text-[rgb(var(--text-primary))] truncate">
-                        {credential.name}
+                        {credentialDisplayName(credential, t)}
                       </h4>
-                      <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5 font-mono">
-                        {credential.credentialIdentifier}
-                      </p>
+                      {credential.credentialIdentifier && (
+                        <p className="text-xs text-[rgb(var(--text-tertiary))] mt-0.5 font-mono">
+                          {credential.credentialIdentifier}
+                        </p>
+                      )}
 
                       {/* Badges */}
                       <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${CREDENTIAL_TYPE_COLORS[credential.credentialTypeDescriptor] || CREDENTIAL_TYPE_COLORS.other}`}>
-                          {formatCredentialType(credential.credentialTypeDescriptor)}
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${typeColor(credential.credentialTypeDescriptor)}`}>
+                          {formatCredentialType(credential.credentialTypeDescriptor, t)}
                         </span>
                         {credential.credentialFieldDescriptor && (
                           <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
                             {formatFieldDescriptor(credential.credentialFieldDescriptor)}
                           </span>
                         )}
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${VERIFICATION_STATUS_COLORS[credential.verificationStatus] || VERIFICATION_STATUS_COLORS.pending}`}>
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${VERIFICATION_STATUS_COLORS[status] || VERIFICATION_STATUS_COLORS.pending}`}>
                           <ShieldCheck className="w-3 h-3" />
-                          {credential.verificationStatus.charAt(0).toUpperCase() + credential.verificationStatus.slice(1)}
+                          {humanize(status)}
                         </span>
                       </div>
 
                       {/* Details */}
-                      <div className="flex items-center gap-4 mt-2 text-xs text-[rgb(var(--text-tertiary))]">
-                        <span className="flex items-center gap-1">
-                          <FileText className="w-3 h-3" />
-                          {credential.issuingOrganization}
-                        </span>
-                        <span>{t('credentials.issued', { date: formatDate(credential.issuanceDate) })}</span>
+                      <div className="flex items-center gap-4 mt-2 text-xs text-[rgb(var(--text-tertiary))] flex-wrap">
+                        {credential.issuingOrganization && (
+                          <span className="flex items-center gap-1">
+                            <FileText className="w-3 h-3" />
+                            {credential.issuingOrganization}
+                          </span>
+                        )}
+                        {credential.issuanceDate && (
+                          <span>{t('credentials.issued', { date: formatDate(credential.issuanceDate) })}</span>
+                        )}
                         {credential.expirationDate && (
                           <span className={`flex items-center gap-1 ${getExpirationColor(credential)}`}>
                             {credential.isExpired ? (
@@ -254,10 +293,10 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
                       </div>
 
                       {/* Grade Levels */}
-                      {credential.gradeLevels && credential.gradeLevels.length > 0 && (
+                      {grades.length > 0 && (
                         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                           <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('credentials.grades')}</span>
-                          {credential.gradeLevels.map((grade) => (
+                          {grades.map((grade) => (
                             <span
                               key={grade}
                               className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]"
@@ -279,6 +318,7 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
+                    {credential.credentialId && (
                     <button
                       onClick={() => handleDelete(credential.credentialId)}
                       className="p-2 rounded-lg hover:bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
@@ -291,10 +331,12 @@ export function CredentialsSection({ staffId }: { staffId: string }) {
                         <Trash2 className="w-4 h-4" />
                       )}
                     </button>
+                    )}
                   </div>
                 </div>
               </motion.div>
-            ))}
+              )
+            })}
           </div>
         )}
       </motion.div>

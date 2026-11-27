@@ -513,6 +513,7 @@
     }
   },
   "credentials": {
+    "fallbackName": "Credential",
     "description": "Teaching licenses, certifications, and professional credentials",
     "emptyTitle": "No Credentials",
     "emptyDescription": "No credentials have been added for this staff member yet.",
@@ -1166,6 +1167,11 @@
     "sendFailed": "The invite could not be sent"
   },
   "profile": {
+    "tabError": {
+      "title": "This section couldn't be shown",
+      "hint": "Something in this record is incomplete. The rest of the profile still works.",
+      "retry": "Try again"
+    },
     "crumbs": "Back",
     "backToStaff": "All staff",
     "edit": "Edit details",
@@ -2089,5 +2095,9 @@
     "today": "today",
     "daysAgo_one": "{{n}} day ago",
     "daysAgo_other": "{{n}} days ago"
+  },
+  "trainings": {
+    "typeOther": "Other",
+    "untitled": "Training"
   }
 }
