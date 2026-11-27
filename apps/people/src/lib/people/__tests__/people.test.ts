@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest'
+import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import {
+  buildRoster,
+  defaultSchoolDays,
+  filterRoster,
+  leaveHue,
+  leaveTypeKey,
+  offeredLeaveTypes,
+  pageOf,
+  rosterCounts,
+  suggestedSignInRole,
+  teachingByStaff,
+  validateLeaveSearch,
+  validateProfileSearch,
+  validateStaffSearch,
+  withPageReset,
+  workingDaysOff,
+  familyOf,
+} from '..'
+
+const SCHOOL = 'sch-1'
+const TODAY = '2026-11-27'
+
+let n = 0
+function staff(over: Partial<StaffResponseDto> = {}): StaffResponseDto {
+  n += 1
+  return {
+    staffId: `s${n}`,
+    staffUniqueId: `ID${n}`,
+    tenantId: 't',
+    firstName: `First${n}`,
+    lastSurname: 'Rai',
+    email: `p${n}@school.np`,
+    phone: '98510 00000',
+    birthDate: '1990-01-01',
+    primarySchoolId: SCHOOL,
+    role: 'admin_staff',
+    employmentType: 'full_time',
+    employmentStatus: 'active',
+    hireDate: '2020-04-01',
+    status: 'active',
+    accessStatus: 'active',
+    createdAt: 'x',
+    updatedAt: 'x',
+    ...over,
+  } as StaffResponseDto
+}
+
+function leave(over: Partial<LeaveRequestResponseDto>): LeaveRequestResponseDto {
+  return {
+    leaveId: `l${n++}`,
+    staffId: 's0',
+    staffName: 'X',
+    tenantId: 't',
+    schoolId: SCHOOL,
+    leaveType: 'sick',
+    startDate: TODAY,
+    endDate: TODAY,
+    durationType: 'full_day',
+    totalDays: 1,
+    status: 'approved',
+    createdAt: 'x',
+    updatedAt: 'x',
+    ...over,
+  } as LeaveRequestResponseDto
+}
+
+describe('leave helpers', () => {
+  it('colours sick orange and never red', () => {
+    expect(leaveHue('sick')).toBe('orange')
+    expect(leaveHue('personal')).toBe('blue')
+    expect(leaveHue('maternity')).toBe('violet')
+    expect(leaveHue('professional_development')).toBe('teal')
+    expect(leaveHue('jury_duty')).toBe('muted')
+  })
+
+  it('offers PABSON its own types with its own words, and keeps FMLA away from it', () => {
+    expect(offeredLeaveTypes('PABSON')).not.toContain('family_medical')
+    expect(offeredLeaveTypes('PABSON')[0]).toBe('personal')
+    expect(leaveTypeKey('personal', 'PABSON')).toBe('leave.type.pabson.personal')
+    expect(leaveTypeKey('personal', 'GENERIC')).toBe('leave.type.personal')
+    expect(leaveTypeKey('sick', 'PABSON')).toBe('leave.type.sick')
+  })
+
+  it('counts working days only, a half day as 0.5, and clips to the range', () => {
+    const sunFri = defaultSchoolDays('PABSON')
+    // Thu 2026-11-26 to Sun 2026-11-29: Thu, Fri, (Sat off), Sun.
+    expect(workingDaysOff({ startDate: '2026-11-26', endDate: '2026-11-29' }, sunFri)).toBe(3)
+    expect(workingDaysOff({ startDate: '2026-11-27', endDate: '2026-11-27', durationType: 'half_day_pm' }, sunFri)).toBe(0.5)
+    expect(workingDaysOff({ startDate: '2026-11-20', endDate: '2026-12-10' }, sunFri, '2026-12-01', '2026-12-31')).toBe(9)
+    expect(defaultSchoolDays('GENERIC')).toEqual([1, 2, 3, 4, 5])
+  })
+})
+
+describe('jobs', () => {
+  it('suggests a sign-in role from the job and groups jobs in families', () => {
+    expect(suggestedSignInRole('substitute')).toBe('Teacher')
+    expect(suggestedSignInRole('vice_principal')).toBe('VicePrincipal')
+    expect(suggestedSignInRole('librarian')).toBe('Staff')
+    expect(familyOf('nurse')).toBe('care')
+    expect(familyOf('principal')).toBe('leadership')
+  })
+})
+
+describe('teachingByStaff', () => {
+  it('counts current classroom staff, falls back to the legacy teacher ids, and sums weekly meetings', () => {
+    const m = teachingByStaff([
+      { sectionId: 'a', staff: [{ staffId: 't1' }, { staffId: 't2', endDate: '2026-01-01' }], meetings: [{ dayOfWeek: 1, classPeriodId: 'p' }, { dayOfWeek: 2, classPeriodId: 'p' }] },
+      { sectionId: 'b', primaryTeacherId: 't1', coTeacherIds: ['t3'] },
+    ])
+    expect(m.get('t1')?.classrooms.map((s) => s.sectionId)).toEqual(['a', 'b'])
+    expect(m.get('t1')?.periods).toBe(2)
+    expect(m.get('t2')).toBeUndefined()
+    expect(m.get('t3')?.periods).toBeNull()
+  })
+})
+
+describe('buildRoster and rosterCounts', () => {
+  const teacher = staff({ role: 'teacher' })
+  const sick = staff({ role: 'teacher' })
+  const longLeave = staff({ role: 'teacher' })
+  const suspended = staff({ employmentStatus: 'suspended', accessStatus: 'disabled' })
+  const leftStillIn = staff({ employmentStatus: 'terminated', accessStatus: 'active', terminationDate: '2026-10-23' })
+  const leftOff = staff({ employmentStatus: 'resigned', accessStatus: 'disabled' })
+  const noLogin = staff({ accessStatus: 'none', hireDate: '2026-11-13' })
+  const invited = staff({ accessStatus: 'invited' })
+  const noPhone = staff({ phone: undefined })
+  const archived = staff({ employmentStatus: 'retired', archivedAt: '2026-01-01' })
+  const twinA = staff({ firstName: 'Sita', lastSurname: 'Thapa' })
+  const twinB = staff({ firstName: 'Sita', lastSurname: 'Thapa' })
+
+  const rows = buildRoster({
+    staff: [teacher, sick, longLeave, suspended, leftStillIn, leftOff, noLogin, invited, noPhone, archived, twinA, twinB],
+    schoolId: SCHOOL,
+    today: TODAY,
+    yearStart: '2026-04-14',
+    leaves: [
+      leave({ staffId: sick.staffId, startDate: '2026-11-26', endDate: '2026-11-27' }),
+      leave({ staffId: sick.staffId, status: 'pending', startDate: '2026-12-09', endDate: '2026-12-10' }),
+      leave({ staffId: longLeave.staffId, leaveType: 'maternity', startDate: '2026-09-01', endDate: '2026-12-15' }),
+      leave({ staffId: teacher.staffId, status: 'pending', startDate: TODAY, endDate: TODAY }),
+    ],
+    sections: [{ sectionId: 'x', primaryTeacherId: sick.staffId }],
+  })
+  const row = (s: StaffResponseDto) => rows.find((r) => r.id === s.staffId)!
+
+  it('leaves archived people out and tells same-name people apart', () => {
+    expect(rows.find((r) => r.id === archived.staffId)).toBeUndefined()
+    expect(row(twinA).sameName).toBe(1)
+    expect(row(teacher).sameName).toBe(0)
+  })
+
+  it('reads today from approved leave only, long leave apart', () => {
+    expect(row(sick).today.kind).toBe('leave')
+    expect(row(longLeave).today.kind).toBe('long')
+    expect(row(teacher).today.kind).toBe('working')
+    expect(row(teacher).waiting?.status).toBe('pending')
+    expect(row(suspended).today.kind).toBe('suspended')
+    expect(row(leftStillIn).today).toEqual({ kind: 'left', status: 'terminated', on: '2026-10-23' })
+  })
+
+  it('counts readiness, with classrooms only for teachers', () => {
+    expect(row(sick).readiness).toEqual({ record: true, job: true, login: true, classrooms: true })
+    expect([row(teacher).ready, row(teacher).readyOf]).toEqual([3, 4])
+    expect(row(noPhone).readiness.classrooms).toBeNull()
+    expect([row(noPhone).ready, row(noPhone).readyOf]).toEqual([2, 3])
+  })
+
+  it('gives each person at most one flag, in priority order', () => {
+    expect(row(leftStillIn).flag).toBe('leftlogin')
+    expect(row(leftOff).flag).toBeUndefined()
+    expect(row(noLogin).flag).toBe('nologin')
+    expect(row(invited).flag).toBe('invited')
+    expect(row(teacher).flag).toBe('noroom')
+    expect(row(noPhone).flag).toBe('nophone')
+    expect(row(suspended).flag).toBeUndefined()
+  })
+
+  it('makes the figures agree', () => {
+    const c = rosterCounts(rows)
+    expect(c.onStaff).toBe(9)
+    expect(c.left).toBe(2)
+    expect(c.away).toBe(2)
+    expect(c.suspended).toBe(1)
+    expect(c.working + c.away + c.suspended).toBe(c.onStaff)
+    expect(c.isNew).toBe(1)
+    expect(c.cantSignIn).toBe(c.login.none + c.login.invited + c.login.disabled)
+    expect(c.flags).toEqual({ leftlogin: 1, nologin: 1, invited: 1, noroom: 2, nophone: 1 })
+    expect(c.load).toEqual([2, 1, 0, 0, 0])
+  })
+
+  it('filters by chip, flag, search and job, and sorts', () => {
+    expect(filterRoster(rows, {}).length).toBe(9)
+    expect(filterRoster(rows, { chip: 'left' }).map((r) => r.id).sort()).toEqual([leftStillIn.staffId, leftOff.staffId].sort())
+    expect(filterRoster(rows, { flag: 'nologin' }).map((r) => r.id)).toEqual([noLogin.staffId])
+    expect(filterRoster(rows, { text: 'sita' }).length).toBe(2)
+    expect(filterRoster(rows, { job: 'teacher' }).length).toBe(3)
+    expect(filterRoster(rows, { sort: 'joined' })[0].id).toBe(noLogin.staffId)
+  })
+})
+
+describe('URL state', () => {
+  it('keeps known values and drops the rest', () => {
+    expect(validateStaffSearch({ chip: 'left', flag: 'bogus', page: '3', size: '50', sort: 'ready', q: 'sita ' })).toEqual({
+      q: 'sita ', chip: 'left', flag: undefined, job: undefined, sort: 'ready', sel: undefined, page: 3, size: 50,
+    })
+    expect(validateStaffSearch({ page: '1', size: '13' })).toMatchObject({ page: undefined, size: undefined })
+    expect(validateProfileSearch({ tab: 'access' })).toEqual({ tab: 'access' })
+    expect(validateProfileSearch({ tab: 'security' })).toEqual({ tab: undefined })
+    expect(validateLeaveSearch({ f: 'exam', day: '2026-12-09', month: 'nope', rec: '1' })).toMatchObject({ f: 'exam', day: '2026-12-09', month: undefined, rec: true })
+  })
+
+  it('resets the page unless the patch sets it, and slices a page', () => {
+    expect(withPageReset<{ page?: number; chip?: string }>({ chip: 'left' })).toEqual({ chip: 'left', page: undefined })
+    expect(withPageReset<{ page?: number }>({ page: 2 })).toEqual({ page: 2 })
+    expect(pageOf([1, 2, 3, 4, 5], 2, 2)).toEqual({ rows: [3, 4], page: 2, pages: 3, from: 3, to: 4, total: 5 })
+    expect(pageOf([1], 9, 25).page).toBe(1)
+  })
+})

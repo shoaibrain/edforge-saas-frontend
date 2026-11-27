@@ -1,0 +1,119 @@
+/**
+ * Leave on the People screens: the hue of each type, the words an archetype
+ * uses for it, whether it counts as away, and working days in a range.
+ *
+ * Red is never a leave type: it stays for danger (suspended, login off, left
+ * but still signs in). Sick is orange.
+ */
+import type { LeaveStatus, LeaveType } from '@aibrains/shared-types'
+
+export type LeaveHue = 'orange' | 'blue' | 'gold' | 'violet' | 'teal' | 'muted'
+
+const HUE: Record<LeaveType, LeaveHue> = {
+  sick: 'orange',
+  personal: 'blue',
+  annual: 'gold',
+  maternity: 'violet',
+  paternity: 'violet',
+  bereavement: 'violet',
+  family_medical: 'violet',
+  sabbatical: 'violet',
+  professional_development: 'teal',
+  unpaid: 'muted',
+  jury_duty: 'muted',
+  military: 'muted',
+  other: 'muted',
+}
+
+export function leaveHue(type: string): LeaveHue {
+  return HUE[type as LeaveType] ?? 'muted'
+}
+
+/**
+ * The leave types an archetype offers, in the order its schools think of
+ * them. PABSON never sees jury duty, military or FMLA. Branch on archetype,
+ * never on country.
+ */
+const OFFERED: Record<string, LeaveType[]> = {
+  PABSON: ['personal', 'sick', 'annual', 'maternity', 'paternity', 'bereavement', 'professional_development', 'unpaid'],
+}
+const GENERIC_OFFERED: LeaveType[] = ['annual', 'sick', 'personal', 'maternity', 'paternity', 'bereavement', 'professional_development', 'family_medical', 'sabbatical', 'unpaid', 'other']
+
+export function offeredLeaveTypes(archetype: string | null | undefined): LeaveType[] {
+  return (archetype && OFFERED[archetype]) || GENERIC_OFFERED
+}
+
+/** i18n key of a leave type's name; PABSON says Casual for `personal`, Mourning for `bereavement`, Training for PD. */
+export function leaveTypeKey(type: string, archetype: string | null | undefined): string {
+  const pabson = archetype === 'PABSON' && ['personal', 'bereavement', 'professional_development'].includes(type)
+  return pabson ? `leave.type.pabson.${type}` : `leave.type.${type}`
+}
+
+/** Approved leave and leave under way count as away; a request waiting for an answer never does. */
+const TAKEN: ReadonlySet<LeaveStatus> = new Set<LeaveStatus>(['approved', 'in_progress', 'completed'])
+export function isTaken(status: string): boolean {
+  return TAKEN.has(status as LeaveStatus)
+}
+export function isWaiting(status: string): boolean {
+  return status === 'pending'
+}
+
+export function isHalfDay(durationType: string | undefined): boolean {
+  return durationType === 'half_day_am' || durationType === 'half_day_pm'
+}
+
+/** Long leave: maternity, sabbatical or family medical, or any leave of 30 days or more. */
+const LONG_TYPES: ReadonlySet<string> = new Set(['maternity', 'sabbatical', 'family_medical'])
+export function isLongLeave(leave: { leaveType: string; startDate: string; endDate: string }): boolean {
+  return LONG_TYPES.has(leave.leaveType) || dayCount(leave.startDate, leave.endDate) >= 30
+}
+
+const DAY_MS = 86_400_000
+const ms = (day: string) => Date.parse(`${day.slice(0, 10)}T00:00:00Z`)
+
+/** Calendar days from `from` to `to`, both counted. */
+export function dayCount(from: string, to: string): number {
+  return Math.max(0, Math.round((ms(to) - ms(from)) / DAY_MS) + 1)
+}
+
+/** 0 = Sunday … 6 = Saturday. */
+export function weekdayOf(day: string): number {
+  return new Date(ms(day)).getUTCDay()
+}
+
+export function addDays(day: string, n: number): string {
+  return new Date(ms(day) + n * DAY_MS).toISOString().slice(0, 10)
+}
+
+export function daysBetween(from: string, to: string): string[] {
+  const out: string[] = []
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d)
+  return out
+}
+
+/**
+ * Working days a leave takes inside `from`..`to`: days the school is open
+ * (`schoolDays`, 0 = Sunday), a half day counting 0.5.
+ */
+export function workingDaysOff(
+  leave: { startDate: string; endDate: string; durationType?: string },
+  schoolDays: readonly number[],
+  from: string = leave.startDate,
+  to: string = leave.endDate,
+): number {
+  const start = leave.startDate > from ? leave.startDate : from
+  const end = leave.endDate < to ? leave.endDate : to
+  if (start > end) return 0
+  const open = new Set(schoolDays)
+  const days = daysBetween(start, end).filter((d) => open.has(weekdayOf(d))).length
+  return isHalfDay(leave.durationType) ? Math.min(days, 1) * 0.5 : days
+}
+
+export function covers(leave: { startDate: string; endDate: string }, day: string): boolean {
+  return leave.startDate.slice(0, 10) <= day && leave.endDate.slice(0, 10) >= day
+}
+
+/** Open days when the school says nothing: Sunday to Friday for PABSON, Monday to Friday otherwise. */
+export function defaultSchoolDays(archetype: string | null | undefined): number[] {
+  return archetype === 'PABSON' ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]
+}
