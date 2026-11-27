@@ -1055,6 +1055,7 @@
     "add": "Add staff",
     "loading": "Loading staff…",
     "leaveMissing": "Leave could not be read, so everyone shows as working today.",
+    "leaveUnknown": "Couldn't load leave.",
     "truncated": "This school has more staff than one view can hold. Search to find someone not listed.",
     "band": {
       "label": "Staff at a glance",

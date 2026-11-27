@@ -286,6 +286,7 @@ export default function StaffPage() {
                 row={selectedShown}
                 today={today}
                 canManage={isAdmin}
+                leaveMissing={leaveMissing}
                 onClose={() => set({ sel: undefined, shown: search.shown })}
                 returnFocus={() => focusRow(selectedShown.id)}
                 onOpen={() => openProfile(selectedShown)}

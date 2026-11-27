@@ -76,6 +76,31 @@ describe('People overview', () => {
   })
 })
 
+describe('when the school leave cannot be read', () => {
+  beforeEach(() => {
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === `/schools/${SCHOOL}/leave`) throw Object.assign(new Error('Forbidden'), { status: 403 })
+      return base(url, ...rest)
+    })
+  })
+
+  it('says leave could not be loaded on the overview instead of "everyone is in"', async () => {
+    renderUi(<Overview />)
+    const away = await screen.findByRole('region', { name: 'Away today' })
+    await waitFor(() => expect(within(away).getByText("Couldn't load leave.")).toBeInTheDocument())
+    expect(within(away).queryByText('Everyone is in today.')).not.toBeInTheDocument()
+  })
+
+  it('shows no zero waiting and no empty-state copy on the Leave board', async () => {
+    renderUi(<LeavePage />)
+    await waitFor(() => expect(screen.getAllByText("Couldn't load leave.").length).toBeGreaterThan(0))
+    expect(screen.queryByText('No requests are waiting.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nothing is waiting')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /waiting for you/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('People › Leave', () => {
   it('approves a waiting request inline', async () => {
     const user = userEvent.setup()

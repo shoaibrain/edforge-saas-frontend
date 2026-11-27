@@ -234,11 +234,11 @@ export default function LeavePage() {
             parts={board.monthByType.map((x) => ({ value: x.days, tone: BAR[leaveHue(x.type)] }))}
           />
         </PulseSection>
-        <PulseSection tone="orange" label={t('leaveBoard.toAnswerT')} caption={board.waiting || board.backSoon ? t('leaveBoard.pickOne') : t('leaveBoard.allAnswered')}>
-          <span className="flex flex-wrap gap-2" role="group" aria-label={t('leaveBoard.toAnswerT')}>
+        <PulseSection tone="orange" label={t('leaveBoard.toAnswerT')} value={leaveQuery.isError ? '—' : undefined} caption={leaveQuery.isError ? t('staffList.leaveUnknown') : board.waiting || board.backSoon ? t('leaveBoard.pickOne') : t('leaveBoard.allAnswered')}>
+          {!leaveQuery.isError && <span className="flex flex-wrap gap-2" role="group" aria-label={t('leaveBoard.toAnswerT')}>
             {(board.waiting > 0 || chip === 'wait') && <Flag tone="orange" count={board.waiting} label={t('leaveBoard.flag.wait')} pressed={!searching && chip === 'wait'} onClick={() => set({ f: undefined, q: undefined, sel: undefined, day: undefined })} />}
             {(board.backSoon > 0 || chip === 'back') && <Flag tone="teal" count={board.backSoon} label={t('leaveBoard.flag.back')} pressed={!searching && chip === 'back'} onClick={() => set({ f: chip === 'back' ? undefined : 'back', q: undefined, sel: undefined, day: undefined })} />}
-          </span>
+          </span>}
         </PulseSection>
       </PulseBand>
 
@@ -312,8 +312,8 @@ export default function LeavePage() {
             }}
             today={today}
             footer={t('leaveBoard.table.footer', { shown: n(board.rows.length), total: n(board.total), month: monthLabel(month, i18n.language?.startsWith('ne') ? 'ne' : 'en').split(' ')[0] })}
-            emptyText={chip === 'wait' && !searching && !search.day ? t('leaveBoard.empty.wait') : t('leaveBoard.empty.filtered')}
-            onClear={searching || search.day || chip !== 'wait' ? () => set({ q: undefined, day: undefined, f: undefined }) : undefined}
+            emptyText={leaveQuery.isError ? t('staffList.leaveUnknown') : chip === 'wait' && !searching && !search.day ? t('leaveBoard.empty.wait') : t('leaveBoard.empty.filtered')}
+            onClear={!leaveQuery.isError && (searching || search.day || chip !== 'wait') ? () => set({ q: undefined, day: undefined, f: undefined }) : undefined}
           />
           {search.rec && isAdmin && (
             <div className="xl:sticky xl:top-4">

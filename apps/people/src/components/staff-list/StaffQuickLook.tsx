@@ -22,7 +22,7 @@ import { avatarUrl } from '@edforge/ui/avatar'
 const FACTS: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
 const ICON = 'grid h-8 w-8 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] [&_svg]:h-4 [&_svg]:w-4'
 
-export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAction, onChangeStatus, canManage }: {
+export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAction, onChangeStatus, canManage, leaveMissing }: {
   row: PersonRow
   today: string
   onClose: () => void
@@ -32,6 +32,8 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
   onChangeStatus?: () => void
   /** TenantAdmin: may act on the person. */
   canManage: boolean
+  /** The school's leave could not be read: leave figures show as unknown, not zero. */
+  leaveMissing?: boolean
 }) {
   const { t, i18n } = useTranslation('people')
   const { format } = useSchoolDate()
@@ -39,13 +41,15 @@ export function StaffQuickLook({ row, today, onClose, returnFocus, onOpen, onAct
   const schoolId = row.staff.primarySchoolId
   const schoolDays = useSchoolDays(schoolId)
   const year = useCurrentAcademicYear(schoolId).data
-  const leave = useStaffLeaveRequests(row.id).data
+  const leaveQuery = useStaffLeaveRequests(row.id)
+  const leave = leaveQuery.data
+  const leaveFailed = leaveMissing || leaveQuery.isError
   const leaveDays = useMemo(() => {
-    if (!leave || !year?.startDate) return null
+    if (leaveFailed || !leave || !year?.startDate) return null
     const from = year.startDate.slice(0, 10)
     const to = (year.endDate ?? today).slice(0, 10)
     return leave.filter((l) => isTaken(l.status)).reduce((sum, l) => sum + workingDaysOff(l, schoolDays, from, to), 0)
-  }, [leave, year?.startDate, year?.endDate, schoolDays, today])
+  }, [leaveFailed, leave, year?.startDate, year?.endDate, schoolDays, today])
   const action = canManage ? nextAction(row) : undefined
   const facts = FACTS.filter((k) => row.readiness[k] !== null)
   const job = t(jobKey(row.staff.role), { defaultValue: row.staff.role })

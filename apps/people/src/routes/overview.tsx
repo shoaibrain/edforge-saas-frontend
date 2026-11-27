@@ -305,7 +305,7 @@ export function Overview() {
 
           <PCard title={t('peopleOverview.coming.title')} caption={t('peopleOverview.coming.caption')}>
             {upcoming.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.coming.none')}</p>
+              <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{leaveMissing ? t('staffList.leaveUnknown') : t('peopleOverview.coming.none')}</p>
             ) : (
               <ul className="divide-y divide-[rgb(var(--border-secondary))]">
                 {upcoming.map((c) => {
@@ -323,9 +323,9 @@ export function Overview() {
         </div>
 
         <aside className="flex flex-col gap-5" aria-label={t('peopleOverview.rail')}>
-          <PCard tint="blue" title={t('peopleOverview.away.title')} caption={t('peopleOverview.away.caption', { count: away.length, n: n(away.length), date: format(today, 'monthDay') })}>
+          <PCard tint="blue" title={t('peopleOverview.away.title')} caption={leaveMissing ? `${format(today, 'monthDay')} · —` : t('peopleOverview.away.caption', { count: away.length, n: n(away.length), date: format(today, 'monthDay') })}>
             {away.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('peopleOverview.away.none')}</p>
+              <p className="px-4 py-3 text-sm text-[rgb(var(--text-secondary))]">{leaveMissing ? t('staffList.leaveUnknown') : t('peopleOverview.away.none')}</p>
             ) : (
               <ul className="divide-y divide-[rgb(var(--border-secondary))]">
                 {away.map((r: PersonRow) => {
