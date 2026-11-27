@@ -179,7 +179,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
                 <span id={`lifecycle-${group}`} className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t(`statusChange.group.${group}`)}</span>
                 <div role="radiogroup" aria-labelledby={`lifecycle-${group}`} className="flex flex-wrap gap-2">
                   {options.map((st) => (
-                    <ChoiceChip key={st} on={status === st} hue={STATUS_CHIP[st].hue} icon={STATUS_CHIP[st].icon} onClick={() => setStatus(st)}>
+                    <ChoiceChip key={st} on={status === st} ink={ENDED_EMPLOYMENT.has(st)} hue={STATUS_CHIP[st].hue} icon={STATUS_CHIP[st].icon} onClick={() => setStatus(st)}>
                       {t(`statusChange.chip.${st}`)}
                     </ChoiceChip>
                   ))}

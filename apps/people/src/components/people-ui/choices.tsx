@@ -43,9 +43,11 @@ export function Segmented<T extends string>({ label, value, options, onChange, l
 }
 
 /** A pill with a crayon icon; on = teal ring and soft fill, with a tick. */
-export function ChoiceChip({ on, hue, icon, children, onClick, role = 'radio' }: {
+export function ChoiceChip({ on, hue, icon, children, onClick, role = 'radio', ink = false }: {
   on: boolean
   hue: Hue | 'muted'
+  /** Picked in the neutral ink tone instead of teal: for Left statuses, which aren't a "go" choice. */
+  ink?: boolean
   icon: ReactNode
   children: ReactNode
   onClick: () => void
@@ -59,13 +61,15 @@ export function ChoiceChip({ on, hue, icon, children, onClick, role = 'radio' }:
       onClick={onClick}
       className={cn(
         'group inline-flex h-10 items-center gap-2 rounded-full border pl-1 pr-3.5 text-sm transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-sm motion-reduce:transform-none',
-        on
+        on && ink
+          ? 'border-transparent bg-[rgb(var(--background-tertiary))] font-semibold text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_1.5px_rgb(var(--text-primary))]'
+          : on
           ? 'border-transparent bg-[rgb(var(--crayon-teal-soft))] font-semibold text-[rgb(var(--crayon-teal-ink))] shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-teal))]'
           : 'border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]',
         FOCUS,
       )}
     >
-      <span className={cn('grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transform-none [&_svg]:h-4.5 [&_svg]:w-4.5', on ? 'bg-[rgb(var(--crayon-teal-ink))] text-[rgb(var(--background-secondary))]' : SOFT[hue])} aria-hidden="true">
+      <span className={cn('grid h-8 w-8 place-items-center rounded-full transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transform-none [&_svg]:h-4.5 [&_svg]:w-4.5', on ? (ink ? 'bg-[rgb(var(--text-primary))]' : 'bg-[rgb(var(--crayon-teal-ink))]') + ' text-[rgb(var(--background-secondary))]' : SOFT[hue])} aria-hidden="true">
         {icon}
       </span>
       {children}
