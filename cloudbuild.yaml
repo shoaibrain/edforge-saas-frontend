@@ -64,7 +64,7 @@ steps:
         bash scripts/build-deploy.sh
         node scripts/e2e/serve-output.mjs output 3000 &
         SERVER_PID=$!
-        trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+        trap 'kill $$SERVER_PID 2>/dev/null || true' EXIT
         npx wait-on http://localhost:3000 --timeout 120000
         pnpm test:e2e:full
 
