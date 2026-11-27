@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workspace</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="edforge/tokens.css">
+<link rel="stylesheet" href="edforge/settings.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:var(--shell-page-bg)}
+a{color:var(--crayon-teal-ink)}a:hover{color:var(--text-primary)}
+</style>
+</helmet>
+<div class="sg" data-theme="{{theme}}">
+  <header class="top">
+    <button type="button" class="burger" aria-label="Collapse sidebar"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+    <div class="pop"><button type="button" class="trig" aria-haspopup="true" aria-expanded="false" aria-label="School: Scoggins Middle School, Organization admin. Switch school"><span class="mono">SM</span><span class="nm"><b>Scoggins Middle School</b><span>Organization admin · 2083</span></span><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg></button></div>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Home</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><a href="Main.dc.html">Settings</a><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><b>Workspace</b></nav>
+    <span class="sp"></span>
+    <button type="button" class="avbtn" aria-label="Your account, Asha Karki"><span class="ava a36"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="var(--crayon-violet-soft)"></rect><path d="M10 64c1-13 10-20 22-20s21 7 22 20z" fill="var(--crayon-teal)"></path><path d="M26 40h12v7a6 6 0 0 1-12 0z" fill="#e3ab84"></path><circle cx="32" cy="29" r="12.5" fill="#f1c4a0"></circle><path d="M19.2 30c-1.6-10 4.4-17.5 13.3-17.5 8.6 0 14.2 6.6 12.6 16.4-2.4-5.2-7.6-7.8-12.6-7.8-5.6 0-10.6 3.2-13.3 8.9z" fill="#2a211e"></path><path d="M19.4 28c-2.3 6-1.4 13 1.6 17 0-6 .6-11.4-1.6-17zM44.8 28c2.3 6 1.4 13-1.6 17 0-6-.6-11.4 1.6-17z" fill="#2a211e"></path><circle cx="27.4" cy="30.5" r="1.5" fill="#2a211e"></circle><circle cx="36.6" cy="30.5" r="1.5" fill="#2a211e"></circle><path d="M28.6 35.6c2 1.5 4.8 1.5 6.8 0" fill="none" stroke="#2a211e" stroke-width="1.5" stroke-linecap="round"></path></svg></span></button>
+  </header>
+  <div class="frame">
+    <nav class="nav" aria-label="Settings">
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>Home</a>
+      <a href="Main.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>Overview</a>
+      <div class="nh">You</div>
+      <a href="Profile.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0"></path><circle cx="12" cy="10" r="4"></circle><circle cx="12" cy="12" r="10"></circle></svg>Your profile</a>
+      <a href="Preferences.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>Preferences</a>
+      <a href="Security.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Sign-in &amp; security</a>
+      <div class="nh">This school</div>
+      <a href="School.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg>School profile</a>
+      <a href="Branding.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>Branding</a>
+      <div class="nh">Organization</div>
+      <a class="on" href="Workspace.dc.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"></path><path d="M7 3.34V5a3 3 0 0 0 3 3a2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"></path><path d="M11 21.95V18a2 2 0 0 0-2-2a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"></path><circle cx="12" cy="12" r="10"></circle></svg>Workspace</a>
+      <a href="Organization.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Organization</a>
+      <a href="Access.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6"></path><circle cx="10" cy="8" r="5"></circle><path d="m16 19 2 2 4-4"></path></svg>Users &amp; access</a>
+      <a href="Roles.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M6.376 18.91a6 6 0 0 1 11.249.003"></path><circle cx="12" cy="11" r="4"></circle></svg>Roles &amp; permissions</a>
+      <a href="Activity.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>Activity</a>
+    </nav>
+    <main class="pane">
+      <div class="wrap">
+        <h1 class="sr">Workspace</h1>
+        <p class="lead">Money, dates and numbers for all 6 schools in Kathmandu Valley Schools. Schools can't change these on their own.</p>
+
+        <div class="notice info" role="note"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg><span class="tx">Currency, time zone, calendar and week locked on <b>Baisakh 1, 2083</b>, when Scoggins Middle School opened its first school year. This keeps receipts and records consistent. To change them, contact EdForge support.</span></div>
+
+        <div class="split">
+          <section class="card" aria-labelledby="h-reg">
+            <div class="h"><div><h2 id="h-reg">Regional settings</h2><p>Started from the governing body's defaults.</p></div></div>
+            <div class="b">
+              <div class="section">
+                <div class="eb">Locked since the first school year opened</div>
+                <div>
+                  <div class="srow"><span class="t"><b>Currency</b><span>Fees, receipts and reports</span></span><span class="v">NPR · रू<svg class="i s16" viewBox="0 0 24 24" aria-label="Locked"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span></div>
+                  <div class="srow"><span class="t"><b>Time zone</b><span>Attendance, sign-ins and due dates</span></span><span class="v">Asia/Kathmandu (UTC+05:45)<svg class="i s16" viewBox="0 0 24 24" aria-label="Locked"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span></div>
+                  <div class="srow"><span class="t"><b>Main calendar</b><span>School years, terms and exams</span></span><span class="v">Bikram Sambat<svg class="i s16" viewBox="0 0 24 24" aria-label="Locked"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span></div>
+                  <div class="srow"><span class="t"><b>School week</b><span>Timetables and attendance days</span></span><span class="v">Sunday to Friday<svg class="i s16" viewBox="0 0 24 24" aria-label="Locked"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span></div>
+                </div>
+              </div>
+              <div class="section">
+                <div class="eb">You can change</div>
+                <div>
+                  <div class="srow"><span class="t"><b>Language</b><span>Everyone starts with this and can pick their own.</span></span>
+                    <span class="v rel"><button type="button" class="langsel" aria-haspopup="listbox" aria-expanded="{{langOpenA}}" onClick="{{toggleLang}}"><span>{{curLang}}</span><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+                      <sc-if value="{{langOpen}}" hint-placeholder-val="{{false}}">
+                        <div class="langlist" role="listbox" aria-label="Language for new people">
+                          <sc-for list="{{langs}}" as="o" hint-placeholder-count="2"><button type="button" class="langopt" role="option" aria-selected="{{o.on}}" onClick="{{o.pick}}" lang="{{o.code}}"><span class="t"><b>{{o.native}}</b><span>{{o.en}}</span></span><sc-if value="{{o.sel}}" hint-placeholder-val="{{false}}"><svg class="i ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></button></sc-for>
+                        </div>
+                      </sc-if></span></div>
+                  <div class="srow"><span class="t"><b>Date order</b><span>Everyone starts with this and can pick their own.</span></span>
+                    <span class="v"><span class="seg" role="group" aria-label="Date order"><sc-for list="{{dates}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.l}}</button></sc-for></span></span></div>
+                  <div class="srow"><span class="t"><b>Clock</b><span>Everyone starts with this and can pick their own.</span></span>
+                    <span class="v"><span class="seg" role="group" aria-label="Clock"><sc-for list="{{clocks}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.l}}</button></sc-for></span></span></div>
+                  <div class="srow"><span class="t"><b>Second calendar</b><span>Show the AD date beside BS dates</span></span>
+                    <span class="v"><span class="seg" role="group" aria-label="Second calendar"><sc-for list="{{duals}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.l}}</button></sc-for></span></span></div>
+                  <div class="srow"><span class="t"><b>Number grouping</b><span>How large amounts are split</span></span>
+                    <span class="v"><span class="seg" role="group" aria-label="Number grouping"><sc-for list="{{groups}}" as="o" hint-placeholder-count="2"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.l}}</button></sc-for></span></span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="rail stack" style="gap: 16px;">
+          <section class="card" aria-labelledby="h-org">
+            <div class="h"><div><h2 id="h-org">Kathmandu Valley Schools</h2><p>Set when EdForge was set up</p></div></div>
+            <div class="b">
+              <div class="lines">
+                <div class="l"><span class="muted">Governing body</span><span>Private &amp; Boarding Schools, Nepal</span></div>
+                <div class="l"><span class="muted">Country</span><span>Nepal</span></div>
+                <div class="l"><span class="muted">On EdForge since</span><span>Baisakh 24, 2083</span></div>
+              </div>
+            </div>
+          </section>
+          <aside class="card" aria-labelledby="h-see">
+            <div class="h"><div><h2 id="h-see">See it</h2><p>How a fee receipt reads with these settings</p></div></div>
+            <div class="b">
+              <div class="lines">
+                <div class="l"><span class="muted">Date</span><b>{{sDate}}</b></div>
+                <div class="l"><span class="muted">Due</span><b>{{sDue}}</b></div>
+                <div class="l"><span class="muted">Tuition, Mangsir</span><b>{{sFee}}</b></div>
+                <div class="l"><span class="muted">Paid at</span><b>{{sTime}}</b></div>
+              </div>
+              <div class="lines" style="padding-top: 14px; border-top: 1px solid var(--border-secondary);">
+                <div class="l"><span class="muted">Total this year</span><b style="font-size: 20px;">{{sTotal}}</b></div>
+              </div>
+            </div>
+          </aside>
+          </div>
+        </div>
+
+        <sc-if value="{{dirty}}" hint-placeholder-val="{{false}}">
+          <div class="save" role="region" aria-label="Unsaved changes"><span>{{dirtyLine}}</span><button type="button" class="ob" onClick="{{reset}}">Discard</button><button type="button" class="pb" onClick="{{save}}">Save for all schools</button></div>
+        </sc-if>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 1440, "height": 1240}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { lang: 'en', langOpen: false, date: 'd', clock: '24', dual: 'on', group: 'lakh', changed: [] }; }
+  renderVals() {
+    const s = this.state;
+    const mark = (k, v) => { const base = { lang: 'en', date: 'd', clock: '24', dual: 'on', group: 'lakh' }; const changed = s.changed.filter((x) => x !== k); if (v !== base[k]) changed.push(k); this.setState({ [k]: v, changed, langOpen: false }); };
+    const seg = (key, opts) => opts.map((o) => ({ l: o[1], on: s[key] === o[0] ? 'true' : 'false', cls: s[key] === o[0] ? 'on' : '', pick: () => mark(key, o[0]) }));
+    const lakh = s.group === 'lakh';
+    const p2 = (n) => String(n).padStart(2, '0');
+    const one = (d) => (s.date === 'd' ? p2(d[0]) + '/' + p2(d[1]) + '/' + d[2] : s.date === 'y' ? d[2] + '-' + p2(d[1]) + '-' + p2(d[0]) : p2(d[1]) + '/' + p2(d[0]) + '/' + d[2]);
+    const fmt = (bs, ad) => one(bs) + (s.dual === 'on' ? ' (' + one(ad) + ')' : '');
+    const n = s.changed.length;
+    return {
+      theme: this.props.theme ?? 'light',
+      curLang: s.lang === 'ne' ? 'नेपाली' : 'English',
+      langOpen: s.langOpen, langOpenA: s.langOpen ? 'true' : 'false', toggleLang: () => this.setState({ langOpen: !s.langOpen }),
+      langs: [['en', 'English', ''], ['ne', 'नेपाली', 'Nepali']].map((x) => ({ code: x[0], native: x[1], en: x[2], sel: s.lang === x[0], on: s.lang === x[0] ? 'true' : 'false', pick: () => mark('lang', x[0]) })),
+      duals: seg('dual', [['on', 'BS and AD'], ['off', 'BS only']]),
+      groups: seg('group', [['lakh', '1,25,000'], ['intl', '125,000']]),
+      dates: seg('date', [['d', 'DD/MM/YYYY'], ['y', 'YYYY-MM-DD'], ['m', 'MM/DD/YYYY']]),
+      clocks: seg('clock', [['24', '24-hour'], ['12', '12-hour']]),
+      sDate: fmt([12, 8, 2083], [27, 11, 2026]),
+      sDue: fmt([15, 9, 2083], [30, 12, 2026]),
+      sTime: s.clock === '24' ? '15:40' : '3:40 PM',
+      sFee: lakh ? 'रू 12,500.00' : 'रू 12,500.00',
+      sTotal: lakh ? 'रू 1,25,000.00' : 'रू 125,000.00',
+      dirty: n > 0, dirtyLine: (n === 1 ? '1 change' : n + ' changes') + ' for all 6 schools.',
+      reset: () => this.setState({ lang: 'en', date: 'd', clock: '24', dual: 'on', group: 'lakh', changed: [] }),
+      save: () => this.setState({ changed: [] })
+    };
+  }
+}
+</script>
+</body>
+</html>
