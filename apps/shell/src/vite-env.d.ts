@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly PROD: boolean
   readonly MODE: string
   readonly VITE_API_URL?: string
+  /** "true" shows the Notifications card in Preferences; off until email and SMS delivery exist (D4, BA6). */
+  readonly PUBLIC_SETTINGS_NOTIFICATIONS?: string
 }
 
 interface ImportMeta {

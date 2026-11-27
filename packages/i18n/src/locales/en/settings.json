@@ -270,7 +270,54 @@
     "notificationCategories": "Notification Categories",
     "defaultSchool": "Default School",
     "saved": "Preferences updated successfully",
-    "saveFailed": "Failed to update preferences"
+    "saveFailed": "Failed to update preferences",
+    "page": {
+      "lead": "How EdForge looks and reads for you. Changes save as you make them.",
+      "cardLabel": "Your preferences",
+      "savesAsYouGo": "Changes save as you make them.",
+      "saved": "Saved. Your other devices pick it up the next time they load.",
+      "thisDevice": "This device",
+      "appearance": {
+        "light": "Mint page with white panes",
+        "dark": "Deep green, calm at night",
+        "system": "Follows this device, light by day"
+      },
+      "languageSub": "Menus and messages. Names and records stay as typed.",
+      "dateOrder": "Date order",
+      "dateOrderSub": "Today shows as {{today}}, your organization's order. Your choice is saved for when dates follow you.",
+      "clock": "Clock",
+      "clockSub": "Receipts and attendance show {{time}}, your organization's clock. Your choice is saved too.",
+      "clocks": {
+        "24h": "24-hour",
+        "12h": "12-hour"
+      },
+      "startIn": "Start in",
+      "startInSub": "The school you land in after signing in. Switching in the header doesn't change it.",
+      "lastUsed": "The school I used last",
+      "notifications": {
+        "title": "Notifications",
+        "sub": "What EdForge tells you about, and how it reaches you.",
+        "email": "Email",
+        "email_immediate": "As things happen",
+        "email_daily": "One email each evening",
+        "email_off": "Only sign-in alerts and password resets",
+        "digest": {
+          "immediate": "As it happens",
+          "daily": "Daily summary",
+          "off": "Off"
+        },
+        "topics": "Tell me about",
+        "topicsSub": "Sign-in alerts always come.",
+        "topic": {
+          "announcements": "Announcements",
+          "attendance": "Attendance",
+          "grades": "Marks and results",
+          "messages": "Messages",
+          "calendar": "Calendar",
+          "billing": "Fees and payments"
+        }
+      }
+    }
   },
   "workspace": {
     "title": "Workspace",
