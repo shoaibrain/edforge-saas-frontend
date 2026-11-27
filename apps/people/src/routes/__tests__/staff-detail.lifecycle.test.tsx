@@ -146,4 +146,33 @@ describe('staff profile lifecycle', () => {
     expect(await screen.findByText('Security Status')).toBeInTheDocument()
     expect(screen.queryByText('Security Score')).not.toBeInTheDocument()
   })
+
+  it('opens Edit details on the Add staff form, from the ⋯ menu and the About card, coming back to the tab', async () => {
+    const user = userEvent.setup()
+    route.search = { tab: 'records' }
+    const view = renderPage()
+    await user.click(await screen.findByRole('button', { name: 'More actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit details' }))
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'staff-1' }, search: { from: 'records' } })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    view.unmount()
+
+    route.search = {}
+    renderPage()
+    await user.click(within(await screen.findByRole('region', { name: 'About' })).getByRole('button', { name: 'Edit' }))
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'staff-1' }, search: {} })
+  })
+
+  it('offers Change email from the login card only before there is a login, since Edit keeps it read-only after', async () => {
+    const user = userEvent.setup()
+    const view = renderPage()
+    const card = await screen.findByRole('region', { name: 'Login and roles' })
+    await user.click(within(card).getByRole('button', { name: 'Change email' }))
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'staff-1' }, search: {} })
+    view.unmount()
+
+    staff = { ...STAFF, userId: 'user-1', accessStatus: 'invited' }
+    renderPage()
+    expect(within(await screen.findByRole('region', { name: 'Login and roles' })).queryByRole('button', { name: 'Change email' })).not.toBeInTheDocument()
+  })
 })

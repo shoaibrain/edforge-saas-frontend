@@ -33,7 +33,7 @@ vi.mock('@edforge/date-utils', async (importOriginal) => ({
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'PABSON' }) }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => roles.admin, useIsSchoolLead: () => roles.lead, usePermission: () => true }))
-vi.mock('../../components/staff', () => ({ EditStaffModal: () => null, EmploymentStatusDialog: () => null, GiveLoginDialog: () => <div role="dialog">give-login</div> }))
+vi.mock('../../components/staff', () => ({ EmploymentStatusDialog: () => null, GiveLoginDialog: () => <div role="dialog">give-login</div> }))
 
 import StaffPage from '../staff'
 
@@ -127,6 +127,19 @@ describe('People › Staff', () => {
     const look = await screen.findByRole('complementary', { name: 'staffLook.label' })
     fireEvent.click(within(look).getByRole('button', { name: 'staffLook.do.giveLogin' }))
     expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('fills in a missing phone on the Edit staff page, not in a modal', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation(async (url: string, params?: unknown) =>
+      url === '/staff' ? { items: [...staff, person('nima', { role: 'support_staff', phone: undefined })], hasMore: false } : base(url, params),
+    )
+    search.value = { sel: 'nima' }
+    renderPage()
+    const look = await screen.findByRole('complementary', { name: 'staffLook.label' })
+    fireEvent.click(within(look).getByRole('button', { name: 'staffLook.do.addPhone' }))
+    expect(navigate).toHaveBeenLastCalledWith({ to: '/staff/$staffId/edit', params: { staffId: 'nima' }, search: {} })
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('shows staff who do not lead the school the directory only', async () => {

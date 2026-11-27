@@ -59,7 +59,6 @@ import {
     TrainingsSection,
     EmploymentHistory,
     ArchiveStaffDialog,
-    EditStaffModal,
     EmploymentStatusDialog,
     GiveLoginDialog,
     LeaveManagement,
@@ -1093,7 +1092,8 @@ export default function StaffDetailPage() {
     const [isGiveLoginOpen, setIsGiveLoginOpen] = useState(false)
     const [statusOpen, setStatusOpen] = useState<null | { initial?: 'active' }>(null)
     const [isArchiveOpen, setIsArchiveOpen] = useState(false)
-    const [isEditOpen, setIsEditOpen] = useState(false)
+    /** Edit details: the Add staff form in edit mode; Save and Cancel come back to this tab. */
+    const openEdit = () => void navigate({ to: '/staff/$staffId/edit', params: { staffId }, search: tab === 'overview' ? {} : { from: tab } })
 
     const { schoolMap } = useSchools()
     const schoolId = useActiveSchoolId()
@@ -1185,7 +1185,7 @@ export default function StaffDetailPage() {
         if (fact === 'login' && openGiveLogin) openGiveLogin()
         else if (fact === 'login') setTab('access')
         else if (fact === 'classrooms' || fact === 'job') setTab('work')
-        else if (isTenantAdmin) setIsEditOpen(true)
+        else if (isTenantAdmin) openEdit()
     }
     const sendAgain = async () => {
         if (!staff.userId) return
@@ -1208,7 +1208,7 @@ export default function StaffDetailPage() {
     const menu: ProfileMenuItem[] = !isTenantAdmin
         ? []
         : [
-              { label: t('profile.edit'), onClick: () => setIsEditOpen(true) },
+              { label: t('profile.edit'), onClick: openEdit },
               ...(openGiveLogin ? [{ label: t('staffLook.do.giveLogin'), onClick: openGiveLogin }] : []),
               ...(row.today.kind === 'left' && !staff.archivedAt ? [{ label: t('statusChange.rehire'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
               ...(row.today.kind === 'suspended' ? [{ label: t('staffLook.do.backToWorking'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
@@ -1244,7 +1244,7 @@ export default function StaffDetailPage() {
                         audit={audit}
                         canManage={isLead}
                         onTab={setTab}
-                        onEdit={isTenantAdmin ? () => setIsEditOpen(true) : undefined}
+                        onEdit={isTenantAdmin ? openEdit : undefined}
                         onLoginAction={loginAction}
                     />
                 )}
@@ -1319,7 +1319,6 @@ export default function StaffDetailPage() {
                     }}
                 />
             )}
-            <EditStaffModal open={isEditOpen} onClose={() => setIsEditOpen(false)} staff={staff} />
             <AssignToSchoolModal open={isAssignModalOpen} onClose={() => setIsAssignModalOpen(false)} staffId={staffId} staffName={row.name} />
         </div>
     )

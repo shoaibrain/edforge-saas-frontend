@@ -243,7 +243,8 @@ export function ProfileSummary({ row, leaves, yearStart, yearName, schoolDays, s
                 <button type="button" onClick={onLoginAction} className="inline-flex h-9 items-center rounded-lg bg-[rgb(var(--action-primary-bg))] px-3.5 text-sm font-semibold text-[rgb(var(--action-primary-fg))] hover:bg-[rgb(var(--action-primary-bg-hover))]">
                   {row.login === 'invited' ? t('profile.loginCard.sendNew') : t('profile.card.give')}
                 </button>
-                {onEdit && <button type="button" onClick={onEdit} className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">{t('profile.loginCard.changeEmail')}</button>}
+                {/* Edit keeps the email read-only once there is a login, so this is offered before one only. */}
+                {onEdit && row.login === 'none' && <button type="button" onClick={onEdit} className="inline-flex h-9 items-center rounded-lg border border-[rgb(var(--border-primary))] px-3.5 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">{t('profile.loginCard.changeEmail')}</button>}
               </span>
             )}
           </PCard>

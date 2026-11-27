@@ -34,7 +34,7 @@ import { Segmented } from '../components/people-ui/choices'
 import { Chip } from '../components/people-ui/parts'
 import { SelectionDock, TileButton } from '../components/people-ui/kit'
 import { tonal } from '../components/people-ui/tones'
-import { EditStaffModal, EmploymentStatusDialog, GiveLoginDialog } from '../components/staff'
+import { EmploymentStatusDialog, GiveLoginDialog } from '../components/staff'
 
 const CHIP = 'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
 const CHIP_OFF = 'border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:border-[rgb(var(--border-primary)/0.75)]'
@@ -56,7 +56,6 @@ export default function StaffPage() {
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   const [statusFor, setStatusFor] = useState<{ row: PersonRow; back?: boolean } | null>(null)
-  const [editFor, setEditFor] = useState<PersonRow | null>(null)
   const [bulkBusy, setBulkBusy] = useState(false)
   const n = (v: number) => localDigits(v, i18n.language)
 
@@ -83,6 +82,8 @@ export default function StaffPage() {
         : t('staffList.showing.what', { what: `${n(rows.length)} · ${t(`chips.${chip}`).toLowerCase()}` })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
   const openProfile = (row: PersonRow, tab?: ProfileTab) => void navigate({ to: '/staff/$staffId', params: { staffId: row.id }, search: tab ? { tab } : {} })
+  /** Fill in the record: the Add staff form in edit mode, which comes back to the profile. */
+  const editFor = (row: PersonRow) => void navigate({ to: '/staff/$staffId/edit', params: { staffId: row.id }, search: {} })
 
   const sendAgain = async (row: PersonRow) => {
     if (!row.staff.userId) return openProfile(row, 'access')
@@ -99,7 +100,7 @@ export default function StaffPage() {
     if (action === 'giveLogin') setGiveLoginFor(row)
     else if (action === 'resendLogin') void sendAgain(row)
     else if (action === 'backToWorking') setStatusFor({ row, back: true })
-    else if (action === 'addPhone' || action === 'completeRecord') setEditFor(row)
+    else if (action === 'addPhone' || action === 'completeRecord') editFor(row)
     else if (action === 'assignClassroom') openProfile(row, 'work')
     else openProfile(row, 'access')
   }
@@ -322,7 +323,6 @@ export default function StaffPage() {
 
       {giveLoginFor && <GiveLoginDialog staff={giveLoginFor.staff} row={giveLoginFor} onClose={() => setGiveLoginFor(null)} />}
       {statusFor && <EmploymentStatusDialog staff={statusFor.row.staff} initialStatus={statusFor.back ? 'active' : undefined} onClose={() => setStatusFor(null)} />}
-      <EditStaffModal open={!!editFor} onClose={() => setEditFor(null)} staff={editFor?.staff ?? null} />
     </div>
   )
 }
