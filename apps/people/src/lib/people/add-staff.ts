@@ -1,5 +1,7 @@
 /**
- * Add staff, as data: the form, what it checks, and the create it sends.
+ * Add staff and Edit staff, as data: one form, what it checks, the create it
+ * sends, and — for an existing person — the form read back from the record
+ * (`formFromStaff`) and the PATCH of only what changed (`toUpdateStaff`).
  * Classrooms always come later, from the profile. The sign-in role follows
  * the job on the server (Teacher for a teacher, Staff for office and support);
  * another one is given afterwards on the Access tab or in Users & Access.
@@ -8,7 +10,9 @@
  * English"), the same place the lists read it from; a job title the operator
  * types follows it.
  */
-import type { CreateStaffDto, CreateStaffWithUserDto, StaffRole } from '@aibrains/shared-types'
+import { isValidIemisStaffId } from '@aibrains/shared-types'
+import { teaches } from './jobs'
+import type { AppointmentType, CreateStaffDto, CreateStaffWithUserDto, MaritalStatus, StaffAddress, StaffEmergencyContact, StaffResponseDto, StaffRole, UpdateStaffDto } from '@aibrains/shared-types'
 
 export type Gender = 'female' | 'male' | 'non_binary' | 'prefer_not_to_say'
 export type EmploymentType = 'full_time' | 'part_time' | 'contract' | 'temporary' | 'volunteer'
@@ -39,7 +43,23 @@ export interface AddStaffForm {
   sendLogin: boolean
   /** Open the profile's Work tab after saving, to pick classrooms. */
   classroomsNow: boolean
+  /** The school's department, when it has any. */
+  departmentId: string
+  // Government register (CEHRD IEMIS Flash-II), PABSON only. '' = not given.
+  emisStaffId: string
+  nationality: string
+  maritalStatus: MaritalStatus | ''
+  appointmentType: AppointmentType | ''
+  appointmentDate: string
+  /** Edit only: what the record holds that the form doesn't show, kept when the address or emergency contact is rewritten. */
+  kept?: { address?: StaffAddress; emergency?: StaffEmergencyContact[] }
 }
+
+/** The legacy register option lists (EditStaffModal, Sprint B.9), unchanged. */
+export const MARITAL_STATUSES: MaritalStatus[] = ['single', 'married', 'divorced', 'widowed', 'other', 'prefer_not_to_say']
+export const APPOINTMENT_TYPES: AppointmentType[] = ['permanent', 'temporary', 'contract', 'honorary', 'volunteer']
+/** ISO-3166 alpha-3; Nepal first as the pilot market. */
+export const NATIONALITIES = ['NPL', 'IND', 'BTN', 'BGD', 'CHN', 'PAK', 'USA', 'GBR', 'AUS', 'CAN'] as const
 
 export function emptyAddStaffForm(today: string): AddStaffForm {
   return {
@@ -59,6 +79,12 @@ export function emptyAddStaffForm(today: string): AddStaffForm {
     emergency: '',
     sendLogin: false,
     classroomsNow: false,
+    departmentId: '',
+    emisStaffId: '',
+    nationality: '',
+    maritalStatus: '',
+    appointmentType: '',
+    appointmentDate: '',
   }
 }
 
@@ -84,7 +110,7 @@ export function parseEmergency(line: string): { name: string; relationship: stri
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export type AddStaffField = 'firstName' | 'lastSurname' | 'job' | 'email' | 'hireDate' | 'emergency' | 'phone'
+export type AddStaffField = 'firstName' | 'lastSurname' | 'job' | 'email' | 'hireDate' | 'emergency' | 'phone' | 'emisStaffId'
 
 /** The fields that stop the create, keyed to an i18n error. Empty when it can be sent. */
 export function addStaffErrors(f: AddStaffForm, opts: { nepal?: boolean } = {}): Partial<Record<AddStaffField, string>> {
@@ -97,6 +123,7 @@ export function addStaffErrors(f: AddStaffForm, opts: { nepal?: boolean } = {}):
   if (!f.hireDate) e.hireDate = 'required'
   if (f.phone.trim() && (opts.nepal ? !isNepalMobile(f.phone) : f.phone.replace(/\D/g, '').length < 7)) e.phone = opts.nepal ? 'mobile' : 'phone'
   if (f.emergency.trim() && !parseEmergency(f.emergency)) e.emergency = 'emergency'
+  if (f.emisStaffId.trim() && !isValidIemisStaffId(f.emisStaffId.trim())) e.emisStaffId = 'emis'
   return e
 }
 
@@ -105,33 +132,130 @@ export function titleOf(f: Pick<AddStaffForm, 'subjects' | 'title'>): string {
   return [f.subjects.join(', '), f.title.trim()].filter(Boolean).join(' · ')
 }
 
-/** The create to send: POST /staff, or POST /staff/with-user when the login goes now. */
-export function toCreateStaff(f: AddStaffForm, schoolId: string, opts: { nepal?: boolean } = {}): CreateStaffDto | CreateStaffWithUserDto {
+/** The record's own fields, from the form: shared by the create and the update so both read the form the same way. */
+function recordOf(f: AddStaffForm, opts: { nepal?: boolean }) {
   const emergency = parseEmergency(f.emergency)
   const hasAddress = !!(f.province || f.municipality.trim() || f.street.trim())
-  const address = !hasAddress
-    ? undefined
-    : opts.nepal
-      ? [{ addressTypeDescriptor: 'home', province: f.province || undefined, municipality: f.municipality.trim() || undefined, streetNumberName: f.street.trim() || undefined, country: 'NPL' }]
-      : [{ addressTypeDescriptor: 'home', stateAbbreviationDescriptor: f.province || undefined, city: f.municipality.trim() || undefined, streetNumberName: f.street.trim() || undefined }]
-  const base: CreateStaffDto = {
-    staffUniqueId: f.staffUniqueId.trim(),
+  const typed = opts.nepal
+    ? { addressTypeDescriptor: 'home' as const, province: f.province || undefined, municipality: f.municipality.trim() || undefined, streetNumberName: f.street.trim() || undefined, country: 'NPL' }
+    : { addressTypeDescriptor: 'home' as const, stateAbbreviationDescriptor: f.province || undefined, city: f.municipality.trim() || undefined, streetNumberName: f.street.trim() || undefined }
+  const addresses: StaffAddress[] | undefined = hasAddress ? [{ ...f.kept?.address, ...typed }] : undefined
+  // The form shows the first emergency contact only; any others the record holds stay.
+  const others = f.kept?.emergency?.slice(1) ?? []
+  const emergencyContacts: StaffEmergencyContact[] | undefined = emergency
+    ? [{ ...f.kept?.emergency?.[0], ...emergency }, ...others]
+    : others.length ? others : undefined
+  return {
     firstName: f.firstName.trim(),
     middleName: f.middleName.trim() || undefined,
     lastSurname: f.lastSurname.trim(),
     birthDate: f.birthDate || undefined,
     gender: f.gender,
-    primarySchoolId: schoolId,
-    role: f.job as StaffRole,
     employmentType: f.employmentType,
     hireDate: f.hireDate,
     email: f.email.trim(),
     phone: f.phone.trim() || undefined,
     title: titleOf(f) || undefined,
-    addresses: address as CreateStaffDto['addresses'],
-    emergencyContacts: emergency ? [emergency] : undefined,
-  } as CreateStaffDto
+    departmentId: f.departmentId || undefined,
+    addresses,
+    emergencyContacts,
+    emisStaffId: f.emisStaffId.trim() || undefined,
+    nationality: f.nationality || undefined,
+    maritalStatus: f.maritalStatus || undefined,
+    appointmentType: f.appointmentType || undefined,
+    appointmentDate: f.appointmentDate || undefined,
+  }
+}
+
+type RecordKey = keyof ReturnType<typeof recordOf>
+
+/** The create to send: POST /staff, or POST /staff/with-user when the login goes now. */
+export function toCreateStaff(f: AddStaffForm, schoolId: string, opts: { nepal?: boolean } = {}): CreateStaffDto | CreateStaffWithUserDto {
+  const record = Object.fromEntries(Object.entries(recordOf(f, opts)).filter(([, v]) => v !== undefined))
+  const base = { ...record, staffUniqueId: f.staffUniqueId.trim(), primarySchoolId: schoolId, role: f.job as StaffRole } as CreateStaffDto
   return f.sendLogin ? ({ ...base, createUserAccount: true, globalRole: 'TenantUser' } as CreateStaffWithUserDto) : base
+}
+
+/**
+ * Free text the update can blank with '' (the schema takes an empty string
+ * there). Lists blank with []. The rest (dates, codes, ids) can't be blanked
+ * through PATCH /staff, so clearing one leaves it as it was.
+ */
+const BLANKABLE: ReadonlySet<RecordKey> = new Set(['middleName', 'phone', 'title'])
+const LISTS: ReadonlySet<RecordKey> = new Set(['addresses', 'emergencyContacts'])
+
+/**
+ * PATCH /staff/:id with only what changed between the form as it was read
+ * (`before`) and as it is now (`after`). The job, the staff ID, the school,
+ * the employment status and the login are never sent from here.
+ */
+export function toUpdateStaff(before: AddStaffForm, after: AddStaffForm, opts: { nepal?: boolean } = {}): UpdateStaffDto {
+  const was = recordOf(before, opts)
+  const now = recordOf(after, opts)
+  const out: Record<string, unknown> = {}
+  for (const key of Object.keys(now) as RecordKey[]) {
+    if (JSON.stringify(was[key]) === JSON.stringify(now[key])) continue
+    const value = now[key]
+    if (value !== undefined) out[key] = value
+    else if (BLANKABLE.has(key)) out[key] = ''
+    else if (LISTS.has(key)) out[key] = []
+  }
+  return out as UpdateStaffDto
+}
+
+/**
+ * Who the record is, as the Add staff form: the inverse of `toCreateStaff`.
+ * A teacher's title is split back into subjects and a job title when it reads
+ * as "Subjects · Job title", or is wholly known subjects, so that
+ * `titleOf(formFromStaff(s))` is the title the record holds.
+ */
+export function formFromStaff(s: StaffResponseDto, opts: { nepal?: boolean; subjects?: readonly string[] } = {}): AddStaffForm {
+  const known = new Set(opts.subjects ?? [])
+  const title = s.title?.trim() ?? ''
+  let subjects: string[] = []
+  let jobTitle = title
+  if (teaches(s.role) && title) {
+    const cut = title.indexOf(' · ')
+    const head = cut >= 0 ? title.slice(0, cut) : title
+    const list = head.split(', ').map((x) => x.trim()).filter(Boolean)
+    if (cut >= 0 || (list.length > 0 && list.every((x) => known.has(x)))) {
+      subjects = list
+      jobTitle = cut >= 0 ? title.slice(cut + 3) : ''
+    }
+  }
+  const address = s.addresses?.find((a) => a.addressTypeDescriptor === 'home') ?? s.addresses?.[0]
+  const contacts = (s as { emergencyContacts?: StaffEmergencyContact[] }).emergencyContacts
+  const first = contacts?.[0]
+  const phone = (s.phone ?? '').trim()
+  const day = (d?: string) => (d ? d.slice(0, 10) : '')
+  return {
+    firstName: s.firstName ?? '',
+    middleName: s.middleName ?? '',
+    lastSurname: s.lastSurname ?? '',
+    gender: s.gender,
+    birthDate: day(s.birthDate) || undefined,
+    staffUniqueId: s.staffUniqueId ?? '',
+    job: s.role,
+    title: jobTitle,
+    subjects,
+    employmentType: s.employmentType ?? 'full_time',
+    hireDate: day(s.hireDate),
+    email: s.email ?? '',
+    phone: opts.nepal ? phone.replace(/^\+977[\s-]*/, '') : phone,
+    province: (opts.nepal ? address?.province : address?.stateAbbreviationDescriptor) ?? '',
+    municipality: (opts.nepal ? address?.municipality : address?.city) ?? '',
+    street: address?.streetNumberName ?? '',
+    emergency: first ? [first.name, first.relationship, first.phone].filter(Boolean).join(', ') : '',
+    sendLogin: false,
+    classroomsNow: false,
+    departmentId: s.departmentId ?? '',
+    emisStaffId: s.emisStaffId ?? '',
+    nationality: s.nationality ?? '',
+    maritalStatus: s.maritalStatus ?? '',
+    appointmentType: s.appointmentType ?? '',
+    appointmentDate: day(s.appointmentDate),
+    kept: { address, emergency: contacts },
+  }
 }
 
 /** Pronoun words for the rail and buttons, following the gender picked (they/them when none). */

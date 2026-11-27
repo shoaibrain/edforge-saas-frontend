@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addStaffErrors, emptyAddStaffForm, isNepalMobile, parseEmergency, pronounsOf, sameName, staffIdFor, titleOf, toCreateStaff, type AddStaffForm } from '..'
+import type { StaffResponseDto } from '@aibrains/shared-types'
+import { addStaffErrors, emptyAddStaffForm, formFromStaff, isNepalMobile, parseEmergency, pronounsOf, sameName, staffIdFor, titleOf, toCreateStaff, toUpdateStaff, type AddStaffForm } from '..'
 
 const filled = (over: Partial<AddStaffForm> = {}): AddStaffForm => ({
   ...emptyAddStaffForm('2026-11-27'),
@@ -57,5 +58,119 @@ describe('add staff', () => {
   it('uses they/them unless a gender is picked', () => {
     expect(pronounsOf(undefined)).toBe('they')
     expect(pronounsOf('female')).toBe('she')
+  })
+})
+
+describe('edit staff', () => {
+  const SUBJECTS = ['Pre-primary', 'English', 'Nepali', 'Maths', 'Science', 'Social studies', 'Computer']
+  const record = (over: Record<string, unknown> = {}) =>
+    ({
+      staffId: '0b5c3e2a-7051-4c1e-9d2a-7f0b5c3e2a10',
+      staffUniqueId: 'SR2047',
+      firstName: 'Sunita',
+      middleName: 'Kumari',
+      lastSurname: 'Rai',
+      gender: 'female',
+      birthDate: '1990-04-12T00:00:00.000Z',
+      role: 'teacher',
+      title: 'English, Maths · Head of English',
+      employmentType: 'part_time',
+      employmentStatus: 'active',
+      hireDate: '2024-04-14',
+      email: 'sunita.rai@school.np',
+      phone: '+977 9851020470',
+      departmentId: '7f1c2a90-3b4d-4e5f-8a6b-1c2d3e4f5a6b',
+      addresses: [{ addressTypeDescriptor: 'home', province: 'Bagmati', municipality: 'Lalitpur', streetNumberName: 'Pulchowk', wardNumber: '9', country: 'NPL' }],
+      emergencyContacts: [
+        { name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021', email: 'bikram@example.np' },
+        { name: 'Maya Rai', relationship: 'mother', phone: '98410 11111' },
+      ],
+      emisStaffId: '1234567890123456',
+      maritalStatus: 'married',
+      ...over,
+    }) as unknown as StaffResponseDto
+
+  it('reads the record back into the Add staff form', () => {
+    const f = formFromStaff(record(), { nepal: true, subjects: SUBJECTS })
+    expect(f).toMatchObject({
+      firstName: 'Sunita',
+      middleName: 'Kumari',
+      lastSurname: 'Rai',
+      gender: 'female',
+      birthDate: '1990-04-12',
+      staffUniqueId: 'SR2047',
+      job: 'teacher',
+      subjects: ['English', 'Maths'],
+      title: 'Head of English',
+      employmentType: 'part_time',
+      hireDate: '2024-04-14',
+      email: 'sunita.rai@school.np',
+      phone: '9851020470',
+      province: 'Bagmati',
+      municipality: 'Lalitpur',
+      street: 'Pulchowk',
+      emergency: 'Bikram Rai, husband, 98510 33021',
+      departmentId: '7f1c2a90-3b4d-4e5f-8a6b-1c2d3e4f5a6b',
+      emisStaffId: '1234567890123456',
+      maritalStatus: 'married',
+      appointmentType: '',
+      sendLogin: false,
+    })
+    expect(parseEmergency(f.emergency)).toEqual({ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' })
+  })
+
+  it('keeps the title the record holds, whether it reads as subjects or not', () => {
+    for (const title of ['English, Maths', 'Head of English', 'Music, Dance', 'Music · Choir lead']) {
+      expect(titleOf(formFromStaff(record({ title }), { subjects: SUBJECTS }))).toBe(title)
+    }
+    expect(formFromStaff(record({ title: 'English, Maths' }), { subjects: SUBJECTS }).subjects).toEqual(['English', 'Maths'])
+    expect(formFromStaff(record({ title: 'Head of English' }), { subjects: SUBJECTS })).toMatchObject({ subjects: [], title: 'Head of English' })
+    expect(formFromStaff(record({ role: 'admin_staff', title: 'English · Accounts' }), { subjects: SUBJECTS })).toMatchObject({ subjects: [], title: 'English · Accounts' })
+    expect(formFromStaff(record(), { nepal: false }).phone).toBe('+977 9851020470')
+  })
+
+  it('sends nothing when nothing changed', () => {
+    const before = formFromStaff(record(), { nepal: true, subjects: SUBJECTS })
+    expect(toUpdateStaff(before, { ...before }, { nepal: true })).toEqual({})
+  })
+
+  it('sends only the fields that changed, mapped the way the create maps them', () => {
+    const before = formFromStaff(record(), { nepal: true, subjects: SUBJECTS })
+    const patch = toUpdateStaff(before, { ...before, firstName: ' Sunitaa ', subjects: ['English'], phone: '9761234567', appointmentType: 'permanent' }, { nepal: true })
+    expect(patch).toEqual({ firstName: 'Sunitaa', title: 'English · Head of English', phone: '9761234567', appointmentType: 'permanent' })
+    expect(patch).not.toHaveProperty('role')
+    expect(patch).not.toHaveProperty('staffUniqueId')
+    expect(patch).not.toHaveProperty('primarySchoolId')
+    expect(patch).not.toHaveProperty('employmentStatus')
+  })
+
+  it('rewrites the address and first emergency contact without losing what the form does not show', () => {
+    const before = formFromStaff(record(), { nepal: true, subjects: SUBJECTS })
+    const patch = toUpdateStaff(before, { ...before, street: 'Jawalakhel', emergency: 'Bikram Rai, husband, 98510 44444' }, { nepal: true })
+    expect(patch.addresses).toEqual([{ addressTypeDescriptor: 'home', province: 'Bagmati', municipality: 'Lalitpur', streetNumberName: 'Jawalakhel', wardNumber: '9', country: 'NPL' }])
+    expect(patch.emergencyContacts).toEqual([
+      { name: 'Bikram Rai', relationship: 'husband', phone: '98510 44444', email: 'bikram@example.np' },
+      { name: 'Maya Rai', relationship: 'mother', phone: '98410 11111' },
+    ])
+  })
+
+  it('blanks free text with an empty string and lists with [], and leaves fields it cannot blank alone', () => {
+    const before = formFromStaff(record(), { nepal: true, subjects: SUBJECTS })
+    const patch = toUpdateStaff(before, { ...before, middleName: ' ', phone: '', province: '', municipality: '', street: '', emergency: '', birthDate: undefined, emisStaffId: '' }, { nepal: true })
+    expect(patch).toEqual({ middleName: '', phone: '', addresses: [], emergencyContacts: [{ name: 'Maya Rai', relationship: 'mother', phone: '98410 11111' }] })
+    const alone = formFromStaff(record({ emergencyContacts: [{ name: 'Bikram Rai', relationship: 'husband', phone: '98510 33021' }] }), { nepal: true })
+    expect(toUpdateStaff(alone, { ...alone, emergency: '' }, { nepal: true })).toEqual({ emergencyContacts: [] })
+  })
+
+  it('checks the IEMIS staff ID is 16 digits', () => {
+    expect(addStaffErrors(filled({ emisStaffId: '1234' })).emisStaffId).toBe('emis')
+    expect(addStaffErrors(filled({ emisStaffId: '1234567890123456' })).emisStaffId).toBeUndefined()
+    expect(addStaffErrors(filled({ emisStaffId: '' })).emisStaffId).toBeUndefined()
+  })
+
+  it('puts the department and the register fields on the create when given', () => {
+    const dto = toCreateStaff(filled({ departmentId: '7f1c2a90-3b4d-4e5f-8a6b-1c2d3e4f5a6b', emisStaffId: '1234567890123456', nationality: 'NPL', maritalStatus: 'single', appointmentType: 'temporary', appointmentDate: '2026-01-15' }), 'sch', { nepal: true })
+    expect(dto).toMatchObject({ departmentId: '7f1c2a90-3b4d-4e5f-8a6b-1c2d3e4f5a6b', emisStaffId: '1234567890123456', nationality: 'NPL', maritalStatus: 'single', appointmentType: 'temporary', appointmentDate: '2026-01-15' })
+    expect(toCreateStaff(filled(), 'sch')).not.toHaveProperty('departmentId')
   })
 })
