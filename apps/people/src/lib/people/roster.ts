@@ -83,6 +83,14 @@ export interface AccountInfo {
 export const fullName = (s: Pick<StaffResponseDto, 'firstName' | 'middleName' | 'lastSurname'>): string =>
   [s.firstName, s.middleName, s.lastSurname].filter(Boolean).join(' ').trim()
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** The staff ID people read (e.g. BM6414): never the record's UUID, which some older records carry as their staff ID. */
+export function staffCode(s: Pick<StaffResponseDto, 'staffId' | 'staffUniqueId'>): string | undefined {
+  const code = s.staffUniqueId?.trim()
+  return code && code !== s.staffId && !UUID.test(code) ? code : undefined
+}
+
 /** Classrooms each staff member is on now (teacher of record or co-teacher), with their weekly meetings. */
 export function teachingByStaff(sections: readonly SectionLite[]): Map<string, Teaching> {
   const out = new Map<string, Teaching>()

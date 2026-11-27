@@ -9,6 +9,7 @@ import {
   offeredLeaveTypes,
   rosterCounts,
   suggestedSignInRole,
+  staffCode,
   teachingByStaff,
   validateLeaveSearch,
   validateProfileSearch,
@@ -98,6 +99,15 @@ describe('jobs', () => {
     expect(suggestedSignInRole('librarian')).toBe('Staff')
     expect(familyOf('nurse')).toBe('care')
     expect(familyOf('principal')).toBe('leadership')
+  })
+})
+
+describe('staffCode', () => {
+  it('shows the staff ID people read, never a UUID', () => {
+    expect(staffCode({ staffId: 'x', staffUniqueId: 'BM6414' })).toBe('BM6414')
+    expect(staffCode({ staffId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10', staffUniqueId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10' })).toBeUndefined()
+    expect(staffCode({ staffId: 'abc', staffUniqueId: 'abc' })).toBeUndefined()
+    expect(staffCode({ staffId: 'x', staffUniqueId: '' })).toBeUndefined()
   })
 })
 

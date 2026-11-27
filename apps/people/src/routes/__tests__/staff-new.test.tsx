@@ -18,6 +18,7 @@ vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill
 vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => true, useIsSchoolLead: () => true }))
 const rosterRows = vi.hoisted(() => [
   { id: 'old-sabina', name: 'Sabina Thapa', staff: { staffId: 'old-sabina', firstName: 'Sabina', lastSurname: 'Thapa', role: 'teacher', staffUniqueId: 'ST3092', gender: 'female' }, today: { kind: 'left', status: 'resigned', on: '2026-03-20' } },
+  { id: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10', name: 'Bibhuti Mukhiya', staff: { staffId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10', firstName: 'Bibhuti', lastSurname: 'Mukhiya', role: 'principal', staffUniqueId: '11e3bdca-7051-4c1e-9d2a-7f0b5c3e2a10' }, today: { kind: 'left', status: 'resigned' } },
 ])
 vi.mock('../../hooks/usePeopleData', () => ({ usePeopleRoster: () => ({ rows: rosterRows, counts: { onStaff: 12 } }) }))
 vi.mock('../../hooks/useSchools', () => ({ useSchools: () => ({ schoolMap: new Map([['school-hill', 'Hill School']]) }) }))
@@ -105,5 +106,22 @@ describe('Add staff', () => {
     expect(await screen.findByText('Sabina Thapa might already be here.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Rehire instead' }))
     expect(screen.getByRole('dialog', { name: 'Rehire Sabina' })).toBeInTheDocument()
+  })
+
+  it('shows the staff ID, never the record UUID, and no date when none is known', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.type(screen.getByLabelText(/First name/), 'sabina')
+    await user.type(screen.getByLabelText(/Last name/), 'thapa')
+    const sabina = await screen.findByRole('note')
+    expect(sabina).toHaveTextContent('(Teacher · ST3092)')
+    await user.clear(screen.getByLabelText(/First name/))
+    await user.clear(screen.getByLabelText(/Last name/))
+    await user.type(screen.getByLabelText(/First name/), 'bibhuti')
+    await user.type(screen.getByLabelText(/Last name/), 'mukhiya')
+    const note = await screen.findByRole('note')
+    expect(note).toHaveTextContent('A Bibhuti Mukhiya left (Principal).')
+    expect(note).not.toHaveTextContent('11e3bdca')
+    expect(note).not.toHaveTextContent(' on ')
   })
 })

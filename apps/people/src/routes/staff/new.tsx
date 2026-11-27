@@ -35,6 +35,7 @@ import {
   jobKey,
   pronounsOf,
   sameName,
+  staffCode,
   staffIdFor,
   suggestedSignInRole,
   teaches,
@@ -238,8 +239,8 @@ export default function StaffNewPage() {
                 <span>
                   <b className="font-semibold">{t('addStaff.dup.left', { name: match.name })}</b>{' '}
                   {match.today.kind === 'left'
-                    ? t(`addStaff.dup.leftMore.${pronounsOf(match.staff.gender as Gender | undefined)}`, { name: match.name, date: match.today.on ? format(match.today.on, 'medium') : '—', what: [t(jobKey(match.staff.role), { defaultValue: match.staff.role }), match.staff.title, match.staff.staffUniqueId].filter(Boolean).join(' · ') })
-                    : t('addStaff.dup.onStaff', { name: match.name, what: [t(jobKey(match.staff.role), { defaultValue: match.staff.role }), match.staff.staffUniqueId].filter(Boolean).join(' · ') })}{' '}
+                    ? t(`addStaff.dup.${match.today.on ? 'leftMore' : 'leftMoreUndated'}.${pronounsOf(match.staff.gender as Gender | undefined)}`, { name: match.name, date: match.today.on ? format(match.today.on, 'medium') : '', what: [t(jobKey(match.staff.role), { defaultValue: match.staff.role }), match.staff.title, staffCode(match.staff)].filter(Boolean).join(' · ') })
+                    : t('addStaff.dup.onStaff', { name: match.name, what: [t(jobKey(match.staff.role), { defaultValue: match.staff.role }), staffCode(match.staff)].filter(Boolean).join(' · ') })}{' '}
                   {match.today.kind === 'left' && !match.staff.archivedAt ? (
                     <button type="button" className="font-semibold underline" onClick={() => setRehire(match.staff)}>{t('addStaff.dup.rehire')}</button>
                   ) : (

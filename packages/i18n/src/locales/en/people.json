@@ -1608,6 +1608,11 @@
         "he": "A {{name}} left on {{date}} ({{what}}). If he is coming back, rehire him so his history stays in one place.",
         "they": "A {{name}} left on {{date}} ({{what}}). If they are coming back, rehire them so their history stays in one place."
       },
+      "leftMoreUndated": {
+        "she": "A {{name}} left ({{what}}). If she is coming back, rehire her so her history stays in one place.",
+        "he": "A {{name}} left ({{what}}). If he is coming back, rehire him so his history stays in one place.",
+        "they": "A {{name}} left ({{what}}). If they are coming back, rehire them so their history stays in one place."
+      },
       "onStaff": "{{name}} is already on staff ({{what}}).",
       "rehire": "Rehire instead",
       "open": "Open their profile",
