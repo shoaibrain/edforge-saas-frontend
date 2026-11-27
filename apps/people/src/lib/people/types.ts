@@ -51,6 +51,8 @@ export interface SectionLite {
   meetings?: Array<{ dayOfWeek: number; classPeriodId: string }>
   studentCount?: number
   enrolledCount?: number
+  currentEnrollment?: number
+  maxEnrollment?: number
 }
 
 /** GET /schools/:schoolId/configuration, the parts People reads. */

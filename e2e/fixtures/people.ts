@@ -99,11 +99,11 @@ export const PEOPLE_LEAVE = [
 
 /** This year's classrooms: Rajesh (new) and Gita have none, so they show "no classroom" until assigned. */
 export const PEOPLE_SECTIONS = [
-  { sectionId: 'sec-1', courseName: 'English', sectionIdentifier: '8 A', primaryTeacherId: 'staff-anita', meetings: [1, 2, 3, 4, 5].map((d) => ({ dayOfWeek: d, classPeriodId: 'p1' })) },
-  { sectionId: 'sec-2', courseName: 'English', sectionIdentifier: '7 B', primaryTeacherId: 'staff-anita', coTeacherIds: ['staff-sunita'], meetings: [0, 2, 4].map((d) => ({ dayOfWeek: d, classPeriodId: 'p2' })) },
-  { sectionId: 'sec-3', courseName: 'Science', sectionIdentifier: '9 A', primaryTeacherId: 'staff-prakash' },
-  { sectionId: 'sec-4', courseName: 'Maths', sectionIdentifier: '10 A', primaryTeacherId: 'staff-manisha' },
-  { sectionId: 'sec-5', courseName: 'Maths', sectionIdentifier: '6 A', primaryTeacherId: 'staff-dipak' },
+  { sectionId: 'sec-1', currentEnrollment: 32, maxEnrollment: 35, courseName: 'English', sectionIdentifier: '8 A', primaryTeacherId: 'staff-anita', meetings: [1, 2, 3, 4, 5].map((d) => ({ dayOfWeek: d, classPeriodId: 'p1' })) },
+  { sectionId: 'sec-2', currentEnrollment: 34, maxEnrollment: 35, courseName: 'English', sectionIdentifier: '7 B', primaryTeacherId: 'staff-anita', coTeacherIds: ['staff-sunita'], meetings: [0, 2, 4].map((d) => ({ dayOfWeek: d, classPeriodId: 'p2' })) },
+  { sectionId: 'sec-3', currentEnrollment: 30, maxEnrollment: 35, courseName: 'Science', sectionIdentifier: '9 A', primaryTeacherId: 'staff-prakash' },
+  { sectionId: 'sec-4', currentEnrollment: 28, maxEnrollment: 35, courseName: 'Maths', sectionIdentifier: '10 A', primaryTeacherId: 'staff-manisha' },
+  { sectionId: 'sec-5', currentEnrollment: 31, maxEnrollment: 40, courseName: 'Maths', sectionIdentifier: '6 A', primaryTeacherId: 'staff-dipak' },
 ]
 
 export interface PeopleMockOptions {

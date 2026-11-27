@@ -1287,6 +1287,97 @@
     "access": {
       "noLogin": "{{name}} has no login yet",
       "noLoginHint": "A login lets them take attendance and record marks. It's sent by email and works for 7 days."
+    },
+    "since": "since {{date}}, {{tenure}}",
+    "more": "More actions",
+    "message": "Message",
+    "record": "Record leave",
+    "card": {
+      "record": {
+        "title": "Staff record",
+        "done": "ID, phone, date of birth",
+        "missing": "Add phone, date of birth or ID"
+      },
+      "job": {
+        "title": "School role",
+        "done": "{{job}} at {{school}}",
+        "missing": "No role at this school"
+      },
+      "login": {
+        "title": "Login",
+        "active": "Signs in",
+        "invited": "Invited {{when}}",
+        "invitedNoDate": "Invited, not signed in",
+        "none": "No login yet",
+        "disabled": "Login off"
+      },
+      "classrooms": {
+        "title": "Classrooms",
+        "done": "{{n}} · {{students}} students",
+        "doneNoStudents": "{{n}} classrooms",
+        "missing": "None this year yet"
+      },
+      "sendAgain": "Send again",
+      "give": "Give login"
+    },
+    "week": {
+      "title": "This week",
+      "caption": "{{range}} · {{off}} is the day off",
+      "captionAll": "{{range}}",
+      "today": "Today",
+      "working": "Working",
+      "dayOff": "Day off",
+      "classes_one": "{{n}} class",
+      "classes_other": "{{n}} classes",
+      "recorded": "recorded",
+      "cover": "Cover for the days away isn't tracked yet. Classes and periods come from the timetable."
+    },
+    "rooms": {
+      "caption": "{{year}} · {{n}} classrooms, {{students}} students",
+      "captionNoYear": "{{n}} classrooms, {{students}} students",
+      "all": "All classrooms",
+      "line": "Section {{id}} · {{n}} students",
+      "lineNoId": "{{n}} students",
+      "fill": "{{n}} of {{max}} places taken",
+      "open": "Open classroom",
+      "periods": "Periods a week",
+      "periodsN": "Periods a week: {{n}}"
+    },
+    "leaveCard": {
+      "caption": "{{year}} · {{n}} days taken",
+      "captionNoYear": "{{n}} days taken",
+      "all": "All leave",
+      "allowed": "Allowed by policy",
+      "note": "Days allowed come from the school's leave policy, which isn't stored yet. Until then the bar shows days taken only."
+    },
+    "aboutCard": {
+      "staffId": "Staff ID",
+      "address": "Address",
+      "adminOnly": "shown to admins only",
+      "edit": "Edit"
+    },
+    "loginCard": {
+      "title": "Login and roles",
+      "manage": "Manage login",
+      "invited": "Invited {{when}}, not signed in yet.",
+      "invitedMore": "The link works for 7 days. Send a new one if they can't find it, or check the email is right.",
+      "none": "No login yet.",
+      "noneMore": "A login lets them take attendance and record marks.",
+      "disabled": "The login is off.",
+      "active": "Signs in · last seen {{when}}",
+      "activeNoDate": "Signs in",
+      "twoStepOn": "2-step sign-in on",
+      "twoStepOff": "2-step sign-in off",
+      "email": "Email for login",
+      "at": "At {{school}}",
+      "sendNew": "Send a new invite",
+      "changeEmail": "Change email",
+      "invitedNoDate": "Invited, not signed in yet."
+    },
+    "recentCard": {
+      "title": "Recent",
+      "full": "Full history",
+      "none": "No changes yet."
     }
   },
   "addStaff": {

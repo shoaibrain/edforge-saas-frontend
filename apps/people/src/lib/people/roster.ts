@@ -90,7 +90,7 @@ export function teachingByStaff(sections: readonly SectionLite[]): Map<string, T
     for (const id of new Set(ids)) {
       const t = out.get(id) ?? { classrooms: [], students: 0, periods: null }
       t.classrooms.push(s)
-      t.students += s.enrolledCount ?? s.studentCount ?? 0
+      t.students += s.currentEnrollment ?? s.enrolledCount ?? s.studentCount ?? 0
       if (s.meetings?.length) t.periods = (t.periods ?? 0) + s.meetings.length
       out.set(id, t)
     }

@@ -107,11 +107,11 @@ export function PCard({ title, caption, aside, tint, children, className, bodyCl
 }) {
   return (
     <section className={cn('overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]', className)} aria-label={typeof title === 'string' ? title : undefined}>
-      <header className={cn('flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-b border-[rgb(var(--border-secondary))] px-4 py-3', tint === 'blue' && 'border-transparent bg-[rgb(var(--crayon-blue-soft))]')}>
+      <div className={cn('flex flex-wrap items-baseline gap-x-2.5 gap-y-1 border-b border-[rgb(var(--border-secondary))] px-4 py-3', tint === 'blue' && 'border-transparent bg-[rgb(var(--crayon-blue-soft))]')}>
         <h2 className={cn('text-base font-bold', tint === 'blue' ? 'text-[rgb(var(--crayon-blue-ink))]' : 'text-[rgb(var(--text-primary))]')}>{title}</h2>
         {caption && <span className={cn('text-xs', tint === 'blue' ? 'text-[rgb(var(--crayon-blue-ink))]' : 'text-[rgb(var(--text-tertiary))]')}>{caption}</span>}
         {aside && <span className="ml-auto text-sm font-semibold">{aside}</span>}
-      </header>
+      </div>
       <div className={bodyClassName}>{children}</div>
     </section>
   )

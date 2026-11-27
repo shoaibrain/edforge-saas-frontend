@@ -104,7 +104,7 @@ describe('staff profile lifecycle', () => {
   it('opens the login from the readiness strip, and the tabs move through the URL', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByRole('button', { name: /Login.*Can't sign in yet/ }))
+    await user.click(within(await screen.findByRole('banner')).getByRole('button', { name: 'Give login' }))
     expect(await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('tab', { name: 'Records' }))

@@ -9,7 +9,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { BookOpen, CalendarClock, CalendarPlus, CalendarX, KeyRound, Lock, Mail, Phone, Plus, Send, User, UserPlus } from 'lucide-react'
-import type { LeaveRequestResponseDto, PeopleAuditEventDto } from '@aibrains/shared-types'
+import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
@@ -22,6 +22,7 @@ import { addDays, awayToday, comingUp, isWaiting, jobKey, leaveTypeKey, needsYou
 import { Chip, PersonCell, Tile } from '../components/people-ui/parts'
 import { BandHead, HeadLink, Legend, PCard, Pending, TileButton } from '../components/people-ui/kit'
 import { useBackLabel } from '../components/people-ui/back'
+import { eventText } from '../components/people-ui/audit'
 import { daysAgo } from '../components/staff-list/quick-action'
 import { tonal, type Hue } from '../components/people-ui/tones'
 
@@ -366,15 +367,4 @@ export function Overview() {
       </div>
     </div>
   )
-}
-
-const KNOWN_EVENTS = new Set(['USER_INVITATION_SENT', 'USER_CREATED', 'USER_DISABLED', 'ROLE_ASSIGNED', 'ROLE_ADDED', 'ROLE_DEACTIVATED', 'ROLE_ENDED_WITH_STAFF', 'STAFF_ARCHIVED', 'STAFF_EMPLOYMENT_SCHEDULED', 'STAFF_LIFECYCLE_REPAIRED', 'ACCESS_REVOKED'])
-
-/** "Kishor KC sent Prakash Adhikari a login": names from the roster, the system named as such. */
-function eventText(e: PeopleAuditEventDto, rows: readonly PersonRow[], t: (k: string, o?: Record<string, unknown>) => string): string {
-  const byUser = (id?: string) => rows.find((r) => r.staff.userId === id)?.name
-  const who = rows.find((r) => r.id === e.subject.staffId)?.name ?? byUser(e.subject.userId) ?? t('peopleOverview.latest.someone')
-  const actor = e.actor.kind === 'system' ? t('peopleOverview.latest.system') : byUser(e.actor.userId) ?? t('peopleOverview.latest.anAdmin')
-  const key = KNOWN_EVENTS.has(e.action) ? e.action : 'OTHER'
-  return t(`peopleOverview.latest.event.${key}`, { actor, who })
 }

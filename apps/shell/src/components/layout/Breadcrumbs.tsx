@@ -15,7 +15,7 @@
  * - i18n localized via @edforge/i18n nav namespace
  */
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useMatches } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -187,9 +187,26 @@ interface BreadcrumbItem {
 // BREADCRUMBS COMPONENT
 // ============================================================================
 
+/** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
+export const CRUMB_EVENT = 'edforge:crumb'
+
+function useCrumbLabels(): Record<string, string> {
+  const [labels, setLabels] = useState<Record<string, string>>({})
+  useEffect(() => {
+    const onCrumb = (e: Event) => {
+      const { segment, label } = (e as CustomEvent<{ segment?: string; label?: string }>).detail ?? {}
+      if (segment && label) setLabels((prev) => (prev[segment] === label ? prev : { ...prev, [segment]: label }))
+    }
+    window.addEventListener(CRUMB_EVENT, onCrumb)
+    return () => window.removeEventListener(CRUMB_EVENT, onCrumb)
+  }, [])
+  return labels
+}
+
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
+  const named = useCrumbLabels()
 
   /**
    * Translate a URL segment to a localized label.
@@ -252,7 +269,9 @@ export function Breadcrumbs() {
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (isDynamic) {
+      if (named[segment]) {
+        label = named[segment]
+      } else if (isDynamic) {
         const paramKey = Object.keys(params).find(key => params[key] === segment)
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })
       } else {
@@ -283,7 +302,7 @@ export function Breadcrumbs() {
       ...items,
     ]
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matches, tNav])
+  }, [matches, tNav, named])
 
   if (breadcrumbs.length === 0) {
     return null

@@ -8,14 +8,14 @@
  * - Role assignment management
  */
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useIsTenantAdmin, usePermission } from '@edforge/abac'
+import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { Tabs, Button } from '@edforge/ui'
 import {
     User,
@@ -72,10 +72,10 @@ import { canGiveLogin } from '../../lib/staff-lifecycle'
 import { useSchools } from '../../hooks/useSchools'
 import { apiGet } from '../../lib/api'
 import { useCurrentAcademicYear, useRemoveAssignment, useStaffDetail, useStaffLeaveRequests } from '../../hooks'
-import { usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
+import { usePeopleAudit, usePeopleRoster, useSchoolDays } from '../../hooks/usePeopleData'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { PROFILE_TABS, buildRoster, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
-import { ProfileHeader } from '../../components/profile/ProfileHeader'
+import { PROFILE_TABS, buildRoster, isWaiting, type PersonRow, type ProfileSearch, type ProfileTab, type Readiness } from '../../lib/people'
+import { ProfileHeader, type ProfileMenuItem } from '../../components/profile/ProfileHeader'
 import { ProfileSummary } from '../../components/profile/ProfileSummary'
 import { formatDate, formatEmploymentType } from '../../lib/utils'
 
@@ -1102,7 +1102,14 @@ export default function StaffDetailPage() {
     const roster = usePeopleRoster(schoolId)
     const year = useCurrentAcademicYear(schoolId ?? undefined).data
     const schoolDays = useSchoolDays(schoolId)
-    const leaveRequests = useStaffLeaveRequests(staffId).data ?? []
+    const ownLeave = useStaffLeaveRequests(staffId).data
+    const leaveRequests = useMemo(() => {
+        const byId = new Map((ownLeave ?? []).map((l) => [l.leaveId, l]))
+        for (const l of roster.leaves) if (l.staffId === staffId && !byId.has(l.leaveId)) byId.set(l.leaveId, l)
+        return [...byId.values()]
+    }, [ownLeave, roster.leaves, staffId])
+    const isLead = useIsSchoolLead(schoolId)
+    const audit = usePeopleAudit(schoolId, isLead).data ?? []
 
     const { data: assignments, isLoading: isLoadingAssignments } = useQuery({
         queryKey: ['staff', staffId, 'assignments'],
@@ -1148,6 +1155,11 @@ export default function StaffDetailPage() {
         onError: () => toast.error(t('detail.security.terminateError')),
     })
 
+    const crumbName = staff ? [staff.firstName, staff.lastSurname].filter(Boolean).join(' ') : ''
+    useEffect(() => {
+        if (crumbName) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: staffId, label: crumbName } }))
+    }, [staffId, crumbName])
+
     if (isLoadingStaff) return <LoadingSkeleton />
     if (!staff) {
         return (
@@ -1175,46 +1187,66 @@ export default function StaffDetailPage() {
         else if (fact === 'classrooms' || fact === 'job') setTab('work')
         else if (isTenantAdmin) setIsEditOpen(true)
     }
-    const tabs = PROFILE_TABS.map((id) => ({
-        id,
-        label: id === 'access' && row.login !== 'active' && row.onStaff ? (
-            <span className="flex items-center gap-1.5">{t(`profile.tabs.${id}`)}<i className="block h-2 w-2 rounded-full bg-[rgb(var(--crayon-gold))]" aria-label={t('profile.tabs.needsYou')} /></span>
-        ) : t(`profile.tabs.${id}`),
-    }))
+    const sendAgain = async () => {
+        if (!staff.userId) return
+        try {
+            await staffService.sendInvitation(staff.userId)
+            toast.success(t('staffLook.sent', { name: row.name }))
+            void queryClient.invalidateQueries({ queryKey: ['people', 'accounts'] })
+        } catch {
+            toast.error(t('staffLook.sendFailed'))
+        }
+    }
+    const loginAction = !isTenantAdmin ? undefined : row.login === 'invited' && staff.userId ? () => void sendAgain() : openGiveLogin
+    const waiting = leaveRequests.filter((l) => isWaiting(l.status)).length
+    const counts: Partial<Record<ProfileTab, number>> = {
+        work: row.teaching.classrooms.length || undefined,
+        leave: waiting || undefined,
+        access: row.onStaff && row.login !== 'active' ? 1 : undefined,
+    }
+    const tabs = PROFILE_TABS.map((id) => ({ id, label: t(`profile.tabs.${id}`), count: counts[id] }))
+    const menu: ProfileMenuItem[] = !isTenantAdmin
+        ? []
+        : [
+              { label: t('profile.edit'), onClick: () => setIsEditOpen(true) },
+              ...(openGiveLogin ? [{ label: t('staffLook.do.giveLogin'), onClick: openGiveLogin }] : []),
+              ...(row.today.kind === 'left' && !staff.archivedAt ? [{ label: t('statusChange.rehire'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
+              ...(row.today.kind === 'suspended' ? [{ label: t('staffLook.do.backToWorking'), onClick: () => setStatusOpen({ initial: 'active' }) }] : []),
+              ...(row.today.kind === 'left'
+                  ? !staff.archivedAt ? [{ label: t('statusChange.archive'), onClick: () => setIsArchiveOpen(true), danger: true }] : []
+                  : [{ label: t('staffLook.changeStatus'), onClick: () => setStatusOpen({}), danger: true }]),
+          ]
 
     return (
         <div className="flex min-h-full flex-col gap-5 p-6">
-            <nav aria-label={t('profile.crumbs')}>
-                <Link to="/staff" className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))]">
-                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                    {t('profile.backToStaff')}
-                </Link>
-            </nav>
             <ProfileHeader
                 row={row}
+                today={roster.today}
+                schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
                 onFact={onFact}
-                actions={
-                    isTenantAdmin ? (
-                        <>
-                            {openGiveLogin && <Button size="sm" onClick={openGiveLogin}>{t('staffLook.do.giveLogin')}</Button>}
-                            {row.today.kind === 'left' && !staff.archivedAt && <Button size="sm" onClick={() => setStatusOpen({ initial: 'active' })}>{t('statusChange.rehire')}</Button>}
-                            {row.today.kind === 'suspended' && <Button size="sm" onClick={() => setStatusOpen({ initial: 'active' })}>{t('staffLook.do.backToWorking')}</Button>}
-                            <Button size="sm" variant="outline" onClick={() => setIsEditOpen(true)}>{t('profile.edit')}</Button>
-                            {row.today.kind === 'left' ? (
-                                !staff.archivedAt && <Button size="sm" variant="outline" onClick={() => setIsArchiveOpen(true)}>{t('statusChange.archive')}</Button>
-                            ) : (
-                                <Button size="sm" variant="outline" onClick={() => setStatusOpen({})}>{t('staffLook.changeStatus')}</Button>
-                            )}
-                        </>
-                    ) : undefined
-                }
+                onLoginAction={loginAction}
+                onRecordLeave={isLead ? () => void navigate({ to: '/leave', search: { rec: true } }) : undefined}
+                menu={menu}
             />
 
             <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as ProfileTab)} aria-label={t('profile.tabs.label')} />
 
             <div role="tabpanel" aria-label={t(`profile.tabs.${tab}`)}>
                 {tab === 'overview' && (
-                    <ProfileSummary row={row} leaves={leaveRequests} yearStart={year?.startDate?.slice(0, 10)} schoolDays={schoolDays} onTab={setTab} />
+                    <ProfileSummary
+                        row={row}
+                        rows={roster.rows}
+                        leaves={leaveRequests}
+                        yearStart={year?.startDate?.slice(0, 10)}
+                        yearName={year?.name}
+                        schoolDays={schoolDays}
+                        schoolName={schoolMap.get(schoolId ?? staff.primarySchoolId)}
+                        audit={audit}
+                        canManage={isLead}
+                        onTab={setTab}
+                        onEdit={isTenantAdmin ? () => setIsEditOpen(true) : undefined}
+                        onLoginAction={loginAction}
+                    />
                 )}
                 {tab === 'work' && (
                     <div className="flex flex-col gap-4">
