@@ -6,10 +6,12 @@
  * Waiting. Search, the month, and Record leave; chips Waiting · Away now ·
  * Approved · Turned down · All; a row per request with inline Approve (or
  * Review when someone is already away then) and Turn down; the request or the
- * Record leave form in the quick-look slot. One call reads the school's leave
- * for the month (GET /schools/:schoolId/leave).
+ * Record leave form in the quick-look slot. The school's leave is read twice
+ * (GET /schools/:schoolId/leave): the month on show, and the roster's window
+ * around today so requests waiting for later days show too. Each read stays
+ * inside the server's 400-day range however far back the month is.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -20,12 +22,11 @@ import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { Avatar, Flag, InlineAlert, PillSelect, PulseBand, PulseSection, SearchPill, StackBar, cn, type StackPart } from '@edforge/ui'
 import { avatarUrl } from '@edforge/ui/avatar'
 import { useActiveSchoolId } from '../stores/app.store'
-import { usePeopleRoster, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
+import { rosterLeaveWindow, usePeopleRoster, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
 import { useApproveLeave, useCancelLeave, useCreateLeaveRequest, useRejectLeave } from '../hooks/useStaff'
 import { parseApiError } from '../services/people.service'
 import {
   BOARD_CHIPS,
-  addDays,
   buildLeaveBoard,
   calendarKindOf,
   JOB_FAMILIES,
@@ -69,11 +70,27 @@ export default function LeavePage() {
   const month = useMemo(() => schoolMonthOf(search.month ?? today, kind), [search.month, today, kind])
   const schoolDays = useSchoolDays(schoolId)
   const roster = usePeopleRoster(schoolId)
-  // The month, plus two months ahead so requests waiting for later days show too.
-  const later = addDays(today, 62)
-  const earlier = addDays(today, -31)
-  const leaveQuery = useSchoolLeave(schoolId, month.from < earlier ? month.from : earlier, month.to > later ? month.to : later, isLead)
-  const leaves = useMemo(() => leaveQuery.data?.items ?? [], [leaveQuery.data])
+  // The month on show, and the window around today (the roster's read, so it is
+  // shared) for requests waiting for later days. Two reads, never one range
+  // spanning both: an old month would stretch it past the server's 400 days.
+  const around = rosterLeaveWindow(today)
+  const inWindow = month.from >= around.from && month.to <= around.to
+  const monthQuery = useSchoolLeave(schoolId, month.from, month.to, isLead && !inWindow)
+  const windowQuery = useSchoolLeave(schoolId, around.from, around.to, isLead)
+  const leaveQuery = {
+    isSuccess: windowQuery.isSuccess && (inWindow || monthQuery.isSuccess),
+    isError: windowQuery.isError || (!inWindow && monthQuery.isError),
+    truncated: !!windowQuery.data?.truncated || (!inWindow && !!monthQuery.data?.truncated),
+    refetch: () => {
+      void windowQuery.refetch()
+      if (!inWindow) void monthQuery.refetch()
+    },
+  }
+  const leaves = useMemo(() => {
+    const byId = new Map((windowQuery.data?.items ?? []).map((l) => [l.leaveId, l]))
+    if (!inWindow) for (const l of monthQuery.data?.items ?? []) byId.set(l.leaveId, l)
+    return [...byId.values()]
+  }, [windowQuery.data, monthQuery.data, inWindow])
   const chip: BoardChip = (search.f && ([...BOARD_CHIPS, 'back'] as readonly string[]).includes(search.f) ? search.f : 'wait') as BoardChip
   const jobOf = useCallback((staffId: string) => roster.rows.find((r) => r.id === staffId)?.staff.role, [roster.rows])
   const board = useMemo(
@@ -87,6 +104,15 @@ export default function LeavePage() {
   const [busyId, setBusyId] = useState<string>()
   const [recordBusy, setRecordBusy] = useState(false)
   const [turnDownId, setTurnDownId] = useState<string>()
+  /**
+   * The request Record leave created whose approval has not gone through yet,
+   * keyed by what was asked for. A retry approves it instead of creating a
+   * second request; a different person, dates, type or length start afresh.
+   */
+  const created = useRef<{ key: string; leaveId: string; staffName: string } | undefined>(undefined)
+  useEffect(() => {
+    if (!search.rec) created.current = undefined
+  }, [search.rec])
 
   /** Opening or closing Record leave drops the person a profile handed in, unless the patch names one. */
   const set = (patch: Partial<LeaveSearch>) =>
@@ -118,12 +144,19 @@ export default function LeavePage() {
 
   const record = async (input: RecordLeaveInput) => {
     setRecordBusy(true)
+    const key = [input.staffId, input.startDate, input.endDate, input.leaveType, input.half].join('|')
+    if (created.current?.key !== key) created.current = undefined
     try {
-      const made = await create.mutateAsync({
-        staffId: input.staffId,
-        data: { leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.half ? 'half_day_pm' : 'full_day', ...(input.reason && { reason: input.reason }) },
-      })
+      if (!created.current) {
+        const made = await create.mutateAsync({
+          staffId: input.staffId,
+          data: { leaveType: input.leaveType, startDate: input.startDate, endDate: input.endDate, durationType: input.half ? 'half_day_pm' : 'full_day', ...(input.reason && { reason: input.reason }) },
+        })
+        created.current = { key, leaveId: made.leaveId, staffName: made.staffName }
+      }
+      const made = created.current
       await approve.mutateAsync({ staffId: input.staffId, leaveId: made.leaveId, data: { approvalNotes: t('leaveBoard.record.note') } })
+      created.current = undefined
       toast.success(t('leaveBoard.done.recorded', { name: made.staffName }))
       set({ rec: undefined, sel: made.leaveId, f: 'all' })
     } catch (err) {
@@ -159,7 +192,7 @@ export default function LeavePage() {
           </span>
         </InlineAlert>
       )}
-      {leaveQuery.data?.truncated && <InlineAlert variant="warning">{t('leaveBoard.truncated')}</InlineAlert>}
+      {leaveQuery.truncated && <InlineAlert variant="warning">{t('leaveBoard.truncated')}</InlineAlert>}
 
       <PulseBand
         label={t('leaveBoard.band')}
