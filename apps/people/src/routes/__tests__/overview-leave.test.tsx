@@ -125,6 +125,61 @@ describe('People › Leave', () => {
     await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/anita/leave/n1/approve', { approvalNotes: 'Recorded by the office' }))
   })
 
+  it('retries a failed approval without recording the leave twice', async () => {
+    const user = userEvent.setup()
+    route.search = { rec: true, who: 'anita' }
+    api.apiPost.mockResolvedValue({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' })
+    api.apiPatch.mockRejectedValueOnce(Object.assign(new Error('Server error'), { status: 500 })).mockResolvedValue({})
+    renderUi(<LeavePage />)
+    const form = await screen.findByRole('complementary', { name: 'Record leave' })
+    await waitFor(() => expect(within(form).getByRole('combobox')).toHaveValue('anita Rai'))
+    const save = within(form).getByRole('button', { name: 'Record and approve' })
+    await user.click(save)
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(save).not.toBeDisabled())
+    await user.click(save)
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(2))
+    expect(api.apiPatch).toHaveBeenLastCalledWith('/staff/anita/leave/n1/approve', { approvalNotes: 'Recorded by the office' })
+    expect(api.apiPost).toHaveBeenCalledTimes(1)
+  })
+
+  it('records afresh when the dates change after a failed approval', async () => {
+    const user = userEvent.setup()
+    route.search = { rec: true, who: 'anita' }
+    api.apiPost.mockResolvedValueOnce({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' }).mockResolvedValue({ leaveId: 'n2', staffId: 'anita', staffName: 'anita Rai' })
+    api.apiPatch.mockRejectedValueOnce(Object.assign(new Error('Server error'), { status: 500 })).mockResolvedValue({})
+    renderUi(<LeavePage />)
+    const form = await screen.findByRole('complementary', { name: 'Record leave' })
+    await waitFor(() => expect(within(form).getByRole('combobox')).toHaveValue('anita Rai'))
+    const save = within(form).getByRole('button', { name: 'Record and approve' })
+    await user.click(save)
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(save).not.toBeDisabled())
+    await user.click(within(form).getByRole('radio', { name: 'Half day' }))
+    await user.click(save)
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(api.apiPatch).toHaveBeenLastCalledWith('/staff/anita/leave/n2/approve', { approvalNotes: 'Recorded by the office' }))
+  })
+
+  it('browses an old month with reads of 400 days or less', async () => {
+    route.search = { month: '2025-09-15' }
+    renderUi(<LeavePage />)
+    const reads = () => api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/leave`).map(([, p]) => p as { from: string; to: string })
+    await waitFor(() => expect(reads()).toContainEqual({ from: '2025-09-01', to: '2025-09-30' }))
+    expect(reads()).toContainEqual({ from: '2026-10-27', to: '2027-01-28' })
+    for (const { from, to } of reads()) {
+      expect((Date.parse(to) - Date.parse(from)) / 86_400_000 + 1).toBeLessThanOrEqual(400)
+    }
+  })
+
+  it('reads the current month inside the roster window once', async () => {
+    renderUi(<LeavePage />)
+    await screen.findByRole('button', { name: "Approve prakash Rai's leave" })
+    const reads = api.apiGet.mock.calls.filter(([u]) => u === `/schools/${SCHOOL}/leave`)
+    expect(reads).toHaveLength(1)
+    expect(reads[0][1]).toEqual({ from: '2026-10-27', to: '2027-01-28' })
+  })
+
   it('opens Record leave for the person a profile hands in', async () => {
     const user = userEvent.setup()
     route.search = { rec: true, who: 'anita' }
