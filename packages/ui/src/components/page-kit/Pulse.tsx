@@ -85,7 +85,7 @@ export function PulseSection({
 export interface StackPart {
   value: number
   /** `violet`: carried-forward balances (previous dues), owed but kept apart from invoices. `blue`: away (People). */
-  tone: 'done' | 'part' | 'rest' | 'red' | 'violet' | 'blue'
+  tone: 'done' | 'part' | 'rest' | 'red' | 'violet' | 'blue' | 'orange'
 }
 
 const PART: Record<StackPart['tone'], string> = {
@@ -95,6 +95,7 @@ const PART: Record<StackPart['tone'], string> = {
   red: 'bg-[rgb(var(--crayon-red))]',
   violet: 'bg-[rgb(var(--crayon-violet))]',
   blue: 'bg-[rgb(var(--crayon-blue))]',
+  orange: 'bg-[rgb(var(--crayon-orange))]',
 }
 
 /** A share bar: segments in proportion, 2px gaps, named for screen readers. */

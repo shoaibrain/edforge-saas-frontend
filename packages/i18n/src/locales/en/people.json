@@ -1481,12 +1481,39 @@
       "nophone_one": "No phone number",
       "nophone_other": "No phone number",
       "do": {
-        "leftlogin": "Turn logins off",
+        "leftlogin": "Turn login off",
         "requests": "Answer requests",
         "noroom": "Assign classrooms",
-        "invited": "See who",
+        "invited": "Send again",
         "nologin": "Give logins",
-        "nophone": "Add numbers"
+        "nophone": "Add phones"
+      },
+      "caption_one": "{{n}} thing, the most urgent first",
+      "caption_other": "{{n}} things, the most urgent first",
+      "t": {
+        "requests_one": "{{n}} leave request is waiting",
+        "requests_other": "{{n}} leave requests are waiting",
+        "leftlogin_one": "{{name}} left but can still sign in",
+        "leftlogin_other": "{{n}} people left but can still sign in",
+        "noroom_one": "{{n}} teacher has no classroom",
+        "noroom_other": "{{n}} teachers have no classroom",
+        "invited_one": "{{name}} was invited and hasn't signed in",
+        "invited_other": "{{n}} people were invited and haven't signed in",
+        "nologin_one": "{{name}} has no login",
+        "nologin_other": "{{n}} people have no login",
+        "nophone_one": "{{name}}'s record has no phone number",
+        "nophone_other": "{{n}} records have no phone number"
+      },
+      "s": {
+        "requests": "{{names}} · oldest asked {{when}}",
+        "leftOn": "{{status}} on {{date}}",
+        "lastIn": "last signed in {{when}}",
+        "noroom": "They can't take attendance or record marks · {{names}}",
+        "expired_one": "{{n}} invite link has run out · links last 7 days",
+        "expired_other": "{{n}} of the invite links have run out · links last 7 days",
+        "teachers_one": "{{n}} is a teacher: they can't take attendance on their phone",
+        "teachers_other": "{{n}} are teachers: they can't take attendance on their phone",
+        "nophone": "The school can't reach them in an emergency"
       }
     },
     "load": {
@@ -1496,22 +1523,52 @@
       "oneTwo": "1–2",
       "threeFour": "3–4",
       "fiveSix": "5–6",
-      "sevenPlus": "7+",
+      "sevenPlus": "7 or more",
       "bar_one": "{{count}} teacher with {{what}} classrooms",
       "bar_other": "{{count}} teachers with {{what}} classrooms",
-      "foot": "Teachers on staff by how many classrooms they're on."
+      "foot": "Teachers on staff by how many classrooms they're on.",
+      "caption": "classrooms per teacher, {{year}} · from Academics",
+      "captionNoYear": "classrooms per teacher · from Academics",
+      "open": "Open classrooms",
+      "teachers": "Teachers",
+      "worth": "Worth a look: none, or 7 or more",
+      "periods": "Periods a week"
     },
     "coming": {
       "title": "Coming up",
       "none": "Nothing in the next 30 days.",
       "leaveStarts": "{{name}} starts {{what}} leave, {{dates}}",
       "returns": "{{name}} is back from {{what}} leave",
-      "starts": "{{name}} starts work"
+      "starts": "{{name}} starts work",
+      "caption": "the next 30 days",
+      "t": {
+        "leaveStarts": "{{name}} starts {{what}} leave",
+        "returns": "{{name}} comes back from {{what}} leave",
+        "starts": "{{name}} starts"
+      },
+      "s": {
+        "leaveStarts": "{{dates}} · {{days}} working days",
+        "returns": "Away since {{date}}",
+        "starts": "{{job}}",
+        "startsLogin": "{{job}} · send a login a few days before"
+      },
+      "do": {
+        "leaveStarts": "See leave",
+        "returns": "Plan return",
+        "starts": "Plan the start"
+      }
     },
     "away": {
       "title": "Away today",
       "see": "See leave",
-      "none": "Everyone is in today."
+      "none": "Everyone is in today.",
+      "caption_one": "{{date}} · {{n}} person",
+      "caption_other": "{{date}} · {{n}} people",
+      "line": "{{type}} · {{dates}}",
+      "back": "Back {{date}}",
+      "cover_one": "{{n}} classroom needs cover",
+      "cover_other": "{{n}} classrooms need cover",
+      "month": "See the month"
     },
     "latest": {
       "title": "Latest",
@@ -1532,8 +1589,21 @@
         "STAFF_LIFECYCLE_REPAIRED": "{{actor}} fixed {{who}}'s access after a status change",
         "ACCESS_REVOKED": "{{actor}} took away {{who}}'s access",
         "OTHER": "{{actor}} changed {{who}}'s access"
-      }
-    }
+      },
+      "caption": "changes to staff"
+    },
+    "head": "Staff room",
+    "message": "Message staff",
+    "record": "Record leave",
+    "people": "people · {{n}} working today",
+    "joinedLeft": "{{joined}} joined this year · {{left}} left",
+    "seeAll": "See all staff",
+    "setUpUnit": "of {{n}} have every step done",
+    "fully": "Fully set up",
+    "missing": "Missing a step",
+    "loginGap": "The usual gap is the login: {{n}} can't sign in yet",
+    "stepGap": "{{n}} are missing a step",
+    "mfa": "2-step sign-in on for {{on}} of the {{n}}"
   },
   "leaveBoard": {
     "title": "Leave",

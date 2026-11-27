@@ -15,7 +15,7 @@ export interface Need {
   names: string[]
 }
 
-const NEED_ORDER: NeedKind[] = ['leftlogin', 'requests', 'noroom', 'invited', 'nologin', 'nophone']
+const NEED_ORDER: NeedKind[] = ['requests', 'leftlogin', 'noroom', 'invited', 'nologin', 'nophone']
 
 export function needsYou(rows: readonly PersonRow[], leaves: readonly LeaveRequestResponseDto[]): Need[] {
   const byFlag = (f: StaffFlag) => rows.filter((r) => r.flag === f)

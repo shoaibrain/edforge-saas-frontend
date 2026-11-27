@@ -28,10 +28,10 @@ test.describe('People overview', () => {
     // presence confirms the remote mounted and the shell recognized the route.
     await expect(nav.getByRole('link', { name: 'Staff', exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Leave', exact: true })).toBeVisible()
-    // Needs you leads with the person who left but can still sign in.
+    // Needs you leads with the waiting leave requests, then the person who left but can still sign in.
     const needs = page.getByRole('region', { name: 'Needs you' })
-    await expect(needs.getByRole('listitem').first()).toContainText('Left but can still sign in')
-    await expect(needs.getByRole('listitem').first()).toContainText('Bibhuti Mukhiya')
+    await expect(needs.getByRole('listitem').first()).toContainText('leave requests are waiting')
+    await expect(needs.getByRole('listitem').nth(1)).toContainText('Bibhuti Mukhiya left but can still sign in')
     // Anita is on sick leave today.
     await expect(page.getByRole('region', { name: 'Away today' }).getByText('Anita Gurung')).toBeVisible()
 

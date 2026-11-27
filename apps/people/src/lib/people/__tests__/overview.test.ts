@@ -22,10 +22,10 @@ describe('overview lists', () => {
     today: TODAY,
   })
 
-  it('puts left-but-signs-in first, then waiting requests, and drops what is clear', () => {
+  it('puts waiting requests first, then left-but-signs-in, and drops what is clear', () => {
     expect(needsYou(rows, leaves)).toEqual([
-      { kind: 'leftlogin', count: 1, names: ['bibhuti Rai'] },
       { kind: 'requests', count: 1, names: ['dipak Rai'] },
+      { kind: 'leftlogin', count: 1, names: ['bibhuti Rai'] },
       { kind: 'nologin', count: 1, names: ['prakash Rai'] },
     ])
   })
