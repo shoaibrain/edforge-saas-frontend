@@ -1,0 +1,35 @@
+# Google Cloud Build — Heavy / Nightly Frontend Suites (DR-035)
+# Offloads full Playwright E2E regression and production visual-regression
+# renders from GitHub Actions minutes to Cloud Build credits.
+
+steps:
+  - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
+    id: 'install-build-e2e'
+    entrypoint: 'bash'
+    env:
+      - 'VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000'
+      - 'VITE_COGNITO_CLIENT_ID=e2eclient000'
+      - 'VITE_COGNITO_DOMAIN=e2e.auth.local'
+      - 'VITE_COGNITO_REGION=us-west-2'
+      - 'VITE_REDIRECT_SIGN_IN=http://localhost:3000/'
+      - 'VITE_REDIRECT_SIGN_OUT=http://localhost:3000/'
+      - 'VITE_API_URL=http://localhost:9999'
+      - 'PLAYWRIGHT_BASE_URL=http://localhost:3000'
+    args:
+      - '-euo'
+      - 'pipefail'
+      - '-c'
+      - |
+        corepack enable
+        pnpm install --frozen-lockfile
+        bash scripts/build-deploy.sh
+        node scripts/e2e/serve-output.mjs output 3000 &
+        SERVER_PID=$!
+        trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+        npx wait-on http://localhost:3000 --timeout 120000
+        pnpm test:e2e:full
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+timeout: '1200s'

@@ -1,10 +1,9 @@
 name: CI
 
-# Stop-the-line gates for the design-system effort (roadmap-v2 Epic G).
-# These mirror the gates in docs/design-system-sprint-plan-FINAL.md §1 that
-# were previously only run manually. Baseline at introduction was fully green:
-# typecheck 33/33, lint 0 errors (warnings are the intentional ratchet
-# backlog), vitest 958/958.
+# Path-filtered PR gates (DR-035):
+# - Docs-only PRs skip pnpm/Playwright runs completely.
+# - Runtime code PRs run validate (typecheck, icons, lint, test-collection,
+#   vitest, DR-016 zod pin guard) + mocked @smoke Playwright tests on ubuntu-24.04.
 
 on:
   pull_request:
@@ -15,10 +14,88 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  detect-changes:
+    name: detect changed paths
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      e2e_smoke: ${{ steps.filter.outputs.e2e_smoke }}
+      env_scripts: ${{ steps.filter.outputs.env_scripts }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute changed path flags
+        id: filter
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE="origin/${{ github.base_ref }}"
+            FILES="$(git diff --name-only "$BASE...HEAD")"
+          else
+            FILES="ALL_MAIN_GATES"
+          fi
+
+          match() {
+            local pattern="$1"
+            if [[ "$FILES" == "ALL_MAIN_GATES" ]] || echo "$FILES" | grep -qE "$pattern"; then
+              echo "true"
+            else
+              echo "false"
+            fi
+          }
+
+          CODE="$(match '^(apps/|packages/|api/|types/|test-utils/|scripts/(?!env/)|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|vitest\.config\.ts|tsconfig|eslint\.config\.js)')"
+          E2E="$(match '^(apps/|packages/|e2e/|scripts/(build-deploy\.sh|e2e/)|playwright\.config\.ts|package\.json|pnpm-lock\.yaml)')"
+          ENV_SC="$(match '^scripts/env/')"
+
+          {
+            echo "code=$CODE"
+            echo "e2e_smoke=$E2E"
+            echo "env_scripts=$ENV_SC"
+          } >> "$GITHUB_OUTPUT"
+
+  fast-guards:
+    name: pin & env script guards
+    runs-on: ubuntu-24.04
+    needs: detect-changes
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify zod ~3.24.4 pin (DR-016)
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          bad = []
+          for p in pathlib.Path('.').rglob('package.json'):
+              if 'node_modules' in p.parts:
+                  continue
+              data = json.loads(p.read_text())
+              for sec in ('dependencies', 'devDependencies'):
+                  z = (data.get(sec) or {}).get('zod')
+                  if z and z != '~3.24.4':
+                      bad.append(f"{p}: {sec}.zod = {z!r} (must be '~3.24.4')")
+          if bad:
+              print('\n'.join(bad), file=sys.stderr)
+              sys.exit(1)
+          print('DR-016 zod pin guard OK.')
+          PY
+
+      - name: Env pull script self-test
+        if: needs.detect-changes.outputs.env_scripts == 'true'
+        run: bash scripts/env/pull-dev-env.sh --self-test
+
   validate:
     name: typecheck · lint · test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    needs: detect-changes
+    if: needs.detect-changes.outputs.code == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,47 +112,29 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # vitest resolves apps against built workspace package dist/, so build
-      # the packages before the gates. turbo typecheck/lint also depend on
-      # ^build and reuse this cache.
       - name: Build workspace packages
         run: pnpm build:packages
 
       - name: Typecheck
         run: pnpm turbo typecheck
 
-      # Animated-icon coverage guard: hard-fails if the retired Finance `$`
-      # (lucide DollarSign) reappears in app source; also prints a non-failing
-      # advisory of interactive files still lacking `.ef-motion` / AnimatedIcon.
       - name: Icon coverage guard
         run: pnpm check:icons
 
-      # Lint gate fails on errors only. The ~1.2k no-explicit-any /
-      # no-unused-vars warnings are the documented ratchet backlog, held on
-      # new code via review — not a build breaker (no --max-warnings 0 yet).
       - name: Lint
         run: pnpm turbo lint
 
-      # Issue #353 — a test file named *.spec.* under apps/ or packages/ is
-      # never collected by vitest and silently contributes nothing. Runs
-      # before the suite so the failure names the cause, not a coverage gap.
       - name: Test collection guard
         run: pnpm lint:test-collection
 
       - name: Unit tests
         run: pnpm vitest run
 
-  # Agent-era PR gate: the @smoke-tagged critical paths (seeded sessions +
-  # fully mocked API — see docs/testing/agent-e2e-guide.md) against the
-  # production build, using the proven visual-regression.yml serve recipe.
-  # Non-required while the suite beds in; flip to required after a week green.
   e2e-smoke:
     name: e2e smoke (@smoke, mocked)
-    # Pinned, not `ubuntu-latest`: that label rolled to Ubuntu 26.04, which the
-    # pinned Playwright cannot install chromium on ("Playwright does not support
-    # chromium on ubuntu26.04-x64") — the job failed at browser install, before
-    # any test ran. Unpin only alongside a Playwright upgrade supporting it.
     runs-on: ubuntu-24.04
+    needs: detect-changes
+    if: needs.detect-changes.outputs.e2e_smoke == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -95,11 +154,6 @@ jobs:
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
 
-      # Consolidated build (shell at root + /remotes/<mfe>/) so module-federation
-      # REMOTE routes (/academics, /finance, /people) load — a shell-only preview
-      # serves no /remotes/*. Placeholder Cognito env is baked in at build time:
-      # @edforge/auth throws at module init in a PROD build if absent (white
-      # screen). E2E seeds cookies + mocks the API, so real Cognito is never hit.
       - name: Build production (consolidated host + remotes)
         env:
           VITE_COGNITO_USER_POOL_ID: us-west-2_e2e000
