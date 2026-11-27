@@ -1,10 +1,46 @@
-# Google Cloud Build — Heavy / Nightly Frontend Suites (DR-035)
-# Offloads full Playwright E2E regression and production visual-regression
-# renders from GitHub Actions minutes to Cloud Build credits.
+# Google Cloud Build — Heavy / Full Frontend Suites (DR-035)
+# Offloads full 30-package typecheck, 20-package lint, 4,600+ Vitest unit tests,
+# and Playwright E2E regressions from GitHub Actions private-repo minutes to
+# Google Cloud Build (Developer Program credits) on an 8-vCPU runner (~4-6 min).
+#
+# Substitutions:
+#   _RUN_E2E: 'false' for fast full-Vitest PR/main verification; 'true' for nightly E2E.
+
+substitutions:
+  _RUN_E2E: 'false'
 
 steps:
   - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
-    id: 'install-build-e2e'
+    id: 'install-and-packages'
+    entrypoint: 'bash'
+    args:
+      - '-euo'
+      - 'pipefail'
+      - '-c'
+      - |
+        corepack enable
+        pnpm install --frozen-lockfile
+        pnpm build:packages
+
+  - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
+    id: 'full-typecheck-lint-vitest'
+    waitFor: ['install-and-packages']
+    entrypoint: 'bash'
+    args:
+      - '-euo'
+      - 'pipefail'
+      - '-c'
+      - |
+        corepack enable
+        pnpm turbo typecheck
+        pnpm check:icons
+        pnpm turbo lint
+        pnpm lint:test-collection
+        pnpm vitest run
+
+  - name: 'mcr.microsoft.com/playwright:v1.60.0-noble'
+    id: 'playwright-e2e'
+    waitFor: ['install-and-packages']
     entrypoint: 'bash'
     env:
       - 'VITE_COGNITO_USER_POOL_ID=us-west-2_e2e000'
@@ -20,8 +56,11 @@ steps:
       - 'pipefail'
       - '-c'
       - |
+        if [[ "${_RUN_E2E}" != "true" ]]; then
+          echo "Skipping Playwright E2E (_RUN_E2E=${_RUN_E2E}). Pass --substitutions=_RUN_E2E=true to run."
+          exit 0
+        fi
         corepack enable
-        pnpm install --frozen-lockfile
         bash scripts/build-deploy.sh
         node scripts/e2e/serve-output.mjs output 3000 &
         SERVER_PID=$!
